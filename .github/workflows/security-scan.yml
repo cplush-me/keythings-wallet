@@ -1,0 +1,58 @@
+name: Security Scan
+
+on:
+  workflow_dispatch: # Manual trigger only
+    inputs:
+      scan_type:
+        description: 'Type of security scan to run'
+        required: true
+        default: 'full'
+        type: choice
+        options:
+          - full
+          - dependencies-only
+          - build-only
+
+jobs:
+  security-scan:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Bun
+      uses: oven-sh/setup-bun@v1
+      with:
+        bun-version: latest
+
+    - name: Install dependencies
+      run: bun install
+
+    - name: Run security scan
+      run: |
+        echo "Running ${{ github.event.inputs.scan_type }} security scan..."
+        case "${{ github.event.inputs.scan_type }}" in
+          "dependencies-only")
+            echo "Running dependency vulnerability scan..."
+            npx retire@latest --path . --outputformat json --severity medium --exitcode 1 || true
+            ;;
+          "build-only")
+            echo "Building project to check for security issues..."
+            bun run build
+            ;;
+          "full"|*)
+            echo "Running full security scan..."
+            # Dependency scan
+            npx retire@latest --path . --outputformat json --severity medium --exitcode 1 || true
+
+            # Code quality
+            bun run lint || true
+
+            # Build verification
+            bun run build
+
+            # Custom security suite
+            node ./scripts/security/run-penetration-suite.mjs || echo "Security scan completed with warnings"
+            ;;
+        esac

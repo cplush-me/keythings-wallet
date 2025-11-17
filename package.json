@@ -1,0 +1,129 @@
+{
+  "name": "keythings-wallet",
+  "version": "0.3.2",
+  "private": true,
+  "description": "Keythings Wallet browser extension (Manifest V3) and reusable @keetanetwork/wallet-core library for the Keeta network.",
+  "keywords": [
+    "keeta",
+    "keythings",
+    "wallet",
+    "browser-extension",
+    "manifest-v3",
+    "web3",
+    "crypto"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moww20/keyhings-wallet-monorepo.git"
+  },
+  "bugs": {
+    "url": "https://github.com/moww20/keyhings-wallet-monorepo/issues"
+  },
+  "homepage": "https://github.com/moww20/keyhings-wallet-monorepo#readme",
+  "author": "Keythings / Keeta Team <mow@keythings.xyz>",
+  "workspaces": [
+    "packages/*"
+  ],
+  "license": "SEE LICENSE IN LICENSE",
+  "scripts": {
+    "dev": "vite",
+    "build": "bun run vite build",
+    "build:debug": "cross-env CSS_TRANSFORMER_WASM=1 bun run vite build --debug",
+    "lint": "eslint --ext .ts,.tsx src",
+    "lint:fix": "eslint --ext .ts,.tsx src --fix",
+    "lint:watch": "eslint --ext .ts,.tsx src --cache",
+    "typecheck": "node scripts/run-typecheck.cjs",
+    "typecheck:watch": "node scripts/run-typecheck.cjs --watch",
+    "check": "bun run lint && bun run typecheck",
+    "test": "bun run test:unit && bun run test:integration && bun tests/validation/validate-manifest.js",
+    "test:all": "bun run test:unit && bun run test:integration && bun run test:e2e && bun tests/validation/validate-manifest.js",
+    "test:security": "bun run security:all",
+    "test:watch": "vitest --watch",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:ci": "vitest run --coverage",
+    "security:fuzz": "bun tests/security/fuzz/token-amount-fuzz.ts",
+    "security:comprehensive": "bun tests/security/runners/run-security-tests-direct.ts",
+    "security:advanced": "bun tests/security/suites/advanced-security-testing-suite.ts",
+    "security:ui": "bun tests/security/suites/ui-ux-security-tests.ts",
+    "security:crypto": "bun tests/security/suites/cryptographic-security-tests.ts",
+    "security:all": "bun run security:comprehensive && bun run security:advanced && bun run security:crypto && bun run security:ui && bun run security:fuzz",
+    "security:memory-safe": "bun --expose-gc tests/security/runners/run-security-tests-memory-safe.ts",
+    "security:pentest": "bun tests/security/tools/run-penetration-suite.mjs",
+    "audit": "bun audit",
+    "clean:build": "rimraf dist && rimraf node_modules/.vite",
+    "clean:all": "rimraf dist && rimraf node_modules/.vite && rimraf node_modules/.cache"
+  },
+  "overrides": {
+    "crypto-js": "4.2.0",
+    "form-data": "4.0.4",
+    "tar": "7.5.2",
+    "@keetanetwork/keetanet-client": {
+      "crypto-js": "4.2.0",
+      "@safeheron/crypto-ecies": {
+        "crypto-js": "4.2.0"
+      },
+      "@safeheron/crypto-utils": {
+        "crypto-js": "4.2.0"
+      },
+      "@types/request": {
+        "form-data": "4.0.4"
+      }
+    }
+  },
+  "devDependencies": {
+    "@crxjs/vite-plugin": "2.2.0",
+    "@eslint/js": "9.37.0",
+    "@playwright/test": "1.56.0",
+    "@reduxjs/toolkit": "2.9.0",
+    "@tailwindcss/postcss": "4.1.14",
+    "@testing-library/jest-dom": "6.9.1",
+    "@types/node": "24.7.1",
+    "@types/react": "19.2.2",
+    "@types/react-dom": "19.2.1",
+    "@types/testing-library__jest-dom": "6.0.0",
+    "@typescript-eslint/eslint-plugin": "8.46.0",
+    "@typescript-eslint/parser": "8.46.0",
+    "@vitejs/plugin-react": "5.1.0",
+    "@vitest/ui": "3.2.4",
+    "autoprefixer": "10.4.21",
+    "esbuild": "0.25.10",
+    "eslint": "9.37.0",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react": "7.37.5",
+    "eslint-plugin-react-hooks": "7.0.0",
+    "fast-check": "4.3.0",
+    "globals": "16.4.0",
+    "jsdom": "27.0.0",
+    "lightningcss": "1.30.2",
+    "postcss": "8.5.6",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "react-redux": "9.2.0",
+    "redux": "5.0.1",
+    "retire": "5.3.0",
+    "rimraf": "6.0.1",
+    "rollup": "4.52.4",
+    "tailwindcss": "4.1.14",
+    "terser": "5.44.0",
+    "typescript": "5.9.3",
+    "vite": "7.1.11",
+    "vitest": "4.0.3",
+    "whatwg-fetch": "3.6.20"
+  },
+  "dependencies": {
+    "@eslint/eslintrc": "^3.3.1",
+    "@keetanetwork/keetanet-client": "0.14.10",
+    "@keetanetwork/wallet-core": "0.0.1",
+    "@noble/hashes": "2.0.1",
+    "@scure/bip39": "2.0.1",
+    "lucide-react": "0.545.0",
+    "tar": "7.5.2",
+    "uuid": "13.0.0",
+    "zod": "4.1.12",
+    "zustand": "5.0.8"
+  }
+}
