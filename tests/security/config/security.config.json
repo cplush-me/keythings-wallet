@@ -1,0 +1,78 @@
+{
+  "$schema": "./security.config.schema.json",
+  "retire": {
+    "enabled": true,
+    "path": "./",
+    "severity": "medium",
+    "outputFormat": "json",
+    "additionalArgs": []
+  },
+  "zap": {
+    "enabled": false,
+    "mode": "baseline",
+    "target": "http://localhost:4173",
+    "contextFile": null,
+    "reportDirectory": "security/reports",
+    "htmlReportName": "zap-baseline-report.html",
+    "jsonReportName": "zap-baseline-report.json",
+    "failOnRisk": "medium",
+    "scanTimeoutMinutes": 10,
+    "extraDockerArgs": [],
+    "env": {},
+    "additionalZapArgs": [],
+    "dockerImage": "ictu/zap2docker-weekly"
+  },
+  "browser": {
+    "enabled": false,
+    "command": null,
+    "args": [],
+    "scenarios": [],
+    "headless": true,
+    "persistSession": true,
+    "sessionFile": "security/.sessions/browser.json",
+    "artifactsDir": "security/reports/browser-artifacts",
+    "storageState": null,
+    "timeoutSeconds": 900,
+    "env": {},
+    "cwd": null,
+    "shell": false
+  },
+  "proxy": {
+    "enabled": false,
+    "command": null,
+    "args": [],
+    "scope": [],
+    "filters": [],
+    "captureFile": "security/reports/proxy-capture.har",
+    "replayFile": null,
+    "timeoutSeconds": 900,
+    "env": {},
+    "cwd": null,
+    "shell": false
+  },
+  "python": {
+    "enabled": false,
+    "command": "python",
+    "script": null,
+    "args": [],
+    "timeoutSeconds": 600,
+    "env": {},
+    "cwd": null,
+    "shell": false
+  },
+  "terminal": {
+    "enabled": false,
+    "command": "bash",
+    "script": null,
+    "args": [],
+    "commands": [],
+    "timeoutSeconds": 600,
+    "env": {},
+    "cwd": null,
+    "shell": false
+  },
+  "reporting": {
+    "summaryFile": "security/reports/pentest-suite-summary.json",
+    "append": false
+  }
+}

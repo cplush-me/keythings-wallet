@@ -1,0 +1,33 @@
+{
+  "$schema": "./security.config.schema.json",
+  "clickjackingProtection": {
+    "frameAncestors": ["'self'", "https://wallet.keythings.xyz"],
+    "contentSecurityPolicy": "default-src 'self'; frame-ancestors 'self' https://wallet.keythings.xyz; require-trusted-types-for 'script';",
+    "antiOverlayMeasures": [
+      "pointer-events:none security overlay",
+      "trusted boundary tokens",
+      "runtime transparent overlay detection"
+    ]
+  },
+  "buttonIntegrity": {
+    "mutationObserverEnabled": true,
+    "trustedSelectorAllowlist": [
+      "button[data-security='primary-action']",
+      "button[data-security='confirm-action']",
+      "button[data-security='destructive-action']"
+    ],
+    "enforcedTrustedTypes": true,
+    "tamperResponse": "invalidate-session"
+  },
+  "formIntegrity": {
+    "revalidateOnSubmit": true,
+    "tamperDetectionStrategy": "checksum",
+    "protectedFields": ["address", "amount", "memo"],
+    "serverValidationMirror": true
+  },
+  "accessibilitySecurity": {
+    "maskSensitiveData": true,
+    "maskedAttributes": ["aria-label", "aria-describedby", "aria-details"],
+    "maskingStrategy": "tokenised-reference"
+  }
+}

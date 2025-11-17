@@ -1,0 +1,301 @@
+import React from 'react';
+import {
+  Menu,
+  Globe2,
+  LogOut,
+  Lock,
+  Plus,
+  Settings as SettingsIcon,
+  Coins,
+  UserRoundPlus,
+  Coffee,
+  Recycle,
+  Check,
+  Database,
+  HardDrive,
+  FileText,
+} from 'lucide-react';
+import { getActiveWalletName } from '~/lib/wallet-info';
+import { secureLogger } from '~/lib/secure-logger';
+
+
+type ProfileProps = {
+  onSelectSettings?: () => void;
+  onSelectContacts?: () => void;
+  onSelectConnectedDapps?: () => void;
+  onSelectCreateToken?: () => void;
+  onSelectManageTokens?: () => void;
+  onSelectLock?: () => void;
+  onSelectBuyCoffee?: () => void;
+  onSelectLogout?: () => void;
+  onRecoverFromVotingConflict?: () => Promise<void>;
+  recoveryLoading?: boolean;
+  recoveryCompleted?: boolean;
+};
+
+export default function Profile({
+  onSelectSettings,
+  onSelectContacts,
+  onSelectConnectedDapps,
+  onSelectCreateToken,
+  onSelectManageTokens,
+  onSelectLock,
+  onSelectBuyCoffee,
+  onSelectLogout,
+  onRecoverFromVotingConflict,
+  recoveryLoading = false,
+  recoveryCompleted = false,
+}: ProfileProps) {
+  const [walletName, setWalletName] = React.useState('Account 1');
+  const [menuOpen, setMenuOpen] = React.useState(false);
+  const [isAnimating, setIsAnimating] = React.useState(false);
+  const menuRef = React.useRef<HTMLDivElement | null>(null);
+
+  // Load wallet name from storage
+  React.useEffect(() => {
+    let mounted = true;
+    const loadWalletName = async () => {
+      try {
+        const name = await getActiveWalletName();
+        if (mounted) {
+          setWalletName(name);
+        }
+      } catch (error) {
+        secureLogger.warn('Failed to load wallet name:', error);
+      }
+    };
+
+    void loadWalletName();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleCloseMenu = React.useCallback(() => {
+    if (isAnimating) return; // Prevent spam clicks during animation
+    
+    setMenuOpen(false);
+  }, [isAnimating]);
+
+  React.useEffect(() => {
+    if (!menuOpen) return;
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node) && !isAnimating) {
+        handleCloseMenu();
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [menuOpen, isAnimating, handleCloseMenu]);
+
+  const handleToggleMenu = () => {
+    if (isAnimating) return; // Prevent spam clicks during animation
+    
+    if (menuOpen) {
+      handleCloseMenu();
+    } else {
+      setIsAnimating(true);
+      setMenuOpen(true);
+      setTimeout(() => setIsAnimating(false), 300);
+    }
+  };
+
+  const handleSelect = (callback?: () => void) => {
+    handleCloseMenu();
+    if (callback) {
+      callback();
+    }
+  };
+
+  const handleRecoverySelect = (callback?: () => Promise<void>) => {
+    // Don't close the menu for recovery button
+    if (callback) {
+      callback();
+    }
+  };
+
+
+  return (
+    <div className="header-left" ref={menuRef}>
+      <button
+        type="button"
+        className={`account-selector clickable ${menuOpen ? 'account-selector--open' : ''}`}
+        onClick={handleToggleMenu}
+        title="Account menu"
+        aria-haspopup="menu"
+      >
+        <Menu size={16} className={`account-selector-burger ${menuOpen ? 'open' : ''}`} />
+        <div className="account-info">
+          <div className="account-name">{walletName}</div>
+        </div>
+      </button>
+
+      {menuOpen ? (
+        <>
+          <div className="account-menu-backdrop" onClick={handleCloseMenu} />
+          <div className="account-menu" role="navigation" aria-label="Account menu">
+            <div className="account-menu-content" role="menu">
+              {/* Lock Wallet */}
+              <button
+                type="button"
+                className="account-menu-item"
+                onClick={() => handleSelect(onSelectLock)}
+                role="menuitem"
+              >
+                <Lock size={16} />
+                <span>Lock Wallet</span>
+              </button>
+
+              {/* Divider */}
+              <div className="account-menu-divider" />
+
+               {/* Contacts and Connected dapps */}
+               <button
+                 type="button"
+                 className="account-menu-item"
+                 onClick={() => handleSelect(onSelectContacts)}
+                 role="menuitem"
+               >
+                 <UserRoundPlus size={16} />
+                 <span>Contacts</span>
+               </button>
+               <button
+                 type="button"
+                 className="account-menu-item"
+                 onClick={() => handleSelect(onSelectConnectedDapps)}
+                 role="menuitem"
+               >
+                 <Globe2 size={16} />
+                 <span>Connected dapps</span>
+               </button>
+
+               {/* Divider */}
+               <div className="account-menu-divider" />
+
+               {/* Create Token, Manage Tokens, Storage menus, Fix Voting Conflict */}
+               <button
+                 type="button"
+                 className="account-menu-item"
+                 onClick={() => handleSelect(onSelectCreateToken)}
+                 role="menuitem"
+               >
+                 <Plus size={16} />
+                 <span>Create Token</span>
+               </button>
+               <button
+                 type="button"
+                 className="account-menu-item"
+                 onClick={() => handleSelect(onSelectManageTokens)}
+                 role="menuitem"
+               >
+                 <Coins size={16} />
+                 <span>Manage Tokens</span>
+               </button>
+               
+               {/* Storage menus - unclickable for now */}
+               <button
+                 type="button"
+                 className="account-menu-item account-menu-item--disabled"
+                 disabled
+                 role="menuitem"
+               >
+                 <Database size={16} />
+                 <span>Create Storage</span>
+               </button>
+               <button
+                 type="button"
+                 className="account-menu-item account-menu-item--disabled"
+                 disabled
+                 role="menuitem"
+               >
+                 <HardDrive size={16} />
+                 <span>Manage Storage</span>
+               </button>
+               
+               {/* Certificates menu - unclickable for now */}
+               <button
+                 type="button"
+                 className="account-menu-item account-menu-item--disabled"
+                 disabled
+                 role="menuitem"
+               >
+                 <FileText size={16} />
+                 <span>Certificates</span>
+               </button>
+              {onRecoverFromVotingConflict && (
+                <button
+                  type="button"
+                  className="account-menu-item account-menu-item--recovery"
+                  onClick={() => handleRecoverySelect(onRecoverFromVotingConflict)}
+                  role="menuitem"
+                  disabled={recoveryLoading}
+                >
+                  {recoveryCompleted ? (
+                    <Check size={16} className="text-green-500" />
+                  ) : (
+                    <Recycle 
+                      size={16} 
+                      className={recoveryLoading ? 'animate-spin' : ''} 
+                    />
+                  )}
+                  <span>
+                    {recoveryCompleted ? 'Recovery Complete' : 
+                     recoveryLoading ? 'Recovering...' : 'Fix Voting Conflict'}
+                  </span>
+                </button>
+              )}
+
+              {/* Divider */}
+              <div className="account-menu-divider" />
+
+               {/* Send a tip */}
+               <button
+                 type="button"
+                 className="account-menu-item"
+                 onClick={() => handleSelect(onSelectBuyCoffee)}
+                 role="menuitem"
+               >
+                 <Coffee size={16} />
+                 <span>Send a tip</span>
+               </button>
+
+               {/* Divider */}
+               <div className="account-menu-divider" />
+
+               {/* Wallet Settings */}
+               <button
+                 type="button"
+                 className="account-menu-item"
+                 onClick={() => handleSelect(onSelectSettings)}
+                 role="menuitem"
+               >
+                 <SettingsIcon size={16} />
+                 <span>Wallet Settings</span>
+               </button>
+
+               {/* Divider */}
+               <div className="account-menu-divider" />
+
+              {/* Log out */}
+              <button
+                type="button"
+                className="account-menu-item account-menu-item--danger"
+                onClick={() => handleSelect(onSelectLogout)}
+                role="menuitem"
+              >
+                <LogOut size={16} />
+                <span>Log out</span>
+              </button>
+            </div>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+

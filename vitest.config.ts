@@ -1,0 +1,35 @@
+import { defineConfig } from 'vitest/config';
+import { resolve } from 'path';
+
+export default defineConfig({
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['tests/setup/vitest.setup.ts'],
+    include: [
+      'tests/unit/**/*.test.ts',
+      'tests/unit/**/*.test.tsx',
+      'tests/integration/**/*.test.ts',
+      'tests/integration/**/*.test.tsx',
+    ],
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/security/**',
+      '**/e2e/**',
+      '**/app/**',
+      'tests/e2e/**',
+      '**/*.spec.ts',
+      '**/*.mjs',
+    ],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'lcov', 'html'],
+      reportsDirectory: 'coverage',
+    },
+    alias: {
+      '~': resolve(__dirname, 'src'),
+    },
+    unstubGlobals: true,
+  },
+});

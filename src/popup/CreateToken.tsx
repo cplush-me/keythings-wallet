@@ -1,0 +1,638 @@
+import React from 'react';
+import {
+  ArrowLeft,
+  Loader2,
+  Sparkles,
+  Upload,
+  Trash2,
+  ChevronDown,
+  Plus,
+} from 'lucide-react';
+import { useUserClient } from '~/lib/use-user-client';
+import { useMountedRef } from '~/lib/use-mounted-ref';
+import { createTokenWithMetadata } from '~/lib/token-creation';
+import { compressImageForMetadata } from '~/lib/image-compression';
+import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
+import ActionButton from './components/ActionButton';
+import { secureLogger } from '~/lib/secure-logger';
+
+type TokenCreationMetadataDraft = {
+  symbol: string;
+  decimalPlaces: string;
+  supply: string;
+  access: 'private' | 'public';
+  name: string;
+  icon?: {
+    type: 'image';
+    imageData: string;
+    format: 'base64';
+    mimeType: string;
+  };
+};
+
+type CreateTokenProps = {
+  onBack?: () => void;
+};
+
+const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
+  const { client } = useUserClient();
+  const mountedRef = useMountedRef();
+
+  // Form state
+  const [tokenName, setTokenName] = React.useState('');
+  const [tokenSymbol, setTokenSymbol] = React.useState('');
+  const [tokenSupply, setTokenSupply] = React.useState('');
+  const [tokenDecimals, setTokenDecimals] = React.useState('8');
+  const [tokenAccess, setTokenAccess] = React.useState<'private' | 'public'>('public');
+  const [uploadedImage, setUploadedImage] = React.useState<string | null>(null);
+  const [tokenImageError, setTokenImageError] = React.useState<string | null>(null);
+  const [tokenLoading, setTokenLoading] = React.useState(false);
+  const [showScrollHint, setShowScrollHint] = React.useState(false);
+
+  // Form refs
+  const formRef = React.useRef<HTMLFormElement>(null);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const formId = 'createTokenForm';
+
+  // Form errors
+  const [errors, setErrors] = React.useState<{
+    name?: string;
+    symbol?: string;
+    supply?: string;
+    decimals?: string;
+  }>({});
+
+  // Clear field error
+  const clearFieldError = React.useCallback((field: keyof typeof errors) => {
+    setErrors(prev => {
+      const newErrors = { ...prev };
+      delete newErrors[field];
+      return newErrors;
+    });
+  }, []);
+
+  // Check if form content overflows and show scroll hint
+  React.useEffect(() => {
+    const checkOverflow = () => {
+      if (formRef.current) {
+        const isOverflowing = formRef.current.scrollHeight > formRef.current.clientHeight;
+        setShowScrollHint(isOverflowing);
+      }
+    };
+
+    checkOverflow();
+    window.addEventListener('resize', checkOverflow);
+    return () => window.removeEventListener('resize', checkOverflow);
+  }, []);
+
+  const tokenSupplyBaseUnits = React.useMemo(() => {
+    if (!tokenSupply.trim()) {
+      return undefined;
+    }
+
+    const decimalsNumber = Number.parseInt(tokenDecimals, 10);
+    if (!Number.isFinite(decimalsNumber) || decimalsNumber < 0 || decimalsNumber > 18) {
+      return undefined;
+    }
+
+    try {
+      const supplyAsBigInt = BigInt(tokenSupply);
+      if (supplyAsBigInt <= 0n) {
+        return undefined;
+      }
+
+      const decimalMultiplier = BigInt(10) ** BigInt(decimalsNumber);
+      return supplyAsBigInt * decimalMultiplier;
+    } catch {
+      return undefined;
+    }
+  }, [tokenSupply, tokenDecimals]);
+
+  // Operation fee calculation
+  const { feeKta, loading: feeLoading, error: feeError } = useTokenOperationFeeQuote({
+    client: client || undefined,
+    operation: 'createToken',
+    amount: tokenSupplyBaseUnits,
+    accessMode: tokenAccess,
+    enabled: Boolean(client),
+    requireTokenAccount: false,
+  });
+
+  // Handle image upload
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      setTokenImageError('Please select a valid image file.');
+      return;
+    }
+
+    // Validate file size (5MB limit)
+    if (file.size > 5 * 1024 * 1024) {
+      setTokenImageError('Image size must be less than 5MB.');
+      return;
+    }
+
+    try {
+      const compressedBase64 = await compressImageForMetadata(file);
+      const compressedDataUrl = `data:image/jpeg;base64,${compressedBase64}`;
+
+      if (!mountedRef.current) {
+        return;
+      }
+
+      setUploadedImage(compressedDataUrl);
+      setTokenImageError(null);
+
+      // Surface an error if the compressed asset still exceeds the metadata budget
+      const kisData = {
+        version: '1.0',
+        icon: {
+          type: 'image',
+          imageData: compressedBase64,
+          format: 'base64',
+          mimeType: 'image/jpeg'
+        }
+      };
+      const kisJson = JSON.stringify(kisData);
+      const kisBase64Length = btoa(kisJson).length;
+
+      if (kisBase64Length > 5464) {
+        setTokenImageError('Image exceeds the metadata limit even after compression. Try a smaller image.');
+      }
+    } catch (error) {
+      secureLogger.error('Error uploading image:', error);
+      if (mountedRef.current) {
+        setUploadedImage(null);
+        setTokenImageError('Failed to upload image.');
+      }
+    }
+  };
+
+  // Handle image button click (upload or delete)
+  const handleImageButtonClick = () => {
+    if (uploadedImage) {
+      setUploadedImage(null);
+      setTokenImageError(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    } else {
+      fileInputRef.current?.click();
+    }
+  };
+
+  // Handle token creation
+  const handleCreateToken = React.useCallback(
+    async (event: React.FormEvent) => {
+      event.preventDefault();
+      if (!client) return;
+
+      setTokenLoading(true);
+      setErrors({});
+
+      try {
+        // Validate required fields
+        if (!tokenName.trim()) {
+          setErrors({ name: "Token name is required." });
+          return;
+        }
+
+        if (!tokenSymbol.trim()) {
+          setErrors({ symbol: "Token symbol is required." });
+          return;
+        }
+
+        if (!tokenSupply.trim()) {
+          setErrors({ supply: "Token supply is required." });
+          return;
+        }
+
+        const supplyNumber = parseFloat(tokenSupply);
+        if (isNaN(supplyNumber) || supplyNumber <= 0) {
+          setErrors({ supply: "Token supply must be a positive number." });
+          return;
+        }
+
+        if (!tokenDecimals.trim()) {
+          setErrors({ decimals: "Token decimal places is required." });
+          return;
+        }
+
+        const decimalsNumber = parseInt(tokenDecimals);
+        
+        if (isNaN(decimalsNumber) || decimalsNumber < 0 || decimalsNumber > 18) {
+          setErrors({ decimals: "Token decimal places must be between 0 and 18." });
+          return;
+        }
+
+        // Convert the user-entered supply to base units by applying the decimals
+        const actualSupply = BigInt(tokenSupply) * (BigInt(10) ** BigInt(decimalsNumber));
+        
+        // Create metadata object with symbol and icon data
+        const metadata: TokenCreationMetadataDraft = {
+          symbol: tokenSymbol,
+          decimalPlaces: decimalsNumber.toString(),
+          supply: actualSupply.toString(),
+          access: tokenAccess,
+          name: tokenName
+        };
+        
+        // Attach icon metadata when available
+        if (uploadedImage) {
+          try {
+            const rawBase64 = uploadedImage.split(',')[1];
+            if (rawBase64 && rawBase64.length > 0) {
+              // Calculate the serialized KIS payload size
+              const kisData = {
+                version: '1.0',
+                icon: {
+                  type: 'image',
+                  imageData: rawBase64,
+                  format: 'base64',
+                  mimeType: uploadedImage.split(';')[0].split(':')[1]
+                }
+              };
+
+              const kisJson = JSON.stringify(kisData);
+              const kisBase64Length = btoa(kisJson).length;
+              
+              if (kisBase64Length > 5464) {
+                setTokenImageError('Image exceeds the metadata limit even after compression. Try a smaller image.');
+                return;
+              }
+
+              // Add icon to metadata
+              metadata.icon = {
+                type: 'image',
+                imageData: rawBase64,
+                format: 'base64',
+                mimeType: uploadedImage.split(';')[0].split(':')[1]
+              };
+            }
+          } catch (error) {
+            secureLogger.error('Error processing image metadata:', error);
+            setTokenImageError('Failed to process image metadata.');
+            return;
+          }
+        }
+
+        // Create the token using the shared helper (expects param object)
+        await createTokenWithMetadata({
+          client,
+          name: tokenName,
+          initialSupply: actualSupply,
+          symbol: tokenSymbol,
+          decimals: decimalsNumber,
+          accessMode: tokenAccess,
+          icon: uploadedImage
+            ? {
+                type: 'image',
+                imageData: uploadedImage,
+              }
+            : undefined,
+          kisMetadata: metadata.icon
+            ? {
+                version: '1.0',
+                icon: {
+                  type: 'image',
+                  imageData: metadata.icon.imageData,
+                  format: 'base64',
+                  mimeType: metadata.icon.mimeType,
+                },
+              }
+            : undefined,
+        });
+
+        // Reset form on success
+        setTokenName('');
+        setTokenSymbol('');
+        setTokenSupply('');
+        setTokenDecimals('8');
+        setTokenAccess('public');
+        setUploadedImage(null);
+        setTokenImageError(null);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+
+        // Navigate back to dashboard
+        if (onBack) {
+          onBack();
+        }
+
+      } catch (error) {
+        secureLogger.error('Error creating token:', error);
+        setErrors({ name: 'Failed to create token. Please try again.' });
+      } finally {
+        if (mountedRef.current) {
+          setTokenLoading(false);
+        }
+      }
+    },
+    [
+      client,
+      tokenName,
+      tokenSymbol,
+      tokenSupply,
+      tokenDecimals,
+      tokenAccess,
+      uploadedImage,
+      mountedRef,
+      onBack,
+    ]
+  );
+
+  return (
+    <div className="developer-page contacts-page">
+      <div className="contacts-navbar developer-navbar">
+        <div className="contacts-navbar-left">
+          {onBack && (
+            <button type="button" className="back-chip" onClick={onBack}>
+              <ArrowLeft size={14} />
+              <span>Back</span>
+            </button>
+          )}
+        </div>
+        <div className="contacts-navbar-center" />
+        <div className="contacts-navbar-right">
+          <div className="contacts-navbar-title">
+            <Plus size={16} />
+            <span>Create Token</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="developer-container">
+        <div className="contacts-content developer-content developer-content--token-form developer-content--create-token token-form-page">
+          <div className="token-form-layout">
+            <div className="unified-page-header token-form-header">
+              <h1>Create Token</h1>
+              <p>Deploy a new token on the Keeta network</p>
+            </div>
+
+            <div className="token-form-body">
+              <form
+                id={formId}
+                className="developer-form token-form"
+                onSubmit={handleCreateToken}
+                ref={formRef}
+              >
+                <div className="token-form-fields">
+                  {/* Upload Preview Row - Outside Container */}
+                  <div className="upload-preview-row">
+                    <div className="icon-preview">
+                      <div className="icon-circle">
+                        {uploadedImage ? (
+                          <img
+                            src={uploadedImage}
+                            alt="Token icon preview"
+                            className="uploaded-image"
+                          />
+                        ) : (
+                          <Upload size={20} className="upload-placeholder" />
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="upload-controls">
+                      <div className="upload-info">
+                        <span>Upload square image</span>
+                      </div>
+
+                      <div>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={handleImageUpload}
+                          disabled={tokenLoading}
+                          className="hidden-file-input"
+                          aria-label="Token icon image upload"
+                        />
+                        <button
+                          type="button"
+                          className="settings-actions-button"
+                          onClick={handleImageButtonClick}
+                          disabled={tokenLoading}
+                        >
+                          {uploadedImage ? <Trash2 size={16} /> : <Upload size={16} />}
+                          <span>{uploadedImage ? "Delete Image" : "Choose Image"}</span>
+                        </button>
+                      </div>
+
+                      {/* KIS Data Size Indicator - Below the choose image button */}
+                      {(() => {
+                        // Calculate the serialized KIS payload size
+                        let kisBase64Length = 0;
+                        let isOverLimit = false;
+                        let percentage = 0;
+
+                        if (uploadedImage) {
+                          const rawBase64Data = uploadedImage.split(',')[1];
+                          const kisData = {
+                            version: '1.0',
+                            icon: {
+                              type: 'image',
+                              imageData: rawBase64Data,
+                              format: 'base64',
+                              mimeType: uploadedImage.split(';')[0].split(':')[1]
+                            }
+                          };
+                          const kisJson = JSON.stringify(kisData);
+                          kisBase64Length = btoa(kisJson).length;
+                          isOverLimit = kisBase64Length > 5464;
+                          percentage = Math.round((kisBase64Length / 5464) * 100);
+                        }
+
+                        return (
+                          <div className="token-kis-stack" role="status" aria-live="polite">
+                            <div className="token-kis-row">
+                              <span className="token-kis-label">Metadata Size</span>
+                              <span className={`token-kis-value ${isOverLimit ? 'token-kis-value--error' : 'token-kis-value--success'}`}>
+                                {uploadedImage ? `${kisBase64Length.toLocaleString()} / 5,464 chars (${percentage}%)` : 'No image uploaded'}
+                              </span>
+                            </div>
+
+                            {isOverLimit && (
+                              <div className="token-kis-helper token-kis-helper--error">
+                                <span>
+                                  Image exceeds metadata limit. Use a smaller image or higher compression.
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  </div>
+
+                  {/* Error Display */}
+                  {tokenImageError ? (
+                    <p className="field-error" role="alert">{tokenImageError}</p>
+                  ) : null}
+
+                  {/* Token Name and Symbol Row */}
+                  <div className="create-token-row">
+                    <div className="create-token-field create-token-field--name">
+                      <h3 className="send-section-title">Token Name</h3>
+                      <div className={`tip-input-wrapper ${errors.name ? 'input-error' : ''}`}>
+                        <input
+                          value={tokenName}
+                          onChange={(e) => {
+                            setTokenName(e.target.value);
+                            clearFieldError('name');
+                          }}
+                          disabled={tokenLoading}
+                          placeholder="Enter token name"
+                          className={`tip-input ${errors.name ? 'input-error-text' : ''}`}
+                        />
+                      </div>
+                      {errors.name && (
+                        <p className="field-error">{errors.name}</p>
+                      )}
+                    </div>
+
+                    <div className="create-token-field create-token-field--symbol">
+                      <h3 className="send-section-title">Token Symbol</h3>
+                      <div className={`tip-input-wrapper ${errors.symbol ? 'input-error' : ''}`}>
+                        <input
+                          value={tokenSymbol}
+                          onChange={(e) => {
+                            const upperValue = e.target.value.toUpperCase();
+                            // Restrict input to uppercase alphanumeric characters for compatibility
+                            const filteredValue = upperValue.replace(/[^A-Z0-9]/g, '');
+                            setTokenSymbol(filteredValue);
+                            clearFieldError('symbol');
+                          }}
+                          onBlur={() => {
+                            // Re-run sanitization on blur to catch pasted characters
+                            const filteredValue = tokenSymbol.replace(/[^A-Z0-9]/g, '');
+                            if (filteredValue !== tokenSymbol) {
+                              setTokenSymbol(filteredValue);
+                            }
+                          }}
+                          maxLength={4}
+                          disabled={tokenLoading}
+                          placeholder="DEMO"
+                          className={`tip-input ${errors.symbol ? 'input-error-text' : ''}`}
+                        />
+                      </div>
+                      {errors.symbol && (
+                        <p className="field-error">{errors.symbol}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Supply and Decimals Row */}
+                  <div className="create-token-row">
+                    <div className="create-token-field create-token-field--supply">
+                      <h3 className="send-section-title">Supply</h3>
+                      <div className={`tip-input-wrapper ${errors.supply ? 'input-error' : ''}`}>
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          pattern="[0-9,]*\.?[0-9]*"
+                          value={tokenSupply.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                          onChange={(e) => {
+                            const rawValue = e.target.value.replace(/,/g, '').replace(/[^0-9.]/g, '');
+                            setTokenSupply(rawValue);
+                            clearFieldError('supply');
+                          }}
+                          disabled={tokenLoading}
+                          placeholder="Total amount of tokens to be created"
+                          className={`tip-input ${errors.supply ? 'input-error-text' : ''}`}
+                        />
+                      </div>
+                      {errors.supply && (
+                        <p className="field-error">{errors.supply}</p>
+                      )}
+                    </div>
+
+                    <div className="create-token-field create-token-field--decimals">
+                      <h3 className="send-section-title">Decimal Places</h3>
+                      <div className={`tip-input-wrapper ${errors.decimals ? 'input-error' : ''}`}>
+                        <input
+                          type="number"
+                          value={tokenDecimals}
+                          onChange={(e) => {
+                            setTokenDecimals(e.target.value);
+                            clearFieldError('decimals');
+                          }}
+                          disabled={tokenLoading}
+                          placeholder="8"
+                          min="0"
+                          max="18"
+                          className={`tip-input ${errors.decimals ? 'input-error-text' : ''}`}
+                        />
+                      </div>
+                      {errors.decimals && (
+                        <p className="field-error">{errors.decimals}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Divider */}
+                  <div className="create-token-divider" />
+
+                  {/* Access Mode */}
+                  <div className="access-mode-section">
+                    <label className="access-mode-label">Access Mode</label>
+                    <div className="access-mode-toggle">
+                      <div className={`toggle-background ${tokenAccess === 'private' ? 'toggle-left' : 'toggle-right'}`} />
+                      <button
+                        type="button"
+                        onClick={() => setTokenAccess('private')}
+                        disabled={tokenLoading}
+                        className={`toggle-button ${tokenAccess === 'private' ? 'toggle-active' : 'toggle-inactive'}`}
+                      >
+                        Private
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTokenAccess('public')}
+                        disabled={tokenLoading}
+                        className={`toggle-button ${tokenAccess === 'public' ? 'toggle-active' : 'toggle-inactive'}`}
+                      >
+                        Public
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </form>
+            </div>
+
+            <div className="pinned-actions token-form-actions">
+              <div className="operation-fee-row">
+                <span className="operation-fee-label">Operation Fee (+ 1 KTA Minting Fee):</span>
+                <span className="operation-fee-value">
+                  {feeLoading ? 'Calculating...' : feeError ? 'Error' : feeKta}
+                </span>
+              </div>
+              <ActionButton
+                type="submit"
+                form={formId}
+                label={tokenLoading ? 'Creating...' : 'Create token'}
+                icon={tokenLoading ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
+                variant="primary"
+                fullWidth
+                disabled={tokenLoading || !tokenName || !tokenSymbol || !tokenSupply}
+              />
+            </div>
+
+            {/* Scroll hint arrow */}
+            {showScrollHint && (
+              <div className="scroll-hint-arrow">
+                <ChevronDown size={20} />
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default CreateToken;

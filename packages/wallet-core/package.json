@@ -1,0 +1,39 @@
+{
+  "name": "@keetanetwork/wallet-core",
+  "version": "0.0.1",
+  "private": false,
+  "license": "SEE LICENSE IN LICENSE",
+  "description": "Reusable core wallet logic for integrating Keeta network accounts, permissions, and flows.",
+  "keywords": [
+    "keeta",
+    "wallet-core",
+    "wallet",
+    "sdk",
+    "typescript"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moww20/keyhings-wallet-monorepo.git"
+  },
+  "bugs": {
+    "url": "https://github.com/moww20/keyhings-wallet-monorepo/issues"
+  },
+  "homepage": "https://github.com/moww20/keyhings-wallet-monorepo/tree/main/packages/wallet-core",
+  "author": "Keythings / Keeta Team <mow@keythings.xyz>",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@keetanetwork/keetanet-client": "0.14.10"
+  }
+}

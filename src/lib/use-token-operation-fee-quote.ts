@@ -1,0 +1,114 @@
+import { useMemo } from 'react';
+import * as KeetaNet from '@keetanetwork/keetanet-client';
+import { useOperationFee, type UseOperationFeeProps } from './use-operation-fee';
+import { isTokenPublicKeyString } from './keeta-utils';
+import { isSignerAccount, type TokenAccount } from './keeta-account-types';
+import type { OperationFeeResult } from './operation-fee-calculator';
+
+export interface UseTokenOperationFeeQuoteOptions
+  extends Omit<UseOperationFeeProps, 'tokenAccount' | 'enabled'> {
+  client?: KeetaNet.UserClient;
+  tokenAccount?: TokenAccount;
+  tokenAddress?: string;
+  enabled?: boolean;
+  requireTokenAccount?: boolean;
+  requireAmount?: boolean;
+  requireRecipient?: boolean;
+  requireTargetAccount?: boolean;
+  requireAccessMode?: boolean;
+  requireClientAccount?: boolean;
+  requireSigner?: boolean;
+}
+
+export interface UseTokenOperationFeeQuoteResult extends OperationFeeResult {
+  tokenAccount?: TokenAccount;
+  isEnabled: boolean;
+}
+
+export function useTokenOperationFeeQuote({
+  client,
+  operation,
+  tokenAccount: providedTokenAccount,
+  tokenAddress,
+  enabled = true,
+  requireTokenAccount,
+  requireAmount,
+  requireRecipient,
+  requireTargetAccount,
+  requireAccessMode,
+  requireClientAccount,
+  requireSigner,
+  ...feeParams
+}: UseTokenOperationFeeQuoteOptions): UseTokenOperationFeeQuoteResult {
+  const tokenAccount = useMemo(() => {
+    if (providedTokenAccount) {
+      return providedTokenAccount;
+    }
+
+    if (!tokenAddress) {
+      return undefined;
+    }
+
+    if (!isTokenPublicKeyString(tokenAddress)) {
+      return undefined;
+    }
+
+    try {
+      const account = KeetaNet.lib.Account.fromPublicKeyString(tokenAddress).assertKeyType(
+        KeetaNet.lib.Account.AccountKeyAlgorithm.TOKEN,
+      );
+      return account;
+    } catch {
+      return undefined;
+    }
+  }, [providedTokenAccount, tokenAddress]);
+
+  const needsTokenAccount = requireTokenAccount ?? (operation !== 'send' && operation !== 'createToken');
+  const needsAmount = requireAmount ?? ['mint', 'burn', 'distribute', 'send', 'createToken'].includes(operation);
+  const needsRecipient = requireRecipient ?? ['distribute', 'send'].includes(operation);
+  const needsTargetAccount = requireTargetAccount ?? operation === 'updatePermissions';
+  const needsAccessMode = requireAccessMode ?? ['setInfo', 'createToken'].includes(operation);
+  const needsClientAccount =
+    requireClientAccount ?? ['send', 'distribute', 'updatePermissions', 'setInfo', 'createToken'].includes(operation);
+  const needsSigner =
+    requireSigner ?? ['mint', 'burn', 'distribute', 'send', 'setInfo', 'updatePermissions', 'createToken'].includes(operation);
+
+  const hasClient = !!client;
+  const clientAccount = client?.account;
+  const hasClientAccount = !needsClientAccount || !!clientAccount;
+  const hasTokenAccount = !needsTokenAccount || !!tokenAccount;
+  const hasAmount =
+    !needsAmount || (feeParams.amount !== undefined && (typeof feeParams.amount === 'bigint' ? feeParams.amount > 0n : true));
+  const hasRecipient = !needsRecipient || (typeof feeParams.recipient === 'string' && feeParams.recipient.trim().length > 0);
+  const hasTargetAccount = !needsTargetAccount || !!feeParams.targetAccount;
+  const hasAccessMode = !needsAccessMode || feeParams.accessMode !== undefined;
+  const hasSigner =
+    !needsSigner ||
+    Boolean(client?.signer || (clientAccount && isSignerAccount(clientAccount)));
+
+  const shouldEnable = Boolean(
+    enabled &&
+      hasClient &&
+      hasClientAccount &&
+      hasTokenAccount &&
+      hasAmount &&
+      hasRecipient &&
+      hasTargetAccount &&
+      hasAccessMode &&
+      hasSigner,
+  );
+
+  const feeResult = useOperationFee({
+    ...feeParams,
+    client,
+    operation,
+    tokenAccount,
+    enabled: shouldEnable,
+  });
+
+  return {
+    ...feeResult,
+    tokenAccount,
+    isEnabled: shouldEnable,
+  };
+}

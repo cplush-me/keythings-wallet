@@ -1,0 +1,89 @@
+# Contributing to Keythings Wallet & `@keetanetwork/wallet-core`
+
+Thanks for your interest in contributing! This repository hosts both:
+
+- The **Keythings Wallet** browser extension (Manifest V3)
+- The reusable **`@keetanetwork/wallet-core`** TypeScript library
+
+This document describes how to propose changes, report issues, and work within the monorepo.
+
+## Code of Conduct
+
+By participating in this project, you agree to follow our [Code of Conduct](./CODE_OF_CONDUCT.md).
+
+## Getting Started
+
+1. **Fork** the repository on GitHub.
+2. **Clone** your fork locally.
+3. Install dependencies:
+   ```bash
+   bun install
+   ```
+4. Run the basic checks to ensure your environment is set up correctly:
+   ```bash
+   bun run lint
+   bun run build
+   bun audit
+   ```
+
+> Only rerun `bun run build` if the initial build fails and you need to validate a fix.
+
+## Monorepo Layout
+
+- `src/` – Keythings Wallet browser extension (popup UI, background/service worker, content scripts, etc.).
+- `packages/wallet-core/` – `@keetanetwork/wallet-core` reusable library, published as a standalone package.
+
+The root `package.json` declares a workspace and depends on `@keetanetwork/wallet-core`, so the extension consumes the library just like any external integrator would.
+
+## Development Workflow
+
+- Create a **feature branch** from `main` for each change.
+- Keep pull requests focused and well‑scoped.
+- Follow the existing code style and patterns.
+- Prefer **Zod** for input, API, and configuration validation.
+
+Before opening a pull request, run at least:
+
+```bash
+bun run lint
+bun run build       # once, unless fixing build errors
+bun audit
+```
+
+For deeper verification, you can also run the test and security suites described in the root `README.md`.
+
+## Making Changes
+
+- **Type safety**: Keep TypeScript types strict; avoid `any` unless absolutely necessary.
+- **Validation**: Use Zod schemas for parsing and validating external data, configuration, and user input.
+- **Security**: Avoid logging secrets (mnemonics, private keys, session tokens). Treat all cryptographic material as sensitive.
+- **Tests**: Prefer adding or updating tests alongside code changes.
+
+If you add new public APIs to `@keetanetwork/wallet-core`:
+
+- Keep the surface area small and composable.
+- Document intended usage with JSDoc comments or inline examples.
+- Ensure the build for `packages/wallet-core` still succeeds:
+  ```bash
+  cd packages/wallet-core
+  bun run build
+  ```
+
+## Commit Messages
+
+- Use clear, descriptive commit messages.
+- Reference issues where appropriate (e.g. `Fix #123: tighten input validation`).
+
+## Pull Request Guidelines
+
+When opening a PR:
+
+- Describe **what** you changed and **why**.
+- List the **validation steps** you ran (tests, lint, build, security checks).
+- Call out any **breaking changes** for the extension or `@keetanetwork/wallet-core`.
+
+We try to review contributions promptly, but response times can vary. Feel free to follow up politely if you have not heard back after a reasonable period.
+
+## Reporting Security Issues
+
+Do **not** report security issues via GitHub issues. Instead, follow the process described in [SECURITY.md](./SECURITY.md).

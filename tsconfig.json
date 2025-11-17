@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2021",
+    "lib": ["DOM", "ES2021"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "resolveJsonModule": true,
+    "allowArbitraryExtensions": true,
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "rootDir": ".",
+    "baseUrl": "./",
+    "types": ["vitest", "vitest/globals", "@testing-library/jest-dom", "chrome"],
+    "paths": {
+      "~/*": ["src/*"]
+    }
+  },
+  "include": ["src", "tests", "docs/testing-strategy.md", "vite.config.ts", "vitest.config.ts", "playwright.config.ts", "manifest.json"]
+}
+
+

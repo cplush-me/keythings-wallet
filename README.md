@@ -1,0 +1,377 @@
+# Keythings Wallet Monorepo (Manifest V3 + wallet-core)
+
+Keythings Wallet is a reference implementation for a Chrome Manifest V3 browser extension built with React, TypeScript, Vite, and Redux Toolkit. It provides a production-ready foundation for teams who want to integrate the Keeta SDK and ship secure wallet flows without rebuilding MV3 scaffolding from scratch.
+
+Official site: https://keythings.xyz
+
+This repository is a Bun workspace/monorepo that contains:
+
+- The **Keythings Wallet** browser extension app (under `src/`).
+- The reusable **`@keetanetwork/wallet-core`** library (under `packages/wallet-core`), which can be consumed independently in other applications.
+
+## Table of Contents
+
+1. [Prerequisites](#prerequisites)
+2. [Quick Start](#quick-start)
+3. [Cross-Platform Build Configuration](#cross-platform-build-configuration)
+4. [Loading the Extension](#loading-the-extension)
+5. [Development Workflow](#development-workflow)
+6. [Available Scripts](#available-scripts)
+7. [Platform-Specific Notes](#platform-specific-notes)
+8. [CI/CD Configuration](#cicd-configuration)
+9. [Troubleshooting](#troubleshooting)
+10. [Project Structure](#project-structure)
+11. [Keeta SDK Integration](#keeta-sdk-integration)
+12. [Security and Compliance](#security-and-compliance)
+13. [Contributing](#contributing)
+14. [License](#license)
+
+## Prerequisites
+
+Ensure the following tools are installed locally before working with the project:
+
+- Bun 1.0 or later for dependency management and project scripts
+- A Chromium-based browser (Chrome, Edge, Brave, etc.) for loading and testing the extension
+
+## Quick Start
+
+1. Install dependencies:
+   ```bash
+   bun install
+   ```
+2. Start the Vite development server. This serves the popup UI and rebuilds background/content scripts on file changes:
+   ```bash
+   bun run dev
+   ```
+3. Build the extension when you are ready to test or ship:
+   ```bash
+   bun run build
+   ```
+   The build script now standardizes the `NODE_OPTIONS` value so it only sets a
+   supported `--max-old-space-size` flag. Older documentation recommended
+   passing `--gc-interval`, but that option has been removed from modern Node
+   releases (v20.12+), which caused the build to terminate before Vite could
+   start. The project now bundles the Linux x64 Rollup native binary and forces
+   Lightning CSS to fall back to its WASM implementation, so the command works
+   reliably even when Bun skips optional dependencies.
+   A `postinstall` script links the `lightningcss-wasm` package into the
+   location that Tailwind expects, so the WASM transformer is always available.
+   Running the provided script ensures compatibility across Node and Bun
+   versions without requiring manual environment tweaks.
+4. Load the generated `dist/` directory as described in [Loading the Extension](#loading-the-extension).
+
+## Cross-Platform Build Configuration
+
+### Handling Optional Dependencies
+
+This project uses Vite with Rollup, which includes platform-specific optional dependencies (e.g., `@rollup/rollup-linux-x64-gnu`, `@rollup/rollup-darwin-arm64`). These are **optional** and the build will work without them.
+
+The repository includes an `.npmrc` file that configures package managers to handle these optional dependencies gracefully:
+
+```ini
+# .npmrc
+legacy-peer-deps=false
+fund=false
+audit=true
+```
+
+### Build Issues: "Cannot find module @rollup/rollup-*"
+
+If you encounter errors related to missing Rollup platform binaries in different environments:
+
+**Solution 1: Clean Install**
+```bash
+# Remove node_modules and package-lock.json
+rm -rf node_modules package-lock.json
+
+# Clear Bun cache
+bun pm cache rm
+
+# Reinstall and build
+bun install
+bun run build
+```
+
+**Solution 2: For CI/CD environments**
+```bash
+bun install --ignore-scripts
+bun run build
+```
+
+**Solution 3: Use package manager configuration** (recommended)
+The project includes an `.npmrc` file that handles optional dependencies gracefully:
+```ini
+# .npmrc handles optional dependencies automatically
+optional=true
+omit=optional
+```
+
+> **Note:** You may see package manager warnings about optional dependencies - these are **informational only** and don't indicate problems. The build will work correctly with or without optional dependencies.
+
+**Solution 4: Manual override for specific environments**
+```bash
+# For environments where optional deps fail
+bun install --no-optional
+bun run build
+```
+
+## Loading the Extension
+
+### Chrome/Chromium/Brave/Edge
+
+1. Navigate to `chrome://extensions/`
+2. Enable "Developer mode" (toggle in top right)
+3. Click "Load unpacked"
+4. Select the `dist/` directory
+
+### Firefox
+
+1. Navigate to `about:debugging#/runtime/this-firefox`
+2. Click "Load Temporary Add-on"
+3. Select any file in the `dist/` directory
+
+## Development Workflow
+
+A consistent workflow keeps the extension stable and secure:
+
+1. Implement your feature or fix on a dedicated branch.
+2. Run the automated checks in order:
+   ```bash
+   bun run lint
+   bun run build
+   bun tests/validation/validate-manifest.js
+   bun audit
+   ```
+   Only rerun `bun run build` if the initial build fails and you need to validate a fix.
+3. Reload the unpacked extension in Chrome to verify changes manually.
+4. Commit once all checks pass and open a pull request describing both the change and the validation steps performed.
+
+## Available Scripts
+
+| Command | Description |
+| --- | --- |
+| `bun run dev` | Launches Vite in development mode for the popup UI and rebuilds MV3 assets on change. |
+| `bun run lint` | Runs ESLint across the `src` directory. |
+| `bun run build` | Produces a production build of the extension. Run once after completing changes. |
+| `bun tests/validation/validate-manifest.js` | Validates `manifest.json` for MV3 compatibility and disallowed configuration. |
+| `bun audit` | Audits installed dependencies for known vulnerabilities. |
+| `bun run security:pentest` or `bun tests/security/tools/run-penetration-suite.mjs` | Executes the retire.js dependency scan and OWASP ZAP Docker scan as defined in `tests/security/config/security.config.json`. |
+
+## Testing
+
+### Test Commands
+
+| Command | Description | Duration |
+| --- | --- | --- |
+| `bun run test` | **Runs EVERYTHING (unit + integration + e2e + validation + security)** | ~5min |
+| `bun run test:unit` | Runs unit tests only | ~2s |
+| `bun run test:integration` | Runs integration tests only | ~1.5s |
+| `bun run test:e2e` | Runs end-to-end tests with Playwright | ~30s |
+| `bun run test:watch` | Runs tests in watch mode for development | - |
+| `bun run test:coverage` | Runs tests with coverage report | ~3s |
+
+### Security Testing
+
+| Command | Description |
+| --- | --- |
+| `bun run security:all` | Runs all security test suites (comprehensive + advanced + crypto + ui + fuzz) |
+| `bun run security:comprehensive` | Runs comprehensive security testing suite |
+| `bun run security:advanced` | Runs advanced security testing |
+| `bun run security:crypto` | Runs cryptographic security tests |
+| `bun run security:ui` | Runs UI/UX security tests |
+| `bun run security:fuzz` | Runs fuzz testing |
+| `bun run security:pentest` | Runs penetration testing suite (requires Docker for OWASP ZAP) |
+
+### Recommended Test Workflow
+
+**For quick iteration (during development):**
+```bash
+bun run test:unit       # Fast unit tests (~2s)
+bun run lint            # Linting
+```
+
+**Before committing:**
+```bash
+bun run test            # EVERYTHING - comprehensive verification (~5min)
+bun run lint            # Linting
+bun run build           # Build verification (once)
+bun audit              # Security audit
+```
+
+## Platform-Specific Notes
+
+### Windows
+- No special configuration needed
+- Use PowerShell or Command Prompt
+- Works with both x64 and ARM64 architectures
+
+### macOS
+- Works on both Intel (x64) and Apple Silicon (ARM64)
+- May need to install Xcode Command Line Tools:
+  ```bash
+  xcode-select --install
+  ```
+
+### Linux
+- Tested on Ubuntu 20.04+, Debian 11+, Fedora 35+
+- Required build dependencies:
+  ```bash
+  # Debian/Ubuntu
+  sudo apt-get install build-essential
+
+  # Fedora/RHEL
+  sudo dnf install gcc-c++ make
+  ```
+
+## CI/CD Configuration
+
+### GitHub Actions Example
+
+```yaml
+name: Build Extension
+
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+      - run: bun install
+      - run: bun run build
+      - run: bun run lint
+      - run: bun audit
+```
+
+### Docker Example
+
+```dockerfile
+FROM node:18-alpine
+
+WORKDIR /app
+
+COPY package*.json ./
+RUN bun install --production
+
+COPY . .
+RUN bun run build
+
+# The built extension will be in ./dist
+```
+
+## Troubleshooting
+
+### Build is slow
+- First build can take 10-15 seconds due to Keeta SDK bundling
+- Subsequent builds are faster (~5-7 seconds)
+- Use `bun run dev` for faster development iteration
+
+### Out of memory during build
+```bash
+# Increase Node.js memory limit
+export NODE_OPTIONS="--max-old-space-size=4096"
+bun run build
+```
+
+### Permission denied errors
+```bash
+# Linux/macOS: Check file permissions
+chmod +x node_modules/.bin/*
+
+# Windows: Run terminal as Administrator if needed
+```
+
+### TypeScript errors
+```bash
+# These are type checking errors, not build errors
+# The build may succeed even with TypeScript errors
+bun run typecheck
+```
+
+### Need help?
+For build issues:
+1. Check the troubleshooting sections above
+2. Search existing GitHub issues
+3. Create a new issue with:
+   - Your OS and version
+   - Node.js version (`node --version`)
+   - Bun version (`bun --version`)
+   - Complete error message
+   - Steps to reproduce
+
+## Project Structure
+
+```text
+src/
+├── background/              # MV3 service worker entry point and wallet provider handlers
+├── content-scripts/         # Scripts injected into web pages and communication helpers
+├── injected-provider.js     # Bootstrap code for the in-page provider
+├── inpage/                  # Assets that run within the web page context
+├── lib/                     # Wallet state management, secure storage, and Keeta SDK helpers
+├── popup/                   # React views, Redux store, and popup entry points
+├── styles/                  # Shared Tailwind design tokens and utilities
+├── types/                   # Shared TypeScript types for the wallet
+├── manifest.ts              # Source manifest used by Vite + @crxjs to emit MV3 config
+└── vite-env.d.ts            # Vite type definitions
+```
+
+At the root, the repository is configured as a Bun workspace/monorepo via the `workspaces` field in `package.json`. Workspace packages live under `packages/*`:
+
+- `src/` contains the Keythings Wallet MV3 browser extension.
+- `packages/wallet-core/` contains the reusable `@keetanetwork/wallet-core` TypeScript library, which wraps common Keeta SDK patterns (account derivation, history normalisation, history pagination, permission handling, user client bootstrapping, and fee quoting) so other applications can integrate without depending directly on private `@keetanetwork/keetanet-client` internals.
+
+Key top-level files and directories include:
+
+- `manifest.json` – Base manifest shipped with the scaffold.
+- `.tools/` – Build, maintenance, and security utilities.
+- `tailwind.config.cjs` and `postcss.config.cjs` – Styling pipeline configuration.
+
+## Keeta SDK Integration
+
+The wallet talks directly to the official `@keetanetwork/keetanet-client` package. SDK interactions are consolidated in [`src/lib/keeta-sdk-service.ts`](./src/lib/keeta-sdk-service.ts), which wraps seed handling, account derivation, and history pagination using the public entry point (`@keetanetwork/keetanet-client`). The service also re-exports account and token types derived from the SDK so downstream modules can depend on a single integration surface instead of reaching into private `/lib` paths. Downstream modules import helpers from this service so we avoid scattering bespoke wrappers or deep `/lib` imports throughout the codebase.
+
+Recent clean-ups added normalised permission helpers, user-client bootstrap utilities, and fee quote wrappers to the shared service. Background code and fee calculators now call these helpers instead of instantiating SDK clients or builders manually, ensuring we lean on the official API surface everywhere.
+
+## Security and Compliance
+
+- Background logic runs as a service worker. Persist only the minimum state and expect cold starts.
+- Keep requested permissions minimal. Update `manifest.ts` cautiously and validate changes with the provided script.
+- Never log sensitive information such as mnemonics or private keys; use the secure storage abstractions in `src/lib`.
+- Consult the Keeta knowledge base for origin allowlists, RPC providers, and recommended security practices before releasing to production.
+
+### Security Policy
+
+For information about known security advisories, vulnerability reporting, and security best practices, see [`SECURITY.md`](./SECURITY.md).
+
+### Penetration Testing Suite
+
+- Configure targets and scan options in [`security.config.json`](./tests/security/config/security.config.json). A JSON schema is provided via [`security.config.schema.json`](./tests/security/config/security.config.schema.json) for editor validation.
+- The suite runs [`retire.js`](https://github.com/RetireJS/retire.js) locally to flag vulnerable dependencies and orchestrates OWASP ZAP (Docker image `owasp/zap2docker-stable`) for baseline or full web scans.
+- Ensure Docker is available on your workstation before executing `bun run security:pentest`. Reports are written to the directory defined by `reportDirectory` (defaults to `tests/reports/`).
+- Set the `PENTEST_CONFIG` environment variable to point at an alternate configuration file when running in CI or against staged environments.
+
+## Contributing
+
+See [`CONTRIBUTING.md`](./CONTRIBUTING.md) for detailed guidelines on working in this monorepo (extension app + `@keetanetwork/wallet-core`) and [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) for community expectations.
+
+In short:
+
+1. Fork or clone the repository.
+2. Create feature branches locally, keeping commits focused and scoped.
+3. Follow the workflow above and resolve lint, build, or audit findings immediately.
+4. Submit a pull request that summarizes the change and the verification performed.
+
+## Additional Resources
+
+- [Keythings Wallet Website](https://keythings.xyz)
+- [Vite Documentation](https://vitejs.dev/)
+- [Chrome Extension Documentation](https://developer.chrome.com/docs/extensions/)
+- [Keeta Network Documentation](https://docs.keeta.network/)
+
+## License
+
+This project is released under the [Keeta Token Network Community License](./LICENSE).
+

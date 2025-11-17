@@ -1,0 +1,336 @@
+import { useState, useEffect, useCallback, useRef, type SetStateAction } from 'react';
+import * as KeetaNet from '@keetanetwork/keetanet-client';
+import { calculateOperationFee, getDefaultOperationFee, type OperationFeeResult } from './operation-fee-calculator';
+import { keetaApiCircuitBreaker } from './circuit-breaker';
+import type { TokenAccount } from './keeta-account-types';
+import { assertSignerAccount } from './keeta-account-types';
+import { Account, quoteBuilderFee } from '@keetanetwork/wallet-core';
+import { formatTokenAmountWithCommas } from './keeta-amount-utils';
+import { processTokenMetadata, type TokenFieldType } from './token-service';
+import { secureLogger } from './secure-logger';
+
+export interface UseOperationFeeProps {
+  client?: KeetaNet.UserClient;
+  operation: 'mint' | 'burn' | 'distribute' | 'send' | 'setInfo' | 'updatePermissions' | 'createToken';
+  tokenAccount?: TokenAccount;
+  amount?: bigint;
+  recipient?: string;
+  accessMode?: 'public' | 'private';
+  targetAccount?: string;
+  permissions?: string[];
+  adjustMethod?: typeof KeetaNet.lib.Block.AdjustMethod[keyof typeof KeetaNet.lib.Block.AdjustMethod];
+  enabled?: boolean;
+}
+
+export function useOperationFee({
+  client,
+  operation,
+  tokenAccount,
+  amount,
+  recipient,
+  accessMode,
+  targetAccount,
+  permissions,
+  adjustMethod,
+  enabled = true
+}: UseOperationFeeProps): OperationFeeResult {
+  const [result, setResult] = useState<OperationFeeResult>({
+    fee: '0',
+    feeKta: getDefaultOperationFee(operation),
+    loading: true,
+    error: null
+  });
+
+  const isMountedRef = useRef(true);
+  const latestRequestIdRef = useRef(0);
+  const debounceTimerRef = useRef<number | null>(null);
+  const prevEnabledRef = useRef(enabled);
+  const prevAmountRef = useRef(amount);
+  const skipNextDebounceRef = useRef(false);
+  const permissionsRef = useRef<typeof permissions>(permissions);
+  const permissionsKey = Array.isArray(permissions) && permissions.length > 0
+    ? permissions.join('|')
+    : '__no-permissions__';
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    permissionsRef.current = permissions;
+  }, [permissionsKey, permissions]);
+
+  const setResultSafely = useCallback((value: SetStateAction<OperationFeeResult>) => {
+    if (!isMountedRef.current) {
+      return;
+    }
+    setResult(value);
+  }, []);
+
+  const requiresTokenAccount = operation !== 'send' && operation !== 'createToken';
+
+  const calculateFee = useCallback(async () => {
+    const requestId = latestRequestIdRef.current + 1;
+    latestRequestIdRef.current = requestId;
+
+    if (!enabled || !client || (requiresTokenAccount && !tokenAccount)) {
+      setResultSafely({
+        fee: '0',
+        feeKta: getDefaultOperationFee(operation),
+        loading: false,
+        error: null
+      });
+      return;
+    }
+
+    // Check if required parameters are present for specific operations
+    if ((operation === 'mint' || operation === 'burn' || operation === 'distribute' || operation === 'send') && amount === undefined) {
+      setResultSafely({
+        fee: '0',
+        feeKta: getDefaultOperationFee(operation),
+        loading: false,
+        error: null
+      });
+      return;
+    }
+
+    if ((operation === 'distribute' || operation === 'send') && !recipient) {
+      setResultSafely({
+        fee: '0',
+        feeKta: getDefaultOperationFee(operation),
+        loading: false,
+        error: null
+      });
+      return;
+    }
+
+    if (operation === 'updatePermissions' && !targetAccount) {
+      setResultSafely({
+        fee: '0',
+        feeKta: getDefaultOperationFee(operation),
+        loading: false,
+        error: null
+      });
+      return;
+    }
+
+    if (operation === 'setInfo' && accessMode === undefined) {
+      setResultSafely({
+        fee: '0',
+        feeKta: getDefaultOperationFee(operation),
+        loading: false,
+        error: null
+      });
+      return;
+    }
+
+    if (!keetaApiCircuitBreaker.canExecute()) {
+      setResultSafely({
+        fee: '0',
+        feeKta: getDefaultOperationFee(operation),
+        loading: false,
+        error: null
+      });
+      return;
+    }
+
+    setResultSafely(prev => ({ ...prev, loading: true, error: null }));
+
+    try {
+      if (operation === 'send' || operation === 'distribute') {
+        if (amount === undefined || !recipient) {
+          setResultSafely({
+            fee: '0',
+            feeKta: getDefaultOperationFee(operation),
+            loading: false,
+            error: null,
+          });
+          return;
+        }
+
+        const builder = client.initBuilder();
+        const accountContext = client.account;
+        if (!accountContext) {
+          setResultSafely({
+            fee: '0',
+            feeKta: getDefaultOperationFee(operation),
+            loading: false,
+            error: 'Missing client account',
+          });
+          return;
+        }
+
+        const signer = client.signer ?? assertSignerAccount(accountContext);
+        builder.updateAccounts({ account: accountContext, signer });
+
+        const toAccount = Account.fromPublicKeyString(recipient);
+        const tokenForSend = operation === 'send' ? (tokenAccount ?? client.baseToken) : tokenAccount;
+        if (!tokenForSend) {
+          setResultSafely({
+            fee: '0',
+            feeKta: getDefaultOperationFee(operation),
+            loading: false,
+            error: null,
+          });
+          return;
+        }
+
+        builder.send(toAccount, amount, tokenForSend);
+        const feeValue = await quoteBuilderFee(client, builder);
+        let formattedKta: string;
+        const baseToken = client.baseToken;
+        if (baseToken) {
+          const baseTokenAddress = (baseToken.publicKeyString?.toString?.() as string | undefined)
+            ?? (baseToken.publicKeyString?.get?.() as string | undefined)
+            ?? '';
+          const processed = await processTokenMetadata(
+            baseTokenAddress,
+            undefined,
+            undefined,
+            baseTokenAddress,
+          );
+          const decimals = typeof processed.decimals === 'number' && processed.decimals >= 0 ? processed.decimals : 0;
+          const fieldType: TokenFieldType = processed.fieldType || (processed.isBaseToken ? 'decimalPlaces' : 'decimals');
+          const ticker = processed.ticker || (processed.isBaseToken ? 'KTA' : '');
+          const formatted = formatTokenAmountWithCommas(feeValue, decimals, fieldType);
+          formattedKta = `${formatted} ${ticker}`.trim();
+        } else {
+          formattedKta = feeValue.toString();
+        }
+        if (latestRequestIdRef.current === requestId) {
+          setResultSafely({
+            fee: feeValue.toString(),
+            feeKta: formattedKta,
+            loading: false,
+            error: null,
+          });
+        }
+      } else {
+        const feeResult = await calculateOperationFee(
+          client,
+          operation,
+          tokenAccount,
+          amount,
+          recipient,
+          accessMode,
+          targetAccount,
+          permissionsRef.current,
+          adjustMethod
+        );
+        if (latestRequestIdRef.current === requestId) {
+          setResultSafely(feeResult);
+        }
+      }
+    } catch (error) {
+      if (latestRequestIdRef.current !== requestId) {
+        return;
+      }
+      const errorMessage = error instanceof Error ? error.message : 'Failed to calculate fee';
+      secureLogger.error('Error calculating operation fee:', errorMessage);
+
+      // Handle network connectivity issues gracefully
+      const isNetworkError = errorMessage.includes('Failed to fetch') || 
+                            errorMessage.includes('NetworkError') ||
+                            errorMessage.includes('ERR_INTERNET_DISCONNECTED') ||
+                            errorMessage.includes('ERR_NETWORK_CHANGED');
+
+      if (isNetworkError) {
+        if (latestRequestIdRef.current === requestId) {
+          setResultSafely({
+            fee: '0',
+            feeKta: getDefaultOperationFee(operation),
+            loading: false,
+            error: null // Don't show error for network issues, just use default fee
+          });
+        }
+      } else {
+        if (latestRequestIdRef.current === requestId) {
+          setResultSafely({
+            fee: '0',
+            feeKta: getDefaultOperationFee(operation),
+            loading: false,
+            error: errorMessage
+          });
+        }
+      }
+    } finally {
+      if (latestRequestIdRef.current === requestId) {
+        setResultSafely(prev => (prev.loading ? { ...prev, loading: false } : prev));
+      }
+    }
+  }, [
+    client,
+    operation,
+    tokenAccount,
+    amount,
+    recipient,
+    accessMode,
+    targetAccount,
+    adjustMethod,
+    enabled,
+    setResultSafely,
+    requiresTokenAccount
+  ]);
+
+
+  useEffect(() => {
+    if (skipNextDebounceRef.current) {
+      skipNextDebounceRef.current = false;
+      return;
+    }
+    const isImmediateOp = operation === 'send' || operation === 'distribute';
+    if (isImmediateOp) {
+      if (debounceTimerRef.current) {
+        window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+      void calculateFee();
+      return () => {};
+    }
+    if (debounceTimerRef.current) {
+      window.clearTimeout(debounceTimerRef.current);
+    }
+    debounceTimerRef.current = window.setTimeout(() => {
+      void calculateFee();
+    }, 250);
+    return () => {
+      if (debounceTimerRef.current) {
+        window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+    };
+  }, [calculateFee, operation]);
+
+  useEffect(() => {
+    if (enabled && !prevEnabledRef.current) {
+      if (debounceTimerRef.current) {
+        window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+      skipNextDebounceRef.current = true;
+      void calculateFee();
+    }
+    prevEnabledRef.current = enabled;
+  }, [enabled, calculateFee]);
+
+  useEffect(() => {
+    if (!enabled) {
+      prevAmountRef.current = amount;
+      return;
+    }
+    if (amount !== prevAmountRef.current) {
+      prevAmountRef.current = amount;
+      if (debounceTimerRef.current) {
+        window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+      skipNextDebounceRef.current = true;
+      void calculateFee();
+    }
+  }, [amount, enabled, calculateFee]);
+
+  return result;
+}
