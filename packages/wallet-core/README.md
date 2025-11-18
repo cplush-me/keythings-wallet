@@ -37,7 +37,7 @@ For more advanced patterns (permissions, history pagination, fee quoting, etc.),
 
 ## Repository & Docs
 
-- Monorepo: https://github.com/moww20/keyhings-wallet-monorepo
+- Monorepo: https://github.com/moww20/keythings-wallet-monorepo
 - Wallet app README: see the root `README.md` in the monorepo
 - Security guidance: see `SECURITY.md` in the monorepo
 

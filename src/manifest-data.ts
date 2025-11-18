@@ -2,7 +2,7 @@ export const manifestJson = {
   name: 'Keythings Wallet',
   description: 'A simple, fast, and secure Keeta extension wallet (MV3)',
   manifest_version: 3,
-  version: '0.3.2',
+  version: '0.3.4',
   action: {
     default_popup: 'src/popup/index.html',
     default_title: 'Keythings Wallet',

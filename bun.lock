@@ -5,7 +5,7 @@
       "name": "keythings-wallet",
       "dependencies": {
         "@eslint/eslintrc": "^3.3.1",
-        "@keetanetwork/keetanet-client": "0.14.10",
+        "@keetanetwork/keetanet-client": "0.14.12",
         "@keetanetwork/wallet-core": "0.0.1",
         "@noble/hashes": "2.0.1",
         "@scure/bip39": "2.0.1",
@@ -60,7 +60,7 @@
       "name": "@keetanetwork/wallet-core",
       "version": "0.0.1",
       "dependencies": {
-        "@keetanetwork/keetanet-client": "0.14.10",
+        "@keetanetwork/keetanet-client": "0.14.12",
       },
     },
   },
@@ -200,7 +200,7 @@
 
     "@keetanetwork/asn1-napi-rs": ["@keetanetwork/asn1-napi-rs@1.2.0", "", {}, "sha512-gg6IhT8aL4nO/VSPfX6uQXDdBNyB3USRO+RM/Letaz1e6F9kLHJcR7/PrOCXEgcVRK9QtZASw4M2jBE2/6hsgA=="],
 
-    "@keetanetwork/keetanet-client": ["@keetanetwork/keetanet-client@0.14.10", "", { "dependencies": { "secp256k1": "5.0.1" }, "optionalDependencies": { "@google-cloud/logging": "11.2.0", "@keetanetwork/asn1-napi-rs": "1.2.0" } }, "sha512-v89byeUNHUhNj30nWfIett8Gim2V4R4m1cYp3/X+avDuz1JTp4brBj/a5PF4TVrCU+TSYSTO66aHl7fQS1Q2SA=="],
+    "@keetanetwork/keetanet-client": ["@keetanetwork/keetanet-client@0.14.12", "", { "dependencies": { "secp256k1": "5.0.1" }, "optionalDependencies": { "@google-cloud/logging": "11.2.0", "@keetanetwork/asn1-napi-rs": "1.2.0" } }, "sha512-9abaDfOZjaLoPlHSIFLuFm3plu+N551yXuNukSjIm/wkogftmVwT37fb3bvJEyBAxOkNll0zDGh1Pfgwq6nsaQ=="],
 
     "@keetanetwork/wallet-core": ["@keetanetwork/wallet-core@workspace:packages/wallet-core"],
 

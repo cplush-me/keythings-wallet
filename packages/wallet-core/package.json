@@ -13,12 +13,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/moww20/keyhings-wallet-monorepo.git"
+    "url": "git+https://github.com/moww20/keythings-wallet-monorepo.git"
   },
   "bugs": {
-    "url": "https://github.com/moww20/keyhings-wallet-monorepo/issues"
+    "url": "https://github.com/moww20/keythings-wallet-monorepo/issues"
   },
-  "homepage": "https://github.com/moww20/keyhings-wallet-monorepo/tree/main/packages/wallet-core",
+  "homepage": "https://github.com/moww20/keythings-wallet-monorepo/tree/main/packages/wallet-core",
   "author": "Keythings / Keeta Team <mow@keythings.xyz>",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -34,6 +34,6 @@
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@keetanetwork/keetanet-client": "0.14.10"
+    "@keetanetwork/keetanet-client": "0.14.12"
   }
 }
