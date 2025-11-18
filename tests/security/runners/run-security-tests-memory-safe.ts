@@ -237,7 +237,10 @@ async function main() {
     { name: 'Wallet Property Tests', script: '../suites/wallet-property-tests.ts', memoryLevel: 'medium' },
     { name: 'UI/UX Security Tests', script: '../suites/ui-ux-security-tests.ts', memoryLevel: 'medium' },
     { name: 'Cryptographic Security Tests', script: '../suites/cryptographic-security-tests.ts', memoryLevel: 'high' },
-    { name: 'Advanced Security Suite', script: '../suites/advanced-security-testing-suite.ts', memoryLevel: 'high' }
+    { name: 'Advanced Security Suite', script: '../suites/advanced-security-testing-suite.ts', memoryLevel: 'high' },
+    { name: 'Builder Transaction Security Tests', script: '../suites/builder-transaction-security-tests.ts', memoryLevel: 'medium' },
+    { name: 'Session Secret Lifecycle Tests', script: '../suites/session-secret-lifecycle-tests.ts', memoryLevel: 'low' },
+    { name: 'Data Exfiltration Tests', script: '../suites/data-exfiltration-tests.ts', memoryLevel: 'low' }
   ];
   
   console.log(`📋 Running ${testSuites.length} security test suites (memory-optimized)...\n`);
