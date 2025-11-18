@@ -1,6 +1,6 @@
 {
   "name": "keythings-wallet",
-  "version": "0.3.2",
+  "version": "0.3.4",
   "private": true,
   "description": "Keythings Wallet browser extension (Manifest V3) and reusable @keetanetwork/wallet-core library for the Keeta network.",
   "keywords": [
@@ -14,12 +14,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/moww20/keyhings-wallet-monorepo.git"
+    "url": "git+https://github.com/moww20/keythings-wallet-monorepo.git"
   },
   "bugs": {
-    "url": "https://github.com/moww20/keyhings-wallet-monorepo/issues"
+    "url": "https://github.com/moww20/keythings-wallet-monorepo/issues"
   },
-  "homepage": "https://github.com/moww20/keyhings-wallet-monorepo#readme",
+  "homepage": "https://github.com/moww20/keythings-wallet-monorepo#readme",
   "author": "Keythings / Keeta Team <mow@keythings.xyz>",
   "workspaces": [
     "packages/*"
@@ -106,7 +106,7 @@
   },
   "dependencies": {
     "@eslint/eslintrc": "^3.3.1",
-    "@keetanetwork/keetanet-client": "0.14.10",
+    "@keetanetwork/keetanet-client": "0.14.12",
     "@keetanetwork/wallet-core": "0.0.1",
     "@noble/hashes": "2.0.1",
     "@scure/bip39": "2.0.1",
