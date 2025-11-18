@@ -32,6 +32,9 @@ import { secureLogger } from '~/lib/secure-logger';
 
 // Removed unused extractHost helper to satisfy lint rules
 
+type BuilderInstance = ReturnType<KeetaNet.UserClient['initBuilder']>;
+type BuilderSetInfoParams = Parameters<BuilderInstance['setInfo']>;
+
 const AppContent: React.FC = () => {
   const {
     account,
@@ -614,17 +617,24 @@ const AppContent: React.FC = () => {
           });
         }
 
-        // Build the info payload
-        const infoPayload: Record<string, unknown> = {};
-        if (pendingRequest.info.name !== undefined) {
-          infoPayload.name = pendingRequest.info.name;
-        }
-        if (pendingRequest.info.description !== undefined) {
-          infoPayload.description = pendingRequest.info.description;
-        }
-        if (pendingRequest.info.metadata !== undefined) {
-          infoPayload.metadata = pendingRequest.info.metadata;
-        }
+        // Build the info payload as a proper AccountInfo-compatible object
+        const infoSource = pendingRequest.info as {
+          name?: unknown;
+          description?: unknown;
+          metadata?: unknown;
+        };
+
+        const infoName: string = typeof infoSource.name === 'string' ? infoSource.name : '';
+        const infoDescription: string =
+          typeof infoSource.description === 'string' ? infoSource.description : '';
+        const infoMetadata: string =
+          typeof infoSource.metadata === 'string' ? infoSource.metadata : '';
+
+        const infoPayload: BuilderSetInfoParams[0] = {
+          name: infoName,
+          description: infoDescription,
+          metadata: infoMetadata,
+        };
 
         // Set the account info
         builder.setInfo(infoPayload, { account: accountRef });

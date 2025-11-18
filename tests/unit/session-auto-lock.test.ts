@@ -230,7 +230,8 @@ describe('session auto-lock behaviour', () => {
       expect(alarmsCreate).toHaveBeenCalled();
     });
 
-    const lastCall = alarmsCreate.mock.calls.at(-1);
+    const calls = alarmsCreate.mock.calls;
+    const lastCall = calls[calls.length - 1];
     expect(lastCall?.[0]).toBe(AUTO_LOCK_ALARM_NAME);
     expect(lastCall?.[1]).toMatchObject({ when: futureExpiry });
   });
@@ -258,7 +259,8 @@ describe('session auto-lock behaviour', () => {
       expect(alarmsCreate).toHaveBeenCalled();
     });
 
-    const lastCall = alarmsCreate.mock.calls.at(-1);
+    const calls = alarmsCreate.mock.calls;
+    const lastCall = calls[calls.length - 1];
     const [, alarmOptions] = lastCall ?? [];
     expect(alarmOptions).toBeTruthy();
     if (alarmOptions && typeof alarmOptions === 'object') {

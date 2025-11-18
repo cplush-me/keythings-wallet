@@ -58,7 +58,7 @@ describe('Wallet Provider API Integration Tests', () => {
   };
 
   const queueRuntimeError = (message: string) => {
-    queuedResponses.push((callback) => {
+    queuedResponses.push((callback: (response?: unknown) => void) => {
       const runtime = globalThis.chrome.runtime as unknown as { lastError?: chrome.runtime.LastError };
       runtime.lastError = { message } as chrome.runtime.LastError;
       callback(undefined);
@@ -68,7 +68,7 @@ describe('Wallet Provider API Integration Tests', () => {
 
   const expectLastRequest = (method: string) => {
     expect(sentMessages.length).toBeGreaterThan(0);
-    const last = sentMessages.at(-1) as { method?: string } | undefined;
+    const last = sentMessages[sentMessages.length - 1] as { method?: string } | undefined;
     expect(last).toBeTruthy();
     expect(last?.method).toBe(method);
     return last;
@@ -213,7 +213,7 @@ describe('Wallet Provider API Integration Tests', () => {
     it('switches network and confirms acknowledgement', async () => {
       queueResponse({ jsonrpc: '2.0', id: 9, result: { ok: true } });
 
-      const { response } = await invokeRuntimeMessage('keeta_switchNetwork', ['main' satisfies KeetaNetworkName[]]);
+      const { response } = await invokeRuntimeMessage('keeta_switchNetwork', ['main' satisfies KeetaNetworkName]);
       const parsed = parseJsonRpc(response);
 
       if (!('result' in parsed)) {

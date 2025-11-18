@@ -111,7 +111,7 @@ const buildContext = async (session: SessionSnapshot): Promise<UserClientContext
       client: bootstrap.client,
       account: bootstrap.account as SignerAccount,
       accountAddress: bootstrap.accountAddress,
-      network: bootstrap.network,
+      network: resolveNetwork(bootstrap.network),
     } satisfies UserClientContext;
   } finally {
     if (unlockedSeed) {
