@@ -108,7 +108,6 @@ export interface KeetaProvider {
   getBaseToken(): Promise<unknown>;
   listStorageAccountsByOwner(owner: string): Promise<unknown[]>;
   getAccountInfo(address: string): Promise<unknown>;
-  history(options?: { depth?: number; cursor?: string }): Promise<{ records: unknown[]; cursor: string | null; hasMore: boolean }>;
 }
 
 export interface KeetaError extends Error {

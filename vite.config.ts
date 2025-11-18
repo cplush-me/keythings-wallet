@@ -118,6 +118,8 @@ export default defineConfig(({ command, mode }) => {
         '~': '/src',
         // Force use of browser build for keetanet-client
         '@keetanetwork/keetanet-client': resolve(__dirname, 'node_modules/@keetanetwork/keetanet-client/client/index-browser.js'),
+        // Use local workspace build for wallet-core
+        '@keetanetwork/wallet-core': resolve(__dirname, 'packages/wallet-core/dist/index.js'),
         // Polyfills for Node.js built-in modules
         'buffer': 'buffer',
         'process': 'process/browser'

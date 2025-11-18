@@ -61,18 +61,8 @@
     "crypto-js": "4.2.0",
     "form-data": "4.0.4",
     "tar": "7.5.2",
-    "@keetanetwork/keetanet-client": {
-      "crypto-js": "4.2.0",
-      "@safeheron/crypto-ecies": {
-        "crypto-js": "4.2.0"
-      },
-      "@safeheron/crypto-utils": {
-        "crypto-js": "4.2.0"
-      },
-      "@types/request": {
-        "form-data": "4.0.4"
-      }
-    }
+    "glob": "11.1.0",
+    "js-yaml": "4.1.1"
   },
   "devDependencies": {
     "@crxjs/vite-plugin": "2.2.0",
