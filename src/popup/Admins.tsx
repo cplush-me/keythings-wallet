@@ -4,6 +4,7 @@ import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
 import type { TokenAccount } from '~/lib/keeta-account-types';
+import type { PermissionFlagNames } from '~/lib/keeta-sdk-service';
 
 const short = (value: string): string => (value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value);
 
@@ -284,7 +285,9 @@ const Admins: React.FC<AdminsProps> = ({
         // ACCESS cannot use SUBTRACT, must use SET
         if (admin.permissions.includes('ACCESS') && !admin.permissions.includes('OWNER')) {
           // Get current permissions minus ACCESS
-          const permissionsWithoutAccess = admin.permissions.filter(flag => flag !== 'ACCESS');
+          const permissionsWithoutAccess = admin.permissions.filter(
+            (flag) => flag !== 'ACCESS',
+          ) as PermissionFlagNames;
           builder.updatePermissions(
             target,
             new KeetaNet.lib.Permissions(permissionsWithoutAccess),

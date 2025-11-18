@@ -1,4 +1,5 @@
 import * as KeetaNet from '@keetanetwork/keetanet-client';
+import { z } from 'zod';
 
 import { NetworkErrorHandler, retryNetworkOperation } from './network-error-handler';
 import { secureLogger } from './secure-logger';
@@ -16,10 +17,31 @@ export interface BlockedAccountRecord {
 
 const STORAGE_KEY = 'blocked-accounts';
 
+const BlockedAccountRecordSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  address: z.string(),
+  createdAt: z.number(),
+});
+
+const BlockedAccountListSchema = z.array(BlockedAccountRecordSchema);
+
 export async function getBlockedAccounts(): Promise<BlockedAccountRecord[]> {
   try {
     const result = await chrome.storage.local.get(STORAGE_KEY);
-    return result[STORAGE_KEY] || [];
+    const rawValue = (result as Record<string, unknown>)[STORAGE_KEY];
+
+    if (rawValue === undefined) {
+      return [];
+    }
+
+    const parsed = BlockedAccountListSchema.safeParse(rawValue);
+    if (!parsed.success) {
+      secureLogger.error('Failed to parse blocked accounts from storage', parsed.error);
+      return [];
+    }
+
+    return parsed.data;
   } catch (error) {
     secureLogger.error('Failed to load blocked accounts', error);
     return [];
