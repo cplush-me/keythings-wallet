@@ -228,6 +228,11 @@ const normaliseDecimalInput = (
     return null;
   }
 
+  const dotCount = (unsigned.match(/\./g) ?? []).length;
+  if (dotCount > 1) {
+    throw new Error('Invalid decimal amount');
+  }
+
   const [rawIntegerPart = '', rawFractionalPart = ''] = unsigned.split('.', 2);
 
   if (
@@ -260,6 +265,14 @@ export function parseDecimalStringToBigInt(
   }
 
   const { sign, integerPart, fractionalPart } = normalised;
+
+  if (decimals >= 0) {
+    const overflow = fractionalPart.slice(decimals);
+    const hasPrecisionOverflow = overflow.replace(/0+$/u, '').length > 0;
+    if (hasPrecisionOverflow) {
+      throw new Error('Input exceeds token precision');
+    }
+  }
 
   if (fieldType === 'decimals') {
     const truncatedFraction = fractionalPart.slice(0, decimals);

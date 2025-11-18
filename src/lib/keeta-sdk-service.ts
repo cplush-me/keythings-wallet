@@ -382,12 +382,19 @@ const asSeedBuffer = async (seed: string | Uint8Array | ArrayBuffer): Promise<Ar
       const normalised = normaliseSeedInput(seed);
       return normalised;
     } catch {
-      const derived = await Account.seedFromPassphrase(seed.trim(), { asString: false });
-      if (derived instanceof ArrayBuffer) {
-        return derived;
+      try {
+        const derived = await Account.seedFromPassphrase(seed.trim(), { asString: false });
+        if (derived instanceof ArrayBuffer) {
+          return derived;
+        }
+        const bytes = new Uint8Array(derived as ArrayBuffer);
+        return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+      } catch (error) {
+        if (error instanceof Error && error.message === 'INVALID_MNEMONIC') {
+          throw error;
+        }
+        throw new Error('INVALID_MNEMONIC');
       }
-      const bytes = new Uint8Array(derived as ArrayBuffer);
-      return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
     }
   }
 
