@@ -170,7 +170,10 @@ async function main() {
     { name: 'Wallet Property Tests', script: '../suites/wallet-property-tests.ts' },
     { name: 'Advanced Security Suite', script: '../suites/advanced-security-testing-suite.ts' },
     { name: 'UI/UX Security Tests', script: '../suites/ui-ux-security-tests.ts' },
-    { name: 'Cryptographic Security Tests', script: '../suites/cryptographic-security-tests.ts' }
+    { name: 'Cryptographic Security Tests', script: '../suites/cryptographic-security-tests.ts' },
+    { name: 'Builder Transaction Security Tests', script: '../suites/builder-transaction-security-tests.ts' },
+    { name: 'Session Secret Lifecycle Tests', script: '../suites/session-secret-lifecycle-tests.ts' },
+    { name: 'Data Exfiltration Tests', script: '../suites/data-exfiltration-tests.ts' }
   ];
   
   console.log(`[SECURITY] Running ${testSuites.length} security test suites...\n`);

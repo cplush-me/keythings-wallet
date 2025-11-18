@@ -1,0 +1,24 @@
+{
+  "generatedAt": "2025-11-18T22:15:24.116Z",
+  "target": "pending-approvals-normalisation",
+  "results": [
+    {
+      "technique": "property-based",
+      "totalCases": 320,
+      "failureCount": 0,
+      "failures": []
+    },
+    {
+      "technique": "strategic",
+      "totalCases": 4,
+      "failureCount": 0,
+      "failures": []
+    },
+    {
+      "technique": "dumb",
+      "totalCases": 160,
+      "failureCount": 0,
+      "failures": []
+    }
+  ]
+}

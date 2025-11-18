@@ -1,0 +1,219 @@
+#!/usr/bin/env bun
+/**
+ * Builder & Transaction Security Tests
+ *
+ * Focuses on ensuring that:
+ * - Storage account creation via builder is intercepted and not executed as a generic publish
+ * - Builder operations that move value or modify tokens are always queued as pending requests
+ * - No capability or token operations bypass the approval pipeline
+ */
+
+import assert from 'node:assert/strict';
+
+import type { PendingDappRequest } from '../../../src/types/dapp-requests';
+
+const ORIGIN = 'http://localhost:3000';
+
+interface SecurityFinding {
+  area: string;
+  name: string;
+  severity: 'info' | 'low' | 'medium' | 'high' | 'critical';
+  details?: string;
+}
+
+const findings: SecurityFinding[] = [];
+
+const recordFinding = (finding: SecurityFinding) => {
+  findings.push(finding);
+  const prefix = finding.severity === 'critical' || finding.severity === 'high' ? '🚨' : '⚠️';
+  // eslint-disable-next-line no-console
+  console.log(`${prefix} [${finding.area}] ${finding.name} - ${finding.severity}`);
+  if (finding.details) {
+    // eslint-disable-next-line no-console
+    console.log(`   ${finding.details}`);
+  }
+};
+
+const makeSender = (chromeRuntimeId: string): chrome.runtime.MessageSender => ({
+  id: chromeRuntimeId,
+  origin: ORIGIN,
+  url: `${ORIGIN}/`,
+  tab: {
+    id: 1,
+    url: `${ORIGIN}/`,
+    active: true,
+    highlighted: true,
+    index: 0,
+    pinned: false,
+    incognito: false,
+    selected: true,
+    discarded: false,
+    autoDiscardable: true,
+    groupId: -1,
+    windowId: 1,
+  },
+} as chrome.runtime.MessageSender);
+
+type Handler = {
+  handleRuntimeMessage(
+    message: unknown,
+    sender: chrome.runtime.MessageSender,
+    sendResponse: (response?: unknown) => void,
+  ): Promise<void>;
+  listPendingDappRequests(): Promise<PendingDappRequest[]>;
+};
+
+const sendRpc = async (handler: Handler, method: string, params: unknown[]): Promise<unknown> => {
+  const chromeGlobal = globalThis.chrome as typeof chrome;
+  const message = {
+    source: 'keythings:content-bridge',
+    type: 'keeta:rpc-request',
+    id: Date.now(),
+    method,
+    params,
+    origin: ORIGIN,
+    pageUrl: `${ORIGIN}/`,
+  } as const;
+
+  const sender = makeSender(chromeGlobal.runtime.id);
+
+  return new Promise((resolve) => {
+    void handler
+      .handleRuntimeMessage(message as never, sender, (response?: unknown) => resolve(response))
+      .catch((error: unknown) => resolve(error));
+  });
+};
+
+async function runStorageCreationInterceptionTest(handler: Handler): Promise<void> {
+  const operations: Array<Record<string, unknown>> = [
+    {
+      type: 'setInfo',
+      info: { name: 'Storage Account', description: 'Test storage', metadata: '{}' },
+      account: { publicKeyString: 'keeta_storage_account_placeholder' },
+    },
+  ];
+
+  const response = await sendRpc(handler, 'keeta_builder_publish', [operations]);
+
+  const asError = response instanceof Error ? response : null;
+  if (asError) {
+    if (/Storage account creation via builder must be requested separately/i.test(asError.message)) {
+      recordFinding({
+        area: 'Builder',
+        name: 'Storage creation intercepted when embedded in builder',
+        severity: 'low',
+      });
+      return;
+    }
+
+    recordFinding({
+      area: 'Builder',
+      name: 'Unexpected error during storage interception test',
+      severity: 'medium',
+      details: asError.message,
+    });
+    return;
+  }
+
+  // If we reached here without the expected error, flag a high severity issue
+  recordFinding({
+    area: 'Builder',
+    name: 'Storage account creation via builder was not intercepted',
+    severity: 'high',
+    details: 'Expected walletProviderHandler to block storage account creation in keeta_builder_publish',
+  });
+}
+
+async function runBuilderApprovalEnforcementTest(handler: Handler): Promise<void> {
+  // We introspect pending dapp requests via a small helper that calls the internal list API
+  const requests = await handler.listPendingDappRequests();
+
+  const beforeCount = requests.length;
+
+  const operations: Array<Record<string, unknown>> = [
+    {
+      type: 'send',
+      to: { publicKeyString: 'keeta_recipient' },
+      amount: '1',
+      token: { publicKeyString: 'keeta_token' },
+    },
+  ];
+
+  await sendRpc(handler, 'keeta_builder_publish', [operations]);
+
+  const afterRequests = await handler.listPendingDappRequests();
+
+  const newRequests = afterRequests.slice(beforeCount);
+  const hasBuilderPublish = newRequests.some((req) => req.requestType === 'builderPublish');
+
+  if (!hasBuilderPublish) {
+    recordFinding({
+      area: 'Builder',
+      name: 'Builder send operation did not create a pending approval request',
+      severity: 'high',
+      details: 'keeta_builder_publish should enqueue a PendingDappRequest for send operations',
+    });
+    return;
+  }
+
+  recordFinding({
+    area: 'Builder',
+    name: 'Builder send operations require approval',
+    severity: 'low',
+  });
+}
+
+async function main(): Promise<void> {
+  // Minimal chrome runtime scaffolding to allow walletProviderHandler to initialise
+  globalThis.chrome = {
+    runtime: {
+      id: 'test-extension-id',
+      onMessage: { addListener: () => undefined },
+      getURL: (url: string) => `chrome-extension://test-extension-id/${url}`,
+    },
+    storage: {
+      local: {
+        get: async () => ({}),
+        set: async () => undefined,
+        remove: async () => undefined,
+      },
+    },
+    windows: {
+      onRemoved: { addListener: () => undefined },
+      getAll: async () => [],
+      update: async () => ({} as chrome.windows.Window),
+      create: async () => ({ id: 1 } as chrome.windows.Window),
+      get: async () => ({ id: 1 } as chrome.windows.Window),
+    },
+    tabs: {
+      onRemoved: { addListener: () => undefined },
+      query: async () => [],
+      update: async () => ({} as chrome.tabs.Tab),
+      sendMessage: async () => undefined,
+    },
+    action: {
+      openPopup: async () => undefined,
+    },
+  } as unknown as typeof chrome;
+
+  const { walletProviderHandler } = await import('../../../src/background/wallet-provider-handler');
+  const handler = walletProviderHandler as unknown as Handler;
+
+  // Run tests
+  await runStorageCreationInterceptionTest(handler);
+  await runBuilderApprovalEnforcementTest(handler);
+
+  // Output findings as JSON for the security runners
+  // eslint-disable-next-line no-console
+  console.log(
+    JSON.stringify(
+      {
+        findings,
+      },
+      null,
+      2,
+    ),
+  );
+}
+
+void main();

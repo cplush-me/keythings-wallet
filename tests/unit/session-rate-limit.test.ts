@@ -1,0 +1,127 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { SESSION_STORAGE_KEY } from '~/lib/session-keys';
+
+vi.mock('~/lib/secure-store-client', () => ({
+  decryptSeed: vi.fn(async () => {
+    throw new Error('INVALID_PASSWORD');
+  }),
+  migrateStoredSecret: vi.fn(async () => undefined),
+  secureStoreGet: vi.fn(async () => ({
+    version: 1,
+    saltB64: '',
+    ivB64: '',
+    dataB64: '',
+  })),
+  secureStoreSet: vi.fn(async () => undefined),
+  secureStoreRemove: vi.fn(async () => undefined),
+}));
+
+const LOCK_EXPIRY_STORAGE_KEY = 'keeta.session.lock-expiry';
+const TEST_ACCOUNT = 'TEST_PUBLIC_KEY';
+const WALLETS_KEY = 'keeta.wallets.v1';
+
+type SessionControllerInstance =
+  typeof import('~/background/session-controller')['sessionController'];
+
+const deleteChromeGlobal = () => {
+  // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+  delete (globalThis as Record<string, unknown>).chrome;
+};
+
+describe('session rate limiting behaviour', () => {
+  let localStore: Map<string, unknown>;
+  let sessionController: SessionControllerInstance;
+
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2024-01-01T00:00:00Z'));
+    vi.resetModules();
+    deleteChromeGlobal();
+
+    localStore = new Map();
+
+    const storageLocal = {
+      get: vi.fn(async (keys?: string[] | Record<string, unknown>) => {
+        if (!keys) {
+          return Object.fromEntries(localStore);
+        }
+        if (Array.isArray(keys)) {
+          const result: Record<string, unknown> = {};
+          for (const key of keys) {
+            result[key] = localStore.get(key);
+          }
+          return result;
+        }
+        return {};
+      }),
+      set: vi.fn(async (items: Record<string, unknown>) => {
+        for (const [key, value] of Object.entries(items)) {
+          localStore.set(key, value);
+        }
+      }),
+      remove: vi.fn(async (keys: string | string[]) => {
+        const entries = Array.isArray(keys) ? keys : [keys];
+        for (const key of entries) {
+          localStore.delete(key);
+        }
+      }),
+    } as unknown as typeof chrome.storage.local;
+
+    vi.stubGlobal('chrome', {
+      runtime: {
+        id: 'test-extension',
+        onMessage: { addListener: vi.fn() },
+      },
+      storage: {
+        local: storageLocal,
+      },
+      alarms: {
+        clear: vi.fn(async () => true),
+        create: vi.fn(),
+        onAlarm: { addListener: vi.fn() },
+      },
+    } as unknown as typeof chrome);
+
+    // Seed a locked session
+    localStore.set(SESSION_STORAGE_KEY, {
+      account: { publicKeyString: TEST_ACCOUNT },
+      network: 'test',
+      isLocked: true,
+      failedAttempts: 0,
+      lockoutUntil: null,
+      nextAttemptAllowedAt: null,
+      walletId: 'wallet-id',
+    });
+
+    localStore.set(LOCK_EXPIRY_STORAGE_KEY, null);
+
+    // Seed wallet metadata so unlockSession can resolve the wallet before applying rate limiting
+    localStore.set(WALLETS_KEY, [
+      { id: 'wallet-id', name: 'Primary Wallet', address: TEST_ACCOUNT },
+    ]);
+
+    ({ sessionController } = await import('~/background/session-controller'));
+    await sessionController.ensureInitialised();
+  });
+
+  afterEach(() => {
+    deleteChromeGlobal();
+    vi.useRealTimers();
+  });
+
+  it('applies progressive delay after failed unlock attempts', async () => {
+    const attempt = async () => {
+      const { result } = await sessionController.unlockSession('wrong-password');
+      return result;
+    };
+
+    const first = await attempt();
+    expect(first.success).toBe(false);
+    expect(first.error).toMatch(/Incorrect password/);
+
+    const second = await attempt();
+    expect(second.success).toBe(false);
+    expect(second.error).toMatch(/Wait \d+s before trying again|Please wait \d+ second/);
+  });
+});

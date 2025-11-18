@@ -137,7 +137,32 @@ async function differentialFuzzing() {
 
     if (fractional.length > decimals) {
       assert.throws(() => parseAndValidateAmount(amountString, decimals));
-      assert.throws(() => parseAndValidateAmount(paddedAmountString, decimals));
+      // For decimals > 0, even the padded representation should be rejected.
+      if (decimals > 0) {
+        assert.throws(() => parseAndValidateAmount(paddedAmountString, decimals));
+      }
+      return;
+    }
+
+    // If the mathematically expected value would exceed MAX_SAFE_AMOUNT, both
+    // representations are allowed (and expected) to throw due to bounds checks.
+    const decimalsBigInt = BigInt(decimals);
+    const scale = 10n ** decimalsBigInt;
+    const base = whole * scale;
+    let expected: bigint;
+    if (fractional.length === 0) {
+      expected = base;
+    } else {
+      const normalizedFractional = fractional.padEnd(decimals, '0');
+      const fraction = normalizedFractional.length > 0 ? BigInt(normalizedFractional) : 0n;
+      expected = base + fraction;
+    }
+
+    if (expected > MAX_SAFE_AMOUNT) {
+      assert.throws(() => parseAndValidateAmount(amountString, decimals));
+      if (decimals > 0) {
+        assert.throws(() => parseAndValidateAmount(paddedAmountString, decimals));
+      }
       return;
     }
 

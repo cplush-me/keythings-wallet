@@ -103,6 +103,27 @@ const testSuites: SecurityTestSuite[] = [
     description: 'Security testing for user interface vulnerabilities',
     critical: false,
     timeout: 60000
+  },
+  {
+    name: 'Builder Transaction Security Tests',
+    script: '../suites/builder-transaction-security-tests.ts',
+    description: 'Ensures builder-based operations are properly mediated by approvals',
+    critical: true,
+    timeout: 60000
+  },
+  {
+    name: 'Session Secret Lifecycle Tests',
+    script: '../suites/session-secret-lifecycle-tests.ts',
+    description: 'Verifies secrets are zeroed and not persisted incorrectly',
+    critical: true,
+    timeout: 60000
+  },
+  {
+    name: 'Data Exfiltration Tests',
+    script: '../suites/data-exfiltration-tests.ts',
+    description: 'Guards against leaking mnemonics/seeds via network or logs',
+    critical: true,
+    timeout: 60000
   }
 ];
 
