@@ -1,9 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { Provider } from 'react-redux';
 import App from './App';
 import './styles.css';
-import store from './store';
 import { recordDiagnosticEvent } from '~/lib/diagnostics';
 import { secureLogger } from '~/lib/secure-logger';
 
@@ -45,9 +43,5 @@ window.addEventListener('unhandledrejection', (ev) => {
   }
 });
 
-root.render(
-  <Provider store={store}>
-    <App />
-  </Provider>
-);
+root.render(<App />);
 

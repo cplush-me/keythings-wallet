@@ -1,11 +1,12 @@
-import { configureStore } from '@reduxjs/toolkit';
+import { createStore } from 'zustand/vanilla';
+import type { StoreApi } from 'zustand/vanilla';
 
-const store = configureStore({
-  reducer: {}
-});
+type PopupStoreState = Record<string, never>;
 
-export type RootState = ReturnType<typeof store.getState>;
-export type AppDispatch = typeof store.dispatch;
+const store: StoreApi<PopupStoreState> = createStore<PopupStoreState>(() => ({}));
+
+export type RootState = PopupStoreState;
+export type AppDispatch = () => void;
+
 export default store;
-
 
