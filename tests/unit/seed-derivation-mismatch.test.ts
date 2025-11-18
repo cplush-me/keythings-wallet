@@ -45,4 +45,20 @@ describe('Keeta seed derivation', () => {
     expect(walletAddress).toEqual(EXPECTED_ADDRESS);
     expect(walletAddress).toEqual(sdkAddress);
   });
+
+  it('rejects obviously invalid mnemonic inputs when deriving accounts', async () => {
+    await expect(accountFromSeed('not a mnemonic phrase', 0)).rejects.toThrow('INVALID_MNEMONIC');
+  });
+
+  it('derives unique addresses for subsequent account indices', async () => {
+    const accounts = await Promise.all([
+      accountFromSeed(SAMPLE_MNEMONIC, 0),
+      accountFromSeed(SAMPLE_MNEMONIC, 1),
+      accountFromSeed(SAMPLE_MNEMONIC, 2),
+    ]);
+
+    const addresses = accounts.map((acct) => KeetaNet.lib.Account.toPublicKeyString(acct));
+    expect(new Set(addresses).size).toBe(addresses.length);
+    expect(addresses[0]).toBe(EXPECTED_ADDRESS);
+  });
 });

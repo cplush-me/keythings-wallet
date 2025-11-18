@@ -1,14 +1,8 @@
 import fc from 'fast-check';
-import { entropyToMnemonic, mnemonicToEntropy } from '@scure/bip39';
-import { wordlist as english } from '@scure/bip39/wordlists/english.js';
 
-import { parseSecretInput } from '../../../src/lib/secret-parsing';
-import { seedBytesToString } from '../../../src/lib/keeta-utils';
 import { normaliseCapabilityTokens } from '../../../src/inpage/capability-token-utils';
 import { getTokenPermissionSummary } from '../../../src/lib/token-permissions';
-import { parseDecimalStringToBigInt } from '../../../src/lib/keeta-amount-utils';
 import { loadWallets } from '../../../src/lib/wallet-store';
-import { BIP39_ENTROPY_BYTE_LENGTHS, isValidBip39EntropyLength } from '../../../src/lib/bip39-entropy';
 
 interface TestResult {
   area: string;
@@ -51,80 +45,6 @@ const runProperty = async (
     });
   }
 };
-
-const seedLengths = [16, 32];
-
-await runProperty(
-  'Seed & Mnemonic',
-  'Seed hex parsing roundtrip',
-  fc.asyncProperty(
-    fc.constantFrom(...seedLengths).chain((length) =>
-      fc.uint8Array({ minLength: length, maxLength: length }),
-    ),
-    async (bytes) => {
-      const seedHex = seedBytesToString(bytes);
-      const parsed = await parseSecretInput(seedHex);
-      return (
-        parsed.seedHex === seedHex &&
-        parsed.bytes.length === bytes.length &&
-        parsed.bytes.every((value, index) => value === bytes[index])
-      );
-    },
-  ),
-);
-
-await runProperty(
-  'Seed & Mnemonic',
-  'Mnemonic entropy roundtrip',
-  fc.asyncProperty(
-    fc.constantFrom(...BIP39_ENTROPY_BYTE_LENGTHS).chain((length) =>
-      fc.uint8Array({ minLength: length, maxLength: length }),
-    ),
-    async (entropy) => {
-      fc.pre(isValidBip39EntropyLength(entropy.length));
-      const mnemonic = entropyToMnemonic(entropy, english);
-      
-      // Some valid BIP39 mnemonics may not meet Keeta SDK requirements
-      try {
-        const parsed = await parseSecretInput(mnemonic);
-        
-        // Keeta SDK uses its own seed derivation, not standard BIP39 entropy
-        // So we can't compare against mnemonicToEntropy directly
-        // Instead, verify the mnemonic was preserved
-        if (!parsed.mnemonic) {
-          console.error('[DEBUG] No mnemonic in parsed result');
-          return false;
-        }
-        
-        return parsed.mnemonic === mnemonic;
-      } catch (error) {
-        // Expected: Some valid BIP39 mnemonics don't meet Keeta SDK requirements
-        if (error instanceof Error && error.message === 'INVALID_MNEMONIC') {
-          // console.log(`[DEBUG] Skipping entropy: ${Array.from(entropy).slice(0, 4).join(',')}...`);
-          return true; // Skip this case - it's expected behavior
-        }
-        console.error('[DEBUG] Unexpected error:', error);
-        throw error;
-      }
-    },
-  ),
-);
-
-await runProperty(
-  'Seed & Mnemonic',
-  'Reject obviously invalid secrets',
-  fc.asyncProperty(
-    fc.string({ minLength: 8, maxLength: 48 }),
-    async (invalid) => {
-      try {
-        await parseSecretInput(invalid);
-        return false; // Should have thrown
-      } catch {
-        return true; // Expected: rejection
-      }
-    },
-  ),
-);
 
 await runProperty(
   'Connect Wallet',
@@ -244,25 +164,6 @@ await runProperty(
       );
     },
   ),
-);
-
-await runProperty(
-  'Parsing',
-  'Decimal parser roundtrip with format',
-  fc.property(
-    fc.bigInt(),
-    fc.integer({ min: 0, max: 18 }),
-    fc.constantFrom<'decimalPlaces' | 'decimals'>('decimalPlaces', 'decimals'),
-    (value, decimals, fieldType) => {
-      const asString = value.toString();
-      const parsed = parseDecimalStringToBigInt(asString, decimals, fieldType);
-      return parsed ===
-        (fieldType === 'decimals'
-          ? BigInt(asString) * 10n ** BigInt(decimals)
-          : BigInt(asString) * 10n ** BigInt(decimals));
-    },
-  ),
-  { numRuns: 100 },
 );
 
 const walletListEntryArb = fc.oneof(

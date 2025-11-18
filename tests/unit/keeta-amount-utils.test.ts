@@ -40,10 +40,31 @@ describe('keeta-amount-utils', () => {
     const decimalsAmount = parseDecimalStringToBigInt('123.45', 2, 'decimals');
     expect(decimalsAmount).toBe(12345n);
 
-    const decimalPlacesAmount = parseDecimalStringToBigInt('42.9876', 3, 'decimalPlaces');
+    const decimalPlacesAmount = parseDecimalStringToBigInt('42.987', 3, 'decimalPlaces');
     expect(decimalPlacesAmount).toBe(42987n);
 
     expect(getTokenDisplayName(decimalPlacesMetadata)).toBe('Credits');
     expect(getTokenDisplayName(decimalsMetadata)).toBe('');
+  });
+
+  it('falls back gracefully when metadata cannot be decoded', () => {
+    const { decimals, fieldType } = extractDecimalsAndFieldTypeFromMetadata('!!not-base64!!');
+    expect(decimals).toBe(0);
+    expect(fieldType).toBe('decimals');
+  });
+
+  it('rejects decimal strings that exceed token precision', () => {
+    expect(() => parseDecimalStringToBigInt('1.234', 2, 'decimals')).toThrow('precision');
+    expect(() => parseDecimalStringToBigInt('99.0001', 3, 'decimalPlaces')).toThrow('precision');
+  });
+
+  it('accepts locale-style grouping separators when parsing decimals', () => {
+    const grouped = parseDecimalStringToBigInt('1,234,567.89', 2, 'decimals');
+    expect(grouped).toBe(123456789n);
+  });
+
+  it('throws on malformed decimal input', () => {
+    expect(() => parseDecimalStringToBigInt('12..34', 2, 'decimals')).toThrow('Invalid decimal amount');
+    expect(() => parseDecimalStringToBigInt('abc', 2, 'decimals')).toThrow('Invalid decimal amount');
   });
 });
