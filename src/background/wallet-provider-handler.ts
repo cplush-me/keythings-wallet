@@ -1734,6 +1734,7 @@ const originAllowlistValue = getEnvCandidates(['VITE_APP_ORIGIN_ALLOWLIST', 'APP
 );
 
 // Default allowlist for development and production environments
+// NOTE: keeta.network has been removed; official domains are keeta.com subdomains.
 const DEFAULT_ORIGIN_ALLOWLIST = [
   // Development origins
   'http://localhost:3000',
@@ -1743,7 +1744,6 @@ const DEFAULT_ORIGIN_ALLOWLIST = [
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   // Production wildcards
-  'https://*.keeta.network',
   'https://*.keeta.com',
 ].join(',');
 
@@ -4693,38 +4693,102 @@ class WalletProviderHandler {
     sender: chrome.runtime.MessageSender,
     message: { origin?: string },
   ): Promise<void> {
+    // 1) Sender must be our own content script, not an external extension
     if (sender.id !== chrome.runtime.id) {
       throw makeSerializedError(KETA_ERROR_CODES.UNAUTHORIZED, 'Untrusted sender');
     }
 
-    if (typeof sender.origin !== 'string') {
+    // 2) Sender must be associated with a tab (no extension pages / popups)
+    if (!sender.tab || typeof sender.tab.id !== 'number') {
+      throw makeSerializedError(KETA_ERROR_CODES.UNAUTHORIZED, 'Sender is not a tab');
+    }
+
+    // 3) Ensure we have a concrete origin from the sender
+    if (typeof sender.origin !== 'string' || sender.origin.trim().length === 0) {
       throw makeSerializedError(KETA_ERROR_CODES.UNAUTHORIZED, 'Missing sender origin');
     }
 
-    // Stricter origin validation with dev whitelist enforcement
-    if (sender.origin.startsWith('https://')) {
-      // Production origin - allowed
-    } else if (sender.origin.startsWith('http://')) {
-      // Development origin - check whitelist
-      if (!DEV_ORIGINS.has(sender.origin)) {
+    const senderOrigin = sender.origin;
+
+    // 4) Basic protocol-level validation + dev HTTP whitelist
+    if (senderOrigin.startsWith('https://')) {
+      // Production HTTPS origin - allowed at this stage; final allowlisting is enforced separately
+    } else if (senderOrigin.startsWith('http://')) {
+      // Development HTTP origin - must be an explicit dev origin
+      if (!DEV_ORIGINS.has(senderOrigin)) {
         throw makeSerializedError(
           KETA_ERROR_CODES.UNAUTHORIZED,
-          `HTTP origin not in development whitelist: ${sender.origin}`
+          `HTTP origin not in development whitelist: ${senderOrigin}`,
         );
       }
     } else {
+      // Disallow file://, chrome-extension://, and other schemes for dapp traffic
       throw makeSerializedError(
         KETA_ERROR_CODES.UNAUTHORIZED,
-        'Origin protocol not allowed'
+        'Origin protocol not allowed',
       );
     }
 
+    // 5) Enforce top-level frame only
     if (sender.frameId !== undefined && sender.frameId !== 0) {
-      throw makeSerializedError(KETA_ERROR_CODES.UNAUTHORIZED, 'Only top-level frames may access Keeta provider');
+      throw makeSerializedError(
+        KETA_ERROR_CODES.UNAUTHORIZED,
+        'Only top-level frames may access Keeta provider',
+      );
     }
 
-    if (message.origin && message.origin !== sender.origin) {
+    // 6) Cross-check claimed message.origin against the sender origin
+    if (message.origin && message.origin !== senderOrigin) {
       throw makeSerializedError(KETA_ERROR_CODES.UNAUTHORIZED, 'Origin mismatch');
+    }
+
+    // 7) Cross-check sender.url / tab.url with the origin
+    const urlCandidates = new Set<string>();
+    if (typeof sender.url === 'string') {
+      urlCandidates.add(sender.url);
+    }
+    if (typeof sender.tab.url === 'string') {
+      urlCandidates.add(sender.tab.url);
+    }
+
+    let hasMatchingUrl = false;
+    for (const candidate of urlCandidates) {
+      try {
+        const parsed = new URL(candidate);
+        if (parsed.origin === senderOrigin) {
+          hasMatchingUrl = true;
+          break;
+        }
+      } catch {
+        // Ignore malformed URLs and continue checking
+      }
+    }
+
+    // 8) If runtime contexts API is available, use it as an additional cross-check
+    const runtimeWithContexts = chrome.runtime as ChromeRuntimeWithContexts;
+    if (!hasMatchingUrl && typeof runtimeWithContexts.getContexts === 'function') {
+      try {
+        const contexts = await runtimeWithContexts.getContexts({ contextTypes: ['TAB'] });
+        for (const context of contexts) {
+          const documentUrl = context.documentUrl;
+          if (!documentUrl) continue;
+          try {
+            const parsed = new URL(documentUrl);
+            if (parsed.origin === senderOrigin) {
+              hasMatchingUrl = true;
+              break;
+            }
+          } catch {
+            // Ignore malformed URLs
+          }
+        }
+      } catch {
+        // If getContexts fails, fall back to the basic checks above
+      }
+    }
+
+    if (!hasMatchingUrl) {
+      throw makeSerializedError(KETA_ERROR_CODES.UNAUTHORIZED, 'Sender URL does not match origin');
     }
   }
 
@@ -4743,40 +4807,34 @@ class WalletProviderHandler {
     }
 
     const protocol = parsed.protocol.toLowerCase();
+    const hostname = parsed.hostname.toLowerCase();
 
-    // Allow all HTTPS origins (secure by default)
+    // Development HTTP origins: explicitly allow localhost/127.0.0.1
+    if (protocol === 'http:' && DEV_ORIGINS.has(origin)) {
+      return true;
+    }
+
+    // If we have explicit rules, enforce them for both HTTP and HTTPS origins
+    if (ORIGIN_ALLOWLIST_RULES.length > 0) {
+      return ORIGIN_ALLOWLIST_RULES.some((rule) => {
+        if (rule.type === 'exact') {
+          return parsed.origin === rule.origin;
+        }
+
+        if (rule.protocol !== protocol) {
+          return false;
+        }
+
+        return hostname === rule.hostnameSuffix || hostname.endsWith(`.${rule.hostnameSuffix}`);
+      });
+    }
+
+    // Fallback: allow any HTTPS origin, but continue to reject non-dev HTTP and other schemes
     if (protocol === 'https:') {
       return true;
     }
 
-    // For HTTP origins (development), check against DEV_ORIGINS and allowlist
-    if (protocol === 'http:') {
-      // Check DEV_ORIGINS first (localhost, 127.0.0.1)
-      if (DEV_ORIGINS.has(origin)) {
-        return true;
-      }
-
-      // Check environment-configured allowlist
-      if (ORIGIN_ALLOWLIST_RULES.length > 0) {
-        const hostname = parsed.hostname.toLowerCase();
-        return ORIGIN_ALLOWLIST_RULES.some((rule) => {
-          if (rule.type === 'exact') {
-            return parsed.origin === rule.origin;
-          }
-
-          if (rule.protocol !== protocol) {
-            return false;
-          }
-
-          return hostname === rule.hostnameSuffix || hostname.endsWith(`.${rule.hostnameSuffix}`);
-        });
-      }
-
-      // Reject HTTP origins not in DEV_ORIGINS or allowlist
-      return false;
-    }
-
-    // Reject other protocols (file://, chrome-extension://, etc.)
+    // Reject non-allowlisted HTTP origins and other protocols (file://, chrome-extension://, etc.)
     return false;
   }
 
