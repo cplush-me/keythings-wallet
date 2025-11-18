@@ -1069,7 +1069,14 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
                   variant="primary"
                   fullWidth
                   align="center"
-                  disabled={!arePasswordsValid() || !!createNameError}
+                  disabled={
+                    busy ||
+                    loading ||
+                    !createName.trim() ||
+                    !!createNameError ||
+                    !arePasswordsValid() ||
+                    !ensurePasswordStrength(createPassword)
+                  }
                   onClick={handleStartCreate}
                 />
               </div>
@@ -1290,7 +1297,15 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
                   variant="primary"
                   fullWidth
                   align="center"
-                  disabled={loading || !!importNameError}
+                  disabled={
+                    loading ||
+                    busy ||
+                    !!importNameError ||
+                    !importText.trim() ||
+                    !importName.trim() ||
+                    !areImportPasswordsValid() ||
+                    !ensurePasswordStrength(importPassword)
+                  }
                   onClick={handleImport}
                 />
               </div>
