@@ -383,28 +383,6 @@ function setupInpageProvider(): void {
       const result = await provider.request({ method: 'keeta_getKtaPrice' });
       return result || null;
     },
-    async history(options?: { depth?: number; cursor?: string | null; includeTokenMetadata?: boolean }) {
-      let capabilityToken: string | null = null;
-      try {
-        const cap = await ensureCapabilityToken('read');
-        capabilityToken = cap?.token ?? null;
-      } catch {
-        capabilityToken = null;
-      }
-      // Ensure depth is always set (default 20)
-      const historyOptions = options && typeof options === 'object' ? options as Record<string, unknown> : {};
-      const forwardOptions = { 
-        depth: historyOptions.depth ?? 20,
-        ...(historyOptions.cursor ? { cursor: historyOptions.cursor } : {}),
-      } as Record<string, unknown>;
-      const params: unknown[] = [forwardOptions];
-      if (capabilityToken) params.push({ capabilityToken });
-      const result = await provider.request({ method: 'keeta_getActivity', params });
-      if (!result || typeof result !== 'object') {
-        return { records: [], cursor: null, hasMore: false, total: 0 };
-      }
-      return result as { records: unknown[]; cursor: string | null; hasMore: boolean; total: number };
-    },
     async signMessage(message: string) {
       const capability = await ensureCapabilityToken('sign');
       const result = await provider.request({
