@@ -174,6 +174,7 @@ A consistent workflow keeps the extension stable and secure:
 
 | Command | Description |
 | --- | --- |
+| `bun run security` | Primary entrypoint: runs `security:all` followed by `bun audit` (all security suites + dependency vulnerability scan). |
 | `bun run security:all` | Runs all security suites in sequence (`security:comprehensive` + `security:advanced` + `security:crypto` + `security:ui` + `security:fuzz`). |
 | `bun run security:comprehensive` | Runs the direct security runner, aggregating fuzzing, secret-input, builder/transaction, session secret lifecycle, data exfiltration, and other property-based security suites. |
 | `bun run security:advanced` | Runs the advanced security suite (differential, mutation, chaos, timing, memory, and side-channel tests for wallet internals and input validation). |
@@ -196,7 +197,7 @@ bun run lint            # Linting
 bun run test            # EVERYTHING - comprehensive verification (~5min)
 bun run lint            # Linting
 bun run build           # Build verification (once)
-bun audit              # Security audit
+bun run security       # Security suites + dependency audit
 ```
 
 ## Platform-Specific Notes

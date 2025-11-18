@@ -49,6 +49,7 @@
     "security:ui": "bun tests/security/suites/ui-ux-security-tests.ts",
     "security:crypto": "bun tests/security/suites/cryptographic-security-tests.ts",
     "security:all": "bun run security:comprehensive && bun run security:advanced && bun run security:crypto && bun run security:ui && bun run security:fuzz",
+    "security": "bun run security:all && bun run audit",
     "security:memory-safe": "bun --expose-gc tests/security/runners/run-security-tests-memory-safe.ts",
     "security:pentest": "bun tests/security/tools/run-penetration-suite.mjs",
     "audit": "bun audit",
