@@ -11,9 +11,21 @@ import path from 'path';
 import { tmpdir } from 'os';
 import { mkdtemp, rm } from 'fs/promises';
 
+import { ExtensionPage } from './extension-page';
+import { TEST_WALLETS, TEST_TIMEOUTS } from './test-wallet-data';
+
+export type ExtensionTestHarness = {
+  pageModel: ExtensionPage;
+  resetExtension: () => Promise<void>;
+  importPrimaryWallet: () => Promise<void>;
+  lockWalletViaRuntime: () => Promise<void>;
+};
+
 type ExtensionFixtures = {
   context: BrowserContext;
   extensionId: string;
+  extensionPage: ExtensionPage;
+  extensionHarness: ExtensionTestHarness;
 };
 
 export const test = base.extend<ExtensionFixtures>({
@@ -127,6 +139,37 @@ export const test = base.extend<ExtensionFixtures>({
     }
     
     await use(id);
+  },
+
+  extensionPage: async ({ page, extensionId }, use) => {
+    const model = new ExtensionPage(page, extensionId);
+    await use(model);
+  },
+
+  extensionHarness: async ({ extensionPage }, use) => {
+    const harness: ExtensionTestHarness = {
+      pageModel: extensionPage,
+      resetExtension: async () => {
+        await extensionPage.clearStorage();
+        await extensionPage.waitForInitialization();
+      },
+      importPrimaryWallet: async () => {
+        const { mnemonic, name, password } = TEST_WALLETS.PRIMARY;
+        await extensionPage.clickImportWallet();
+        await extensionPage.fillImportForm(mnemonic, name, password);
+        await extensionPage.submitImport();
+        await extensionPage.expectDashboardVisible(TEST_TIMEOUTS.WALLET_IMPORT);
+      },
+      lockWalletViaRuntime: async () => {
+        await extensionPage.page.evaluate(() => {
+          return new Promise<void>((resolve) => {
+            chrome.runtime.sendMessage({ type: 'keeta:session:lock' }, () => resolve());
+          });
+        });
+      },
+    };
+
+    await use(harness);
   },
 });
 

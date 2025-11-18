@@ -1,17 +1,12 @@
 import { test, expect } from './fixtures/extension-fixture';
-import { ExtensionPage } from './fixtures/extension-page';
 import { TEST_WALLETS, TEST_TIMEOUTS } from './fixtures/test-wallet-data';
 
 test.describe('Wallet Creation Flow', () => {
-  let extensionPage: ExtensionPage;
-
-  test.beforeEach(async ({ page, extensionId }) => {
-    extensionPage = new ExtensionPage(page, extensionId);
-    await extensionPage.clearStorage(); // This navigates to the extension and clears storage
-    await extensionPage.waitForInitialization();
+  test.beforeEach(async ({ extensionHarness }) => {
+    await extensionHarness.resetExtension();
   });
 
-  test('creates new wallet and displays recovery phrase', async () => {
+  test('creates new wallet and displays recovery phrase', async ({ extensionPage }) => {
     const { name, password } = TEST_WALLETS.PRIMARY;
 
     // Click "New wallet"
@@ -38,7 +33,7 @@ test.describe('Wallet Creation Flow', () => {
     }
   });
 
-  test('validates password strength during creation', async () => {
+  test('validates password strength during creation', async ({ extensionPage }) => {
     const { name } = TEST_WALLETS.PRIMARY;
     const weakPassword = 'weak123';
 
@@ -49,14 +44,15 @@ test.describe('Wallet Creation Flow', () => {
 
     // Generate button should be disabled for weak password
     const generateButton = extensionPage.page.locator('text=Generate recovery phrase');
-    
+
     // Check if button is disabled or shows weak password indicator
     const passwordStrength = extensionPage.page.locator('.password-strength');
     // Weak password shows missing requirements like "8+ chars, uppercase, symbol"
     await expect(passwordStrength).toBeVisible();
+    await expect(generateButton).toBeDisabled();
   });
 
-  test('validates passwords match during creation', async () => {
+  test('validates passwords match during creation', async ({ extensionPage }) => {
     const { name, password } = TEST_WALLETS.PRIMARY;
 
     await extensionPage.clickNewWallet();
