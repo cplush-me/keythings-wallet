@@ -14,19 +14,15 @@ export const manifestJson = {
   permissions: ['storage', 'tabs'],
   host_permissions: [
     'https://api.coingecko.com/*',
-    'https://*.keeta.network/*',
     'https://*.api.keeta.com/*',
     'https://*.network.api.keeta.com/*',
     'https://localhost/*',
-    'wss://*.keeta.network/*',
     'wss://*.api.keeta.com/*',
     'wss://*.network.api.keeta.com/*',
   ],
   content_scripts: [
     {
       matches: [
-        'https://*.keeta.network/*',
-        'https://keeta.network/*',
         'https://*.keeta.com/*',
         'https://keeta.com/*',
         'http://localhost:3000/*',
@@ -54,8 +50,6 @@ export const manifestJson = {
         'vendor/*.js'
       ],
       matches: [
-        'https://*.keeta.network/*',
-        'https://keeta.network/*',
         'https://*.keeta.com/*',
         'https://keeta.com/*',
         'http://localhost:3000/*',
@@ -78,7 +72,7 @@ export const manifestJson = {
   },
   content_security_policy: {
     extension_pages:
-      "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; img-src 'self' data:; connect-src 'self' https://api.coingecko.com https://*.keeta.network https://*.api.keeta.com https://*.network.api.keeta.com wss://*.keeta.network wss://*.api.keeta.com wss://*.network.api.keeta.com; font-src 'self'; frame-src 'none'",
+      "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; img-src 'self' data:; connect-src 'self' https://api.coingecko.com https://*.api.keeta.com https://*.network.api.keeta.com wss://*.api.keeta.com wss://*.network.api.keeta.com; font-src 'self'; frame-src 'none'",
   },
 } as const;
 
