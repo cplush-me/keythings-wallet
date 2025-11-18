@@ -1,19 +1,12 @@
 import { test, expect } from './fixtures/extension-fixture';
-import { ExtensionPage } from './fixtures/extension-page';
 import { TEST_WALLETS, TEST_TIMEOUTS } from './fixtures/test-wallet-data';
 
 test.describe('Wallet Import Flow', () => {
-  let extensionPage: ExtensionPage;
-
-  test.beforeEach(async ({ page, extensionId }) => {
-    extensionPage = new ExtensionPage(page, extensionId);
-    
-    // Clear storage before each test (navigates to extension and clears)
-    await extensionPage.clearStorage();
-    await extensionPage.waitForInitialization();
+  test.beforeEach(async ({ extensionHarness }) => {
+    await extensionHarness.resetExtension();
   });
 
-  test('shows error for invalid mnemonic', async () => {
+  test('shows error for invalid mnemonic', async ({ extensionPage }) => {
     const invalidMnemonic = 'invalid mnemonic phrase';
     const { name, password } = TEST_WALLETS.PRIMARY;
     
@@ -26,7 +19,7 @@ test.describe('Wallet Import Flow', () => {
     expect(errorMessage).toContain('invalid mnemonic phrase');
   });
 
-  test('validates password strength on import', async () => {
+  test('validates password strength on import', async ({ extensionPage }) => {
     const { mnemonic, name } = TEST_WALLETS.PRIMARY;
     const weakPassword = 'weak';
 
@@ -40,9 +33,11 @@ test.describe('Wallet Import Flow', () => {
     const strengthIndicator = extensionPage.page.locator('.password-strength');
     // Weak password shows missing requirements
     await expect(strengthIndicator).toBeVisible();
+    const importButton = extensionPage.page.locator('button[type="submit"]:has-text("Import wallet")');
+    await expect(importButton).toBeDisabled();
   });
 
-  test('validates passwords match on import', async () => {
+  test('validates passwords match on import', async ({ extensionPage }) => {
     const { mnemonic, name, password } = TEST_WALLETS.PRIMARY;
 
     await extensionPage.clickImportWallet();
@@ -53,9 +48,11 @@ test.describe('Wallet Import Flow', () => {
 
     // Should show password mismatch
     await expect(extensionPage.page.locator('text=Passwords do not match')).toBeVisible();
+    const importButton = extensionPage.page.locator('button[type="submit"]:has-text("Import wallet")');
+    await expect(importButton).toBeDisabled();
   });
 
-  test('handles Enter key press on import form', async () => {
+  test('handles Enter key press on import form', async ({ extensionPage }) => {
     const { mnemonic, name, password } = TEST_WALLETS.PRIMARY;
 
     await extensionPage.clickImportWallet();

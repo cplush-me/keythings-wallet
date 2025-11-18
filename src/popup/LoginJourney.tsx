@@ -15,6 +15,7 @@ import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
 import { getActiveId, loadWallets, saveWallets, setActiveId, type WalletMeta } from '~/lib/wallet-store';
 import { normaliseMnemonic, accountFromSeed, hexStringToBytes } from '~/lib/keeta-utils';
+import { isWalletNameDuplicate, nextAvailableName } from '~/lib/wallet-name-utils';
 import { parseSecretInput } from '~/lib/secret-parsing';
 import { copyTextToClipboardSecure, CLIPBOARD_CLEAR_DELAY_MS } from '~/lib/clipboard';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/useSlidingPanels';
@@ -210,16 +211,6 @@ const shortIdentifier = (value: string) => {
   return value.length > 12 ? `${value.slice(0, 4)}…${value.slice(-4)}` : value;
 };
 
-const nextAvailableName = (wallets: WalletMeta[], base = 'Keythings Wallet') => {
-  const existing = new Set(wallets.map((w) => w.name));
-  if (!existing.has(base)) return base;
-  let suffix = 2;
-  while (existing.has(`${base} ${suffix}`)) {
-    suffix += 1;
-  }
-  return `${base} ${suffix}`;
-};
-
 const AVATAR_VIDEO_URL = new URL('../../icons/animated2.mp4', import.meta.url).href;
 
 const DEFAULT_NETWORK: WalletMeta['network'] = 'test';
@@ -348,11 +339,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
       return false;
     }
 
-    const isDuplicate = wallets.some((wallet) =>
-      wallet.name.toLowerCase() === trimmedName.toLowerCase()
-    );
-
-    if (isDuplicate) {
+    if (isWalletNameDuplicate(wallets, trimmedName)) {
       setCreateNameError('Wallet name already exists');
       return false;
     }
@@ -368,11 +355,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
       return false;
     }
 
-    const isDuplicate = wallets.some((wallet) =>
-      wallet.name.toLowerCase() === trimmedName.toLowerCase()
-    );
-
-    if (isDuplicate) {
+    if (isWalletNameDuplicate(wallets, trimmedName)) {
       setImportNameError('Wallet name already exists');
       return false;
     }

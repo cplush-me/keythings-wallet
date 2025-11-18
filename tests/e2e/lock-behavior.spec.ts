@@ -1,33 +1,15 @@
 import { test, expect } from './fixtures/extension-fixture';
-import { ExtensionPage } from './fixtures/extension-page';
-import { TEST_WALLETS, TEST_TIMEOUTS, TEST_LOCK_TIMEOUTS } from './fixtures/test-wallet-data';
+import { TEST_WALLETS, TEST_TIMEOUTS } from './fixtures/test-wallet-data';
 
 test.describe('Lock/Unlock Behavior', () => {
-  let extensionPage: ExtensionPage;
-  let testExtensionId: string;
-
-  test.beforeEach(async ({ page, extensionId }) => {
-    testExtensionId = extensionId;
-    extensionPage = new ExtensionPage(page, extensionId);
-    await extensionPage.clearStorage(); // This navigates to the extension and clears storage
-    await extensionPage.waitForInitialization();
-    
-    // Import a wallet
-    const { mnemonic, name, password } = TEST_WALLETS.PRIMARY;
-    await extensionPage.clickImportWallet();
-    await extensionPage.fillImportForm(mnemonic, name, password);
-    await extensionPage.submitImport();
-
-    await extensionPage.expectDashboardVisible(TEST_TIMEOUTS.WALLET_IMPORT);
+  test.beforeEach(async ({ extensionHarness }) => {
+    await extensionHarness.resetExtension();
+    await extensionHarness.importPrimaryWallet();
   });
 
-  test('manual lock works correctly', async () => {
+  test('manual lock works correctly', async ({ extensionHarness, extensionPage }) => {
     // Lock the wallet
-    await extensionPage.page.evaluate(() => {
-      return new Promise<void>((resolve) => {
-        chrome.runtime.sendMessage({ type: 'keeta:session:lock' }, () => resolve());
-      });
-    });
+    await extensionHarness.lockWalletViaRuntime();
 
     // Reload to see lock screen
     await extensionPage.goto();
@@ -45,7 +27,7 @@ test.describe('Lock/Unlock Behavior', () => {
     // Skip E2E test to improve test suite performance.
   });
 
-  test('lock status accessible via API', async () => {
+  test('lock status accessible via API', async ({ extensionPage }) => {
     // Since dashboard is visible, wallet is functionally unlocked
     // Verify we can access unlocked-only features
     const dashboardVisible = await extensionPage.isDashboardVisible();
