@@ -46,7 +46,7 @@ import BuyCoffee, { KEETHINGS_TIP_ADDRESS } from './BuyCoffee';
 
 
 const VIEW_TRANSITION_DURATION = SLIDING_PANEL_TRANSITION_DURATION;
-const TOKEN_REFRESH_DEBOUNCE_MS = 1500;
+const TOKEN_REFRESH_DEBOUNCE_MS = 5000;
 
 
 type DashboardView =
@@ -152,6 +152,7 @@ export default function Dashboard() {
     tokens: TokenRow[];
     malformed: TokenRow[];
   } | null>(null);
+  const lastWalletEventTimestampRef = useRef<number>(0);
   
   // Token data state
   const [tokens, setTokens] = useState<TokenRow[]>([]);
@@ -541,12 +542,61 @@ export default function Dashboard() {
     ],
   );
 
-  // Refresh token data when returning to overview
   useEffect(() => {
-    if (activeView === 'overview') {
+    if (activeView !== 'overview') {
+      return;
+    }
+
+    const lastUpdated = tokenLoadStateRef.current.lastUpdated;
+    const hasNeverLoaded =
+      !tokenLoadStateRef.current.key ||
+      tokenLoadStateRef.current.key !== activeAccountKey ||
+      lastUpdated === 0;
+    const hasNewActivity = lastWalletEventTimestampRef.current > lastUpdated;
+
+    if (hasNeverLoaded || hasNewActivity) {
       void loadTokenData();
     }
-  }, [activeView, loadTokenData]);
+  }, [activeView, activeAccountKey, loadTokenData]);
+
+  useEffect(() => {
+    if (typeof chrome === 'undefined' || !chrome.storage?.onChanged) {
+      return;
+    }
+
+    const handleStorageChange = (
+      changes: { [key: string]: chrome.storage.StorageChange },
+      areaName: chrome.storage.AreaName,
+    ) => {
+      if (areaName !== 'local') {
+        return;
+      }
+
+      const relevantKey = (['lastActivityEvent', 'lastTransaction', 'lastTokenCreation'] as const).find(
+        (key) => changes[key],
+      );
+
+      if (!relevantKey) {
+        return;
+      }
+
+      const change = changes[relevantKey];
+      const candidateValue = change?.newValue as { timestamp?: number } | undefined;
+      const timestamp = typeof candidateValue?.timestamp === 'number' ? candidateValue.timestamp : Date.now();
+
+      if (!timestamp || timestamp <= lastWalletEventTimestampRef.current) {
+        return;
+      }
+
+      lastWalletEventTimestampRef.current = timestamp;
+    };
+
+    chrome.storage.onChanged.addListener(handleStorageChange);
+
+    return () => {
+      chrome.storage.onChanged.removeListener(handleStorageChange);
+    };
+  }, []);
 
   useEffect(
     () => () => {
@@ -645,9 +695,7 @@ export default function Dashboard() {
     setSelectedTokenForSend(null);
     setSendPrefill(null);
     goToView('overview');
-    // Refresh token data when returning from send flow
-    void loadTokenData({ force: true });
-  }, [goToView, loadTokenData]);
+  }, [goToView]);
 
   const handleNavigateToAddContact = useCallback(
     (prefillAddress?: string) => {
@@ -941,7 +989,10 @@ export default function Dashboard() {
           initialReviewData={sendPrefill?.reviewData as ReviewData | undefined}
           onInitialDataApplied={() => setSendPrefill(null)}
           onClose={handleCloseSendFlow}
-          onComplete={() => loadTokenData({ force: true })}
+          onComplete={async () => {
+            lastWalletEventTimestampRef.current = Date.now();
+            await loadTokenData({ force: true });
+          }}
           onNavigateToAddContact={handleNavigateToAddContact}
           onNavigateToSettings={() => goToView('settings')}
         />
