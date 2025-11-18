@@ -174,13 +174,14 @@ A consistent workflow keeps the extension stable and secure:
 
 | Command | Description |
 | --- | --- |
-| `bun run security:all` | Runs all security test suites (comprehensive + advanced + crypto + ui + fuzz) |
-| `bun run security:comprehensive` | Runs comprehensive security testing suite |
-| `bun run security:advanced` | Runs advanced security testing |
-| `bun run security:crypto` | Runs cryptographic security tests |
-| `bun run security:ui` | Runs UI/UX security tests |
-| `bun run security:fuzz` | Runs fuzz testing |
-| `bun run security:pentest` | Runs penetration testing suite (requires Docker for OWASP ZAP) |
+| `bun run security:all` | Runs all security suites in sequence (`security:comprehensive` + `security:advanced` + `security:crypto` + `security:ui` + `security:fuzz`). |
+| `bun run security:comprehensive` | Runs the direct security runner, aggregating fuzzing, secret-input, builder/transaction, session secret lifecycle, data exfiltration, and other property-based security suites. |
+| `bun run security:advanced` | Runs the advanced security suite (differential, mutation, chaos, timing, memory, and side-channel tests for wallet internals and input validation). |
+| `bun run security:crypto` | Runs cryptographic security tests (entropy quality, mnemonic security, key generation, protocol integration, side-channel checks). |
+| `bun run security:ui` | Runs UI/UX security tests (XSS/injection, clickjacking, button/form tampering, UI timing, memory leaks, accessibility security). |
+| `bun run security:fuzz` | Runs the dedicated token amount fuzzing suite (property-based, strategic, and dumb fuzzing for decimal parsing). |
+| `bun run security:memory-safe` | Runs the memory-safe security runner with `--expose-gc` enabled to focus on leak detection under controlled GC conditions. |
+| `bun run security:pentest` | Runs the penetration testing suite (retire.js dependency scan + OWASP ZAP Docker scans as configured in `tests/security/config/security.config.json`). |
 
 ### Recommended Test Workflow
 
