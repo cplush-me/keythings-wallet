@@ -385,6 +385,13 @@ const classifyRandomExpectation = (
   const integerPart = integerPartRaw === '' ? '0' : integerPartRaw;
   const fractionalPart = fractionalPartRaw;
 
+  const overflow = fractionalPart.slice(decimals);
+  const hasPrecisionOverflow = overflow.replace(/0+$/, '').length > 0;
+
+  if (hasPrecisionOverflow) {
+    return { expectation: 'error' };
+  }
+
   if (fieldType === 'decimals') {
     const truncated = fractionalPart.slice(0, decimals);
     const padded = truncated.padEnd(decimals, '0');
