@@ -50,7 +50,8 @@ export const manifestJson = {
     {
       resources: [
         'inpage-provider.js',
-        'assets/*.js'
+        'assets/*.js',
+        'vendor/*.js'
       ],
       matches: [
         'https://*.keeta.network/*',
