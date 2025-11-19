@@ -849,157 +849,25 @@ const Activity = React.memo(function Activity() {
     }
 
     // First, convert history entries to base rows
-    const baseRows = deferredHistoryEntries.map((entry) => toRow(entry, tokenInfoMap));
-
-    // Group rows by block. If multiple rows share the same block, merge them
-    const blockToRows = new Map<string, ActivityRow[]>();
-    for (const row of baseRows) {
-      const blockId = typeof row.block === 'string' && row.block.trim().length > 0 ? row.block : '';
-      if (!blockId) {
-        // Ungrouped rows (no block)
-        blockToRows.set(`${Math.random()}-${Date.now()}-${blockToRows.size}`, [row]);
-        continue;
-      }
-      const list = blockToRows.get(blockId);
-      if (list) list.push(row); else blockToRows.set(blockId, [row]);
-    }
-
-    const mergedRows: ActivityRow[] = [];
-    const seenBlocks = new Set<string>();
-
-    for (const row of baseRows) {
-      const blockId = typeof row.block === 'string' && row.block.trim().length > 0 ? row.block : '';
-      if (!blockId) {
-        // Already added in map iteration order above; add directly
-        mergedRows.push(row);
-        continue;
-      }
-
-      if (seenBlocks.has(blockId)) {
-        // This block has already been consolidated
-        continue;
-      }
-
-      seenBlocks.add(blockId);
-      const group = blockToRows.get(blockId) || [row];
-
-      if (group.length === 1) {
-        mergedRows.push(group[0]);
-        continue;
-      }
-
-      // Merge multiple rows of the same block into a single summary card with token totals
-      type TokenTotal = {
-        amount: bigint;
-        ticker: string;
-        decimals: number;
-        fieldType: TokenFieldType;
-      };
-
-      const totalsByToken = new Map<string, TokenTotal>();
-
-      for (const r of group) {
-        const tokenAddr = r.metadata?.tokenAddress || '';
-        const rawAmount = r.metadata?.rawAmount ?? 0n;
-        const decimals = typeof r.metadata?.tokenDecimals === 'number' ? r.metadata!.tokenDecimals! : 0;
-        const fieldType = (r.metadata?.tokenFieldType as TokenFieldType) || 'decimals';
-        const ticker = typeof r.tokenTicker === 'string' ? r.tokenTicker : '';
-
-        if (!totalsByToken.has(tokenAddr)) {
-          totalsByToken.set(tokenAddr, { amount: 0n, ticker, decimals, fieldType });
+    const baseRows = deferredHistoryEntries
+      .map((entry) => toRow(entry, tokenInfoMap))
+      .filter(row => {
+        const isFee = row.type === 'Network Fees' || row.type === 'Token Creation Fee';
+        if (row.type === 'Sent') {
+          // eslint-disable-next-line no-console
+          console.log('[Activity] Checking Sent row:', {
+            id: row.id,
+            amount: row.amount,
+            operationType: row.operationType,
+            block: row.block,
+            metadata: row.metadata
+          });
         }
-        const current = totalsByToken.get(tokenAddr)!;
-        totalsByToken.set(tokenAddr, {
-          amount: (current.amount ?? 0n) + rawAmount,
-          ticker: ticker || current.ticker,
-          decimals: decimals ?? current.decimals,
-          fieldType: fieldType || current.fieldType,
-        });
-      }
+        return !isFee;
+      });
 
-      // Build a readable summary string and fragments, e.g. "+10 KTA, -2 ABC"
-      const parts: string[] = [];
-      const fragments: { value: string; isTicker?: boolean }[] = [];
-      let firstToken = true;
-      for (const [, total] of totalsByToken) {
-        const abs = total.amount < 0n ? -total.amount : total.amount;
-        const sign = total.amount > 0n ? '+' : total.amount < 0n ? '-' : '';
-        const formatted = abs > 0n
-          ? formatBalance(abs, total.decimals, total.fieldType, total.ticker)
-          : '';
-        if (formatted) {
-          const composed = `${sign}${formatted}`;
-          parts.push(`${composed}${total.ticker && !formatted.includes(total.ticker) ? ` ${total.ticker}` : ''}`.trim());
-          // Add separator for fragments except before first
-          if (!firstToken) {
-            fragments.push({ value: ', ' });
-          }
-          firstToken = false;
-          // Amount fragment (inherits green/red)
-          fragments.push({ value: composed });
-          // Optional ticker fragment (muted)
-          if (total.ticker && !formatted.includes(total.ticker)) {
-            fragments.push({ value: ' ' });
-            fragments.push({ value: total.ticker, isTicker: true });
-          }
-        }
-      }
-
-      const amountSummary = parts.join(', ');
-
-      // Determine a representative type for the consolidated card based on the most frequent row.type
-      const typeCounts = new Map<string, number>();
-      for (const r of group) {
-        const key = r.type === 'Minted' ? 'Received' : r.type; // normalize legacy type if any
-        typeCounts.set(key, (typeCounts.get(key) ?? 0) + 1);
-      }
-
-      let chosenType = 'Transaction';
-      let chosenCount = -1;
-      for (const [t, c] of typeCounts) {
-        if (c > chosenCount) {
-          chosenType = t;
-          chosenCount = c;
-        }
-      }
-      // Tie-break preference: Sent > Received > others
-      if (chosenCount > 0) {
-        const sentCount = typeCounts.get('Sent') ?? 0;
-        const receivedCount = typeCounts.get('Received') ?? 0;
-        if (sentCount === receivedCount && sentCount > 0) {
-          chosenType = 'Sent';
-        } else if (sentCount > receivedCount) {
-          chosenType = 'Sent';
-        } else if (receivedCount > sentCount) {
-          chosenType = 'Received';
-        }
-      }
-
-      const first = group[0];
-      const consolidated: ActivityRow = {
-        id: `block:${blockId}`,
-        type: chosenType,
-        age: first.age,
-        from: '',
-        to: '',
-        amount: amountSummary || '',
-        tokenTicker: '',
-        block: blockId,
-        incoming: chosenType === 'Received',
-        operationType: 'BLOCK_SUMMARY',
-        metadata: {
-          isMerged: true,
-          operationCount: group.length,
-          timestamp: first.metadata?.timestamp,
-          amountFragments: fragments,
-        },
-      };
-
-      mergedRows.push(consolidated);
-    }
-
-    return mergedRows;
-  }, [deferredHistoryEntries, toRow, tokenInfoMap, loading, formatBalance]);
+    return baseRows;
+  }, [deferredHistoryEntries, toRow, tokenInfoMap, loading]);
 
   const rowResetKey = useMemo(() => {
     if (!rows.length) {

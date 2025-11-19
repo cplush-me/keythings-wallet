@@ -743,8 +743,17 @@ class SessionController {
       (wallet) => wallet.address.trim().toLowerCase() === normalisedSessionAddress,
     );
 
-    if (matchingWallets.length !== 1) {
+    if (matchingWallets.length === 0) {
       return null;
+    }
+
+    if (matchingWallets.length > 1) {
+      if (this.sessionData.walletId) {
+        const exactMatch = matchingWallets.find(w => w.id === this.sessionData.walletId);
+        if (exactMatch) {
+          return exactMatch;
+        }
+      }
     }
 
     return matchingWallets[0]!;
@@ -834,8 +843,7 @@ class SessionController {
     return this.getStateSnapshot();
   }
 
-  async unlockSession(password: string): Promise<{ state: SessionStateSnapshot; result: SessionUnlockResult }>
-  {
+  async unlockSession(password: string): Promise<{ state: SessionStateSnapshot; result: SessionUnlockResult }> {
     await this.ensureInitialised();
     if (!this.sessionData) {
       return {
@@ -1180,7 +1188,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
     secureLogger.error('Session controller async handler failed:', error);
     sendResponse({ ok: false, error: 'session-command-failed' });
   });
-  
+
   return true;
 });
 
