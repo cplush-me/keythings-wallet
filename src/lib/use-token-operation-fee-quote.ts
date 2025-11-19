@@ -4,6 +4,7 @@ import { useOperationFee, type UseOperationFeeProps } from './use-operation-fee'
 import { isTokenPublicKeyString } from './keeta-utils';
 import { isSignerAccount, type TokenAccount } from './keeta-account-types';
 import type { OperationFeeResult } from './operation-fee-calculator';
+import { useNetworkFeeSummary } from './use-network-fee-summary';
 
 export interface UseTokenOperationFeeQuoteOptions
   extends Omit<UseOperationFeeProps, 'tokenAccount' | 'enabled'> {
@@ -86,6 +87,8 @@ export function useTokenOperationFeeQuote({
     !needsSigner ||
     Boolean(client?.signer || (clientAccount && isSignerAccount(clientAccount)));
 
+  const cachedNetworkFee = useNetworkFeeSummary();
+
   const shouldEnable = Boolean(
     enabled &&
       hasClient &&
@@ -104,6 +107,7 @@ export function useTokenOperationFeeQuote({
     operation,
     tokenAccount,
     enabled: shouldEnable,
+    initialFeeSummary: cachedNetworkFee,
   });
 
   return {

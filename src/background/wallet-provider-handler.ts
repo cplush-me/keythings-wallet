@@ -84,6 +84,7 @@ import {
   type StoredSecret,
 } from '../lib/secure-store-client';
 import { quoteBuilderFee, type PermissionFlagNames } from '@keetanetwork/wallet-core';
+import { getCachedNetworkFee, setCachedNetworkFee, invalidateCachedNetworkFee } from '../lib/network-fee-cache';
 
 declare const process: { env?: Record<string, string | undefined> };
 declare const chrome: typeof globalThis extends { chrome: infer Chrome } ? Chrome : never;
@@ -2438,76 +2439,101 @@ class WalletProviderHandler {
     operations: Array<Record<string, unknown>>,
     warnings: BuilderSummaryWarning[],
   ): Promise<BuilderNetworkFeeSummary | null> {
-    try {
-      globalThis.console.log('[TOKEN_DEBUG] estimateBuilderNetworkFee: Called', {
-        operationCount: operations.length,
-        operations: operations.map((op) => {
-          if (!op || typeof op !== 'object') {
-            return { type: 'invalid', algorithm: 'invalid' };
+    const { network } = await this.getUserClient();
+
+    const computeAndCache = async (): Promise<BuilderNetworkFeeSummary | null> => {
+      try {
+        globalThis.console.log('[TOKEN_DEBUG] estimateBuilderNetworkFee: Called', {
+          operationCount: operations.length,
+          operations: operations.map((op) => {
+            if (!op || typeof op !== 'object') {
+              return { type: 'invalid', algorithm: 'invalid' };
+            }
+            const typedOp = op as Record<string, unknown>;
+            return {
+              type: typedOp.type,
+              algorithm: typedOp.algorithm,
+              hasType: 'type' in typedOp,
+              hasAlgorithm: 'algorithm' in typedOp,
+              keys: Object.keys(typedOp),
+            };
+          }),
+        });
+
+        globalThis.console.log('[TOKEN_DEBUG] estimateBuilderNetworkFee: Preparing builder for fee estimation (no block computation)', {
+          operationCount: operations.length,
+        });
+
+        const { client, builder } = await this.prepareBuilderExecution(operations, {
+          computeBlocksAfterGenerateIdentifier: false, // Don't compute blocks - quoteBuilderFee will handle it
+        });
+        const fee = await quoteBuilderFee(client, builder);
+
+        const tokenAddress = toTokenAddressString(client.baseToken);
+        let decimals = 9;
+        let fieldType: 'decimalPlaces' | 'decimals' = 'decimalPlaces';
+        let ticker = 'KTA';
+
+        if (tokenAddress) {
+          const metadata = await this.getKeetaTokenMetadata(tokenAddress);
+          if (metadata) {
+            decimals = typeof metadata.decimals === 'number' ? metadata.decimals : decimals;
+            fieldType = metadata.fieldType ?? fieldType;
+            ticker = metadata.ticker || ticker;
+          } else {
+            addBuilderWarning(warnings, {
+              code: 'TOKEN_METADATA_MISSING',
+              message: 'Failed to load base token metadata for network fee display.',
+              token: tokenAddress,
+            });
           }
-          const typedOp = op as Record<string, unknown>;
-          return {
-            type: typedOp.type,
-            algorithm: typedOp.algorithm,
-            hasType: 'type' in typedOp,
-            hasAlgorithm: 'algorithm' in typedOp,
-            keys: Object.keys(typedOp),
-          };
-        }),
-      });
-      
-      // NOTE: For fee estimation, we don't need to compute blocks during preparation
-      // The network handles fee calculation automatically, and quoteBuilderFee will call computeBlocks() itself
-      // We just need to build the operations without extracting accounts
-      // This avoids issues with placeholder accounts that aren't available until blocks are computed
-      
-      globalThis.console.log('[TOKEN_DEBUG] estimateBuilderNetworkFee: Preparing builder for fee estimation (no block computation)', {
-        operationCount: operations.length,
-      });
-      
-      const { client, builder } = await this.prepareBuilderExecution(operations, {
-        computeBlocksAfterGenerateIdentifier: false, // Don't compute blocks - quoteBuilderFee will handle it
-      });
-      const fee = await quoteBuilderFee(client, builder);
-
-      const tokenAddress = toTokenAddressString(client.baseToken);
-      let decimals = 9;
-      let fieldType: 'decimalPlaces' | 'decimals' = 'decimalPlaces';
-      let ticker = 'KTA';
-
-      if (tokenAddress) {
-        const metadata = await this.getKeetaTokenMetadata(tokenAddress);
-        if (metadata) {
-          decimals = typeof metadata.decimals === 'number' ? metadata.decimals : decimals;
-          fieldType = metadata.fieldType ?? fieldType;
-          ticker = metadata.ticker || ticker;
-        } else {
-          addBuilderWarning(warnings, {
-            code: 'TOKEN_METADATA_MISSING',
-            message: 'Failed to load base token metadata for network fee display.',
-            token: tokenAddress,
-          });
         }
-      }
 
       const formatted = formatTokenAmountWithCommas(BigInt(fee), decimals, fieldType);
 
-      return {
-        amount: fee.toString(),
-        formatted,
-        token: tokenAddress ?? null,
-        decimals,
-        fieldType,
-        ticker,
-      } satisfies BuilderNetworkFeeSummary;
-    } catch (error) {
-      addBuilderWarning(warnings, {
-        code: 'FEE_ESTIMATION_FAILED',
-        message:
-          error instanceof Error ? error.message : 'Failed to estimate network fee for this builder request.',
+        const summary = {
+          amount: fee.toString(),
+          formatted,
+          token: tokenAddress ?? null,
+          decimals,
+          fieldType,
+          ticker,
+        } satisfies BuilderNetworkFeeSummary;
+
+        await setCachedNetworkFee(network, summary);
+        void sendRuntimeMessage({
+          type: 'NETWORK_FEE_UPDATED',
+          payload: { network },
+        }).catch((error) => {
+          secureLogger.debug('NETWORK_FEE_UPDATED broadcast failed', error);
+        });
+        return summary;
+      } catch (error) {
+        addBuilderWarning(warnings, {
+          code: 'FEE_ESTIMATION_FAILED',
+          message:
+            error instanceof Error ? error.message : 'Failed to estimate network fee for this builder request.',
+        });
+        await invalidateCachedNetworkFee(network);
+        void sendRuntimeMessage({
+          type: 'NETWORK_FEE_INVALIDATED',
+          payload: { network },
+        }).catch((err) => {
+          secureLogger.debug('NETWORK_FEE_INVALIDATED broadcast failed', err);
+        });
+        return null;
+      }
+    };
+
+    const cached = await getCachedNetworkFee(network);
+    if (cached) {
+      void computeAndCache().catch((error) => {
+        secureLogger.debug('[NetworkFeeCache] Failed to refresh cached fee', error);
       });
-      return null;
+      return cached;
     }
+
+    return await computeAndCache();
   }
 
   private async queueBuilderApprovalRequest(

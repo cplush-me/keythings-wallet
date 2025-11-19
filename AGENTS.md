@@ -277,42 +277,13 @@ When refactoring existing code:
 
 Run the following before committing changes:
 
-## 1. MANDATORY: Think First, Then Scan Knowledge Base
-**BEFORE starting any task, follow this process:**
+## 1. MANDATORY: Think Before You Code
+**BEFORE starting any task, take a moment to plan:**
 
-### Step 1: Think About the Problem
 - **Analyze the requirement** and understand what needs to be built
 - **Consider the context** and how it fits into the wallet ecosystem
 - **Identify potential challenges** and technical considerations
 - **Plan the approach** before diving into implementation
-
-### Step 2: Scan Keeta Knowledge Base using MCP
-**After thinking through the problem, scan the knowledge base for relevant information using MCP tools:**
-
-**MCP Configuration:**
-Your MCP-capable tools should connect to the Keeta knowledge base using the configuration in `agents.config.json`:
-
-```json
-{
-  "mcpServers": {
-    "keeta-dev-mcp-server": {
-      "url": "https://keeta-dev-mcp.com/mcp"
-    }
-  }
-}
-```
-
-**Required Knowledge Base Queries:**
-Use MCP tools to search for:
-- Relevant Keeta features and capabilities
-- Official documentation and whitepaper content
-- Keeta's architecture and best practices
-- Security guidelines and compliance requirements
-- Cross-chain interoperability features
-- Token standards and native tokenization
-- Performance requirements (400ms settlement, 10M TPS)
-
-**This two-step process is MANDATORY and must be completed before any code changes.**
 
 ---
 

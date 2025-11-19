@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import type { BuilderNetworkFeeSummary } from '~/types/dapp-requests';
 
 export interface HistoryEntryDB {
   id?: number;
@@ -21,15 +22,42 @@ export interface TokenInfoDB {
   updatedAt: number;
 }
 
+export interface HistorySyncState {
+  id?: number;  // auto-increment
+  network: 'test' | 'main';
+  accountAddress: string;
+  lastSyncTimestamp: number;
+  lastCursor: string | null;  // last block hash or ID for pagination
+  hasMore: boolean;  // whether there are more records to fetch
+}
+
+export interface NetworkFeeQuoteDB extends BuilderNetworkFeeSummary {
+  network: 'test' | 'main';
+  updatedAt: number;
+}
+
 export class KeetaDatabase extends Dexie {
   history!: Table<HistoryEntryDB>;
   tokens!: Table<TokenInfoDB>;
+  syncState!: Table<HistorySyncState>;
+  networkFees!: Table<NetworkFeeQuoteDB>;
 
   constructor() {
     super('keeta-wallet-db');
     this.version(1).stores({
       history: '++id, [network+accountAddress], timestamp, fingerprint',
       tokens: 'address, [network+address]',
+    });
+    this.version(2).stores({
+      history: '++id, [network+accountAddress], timestamp, fingerprint',
+      tokens: 'address, [network+address]',
+      syncState: '++id, [network+accountAddress]',
+    });
+    this.version(3).stores({
+      history: '++id, [network+accountAddress], timestamp, fingerprint',
+      tokens: 'address, [network+address]',
+      syncState: '++id, [network+accountAddress]',
+      networkFees: '&network',
     });
   }
 }
