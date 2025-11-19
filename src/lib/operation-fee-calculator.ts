@@ -4,7 +4,6 @@ import { EnhancedNetworkErrorHandler } from './circuit-breaker';
 import { assertSignerAccount, type TokenAccount } from './keeta-account-types';
 import { Account, Permissions, fetchAccountDefaultPermissions, quoteBuilderFee, type PermissionFlagNames } from '@keetanetwork/wallet-core';
 import { encodeBase64 } from './base64';
-import { TOKEN_CREATION_MINTING_FEE_AMOUNT, TOKEN_CREATION_MINTING_FEE_RECIPIENT } from './token-creation';
 import { secureLogger } from './secure-logger';
 import { processTokenMetadata, type TokenFieldType } from './token-service';
 import { formatTokenAmountWithCommas } from './keeta-amount-utils';
@@ -109,9 +108,6 @@ export async function calculateOperationFee(
             const placeholderMetadata = encodeBase64(JSON.stringify({ displayName: 'TOKEN_CREATE_PLACEHOLDER', symbol: 'TKN', decimalPlaces: 8, accessMode: accessMode ?? 'public', algorithm: 'TOKEN' }));
             builder.setInfo({ name: 'TOKEN_CREATE_PLACEHOLDER', description: 'Temporary token creation for fee calculation', metadata: placeholderMetadata, defaultPermission }, { account: pendingToken.account, signer: ownerAccount });
             if (amount !== undefined && amount > 0n) builder.modifyTokenSupply(amount, { account: pendingToken.account, signer: ownerAccount });
-            const baseToken = client.baseToken;
-            if (!baseToken) throw new Error('Base token is required for createToken operation');
-            builder.send(TOKEN_CREATION_MINTING_FEE_RECIPIENT, TOKEN_CREATION_MINTING_FEE_AMOUNT, baseToken);
             builder.updatePermissions(ownerAccount, new Permissions(['OWNER', 'ADMIN', 'UPDATE_INFO', 'TOKEN_ADMIN_MODIFY_BALANCE']), undefined, undefined, { account: pendingToken.account, signer: ownerAccount });
             break;
           }

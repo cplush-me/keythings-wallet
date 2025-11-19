@@ -606,7 +606,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
 
             <div className="pinned-actions token-form-actions">
               <div className="operation-fee-row">
-                <span className="operation-fee-label">Operation Fee (+ 1 KTA Minting Fee):</span>
+                <span className="operation-fee-label">Operation Fee:</span>
                 <span className="operation-fee-value">
                   {feeLoading ? 'Calculating...' : feeError ? 'Error' : feeKta}
                 </span>

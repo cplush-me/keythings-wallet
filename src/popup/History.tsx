@@ -456,6 +456,72 @@ const resolveCounterpartyAddress = (
   return null;
 };
 
+const resolvePermissionsTargetFromRecord = (record: HistoryRecordData): string | null => {
+  const directCandidates: unknown[] = [
+    (record as { target?: unknown }).target,
+    (record as { account?: unknown }).account,
+    (record as { identifier?: unknown }).identifier,
+    (record as { token?: unknown }).token,
+    (record as { tokenAddress?: unknown }).tokenAddress,
+  ];
+
+  for (const candidate of directCandidates) {
+    const resolved = resolveAddressLike(candidate);
+    if (resolved) {
+      return resolved;
+    }
+  }
+
+  const voteStaple = record.voteStaple;
+  if (voteStaple && typeof voteStaple === 'object') {
+    const blocks = (voteStaple as { blocks?: unknown }).blocks;
+    if (Array.isArray(blocks)) {
+      for (const block of blocks) {
+        if (!block || typeof block !== 'object') {
+          continue;
+        }
+        const operations = (block as { operations?: unknown }).operations;
+        if (!Array.isArray(operations)) {
+          continue;
+        }
+        for (const op of operations) {
+          if (!op || typeof op !== 'object') {
+            continue;
+          }
+          const opRecord = op as { type?: unknown } & Record<string, unknown>;
+          const typeValue = opRecord.type;
+          let opType: string | null = null;
+          if (typeof typeValue === 'number') {
+            opType = numericToCanonicalOperationType(typeValue);
+          } else if (typeof typeValue === 'string') {
+            const trimmed = typeValue.trim();
+            if (/^\d+$/.test(trimmed)) {
+              opType = numericToCanonicalOperationType(Number.parseInt(trimmed, 10));
+            } else {
+              opType = trimmed.toUpperCase();
+            }
+          }
+
+          if (opType === 'MODIFY_PERMISSIONS') {
+            const candidate =
+              opRecord.target ??
+              opRecord.account ??
+              opRecord.identifier ??
+              opRecord.token ??
+              opRecord.tokenAddress;
+            const resolved = resolveAddressLike(candidate);
+            if (resolved) {
+              return resolved;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return null;
+};
+
 const HistoryRecordSchema = z
   .object({
     id: z.string().optional(),
@@ -512,6 +578,7 @@ interface HistoryRow {
   age: string;
   identifierAddress?: string | null;
   identifierLabel?: string | null;
+  permissionsTarget?: string | null;
 }
 
 const timeAgo = (ts: number): string => {
@@ -1017,6 +1084,9 @@ const History: React.FC = () => {
       if (type === 'RECEIVE') {
         return direction === 'out' ? 'Sent' : 'Received';
       }
+      if (type === 'MODIFY_PERMISSIONS') {
+        return 'Modified Permissions';
+      }
       return type || 'UNKNOWN';
     };
 
@@ -1160,6 +1230,10 @@ const History: React.FC = () => {
 
       let identifierAddress: string | null = null;
       let identifierLabel: string | null = null;
+      let permissionsTarget: string | null = null;
+      if (canonicalType === 'MODIFY_PERMISSIONS') {
+        permissionsTarget = resolvePermissionsTargetFromRecord(record);
+      }
 
       if (canonicalType === 'CREATE_IDENTIFIER') {
         identifierAddress = resolveIdentifierAddressFromRecord(record, accountAddress, baseTokenAddress ?? null);
@@ -1196,6 +1270,7 @@ const History: React.FC = () => {
         age,
         identifierAddress,
         identifierLabel,
+        permissionsTarget,
       };
 
       logHistoryRow({
@@ -1327,6 +1402,26 @@ const History: React.FC = () => {
                 ) : (
                   <span className="activity-card-text" title={row.identifierAddress ?? undefined}>
                     {identifierDisplay}
+                  </span>
+                )}
+              </div>
+            )}
+            {row.type === 'MODIFY_PERMISSIONS' && row.permissionsTarget && (
+              <div className="activity-card-address">
+                <span className="activity-card-label">Target:</span>
+                {row.permissionsTarget.startsWith('keeta_') ? (
+                  <a
+                    href={`${accountBase}${row.permissionsTarget}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="activity-card-link"
+                    title={row.permissionsTarget}
+                  >
+                    {shorten(row.permissionsTarget)}
+                  </a>
+                ) : (
+                  <span className="activity-card-text" title={row.permissionsTarget}>
+                    {row.permissionsTarget}
                   </span>
                 )}
               </div>

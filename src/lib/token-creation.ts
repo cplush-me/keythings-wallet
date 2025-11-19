@@ -2,11 +2,6 @@ import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { encodeBase64 } from './base64';
 import { assertSignerAccount } from './keeta-account-types';
 
-export const TOKEN_CREATION_MINTING_FEE_AMOUNT = 1000000000n; // 1 KTA (1 billion nanoKTA)
-export const TOKEN_CREATION_MINTING_FEE_RECIPIENT = KeetaNet.lib.Account.fromPublicKeyString(
-  'keeta_aab54c5hvzaam3d47sqk36p2nskzenlnyz5mbwehzqkv33emcphtcurc65fcw4a',
-);
-
 export type TokenCreationAccessMode = 'private' | 'public';
 
 export interface TokenCreationIconData {
@@ -173,12 +168,6 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
 
   const supply = typeof initialSupply === 'bigint' ? initialSupply : BigInt(initialSupply);
   builder.modifyTokenSupply(supply, { account: pendingToken.account });
-
-  if (!client.baseToken) {
-    throw new Error('Base token is required to pay the token minting fee.');
-  }
-
-  builder.send(TOKEN_CREATION_MINTING_FEE_RECIPIENT, TOKEN_CREATION_MINTING_FEE_AMOUNT, client.baseToken);
 
   // Resolve creator/admin principal: prefer provided adminAddress, otherwise use ownerAccount
   const creatorAccount = adminAddress && adminAddress.length > 0
