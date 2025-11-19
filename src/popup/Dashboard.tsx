@@ -41,11 +41,10 @@ import ContactsPage from './Contacts';
 import AddContact from './AddContact';
 import ConnectedDapps from './ConnectedDapps';
 import DeveloperTools from './Developer';
-import Activity from './Activity';
 import History from './History';
 import ManageTokens from './ManageTokens';
 import CreateToken from './CreateToken';
-import BuyCoffee, { KEETHINGS_TIP_ADDRESS } from './BuyCoffee';
+import BuyCoffee, { KEYTHINGS_TIP_ADDRESS } from './BuyCoffee';
 
 
 const VIEW_TRANSITION_DURATION = SLIDING_PANEL_TRANSITION_DURATION;
@@ -62,7 +61,6 @@ type DashboardView =
   | 'developer'
   | 'send'
   | 'add-contact'
-  | 'activity'
   | 'buy-coffee';
 
 const TOKEN_SKELETON_COUNT = 6;
@@ -120,7 +118,7 @@ export default function Dashboard() {
   const { baseTokenAddress, getTokenMetadata } = useTokenService();
   const { formatBalance } = useTokenBalance();
   const [balance, setBalance] = React.useState<string>('—');
-  const [activeTab, setActiveTab] = React.useState<'tokens' | 'storage' | 'history' | 'activity'>('tokens');
+  const [activeTab, setActiveTab] = React.useState<'tokens' | 'storage' | 'history'>('tokens');
   const {
     active: activeView,
     previous: previousView,
@@ -176,7 +174,6 @@ export default function Dashboard() {
     reviewData?: unknown; // ReviewData type from SendFlow
     initialStep?: 'form' | 'review';
   } | null>(null);
-  const [activityMounted, setActivityMounted] = useState(false);
   const [historyMounted, setHistoryMounted] = useState(false);
   const [selectedTokenForSend, setSelectedTokenForSend] = useState<string | null>(null);
   const [addressCopied, setAddressCopied] = useState(false);
@@ -593,6 +590,24 @@ export default function Dashboard() {
       }
 
       lastWalletEventTimestampRef.current = timestamp;
+
+      if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+        try {
+          chrome.runtime.sendMessage(
+            { type: 'SYNC_HISTORY', force: true },
+            () => {
+              const runtimeError = chrome.runtime.lastError;
+              if (runtimeError && import.meta.env.DEV) {
+                secureLogger.warn('Dashboard: SYNC_HISTORY message failed', runtimeError);
+              }
+            },
+          );
+        } catch (error) {
+          if (import.meta.env.DEV) {
+            secureLogger.warn('Dashboard: failed to trigger SYNC_HISTORY', error);
+          }
+        }
+      }
     };
 
     chrome.storage.onChanged.addListener(handleStorageChange);
@@ -763,7 +778,7 @@ export default function Dashboard() {
 
       // Prepare review data for the tip
       const tipReviewData = prepareTipReviewData(
-        KEETHINGS_TIP_ADDRESS,
+        KEYTHINGS_TIP_ADDRESS,
         'keythings.xyz',
         amount,
         baseToken,
@@ -772,7 +787,7 @@ export default function Dashboard() {
 
       // Set the review data and go directly to review step
       setSendPrefill({
-        to: KEETHINGS_TIP_ADDRESS,
+        to: KEYTHINGS_TIP_ADDRESS,
         name: 'keythings.xyz',
         amount,
         reviewData: tipReviewData,
@@ -835,8 +850,13 @@ export default function Dashboard() {
       try {
         // Attempt to open the popup - this requires a user gesture (which we have)
         // and a recent version of Chrome (127+)
-        if (chrome.action && (chrome.action as any).openPopup) {
-          await (chrome.action as any).openPopup();
+        type ChromeActionWithOpenPopup = {
+          openPopup?: () => Promise<void>;
+        };
+        const actionWithOpenPopup = chrome.action as ChromeActionWithOpenPopup | undefined;
+
+        if (actionWithOpenPopup?.openPopup) {
+          await actionWithOpenPopup.openPopup();
         }
         // Close the side panel
         window.close();
@@ -888,12 +908,9 @@ export default function Dashboard() {
   }, [goToView]);
 
   const handleTabChange = useCallback(
-    (tab: 'tokens' | 'storage' | 'history' | 'activity') => {
+    (tab: 'tokens' | 'storage' | 'history') => {
       secureLogger.debug('[WALLET POPUP] Tab change to:', tab);
       setActiveTab(tab);
-      if (tab === 'activity') {
-        setActivityMounted(true);
-      }
       if (tab === 'history') {
         setHistoryMounted(true);
       }
@@ -1252,33 +1269,7 @@ export default function Dashboard() {
                   </button>
                 )}
 
-                {activeTab === 'activity' ? (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected="true"
-                    id="dashboard-tab-activity"
-                    aria-controls="dashboard-tabpanel-activity"
-                    tabIndex={0}
-                    onClick={() => handleTabChange('activity')}
-                    className={`modern-tab modern-tab--active`.trim()}
-                  >
-                    Activity
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected="false"
-                    id="dashboard-tab-activity"
-                    aria-controls="dashboard-tabpanel-activity"
-                    tabIndex={-1}
-                    onClick={() => handleTabChange('activity')}
-                    className={`modern-tab`}
-                  >
-                    Activity
-                  </button>
-                )}
+
               </nav>
             </div>
 
@@ -1324,15 +1315,6 @@ export default function Dashboard() {
               >
                 {historyMounted ? <History /> : null}
               </section>
-
-              <section
-                role="tabpanel"
-                id="dashboard-tabpanel-activity"
-                aria-labelledby="dashboard-tab-activity"
-                hidden={activeTab !== 'activity'}
-              >
-                {activityMounted ? <Activity /> : null}
-              </section>
             </div>
           </div>
         </div>
@@ -1360,8 +1342,6 @@ export default function Dashboard() {
     </>
   );
 }
-
-
 
 
 

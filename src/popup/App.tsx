@@ -81,7 +81,10 @@ const AppContent: React.FC = () => {
 
   // Pending requests state is managed by the usePendingRequests hook
 
-
+  const isSidePanel = React.useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('view') === 'sidepanel';
+  }, []);
   useEffect(() => {
     setApprovalError(null);
     setProcessingDecision(null);
@@ -299,10 +302,10 @@ const AppContent: React.FC = () => {
       const transactionData = pendingRequest.requestType === 'transaction'
         ? pendingRequest.transaction
         : {
-            to: pendingRequest.recipient,
-            amount: pendingRequest.amount,
-            token: pendingRequest.token,
-          };
+          to: pendingRequest.recipient,
+          amount: pendingRequest.amount,
+          token: pendingRequest.token,
+        };
 
       let amount: bigint;
       try {
@@ -607,7 +610,7 @@ const AppContent: React.FC = () => {
 
         // Get the account reference
         const accountRef = KeetaNet.lib.Account.fromPublicKeyString(pendingRequest.account);
-        
+
         // Set the signer account (required for setInfo operations)
         const signerAccount = userClient.account;
         if (signerAccount && typeof (builder as { updateAccounts?: unknown }).updateAccounts === 'function') {
@@ -787,7 +790,7 @@ const AppContent: React.FC = () => {
 
   if (!isSessionInitialized) {
     return (
-      <div className="popup-root">
+      <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
         <NetworkStatusBanner />
         <div className="app-shell">
           <div className="journey card card--full">
@@ -875,9 +878,8 @@ const AppContent: React.FC = () => {
                     </div>
                     {remainingAttempts !== null ? (
                       <div
-                        className={`journey-validation-message${
-                          remainingAttempts === 0 ? ' journey-validation-message--error' : ''
-                        }`}
+                        className={`journey-validation-message${remainingAttempts === 0 ? ' journey-validation-message--error' : ''
+                          }`}
                         role="status"
                         aria-live="polite"
                       >
@@ -916,19 +918,19 @@ const AppContent: React.FC = () => {
 
   // PRIORITY 2: Handle connection approval
   if (pendingApproval) {
-    
+
     // If no active account, show login journey to allow user to create/unlock account
     if (!account) {
-    return (
-      <div className="popup-root">
-        <NetworkStatusBanner />
-        <div className="app-shell">
-          <LoginJourney />
+      return (
+        <div className="popup-root">
+          <NetworkStatusBanner />
+          <div className="app-shell">
+            <LoginJourney />
+          </div>
         </div>
-      </div>
-    );
+      );
     }
-    
+
     // Show connection approval when account is available
     return (
       <div className="popup-root">
@@ -978,17 +980,17 @@ const AppContent: React.FC = () => {
     const syntheticRequest = pendingRequest.requestType === 'transaction'
       ? pendingRequest
       : {
-          id: pendingRequest.id,
-          origin: pendingRequest.origin,
-          pageUrl: pendingRequest.pageUrl,
-          createdAt: pendingRequest.createdAt,
-          requestType: 'transaction' as const,
-          transaction: {
-            to: pendingRequest.recipient,
-            amount: pendingRequest.amount,
-            token: pendingRequest.token,
-          },
-        } satisfies PendingTransactionRequest;
+        id: pendingRequest.id,
+        origin: pendingRequest.origin,
+        pageUrl: pendingRequest.pageUrl,
+        createdAt: pendingRequest.createdAt,
+        requestType: 'transaction' as const,
+        transaction: {
+          to: pendingRequest.recipient,
+          amount: pendingRequest.amount,
+          token: pendingRequest.token,
+        },
+      } satisfies PendingTransactionRequest;
 
     if (transactionProcessingState === 'processing') {
       return (
@@ -1170,7 +1172,7 @@ const AppContent: React.FC = () => {
 
   if (pendingRequest?.requestType === 'createStorageAccount') {
     const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
-    
+
     // SECURITY: Block storage requests when no wallet is selected or wallet is locked
     // Instead of showing security dialog, show normal wallet interface so user can see their state
     if (!account || isSessionLocked) {
@@ -1188,7 +1190,7 @@ const AppContent: React.FC = () => {
         </div>
       );
     }
-    
+
     return (
       <div className="popup-root">
         <NetworkStatusBanner />
@@ -1210,7 +1212,7 @@ const AppContent: React.FC = () => {
 
   if (pendingRequest?.requestType === 'setInfo') {
     const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
-    
+
     // SECURITY: Block setInfo requests when no wallet is selected or wallet is locked
     if (!account || isSessionLocked) {
       return (
@@ -1226,7 +1228,7 @@ const AppContent: React.FC = () => {
         </div>
       );
     }
-    
+
     return (
       <div className="popup-root">
         <NetworkStatusBanner />

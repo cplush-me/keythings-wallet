@@ -468,7 +468,7 @@ After running the commands, the AI assistant will perform a manual code review. 
 
 ## 5. Mandatory Review Workflow
 
-After running the above commands—and before pushing or committing—invoke the **Stronghold code review**. This internal review protocol ensures top-tier standards in crypto security and code quality.
+After running the above commands—and before pushing or committing—invoke the **Keythings code review**. This internal review protocol ensures top-tier standards in crypto security and code quality.
 ### Review Invocation
 1. Run the specialized review workflow immediately after modifying code.
 2. The review should analyze `git diff` for the latest changes.
@@ -527,7 +527,7 @@ Before final approval, confirm:
 - `bun run build` completed successfully without errors or warnings (run only once unless errors occurred)
 - `bun audit` reports no high-severity vulnerabilities.
 - No new security vulnerabilities introduced.
-- Follows established Stronghold architectural and style patterns.
+- Follows established Keythings architectural and style patterns.
 ## 6. Post-Edit Summary
 After each task, provide a concise summary covering:
 

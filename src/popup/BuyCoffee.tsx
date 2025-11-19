@@ -8,7 +8,7 @@ import { secureLogger } from '~/lib/secure-logger';
 import { parseDecimalStringToBigInt } from '~/lib/keeta-amount-utils';
 import { warmupClient } from '~/lib/operation-fee-calculator';
 
-export const KEETHINGS_TIP_ADDRESS =
+export const KEYTHINGS_TIP_ADDRESS =
   'keeta_aab54c5hvzaam3d47sqk36p2nskzenlnyz5mbwehzqkv33emcphtcurc65fcw4a';
 
 const QUICK_AMOUNTS = ['1', '10', '100'];
@@ -111,7 +111,7 @@ export default function BuyCoffee({ onBack, onSubmitTip, client, baseTokenAddres
     client,
     operation: 'send',
     amount: amountBigInt,
-    recipient: KEETHINGS_TIP_ADDRESS,
+    recipient: KEYTHINGS_TIP_ADDRESS,
     enabled: canQuoteFee,
     requireTokenAccount: false,
     requireSigner: false,
@@ -141,7 +141,7 @@ export default function BuyCoffee({ onBack, onSubmitTip, client, baseTokenAddres
 
   const handleCopyAddress = async () => {
     try {
-      await copyTextToClipboardSecure(KEETHINGS_TIP_ADDRESS);
+      await copyTextToClipboardSecure(KEYTHINGS_TIP_ADDRESS);
       setCopied(true);
       if (copyTimeoutRef.current) {
         window.clearTimeout(copyTimeoutRef.current);
@@ -206,7 +206,7 @@ export default function BuyCoffee({ onBack, onSubmitTip, client, baseTokenAddres
                     <div className="tip-recipient-details">
                       <span className="tip-recipient-name">keythings.xyz</span>
                       <button type="button" className="tip-recipient-address" onClick={handleCopyAddress}>
-                        {formatAddress(KEETHINGS_TIP_ADDRESS)}
+                        {formatAddress(KEYTHINGS_TIP_ADDRESS)}
                       </button>
                     </div>
                     <div className="tip-recipient-copy" aria-live="polite">

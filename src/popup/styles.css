@@ -46,6 +46,28 @@ body {
   /* Ensure proper positioning */
 }
 
+.popup-root.side-panel-mode {
+  width: 100%;
+  height: 100vh;
+  max-width: none;
+  border-radius: 0;
+  --dashboard-content-max-width: 100%;
+}
+
+.popup-root.side-panel-mode .dashboard-navbar {
+  width: 100%;
+  max-width: none;
+  padding: 0 var(--spacing-md);
+}
+
+.popup-root.side-panel-mode .dashboard-overview-scroll {
+  justify-content: flex-start;
+}
+
+.popup-root.side-panel-mode .connection-approval-layout {
+  max-width: none;
+}
+
 .mnemonic-block {
   white-space: pre-wrap;
   background: rgba(255, 255, 255, 0.03);
@@ -11437,6 +11459,7 @@ textarea.glass-input {
   align-items: center;
   gap: 8px;
 }
+
 .side-panel-trigger {
   display: flex;
   align-items: center;
