@@ -25,6 +25,7 @@ import { sessionManager } from './session-manager';
 import { loadWallets, getActiveId, type WalletMeta } from './wallet-store';
 import { mapNetworkToSDK } from './network-utils';
 import { secureLogger } from './secure-logger';
+import { invalidateCachedNetworkFee } from './network-fee-cache';
 import { createKeetaStore, type KeetaStore } from './keeta-store';
 import type { KeetaStoreState } from './keeta-store';
 
@@ -475,6 +476,16 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   }, [replaceSeedBytes, setAccount, setActiveWallet, setClient, setIsConnected, setIsSessionLocked]);
 
   const setNetwork = useCallback(async (net: 'test' | 'main') => {
+    const previousNetwork = networkRef.current;
+    try {
+      if (previousNetwork) {
+        await invalidateCachedNetworkFee(previousNetwork);
+      }
+      await invalidateCachedNetworkFee(net);
+    } catch (error) {
+      secureLogger.debug('Failed to invalidate cached network fees during network switch', error);
+    }
+
     setNetworkState(net);
     if (accountRef.current) {
       // rebuild client for new network using existing signer

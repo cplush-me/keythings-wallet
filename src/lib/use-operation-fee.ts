@@ -8,6 +8,7 @@ import { Account, quoteBuilderFee } from '@keetanetwork/wallet-core';
 import { formatTokenAmountWithCommas } from './keeta-amount-utils';
 import { processTokenMetadata, type TokenFieldType } from './token-service';
 import { secureLogger } from './secure-logger';
+import type { BuilderNetworkFeeSummary } from '~/types/dapp-requests';
 
 export interface UseOperationFeeProps {
   client?: KeetaNet.UserClient;
@@ -20,6 +21,7 @@ export interface UseOperationFeeProps {
   permissions?: string[];
   adjustMethod?: typeof KeetaNet.lib.Block.AdjustMethod[keyof typeof KeetaNet.lib.Block.AdjustMethod];
   enabled?: boolean;
+  initialFeeSummary?: BuilderNetworkFeeSummary | null;
 }
 
 export function useOperationFee({
@@ -32,13 +34,26 @@ export function useOperationFee({
   targetAccount,
   permissions,
   adjustMethod,
-  enabled = true
+  enabled = true,
+  initialFeeSummary,
 }: UseOperationFeeProps): OperationFeeResult {
-  const [result, setResult] = useState<OperationFeeResult>({
-    fee: '0',
-    feeKta: getDefaultOperationFee(operation),
-    loading: true,
-    error: null
+  const [result, setResult] = useState<OperationFeeResult>(() => {
+    if (initialFeeSummary) {
+      return {
+        fee: initialFeeSummary.amount,
+        feeKta: initialFeeSummary.formatted,
+        loading: false,
+        error: null,
+        summary: initialFeeSummary,
+      } satisfies OperationFeeResult;
+    }
+    return {
+      fee: '0',
+      feeKta: getDefaultOperationFee(operation),
+      loading: true,
+      error: null,
+      summary: null,
+    } satisfies OperationFeeResult;
   });
 
   const isMountedRef = useRef(true);
@@ -70,6 +85,21 @@ export function useOperationFee({
     setResult(value);
   }, []);
 
+  useEffect(() => {
+    if (!initialFeeSummary) {
+      return;
+    }
+
+    setResultSafely((prev) => ({
+      ...prev,
+      fee: initialFeeSummary.amount,
+      feeKta: initialFeeSummary.formatted,
+      summary: initialFeeSummary,
+      loading: false,
+      error: null,
+    }));
+  }, [initialFeeSummary, setResultSafely]);
+
   const requiresTokenAccount = operation !== 'send' && operation !== 'createToken';
 
   const calculateFee = useCallback(async () => {
@@ -81,7 +111,8 @@ export function useOperationFee({
         fee: '0',
         feeKta: getDefaultOperationFee(operation),
         loading: false,
-        error: null
+        error: null,
+        summary: null,
       });
       return;
     }
@@ -92,7 +123,8 @@ export function useOperationFee({
         fee: '0',
         feeKta: getDefaultOperationFee(operation),
         loading: false,
-        error: null
+        error: null,
+        summary: null,
       });
       return;
     }
@@ -102,7 +134,8 @@ export function useOperationFee({
         fee: '0',
         feeKta: getDefaultOperationFee(operation),
         loading: false,
-        error: null
+        error: null,
+        summary: null,
       });
       return;
     }
@@ -112,7 +145,8 @@ export function useOperationFee({
         fee: '0',
         feeKta: getDefaultOperationFee(operation),
         loading: false,
-        error: null
+        error: null,
+        summary: null,
       });
       return;
     }
@@ -122,7 +156,8 @@ export function useOperationFee({
         fee: '0',
         feeKta: getDefaultOperationFee(operation),
         loading: false,
-        error: null
+        error: null,
+        summary: null,
       });
       return;
     }
@@ -132,7 +167,8 @@ export function useOperationFee({
         fee: '0',
         feeKta: getDefaultOperationFee(operation),
         loading: false,
-        error: null
+        error: null,
+        summary: null,
       });
       return;
     }
@@ -147,6 +183,7 @@ export function useOperationFee({
             feeKta: getDefaultOperationFee(operation),
             loading: false,
             error: null,
+            summary: null,
           });
           return;
         }
@@ -159,6 +196,7 @@ export function useOperationFee({
             feeKta: getDefaultOperationFee(operation),
             loading: false,
             error: 'Missing client account',
+            summary: null,
           });
           return;
         }
@@ -174,6 +212,7 @@ export function useOperationFee({
             feeKta: getDefaultOperationFee(operation),
             loading: false,
             error: null,
+            summary: null,
           });
           return;
         }
@@ -181,6 +220,7 @@ export function useOperationFee({
         builder.send(toAccount, amount, tokenForSend);
         const feeValue = await quoteBuilderFee(client, builder);
         let formattedKta: string;
+        let summary: BuilderNetworkFeeSummary | null = null;
         const baseToken = client.baseToken;
         if (baseToken) {
           const baseTokenAddress = (baseToken.publicKeyString?.toString?.() as string | undefined)
@@ -197,6 +237,14 @@ export function useOperationFee({
           const ticker = processed.ticker || (processed.isBaseToken ? 'KTA' : '');
           const formatted = formatTokenAmountWithCommas(feeValue, decimals, fieldType);
           formattedKta = `${formatted} ${ticker}`.trim();
+          summary = {
+            amount: feeValue.toString(),
+            formatted,
+            token: baseTokenAddress || null,
+            decimals,
+            fieldType,
+            ticker,
+          } satisfies BuilderNetworkFeeSummary;
         } else {
           formattedKta = feeValue.toString();
         }
@@ -206,6 +254,7 @@ export function useOperationFee({
             feeKta: formattedKta,
             loading: false,
             error: null,
+            summary,
           });
         }
       } else {
@@ -243,7 +292,8 @@ export function useOperationFee({
             fee: '0',
             feeKta: getDefaultOperationFee(operation),
             loading: false,
-            error: null // Don't show error for network issues, just use default fee
+            error: null,
+            summary: null,
           });
         }
       } else {
@@ -252,7 +302,8 @@ export function useOperationFee({
             fee: '0',
             feeKta: getDefaultOperationFee(operation),
             loading: false,
-            error: errorMessage
+            error: errorMessage,
+            summary: null,
           });
         }
       }

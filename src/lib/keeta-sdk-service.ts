@@ -492,8 +492,17 @@ export async function fetchHistoryPage(
     query.startBlocksHash = options.cursor;
   }
 
+  secureLogger.debug('[PAGINATION] fetchHistoryPage request', {
+    depth,
+    cursor: options.cursor ?? null,
+  });
+
   const response = await client.history(query);
   if (!Array.isArray(response) || response.length === 0) {
+    secureLogger.debug('[PAGINATION] fetchHistoryPage empty response', {
+      depth,
+      cursor: options.cursor ?? null,
+    });
     return { records: [], cursor: null, hasMore: false };
   }
 
@@ -503,6 +512,11 @@ export async function fetchHistoryPage(
   );
 
   if (!staplesWithEffects.length) {
+    secureLogger.debug('[PAGINATION] fetchHistoryPage no staples with effects', {
+      depth,
+      cursor: options.cursor ?? null,
+      responseLength: response.length,
+    });
     return { records: [], cursor: null, hasMore: false };
   }
 
@@ -708,7 +722,19 @@ export async function fetchHistoryPage(
     : null;
 
   const cursor = nextCursorCandidate && nextCursorCandidate !== options.cursor ? nextCursorCandidate : null;
-  const hasMore = Boolean(cursor);
+  const receivedFullPage = response.length >= depth;
+
+  secureLogger.debug('[PAGINATION] fetchHistoryPage pagination info', {
+    startCursor: options.cursor ?? null,
+    nextCursorCandidate,
+    cursor,
+    depth,
+    responseLength: response.length,
+    historyRecordCount: historyRecords.length,
+    receivedFullPage,
+  });
+
+  const hasMore = receivedFullPage;
 
   return {
     records: historyRecords,

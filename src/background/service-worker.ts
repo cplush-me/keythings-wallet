@@ -24,6 +24,7 @@ import { accountFromSeed, type HistoryRecord } from '@keetanetwork/wallet-core';
 import { fetchHistoryPage } from '../lib/keeta-sdk-service';
 import { mapNetworkToSDK } from '../lib/network-utils';
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
+import Dexie from 'dexie';
 
 const isDevelopmentBuild = import.meta.env.DEV;
 
@@ -51,8 +52,37 @@ const broadcastDebugLogToAllTabs = async (
   }
 };
 
-const isTrustedRuntimeSender = (sender: chrome.runtime.MessageSender): boolean => {
-  return typeof sender?.id === 'string' && sender.id === chrome.runtime.id;
+const extensionOrigin = (() => {
+  try {
+    const runtimeUrl = chrome.runtime.getURL('/');
+    const parsed = new URL(runtimeUrl);
+    return parsed.origin;
+  } catch (error) {
+    secureLogger.debug('Unable to derive extension origin', error);
+    return null;
+  }
+})();
+
+const isTrustedRuntimeSender = (sender?: chrome.runtime.MessageSender): boolean => {
+  if (!sender) {
+    // Some chrome.runtime.sendMessage calls from extension pages omit sender metadata.
+    return true;
+  }
+
+  if (typeof sender.id === 'string') {
+    return sender.id === chrome.runtime.id;
+  }
+
+  if (extensionOrigin) {
+    if (typeof sender.origin === 'string') {
+      return sender.origin === extensionOrigin;
+    }
+    if (typeof sender.url === 'string' && sender.url.startsWith(extensionOrigin)) {
+      return true;
+    }
+  }
+
+  return false;
 };
 
 chrome.runtime.onInstalled.addListener(() => {
@@ -71,7 +101,8 @@ type RuntimeMessage =
   | { type: 'TRANSACTION_SUBMITTED'; transactionHash?: string | null; timestamp?: number }
   | { type: 'keeta:secure-store:ping' }
   | { type: 'keeta:secure-store:direct'; requestId: string; operation: string; payload: unknown }
-  | { type: 'SYNC_HISTORY'; force?: boolean };
+  | { type: 'SYNC_HISTORY'; force?: boolean }
+  | { type: 'LOAD_MORE_HISTORY' };
 type RuntimeResponse = { type: 'PONG' } | { type: 'ACTIVITY_REFRESHED' } | { ok: boolean } | { requestId: string; ok: boolean; result?: unknown; error?: string };
 
 const PONG_RESPONSE: RuntimeResponse = { type: 'PONG' };
@@ -89,11 +120,12 @@ const isRuntimeMessage = (value: unknown): value is RuntimeMessage => {
     candidate.type === 'TRANSACTION_SUBMITTED' ||
     candidate.type === 'keeta:secure-store:ping' ||
     candidate.type === 'keeta:secure-store:direct' ||
-    candidate.type === 'SYNC_HISTORY'
+    candidate.type === 'SYNC_HISTORY' ||
+    candidate.type === 'LOAD_MORE_HISTORY'
   );
 };
 
-const syncHistory = async (_force: boolean = false): Promise<void> => {
+const syncHistory = async (loadMore: boolean = false): Promise<void> => {
   try {
     const state = await sessionController.getState();
     if (!state.session || state.session.isLocked) {
@@ -121,47 +153,93 @@ const syncHistory = async (_force: boolean = false): Promise<void> => {
 
     if (!accountAddress) return;
 
-    // Fetch latest history
-    // For now, we just fetch the first page (depth 40) to get latest items.
-    // A full sync strategy would be more complex (pagination until known hash).
-    const historyPage = await fetchHistoryPage(client, { depth: 50 });
+    await db.transaction('rw', [db.history, db.syncState], async () => {
+      // Get current sync state
+      const syncStates = await db.syncState
+        .where('[network+accountAddress]')
+        .equals([network, accountAddress])
+        .toArray();
 
-    if (!historyPage.records || historyPage.records.length === 0) {
-      return;
-    }
+      const currentSyncState = syncStates[0];
 
-    const entries: HistoryEntryDB[] = historyPage.records.map((record: HistoryRecord) => {
-      // Create a stable fingerprint for deduplication
-      // We can use the record ID if available, or a hash of content
-      const fingerprint = record.id || `${record.timestamp}-${record.type}-${record.amount}`;
+      secureLogger.debug('[PAGINATION] Current sync state:', {
+        exists: !!currentSyncState,
+        lastCursor: currentSyncState?.lastCursor,
+        hasMore: currentSyncState?.hasMore,
+        lastSync: currentSyncState?.lastSyncTimestamp,
+      });
 
-      return {
-        network,
-        accountAddress,
-        tokenAddress: typeof record.token === 'string' ? record.token : undefined,
-        timestamp: typeof record.timestamp === 'number' ? record.timestamp : Date.now(),
-        data: record,
-        fingerprint,
-      };
-    });
+      // If loadMore is true but there's no more data, return early
+      if (loadMore && currentSyncState && !currentSyncState.hasMore) {
+        secureLogger.debug('[PAGINATION] No more history to load - hasMore is false');
+        return;
+      }
 
-    // Bulk put into IndexedDB
-    // We use put to overwrite existing entries with same keys if we had a better key
-    // But here we use auto-increment ID, so we need to check for duplicates manually or use a better primary key.
-    // Our schema is: history: '++id, [network+accountAddress], timestamp, fingerprint'
-    // We can query by fingerprint to avoid duplicates?
-    // Actually, 'fingerprint' index allows us to check existence.
-    // But bulkPut with auto-increment ID will just add new rows if we don't provide ID.
+      // Determine cursor for pagination
+      const cursor = loadMore && currentSyncState?.lastCursor ? currentSyncState.lastCursor : null;
 
-    // Strategy:
-    // 1. Find existing fingerprints for this batch
-    // 2. Filter out ones that already exist
-    // 3. Add new ones
+      secureLogger.debug('[PAGINATION] Fetching with params:', {
+        depth: 50,
+        cursor,
+        isLoadMore: loadMore,
+      });
 
-    // Optimization: Dexie's bulkPut is fast. If we want to update, we need keys.
-    // Let's try to use fingerprint as a secondary check.
+      // Fetch history page with cursor. Wrap in Dexie.waitFor so the transaction
+      // stays open until the external async work completes, preventing
+      // PrematureCommitError.
+      const historyPage = await Dexie.waitFor(
+        fetchHistoryPage(client, {
+          depth: 50,
+          cursor: cursor
+        })
+      );
 
-    await db.transaction('rw', db.history, async () => {
+      secureLogger.debug('[PAGINATION] Fetch result:', {
+        recordCount: historyPage.records?.length || 0,
+        newCursor: historyPage.cursor,
+        hasMore: historyPage.hasMore,
+      });
+
+      if (!historyPage.records || historyPage.records.length === 0) {
+        // No records returned, update sync state to mark hasMore as false
+        secureLogger.debug('[PAGINATION] No records returned, updating hasMore to false');
+        if (currentSyncState) {
+          await db.syncState.update(currentSyncState.id!, {
+            hasMore: false,
+            lastSyncTimestamp: Date.now(),
+          });
+        } else {
+          await db.syncState.add({
+            network,
+            accountAddress,
+            lastSyncTimestamp: Date.now(),
+            lastCursor: null,
+            hasMore: false,
+          });
+        }
+        return;
+      }
+
+      const entries: HistoryEntryDB[] = historyPage.records.map((record: HistoryRecord) => {
+        // Create a stable fingerprint for deduplication
+        const fingerprint = record.id || `${record.timestamp}-${record.type}-${record.amount}`;
+
+        return {
+          network,
+          accountAddress,
+          tokenAddress: typeof record.token === 'string' ? record.token : undefined,
+          timestamp: typeof record.timestamp === 'number' ? record.timestamp : Date.now(),
+          data: record,
+          fingerprint,
+        };
+      });
+
+      secureLogger.debug('[PAGINATION] Created entries:', {
+        totalEntries: entries.length,
+        sampleFingerprints: entries.slice(0, 3).map(e => e.fingerprint),
+      });
+
+      // Check for duplicates
       const fingerprints = entries.map(e => e.fingerprint);
       const existing = await db.history
         .where('fingerprint')
@@ -171,15 +249,41 @@ const syncHistory = async (_force: boolean = false): Promise<void> => {
       const existingFingerprints = new Set(existing.map(e => e.fingerprint));
       const newEntries = entries.filter(e => !existingFingerprints.has(e.fingerprint));
 
-      if (newEntries.length > 0) {
-        await db.history.bulkAdd(newEntries);
-        secureLogger.debug(`Synced ${newEntries.length} new history entries`);
+      secureLogger.debug('[PAGINATION] Deduplication results:', {
+        totalFetched: entries.length,
+        alreadyExist: existing.length,
+        newToAdd: newEntries.length,
+        existingFingerprints: Array.from(existingFingerprints).slice(0, 5),
+      });
 
-        // Notify UI to refresh
-        // We can broadcast a message or just let the UI react to DB changes (if using useLiveQuery)
-        // But useLiveQuery needs a trigger sometimes if it's across tabs? 
-        // Dexie handles cross-tab changes for useLiveQuery automatically!
+      if (newEntries.length > 0) {
+        const addedKeys = await db.history.bulkAdd(newEntries, { allKeys: true });
+        secureLogger.debug('[PAGINATION] Added to IndexedDB:', {
+          count: newEntries.length,
+          addedKeys: addedKeys?.slice(0, 5),
+        });
+      } else {
+        secureLogger.warn('[PAGINATION] No new entries to add - all duplicates!');
       }
+
+      // Update sync state with new cursor and hasMore flag
+      const syncStateUpdate = {
+        network,
+        accountAddress,
+        lastSyncTimestamp: Date.now(),
+        lastCursor: historyPage.cursor,
+        hasMore: historyPage.hasMore,
+      };
+
+      secureLogger.debug('[PAGINATION] Updating sync state:', syncStateUpdate);
+
+      if (currentSyncState) {
+        await db.syncState.update(currentSyncState.id!, syncStateUpdate);
+      } else {
+        await db.syncState.add(syncStateUpdate);
+      }
+
+      secureLogger.debug('[PAGINATION] Sync complete');
     });
 
   } catch (error) {
@@ -259,6 +363,14 @@ chrome.runtime.onMessage.addListener(
 
       // Run sync in background
       void syncHistory(message.force);
+
+      return true;
+    } else if (message.type === 'LOAD_MORE_HISTORY') {
+      // Acknowledge receipt
+      sendResponse({ ok: true });
+
+      // Run sync with loadMore flag
+      void syncHistory(true);
 
       return true;
     }

@@ -7,6 +7,7 @@ import { encodeBase64 } from './base64';
 import { secureLogger } from './secure-logger';
 import { processTokenMetadata, type TokenFieldType } from './token-service';
 import { formatTokenAmountWithCommas } from './keeta-amount-utils';
+import type { BuilderNetworkFeeSummary } from '~/types/dapp-requests';
 
 const warmedClients = new WeakSet<UserClient>();
 
@@ -22,6 +23,7 @@ export interface OperationFeeResult {
   feeKta: string;
   loading: boolean;
   error: string | null;
+  summary?: BuilderNetworkFeeSummary | null;
 }
 
 /**
@@ -45,8 +47,9 @@ export async function calculateOperationFee(
       fee: '0',
       feeKta: defaultFee,
       loading: false,
-      error: null
-    };
+      error: null,
+      summary: null,
+    } satisfies OperationFeeResult;
   };
 
   if (operation === 'send' || operation === 'distribute') {
@@ -118,6 +121,7 @@ export async function calculateOperationFee(
         const fee = await quoteBuilderFee(client, builder);
 
         let feeKta = '0';
+        let summary: BuilderNetworkFeeSummary | null = null;
         const baseToken = client.baseToken;
         if (baseToken) {
           const baseTokenAddress = (baseToken.publicKeyString?.toString?.() as string | undefined) ?? (baseToken.publicKeyString?.get?.() as string | undefined) ?? '';
@@ -134,11 +138,19 @@ export async function calculateOperationFee(
           const ticker = processed.ticker || (processed.isBaseToken ? 'KTA' : '');
           const formatted = formatTokenAmountWithCommas(fee, decimals, fieldType);
           feeKta = `${formatted} ${ticker}`.trim();
+          summary = {
+            amount: fee.toString(),
+            formatted,
+            token: baseTokenAddress || null,
+            decimals,
+            fieldType,
+            ticker,
+          } satisfies BuilderNetworkFeeSummary;
         } else {
           feeKta = fee.toString();
         }
 
-        return { fee: fee.toString(), feeKta, loading: false, error: null };
+        return { fee: fee.toString(), feeKta, loading: false, error: null, summary } satisfies OperationFeeResult;
       },
       getDefaultFee,
       `calculateOperationFee-${operation}`
