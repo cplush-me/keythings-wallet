@@ -25,6 +25,14 @@ body {
   overflow: hidden;
 }
 
+html.popup-sidepanel-mode,
+html.popup-sidepanel-mode body,
+html.popup-sidepanel-mode #root,
+html.popup-sidepanel-mode #__next,
+html.popup-sidepanel-mode .popup-container {
+  height: 100%;
+}
+
 .popup-root {
   padding: 0;
   /* Remove padding to eliminate black square border */
