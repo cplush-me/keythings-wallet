@@ -65,7 +65,7 @@ describe('runtime messaging integration', () => {
 
   it('rejects when the provided AbortSignal is triggered', async () => {
     harness.install();
-    harness.queueResponse((callback) => {
+    harness.queueResponse((callback: (response: unknown) => void) => {
       // Store the callback but never resolve to allow abort to trigger first.
       setTimeout(() => callback({ ok: false }), 100);
     });

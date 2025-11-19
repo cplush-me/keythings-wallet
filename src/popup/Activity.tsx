@@ -1,6 +1,5 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { useKeeta } from '~/lib/keeta-provider';
-import { shallow } from 'zustand/vanilla/shallow';
+
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -25,13 +24,10 @@ import { parseDecimalStringToBigInt } from '~/lib/keeta-amount-utils';
 import { useProgressiveList } from '~/lib/use-progressive-list';
 import SkeletonCard from './components/SkeletonCard';
 import { secureLogger } from '~/lib/secure-logger';
-import { safeParseJson } from '~/lib/safe-json';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '~/lib/db';
 import { z } from 'zod';
 import stringify from 'fast-json-stable-stringify';
-import type { HistoryRecord } from '@keetanetwork/wallet-core';
-import { LRUCache } from '~/lib/cache/LRUCache';
-import { scheduleChunks } from '~/lib/use-idle-tasks';
-import { pLimit } from '~/lib/p-limit';
 
 const isDevelopment = import.meta.env.DEV || process.env.NODE_ENV === 'development';
 
@@ -44,9 +40,6 @@ const debugLog = (...args: Parameters<typeof secureLogger.warn>) => {
 let didLogDeferMissingMeta = false;
 
 const stableStringify = (value: unknown): string => stringify(value as never);
-
-const jsonStringifySafe = (value: unknown): string =>
-  JSON.stringify(value, (_key, v) => (typeof v === 'bigint' ? v.toString() : v));
 
 const hashString = (input: string): string => {
   let hash = 0x811c9dc5;
@@ -128,52 +121,163 @@ function getOperationIcon(operationType: string, type: string, incoming: boolean
   }
 }
 
-const HISTORY_CACHE_PREFIX = 'keeta.activityHistory';
 const ACTIVITY_PAGE_DEPTH = 20;
-
-const buildCacheKey = (accountId: string, network: 'test' | 'main'): string =>
-  `${HISTORY_CACHE_PREFIX}:${network}:${accountId || 'anon'}`;
-
-const ActivityCacheSchema = z.object({
-  history: z.array(z.unknown()).optional(),
-  cursor: z.string().nullable().optional(),
-  hasMore: z.boolean().optional(),
-});
 
 type NormalizedAmountDescriptor = { raw: string; bigint?: bigint };
 
-const normaliseAmountInput = (value: unknown): unknown => {
-  if (value === null || value === undefined) {
-    return '0';
-  }
 
-  if (typeof value === 'object') {
-    const candidateValueOf = (value as { valueOf?: () => unknown }).valueOf;
-    if (typeof candidateValueOf === 'function') {
-      try {
-        const primitive = candidateValueOf.call(value);
-        if (primitive !== value) {
-          return normaliseAmountInput(primitive);
-        }
-      } catch {
-        // Ignore errors from custom valueOf implementations.
-      }
+
+
+
+type AdjustMethodName = 'ADD' | 'SUBTRACT' | 'SET';
+
+type ActivityRowFeeCategory = 'network' | 'tokenCreation' | 'other';
+
+interface ActivityRowMetadata {
+  isMerged: boolean;
+  operationCount: number;
+  groupId?: string;
+  isFee?: boolean;
+  feeCategory?: ActivityRowFeeCategory;
+  rawAmount?: bigint;
+  rawAmountText?: string;
+  tokenAddress?: string;
+  tokenDecimals?: number;
+  tokenFieldType?: TokenFieldType;
+  timestamp?: number;
+  labelHint?: string;
+  // When present, render amount with muted tickers by styling ticker fragments separately
+  amountFragments?: { value: string; isTicker?: boolean }[];
+}
+
+interface ActivityRow {
+  id: string;
+  type: string;
+  age: string;
+  from: string;
+  to: string;
+  amount: string;
+  tokenTicker: string;
+  tokenLogo?: string;
+  block?: string;
+  incoming: boolean;
+  operationType?: string;
+  metadata?: ActivityRowMetadata;
+}
+
+
+interface HistoryEntry {
+  id?: string;
+  block?: string;
+  to?: unknown;
+  from?: unknown;
+  amount?: bigint | string | number;
+  token?: unknown;
+  timestamp?: number;
+  operationType?: string;
+  operationSend?: unknown;
+  operationReceive?: unknown;
+  operationForward?: unknown;
+  operationSender?: unknown;
+  operationRecipient?: unknown;
+  voteStaple?: VoteStaplePayload | null;
+  effects?: EffectsPayload | null;
+  blockAccount?: string | null;
+  blockDate?: number | null;
+  senderAddress?: string | null;
+  receiverAddress?: string | null;
+  [key: string]: unknown;
+}
+
+
+
+// LRU cache removed in favor of IndexedDB
+
+
+
+
+
+type OperationLike = {
+  amount?: unknown;
+  from?: unknown;
+  to?: unknown;
+  token?: unknown;
+  account?: unknown;
+  target?: unknown;
+  identifier?: unknown;
+  metadata?: string;
+  type?: unknown;
+  id?: string;
+  hash?: string;
+};
+
+type VoteStapleBlock = {
+  hash?: string;
+  id?: string;
+  date?: string;
+  operations?: OperationLike[];
+};
+
+type VoteStaplePayload = {
+  blocks?: VoteStapleBlock[];
+};
+
+type EffectsPayload = {
+  amount?: unknown;
+  from?: unknown;
+  to?: unknown;
+  token?: unknown;
+  account?: unknown;
+  target?: unknown;
+  identifier?: unknown;
+  hash?: string;
+  block?: string;
+  timestamp?: number;
+  accounts?: Record<string, unknown>;
+  merged?: boolean;
+  operationCount?: number;
+  [key: string]: unknown;
+};
+
+type HistoryEntryWithExtras = HistoryEntry & {
+  voteStaple?: VoteStaplePayload;
+  effects?: EffectsPayload;
+};
+
+const candidateToString = (value: unknown): unknown => {
+  if (typeof value !== 'string' && value !== null && value !== undefined) {
+    if (typeof value === 'number' || typeof value === 'bigint' || typeof value === 'boolean') {
+      return value.toString();
     }
 
-    const candidateToString = (value as { toString?: () => string }).toString;
-    if (typeof candidateToString === 'function') {
-      try {
-        const rendered = candidateToString.call(value);
-        if (typeof rendered === 'string' && rendered !== '[object Object]') {
-          return rendered;
+    if (typeof value === 'object') {
+      const toStringMethod = (value as { toString?: () => string }).toString;
+      if (typeof toStringMethod === 'function') {
+        try {
+          const rendered = toStringMethod.call(value);
+          if (typeof rendered === 'string' && rendered !== '[object Object]') {
+            return rendered;
+          }
+        } catch {
+          // Ignore errors from custom toString implementations.
         }
-      } catch {
-        // Ignore errors from custom toString implementations.
       }
     }
   }
 
   return value;
+};
+
+const normaliseAmountInput = (value: unknown): unknown => {
+  if (typeof value === 'string') {
+    return value;
+  }
+
+  if (typeof value === 'number' || typeof value === 'bigint') {
+    return value;
+  }
+
+  return candidateToString(value);
 };
 
 const AmountStringSchema = z
@@ -316,289 +420,11 @@ const parseNumericOperationType = (candidate: unknown): number | null => {
   return null;
 };
 
-type AdjustMethodName = 'ADD' | 'SUBTRACT' | 'SET';
-
-type ActivityRowFeeCategory = 'network' | 'tokenCreation' | 'other';
-
-interface ActivityRowMetadata {
-  isMerged: boolean;
-  operationCount: number;
-  groupId?: string;
-  isFee?: boolean;
-  feeCategory?: ActivityRowFeeCategory;
-  rawAmount?: bigint;
-  rawAmountText?: string;
-  tokenAddress?: string;
-  tokenDecimals?: number;
-  tokenFieldType?: TokenFieldType;
-  timestamp?: number;
-  labelHint?: string;
-  // When present, render amount with muted tickers by styling ticker fragments separately
-  amountFragments?: { value: string; isTicker?: boolean }[];
-}
-
-interface ActivityRow {
-  id: string;
-  type: string;
-  age: string;
-  from: string;
-  to: string;
-  amount: string;
-  tokenTicker: string;
-  tokenLogo?: string;
-  block?: string;
-  incoming: boolean;
-  operationType?: string;
-  metadata?: ActivityRowMetadata;
-}
-
-
-interface HistoryEntry {
-  id?: string;
-  block?: string;
-  to?: unknown;
-  from?: unknown;
-  amount?: bigint | string | number;
-  token?: unknown;
-  timestamp?: number;
-  operationType?: string;
-  operationSend?: unknown;
-  operationReceive?: unknown;
-  operationForward?: unknown;
-  operationSender?: unknown;
-  operationRecipient?: unknown;
-  voteStaple?: VoteStaplePayload | null;
-  effects?: EffectsPayload | null;
-  blockAccount?: string | null;
-  blockDate?: number | null;
-  senderAddress?: string | null;
-  receiverAddress?: string | null;
-  [key: string]: unknown;
-}
-
-interface SerializedHistoryEntry {
-  id?: string;
-  block?: string;
-  to?: string;
-  from?: string;
-  amount?: string;
-  token?: string;
-  timestamp?: number;
-  operationType?: string;
-  operationSend?: unknown;
-  operationReceive?: unknown;
-  operationForward?: unknown;
-  operationSender?: unknown;
-  operationRecipient?: unknown;
-  voteStaple?: unknown;
-  effects?: unknown;
-  blockAccount?: string;
-  blockDate?: number;
-  senderAddress?: string | null;
-  receiverAddress?: string | null;
-}
-
-interface ActivityCachePayload {
-  serializedHistory: SerializedHistoryEntry[];
-  tokenInfo: TokenInfoMap;
-  cursor: string | null;
-  hasMore: boolean;
-}
-
-// LRU cache: max 3 accounts per network, 30min TTL
-const activityMemoryCache = new LRUCache<string, ActivityCachePayload>({
-  max: 3,
-  ttlMs: 30 * 60 * 1000, // 30 minutes
-});
-
-const deserializeHistoryEntries = (entries?: SerializedHistoryEntry[]): HistoryEntry[] => {
-  if (!Array.isArray(entries)) {
-    return [];
-  }
-
-  return entries.map((entry) => {
-    const result: HistoryEntry = {
-      id: entry.id,
-      block: entry.block,
-      to: entry.to,
-      from: entry.from,
-      amount: entry.amount,
-      token: entry.token,
-      timestamp: entry.timestamp,
-      operationType: entry.operationType,
-      operationSend: (entry as { operationSend?: unknown }).operationSend,
-      operationReceive: (entry as { operationReceive?: unknown }).operationReceive,
-      operationForward: (entry as { operationForward?: unknown }).operationForward,
-      operationSender: (entry as { operationSender?: unknown }).operationSender,
-      operationRecipient: (entry as { operationRecipient?: unknown }).operationRecipient,
-      blockAccount: (entry as { blockAccount?: string }).blockAccount,
-      blockDate: (entry as { blockDate?: number }).blockDate,
-    };
-
-    const vs = (entry as { voteStaple?: unknown }).voteStaple;
-    if (vs === null) result.voteStaple = null;
-    else if (typeof vs === 'object' && vs !== null) result.voteStaple = vs as VoteStaplePayload;
-
-    const ef = (entry as { effects?: unknown }).effects;
-    if (ef === null) result.effects = null;
-    else if (typeof ef === 'object' && ef !== null) result.effects = ef as EffectsPayload;
-
-    const senderAddressCandidate = (entry as { senderAddress?: unknown }).senderAddress;
-    if (senderAddressCandidate === null) {
-      result.senderAddress = null;
-    } else {
-      const normalisedSender = toAddressString(senderAddressCandidate);
-      if (normalisedSender.length > 0) {
-        result.senderAddress = normalisedSender;
-      }
-    }
-
-    const receiverAddressCandidate = (entry as { receiverAddress?: unknown }).receiverAddress;
-    if (receiverAddressCandidate === null) {
-      result.receiverAddress = null;
-    } else {
-      const normalisedReceiver = toAddressString(receiverAddressCandidate);
-      if (normalisedReceiver.length > 0) {
-        result.receiverAddress = normalisedReceiver;
-      }
-    }
-
-    return result;
-  });
-};
-
-const serializeHistoryEntry = (entry: HistoryEntry): SerializedHistoryEntry => {
-  const amountDescriptor = parseAmountDescriptor(entry.amount);
-  const normaliseAddressField = (value: unknown): string | null => {
-    if (value === null) {
-      return null;
-    }
-    const normalised = toAddressString(value);
-    return normalised.length > 0 ? normalised : null;
-  };
-  return {
-    id: entry.id,
-    block: entry.block,
-    to: toAddressString(entry.to),
-    from: toAddressString(entry.from),
-    amount: amountDescriptor.raw,
-    token: resolveTokenAddress(entry.token),
-    timestamp: entry.timestamp,
-    operationType: entry.operationType,
-    operationSend: entry.operationSend,
-    operationReceive: entry.operationReceive,
-    operationForward: entry.operationForward,
-    operationSender: entry.operationSender,
-    operationRecipient: entry.operationRecipient,
-    voteStaple: entry.voteStaple,
-    effects: entry.effects,
-    blockAccount: typeof entry.blockAccount === 'string' ? entry.blockAccount : undefined,
-    blockDate: typeof entry.blockDate === 'number' ? entry.blockDate : undefined,
-    senderAddress: normaliseAddressField(entry.senderAddress),
-    receiverAddress: normaliseAddressField(entry.receiverAddress),
-  };
-};
-
-type OperationLike = {
-  amount?: unknown;
-  from?: unknown;
-  to?: unknown;
-  token?: unknown;
-  account?: unknown;
-  target?: unknown;
-  identifier?: unknown;
-  metadata?: string;
-  type?: unknown;
-  id?: string;
-  hash?: string;
-};
-
-type VoteStapleBlock = {
-  hash?: string;
-  id?: string;
-  date?: string;
-  operations?: OperationLike[];
-};
-
-type VoteStaplePayload = {
-  blocks?: VoteStapleBlock[];
-};
-
-type EffectsPayload = {
-  amount?: unknown;
-  from?: unknown;
-  to?: unknown;
-  token?: unknown;
-  account?: unknown;
-  target?: unknown;
-  identifier?: unknown;
-  hash?: string;
-  block?: string;
-  timestamp?: number;
-  accounts?: Record<string, unknown>;
-  merged?: boolean;
-  operationCount?: number;
-  [key: string]: unknown;
-};
-
-type HistoryEntryWithExtras = HistoryEntry & {
-  voteStaple?: VoteStaplePayload;
-  effects?: EffectsPayload;
-};
-
 const extractTokenAddress = (entry: HistoryEntryWithExtras): string => {
   // Only trust the operation's explicit token fields; defaulting to base token happens later
   const direct = (entry as { tokenAddress?: unknown }).tokenAddress ?? (entry as { token?: unknown }).token;
   const resolved = resolveTokenAddress(direct);
   return resolved || '';
-};
-
-const collectTokenDetailsFromHistory = (entries: HistoryEntry[]): Map<string, { metadata?: string }> => {
-  const details = new Map<string, { metadata?: string }>();
-
-  for (const entry of entries) {
-    const enriched = entry as HistoryEntryWithExtras;
-    const tokenAddress = extractTokenAddress(enriched);
-    if (!tokenAddress) {
-      continue;
-    }
-
-    const existing = details.get(tokenAddress);
-    if (existing && existing.metadata) {
-      continue;
-    }
-
-    const primaryBlock = enriched.voteStaple?.blocks?.[0];
-    const primaryOperation = primaryBlock?.operations?.[0];
-    const metadataCandidate =
-      primaryOperation && typeof primaryOperation === 'object'
-        ? (primaryOperation as { metadata?: unknown }).metadata
-        : undefined;
-
-    if (!existing) {
-      details.set(tokenAddress, {
-        metadata: typeof metadataCandidate === 'string' ? metadataCandidate : undefined,
-      });
-    } else if (!existing.metadata && typeof metadataCandidate === 'string') {
-      existing.metadata = metadataCandidate;
-    }
-  }
-
-  return details;
-};
-
-const hasCompleteTokenMetadata = (entries: HistoryEntry[], infoMap: TokenInfoMap): boolean => {
-  if (entries.length === 0) {
-    return false;
-  }
-
-  const tokenAddresses = collectTokenDetailsFromHistory(entries);
-
-  if (tokenAddresses.size === 0) {
-    return true;
-  }
-
-  return Array.from(tokenAddresses.keys()).every((address) => Boolean(infoMap[address]));
 };
 
 const buildHistoryEntryKey = (entry: HistoryEntryWithExtras): string => {
@@ -625,140 +451,9 @@ const buildHistoryEntryKey = (entry: HistoryEntryWithExtras): string => {
   return hashString(stableStringify(normalized));
 };
 
-const buildHistoryEntryFingerprint = (entry: HistoryEntryWithExtras): string => {
-  const serialized = serializeHistoryEntry(entry);
-
-  const normalized = {
-    id: serialized.id ?? null,
-    block: serialized.block ?? null,
-    timestamp: serialized.timestamp ?? null,
-    operationType: serialized.operationType ?? null,
-    token: serialized.token ?? null,
-    from: serialized.from ?? '',
-    to: serialized.to ?? '',
-    amount: serialized.amount ?? '0',
-  };
-
-  return hashString(stableStringify(normalized));
-};
-
-const normalizeHistoryRecords = (records: HistoryRecord[]): HistoryEntry[] =>
-  deserializeHistoryEntries(records as unknown as SerializedHistoryEntry[]);
-
-const buildEntryKeySet = (entries: HistoryEntry[]): Set<string> => {
-  const keys = new Set<string>();
-  for (const entry of entries) {
-    keys.add(buildHistoryEntryKey(entry as HistoryEntryWithExtras));
-  }
-  return keys;
-};
-
-const buildEntryFingerprintSet = (entries: HistoryEntry[]): Set<string> => {
-  const fingerprints = new Set<string>();
-  for (const entry of entries) {
-    fingerprints.add(buildHistoryEntryFingerprint(entry as HistoryEntryWithExtras));
-  }
-  return fingerprints;
-};
-
-const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const mergeRecordValues = (
-  target: Record<string, unknown>,
-  source: Record<string, unknown>,
-  seen: WeakSet<object>,
-): void => {
-  if (seen.has(source)) {
-    return;
-  }
-  seen.add(source);
-
-  for (const [key, value] of Object.entries(source)) {
-    if (value === undefined || value === null) {
-      continue;
-    }
-
-    const existing = target[key];
-    const existingIsEmpty =
-      existing === undefined ||
-      existing === null ||
-      (typeof existing === 'string' && existing.trim().length === 0);
-
-    if (existingIsEmpty) {
-      target[key] = value;
-      continue;
-    }
-
-    if (isPlainRecord(existing) && isPlainRecord(value)) {
-      mergeRecordValues(existing, value, seen);
-    }
-  }
-};
-
-const mergeHistoryEntryDetails = (target: HistoryEntry, source: HistoryEntry): void => {
-  mergeRecordValues(
-    target as Record<string, unknown>,
-    source as Record<string, unknown>,
-    new WeakSet<object>(),
-  );
-};
-
-const mergeSortedHistory = (existing: HistoryEntry[], incoming: HistoryEntry[]): HistoryEntry[] => {
-  if (incoming.length === 0) {
-    return [...existing];
-  }
-
-  const sortedIncoming = [...incoming].sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0));
-
-  if (existing.length === 0) {
-    return sortedIncoming;
-  }
-  const result: HistoryEntry[] = [];
-
-  let existingIndex = 0;
-  let incomingIndex = 0;
-
-  while (existingIndex < existing.length && incomingIndex < sortedIncoming.length) {
-    const existingEntry = existing[existingIndex];
-    const incomingEntry = sortedIncoming[incomingIndex];
-
-    const existingTimestamp = existingEntry.timestamp ?? 0;
-    const incomingTimestamp = incomingEntry.timestamp ?? 0;
-
-    if (incomingTimestamp >= existingTimestamp) {
-      result.push(incomingEntry);
-      incomingIndex += 1;
-    } else {
-      result.push(existingEntry);
-      existingIndex += 1;
-    }
-  }
-
-  while (incomingIndex < sortedIncoming.length) {
-    result.push(sortedIncoming[incomingIndex]);
-    incomingIndex += 1;
-  }
-
-  while (existingIndex < existing.length) {
-    result.push(existing[existingIndex]);
-    existingIndex += 1;
-  }
-
-  return result;
-};
-
-// The custom vote staple processing is now handled by Keeta SDK's filterStapleOperations
-// No need for custom processVoteStaples function
-
-// Custom vote staple processing functions removed - now using Keeta SDK's filterStapleOperations
-
 
 const Activity = React.memo(function Activity() {
-  const { account, history: fetchHistory } = useKeeta(
-    state => ({ account: state.account, history: state.history }),
-    shallow,
-  );
+
   const {
     accountPublicKey,
     baseTokenAddress,
@@ -769,102 +464,39 @@ const Activity = React.memo(function Activity() {
   const { formatBalance } = useTokenBalance();
 
   const isMountedRef = useRef(true);
-  const activeRequestRef = useRef(0);
-  const baseTokenMetadataRequestRef = useRef(0);
 
   const accountPublicKeyLower = accountPublicKey.toLowerCase();
-  const cacheKey = buildCacheKey(accountPublicKeyLower, network);
   const tokenCacheKey = buildTokenCacheKey(accountPublicKeyLower);
 
-  const { payload: initialCachePayload, metadataComplete: initialMetadataComplete } = useMemo(() => {
-    // Deserialize helper
-    const deserializePayload = (payload: ActivityCachePayload): { history: HistoryEntry[]; payload: ActivityCachePayload } => {
-      const history = deserializeHistoryEntries(payload.serializedHistory);
-      return { history, payload };
-    };
+  // Live query from IndexedDB
+  const dbHistory = useLiveQuery(async () => {
+    if (!accountPublicKeyLower) return [];
 
-    const buildResult = (payload: ActivityCachePayload) => {
-      const { history } = deserializePayload(payload);
-      return {
-        payload,
-        metadataComplete: hasCompleteTokenMetadata(history, payload.tokenInfo),
-      };
-    };
+    return await db.history
+      .where('[network+accountAddress]')
+      .equals([network, accountPublicKeyLower])
+      .reverse()
+      .sortBy('timestamp');
+  }, [network, accountPublicKeyLower]);
 
-    const memoryEntry = activityMemoryCache.get(cacheKey);
-    if (memoryEntry) {
-      return buildResult(memoryEntry);
-    }
+  const historyEntries = useMemo(() => {
+    if (!dbHistory) return [];
+    return dbHistory.map(item => item.data as HistoryEntry);
+  }, [dbHistory]);
 
-    if (typeof window !== 'undefined') {
-      const raw = window.localStorage.getItem(cacheKey);
-      if (raw) {
-        const parsedResult = safeParseJson(raw, ActivityCacheSchema, 'Activity.initialCacheHydration');
-        if (parsedResult.success) {
-          const serializedHistory = Array.isArray(parsedResult.data.history) ? parsedResult.data.history : [];
-          const infoMap = hydrateTokenInfoFromCache(tokenCacheKey);
 
-          const payload: ActivityCachePayload = {
-            serializedHistory: serializedHistory as SerializedHistoryEntry[],
-            tokenInfo: infoMap,
-            cursor: typeof parsedResult.data.cursor === 'string' ? parsedResult.data.cursor : null,
-            hasMore: typeof parsedResult.data.hasMore === 'boolean' ? parsedResult.data.hasMore : true,
-          };
+  const [tokenInfoMap, setTokenInfoMap] = useState<TokenInfoMap>(() => hydrateTokenInfoFromCache(tokenCacheKey));
 
-          activityMemoryCache.set(cacheKey, payload);
+  // Removed manual history state management in favor of derived state from DB
+  const historyEntriesRef = useRef<HistoryEntry[]>([]);
 
-          return buildResult(payload);
-        }
-      }
-    }
-
-    return {
-      payload: {
-        serializedHistory: [],
-        tokenInfo: {},
-        cursor: null,
-        hasMore: true,
-      },
-      metadataComplete: false,
-    };
-  }, [cacheKey, tokenCacheKey]);
-
-  const initialHistoryKeySet = useMemo(() => {
-    const history = deserializeHistoryEntries(initialCachePayload.serializedHistory);
-    return buildEntryKeySet(history);
-  }, [initialCachePayload.serializedHistory]);
-  const initialHistoryFingerprintSet = useMemo(
-    () => {
-      const history = deserializeHistoryEntries(initialCachePayload.serializedHistory);
-      return buildEntryFingerprintSet(history);
-    },
-    [initialCachePayload.serializedHistory],
-  );
-
-  const tokenInfoCache = useRef<TokenInfoMap>(initialCachePayload.tokenInfo);
-  const [tokenInfoMap, setTokenInfoMap] = useState<TokenInfoMap>(() => initialCachePayload.tokenInfo);
-  const [historyEntries, setHistoryEntries] = useState<HistoryEntry[]>(() => {
-    return deserializeHistoryEntries(initialCachePayload.serializedHistory);
-  });
-  const historyEntriesRef = useRef<HistoryEntry[]>(deserializeHistoryEntries(initialCachePayload.serializedHistory));
-  const historyEntryKeysRef = useRef<Set<string>>(new Set(initialHistoryKeySet));
-  const historyEntryFingerprintsRef = useRef<Set<string>>(new Set(initialHistoryFingerprintSet));
-  const cachePayloadRef = useRef<{ key: string; payload: string } | null>(null);
-  const [, setHistoryCursor] = useState<string | null>(() => initialCachePayload.cursor);
-  const historyCursorRef = useRef<string | null>(initialCachePayload.cursor);
-  const [hasMoreHistory, setHasMoreHistory] = useState<boolean>(() => initialCachePayload.hasMore);
-  const deferredHistoryEntries = useDeferredValue(historyEntries);
-  const lastActivityEventTimestampRef = useRef<number>(0);
-  const [loading, setLoading] = useState<boolean>(() => !initialMetadataComplete);
-  const [hasResolvedHistory, setHasResolvedHistory] = useState<boolean>(
-    () => initialMetadataComplete && initialCachePayload.serializedHistory.length > 0,
-  );
-  const [isFetchingHistoryPage, setIsFetchingHistoryPage] = useState(false);
-  const [pendingLocalLoad, setPendingLocalLoad] = useState(false);
-  const appendRequestRef = useRef(0);
+  const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
     historyEntriesRef.current = historyEntries;
+    if (historyEntries.length > 0) {
+      setLoading(false);
+    }
   }, [historyEntries]);
 
   useEffect(() => {
@@ -873,246 +505,74 @@ const Activity = React.memo(function Activity() {
     };
   }, []);
 
-  const hasAccount = Boolean(account);
 
-  const resetState = useCallback((shouldApply?: () => boolean) => {
-    const canApply = shouldApply ? shouldApply() : isMountedRef.current;
-    if (!canApply) {
-      return;
-    }
 
-    tokenInfoCache.current = {};
-    setTokenInfoMap({});
-    setHistoryEntries([]);
-    historyEntriesRef.current = [];
-    historyEntryKeysRef.current = new Set();
-    historyEntryFingerprintsRef.current = new Set();
-    setHistoryCursor(null);
-    historyCursorRef.current = null;
-    setHasMoreHistory(true);
-    setHasResolvedHistory(false);
-    setLoading(true); // Reset loading state when resetting
-    setIsFetchingHistoryPage(false);
-    setPendingLocalLoad(false);
-  }, []);
+  const deferredHistoryEntries = useDeferredValue(historyEntries);
+  const shouldShowSkeleton = loading;
 
-  const ensureTokenMetadata = useCallback(
-    async (entries: HistoryEntry[]): Promise<TokenInfoMap> => {
-      const infoMap: TokenInfoMap = { ...tokenInfoCache.current };
-
-      const tokenDetails = collectTokenDetailsFromHistory(entries);
-
-      if (baseTokenAddress && baseTokenAddress.length > 0 && !tokenDetails.has(baseTokenAddress)) {
-        tokenDetails.set(baseTokenAddress, { metadata: undefined });
-      }
-
-      const tokensToFetch = Array.from(tokenDetails.entries()).filter(([address]) => !infoMap[address]);
-
-      if (tokensToFetch.length === 0) {
-        return infoMap;
-      }
-
-      if (getTokenMetadata) {
-        // Batch fetch with concurrency limit of 4
-        await pLimit(
-          4,
-          tokensToFetch,
-          async ([tokenAddress, detail]) => {
-            try {
-              const processedData = await processTokenMetadata(
-                tokenAddress,
-                detail.metadata,
-                undefined,
-                baseTokenAddress,
-                getTokenMetadata,
-              );
-
-              infoMap[tokenAddress] = {
-                ticker: processedData.ticker,
-                decimals: processedData.decimals,
-                fieldType: processedData.fieldType,
-                name: processedData.name,
-                metadata: processedData.metadata,
-              };
-            } catch (error) {
-              secureLogger.warn('Activity.tokenMetadataError', { tokenAddress, error });
-              infoMap[tokenAddress] = createDefaultTokenInfo(tokenAddress);
-            }
-          }
-        );
-      } else {
-        tokensToFetch.forEach(([tokenAddress]) => {
-          infoMap[tokenAddress] = createDefaultTokenInfo(tokenAddress);
-        });
-      }
-
-      tokenInfoCache.current = infoMap;
-      if (isMountedRef.current) {
-        setTokenInfoMap(infoMap);
-      }
-
-      return infoMap;
-    },
-    [baseTokenAddress, getTokenMetadata],
-  );
-
+  // Trigger background sync on mount
   useEffect(() => {
-    if (!baseTokenAddress || baseTokenAddress.length === 0) {
-      return;
+    if (accountPublicKeyLower) {
+      chrome.runtime.sendMessage({ type: 'SYNC_HISTORY' });
     }
+  }, [accountPublicKeyLower]);
 
-    if (tokenInfoCache.current[baseTokenAddress]) {
-      return;
-    }
+  // Ensure token metadata for visible entries
+  useEffect(() => {
+    if (historyEntries.length === 0) return;
 
-    const requestId = baseTokenMetadataRequestRef.current + 1;
-    baseTokenMetadataRequestRef.current = requestId;
-
-    let cancelled = false;
-
-    const resolveBaseTokenMetadata = async () => {
-      try {
-        const infoMap = await ensureTokenMetadata(historyEntriesRef.current);
-
-        if (
-          cancelled ||
-          !isMountedRef.current ||
-          baseTokenMetadataRequestRef.current !== requestId ||
-          !infoMap[baseTokenAddress]
-        ) {
-          return;
+    const missingTokens = new Set<string>();
+    historyEntries.forEach(entry => {
+      if (entry.token && typeof entry.token === 'string') {
+        const tokenAddress = entry.token;
+        if (!tokenInfoMap[tokenAddress] && !missingTokens.has(tokenAddress)) {
+          missingTokens.add(tokenAddress);
         }
-
-        persistTokenInfoToCache(tokenCacheKey, infoMap);
-
-        const memoryEntry = activityMemoryCache.get(cacheKey);
-        if (memoryEntry) {
-          activityMemoryCache.set(cacheKey, {
-            ...memoryEntry,
-            tokenInfo: infoMap,
-          });
-        }
-      } catch (error) {
-        secureLogger.warn('Activity.baseTokenMetadataRefreshError', { error });
       }
-    };
+    });
 
-    void resolveBaseTokenMetadata();
+    if (missingTokens.size > 0) {
+      // We can trigger a fetch or just let the existing ensureTokenMetadata handle it if we keep it.
+      // For now, let's rely on the existing ensureTokenMetadata logic if we keep it, or simplify it.
+      // The original ensureTokenMetadata was complex.
+      // Let's just use a simple effect to fetch missing metadata.
 
-    return () => {
-      cancelled = true;
-    };
-  }, [baseTokenAddress, cacheKey, ensureTokenMetadata, tokenCacheKey]);
+      const fetchMissing = async () => {
+        if (!getTokenMetadata) return;
 
-const mergeHistoryRecords = useCallback(
-  (entries: HistoryEntry[], append: boolean): HistoryEntry[] => {
-    const baseKeySet = new Set(historyEntryKeysRef.current);
-    const fingerprintSet = new Set(historyEntryFingerprintsRef.current);
-    const existingEntryMap = new Map(
-      historyEntriesRef.current.map((entry) => [
-        buildHistoryEntryKey(entry as HistoryEntryWithExtras),
-        entry,
-      ] as const),
-    );
+        const newInfoMap = { ...tokenInfoMap };
+        let changed = false;
 
-    if (!append) {
-      const nextEntries = mergeSortedHistory([], entries);
-      const nextKeySet = buildEntryKeySet(nextEntries);
-      const nextFingerprintSet = buildEntryFingerprintSet(nextEntries);
+        await Promise.all(Array.from(missingTokens).map(async (address) => {
+          try {
+            const metadata = await getTokenMetadata(address);
+            if (metadata) {
+              const processed = await processTokenMetadata(address, undefined, metadata, undefined, getTokenMetadata);
+              newInfoMap[address] = {
+                ticker: processed.ticker,
+                decimals: processed.decimals,
+                fieldType: processed.fieldType,
+                name: processed.name,
+                metadata: processed.metadata
+              };
+              changed = true;
+            }
+          } catch (e) {
+            console.error('Failed to fetch metadata for', address, e);
+          }
+        }));
 
-      historyEntryKeysRef.current = nextKeySet;
-      historyEntryFingerprintsRef.current = nextFingerprintSet;
-      historyEntriesRef.current = nextEntries;
-      return nextEntries;
-    }
-
-    const appended: HistoryEntry[] = [];
-    for (const entry of entries) {
-      const key = buildHistoryEntryKey(entry as HistoryEntryWithExtras);
-      const fingerprint = buildHistoryEntryFingerprint(entry as HistoryEntryWithExtras);
-
-      if (baseKeySet.has(key) || fingerprintSet.has(fingerprint)) {
-        const existingEntry = existingEntryMap.get(key);
-        if (existingEntry) {
-          mergeHistoryEntryDetails(existingEntry, entry);
+        if (changed) {
+          setTokenInfoMap(newInfoMap);
+          persistTokenInfoToCache(tokenCacheKey, newInfoMap);
         }
-        continue;
-      }
-
-      baseKeySet.add(key);
-      fingerprintSet.add(fingerprint);
-      existingEntryMap.set(key, entry);
-      appended.push(entry);
-    }
-
-    if (appended.length === 0) {
-      historyEntryKeysRef.current = baseKeySet;
-      historyEntryFingerprintsRef.current = fingerprintSet;
-      return historyEntriesRef.current;
-    }
-
-    const merged = mergeSortedHistory(historyEntriesRef.current, appended);
-    historyEntryKeysRef.current = baseKeySet;
-    historyEntryFingerprintsRef.current = fingerprintSet;
-    historyEntriesRef.current = merged;
-    return merged;
-  },
-  [],
-);
-
-  const preResolveAddresses = useCallback(async (entries: HistoryEntry[]) => {
-    // Process in chunks for large datasets to avoid blocking
-    if (entries.length > 200) {
-      await scheduleChunks(entries, 200, (chunk) => {
-        for (const rec of chunk) {
-          const toAddress = toAddressString(rec.to);
-          const fromAddress = toAddressString(rec.from);
-          rec.receiverAddress = toAddress || null;
-          rec.senderAddress = fromAddress || null;
-        }
-      });
-    } else {
-      // Small arrays: process synchronously
-      for (const rec of entries) {
-        const toAddress = toAddressString(rec.to);
-        const fromAddress = toAddressString(rec.from);
-        rec.receiverAddress = toAddress || null;
-        rec.senderAddress = fromAddress || null;
-      }
-    }
-  }, []);
-
-  const updateCaches = useCallback(
-    (entries: HistoryEntry[], cursor: string | null, hasMore: boolean) => {
-      const serializedHistory = entries.map((entry) => serializeHistoryEntry(entry));
-      const storagePayload = jsonStringifySafe({ history: serializedHistory, cursor, hasMore });
-      const previousPayload = cachePayloadRef.current;
-      const isSamePayload = previousPayload?.key === cacheKey && previousPayload.payload === storagePayload;
-
-      const payload: ActivityCachePayload = {
-        serializedHistory,
-        tokenInfo: tokenInfoCache.current,
-        cursor,
-        hasMore,
       };
 
-      activityMemoryCache.set(cacheKey, payload);
+      void fetchMissing();
+    }
+  }, [historyEntries, getTokenMetadata, tokenCacheKey, tokenInfoMap]);
 
-      if (!isSamePayload && typeof window !== 'undefined') {
-        try {
-          window.localStorage.setItem(cacheKey, storagePayload);
-          cachePayloadRef.current = { key: cacheKey, payload: storagePayload };
-        } catch (error) {
-          secureLogger.warn('Activity.cachePersistError', error);
-        }
-      } else if (!previousPayload || previousPayload.payload !== storagePayload) {
-        cachePayloadRef.current = { key: cacheKey, payload: storagePayload };
-      }
-
-      persistTokenInfoToCache(tokenCacheKey, tokenInfoCache.current);
-    },
-    [cacheKey, tokenCacheKey],
-  );
+  // Legacy functions removed (ensureTokenMetadata, mergeHistoryRecords, preResolveAddresses, updateCaches)
 
   const timeAgo = useCallback((ts: number): string => {
     const diff = Date.now() - ts;
@@ -1197,7 +657,7 @@ const mergeHistoryRecords = useCallback(
             : 1;
     let hasExactAmount = amountDescriptor.bigint !== undefined;
     const isDecimalStringAmount = typeof amountDescriptor.raw === 'string' && amountDescriptor.raw.includes('.');
-    
+
     const formatUnsignedAmount = (token: TokenInfo): string => {
       if (isDecimalStringAmount && token.decimals === 0 && token.fieldType === 'decimals') {
         return '';
@@ -1237,8 +697,8 @@ const mergeHistoryRecords = useCallback(
     const displayTokenInfo = tokenAddress
       ? (infoMap[tokenAddress] ?? createDefaultTokenInfo(tokenAddress))
       : (baseTokenAddress
-          ? (infoMap[baseTokenAddress] ?? createDefaultTokenInfo(baseTokenAddress))
-          : createDefaultTokenInfo());
+        ? (infoMap[baseTokenAddress] ?? createDefaultTokenInfo(baseTokenAddress))
+        : createDefaultTokenInfo());
     const resolvedTokenAddress = tokenAddress || (baseTokenAddress ?? '');
 
     const shouldDeferFormatting = isDecimalStringAmount && displayTokenInfo.decimals === 0 && displayTokenInfo.fieldType === 'decimals';
@@ -1373,361 +833,7 @@ const mergeHistoryRecords = useCallback(
 
     return row;
   }, [accountPublicKeyLower, baseTokenAddress, formatBalance, timeAgo]);
-  const hydrateFromCache = useCallback(
-    (shouldApply?: () => boolean) => {
-      debugLog('Activity: hydrateFromCache called', { cacheKey });
-
-      const canApply = () => (shouldApply ? shouldApply() : isMountedRef.current);
-
-      if (typeof window === 'undefined') {
-        debugLog('Activity: No window, resetting state');
-        resetState(shouldApply);
-        return { used: false, metadataComplete: false };
-      }
-
-      const memoryEntry = activityMemoryCache.get(cacheKey);
-      if (memoryEntry) {
-        const history = deserializeHistoryEntries(memoryEntry.serializedHistory);
-        debugLog('Activity: Found memory cache entry', {
-          historyLength: history.length,
-          tokenInfoCount: Object.keys(memoryEntry.tokenInfo).length
-        });
-
-        if (!canApply()) {
-          return { used: false, metadataComplete: false };
-        }
-
-        tokenInfoCache.current = memoryEntry.tokenInfo;
-        setTokenInfoMap(memoryEntry.tokenInfo);
-        historyEntryKeysRef.current = buildEntryKeySet(history);
-        historyEntryFingerprintsRef.current = buildEntryFingerprintSet(history);
-        historyEntriesRef.current = history;
-        setHistoryEntries(history);
-        const nextCursor = memoryEntry.cursor ?? null;
-        setHistoryCursor(nextCursor);
-        historyCursorRef.current = nextCursor;
-        setHasMoreHistory(memoryEntry.hasMore ?? true);
-
-        const metadataComplete = hasCompleteTokenMetadata(history, memoryEntry.tokenInfo);
-        if (metadataComplete && history.length > 0) {
-          setHasResolvedHistory(true);
-        }
-
-        return { used: true, metadataComplete };
-      }
-
-      const raw = window.localStorage.getItem(cacheKey);
-      if (!raw) {
-        debugLog('Activity: No localStorage cache, resetting state');
-        resetState(shouldApply);
-        return { used: false, metadataComplete: false };
-      }
-
-      const parsed = safeParseJson(raw, ActivityCacheSchema, 'Activity.localStorageHydration');
-      if (!parsed.success) {
-        resetState(shouldApply);
-        return { used: false, metadataComplete: false };
-      }
-
-      const serializedHistory = Array.isArray(parsed.data.history) ? parsed.data.history : [];
-      const infoMap = hydrateTokenInfoFromCache(tokenCacheKey);
-
-      debugLog('Activity: Found localStorage cache', {
-        serializedHistoryLength: serializedHistory.length,
-        tokenInfoCount: Object.keys(infoMap).length
-      });
-
-      if (!canApply()) {
-        return { used: false, metadataComplete: false };
-      }
-
-      const cursorFromCache = typeof parsed.data.cursor === 'string' ? parsed.data.cursor : null;
-      const hasMoreFromCache = typeof parsed.data.hasMore === 'boolean' ? parsed.data.hasMore : true;
-
-      tokenInfoCache.current = infoMap;
-      setTokenInfoMap(infoMap);
-
-      const hydratedHistory = deserializeHistoryEntries(serializedHistory as SerializedHistoryEntry[]);
-      historyEntryKeysRef.current = buildEntryKeySet(hydratedHistory);
-      historyEntryFingerprintsRef.current = buildEntryFingerprintSet(hydratedHistory);
-      historyEntriesRef.current = hydratedHistory;
-      setHistoryEntries(hydratedHistory);
-
-      if (!canApply()) {
-        return { used: false, metadataComplete: false };
-      }
-
-      activityMemoryCache.set(cacheKey, {
-        serializedHistory: serializedHistory as SerializedHistoryEntry[],
-        tokenInfo: infoMap,
-        cursor: cursorFromCache,
-        hasMore: hasMoreFromCache,
-      });
-
-      const metadataComplete = hasCompleteTokenMetadata(hydratedHistory, infoMap);
-      if (metadataComplete && hydratedHistory.length > 0) {
-        setHasResolvedHistory(true);
-      }
-
-      const nextCursor = cursorFromCache;
-      setHistoryCursor(nextCursor);
-      historyCursorRef.current = nextCursor;
-      setHasMoreHistory(hasMoreFromCache);
-
-      return { used: true, metadataComplete };
-    },
-    [cacheKey, resetState, tokenCacheKey],
-  );
-
-  const loadInitialHistory = useCallback(
-    async (options?: { skipCache?: boolean }) => {
-      const requestId = activeRequestRef.current + 1;
-      activeRequestRef.current = requestId;
-      const isActiveRequest = () => isMountedRef.current && activeRequestRef.current === requestId;
-
-      const skipCache = options?.skipCache ?? false;
-      const hasExistingEntries = historyEntriesRef.current.length > 0;
-
-      debugLog('Activity: loadInitialHistory called', {
-        hasAccount,
-        fetchHistory: !!fetchHistory,
-        cacheKey,
-        skipCache,
-        hasExistingEntries,
-      });
-
-      if (!hasAccount || !fetchHistory) {
-        debugLog('Activity: No account or fetchHistory, clearing cache and resetting');
-        activityMemoryCache.delete(cacheKey);
-        if (typeof window !== 'undefined') {
-          window.localStorage.removeItem(cacheKey);
-        }
-        resetState(isActiveRequest);
-        if (isActiveRequest()) {
-          setLoading(false);
-          setHasResolvedHistory(false);
-        }
-        return;
-      }
-
-      let cacheUsed = false;
-      let cacheMetadataComplete = false;
-
-      if (skipCache) {
-        cacheUsed = hasExistingEntries;
-        cacheMetadataComplete = hasExistingEntries && hasCompleteTokenMetadata(historyEntriesRef.current, tokenInfoCache.current);
-        debugLog('Activity: Skipping cache hydration', { cacheUsed, cacheMetadataComplete });
-      } else {
-        const cacheResult = hydrateFromCache(isActiveRequest);
-        cacheUsed = cacheResult.used;
-        cacheMetadataComplete = cacheResult.metadataComplete;
-        debugLog('Activity: Cache hydration result', cacheResult);
-      }
-
-      if (isActiveRequest()) {
-        if (!cacheUsed || !cacheMetadataComplete) {
-          if (!hasExistingEntries) {
-            debugLog('Activity: Cache incomplete with no existing entries, enabling skeleton state');
-            setHasResolvedHistory(false);
-          }
-          setLoading(true);
-        } else if (skipCache && hasExistingEntries) {
-          debugLog('Activity: Refreshing with existing entries, keeping current rows');
-          setLoading(true);
-        }
-      }
-
-      try {
-        const result = await fetchHistory({ depth: ACTIVITY_PAGE_DEPTH });
-
-        if (!isActiveRequest()) {
-          return;
-        }
-
-        if (!result || !Array.isArray(result.records) || result.records.length === 0) {
-          debugLog('Activity: No history data, setting empty state');
-          const nextEntries = mergeHistoryRecords([], false);
-          setHistoryEntries(nextEntries);
-          setHistoryCursor(null);
-          historyCursorRef.current = null;
-          setHasMoreHistory(false);
-          tokenInfoCache.current = {};
-          setTokenInfoMap({});
-          updateCaches(nextEntries, null, false);
-          setHasResolvedHistory(true);
-          return;
-        }
-
-        const normalisedEntries = normalizeHistoryRecords(result.records);
-        await preResolveAddresses(normalisedEntries);
-
-        await ensureTokenMetadata(normalisedEntries);
-
-        const nextEntries = mergeHistoryRecords(normalisedEntries, false);
-        setHistoryEntries(nextEntries);
-
-        const nextCursor = result.hasMore ? result.cursor ?? null : null;
-        setHistoryCursor(nextCursor);
-        historyCursorRef.current = nextCursor;
-        setHasMoreHistory(Boolean(result.hasMore));
-
-        updateCaches(nextEntries, nextCursor, Boolean(nextCursor));
-        setHasResolvedHistory(true);
-      } catch (error) {
-        secureLogger.error('Activity: Error loading activity history:', error);
-        if (!cacheUsed) {
-          resetState(isActiveRequest);
-        }
-      } finally {
-        debugLog('Activity: Setting loading to false');
-        if (isActiveRequest()) {
-          setLoading(false);
-          if (historyEntriesRef.current.length === 0) {
-            setHasResolvedHistory(true);
-          }
-        }
-      }
-    },
-    [
-      hasAccount,
-      fetchHistory,
-      cacheKey,
-      hydrateFromCache,
-      resetState,
-      ensureTokenMetadata,
-      mergeHistoryRecords,
-      preResolveAddresses,
-      updateCaches,
-    ],
-  );
-
-  const loadMoreHistory = useCallback(async () => {
-    if (!hasAccount || !fetchHistory) {
-      return;
-    }
-
-    if (isFetchingHistoryPage || !hasMoreHistory) {
-      return;
-    }
-
-    const cursor = historyCursorRef.current;
-    if (!cursor) {
-      setHasMoreHistory(false);
-      setHistoryCursor(null);
-      historyCursorRef.current = null;
-      updateCaches(historyEntriesRef.current, null, false);
-      return;
-    }
-
-    const requestId = appendRequestRef.current + 1;
-    appendRequestRef.current = requestId;
-    const isActiveRequest = () => isMountedRef.current && appendRequestRef.current === requestId;
-
-    setIsFetchingHistoryPage(true);
-
-    try {
-      const result = await fetchHistory({ cursor, depth: ACTIVITY_PAGE_DEPTH });
-
-      if (!isActiveRequest()) {
-        return;
-      }
-
-      if (!result || !Array.isArray(result.records) || result.records.length === 0) {
-        setHasMoreHistory(false);
-        setHistoryCursor(null);
-        historyCursorRef.current = null;
-        updateCaches(historyEntriesRef.current, null, false);
-        return;
-      }
-
-      const normalisedEntries = normalizeHistoryRecords(result.records);
-      await preResolveAddresses(normalisedEntries);
-
-      await ensureTokenMetadata(normalisedEntries);
-
-      const nextEntries = mergeHistoryRecords(normalisedEntries, true);
-      setHistoryEntries(nextEntries);
-
-      const nextCursor = result.hasMore ? result.cursor ?? cursor : null;
-      setHistoryCursor(nextCursor);
-      historyCursorRef.current = nextCursor;
-      setHasMoreHistory(Boolean(result.hasMore));
-
-      updateCaches(nextEntries, nextCursor, Boolean(nextCursor));
-    } catch (error) {
-      secureLogger.error('Activity: Error loading more activity history:', error);
-    } finally {
-      if (isActiveRequest()) {
-        setIsFetchingHistoryPage(false);
-      }
-    }
-  }, [
-    hasAccount,
-    fetchHistory,
-    hasMoreHistory,
-    isFetchingHistoryPage,
-    ensureTokenMetadata,
-    mergeHistoryRecords,
-    preResolveAddresses,
-    updateCaches,
-  ]);
-
-  useEffect(() => {
-    void loadInitialHistory();
-  }, [loadInitialHistory]);
-
-  // Listen for activity-related events (token creation, transactions) and refresh history
-  useEffect(() => {
-    if (typeof chrome === 'undefined' || !chrome.storage?.onChanged) {
-      return;
-    }
-
-    const handleStorageChange = (
-      changes: { [key: string]: chrome.storage.StorageChange },
-      areaName: chrome.storage.AreaName,
-    ) => {
-      if (areaName !== 'local') {
-        return;
-      }
-
-      const relevantKey = (['lastActivityEvent', 'lastTransaction', 'lastTokenCreation'] as const).find(
-        (key) => changes[key],
-      );
-
-      if (!relevantKey) {
-        return;
-      }
-
-      const change = changes[relevantKey];
-      const candidateValue = change?.newValue as { timestamp?: number } | undefined;
-      const timestamp = typeof candidateValue?.timestamp === 'number' ? candidateValue.timestamp : Date.now();
-
-      if (timestamp && lastActivityEventTimestampRef.current >= timestamp) {
-        debugLog('Activity: Ignoring duplicate activity event', { relevantKey, timestamp });
-        return;
-      }
-
-      lastActivityEventTimestampRef.current = timestamp;
-      debugLog('Activity: Detected new activity event', { relevantKey, timestamp });
-
-      activityMemoryCache.delete(cacheKey);
-      if (typeof window !== 'undefined') {
-        try {
-          window.localStorage.removeItem(cacheKey);
-        } catch {
-          // noop
-        }
-      }
-
-      void loadInitialHistory({ skipCache: true });
-    };
-
-    chrome.storage.onChanged.addListener(handleStorageChange);
-
-    return () => {
-      chrome.storage.onChanged.removeListener(handleStorageChange);
-    };
-  }, [cacheKey, loadInitialHistory]);
+  // Legacy data loading logic removed (hydrateFromCache, loadInitialHistory, loadMoreHistory, storage listener)
 
 
   const rows = useMemo(() => {
@@ -1907,7 +1013,7 @@ const mergeHistoryRecords = useCallback(
   const {
     visibleItems: visibleRows,
     hasMore: hasMoreRows,
-    loadMore: loadMoreRows,
+    loadMore: _loadMoreRows,
     isLoadingMore: isLoadingMoreRows,
     containerRef: activityContainerRef,
     sentinelRef: activitySentinelRef,
@@ -1915,7 +1021,6 @@ const mergeHistoryRecords = useCallback(
     initialCount: ACTIVITY_PAGE_DEPTH,
     batchSize: ACTIVITY_PAGE_DEPTH,
     resetKey: rowResetKey,
-    onLoadMore: () => setPendingLocalLoad(true),
   });
 
   const accountBase = useMemo(() => {
@@ -1931,7 +1036,7 @@ const mergeHistoryRecords = useCallback(
   }, [network]);
 
   const ActivityCardSkeleton: React.FC = () => (
-    <SkeletonCard 
+    <SkeletonCard
       className="activity-card activity-card--skeleton"
       iconSkeleton={true}
       metaSkeletons={2}
@@ -1950,11 +1055,11 @@ const mergeHistoryRecords = useCallback(
       'Supply Decreased',
       'Token Creation Fee',
     ].includes(row.type);
-    
+
     // Check if this is a merged operation from vote staple
     const isMerged = row.metadata?.isMerged ?? false;
     const operationCount = row.metadata?.operationCount ?? 1;
-    
+
     // Determine operation category for styling
     const operationCategory = isFeeOperation
       ? 'fee'
@@ -1968,20 +1073,20 @@ const mergeHistoryRecords = useCallback(
     const amountWithoutSign = rawAmountText.replace(/^[+-]/, '').replace(/,/g, '');
     const isZeroAmount = amountWithoutSign.length > 0 && /^0*(?:\.0+)?$/.test(amountWithoutSign);
     const shouldShowAmount = rawAmountText.length > 0 && !isZeroAmount;
-    
+
     const handleActivityClick = (event: React.MouseEvent | React.KeyboardEvent) => {
       // Prevent card click if the box icon was clicked (it has its own handler)
       if ((event.target as Element).closest('.activity-card-block')) {
         return;
       }
-      
+
       // Navigate to activity details or open explorer
       if (row.block) {
         const explorerUrl = `${blockBase}${row.block}`;
         window.open(explorerUrl, '_blank', 'noopener,noreferrer');
       }
     };
-    
+
     return (
       <div
         className="activity-card activity-card--clickable"
@@ -2003,8 +1108,8 @@ const mergeHistoryRecords = useCallback(
         </div>
         <div className="activity-card-meta">
           <div className="activity-card-type">
-            <span 
-              className="activity-card-operation" 
+            <span
+              className="activity-card-operation"
               data-type={row.type}
             >
               {row.type}
@@ -2039,7 +1144,7 @@ const mergeHistoryRecords = useCallback(
               </div>
             )}
 
-            
+
             {/* Standard Send/Receive operations */}
             {row.type === 'Received' && (
               <>
@@ -2060,6 +1165,7 @@ const mergeHistoryRecords = useCallback(
                   return (
                     <div className="activity-card-address">
                       <span className="activity-card-label">From:</span>
+                      {/* Infinite scroll trigger removed for now, relying on background sync */}
                       {senderHref ? (
                         <a
                           href={senderHref}
@@ -2098,7 +1204,7 @@ const mergeHistoryRecords = useCallback(
                 )}
               </>
             )}
-            
+
             {/* Fallback for other operations with from/to */}
             {!isFeeOperation && !['Sent', 'Received', ...['Created', 'Minted', 'Burned', 'Supply Increased', 'Supply Decreased', 'Updated', 'Permissions Updated', 'Token Updated', 'Token Permissions Updated']].includes(row.type) && row.from && (
               <div className="activity-card-address">
@@ -2138,13 +1244,12 @@ const mergeHistoryRecords = useCallback(
         </div>
         <div className="activity-card-amount">
           <div
-            className={`activity-card-amount-value ${
-              !shouldShowAmount
-                ? 'text-gray-400'
-                : row.amount.startsWith('+')
-                  ? 'text-green-400'
-                  : 'text-red-400'
-            }`}
+            className={`activity-card-amount-value ${!shouldShowAmount
+              ? 'text-gray-400'
+              : row.amount.startsWith('+')
+                ? 'text-green-400'
+                : 'text-red-400'
+              }`}
           >
             {shouldShowAmount ? (
               row.metadata?.amountFragments && row.metadata.amountFragments.length > 0 ? (
@@ -2192,75 +1297,22 @@ const mergeHistoryRecords = useCallback(
       )),
     [],
   );
-
-  useEffect(() => {
-    if (!pendingLocalLoad) {
-      return;
-    }
-
-    if (visibleRows.length < rows.length) {
-      setPendingLocalLoad(false);
-      return;
-    }
-
-    if (!hasMoreHistory) {
-      setPendingLocalLoad(false);
-      return;
-    }
-
-    if (isFetchingHistoryPage) {
-      return;
-    }
-
-    void loadMoreHistory().finally(() => {
-      setPendingLocalLoad(false);
-    });
-  }, [
-    pendingLocalLoad,
-    visibleRows.length,
-    rows.length,
-    hasMoreHistory,
-    isFetchingHistoryPage,
-    loadMoreHistory,
-  ]);
-
-  useEffect(() => {
-    if (!pendingLocalLoad) {
-      return;
-    }
-
-    if (isFetchingHistoryPage) {
-      return;
-    }
-
-    if (visibleRows.length < rows.length) {
-      setPendingLocalLoad(false);
-    }
-  }, [pendingLocalLoad, isFetchingHistoryPage, visibleRows.length, rows.length]);
-
-  const shouldShowSkeleton = rows.length === 0 && (loading || !hasResolvedHistory);
+  // Removed cache invalidation effect
 
   debugLog('Activity: Rendering', {
     loading,
     rowsLength: rows.length,
     visibleRows: visibleRows.length,
     skeletonItemsLength: skeletonItems.length,
-    hasResolvedHistory,
     shouldShowSkeleton,
     hasMoreRows,
     isLoadingMoreRows,
-    hasMoreHistory,
-    isFetchingHistoryPage,
   });
 
-  const loadingMore = isLoadingMoreRows || isFetchingHistoryPage;
+  const loadingMore = isLoadingMoreRows;
 
 
-  const handleLoadMoreClick = useCallback(() => {
-    secureLogger.debug('[Activity] Load More clicked, setting pendingLocalLoad to true');
-    setPendingLocalLoad(true);
-    loadMoreRows();
-  }, [loadMoreRows]);
+  // handleLoadMoreClick removed
 
   return (
     <div className="virtualized-card-list activity-tab-container" ref={activityContainerRef}>
@@ -2276,17 +1328,8 @@ const mergeHistoryRecords = useCallback(
             {hasMoreRows ? (
               <div ref={activitySentinelRef} className="virtualized-list-sentinel" aria-hidden="true" />
             ) : null}
-            {(hasMoreRows || hasMoreHistory) && !loading ? (
-              <button
-                type="button"
-                className="virtualized-load-more"
-                onClick={handleLoadMoreClick}
-                disabled={loadingMore}
-              >
-                {loadingMore ? 'Loading more activity…' : 'Load more activity'}
-              </button>
-            ) : null}
-            {!hasMoreRows && !hasMoreHistory && !loading ? (
+            {/* Load More removed */}
+            {!hasMoreRows && !loading ? (
               <div className="virtualized-list-end">No more activity</div>
             ) : null}
           </>

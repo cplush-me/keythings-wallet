@@ -18,7 +18,7 @@ describe('Wallet Provider API Integration Tests', () => {
 
   const expectLastRequest = (method: string) => {
     expect(harness.sentMessages.length).toBeGreaterThan(0);
-    const last = harness.sentMessages[harness.sentMessages.length - 1] as { method?: string } | undefined;
+    const last = harness.sentMessages[harness.sentMessages.length - 1] as { method?: string; params?: unknown[] } | undefined;
     expect(last).toBeTruthy();
     expect(last?.method).toBe(method);
     return last;

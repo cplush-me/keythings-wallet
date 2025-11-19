@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 // Service worker entry for MV3 extension
 // Use chrome APIs directly instead of webextension-polyfill to avoid import issues
 
@@ -16,12 +17,14 @@ if (typeof (globalThis as { import?: () => Promise<never> }).import === 'undefin
 import './session-controller';
 import './wallet-provider-handler';
 import { secureLogger } from '../lib/secure-logger';
+import { db, type HistoryEntryDB } from '../lib/db';
+import { sessionController } from './session-controller';
+import { UserClient } from '@keetanetwork/keetanet-client';
+import { accountFromSeed, fetchHistoryPage, type HistoryRecord } from '@keetanetwork/wallet-core';
+import { mapNetworkToSDK } from '../lib/network-utils';
+import { normalizeAccountPublicKey } from '../lib/public-key-utils';
 
-const isDevelopmentBuild =
-  import.meta.env.DEV ||
-  (typeof process !== 'undefined' && typeof process.env?.NODE_ENV === 'string'
-    ? process.env.NODE_ENV === 'development'
-    : false);
+const isDevelopmentBuild = import.meta.env.DEV;
 
 const broadcastDebugLogToAllTabs = async (
   source: string,
@@ -66,7 +69,8 @@ type RuntimeMessage =
   | { type: 'TOKEN_CREATED'; tokenAddress: string }
   | { type: 'TRANSACTION_SUBMITTED'; transactionHash?: string | null; timestamp?: number }
   | { type: 'keeta:secure-store:ping' }
-  | { type: 'keeta:secure-store:direct'; requestId: string; operation: string; payload: unknown };
+  | { type: 'keeta:secure-store:direct'; requestId: string; operation: string; payload: unknown }
+  | { type: 'SYNC_HISTORY'; force?: boolean };
 type RuntimeResponse = { type: 'PONG' } | { type: 'ACTIVITY_REFRESHED' } | { ok: boolean } | { requestId: string; ok: boolean; result?: unknown; error?: string };
 
 const PONG_RESPONSE: RuntimeResponse = { type: 'PONG' };
@@ -83,8 +87,103 @@ const isRuntimeMessage = (value: unknown): value is RuntimeMessage => {
     candidate.type === 'TOKEN_CREATED' ||
     candidate.type === 'TRANSACTION_SUBMITTED' ||
     candidate.type === 'keeta:secure-store:ping' ||
-    candidate.type === 'keeta:secure-store:direct'
+    candidate.type === 'keeta:secure-store:direct' ||
+    candidate.type === 'SYNC_HISTORY'
   );
+};
+
+const syncHistory = async (_force: boolean = false): Promise<void> => {
+  try {
+    const state = await sessionController.getState();
+    if (!state.session || state.session.isLocked) {
+      secureLogger.debug('Skipping history sync: session locked or missing');
+      return;
+    }
+
+    const secrets = sessionController.getSecretsForInternalUse();
+    let account;
+
+    if (secrets.mnemonic) {
+      account = await accountFromSeed(secrets.mnemonic, 0);
+    } else if (secrets.unlockedSeed) {
+      account = await accountFromSeed(new Uint8Array(secrets.unlockedSeed), 0);
+    }
+
+    if (!account) {
+      secureLogger.warn('Skipping history sync: could not derive account');
+      return;
+    }
+
+    const network = state.session.network;
+    const client = UserClient.fromNetwork(mapNetworkToSDK(network), account);
+    const accountAddress = normalizeAccountPublicKey(account);
+
+    if (!accountAddress) return;
+
+    // Fetch latest history
+    // For now, we just fetch the first page (depth 40) to get latest items.
+    // A full sync strategy would be more complex (pagination until known hash).
+    const historyPage = await fetchHistoryPage(client, { depth: 50 });
+
+    if (!historyPage.records || historyPage.records.length === 0) {
+      return;
+    }
+
+    const entries: HistoryEntryDB[] = historyPage.records.map((record: HistoryRecord) => {
+      // Create a stable fingerprint for deduplication
+      // We can use the record ID if available, or a hash of content
+      const fingerprint = record.id || `${record.timestamp}-${record.type}-${record.amount}`;
+
+      return {
+        network,
+        accountAddress,
+        tokenAddress: typeof record.token === 'string' ? record.token : undefined,
+        timestamp: typeof record.timestamp === 'number' ? record.timestamp : Date.now(),
+        data: record,
+        fingerprint,
+      };
+    });
+
+    // Bulk put into IndexedDB
+    // We use put to overwrite existing entries with same keys if we had a better key
+    // But here we use auto-increment ID, so we need to check for duplicates manually or use a better primary key.
+    // Our schema is: history: '++id, [network+accountAddress], timestamp, fingerprint'
+    // We can query by fingerprint to avoid duplicates?
+    // Actually, 'fingerprint' index allows us to check existence.
+    // But bulkPut with auto-increment ID will just add new rows if we don't provide ID.
+
+    // Strategy:
+    // 1. Find existing fingerprints for this batch
+    // 2. Filter out ones that already exist
+    // 3. Add new ones
+
+    // Optimization: Dexie's bulkPut is fast. If we want to update, we need keys.
+    // Let's try to use fingerprint as a secondary check.
+
+    await db.transaction('rw', db.history, async () => {
+      const fingerprints = entries.map(e => e.fingerprint);
+      const existing = await db.history
+        .where('fingerprint')
+        .anyOf(fingerprints)
+        .toArray();
+
+      const existingFingerprints = new Set(existing.map(e => e.fingerprint));
+      const newEntries = entries.filter(e => !existingFingerprints.has(e.fingerprint));
+
+      if (newEntries.length > 0) {
+        await db.history.bulkAdd(newEntries);
+        secureLogger.debug(`Synced ${newEntries.length} new history entries`);
+
+        // Notify UI to refresh
+        // We can broadcast a message or just let the UI react to DB changes (if using useLiveQuery)
+        // But useLiveQuery needs a trigger sometimes if it's across tabs? 
+        // Dexie handles cross-tab changes for useLiveQuery automatically!
+      }
+    });
+
+  } catch (error) {
+    secureLogger.error('History sync failed:', error);
+  }
 };
 
 // Message handler for runtime messages
@@ -152,14 +251,15 @@ chrome.runtime.onMessage.addListener(
     } else if (message.type === 'keeta:secure-store:ping') {
       sendResponse({ ok: true });
       return true; // Indicate we handled the message
-    } else if (message.type === 'keeta:secure-store:direct') {
-      // For now, just return a success response to test the communication
-      const response = { requestId: message.requestId, ok: true, result: 'Service worker handling secure store' };
-      
-      // Send response synchronously - this must be done before returning
-      sendResponse(response);
-      
-      return true; // Indicate we handled the message
+
+    } else if (message.type === 'SYNC_HISTORY') {
+      // Acknowledge receipt
+      sendResponse({ ok: true });
+
+      // Run sync in background
+      void syncHistory(message.force);
+
+      return true;
     }
 
     return false; // Let other listeners handle the message
