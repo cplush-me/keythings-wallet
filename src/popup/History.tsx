@@ -70,6 +70,30 @@ const logHistoryRow = (payload: Record<string, unknown>): void => {
   console.debug('[HistoryTab.rowSource]', serializeForLog(payload));
 };
 
+const toBigIntMaybe = (value: unknown): bigint | null => {
+  if (typeof value === 'bigint') {
+    return value;
+  }
+
+  if (typeof value === 'number' && Number.isFinite(value) && Number.isInteger(value)) {
+    return BigInt(value);
+  }
+
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      return null;
+    }
+    try {
+      return BigInt(trimmed);
+    } catch {
+      return null;
+    }
+  }
+
+  return null;
+};
+
 const resolveAddressLike = (candidate: unknown, depth = 0): string | null => {
   if (depth > 5 || candidate === null || candidate === undefined) {
     return null;
@@ -197,32 +221,12 @@ const deriveTokenAdminDeltaFromEffects = (effects: unknown, tokenAddress: string
     }
 
     const raw = (entry as { value?: unknown }).value;
-
-    if (typeof raw === 'bigint') {
-      total += raw;
-      hasAny = true;
+    const parsed = toBigIntMaybe(raw);
+    if (parsed === null) {
       continue;
     }
-
-    if (typeof raw === 'number' && Number.isFinite(raw) && Number.isInteger(raw)) {
-      total += BigInt(raw);
-      hasAny = true;
-      continue;
-    }
-
-    if (typeof raw === 'string') {
-      const trimmed = raw.trim();
-      if (!trimmed) {
-        continue;
-      }
-      try {
-        const parsed = BigInt(trimmed);
-        total += parsed;
-        hasAny = true;
-      } catch {
-        // ignore invalid numeric strings
-      }
-    }
+    total += parsed;
+    hasAny = true;
   }
 
   return hasAny ? total : null;
@@ -383,80 +387,70 @@ const resolveCounterpartyAddress = (
     return false;
   };
 
-  const considerCandidate = (candidate: unknown): string | null => {
-    const resolved = resolveAddressLike(candidate);
-    if (!resolved) {
-      return null;
+  const tokenBalanceEntries = (): Array<{ account: string; delta: bigint }> => {
+    const effectsValue = record.effects;
+    if (!effectsValue || typeof effectsValue !== 'object') {
+      return [];
     }
-    if (shouldSkip(resolved)) {
-      return null;
+
+    const accounts = (effectsValue as { accounts?: unknown }).accounts;
+    if (!accounts || typeof accounts !== 'object') {
+      return [];
     }
-    return resolved;
+
+    const result: Array<{ account: string; delta: bigint }> = [];
+    for (const [accountKey, accountEntry] of Object.entries(accounts as Record<string, unknown>)) {
+      if (!accountKey || shouldSkip(accountKey)) {
+        continue;
+      }
+      if (!accountEntry || typeof accountEntry !== 'object') {
+        continue;
+      }
+      const fieldsVal = (accountEntry as { fields?: unknown }).fields;
+      if (!fieldsVal || typeof fieldsVal !== 'object') {
+        continue;
+      }
+      const balanceVal = (fieldsVal as { balance?: unknown }).balance;
+      if (!balanceVal || typeof balanceVal !== 'object') {
+        continue;
+      }
+
+      const deltas = tokenAddress
+        ? (balanceVal as Record<string, unknown>)[tokenAddress] ?? []
+        : Object.values(balanceVal as Record<string, unknown>).flat();
+
+      let aggregate = 0n;
+      let hasDelta = false;
+      for (const deltaEntry of deltas as Array<{ value?: unknown }>) {
+        if (!deltaEntry || typeof deltaEntry !== 'object') {
+          continue;
+        }
+        const parsed = toBigIntMaybe((deltaEntry as { value?: unknown }).value);
+        if (parsed === null) {
+          continue;
+        }
+        aggregate += parsed;
+        hasDelta = true;
+      }
+
+      if (!hasDelta || aggregate === 0n) {
+        continue;
+      }
+
+      result.push({ account: accountKey, delta: aggregate });
+    }
+
+    return result;
   };
 
-  const primaryCandidates: unknown[] = [
-    (record as { target?: unknown }).target,
-    (record as { account?: unknown }).account,
-    (record as { identifier?: unknown }).identifier,
-  ];
-
-  for (const candidate of primaryCandidates) {
-    const resolved = considerCandidate(candidate);
-    if (resolved) {
-      return resolved;
-    }
+  const balanceCandidates = tokenBalanceEntries();
+  if (balanceCandidates.length === 1) {
+    return balanceCandidates[0].account;
   }
 
-  const effectsValue = record.effects;
-  if (effectsValue && typeof effectsValue === 'object') {
-    const accounts = (effectsValue as { accounts?: unknown }).accounts;
-    if (accounts && typeof accounts === 'object') {
-      const accountKeys = Object.keys(accounts as Record<string, unknown>);
-      for (const key of accountKeys) {
-        if (!key) {
-          continue;
-        }
-        if (shouldSkip(key)) {
-          continue;
-        }
-        return key;
-      }
-    }
-  }
-
-  const voteStaple = record.voteStaple;
-  if (voteStaple && typeof voteStaple === 'object') {
-    const blocks = (voteStaple as { blocks?: unknown }).blocks;
-    if (Array.isArray(blocks)) {
-      for (const block of blocks) {
-        if (!block || typeof block !== 'object') {
-          continue;
-        }
-        const operations = (block as { operations?: unknown }).operations;
-        if (!Array.isArray(operations)) {
-          continue;
-        }
-        for (const op of operations) {
-          if (!op || typeof op !== 'object') {
-            continue;
-          }
-          const opRecord = op as Record<string, unknown>;
-          const opCandidates: unknown[] = [];
-          if ('account' in opRecord) opCandidates.push(opRecord.account);
-          if ('target' in opRecord) opCandidates.push(opRecord.target);
-          if ('identifier' in opRecord) opCandidates.push(opRecord.identifier);
-          if ('from' in opRecord) opCandidates.push(opRecord.from);
-          if ('to' in opRecord) opCandidates.push(opRecord.to);
-
-          for (const candidate of opCandidates) {
-            const resolved = considerCandidate(candidate);
-            if (resolved) {
-              return resolved;
-            }
-          }
-        }
-      }
-    }
+  if (balanceCandidates.length > 1) {
+    const opposing = balanceCandidates.find((entry) => entry.delta < 0n) ?? balanceCandidates[0];
+    return opposing.account;
   }
 
   return null;
@@ -539,22 +533,23 @@ const numericToCanonicalOperationType = (numericType: unknown): string => {
 
   switch (numericType) {
     case 0:
-      return 'SEND';
+      return 'TRANSFER';
     case 1:
-      return 'RECEIVE';
-    case 2:
-      return 'CREATE_IDENTIFIER';
-    case 3:
       return 'SET_REP';
-    case 4:
-    case 5:
-      return 'TOKEN_ADMIN_MODIFY_BALANCE';
-    case 6:
-      return 'TOKEN_ADMIN_SUPPLY';
-    case 8:
+    case 2:
       return 'SET_INFO';
-    case 9:
-      return 'UPDATE_PERMISSIONS';
+    case 3:
+      return 'MODIFY_PERMISSIONS';
+    case 4:
+      return 'CREATE_IDENTIFIER';
+    case 5:
+      return 'TOKEN_ADMIN_SUPPLY';
+    case 6:
+      return 'TOKEN_ADMIN_MODIFY_BALANCE';
+    case 7:
+      return 'RECEIVE';
+    case 8:
+      return 'MANAGE_CERTIFICATE';
     default:
       return 'UNKNOWN';
   }
@@ -1029,7 +1024,7 @@ const History: React.FC = () => {
 
     for (const entry of validatedEntries) {
       const record = entry.data;
-      const canonicalType = resolveOperationType(record, accountAddress);
+      let canonicalType = resolveOperationType(record, accountAddress);
 
       if (canonicalType.includes('FEE')) {
         continue;
@@ -1047,39 +1042,83 @@ const History: React.FC = () => {
       const toMatchesAccount = accountLower && toAddress && toAddress.toLowerCase() === accountLower;
 
       let direction: Direction = 'neutral';
+
       if (toMatchesAccount && !fromMatchesAccount) {
         direction = 'in';
       } else if (fromMatchesAccount && !toMatchesAccount) {
         direction = 'out';
-      } else if ((canonicalType === 'SEND' || canonicalType === 'RECEIVE') && accountAddress) {
+      }
+
+      // For TRANSFER operations (type 0), determine direction from balance delta
+      if (canonicalType === 'TRANSFER' && accountAddress && record.effects) {
+        const effects = record.effects as { accounts?: unknown };
+        if (effects.accounts && typeof effects.accounts === 'object') {
+          const accountsMap = effects.accounts as Record<string, unknown>;
+          const accountEntry = accountsMap[accountAddress];
+
+          if (accountEntry && typeof accountEntry === 'object') {
+            const fieldsVal = (accountEntry as { fields?: unknown }).fields;
+            if (fieldsVal && typeof fieldsVal === 'object') {
+              const balanceVal = (fieldsVal as { balance?: unknown }).balance;
+              if (balanceVal && typeof balanceVal === 'object' && tokenAddress) {
+                const tokenDeltas = (balanceVal as Record<string, unknown>)[tokenAddress];
+                if (Array.isArray(tokenDeltas)) {
+                  let totalDelta = 0n;
+                  for (const deltaEntry of tokenDeltas) {
+                    if (deltaEntry && typeof deltaEntry === 'object') {
+                      const parsed = toBigIntMaybe((deltaEntry as { value?: unknown }).value);
+                      if (parsed !== null) {
+                        totalDelta += parsed;
+                      }
+                    }
+                  }
+
+                  // Determine direction and canonical type based on delta
+                  if (totalDelta > 0n) {
+                    direction = 'in';
+                    canonicalType = 'RECEIVE';
+                  } else if (totalDelta < 0n) {
+                    direction = 'out';
+                    canonicalType = 'SEND';
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      if ((canonicalType === 'SEND' || canonicalType === 'RECEIVE') && accountAddress) {
         const counterparty = resolveCounterpartyAddress(record, accountAddress, tokenAddress ?? null);
         if (counterparty) {
           if (canonicalType === 'SEND') {
-            if (!fromAddress) {
+            if (!fromAddress || fromMatchesAccount) {
               fromAddress = accountAddress;
             }
             if (!toAddress) {
               toAddress = counterparty;
             }
-            direction = 'out';
+            if (direction === 'neutral') {
+              direction = 'out';
+            }
           } else if (canonicalType === 'RECEIVE') {
             if (!fromAddress) {
               fromAddress = counterparty;
             }
-            if (!toAddress) {
+            if (!toAddress || toMatchesAccount) {
               toAddress = accountAddress;
             }
-            direction = 'in';
+            if (direction === 'neutral') {
+              direction = 'in';
+            }
           }
         }
       }
 
       if (direction === 'neutral') {
-        if (canonicalType === 'SEND') {
-          direction = 'out';
-        } else if (canonicalType === 'RECEIVE') {
-          direction = 'in';
-        }
+        const canonicalDirection: Direction =
+          canonicalType === 'SEND' ? 'out' : canonicalType === 'RECEIVE' ? 'in' : 'neutral';
+        direction = canonicalDirection;
       }
 
       const tokenInfo = tokenAddress ? tokenInfoMap[tokenAddress] ?? createDefaultTokenInfo(tokenAddress) : createDefaultTokenInfo();
