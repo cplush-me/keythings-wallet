@@ -397,6 +397,41 @@ export const deriveAccountPublicKeys = (
 
 export const normaliseBalances = (payload: unknown): HistoryRecord[] => normaliseBalancesPayload(payload);
 
+// Convert numeric operation type to canonical operation type string
+// This matches the mapping in Activity.tsx to ensure consistency
+const numericToCanonicalOperationType = (numericType: number | string | undefined | unknown): string => {
+  if (numericType === undefined || numericType === null) {
+    return 'UNKNOWN';
+  }
+
+  const num = typeof numericType === 'string' ? Number.parseInt(numericType, 10) : numericType;
+  if (typeof num !== 'number' || Number.isNaN(num)) {
+    return 'UNKNOWN';
+  }
+
+  switch (num) {
+    case 0:
+      return 'SEND';
+    case 1:
+      return 'RECEIVE';
+    case 2:
+      return 'CREATE_IDENTIFIER';
+    case 3:
+      return 'SET_REP';
+    case 4:
+      return 'TOKEN_ADMIN_MODIFY_BALANCE';
+    case 5:
+      return 'TOKEN_ADMIN_MODIFY_BALANCE'; // Operation type 5 also maps to TOKEN_ADMIN_MODIFY_BALANCE
+    case 6:
+      return 'TOKEN_ADMIN_SUPPLY';
+    case 8:
+      return 'SET_INFO';
+    case 9:
+      return 'UPDATE_PERMISSIONS';
+    default:
+      return 'UNKNOWN';
+  }
+};
 export async function fetchHistoryPage(
   client: UserClient,
   options: HistoryPageOptions = {},
@@ -419,8 +454,8 @@ export async function fetchHistoryPage(
   type StapleEntry = StapleGroup extends Array<infer Entry> ? Entry : never;
   type StapleOperation = StapleEntry extends { filteredOperations: infer Ops }
     ? Ops extends Array<infer Operation>
-      ? Operation
-      : never
+    ? Operation
+    : never
     : never;
 
   type VoteStaple = UserClientHistoryEntry['voteStaple'];
@@ -436,7 +471,17 @@ export async function fetchHistoryPage(
   }
 
   const voteStaples = staplesWithEffects.map((entry) => entry.voteStaple);
-  const filtered = client.filterStapleOperations(voteStaples);
+
+  // Use Keeta SDK's built-in filterStapleOperations to filter operations relevant to the account
+  // This automatically excludes fee operations and other "uninteresting" operations
+  // CRITICAL: Must pass account context so SDK knows which account to filter for
+  const accountContext = client.account;
+  if (!accountContext) {
+    console.warn('[KeetaSDKService] Client account not available for filterStapleOperations');
+    return { records: [], cursor: null, hasMore: false };
+  }
+
+  const filtered = client.filterStapleOperations(voteStaples, { account: accountContext });
 
   const stapleExtras = new Map<string, { voteStaple: VoteStaple; effects: ComputedEffectOfBlocks }>();
   for (const entry of staplesWithEffects) {
@@ -459,10 +504,95 @@ export async function fetchHistoryPage(
       const ts = block.date instanceof Date ? block.date.getTime() : 0;
       const blockHash = typeof block.hash?.toString === 'function' ? block.hash.toString() : undefined;
 
+      // Check block Purpose field - this is the most reliable way to identify fee blocks
+      // Purpose can be a string ("FEE") or a number (0 = normal, 1 = FEE, or vice versa)
+      const blockRecord = block as unknown as Record<string, unknown>;
+      const blockPurpose = blockRecord?.Purpose ?? blockRecord?.purpose;
+
+      // Also check if Purpose might be in block properties or methods
+      let alternativePurpose: string | number | undefined;
+      try {
+        // Try accessing via getter if it exists
+        const blockWithGetter = block as unknown as { getPurpose?: () => string | number | undefined };
+        if (typeof blockWithGetter?.getPurpose === 'function') {
+          alternativePurpose = blockWithGetter.getPurpose();
+        }
+        // Try accessing via property descriptor
+        const purposeDesc = Object.getOwnPropertyDescriptor(block, 'Purpose') ?? Object.getOwnPropertyDescriptor(block, 'purpose');
+        if (purposeDesc?.value !== undefined) {
+          alternativePurpose = purposeDesc.value as string | number | undefined;
+        }
+      } catch {
+        // Ignore errors
+      }
+
+      const finalBlockPurpose = blockPurpose ?? alternativePurpose;
+
+      // Determine if this is a fee block
+      // Purpose can be:
+      // - String: "FEE" (case-insensitive)
+      // - Number: 1 typically means FEE, 0 means normal (but we'll check both)
+      let finalIsFeeBlock = false;
+      if (typeof finalBlockPurpose === 'string') {
+        finalIsFeeBlock = finalBlockPurpose.toUpperCase() === 'FEE';
+      } else if (typeof finalBlockPurpose === 'number') {
+        finalIsFeeBlock = finalBlockPurpose === 1; // Assuming 1 = FEE, 0 = normal
+      }
+
       for (let oIndex = 0; oIndex < filteredOperations.length; oIndex += 1) {
         const op = filteredOperations[oIndex] as StapleOperation;
         const operationDetails = op as unknown as Record<string, unknown>;
         const operationTypeValue = (op as { type?: unknown })?.type;
+
+        // Check Purpose in multiple locations:
+        // 1. Block Purpose (already checked above)
+        // 2. Operation Purpose (might be in the operation itself)
+        // 3. Operation details Purpose
+        const opRecord = op as unknown as Record<string, unknown>;
+        const operationPurpose =
+          opRecord?.Purpose ??
+          opRecord?.purpose ??
+          operationDetails?.Purpose ??
+          operationDetails?.purpose;
+
+        // Combine block Purpose and operation Purpose
+        const combinedPurpose = finalBlockPurpose ?? operationPurpose;
+
+        // Determine if this is a fee operation
+        // Purpose can be:
+        // - String: "FEE" (case-insensitive)
+        // - Number: 1 typically means FEE, 0 means normal
+        let isFeeByPurpose = false;
+        if (typeof combinedPurpose === 'string') {
+          isFeeByPurpose = combinedPurpose.toUpperCase() === 'FEE';
+        } else if (typeof combinedPurpose === 'number') {
+          isFeeByPurpose = combinedPurpose === 1; // Assuming 1 = FEE
+        }
+
+        // Check if this is a fee operation using Purpose field (most reliable)
+        let operationTypeStr = '';
+        if (typeof operationTypeValue === 'string') {
+          operationTypeStr = operationTypeValue.toUpperCase();
+        } else if (typeof operationTypeValue === 'number') {
+          operationTypeStr = String(operationTypeValue);
+        } else if (operationTypeValue != null) {
+          operationTypeStr = String(operationTypeValue);
+        }
+
+        // If block Purpose is FEE, filter all operations in that block
+        // Otherwise, check individual operation Purpose
+        const isFeeOperation = finalIsFeeBlock
+          ? true // Block is a fee block, filter all operations
+          : (isFeeByPurpose || operationTypeStr.includes('FEE')); // Check individual operation
+
+        // DEBUG LOGGING
+        // DEBUG LOGGING REMOVED to prevent service worker crash
+        // if (isFeeOperation || operationTypeStr === '0' || operationTypeStr === 'SEND') { ... }
+
+        if (isFeeOperation) {
+          continue; // Skip fee operations
+        }
+
         const opIdFromOp =
           (typeof (operationDetails as { id?: unknown }).id === 'string'
             ? (operationDetails as { id: string }).id
@@ -479,18 +609,73 @@ export async function fetchHistoryPage(
                 ? `${blockHash}:${oIndex}`
                 : `b${bIndex}:o${oIndex}`;
 
+        // Convert numeric operation type to canonical string - preserve actual operation type
+        const canonicalOperationType = numericToCanonicalOperationType(operationTypeValue);
+
         const record: HistoryRecord = {
           id: stableId,
           block: blockHash,
           timestamp: ts,
-          operationType: operationTypeValue !== undefined ? String(operationTypeValue) : 'UNKNOWN',
-          type: operationTypeValue,
+          operationType: canonicalOperationType, // Convert numeric type to canonical string
+          type: (typeof operationTypeValue === 'number' || typeof operationTypeValue === 'string')
+            ? (operationTypeValue as StapleOperation['type'])
+            : undefined,
         };
 
         if ('amount' in operationDetails) {
           const normalisedAmount = normaliseOperationAmount((operationDetails as { amount?: unknown }).amount);
           if (normalisedAmount !== undefined) {
             record.amount = normalisedAmount;
+          }
+        }
+
+        // For TOKEN_ADMIN_MODIFY_BALANCE operations, extract token address from operation details
+        // The token address might be in the operation itself, in the block/staple structure, or in other blocks of the same staple
+        if (canonicalOperationType === 'TOKEN_ADMIN_MODIFY_BALANCE') {
+          // Try multiple ways to extract token address
+          const opToken = 'token' in operationDetails ? operationDetails.token : undefined;
+          const tokenFromOp = opToken;
+          const tokenFromDetails = operationDetails.token ?? operationDetails.tokenAddress;
+          const blockRecord = block as unknown as Record<string, unknown>;
+          const tokenFromBlock = blockRecord?.token ?? blockRecord?.tokenAddress;
+
+          // Also check other blocks in the same vote staple for token address
+          // (e.g., CREATE_IDENTIFIER operation in the same staple might have the token address)
+          let tokenFromStaple: unknown = undefined;
+          if (extras?.voteStaple?.blocks) {
+            for (const stapleBlock of extras.voteStaple.blocks) {
+              // Check if this block has a CREATE_IDENTIFIER operation with token address
+              const stapleBlockOps = (stapleBlock as { operations?: unknown[] })?.operations;
+              if (Array.isArray(stapleBlockOps)) {
+                for (const stapleOp of stapleBlockOps) {
+                  const stapleOpType = (stapleOp as { type?: unknown })?.type;
+                  // CREATE_IDENTIFIER (type 2) or TOKEN_ADMIN operations might have the token address
+                  if (stapleOpType === 2 || stapleOpType === 4 || stapleOpType === 5 || stapleOpType === 6) {
+                    const stapleOpToken = (stapleOp as { token?: unknown; tokenAddress?: unknown; identifier?: unknown })?.token
+                      ?? (stapleOp as { token?: unknown; tokenAddress?: unknown; identifier?: unknown })?.tokenAddress
+                      ?? (stapleOp as { token?: unknown; tokenAddress?: unknown; identifier?: unknown })?.identifier;
+                    if (stapleOpToken) {
+                      tokenFromStaple = stapleOpToken;
+                      break;
+                    }
+                  }
+                }
+              }
+              // Also check block-level token
+              const blockToken = (stapleBlock as { token?: unknown; tokenAddress?: unknown })?.token
+                ?? (stapleBlock as { token?: unknown; tokenAddress?: unknown })?.tokenAddress;
+              if (blockToken && !tokenFromStaple) {
+                tokenFromStaple = blockToken;
+              }
+            }
+          }
+
+          // Extract token address using extractPublicKeyString helper
+          // Priority: operation > operationDetails > block > staple
+          const tokenInfo = extractPublicKeyString(tokenFromOp ?? tokenFromDetails ?? tokenFromBlock ?? tokenFromStaple);
+          if (tokenInfo?.token) {
+            record.token = tokenInfo.token;
+            record.tokenAddress = tokenInfo.token;
           }
         }
 
