@@ -244,6 +244,39 @@ type HistoryEntryWithExtras = HistoryEntry & {
   effects?: EffectsPayload;
 };
 
+const deriveSenderFromEffects = (
+  effects: EffectsPayload | undefined,
+  accountKeyLower: string,
+  currentTo?: string,
+): string | undefined => {
+  if (!effects || !effects.accounts || typeof effects.accounts !== 'object') {
+    return undefined;
+  }
+
+  const accounts = effects.accounts as Record<string, unknown>;
+  const toLower = typeof currentTo === 'string' ? currentTo.toLowerCase() : undefined;
+
+  for (const key of Object.keys(accounts)) {
+    if (typeof key !== 'string') {
+      continue;
+    }
+    const trimmed = key.trim();
+    if (!trimmed) {
+      continue;
+    }
+    const lower = trimmed.toLowerCase();
+    if (lower === accountKeyLower) {
+      continue;
+    }
+    if (toLower && lower === toLower) {
+      continue;
+    }
+    return trimmed;
+  }
+
+  return undefined;
+};
+
 const candidateToString = (value: unknown): unknown => {
   if (typeof value !== 'string' && value !== null && value !== undefined) {
     if (typeof value === 'number' || typeof value === 'bigint' || typeof value === 'boolean') {
@@ -423,8 +456,25 @@ const parseNumericOperationType = (candidate: unknown): number | null => {
 const extractTokenAddress = (entry: HistoryEntryWithExtras): string => {
   // Only trust the operation's explicit token fields; defaulting to base token happens later
   const direct = (entry as { tokenAddress?: unknown }).tokenAddress ?? (entry as { token?: unknown }).token;
-  const resolved = resolveTokenAddress(direct);
-  return resolved || '';
+  let resolved = resolveTokenAddress(direct);
+  if (resolved) {
+    return resolved;
+  }
+
+  const effects = entry.effects && typeof entry.effects === 'object' ? (entry.effects as EffectsPayload) : undefined;
+  if (effects) {
+    const tokenLike =
+      (effects as { token?: unknown }).token ??
+      (effects as { account?: unknown }).account ??
+      (effects as { target?: unknown }).target ??
+      (effects as { identifier?: unknown }).identifier;
+    resolved = resolveTokenAddress(tokenLike);
+    if (resolved) {
+      return resolved;
+    }
+  }
+
+  return '';
 };
 
 const buildHistoryEntryKey = (entry: HistoryEntryWithExtras): string => {
@@ -522,14 +572,41 @@ const Activity = React.memo(function Activity() {
     if (historyEntries.length === 0) return;
 
     const missingTokens = new Set<string>();
-    historyEntries.forEach(entry => {
-      if (entry.token && typeof entry.token === 'string') {
-        const tokenAddress = entry.token;
-        if (!tokenInfoMap[tokenAddress] && !missingTokens.has(tokenAddress)) {
-          missingTokens.add(tokenAddress);
-        }
+
+    const isIncompleteTokenInfo = (info: TokenInfo | undefined): boolean => {
+      if (!info) return true;
+      if (!info.ticker && info.decimals === 0) return true;
+      if (Number.isNaN(info.decimals)) return true;
+      return false;
+    };
+
+    // Always include baseToken if not in map
+    if (baseTokenAddress) {
+      const baseInfo = tokenInfoMap[baseTokenAddress];
+      if (isIncompleteTokenInfo(baseInfo)) {
+        missingTokens.add(baseTokenAddress);
+      }
+    }
+
+    historyEntries.forEach((entry) => {
+      const resolvedToken = extractTokenAddress(entry as HistoryEntryWithExtras);
+      if (!resolvedToken) return;
+      const existing = tokenInfoMap[resolvedToken];
+      const isBase = Boolean(baseTokenAddress && resolvedToken === baseTokenAddress);
+      const looksLikeBaseTicker = existing && existing.ticker === 'KTA';
+      if ((isIncompleteTokenInfo(existing) || (!isBase && looksLikeBaseTicker)) && !missingTokens.has(resolvedToken)) {
+        missingTokens.add(resolvedToken);
       }
     });
+
+    if (isDevelopment && missingTokens.size > 0) {
+      debugLog('Activity: Missing token metadata detected', {
+        historyEntriesLength: historyEntries.length,
+        baseTokenAddress,
+        tokenCacheKey,
+        missingTokens: Array.from(missingTokens),
+      });
+    }
 
     if (missingTokens.size > 0) {
       // We can trigger a fetch or just let the existing ensureTokenMetadata handle it if we keep it.
@@ -543,24 +620,56 @@ const Activity = React.memo(function Activity() {
         const newInfoMap = { ...tokenInfoMap };
         let changed = false;
 
-        await Promise.all(Array.from(missingTokens).map(async (address) => {
-          try {
-            const metadata = await getTokenMetadata(address);
-            if (metadata) {
-              const processed = await processTokenMetadata(address, undefined, metadata, undefined, getTokenMetadata);
+        await Promise.all(
+          Array.from(missingTokens).map(async (address) => {
+            try {
+              if (isDevelopment) {
+                debugLog('Activity: Fetching token metadata', {
+                  address,
+                  baseTokenAddress,
+                  tokenCacheKey,
+                  existing: tokenInfoMap[address] ?? null,
+                });
+              }
+
+              const processed = await processTokenMetadata(
+                address,
+                undefined,
+                undefined,
+                baseTokenAddress,
+                getTokenMetadata,
+              );
+
+              if (isDevelopment) {
+                debugLog('Activity: Token metadata processed', {
+                  address,
+                  ticker: processed.ticker,
+                  decimals: processed.decimals,
+                  fieldType: processed.fieldType,
+                  name: processed.name,
+                  isBaseToken: processed.isBaseToken,
+                  isMalformed: processed.isMalformed,
+                });
+              }
+
               newInfoMap[address] = {
                 ticker: processed.ticker,
                 decimals: processed.decimals,
                 fieldType: processed.fieldType,
                 name: processed.name,
-                metadata: processed.metadata
+                metadata: processed.metadata,
               };
               changed = true;
+            } catch (e) {
+              if (isDevelopment) {
+                debugLog('Activity: Failed to fetch token metadata', {
+                  address,
+                  error: e instanceof Error ? e.message : String(e),
+                });
+              }
             }
-          } catch (e) {
-            console.error('Failed to fetch metadata for', address, e);
-          }
-        }));
+          }),
+        );
 
         if (changed) {
           setTokenInfoMap(newInfoMap);
@@ -570,7 +679,7 @@ const Activity = React.memo(function Activity() {
 
       void fetchMissing();
     }
-  }, [historyEntries, getTokenMetadata, tokenCacheKey, tokenInfoMap]);
+  }, [historyEntries, baseTokenAddress, getTokenMetadata, tokenCacheKey, tokenInfoMap]);
 
   // Legacy functions removed (ensureTokenMetadata, mergeHistoryRecords, preResolveAddresses, updateCaches)
 
@@ -588,6 +697,7 @@ const Activity = React.memo(function Activity() {
 
   const toRow = useCallback((rec: HistoryEntry, infoMap: TokenInfoMap): ActivityRow => {
     const enriched = rec as HistoryEntryWithExtras;
+    const effects = enriched.effects && typeof enriched.effects === 'object' ? (enriched.effects as EffectsPayload) : undefined;
 
     let operationType = rec.operationType || 'UNKNOWN';
 
@@ -689,16 +799,43 @@ const Activity = React.memo(function Activity() {
       if (resolved.length > 0) { rawTo = resolved; break; }
     }
 
+    if (!rawFrom && effects) {
+      const senderFromEffects = deriveSenderFromEffects(effects, accountPublicKeyLower, rawTo);
+      if (senderFromEffects && (!rawTo || senderFromEffects.toLowerCase() !== rawTo.toLowerCase())) {
+        rawFrom = senderFromEffects;
+      }
+    }
+
     const tokenAddress = extractTokenAddress(enriched);
 
     const effectiveAdjustMethod: AdjustMethodName | undefined = amountSign < 0 ? 'SUBTRACT' : amountSign > 0 ? 'ADD' : undefined;
 
-    // Token resolution: prefer explicit token, otherwise fallback to base token
-    const displayTokenInfo = tokenAddress
-      ? (infoMap[tokenAddress] ?? createDefaultTokenInfo(tokenAddress))
-      : (baseTokenAddress
-        ? (infoMap[baseTokenAddress] ?? createDefaultTokenInfo(baseTokenAddress))
-        : createDefaultTokenInfo());
+    // Token resolution: prefer explicit token, only treat as base token when it matches baseTokenAddress
+    const isBaseToken = Boolean(baseTokenAddress && tokenAddress && tokenAddress === baseTokenAddress);
+    const effectiveTokenAddress = tokenAddress || '';
+
+    let displayTokenInfo: TokenInfo = effectiveTokenAddress
+      ? (infoMap[effectiveTokenAddress] ?? (isBaseToken
+        ? { decimals: 9, fieldType: 'decimalPlaces' as TokenFieldType, ticker: 'KTA' }
+        : createDefaultTokenInfo(effectiveTokenAddress)))
+      : createDefaultTokenInfo();
+
+    // Defensive fallback: for non-base tokens with no metadata (decimals 0 and empty ticker),
+    // fall back to address-derived defaults so they don't appear blank in Activity.
+    if (!isBaseToken && effectiveTokenAddress && displayTokenInfo.decimals === 0 && !displayTokenInfo.ticker) {
+      const fallbackInfo = createDefaultTokenInfo(effectiveTokenAddress);
+      if (isDevelopment) {
+        debugLog('Activity: Applying fallback token info for non-base token', {
+          tokenAddress: effectiveTokenAddress,
+          originalTicker: displayTokenInfo.ticker,
+          originalDecimals: displayTokenInfo.decimals,
+          fallbackTicker: fallbackInfo.ticker,
+          fallbackDecimals: fallbackInfo.decimals,
+        });
+      }
+      displayTokenInfo = fallbackInfo;
+    }
+
     const resolvedTokenAddress = tokenAddress || (baseTokenAddress ?? '');
 
     const shouldDeferFormatting = isDecimalStringAmount && displayTokenInfo.decimals === 0 && displayTokenInfo.fieldType === 'decimals';
@@ -831,8 +968,26 @@ const Activity = React.memo(function Activity() {
       metadata,
     };
 
+    if (isDevelopment) {
+      debugLog('Activity: Row constructed', {
+        id: row.id,
+        type: row.type,
+        operationType: row.operationType,
+        from: row.from,
+        to: row.to,
+        amount: row.amount,
+        tokenTicker: row.tokenTicker,
+        tokenAddress: metadata.tokenAddress,
+        tokenDecimals: metadata.tokenDecimals,
+        tokenFieldType: metadata.tokenFieldType,
+        isReceived,
+        isBaseToken: Boolean(baseTokenAddress && (metadata.tokenAddress === baseTokenAddress)),
+      });
+    }
+
     return row;
   }, [accountPublicKeyLower, baseTokenAddress, formatBalance, timeAgo]);
+
   // Legacy data loading logic removed (hydrateFromCache, loadInitialHistory, loadMoreHistory, storage listener)
 
 
@@ -854,14 +1009,7 @@ const Activity = React.memo(function Activity() {
       .filter(row => {
         const isFee = row.type === 'Network Fees' || row.type === 'Token Creation Fee';
         if (row.type === 'Sent') {
-          // eslint-disable-next-line no-console
-          console.log('[Activity] Checking Sent row:', {
-            id: row.id,
-            amount: row.amount,
-            operationType: row.operationType,
-            block: row.block,
-            metadata: row.metadata
-          });
+          // Keep this clean for now
         }
         return !isFee;
       });
@@ -941,6 +1089,22 @@ const Activity = React.memo(function Activity() {
     const amountWithoutSign = rawAmountText.replace(/^[+-]/, '').replace(/,/g, '');
     const isZeroAmount = amountWithoutSign.length > 0 && /^0*(?:\.0+)?$/.test(amountWithoutSign);
     const shouldShowAmount = rawAmountText.length > 0 && !isZeroAmount;
+
+    if (isDevelopment) {
+      secureLogger.debug('ActivityCard.render', {
+        type: row.type,
+        amount: row.amount,
+        tokenTicker: row.tokenTicker,
+        from: row.from,
+        to: row.to,
+        metadata: {
+          tokenAddress: row.metadata?.tokenAddress,
+          tokenDecimals: row.metadata?.tokenDecimals,
+          rawAmount: row.metadata?.rawAmount?.toString(),
+        },
+        shouldShowAmount,
+      });
+    }
 
     const handleActivityClick = (event: React.MouseEvent | React.KeyboardEvent) => {
       // Prevent card click if the box icon was clicked (it has its own handler)
