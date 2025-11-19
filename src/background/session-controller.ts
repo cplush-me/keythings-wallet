@@ -725,7 +725,8 @@ class SessionController {
   }
 
   private async getWalletMetadataForSession(): Promise<WalletMeta | null> {
-    if (!this.sessionData) {
+    const sessionData = this.sessionData;
+    if (!sessionData) {
       return null;
     }
 
@@ -733,7 +734,7 @@ class SessionController {
     const rawWallets = result[WALLETS_KEY];
     const wallets: WalletMeta[] = Array.isArray(rawWallets) ? rawWallets.filter(isWalletMeta) : [];
 
-    const sessionAddress = this.sessionData.account.publicKeyString.trim();
+    const sessionAddress = sessionData.account.publicKeyString.trim();
     if (!sessionAddress) {
       return null;
     }
@@ -748,8 +749,8 @@ class SessionController {
     }
 
     if (matchingWallets.length > 1) {
-      if (this.sessionData.walletId) {
-        const exactMatch = matchingWallets.find(w => w.id === this.sessionData.walletId);
+      if (sessionData.walletId) {
+        const exactMatch = matchingWallets.find((wallet) => wallet.id === sessionData.walletId);
         if (exactMatch) {
           return exactMatch;
         }

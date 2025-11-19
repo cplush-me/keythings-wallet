@@ -1,7 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { z } from 'zod';
-import { SquareArrowOutUpRight } from 'lucide-react';
+import {
+  SquareArrowOutUpRight,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Plus,
+  Minus,
+  Edit,
+  Shield,
+} from 'lucide-react';
 
 import { db, type HistoryEntryDB } from '~/lib/db';
 import { useTokenService, processTokenMetadata, hydrateTokenInfoFromCache, persistTokenInfoToCache, createDefaultTokenInfo, type TokenInfoMap } from '~/lib/token-service';
@@ -552,138 +560,49 @@ const numericToCanonicalOperationType = (numericType: unknown): string => {
   }
 };
 
-const resolveOperationType = (record: HistoryRecordData, accountAddress?: string): string => {
-  if (record.operationType && !/^\d+$/.test(record.operationType)) {
-    return record.operationType.toUpperCase();
+const getOperationIcon = (operationType: string, incoming: boolean) => {
+  switch (operationType) {
+    case 'CREATE_IDENTIFIER':
+      return <Plus className="w-4 h-4 text-green-400" />;
+    case 'TOKEN_ADMIN_MODIFY_BALANCE':
+      return incoming ? <Plus className="w-4 h-4 text-green-400" /> : <Minus className="w-4 h-4 text-red-400" />;
+    case 'TOKEN_ADMIN_SUPPLY':
+      return incoming ? <Plus className="w-4 h-4 text-green-400" /> : <Minus className="w-4 h-4 text-red-400" />;
+    case 'SET_REP':
+      return <Edit className="w-4 h-4 text-blue-400" />;
+    case 'UPDATE_PERMISSIONS':
+      return <Shield className="w-4 h-4 text-purple-400" />;
+    case 'Network Fees':
+      return <Minus className="w-4 h-4 text-orange-400" />;
+    case 'Token Creation Fee':
+      return <Minus className="w-4 h-4 text-blue-400" />;
+    case 'SEND':
+      return incoming ? <ArrowDownLeft className="w-4 h-4 text-green-400" /> : <ArrowUpRight className="w-4 h-4 text-red-400" />;
+    case 'RECEIVE':
+      return <ArrowDownLeft className="w-4 h-4 text-green-400" />;
+    default:
+      return incoming ? <ArrowDownLeft className="w-4 h-4 text-green-400" /> : <ArrowUpRight className="w-4 h-4 text-red-400" />;
+  }
+};
+
+const resolveOperationType = (record: HistoryRecordData, _accountAddress?: string): string => {
+  if (typeof record.operationType === 'string') {
+    const trimmed = record.operationType.trim();
+    if (!trimmed) {
+      return 'UNKNOWN';
+    }
+    if (/^\d+$/.test(trimmed)) {
+      return numericToCanonicalOperationType(Number.parseInt(trimmed, 10));
+    }
+    return trimmed.toUpperCase();
   }
 
-  const numericFromType =
-    typeof record.type === 'number'
-      ? record.type
-      : record.operationType && /^\d+$/.test(record.operationType)
-        ? Number.parseInt(record.operationType, 10)
-        : null;
+  if (typeof record.type === 'number') {
+    return numericToCanonicalOperationType(record.type);
+  }
 
-  if (numericFromType !== null && Number.isFinite(numericFromType)) {
-    let canonicalType = numericToCanonicalOperationType(numericFromType);
-
-    // Operation type 0 represents a SEND/RECEIVE transaction.
-    // Per Keeta docs, the concrete direction depends on this wallet's balance change in effects.
-    if (numericFromType === 0 && accountAddress && record.effects) {
-      const accountLower = accountAddress.toLowerCase();
-      const effects = record.effects as { accounts?: unknown };
-      const accounts = effects.accounts;
-
-      if (accounts && typeof accounts === 'object') {
-        for (const [accountKey, accountData] of Object.entries(accounts as Record<string, unknown>)) {
-          if (typeof accountKey !== 'string') {
-            continue;
-          }
-          if (accountKey.toLowerCase() !== accountLower) {
-            continue;
-          }
-          if (!accountData || typeof accountData !== 'object') {
-            continue;
-          }
-
-          const fields = (accountData as { fields?: unknown }).fields;
-          if (!fields || typeof fields !== 'object') {
-            continue;
-          }
-
-          const balanceField = (fields as { balance?: unknown }).balance;
-          if (!balanceField || typeof balanceField !== 'object') {
-            continue;
-          }
-
-          // balanceField is a map tokenPubKey -> TokenEntry[] where TokenEntry has { value: bigint; isReceive: boolean; ... }.
-          for (const [_tokenKey, entryList] of Object.entries(balanceField as Record<string, unknown>)) {
-            if (!Array.isArray(entryList)) {
-              continue;
-            }
-
-            for (const entry of entryList) {
-              if (!entry || typeof entry !== 'object') {
-                continue;
-              }
-
-              const tokenEntry = entry as { isReceive?: unknown; value?: unknown };
-
-              if (typeof tokenEntry.isReceive === 'boolean') {
-                return tokenEntry.isReceive ? 'RECEIVE' : 'SEND';
-              }
-
-              const value = tokenEntry.value;
-              if (typeof value === 'bigint') {
-                if (value > 0n) return 'RECEIVE';
-                if (value < 0n) return 'SEND';
-              } else if (typeof value === 'number' && Number.isFinite(value) && value !== 0) {
-                return value > 0 ? 'RECEIVE' : 'SEND';
-              } else if (typeof value === 'string') {
-                const trimmed = value.trim();
-                if (!trimmed) {
-                  continue;
-                }
-                if (trimmed.startsWith('-')) {
-                  return 'SEND';
-                }
-                if (trimmed !== '0') {
-                  return 'RECEIVE';
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-
-    // Fallback: If we couldn't determine direction from balance changes (e.g. 0 amount),
-    // try to determine from/to addresses by inspecting the record, effects, and voteStaple.
-    if (numericFromType === 0 && accountAddress) {
-      const accountLower = accountAddress.toLowerCase();
-
-      // Helper to resolve address from various sources
-      const resolve = (val: unknown) => resolveAddressLike(val);
-
-      // 1. Check top-level record
-      let from = resolve(record.from);
-      let to = resolve(record.to);
-
-      // 2. Check effects
-      if (record.effects && typeof record.effects === 'object') {
-        const effects = record.effects as { from?: unknown; to?: unknown };
-        if (!from) from = resolve(effects.from);
-        if (!to) to = resolve(effects.to);
-      }
-
-      // 3. Check voteStaple (first operation of first block)
-      if ((!from || !to) && record.voteStaple && typeof record.voteStaple === 'object') {
-        const blocks = (record.voteStaple as { blocks?: unknown }).blocks;
-        if (Array.isArray(blocks) && blocks.length > 0) {
-          const firstBlock = blocks[0];
-          if (firstBlock && typeof firstBlock === 'object') {
-            const operations = (firstBlock as { operations?: unknown }).operations;
-            if (Array.isArray(operations) && operations.length > 0) {
-              const firstOp = operations[0];
-              if (firstOp && typeof firstOp === 'object') {
-                if (!from) from = resolve((firstOp as { from?: unknown }).from);
-                if (!to) to = resolve((firstOp as { to?: unknown }).to);
-              }
-            }
-          }
-        }
-      }
-
-      // Determine direction based on resolved addresses
-      if (to && to.toLowerCase() === accountLower && (!from || from.toLowerCase() !== accountLower)) {
-        return 'RECEIVE';
-      }
-      if (from && from.toLowerCase() === accountLower && (!to || to.toLowerCase() !== accountLower)) {
-        return 'SEND';
-      }
-    }
-
-    return canonicalType;
+  if (typeof record.type === 'string' && /^\d+$/.test(record.type)) {
+    return numericToCanonicalOperationType(Number.parseInt(record.type, 10));
   }
 
   return 'UNKNOWN';
@@ -952,6 +871,13 @@ const History: React.FC = () => {
     setTokenInfoMap(hydrateTokenInfoFromCache(tokenCacheKey));
   }, [tokenCacheKey]);
 
+  // Trigger background sync on mount
+  useEffect(() => {
+    if (accountKeyLower) {
+      chrome.runtime.sendMessage({ type: 'SYNC_HISTORY' });
+    }
+  }, [accountKeyLower]);
+
   const rawHistory = useLiveQuery(
     async () => {
       if (!normalizedNetwork || !accountAddress) {
@@ -1089,8 +1015,13 @@ const History: React.FC = () => {
 
     const accountLower = accountAddress.toLowerCase();
 
-    // Show raw canonical operation type from the blockchain without friendly mapping
-    const buildLabel = (type: string, _direction: Direction): string => {
+    const buildLabel = (type: string, direction: Direction): string => {
+      if (type === 'SEND') {
+        return direction === 'in' ? 'Received' : 'Sent';
+      }
+      if (type === 'RECEIVE') {
+        return direction === 'out' ? 'Sent' : 'Received';
+      }
       return type || 'UNKNOWN';
     };
 
@@ -1107,92 +1038,47 @@ const History: React.FC = () => {
       const ts = typeof record.timestamp === 'number' ? record.timestamp : entry.timestamp;
       const block = typeof record.block === 'string' ? record.block : undefined;
 
-      // Debug log for direction resolution
-      const recordId = record.id || `${entry.fingerprint}:${ts}`;
-
-      // Log raw from/to before resolution
-      console.debug('[HistoryTab.rawData]', {
-        id: recordId,
-        canonicalType,
-        rawFrom: (record as { from?: unknown }).from,
-        rawTo: (record as { to?: unknown }).to,
-        hasEffects: !!record.effects,
-      });
-
       let fromAddress = resolveAddressLike((record as { from?: unknown }).from) ?? '';
       let toAddress = resolveAddressLike((record as { to?: unknown }).to) ?? '';
 
       const tokenAddress = resolveTokenAddressFromRecord(record, baseTokenAddress ?? undefined, accountAddress);
 
-      let direction: Direction = 'neutral';
+      const fromMatchesAccount = accountLower && fromAddress && fromAddress.toLowerCase() === accountLower;
+      const toMatchesAccount = accountLower && toAddress && toAddress.toLowerCase() === accountLower;
 
-      // First, try to determine direction from from/to addresses
-      if (accountLower && toAddress && toAddress.toLowerCase() === accountLower && (!fromAddress || fromAddress.toLowerCase() !== accountLower)) {
+      let direction: Direction = 'neutral';
+      if (toMatchesAccount && !fromMatchesAccount) {
         direction = 'in';
-      } else if (accountLower && fromAddress && fromAddress.toLowerCase() === accountLower && (!toAddress || toAddress.toLowerCase() !== accountLower)) {
+      } else if (fromMatchesAccount && !toMatchesAccount) {
         direction = 'out';
       } else if ((canonicalType === 'SEND' || canonicalType === 'RECEIVE') && accountAddress) {
-        // Only use canonicalType as fallback if we don't have clear from/to addresses
         const counterparty = resolveCounterpartyAddress(record, accountAddress, tokenAddress ?? null);
         if (counterparty) {
           if (canonicalType === 'SEND') {
-            fromAddress = accountAddress;
-            toAddress = counterparty;
+            if (!fromAddress) {
+              fromAddress = accountAddress;
+            }
+            if (!toAddress) {
+              toAddress = counterparty;
+            }
             direction = 'out';
           } else if (canonicalType === 'RECEIVE') {
-            fromAddress = counterparty;
-            toAddress = accountAddress;
+            if (!fromAddress) {
+              fromAddress = counterparty;
+            }
+            if (!toAddress) {
+              toAddress = accountAddress;
+            }
             direction = 'in';
           }
         }
       }
 
-      // CRITICAL FIX: Re-validate direction based on actual from/to after resolution
-      // The canonicalType is from the SENDER's perspective, not ours.
-      // If we are the recipient (to), it's incoming regardless of canonicalType
-
-      // Debug: Log the address comparison details
-      console.debug('[HistoryTab.addressCheck]', {
-        id: recordId,
-        canonicalType,
-        currentDirection: direction,
-        accountAddress,
-        accountLower,
-        fromAddress,
-        fromLower: fromAddress?.toLowerCase(),
-        toAddress,
-        toLower: toAddress?.toLowerCase(),
-        accountMatchesTo: accountLower && toAddress && toAddress.toLowerCase() === accountLower,
-        accountMatchesFrom: accountLower && fromAddress && fromAddress.toLowerCase() === accountLower,
-        fromNotAccount: fromAddress && fromAddress.toLowerCase() !== accountLower,
-        toNotAccount: toAddress && toAddress.toLowerCase() !== accountLower,
-      });
-
-      if (accountLower && toAddress && toAddress.toLowerCase() === accountLower && fromAddress && fromAddress.toLowerCase() !== accountLower) {
-        if (direction !== 'in') {
-          console.debug('[HistoryTab.directionFix]', {
-            id: recordId,
-            canonicalType,
-            previousDirection: direction,
-            correctedDirection: 'in',
-            from: fromAddress,
-            to: toAddress,
-            account: accountAddress,
-          });
-          direction = 'in';
-        }
-      } else if (accountLower && fromAddress && fromAddress.toLowerCase() === accountLower && toAddress && toAddress.toLowerCase() !== accountLower) {
-        if (direction !== 'out') {
-          console.debug('[HistoryTab.directionFix]', {
-            id: recordId,
-            canonicalType,
-            previousDirection: direction,
-            correctedDirection: 'out',
-            from: fromAddress,
-            to: toAddress,
-            account: accountAddress,
-          });
+      if (direction === 'neutral') {
+        if (canonicalType === 'SEND') {
           direction = 'out';
+        } else if (canonicalType === 'RECEIVE') {
+          direction = 'in';
         }
       }
 
@@ -1359,6 +1245,9 @@ const History: React.FC = () => {
       >
         <div className="activity-card-meta">
           <div className="activity-card-type">
+            <div className="activity-card-icon-wrapper">
+              {getOperationIcon(row.type, row.direction === 'in')}
+            </div>
             <span className="activity-card-operation">{row.label}</span>
             <span className="activity-card-age">{row.age}</span>
           </div>
