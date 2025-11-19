@@ -15,6 +15,8 @@ import {
   QrCode,
   ChevronDown,
   Check,
+  PanelRight,
+  Minimize2,
 } from 'lucide-react';
 import {
   getTokenIconFromMetadata,
@@ -40,6 +42,7 @@ import AddContact from './AddContact';
 import ConnectedDapps from './ConnectedDapps';
 import DeveloperTools from './Developer';
 import Activity from './Activity';
+import History from './History';
 import ManageTokens from './ManageTokens';
 import CreateToken from './CreateToken';
 import BuyCoffee, { KEETHINGS_TIP_ADDRESS } from './BuyCoffee';
@@ -78,7 +81,7 @@ const VIEW_HIERARCHY: readonly DashboardView[] = [
 const ADD_CONTACT_SOURCE_RESET_DELAY = VIEW_TRANSITION_DURATION + 50;
 
 const TokenCardSkeleton: React.FC = () => (
-  <SkeletonCard 
+  <SkeletonCard
     className="token-card token-card--skeleton"
     iconSkeleton={true}
     metaSkeletons={1}
@@ -113,11 +116,11 @@ export default function Dashboard() {
     }),
     shallow,
   );
-  
+
   const { baseTokenAddress, getTokenMetadata } = useTokenService();
   const { formatBalance } = useTokenBalance();
   const [balance, setBalance] = React.useState<string>('—');
-  const [activeTab, setActiveTab] = React.useState<'tokens' | 'storage' | 'nft' | 'activity'>('tokens');
+  const [activeTab, setActiveTab] = React.useState<'tokens' | 'storage' | 'history' | 'activity'>('tokens');
   const {
     active: activeView,
     previous: previousView,
@@ -153,7 +156,7 @@ export default function Dashboard() {
     malformed: TokenRow[];
   } | null>(null);
   const lastWalletEventTimestampRef = useRef<number>(0);
-  
+
   // Token data state
   const [tokens, setTokens] = useState<TokenRow[]>([]);
   const [malformedTokens, setMalformedTokens] = useState<TokenRow[]>([]);
@@ -166,14 +169,15 @@ export default function Dashboard() {
     ticker: string;
   } | null>(null);
   const [contactPrefillAddress, setContactPrefillAddress] = useState<string | null>(null);
-  const [sendPrefill, setSendPrefill] = useState<{ 
-    to?: string; 
-    name?: string; 
+  const [sendPrefill, setSendPrefill] = useState<{
+    to?: string;
+    name?: string;
     amount?: string;
     reviewData?: unknown; // ReviewData type from SendFlow
     initialStep?: 'form' | 'review';
   } | null>(null);
   const [activityMounted, setActivityMounted] = useState(false);
+  const [historyMounted, setHistoryMounted] = useState(false);
   const [selectedTokenForSend, setSelectedTokenForSend] = useState<string | null>(null);
   const [addressCopied, setAddressCopied] = useState(false);
   const [recoveryLoading, setRecoveryLoading] = useState(false);
@@ -254,7 +258,7 @@ export default function Dashboard() {
   const resolveBaseTokenBalance = useCallback(
     async (
       balances?: NormalizedBalance[],
-      ): Promise<{ formatted: string; info: { amount: bigint; decimals: number; fieldType: TokenFieldType; ticker: string } | null }> => {
+    ): Promise<{ formatted: string; info: { amount: bigint; decimals: number; fieldType: TokenFieldType; ticker: string } | null }> => {
       if (!account) {
         return { formatted: '—', info: null };
       }
@@ -708,7 +712,7 @@ export default function Dashboard() {
   const handleAddContactBack = useCallback(() => {
     const source = addContactSource || 'contacts';
     goToView(source);
-    
+
     // Clear addContactSource after animation completes
     if (clearAddContactSourceTimeoutRef.current) {
       clearTimeout(clearAddContactSourceTimeoutRef.current);
@@ -767,9 +771,9 @@ export default function Dashboard() {
       );
 
       // Set the review data and go directly to review step
-      setSendPrefill({ 
-        to: KEETHINGS_TIP_ADDRESS, 
-        name: 'keythings.xyz', 
+      setSendPrefill({
+        to: KEETHINGS_TIP_ADDRESS,
+        name: 'keythings.xyz',
         amount,
         reviewData: tipReviewData,
         initialStep: 'review' as const
@@ -818,6 +822,43 @@ export default function Dashboard() {
     goToView('send');
   }, [goToView]);
 
+  const isSidePanel = React.useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('view') === 'sidepanel';
+  }, []);
+
+  const handleToggleViewMode = useCallback(async () => {
+    if (typeof chrome === 'undefined') return;
+
+    if (isSidePanel) {
+      // Switch to popup mode
+      try {
+        // Attempt to open the popup - this requires a user gesture (which we have)
+        // and a recent version of Chrome (127+)
+        if (chrome.action && (chrome.action as any).openPopup) {
+          await (chrome.action as any).openPopup();
+        }
+        // Close the side panel
+        window.close();
+      } catch (error) {
+        secureLogger.error('Failed to open popup', error);
+      }
+    } else {
+      // Switch to side panel mode
+      if (chrome.sidePanel && chrome.windows) {
+        try {
+          const browserWindow = await chrome.windows.getLastFocused({ windowTypes: ['normal'] });
+          if (browserWindow.id) {
+            await chrome.sidePanel.open({ windowId: browserWindow.id });
+            window.close();
+          }
+        } catch (error) {
+          secureLogger.error('Failed to open side panel', error);
+        }
+      }
+    }
+  }, [isSidePanel]);
+
   const handleNetworkChange = useCallback(async (newNetwork: 'test' | 'main') => {
     if (newNetwork !== network) {
       try {
@@ -847,15 +888,14 @@ export default function Dashboard() {
   }, [goToView]);
 
   const handleTabChange = useCallback(
-    (tab: 'tokens' | 'storage' | 'nft' | 'activity') => {
+    (tab: 'tokens' | 'storage' | 'history' | 'activity') => {
       secureLogger.debug('[WALLET POPUP] Tab change to:', tab);
-      // Disable nft tab only
-      if (tab === 'nft') {
-        return;
-      }
       setActiveTab(tab);
       if (tab === 'activity') {
         setActivityMounted(true);
+      }
+      if (tab === 'history') {
+        setHistoryMounted(true);
       }
       // Refresh token data when switching to tokens tab
       if (tab === 'tokens') {
@@ -878,8 +918,8 @@ export default function Dashboard() {
       const iconSrc = tokenIcon
         ? getTokenIconDataUrl(tokenIcon)
         : fallbackIcon
-        ? getTokenIconDataUrl(fallbackIcon)
-        : null;
+          ? getTokenIconDataUrl(fallbackIcon)
+          : null;
       const fallbackLabel = token.ticker?.substring(0, 2).toUpperCase() || 'T';
       const displayName =
         (token.name === 'Keeta Token' || token.name === 'Keeta' || token.name === 'KeetaNet Base Token for the Network') && token.ticker === 'KTA' ? 'Keeta' : token.name || 'Unknown';
@@ -899,8 +939,8 @@ export default function Dashboard() {
       };
 
       return (
-        <div 
-          className="token-card token-card--clickable" 
+        <div
+          className="token-card token-card--clickable"
           key={token.token}
           onClick={handleTokenClick}
           role="button"
@@ -1030,243 +1070,272 @@ export default function Dashboard() {
       <>
         <div className="dashboard-view">
           <div className="dashboard-navbar">
-          <Profile
-            onSelectContacts={handleOpenContacts}
-            onSelectConnectedDapps={handleOpenConnectedDapps}
-            onSelectCreateToken={handleShowCreateToken}
-            onSelectManageTokens={handleShowManageTokens}
-            onSelectSettings={() => goToView('settings')}
-            onSelectLock={() => {
-              lockSession();
-            }}
-            onSelectBuyCoffee={handleOpenBuyCoffee}
-            onSelectLogout={() => {
-              disconnect();
-            }}
-            onRecoverFromVotingConflict={handleRecoverFromVotingConflict}
-            recoveryLoading={recoveryLoading}
-            recoveryCompleted={recoveryCompleted}
-          />
+            <Profile
+              onSelectContacts={handleOpenContacts}
+              onSelectConnectedDapps={handleOpenConnectedDapps}
+              onSelectCreateToken={handleShowCreateToken}
+              onSelectManageTokens={handleShowManageTokens}
+              onSelectSettings={() => goToView('settings')}
+              onSelectLock={() => {
+                lockSession();
+              }}
+              onSelectBuyCoffee={handleOpenBuyCoffee}
+              onSelectLogout={() => {
+                disconnect();
+              }}
+              onRecoverFromVotingConflict={handleRecoverFromVotingConflict}
+              recoveryLoading={recoveryLoading}
+              recoveryCompleted={recoveryCompleted}
+            />
             <div className="dashboard-navbar-right">
-              <div className="network-selector-compact" onClick={() => setShowNetworkSelector(!showNetworkSelector)}>
-                <div className={`network-status-dot ${isConnected ? 'connected' : 'disconnected'}`} />
-                <div className="network-content">{NETWORK_LABELS[network]}</div>
-                <ChevronDown size={12} />
-              </div>
-              {showNetworkSelector && (
-                 <div className="network-dropdown">
-                   {(['test', 'main'] as const).map((net) => (
-                    <div
-                      key={net}
-                      className={`network-option ${network === net ? 'selected' : ''}`}
-                      onClick={() => handleNetworkChange(net)}
-                    >
-                      <div className="network-option-content">
-                        <div className="network-option-label">{NETWORK_LABELS[net]}</div>
-                        {network === net && <Check size={16} />}
-                      </div>
-                    </div>
-                  ))}
+              <div style={{ position: 'relative' }}>
+                <div className="network-selector-compact" onClick={() => setShowNetworkSelector(!showNetworkSelector)}>
+                  <div className={`network-status-dot ${isConnected ? 'connected' : 'disconnected'}`} />
+                  <div className="network-content">{NETWORK_LABELS[network]}</div>
+                  <ChevronDown size={12} />
                 </div>
-              )}
+                {showNetworkSelector && (
+                  <div className="network-dropdown">
+                    {(['test', 'main'] as const).map((net) => (
+                      <div
+                        key={net}
+                        className={`network-option ${network === net ? 'selected' : ''}`}
+                        onClick={() => handleNetworkChange(net)}
+                      >
+                        <div className="network-option-content">
+                          <div className="network-option-label">{NETWORK_LABELS[net]}</div>
+                          {network === net && <Check size={16} />}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="side-panel-trigger" onClick={handleToggleViewMode} title={isSidePanel ? "Switch to Popup" : "Open Side Panel"}>
+                {isSidePanel ? <Minimize2 size={20} /> : <PanelRight size={20} />}
+              </div>
             </div>
           </div>
           <div className="dashboard-overview-scroll">
-          <div className="balance-container flex-shrink-0 dashboard-section">
-            <div className="balance-row">
-              <div className="balance-display">{balance} KTA</div>
-            </div>
-            <div className="balance-subtitle">
-              {(() => {
-                if (!baseTokenBalanceInfo || !ktaPriceData) {
+            <div className="balance-container flex-shrink-0 dashboard-section">
+              <div className="balance-row">
+                <div className="balance-display">{balance} KTA</div>
+              </div>
+              <div className="balance-subtitle">
+                {(() => {
+                  if (!baseTokenBalanceInfo || !ktaPriceData) {
+                    return (
+                      <>
+                        <span className="text-gray-300">$0.00</span>
+                        <span className="ml-2 text-gray-400">(+0.00% 24h)</span>
+                      </>
+                    );
+                  }
+
+                  const ktaData = formatKtaWithUsdValue(
+                    baseTokenBalanceInfo.amount,
+                    ktaPriceData,
+                    baseTokenBalanceInfo.decimals,
+                    baseTokenBalanceInfo.fieldType,
+                  );
+
                   return (
                     <>
-                      <span className="text-gray-300">$0.00</span>
-                      <span className="ml-2 text-gray-400">(+0.00% 24h)</span>
+                      <span className="text-gray-300">{ktaData.usdValue}</span>
+                      <span className={`ml-2 ${ktaData.changeColor}`}>{ktaData.change24h}</span>
                     </>
                   );
-                }
+                })()}
+              </div>
+            </div>
 
-                const ktaData = formatKtaWithUsdValue(
-                  baseTokenBalanceInfo.amount,
-                  ktaPriceData,
-                  baseTokenBalanceInfo.decimals,
-                  baseTokenBalanceInfo.fieldType,
-                );
+            <div className="action-row flex-shrink-0 dashboard-section">
+              <ActionButton
+                label={addressCopied ? "Copied!" : "Receive"}
+                icon={addressCopied ? <Check size={16} /> : <QrCode size={16} />}
+                fullWidth
+                variant="surface"
+                onClick={handleReceiveClick}
+              />
+              <ActionButton
+                label="Send"
+                icon={<Send size={16} />}
+                fullWidth
+                variant="surface"
+                onClick={handleOpenSendFlow}
+              />
+            </div>
 
-                return (
-                  <>
-                    <span className="text-gray-300">{ktaData.usdValue}</span>
-                    <span className={`ml-2 ${ktaData.changeColor}`}>{ktaData.change24h}</span>
-                  </>
-                );
-              })()}
+            <div className="dashboard-section">
+              <nav className="modern-tabs" role="tablist" aria-label="Dashboard Tabs">
+                {activeTab === 'tokens' ? (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected="true"
+                    id="dashboard-tab-tokens"
+                    aria-controls="dashboard-tabpanel-tokens"
+                    tabIndex={0}
+                    onClick={() => handleTabChange('tokens')}
+                    className={`modern-tab modern-tab--active`.trim()}
+                  >
+                    Tokens
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected="false"
+                    id="dashboard-tab-tokens"
+                    aria-controls="dashboard-tabpanel-tokens"
+                    tabIndex={-1}
+                    onClick={() => handleTabChange('tokens')}
+                    className={`modern-tab`}
+                  >
+                    Tokens
+                  </button>
+                )}
+
+                {activeTab === 'storage' ? (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected="true"
+                    id="dashboard-tab-storage"
+                    aria-controls="dashboard-tabpanel-storage"
+                    tabIndex={0}
+                    onClick={() => setActiveTab('storage')}
+                    className="modern-tab modern-tab--active"
+                  >
+                    Storage
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected="false"
+                    id="dashboard-tab-storage"
+                    aria-controls="dashboard-tabpanel-storage"
+                    tabIndex={-1}
+                    onClick={() => setActiveTab('storage')}
+                    className="modern-tab"
+                  >
+                    Storage
+                  </button>
+                )}
+
+                {activeTab === 'history' ? (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected="true"
+                    id="dashboard-tab-history"
+                    aria-controls="dashboard-tabpanel-history"
+                    tabIndex={0}
+                    onClick={() => handleTabChange('history')}
+                    className={`modern-tab modern-tab--active`.trim()}
+                  >
+                    History
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected="false"
+                    id="dashboard-tab-history"
+                    aria-controls="dashboard-tabpanel-history"
+                    tabIndex={-1}
+                    onClick={() => handleTabChange('history')}
+                    className={`modern-tab`}
+                  >
+                    History
+                  </button>
+                )}
+
+                {activeTab === 'activity' ? (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected="true"
+                    id="dashboard-tab-activity"
+                    aria-controls="dashboard-tabpanel-activity"
+                    tabIndex={0}
+                    onClick={() => handleTabChange('activity')}
+                    className={`modern-tab modern-tab--active`.trim()}
+                  >
+                    Activity
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected="false"
+                    id="dashboard-tab-activity"
+                    aria-controls="dashboard-tabpanel-activity"
+                    tabIndex={-1}
+                    onClick={() => handleTabChange('activity')}
+                    className={`modern-tab`}
+                  >
+                    Activity
+                  </button>
+                )}
+              </nav>
+            </div>
+
+            <div className="dashboard-tab-content">
+              <section
+                role="tabpanel"
+                id="dashboard-tabpanel-tokens"
+                aria-labelledby="dashboard-tab-tokens"
+                hidden={activeTab !== 'tokens'}
+              >
+                <div className="virtualized-card-list token-tab-container">
+                  <div className="token-card-list" aria-busy={loading} aria-live="polite">
+                    {loading ? (
+                      skeletonItems
+                    ) : tokens.length === 0 && malformedTokens.length === 0 ? (
+                      <div className="virtual-table-empty">
+                        No tokens found in this wallet
+                      </div>
+                    ) : (
+                      <>
+                        {tokens.map(renderTokenCard)}
+                        {malformedTokens.map(renderTokenCard)}
+                      </>
+                    )}
+                  </div>
+                </div>
+              </section>
+
+              <section
+                role="tabpanel"
+                id="dashboard-tabpanel-storage"
+                aria-labelledby="dashboard-tab-storage"
+                hidden={activeTab !== 'storage'}
+              >
+                <Storage />
+              </section>
+
+              <section
+                role="tabpanel"
+                id="dashboard-tabpanel-history"
+                aria-labelledby="dashboard-tab-history"
+                hidden={activeTab !== 'history'}
+              >
+                {historyMounted ? <History /> : null}
+              </section>
+
+              <section
+                role="tabpanel"
+                id="dashboard-tabpanel-activity"
+                aria-labelledby="dashboard-tab-activity"
+                hidden={activeTab !== 'activity'}
+              >
+                {activityMounted ? <Activity /> : null}
+              </section>
             </div>
           </div>
-
-          <div className="action-row flex-shrink-0 dashboard-section">
-            <ActionButton
-              label={addressCopied ? "Copied!" : "Receive"}
-              icon={addressCopied ? <Check size={16} /> : <QrCode size={16} />}
-              fullWidth
-              variant="surface"
-              onClick={handleReceiveClick}
-            />
-            <ActionButton
-              label="Send"
-              icon={<Send size={16} />}
-              fullWidth
-              variant="surface"
-              onClick={handleOpenSendFlow}
-            />
-          </div>
-
-          <div className="dashboard-section">
-            <nav className="modern-tabs" role="tablist" aria-label="Dashboard Tabs">
-              {activeTab === 'tokens' ? (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected="true"
-                  id="dashboard-tab-tokens"
-                  aria-controls="dashboard-tabpanel-tokens"
-                  tabIndex={0}
-                  onClick={() => handleTabChange('tokens')}
-                  className={`modern-tab modern-tab--active`.trim()}
-                >
-                  Tokens
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected="false"
-                  id="dashboard-tab-tokens"
-                  aria-controls="dashboard-tabpanel-tokens"
-                  tabIndex={-1}
-                  onClick={() => handleTabChange('tokens')}
-                  className={`modern-tab`}
-                >
-                  Tokens
-                </button>
-              )}
-
-              {activeTab === 'storage' ? (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected="true"
-                  id="dashboard-tab-storage"
-                  aria-controls="dashboard-tabpanel-storage"
-                  tabIndex={0}
-                  onClick={() => setActiveTab('storage')}
-                  className="modern-tab modern-tab--active"
-                >
-                  Storage
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected="false"
-                  id="dashboard-tab-storage"
-                  aria-controls="dashboard-tabpanel-storage"
-                  tabIndex={-1}
-                  onClick={() => setActiveTab('storage')}
-                  className="modern-tab"
-                >
-                  Storage
-                </button>
-              )}
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected="false"
-                id="dashboard-tab-nft"
-                aria-controls="dashboard-tabpanel-nft"
-                tabIndex={-1}
-                disabled
-                className="modern-tab modern-tab--disabled"
-              >
-                NFT
-              </button>
-
-              {activeTab === 'activity' ? (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected="true"
-                  id="dashboard-tab-activity"
-                  aria-controls="dashboard-tabpanel-activity"
-                  tabIndex={0}
-                  onClick={() => handleTabChange('activity')}
-                  className={`modern-tab modern-tab--active`.trim()}
-                >
-                  Activity
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected="false"
-                  id="dashboard-tab-activity"
-                  aria-controls="dashboard-tabpanel-activity"
-                  tabIndex={-1}
-                  onClick={() => handleTabChange('activity')}
-                  className={`modern-tab`}
-                >
-                  Activity
-                </button>
-              )}
-            </nav>
-          </div>
-
-          <div className="dashboard-tab-content">
-            <section
-              role="tabpanel"
-              id="dashboard-tabpanel-tokens"
-              aria-labelledby="dashboard-tab-tokens"
-              hidden={activeTab !== 'tokens'}
-            >
-              <div className="virtualized-card-list token-tab-container">
-                <div className="token-card-list" aria-busy={loading} aria-live="polite">
-                  {loading ? (
-                    skeletonItems
-                  ) : tokens.length === 0 && malformedTokens.length === 0 ? (
-                    <div className="virtual-table-empty">
-                      No tokens found in this wallet
-                    </div>
-                  ) : (
-                    <>
-                      {tokens.map(renderTokenCard)}
-                      {malformedTokens.map(renderTokenCard)}
-                    </>
-                  )}
-                </div>
-              </div>
-            </section>
-
-            <section
-              role="tabpanel"
-              id="dashboard-tabpanel-storage"
-              aria-labelledby="dashboard-tab-storage"
-              hidden={activeTab !== 'storage'}
-            >
-              <Storage />
-            </section>
-
-            <section
-              role="tabpanel"
-              id="dashboard-tabpanel-activity"
-              aria-labelledby="dashboard-tab-activity"
-              hidden={activeTab !== 'activity'}
-            >
-              {activityMounted ? <Activity /> : null}
-            </section>
-          </div>
         </div>
-      </div>
       </>
     );
   };

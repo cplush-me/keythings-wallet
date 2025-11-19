@@ -20,7 +20,8 @@ import { secureLogger } from '../lib/secure-logger';
 import { db, type HistoryEntryDB } from '../lib/db';
 import { sessionController } from './session-controller';
 import { UserClient } from '@keetanetwork/keetanet-client';
-import { accountFromSeed, fetchHistoryPage, type HistoryRecord } from '@keetanetwork/wallet-core';
+import { accountFromSeed, type HistoryRecord } from '@keetanetwork/wallet-core';
+import { fetchHistoryPage } from '../lib/keeta-sdk-service';
 import { mapNetworkToSDK } from '../lib/network-utils';
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
 

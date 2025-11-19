@@ -45,8 +45,8 @@ type StapleGroup = FilteredStapleMap[keyof FilteredStapleMap];
 type StapleEntry = StapleGroup extends Array<infer Entry> ? Entry : never;
 type StapleOperation = StapleEntry extends { filteredOperations: infer Ops }
   ? Ops extends Array<infer Operation>
-    ? Operation
-    : never
+  ? Operation
+  : never
   : never;
 
 type VoteStaple = UserClientHistoryEntry['voteStaple'];
@@ -471,7 +471,16 @@ export async function fetchHistoryPage(
   }
 
   const voteStaples = staplesWithEffects.map((entry) => entry.voteStaple);
-  const filtered = client.filterStapleOperations(voteStaples);
+
+  // Use Keeta SDK's built-in filterStapleOperations to filter operations relevant to the account
+  // CRITICAL: Must pass account context so SDK knows which account to filter for
+  const accountContext = client.account;
+  if (!accountContext) {
+    secureLogger.warn('[KeetaSDKService] Client account not available for filterStapleOperations');
+    return { records: [], cursor: null, hasMore: false };
+  }
+
+  const filtered = client.filterStapleOperations(voteStaples, { account: accountContext });
 
   const stapleExtras = new Map<string, { voteStaple: VoteStaple; effects: ComputedEffectOfBlocks }>();
   for (const entry of staplesWithEffects) {
@@ -486,65 +495,133 @@ export async function fetchHistoryPage(
 
   const historyRecords: HistoryRecord[] = [];
 
-for (const [stapleHash, blocks] of Object.entries(filtered)) {
-  const extras = stapleExtras.get(stapleHash);
+  for (const [stapleHash, blocks] of Object.entries(filtered)) {
+    const extras = stapleExtras.get(stapleHash);
 
-  for (let bIndex = 0; bIndex < blocks.length; bIndex += 1) {
-    const { block, filteredOperations } = blocks[bIndex];
-    const ts = block.date instanceof Date ? block.date.getTime() : 0;
-    const blockHash = typeof block.hash?.toString === 'function' ? block.hash.toString() : undefined;
+    for (let bIndex = 0; bIndex < blocks.length; bIndex += 1) {
+      const { block, filteredOperations } = blocks[bIndex];
+      const ts = block.date instanceof Date ? block.date.getTime() : 0;
+      const blockHash = typeof block.hash?.toString === 'function' ? block.hash.toString() : undefined;
 
-    for (let oIndex = 0; oIndex < filteredOperations.length; oIndex += 1) {
-      const op = filteredOperations[oIndex];
-      const operationDetails = op as unknown as Record<string, unknown>;
-      const operationTypeValue = op?.type;
-      const opIdFromOp =
-        (typeof (operationDetails as { id?: unknown }).id === 'string'
-          ? (operationDetails as { id: string }).id
-          : undefined) ||
-        (typeof (operationDetails as { hash?: unknown }).hash === 'string'
-          ? (operationDetails as { hash: string }).hash
-          : undefined);
-      const stableId =
-        (opIdFromOp && opIdFromOp.length > 0)
-          ? opIdFromOp
-          : (typeof stapleHash === 'string' && stapleHash.length > 0
+      // Check block Purpose field - this is the most reliable way to identify fee blocks
+      const blockRecord = block as unknown as Record<string, unknown>;
+      const blockPurpose = blockRecord?.Purpose ?? blockRecord?.purpose;
+
+      // Also check if Purpose might be in block properties or methods
+      let alternativePurpose: string | number | undefined;
+      try {
+        const blockWithGetter = block as unknown as { getPurpose?: () => string | number | undefined };
+        if (typeof blockWithGetter?.getPurpose === 'function') {
+          alternativePurpose = blockWithGetter.getPurpose();
+        }
+        const purposeDesc = Object.getOwnPropertyDescriptor(block, 'Purpose') ?? Object.getOwnPropertyDescriptor(block, 'purpose');
+        if (purposeDesc?.value !== undefined) {
+          alternativePurpose = purposeDesc.value as string | number | undefined;
+        }
+      } catch {
+        // Ignore errors
+      }
+
+      const finalBlockPurpose = blockPurpose ?? alternativePurpose;
+
+
+
+      // Determine if this is a fee block
+      // Purpose can be: String "FEE" (case-insensitive) or Number 1 (BlockPurpose.FEE)
+      let finalIsFeeBlock = false;
+      if (typeof finalBlockPurpose === 'string') {
+        finalIsFeeBlock = finalBlockPurpose.toUpperCase() === 'FEE';
+      } else if (typeof finalBlockPurpose === 'number') {
+        finalIsFeeBlock = finalBlockPurpose === 1;
+      }
+
+
+
+      for (let oIndex = 0; oIndex < filteredOperations.length; oIndex += 1) {
+        const op = filteredOperations[oIndex];
+        const operationDetails = op as unknown as Record<string, unknown>;
+        const operationTypeValue = op?.type;
+
+        // Check Purpose in multiple locations
+        const opRecord = op as unknown as Record<string, unknown>;
+        const operationPurpose =
+          opRecord?.Purpose ??
+          opRecord?.purpose ??
+          operationDetails?.Purpose ??
+          operationDetails?.purpose;
+
+        const combinedPurpose = finalBlockPurpose ?? operationPurpose;
+
+        // Determine if this is a fee operation
+        let isFeeByPurpose = false;
+        if (typeof combinedPurpose === 'string') {
+          isFeeByPurpose = combinedPurpose.toUpperCase() === 'FEE';
+        } else if (typeof combinedPurpose === 'number') {
+          isFeeByPurpose = combinedPurpose === 1;
+        }
+
+        let operationTypeStr = '';
+        if (typeof operationTypeValue === 'string') {
+          operationTypeStr = (operationTypeValue as string).toUpperCase();
+        } else if (typeof operationTypeValue === 'number') {
+          operationTypeStr = String(operationTypeValue);
+        } else if (operationTypeValue != null) {
+          operationTypeStr = String(operationTypeValue);
+        }
+
+        // If block Purpose is FEE, filter all operations in that block
+        const isFeeOperation = finalIsFeeBlock
+          ? true
+          : (isFeeByPurpose || operationTypeStr.includes('FEE'));
+
+        if (isFeeOperation) { continue; }
+        const opIdFromOp =
+          (typeof (operationDetails as { id?: unknown }).id === 'string'
+            ? (operationDetails as { id: string }).id
+            : undefined) ||
+          (typeof (operationDetails as { hash?: unknown }).hash === 'string'
+            ? (operationDetails as { hash: string }).hash
+            : undefined);
+        const stableId =
+          (opIdFromOp && opIdFromOp.length > 0)
+            ? opIdFromOp
+            : (typeof stapleHash === 'string' && stapleHash.length > 0
               ? `${stapleHash}:${bIndex}:${oIndex}`
               : (blockHash ? `${blockHash}:${oIndex}` : `b${bIndex}:o${oIndex}`));
 
-      const record: HistoryRecord = {
-        id: stableId,
-        block: blockHash,
-        timestamp: ts,
-        operationType: operationTypeValue !== undefined ? operationTypeValue.toString() : 'UNKNOWN',
-        type: operationTypeValue,
-      };
+        const record: HistoryRecord = {
+          id: stableId,
+          block: blockHash,
+          timestamp: ts,
+          operationType: operationTypeValue !== undefined ? operationTypeValue.toString() : 'UNKNOWN',
+          type: operationTypeValue,
+        };
 
-      if ('amount' in operationDetails) {
-        const normalisedAmount = normaliseOperationAmount((operationDetails as { amount?: unknown }).amount);
-        if (normalisedAmount !== undefined) {
-          record.amount = normalisedAmount;
+        if ('amount' in operationDetails) {
+          const normalisedAmount = normaliseOperationAmount((operationDetails as { amount?: unknown }).amount);
+          if (normalisedAmount !== undefined) {
+            record.amount = normalisedAmount;
+          }
         }
+
+        assignOperationField(record, operationDetails, 'from');
+        assignOperationField(record, operationDetails, 'to');
+        assignOperationField(record, operationDetails, 'token');
+        assignOperationField(record, operationDetails, 'tokenAddress');
+        assignOperationField(record, operationDetails, 'target');
+        assignOperationField(record, operationDetails, 'account');
+        assignOperationField(record, operationDetails, 'identifier');
+        assignOperationField(record, operationDetails, 'method');
+
+        if (extras) {
+          record.voteStaple = extras.voteStaple;
+          record.effects = extras.effects;
+        }
+
+        historyRecords.push(record);
       }
-
-      assignOperationField(record, operationDetails, 'from');
-      assignOperationField(record, operationDetails, 'to');
-      assignOperationField(record, operationDetails, 'token');
-      assignOperationField(record, operationDetails, 'tokenAddress');
-      assignOperationField(record, operationDetails, 'target');
-      assignOperationField(record, operationDetails, 'account');
-      assignOperationField(record, operationDetails, 'identifier');
-      assignOperationField(record, operationDetails, 'method');
-
-      if (extras) {
-        record.voteStaple = extras.voteStaple;
-        record.effects = extras.effects;
-      }
-
-      historyRecords.push(record);
     }
   }
-}
 
   historyRecords.sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0));
 
@@ -583,16 +660,16 @@ export async function createUserClientForSeed(
   // If we have an expected address, try to find the correct account index
   if (options.expectedAccountAddress) {
     const maxSearchIndex = 10; // Search up to index 10 to find the correct account
-    
+
     for (let index = 0; index <= maxSearchIndex; index++) {
       const testAccount = await accountFromSeed(seed, index);
       const testAddress = Account.toPublicKeyString(testAccount);
-      
+
       if (testAddress === options.expectedAccountAddress) {
         const account = testAccount;
         const accountAddress = testAddress;
         const client = KeetaNet.UserClient.fromNetwork(mapNetworkToSDK(network), account);
-        
+
         return {
           client,
           account,
@@ -605,7 +682,7 @@ export async function createUserClientForSeed(
     // Fallback to the specified index or 0
     const account = await accountFromSeed(seed, options.accountIndex ?? 0);
     const accountAddress = Account.toPublicKeyString(account);
-    
+
     secureLogger.warn('[KeetaSDKService] Could not find account matching expected address', {
       expected: options.expectedAccountAddress,
       derived: accountAddress,
@@ -653,10 +730,10 @@ export async function destroyUserClient(client: UserClient | null | undefined): 
  */
 export async function recoverFromVotingConflict(client: UserClient): Promise<void> {
   try {
-    
+
     // Call the recover method to query representatives for side ledger vote staples
     await client.recover();
-    
+
   } catch (error) {
     secureLogger.error('[KeetaSDKService] Failed to recover from voting conflict:', error);
     throw new Error(`Failed to recover from voting conflict: ${error instanceof Error ? error.message : 'Unknown error'}`);

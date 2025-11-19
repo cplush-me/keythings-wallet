@@ -61,7 +61,7 @@ export default defineConfig(({ command, mode }) => {
       minify: 'terser',
       terserOptions: {
         compress: {
-          drop_console: isBuild,
+          drop_console: false, // Enable console logs for debugging
           drop_debugger: isBuild,
         },
         mangle: {
@@ -87,7 +87,7 @@ export default defineConfig(({ command, mode }) => {
             if (id.includes('service-worker') || id.includes('background/')) {
               return undefined;
             }
-            
+
             if (id.includes('node_modules')) {
               // Split large dependencies into separate chunks
               if (id.includes('@keetanetwork/keetanet-client')) {

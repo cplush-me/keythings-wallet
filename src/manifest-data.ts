@@ -11,7 +11,10 @@ export const manifestJson = {
     service_worker: 'service-worker-loader.js',
     type: 'module' as const,
   },
-  permissions: ['storage', 'tabs'],
+  permissions: ['storage', 'tabs', 'sidePanel'],
+  side_panel: {
+    default_path: 'src/popup/index.html?view=sidepanel',
+  },
   host_permissions: [
     'https://api.coingecko.com/*',
     'https://*.api.keeta.com/*',

@@ -3,102 +3,167 @@
 @tailwind utilities;
 
 /* Reset any default margins and padding that might cause thick black padding */
-html, body {
+html,
+body {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  overflow: hidden; /* Prevent any overflow */
+  overflow: hidden;
+  /* Prevent any overflow */
 }
 
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
 /* Ensure browser extension popup container is square */
-#root, #__next, .popup-container {
+#root,
+#__next,
+.popup-container {
   overflow: hidden;
 }
+
 .popup-root {
-  padding: 0; /* Remove padding to eliminate black square border */
+  padding: 0;
+  /* Remove padding to eliminate black square border */
   box-sizing: border-box;
   width: var(--popup-width);
-  height: 600px; /* Fixed height to prevent vertical scrollbar */
+  height: 600px;
+  /* Fixed height to prevent vertical scrollbar */
   max-width: 100%;
   margin: 0 auto;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  overflow: hidden; /* Prevent any overflow */
-  background: var(--bg); /* Ensure background covers the container */
-  position: relative; /* Ensure proper positioning */
+  overflow: hidden;
+  /* Prevent any overflow */
+  background: var(--bg);
+  /* Ensure background covers the container */
+  position: relative;
+  /* Ensure proper positioning */
 }
 
 .mnemonic-block {
   white-space: pre-wrap;
-  background: rgba(255,255,255,0.03);
+  background: rgba(255, 255, 255, 0.03);
   padding: 8px;
   border-radius: 6px;
 }
 
-.row-between { display:flex; justify-content:space-between; align-items:center; }
-.muted { color: var(--muted); }
-.title-small { margin: 0; font-size: 14px; }
-.subtitle { color: var(--muted); font-size: 12px; }
-.stack { display:flex; flex-direction:column; gap:8px; }
-.input-full { width:100%; }
+.row-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
 
-.mb-8 { margin-bottom: 8px; }
-.mt-12 { margin-top: 12px; }
-.header-controls { display:flex; gap:8px; align-items:center; }
+.muted {
+  color: var(--muted);
+}
+
+.title-small {
+  margin: 0;
+  font-size: 14px;
+}
+
+.subtitle {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.input-full {
+  width: 100%;
+}
+
+.mb-8 {
+  margin-bottom: 8px;
+}
+
+.mt-12 {
+  margin-top: 12px;
+}
+
+.header-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
 
 .spacer-16 {
   height: 16px;
 }
 
-.mt-16 { margin-top: 16px; }
+.mt-16 {
+  margin-top: 16px;
+}
 
 :root {
   /* Color tokens - black, white, gray theme with glassmorphism */
-  --bg: #1a1a1a;                    /* Dark grey background */
-  --surface: #1a1a1a;               /* Dark gray surface */
-  --text: #ffffff;                  /* Pure white text */
-  --black: #0a0a0a;                 /* Pure black */
-  --white: #ffffff;                 /* Pure white */
-  --muted: #9a9a9a;                 /* Medium gray for muted text */
-  --muted-light: #c0c0c0;           /* Light gray for subtle text */
-  --muted-dark: #666666;            /* Dark gray for borders */
-  --border: rgba(255, 255, 255, 0.1); /* Hairline border */
-  
+  --bg: #1a1a1a;
+  /* Dark grey background */
+  --surface: #1a1a1a;
+  /* Dark gray surface */
+  --text: #ffffff;
+  /* Pure white text */
+  --black: #0a0a0a;
+  /* Pure black */
+  --white: #ffffff;
+  /* Pure white */
+  --muted: #9a9a9a;
+  /* Medium gray for muted text */
+  --muted-light: #c0c0c0;
+  /* Light gray for subtle text */
+  --muted-dark: #666666;
+  /* Dark gray for borders */
+  --border: rgba(255, 255, 255, 0.1);
+  /* Hairline border */
+
   /* Glassmorphism effects */
-  --glass-bg: rgba(255,255,255,0.06);
-  --glass-border: rgba(255,255,255,0.12);
-  --glass-highlight: rgba(255,255,255,0.08);
-  --glass-surface: rgba(255,255,255,0.04);
-  --glass-overlay: rgba(255,255,255,0.02);
+  --glass-bg: rgba(255, 255, 255, 0.06);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-highlight: rgba(255, 255, 255, 0.08);
+  --glass-surface: rgba(255, 255, 255, 0.04);
+  --glass-overlay: rgba(255, 255, 255, 0.02);
   --skeleton-base: rgba(255, 255, 255, 0.08);
   --skeleton-highlight: rgba(255, 255, 255, 0.18);
-  
+
   /* Monochrome accent system */
-  --accent: #ffffff;                /* White accent for primary actions */
-  --accent-muted: #e0e0e0;          /* Light gray accent for secondary */
-  --accent-dark: #333333;           /* Dark gray accent for borders */
-  
-  /* Status colors for risk UI */ 
-  --success: #22c55e;               /* Green */ 
-  --success-bg: rgba(34,197,94,0.12); 
-  --warning: #facc15;               /* Yellow */ 
-  --warning-bg: rgba(250,204,21,0.12); 
-  --error: #ef4444;                 /* Red */ 
-  --error-bg: rgba(239,68,68,0.14); 
-  --critical: #dc2626;              /* Deeper red */
-  --critical-bg: rgba(220,38,38,0.18); 
-  
+  --accent: #ffffff;
+  /* White accent for primary actions */
+  --accent-muted: #e0e0e0;
+  /* Light gray accent for secondary */
+  --accent-dark: #333333;
+  /* Dark gray accent for borders */
+
+  /* Status colors for risk UI */
+  --success: #22c55e;
+  /* Green */
+  --success-bg: rgba(34, 197, 94, 0.12);
+  --warning: #facc15;
+  /* Yellow */
+  --warning-bg: rgba(250, 204, 21, 0.12);
+  --error: #ef4444;
+  /* Red */
+  --error-bg: rgba(239, 68, 68, 0.14);
+  --critical: #dc2626;
+  /* Deeper red */
+  --critical-bg: rgba(220, 38, 38, 0.18);
+
   /* Interactive states */
-  --link: #ffffff;                  /* White for links */
-  --link-hover: #e0e0e0;            /* Light gray for link hover */
-  --focus: 0 0 0 4px rgba(255,255,255,0.2);
-  
+  --link: #ffffff;
+  /* White for links */
+  --link-hover: #e0e0e0;
+  /* Light gray for link hover */
+  --focus: 0 0 0 4px rgba(255, 255, 255, 0.2);
+
   /* Layout tokens */
   --radius: 12px;
   --spacing-xs: 4px;
@@ -115,7 +180,8 @@ html, body {
 }
 
 /* Dark canvas for the popup */
-body, .popup-root {
+body,
+.popup-root {
   background: var(--bg);
   color: var(--text);
 }
@@ -123,26 +189,32 @@ body, .popup-root {
 /* Card surface (glassmorphism) */
 .card {
   background: linear-gradient(180deg, var(--glass-bg), var(--glass-overlay));
-  border: 1px solid rgba(255, 255, 255, 0.15); /* More visible gray hairline border */
-  border-radius: 0; /* Square corners */
-  -webkit-backdrop-filter: blur(8px); /* Reduced blur for subtler effect */
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  /* More visible gray hairline border */
+  border-radius: 0;
+  /* Square corners */
+  -webkit-backdrop-filter: blur(8px);
+  /* Reduced blur for subtler effect */
   backdrop-filter: blur(8px);
   padding: var(--spacing-md);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2); /* Reduced shadow */
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  /* Reduced shadow */
 }
 
 .card--full {
   width: 100%;
   height: 100%;
   max-width: 100%;
-  border-radius: 0; /* Square corners */
+  border-radius: 0;
+  /* Square corners */
 }
 
 
 .app-shell {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-sm); /* Reduced gap to minimize spacing */
+  gap: var(--spacing-sm);
+  /* Reduced gap to minimize spacing */
   align-items: center;
   width: 100%;
   height: 100%;
@@ -152,11 +224,13 @@ body, .popup-root {
 .journey {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-sm); /* Reduced gap to minimize spacing */
+  gap: var(--spacing-sm);
+  /* Reduced gap to minimize spacing */
   width: 100%;
   height: 100%;
   overflow: hidden;
-  padding: 0; /* Override card padding to prevent double padding */
+  padding: 0;
+  /* Override card padding to prevent double padding */
 }
 
 .sliding-stage {
@@ -183,7 +257,8 @@ body, .popup-root {
 
 .sliding-panel--previous {
   z-index: 1;
-  contain: layout style paint size; /* Fully isolate previous panel from layout calculations */
+  contain: layout style paint size;
+  /* Fully isolate previous panel from layout calculations */
 }
 
 .sliding-stage--animating .sliding-panel {
@@ -192,11 +267,13 @@ body, .popup-root {
 
 /* Make previous panel visible during animation, hidden otherwise */
 .sliding-stage:not(.sliding-stage--animating) .sliding-panel--previous {
-  visibility: hidden; /* Hide when not animating to prevent layout influence */
+  visibility: hidden;
+  /* Hide when not animating to prevent layout influence */
 }
 
 .sliding-stage--animating .sliding-panel--previous {
-  visibility: visible; /* Show during animation for transition effect */
+  visibility: visible;
+  /* Show during animation for transition effect */
 }
 
 /* Prevent scrollbar flashing during animations */
@@ -352,6 +429,7 @@ body, .popup-root {
     transform: translateY(-100%);
     opacity: 0;
   }
+
   to {
     transform: translateY(0);
     opacity: 1;
@@ -360,7 +438,8 @@ body, .popup-root {
 
 /* Adjust main content when banner is visible */
 body:has(.network-status-banner) .main-content {
-  margin-top: 60px; /* Adjust based on banner height */
+  margin-top: 60px;
+  /* Adjust based on banner height */
 }
 
 .sliding-stage--animating[data-direction='forward'] .sliding-panel--current {
@@ -386,8 +465,10 @@ body:has(.network-status-banner) .main-content {
 }
 
 .journey-panel {
-  width: 100%; /* Allow full width extension */
-  height: 507px; /* Increased by 16px total to provide more coverage at bottom */
+  width: 100%;
+  /* Allow full width extension */
+  height: 507px;
+  /* Increased by 16px total to provide more coverage at bottom */
   display: flex;
   flex-direction: column;
 }
@@ -396,18 +477,26 @@ body:has(.network-status-banner) .main-content {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--spacing-md); /* Further reduced gap for more compact layout */
+  gap: var(--spacing-md);
+  /* Further reduced gap for more compact layout */
   width: 100%;
   max-width: 100%;
   min-height: 100%;
-  overflow: hidden; /* Prevent content overflow from causing page shifts */
-  padding: 0 12px; /* 12px side padding for all journey sections */
-  padding-top: calc(var(--journey-navbar-height) + var(--spacing-lg) + var(--journey-section-top-offset)); /* Space for fixed navbar */
-  padding-bottom: calc(var(--journey-navbar-height) + var(--spacing-lg) + var(--journey-section-top-offset)); /* Mirror top padding for centering */
+  overflow: hidden;
+  /* Prevent content overflow from causing page shifts */
+  padding: 0 12px;
+  /* 12px side padding for all journey sections */
+  padding-top: calc(var(--journey-navbar-height) + var(--spacing-lg) + var(--journey-section-top-offset));
+  /* Space for fixed navbar */
+  padding-bottom: calc(var(--journey-navbar-height) + var(--spacing-lg) + var(--journey-section-top-offset));
+  /* Mirror top padding for centering */
   box-sizing: border-box;
-  justify-content: center; /* Keep content vertically centered across pages */
-  align-items: center; /* Center content horizontally as well */
-  position: relative; /* Enable absolute positioning for pinned elements */
+  justify-content: center;
+  /* Keep content vertically centered across pages */
+  align-items: center;
+  /* Center content horizontally as well */
+  position: relative;
+  /* Enable absolute positioning for pinned elements */
 }
 
 
@@ -415,20 +504,25 @@ body:has(.network-status-banner) .main-content {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  text-align: center; /* Center-align the header content */
-  width: 100%; /* Ensure full width for proper centering */
-  padding-top: 0; /* No padding needed since section handles navbar space */
+  text-align: center;
+  /* Center-align the header content */
+  width: 100%;
+  /* Ensure full width for proper centering */
+  padding-top: 0;
+  /* No padding needed since section handles navbar space */
 }
 
 
 /* Landing page shares the same top alignment to prevent layout jumping */
 .journey-section--landing .journey-header {
-  padding-top: 0; /* No extra padding since section handles it */
+  padding-top: 0;
+  /* No extra padding since section handles it */
 }
 
 /* Import step needs minimal bottom padding to avoid excessive space */
 .journey-stage.journey-stage--import {
-  padding-bottom: var(--spacing-sm) !important; /* Reverted to 8px for better spacing */
+  padding-bottom: var(--spacing-sm) !important;
+  /* Reverted to 8px for better spacing */
 }
 
 
@@ -446,16 +540,19 @@ body:has(.network-status-banner) .main-content {
   flex-shrink: 0;
   border-bottom: 1px solid var(--glass-border);
   box-sizing: border-box;
-  background: transparent; /* Transparent background to blend with page */
+  background: transparent;
+  /* Transparent background to blend with page */
   z-index: 100;
 }
 
 .journey-navbar--landing {
-  border-bottom: none; /* No border for landing page */
+  border-bottom: none;
+  /* No border for landing page */
 }
 
 .journey-navbar--locked {
-  border-bottom: none; /* No border for locked wallet page */
+  border-bottom: none;
+  /* No border for locked wallet page */
 }
 
 .journey-navbar-left,
@@ -470,7 +567,8 @@ body:has(.network-status-banner) .main-content {
 
 .connection-approval-section {
   gap: var(--spacing-md);
-  padding: var(--spacing-md) 12px; /* Add top padding to match other pages */
+  padding: var(--spacing-md) 12px;
+  /* Add top padding to match other pages */
 }
 
 .connection-approval-layout {
@@ -490,11 +588,13 @@ body:has(.network-status-banner) .main-content {
   align-items: center;
   gap: var(--spacing-md);
   width: 100%;
-  padding-bottom: 80px; /* Add bottom padding to prevent content from being hidden behind fixed footer */
+  padding-bottom: 80px;
+  /* Add bottom padding to prevent content from being hidden behind fixed footer */
 }
 
 .connection-approval-content .journey-header {
-  padding-top: var(--spacing-md) !important; /* Add proper top padding for transaction review */
+  padding-top: var(--spacing-md) !important;
+  /* Add proper top padding for transaction review */
 }
 
 .connection-approval-footer {
@@ -706,7 +806,8 @@ body:has(.network-status-banner) .main-content {
   font-size: 0.85rem !important;
   font-weight: 500 !important;
   color: var(--muted) !important;
-  padding: 6px 8px; /* Match network-selector-compact padding */
+  padding: 6px 8px;
+  /* Match network-selector-compact padding */
 }
 
 .journey-navbar-title span {
@@ -724,8 +825,10 @@ body:has(.network-status-banner) .main-content {
   align-items: center;
   margin-bottom: var(--spacing-lg);
   width: 100%;
-  min-height: 80px; /* Ensure container has minimum height */
-  background: transparent; /* Ensure no background */
+  min-height: 80px;
+  /* Ensure container has minimum height */
+  background: transparent;
+  /* Ensure no background */
 }
 
 .keeta-avatar {
@@ -736,7 +839,8 @@ body:has(.network-status-banner) .main-content {
   border: 1px solid #e5e7eb;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   transition: transform var(--anim-short) ease, box-shadow var(--anim-short) ease;
-  background: transparent; /* Ensure no background */
+  background: transparent;
+  /* Ensure no background */
 }
 
 .keeta-avatar:hover {
@@ -761,7 +865,8 @@ video.keeta-avatar {
 }
 
 /* Typography Hierarchy */
-h1, .h1 {
+h1,
+.h1 {
   margin: 0;
   font-size: 24px;
   font-weight: 700;
@@ -769,7 +874,8 @@ h1, .h1 {
   line-height: 1.2;
 }
 
-h2, .h2 {
+h2,
+.h2 {
   margin: 0;
   font-size: 20px;
   font-weight: 600;
@@ -777,7 +883,8 @@ h2, .h2 {
   line-height: 1.3;
 }
 
-h3, .h3 {
+h3,
+.h3 {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
@@ -847,15 +954,19 @@ h3, .h3 {
   font-weight: 500;
   color: var(--muted);
   letter-spacing: 0.02em;
-  margin-bottom: 8px; /* Reduced margin to bring content closer */
+  margin-bottom: 8px;
+  /* Reduced margin to bring content closer */
 }
 
 .journey-actions {
   display: flex;
   flex-direction: column;
-  gap: 8px; /* Reduced gap for more compact layout */
-  align-items: center; /* Center-align the action buttons */
-  width: 100%; /* Ensure full width for proper centering */
+  gap: 8px;
+  /* Reduced gap for more compact layout */
+  align-items: center;
+  /* Center-align the action buttons */
+  width: 100%;
+  /* Ensure full width for proper centering */
 }
 
 .back-chip {
@@ -922,8 +1033,10 @@ h3, .h3 {
 .journey-input-group {
   display: flex;
   flex-direction: column;
-  gap: 3px; /* Further reduced gap for more compact spacing */
-  position: relative; /* For absolute positioning of error messages */
+  gap: 3px;
+  /* Further reduced gap for more compact spacing */
+  position: relative;
+  /* For absolute positioning of error messages */
 }
 
 /* Edge-to-edge input section */
@@ -931,17 +1044,22 @@ h3, .h3 {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 6px; /* Reduced spacing for more compact form */
-  margin: 0; /* Removed negative margin */
+  gap: 6px;
+  /* Reduced spacing for more compact form */
+  margin: 0;
+  /* Removed negative margin */
   padding: 0;
-  overflow: hidden; /* Prevent content overflow from causing page shifts */
+  overflow: hidden;
+  /* Prevent content overflow from causing page shifts */
 }
 
 /* Buttons within inputs section should match input field width */
 .journey-inputs-section .action-btn {
   width: 100%;
-  max-width: none; /* Remove any width restrictions */
-  margin-top: 2px; /* Add 2px to the existing 6px gap = 8px total spacing */
+  max-width: none;
+  /* Remove any width restrictions */
+  margin-top: 2px;
+  /* Add 2px to the existing 6px gap = 8px total spacing */
 }
 
 .journey-input-group label {
@@ -969,9 +1087,12 @@ h3, .h3 {
   right: 0;
   margin-top: 8px;
   z-index: 10;
-  white-space: nowrap; /* Prevent text wrapping */
-  overflow: hidden; /* Hide overflow */
-  text-overflow: ellipsis; /* Show ellipsis if text is too long */
+  white-space: nowrap;
+  /* Prevent text wrapping */
+  overflow: hidden;
+  /* Hide overflow */
+  text-overflow: ellipsis;
+  /* Show ellipsis if text is too long */
 }
 
 /* Error messages within input groups */
@@ -993,7 +1114,8 @@ h3, .h3 {
 .journey-feedback--error-simple {
   background: none;
   border: none;
-  color: #ef4444; /* Red text */
+  color: #ef4444;
+  /* Red text */
   padding: 4px 0;
   font-size: 12px;
   font-weight: 500;
@@ -1013,9 +1135,11 @@ h3, .h3 {
   align-items: flex-start;
   gap: 8px;
   border-radius: 12px;
-  padding: 8px 12px; /* Reduced padding */
+  padding: 8px 12px;
+  /* Reduced padding */
   font-size: 13px;
-  margin: var(--spacing-sm) var(--spacing-sm) 0 var(--spacing-sm); /* Reduced margin to match section padding */
+  margin: var(--spacing-sm) var(--spacing-sm) 0 var(--spacing-sm);
+  /* Reduced margin to match section padding */
 }
 
 .journey-banner--success {
@@ -1049,13 +1173,19 @@ h3, .h3 {
   width: 100%;
   border-collapse: collapse;
   border-spacing: 0;
-  border: 2px solid var(--border); /* Thicker border for better visibility */
-  border-radius: 8px; /* Rounded corners for the outer border */
-  margin-top: 0; /* No margin needed - section gap provides spacing */
-  margin-bottom: -8px; /* Negative margin to compensate for section gap = 8px total */
+  border: 2px solid var(--border);
+  /* Thicker border for better visibility */
+  border-radius: 8px;
+  /* Rounded corners for the outer border */
+  margin-top: 0;
+  /* No margin needed - section gap provides spacing */
+  margin-bottom: -8px;
+  /* Negative margin to compensate for section gap = 8px total */
   font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', 'Source Code Pro', monospace;
-  overflow: visible; /* Allow content to overflow to prevent page shifting */
-  table-layout: fixed; /* Fixed table layout for consistent column widths */
+  overflow: visible;
+  /* Allow content to overflow to prevent page shifting */
+  table-layout: fixed;
+  /* Fixed table layout for consistent column widths */
 }
 
 .mnemonic-table--clickable {
@@ -1095,17 +1225,24 @@ h3, .h3 {
 }
 
 .mnemonic-cell {
-  padding: 8px 12px; /* Reduced padding for more compact spacing */
+  padding: 8px 12px;
+  /* Reduced padding for more compact spacing */
   vertical-align: middle;
   border-right: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
-  text-align: left; /* Left-align the text within each cell */
-  height: 32px; /* Reduced height for more compact layout */
+  text-align: left;
+  /* Left-align the text within each cell */
+  height: 32px;
+  /* Reduced height for more compact layout */
   font-family: inherit;
-  white-space: nowrap; /* Prevent text wrapping */
-  overflow: visible; /* Allow text to overflow to next column */
-  min-width: 0; /* Allow cells to shrink if needed */
-  width: 33.33%; /* Ensure equal column widths */
+  white-space: nowrap;
+  /* Prevent text wrapping */
+  overflow: visible;
+  /* Allow text to overflow to next column */
+  min-width: 0;
+  /* Allow cells to shrink if needed */
+  width: 33.33%;
+  /* Ensure equal column widths */
 }
 
 .mnemonic-cell:last-child {
@@ -1188,18 +1325,35 @@ h3, .h3 {
 }
 
 @keyframes fadeInOut {
-  0% { opacity: 0; transform: translateX(-50%) translateY(-4px); }
-  20% { opacity: 1; transform: translateX(-50%) translateY(0); }
-  80% { opacity: 1; transform: translateX(-50%) translateY(0); }
-  100% { opacity: 0; transform: translateX(-50%) translateY(-4px); }
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-4px);
+  }
+
+  20% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  80% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-4px);
+  }
 }
 
 .wallet-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 0 calc(-1 * var(--spacing-sm)); /* Negative margin to extend to edges */
-  padding: 0 var(--spacing-sm); /* Restore padding for content */
+  margin: 0 calc(-1 * var(--spacing-sm));
+  /* Negative margin to extend to edges */
+  padding: 0 var(--spacing-sm);
+  /* Restore padding for content */
 }
 
 .wallet-pill {
@@ -1267,15 +1421,19 @@ h3, .h3 {
 
 
 .action-btn {
-  border: 1px solid rgba(255, 255, 255, 0.08); /* More subtle border */
-  border-radius: 16px; /* More rounded */
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  /* More subtle border */
+  border-radius: 16px;
+  /* More rounded */
   padding: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)); /* More subtle background */
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  /* More subtle background */
   color: var(--text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--spacing-sm); /* Consistent spacing */
+  gap: var(--spacing-sm);
+  /* Consistent spacing */
   cursor: pointer;
   font-size: 14px;
   font-weight: 600;
@@ -1288,11 +1446,13 @@ h3, .h3 {
 
 .action-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); /* More subtle shadow */
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  /* More subtle shadow */
 }
 
 .action-btn:active {
-  transform: translateY(1px); /* active:translate-y-px from main wallet */
+  transform: translateY(1px);
+  /* active:translate-y-px from main wallet */
   transition: transform 0.1s ease;
 }
 
@@ -1310,8 +1470,10 @@ h3, .h3 {
 
 .action-btn--full {
   width: 100%;
-  max-width: none; /* Removed width constraint to allow full extension */
-  margin: 0; /* Removed side margins */
+  max-width: none;
+  /* Removed width constraint to allow full extension */
+  margin: 0;
+  /* Removed side margins */
 }
 
 .action-btn--align-start {
@@ -1344,7 +1506,8 @@ h3, .h3 {
 }
 
 .action-btn__label {
-  font-weight: 400; /* Changed from 600 to 400 for not bold */
+  font-weight: 400;
+  /* Changed from 600 to 400 for not bold */
 }
 
 .action-btn__description {
@@ -1357,17 +1520,23 @@ h3, .h3 {
   background: white;
   border: none;
   color: black;
-  font-weight: 400; /* Changed from 500 to 400 for not bold */
+  font-weight: 400;
+  /* Changed from 500 to 400 for not bold */
   font-size: 14px;
-  border-radius: 999px; /* rounded-full */
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); /* shadow-sm */
+  border-radius: 999px;
+  /* rounded-full */
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  /* shadow-sm */
   transition: all 150ms ease;
 }
 
 .action-btn--primary:hover {
-  background: rgba(255, 255, 255, 0.8); /* hover:bg-white/80 */
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* hover:shadow-md */
-  transform: translateY(-1px); /* active:translate-y-px */
+  background: rgba(255, 255, 255, 0.8);
+  /* hover:bg-white/80 */
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  /* hover:shadow-md */
+  transform: translateY(-1px);
+  /* active:translate-y-px */
 }
 
 .action-btn--primary .action-btn__description {
@@ -1423,14 +1592,17 @@ h3, .h3 {
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
+
 .glass-btn:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
   background: linear-gradient(180deg, var(--glass-highlight), var(--glass-bg));
 }
+
 .glass-btn:active {
   transform: scale(0.98);
 }
+
 .glass-btn:focus {
   outline: none;
   box-shadow: var(--focus);
@@ -1452,6 +1624,7 @@ h3, .h3 {
   display: block;
   box-sizing: border-box;
 }
+
 .glass-input:focus {
   outline: none;
   box-shadow: var(--focus);
@@ -1467,7 +1640,8 @@ textarea.glass-input {
 }
 
 /* Inputs theme: white text on dark background, inputs themselves slightly gray */
-.glass-input, textarea.glass-input {
+.glass-input,
+textarea.glass-input {
   color: var(--white);
   background: var(--glass-overlay);
   border: 1px solid var(--glass-border);
@@ -1485,7 +1659,8 @@ textarea.glass-input {
 }
 
 .password-input-container .glass-input {
-  padding-right: calc(var(--control-padding-inline) + var(--spacing-md) * 2); /* Space for toggle button */
+  padding-right: calc(var(--control-padding-inline) + var(--spacing-md) * 2);
+  /* Space for toggle button */
 }
 
 /* Disable browser's default password visibility toggle */
@@ -1511,32 +1686,38 @@ textarea.glass-input {
 
 /* Password input group with reserved space for strength indicator */
 .journey-input-group--password {
-  margin-bottom: 20px; /* Reserved space for strength indicator */
+  margin-bottom: 20px;
+  /* Reserved space for strength indicator */
 }
 
 /* Confirm password field - pull up to compensate for password gutter */
 .journey-input-group--confirm-password {
-  margin-top: -16px; /* Pull up to compensate for password strength gutter */
+  margin-top: -16px;
+  /* Pull up to compensate for password strength gutter */
 }
 
 /* Unlock password field - no need for extra space since error is inline */
 .journey-input-group--unlock-password {
-  margin-bottom: 0; /* No extra space needed since error is inline */
+  margin-bottom: 0;
+  /* No extra space needed since error is inline */
 }
 
 /* Challenge button container - add spacing from input fields */
 .challenge-button-container {
-  margin-top: 2px; /* Add 2px to the existing 6px gap = 8px total spacing */
+  margin-top: 2px;
+  /* Add 2px to the existing 6px gap = 8px total spacing */
 }
 
 /* Create button container - add spacing from input fields */
 .create-button-container {
-  margin-top: 2px; /* Add 2px to the existing 6px gap = 8px total spacing */
+  margin-top: 2px;
+  /* Add 2px to the existing 6px gap = 8px total spacing */
 }
 
 /* Import button container - add spacing from input fields */
 .import-button-container {
-  margin-top: 2px; /* Add 2px to the existing 6px gap = 8px total spacing */
+  margin-top: 2px;
+  /* Add 2px to the existing 6px gap = 8px total spacing */
 }
 
 /* Wallet selector dropdown */
@@ -1589,7 +1770,8 @@ textarea.glass-input {
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
   transition: all var(--anim-short) ease;
   animation: dropdownSlideIn 0.2s ease-out;
-  max-height: 180px; /* Approximately 3 items * 60px per item */
+  max-height: 180px;
+  /* Approximately 3 items * 60px per item */
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -1620,6 +1802,7 @@ textarea.glass-input {
     opacity: 0;
     transform: translateY(-8px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -1688,7 +1871,8 @@ textarea.glass-input {
 .journey-inputs-section::after {
   content: '';
   display: block;
-  min-height: 32px; /* Reserve space for error message */
+  min-height: 32px;
+  /* Reserve space for error message */
   margin-top: 8px;
 }
 
@@ -1728,27 +1912,35 @@ textarea.glass-input {
   display: flex;
   align-items: center;
   gap: 4px;
-  min-height: 16px; /* Reserve space to prevent layout shift */
-  white-space: nowrap; /* Prevent text wrapping */
-  overflow: hidden; /* Hide overflow */
-  text-overflow: ellipsis; /* Show ellipsis if text is too long */
+  min-height: 16px;
+  /* Reserve space to prevent layout shift */
+  white-space: nowrap;
+  /* Prevent text wrapping */
+  overflow: hidden;
+  /* Hide overflow */
+  text-overflow: ellipsis;
+  /* Show ellipsis if text is too long */
 }
 
 .password-strength-weak {
-  color: #ef4444; /* Red-500 */
+  color: #ef4444;
+  /* Red-500 */
 }
 
 .password-strength-medium {
-  color: #eab308; /* Yellow-500 */
+  color: #eab308;
+  /* Yellow-500 */
 }
 
 .password-strength-strong {
-  color: #22c55e; /* Green-500 */
+  color: #22c55e;
+  /* Green-500 */
 }
 
 .password-strength-bar {
   height: 3px;
-  background: #374151; /* Gray-700 */
+  background: #374151;
+  /* Gray-700 */
   border-radius: 2px;
   overflow: hidden;
   flex: 1;
@@ -1763,24 +1955,30 @@ textarea.glass-input {
 
 .password-strength-fill--weak {
   width: 33%;
-  background: linear-gradient(90deg, #ef4444, #dc2626); /* Red gradient */
+  background: linear-gradient(90deg, #ef4444, #dc2626);
+  /* Red gradient */
 }
 
 .password-strength-fill--medium {
   width: 66%;
-  background: linear-gradient(90deg, #eab308, #ca8a04); /* Yellow gradient */
+  background: linear-gradient(90deg, #eab308, #ca8a04);
+  /* Yellow gradient */
 }
 
 .password-strength-fill--strong {
   width: 100%;
-  background: linear-gradient(90deg, #22c55e, #16a34a); /* Green gradient */
+  background: linear-gradient(90deg, #22c55e, #16a34a);
+  /* Green gradient */
 }
 
 /* Micro-interactions */
 .hover-elevate {
   transition: transform var(--anim-short) ease, box-shadow var(--anim-short) ease;
 }
-.hover-elevate:hover { transform: translateY(-2px); }
+
+.hover-elevate:hover {
+  transform: translateY(-2px);
+}
 
 /* Dashboard specific styles */
 .dashboard {
@@ -1790,8 +1988,10 @@ textarea.glass-input {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  padding: 0; /* Override card padding to prevent double padding */
-  contain: layout style paint; /* Isolate dashboard layout from affecting other elements */
+  padding: 0;
+  /* Override card padding to prevent double padding */
+  contain: layout style paint;
+  /* Isolate dashboard layout from affecting other elements */
 }
 
 .dashboard-panel {
@@ -1850,7 +2050,8 @@ textarea.glass-input {
   max-width: var(--dashboard-content-max-width);
   margin: 0 auto;
   box-sizing: border-box;
-  padding: 0 12px; /* 12px side padding for all dashboard sections */
+  padding: 0 12px;
+  /* 12px side padding for all dashboard sections */
 }
 
 .recent-activity-card {
@@ -2026,20 +2227,24 @@ textarea.glass-input {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-md);
-  padding: 0 12px; /* 12px side padding for all dashboard tab content */
+  padding: 0 12px;
+  /* 12px side padding for all dashboard tab content */
   width: 100%;
   max-width: var(--dashboard-content-max-width);
   margin: 0 auto;
   box-sizing: border-box;
   flex: 1;
   min-height: 0;
-  contain: layout style; /* Isolate tab content layout */
+  contain: layout style;
+  /* Isolate tab content layout */
 }
 
 /* Dashboard virtualized lists - ensure proper scrolling */
 .dashboard-tab-content .virtualized-card-list {
-  max-height: calc(100vh - 200px); /* Match the general virtualized-card-list rule */
-  padding-bottom: 0; /* Remove padding here, let inner lists control their own padding */
+  max-height: calc(100vh - 200px);
+  /* Match the general virtualized-card-list rule */
+  padding-bottom: 0;
+  /* Remove padding here, let inner lists control their own padding */
 }
 
 .dashboard-tab-content .virtualized-list {
@@ -2103,7 +2308,7 @@ textarea.glass-input {
 .virtualized-list {
   position: relative;
   overflow-y: auto;
-  
+
 }
 
 .virtualized-list::-webkit-scrollbar {
@@ -2223,23 +2428,30 @@ textarea.glass-input {
   gap: var(--spacing-sm);
   padding: 0;
   padding-bottom: var(--spacing-sm);
-  will-change: contents; /* Optimize for content changes to prevent layout shifts */
-  contain: layout; /* Contain layout changes within this element */
+  will-change: contents;
+  /* Optimize for content changes to prevent layout shifts */
+  contain: layout;
+  /* Contain layout changes within this element */
 }
 
 /* Virtualized card list for proper scrolling */
 .virtualized-card-list {
   position: relative;
   overflow-y: auto;
-  
+
   flex: 1;
-  min-height: 300px; /* Minimum height to prevent layout shifts during loading */
-  max-height: calc(100vh - 200px); /* Extend to bottom with 8px margin */
+  min-height: 300px;
+  /* Minimum height to prevent layout shifts during loading */
+  max-height: calc(100vh - 200px);
+  /* Extend to bottom with 8px margin */
   margin-bottom: 8px;
-  contain: layout; /* Contain layout changes */
-  will-change: scroll-position; /* Optimize for scrolling */
+  contain: layout;
+  /* Contain layout changes */
+  will-change: scroll-position;
+  /* Optimize for scrolling */
   /* Hide scrollbar while maintaining scroll functionality */
-  -ms-overflow-style: none; /* Internet Explorer 10+ */
+  -ms-overflow-style: none;
+  /* Internet Explorer 10+ */
 }
 
 .virtualized-card-list::-webkit-scrollbar {
@@ -2308,7 +2520,8 @@ textarea.glass-input {
   align-items: center;
   justify-content: center;
   padding: var(--spacing-md) var(--spacing-sm);
-  margin-bottom: calc(var(--spacing-lg) * 2); /* Extra bottom margin for full scrollability */
+  margin-bottom: calc(var(--spacing-lg) * 2);
+  /* Extra bottom margin for full scrollability */
   color: var(--muted);
   font-size: 12px;
   font-weight: 500;
@@ -2361,13 +2574,19 @@ textarea.glass-input {
 }
 
 @keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .token-card {
   width: 100%;
-  max-width: 100%; /* Remove 328px constraint to use full width */
+  max-width: 100%;
+  /* Remove 328px constraint to use full width */
   height: 57px;
   display: flex;
   align-items: center;
@@ -2540,14 +2759,17 @@ textarea.glass-input {
 
 /* Skeleton for meta section - matches name and symbol area */
 .token-card-meta .token-card-skeleton {
-  width: 140px; /* Narrower width to better match actual token names */
-  height: 32px; /* Approximate height for name + symbol */
+  width: 140px;
+  /* Narrower width to better match actual token names */
+  height: 32px;
+  /* Approximate height for name + symbol */
   border-radius: 4px;
 }
 
 /* Skeleton for amount section - matches amount text */
 .token-card-amount .token-card-skeleton {
-  width: 72px; /* Matches the wider amount text */
+  width: 72px;
+  /* Matches the wider amount text */
   height: 16px;
   border-radius: 4px;
   margin-left: auto;
@@ -2576,12 +2798,14 @@ textarea.glass-input {
   flex-direction: column;
   gap: var(--spacing-sm);
   padding: 0;
-  padding-bottom: calc(var(--spacing-lg) * 2); /* Extra padding at bottom to ensure last card is fully scrollable */
+  padding-bottom: calc(var(--spacing-lg) * 2);
+  /* Extra padding at bottom to ensure last card is fully scrollable */
 }
 
 .activity-card {
   width: 100%;
-  max-width: 100%; /* Remove 328px constraint to use full width */
+  max-width: 100%;
+  /* Remove 328px constraint to use full width */
   height: 57px;
   min-height: 57px;
   max-height: 57px;
@@ -2655,12 +2879,16 @@ textarea.glass-input {
   min-width: 0;
   flex: 1;
   overflow: hidden;
+  max-width: calc(100% - 140px);
+  /* More conservative: Reserve space for amount section (~100px), block icon (~24px), and gaps (~16px) */
 }
 
 .activity-card-type {
   display: flex;
   align-items: center;
   gap: var(--spacing-xs);
+  min-width: 0;
+  overflow: hidden;
 }
 
 .activity-card-operation {
@@ -2670,6 +2898,9 @@ textarea.glass-input {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  max-width: 140px;
+  /* Hard limit to force earlier truncation */
+  flex-shrink: 1;
 }
 
 .activity-card-age {
@@ -2830,7 +3061,8 @@ textarea.glass-input {
   margin-left: auto;
   min-width: 0;
   flex-shrink: 0;
-  max-width: 120px;
+  max-width: 90px;
+  /* Reduced from 100px to ensure it fits */
   overflow: hidden;
 }
 
@@ -2843,6 +3075,8 @@ textarea.glass-input {
   white-space: nowrap;
   min-width: 0;
   flex: 1;
+  max-width: 60px;
+  /* Ensure amount doesn't take up too much space */
 }
 
 .activity-card-token {
@@ -3103,13 +3337,13 @@ textarea.glass-input {
   margin-top: 2px;
 }
 
-.permission-checkbox input[type="checkbox"]:checked + .permission-checkmark {
+.permission-checkbox input[type="checkbox"]:checked+.permission-checkmark {
   background: var(--accent);
   border-color: var(--accent);
   color: white;
 }
 
-.permission-checkbox input[type="checkbox"]:checked + .permission-checkmark svg {
+.permission-checkbox input[type="checkbox"]:checked+.permission-checkmark svg {
   opacity: 1;
 }
 
@@ -3211,7 +3445,8 @@ textarea.glass-input {
   pointer-events: none;
   background: var(--glass-surface);
   border-color: rgba(255, 255, 255, 0.08);
-  height: 57px; /* Ensure skeleton cards have same height as regular cards */
+  height: 57px;
+  /* Ensure skeleton cards have same height as regular cards */
 }
 
 .activity-card--skeleton:hover {
@@ -3233,7 +3468,8 @@ textarea.glass-input {
 
 .activity-card-meta .activity-card-skeleton {
   width: 180px;
-  height: 16px; /* Reduced height for individual skeleton elements */
+  height: 16px;
+  /* Reduced height for individual skeleton elements */
   border-radius: 4px;
 }
 
@@ -3373,7 +3609,8 @@ textarea.glass-input {
 
 /* Activity tab specific scrolling fix */
 .dashboard-tab-content .virtualized-card-list.activity-tab-container {
-  overflow-y: scroll !important; /* Force scrollbar to always show scroll capability */
+  overflow-y: scroll !important;
+  /* Force scrollbar to always show scroll capability */
   overflow-x: hidden;
   padding-bottom: 0;
   margin-bottom: 0;
@@ -3382,12 +3619,15 @@ textarea.glass-input {
   max-height: calc(100vh - 200px);
   display: flex;
   flex-direction: column;
-  scroll-behavior: smooth; /* Smooth scrolling */
+  scroll-behavior: smooth;
+  /* Smooth scrolling */
 }
 
 .dashboard-tab-content .virtualized-card-list.activity-tab-container .activity-card-list {
-  padding-bottom: 120px; /* Fixed large padding to ensure button is always reachable */
-  min-height: min-content; /* Ensure list expands to fit all content including button */
+  padding-bottom: 120px;
+  /* Fixed large padding to ensure button is always reachable */
+  min-height: min-content;
+  /* Ensure list expands to fit all content including button */
   flex: 1;
 }
 
@@ -3416,7 +3656,8 @@ textarea.glass-input {
 }
 
 .dashboard-tab-content .virtualized-card-list.token-tab-container .token-card-list {
-  padding-bottom: 120px; /* Ensure last cards are reachable and scrolling is obvious */
+  padding-bottom: 120px;
+  /* Ensure last cards are reachable and scrolling is obvious */
   min-height: min-content;
 }
 
@@ -3462,7 +3703,8 @@ textarea.glass-input {
   font-size: 0.85rem !important;
   font-weight: 500 !important;
   color: var(--muted) !important;
-  padding: 6px 8px; /* Match network-selector-compact padding */
+  padding: 6px 8px;
+  /* Match network-selector-compact padding */
 }
 
 .wallet-settings-navbar-title span {
@@ -3511,7 +3753,7 @@ textarea.glass-input {
 
 .wallet-settings-section--delete .wallet-settings-scroll {
   padding: 8px 12px;
-} 
+}
 
 .wallet-settings-shell {
   position: relative;
@@ -3545,7 +3787,7 @@ textarea.glass-input {
   min-height: 0;
 }
 
-.wallet-settings-panel > .wallet-settings-scroll {
+.wallet-settings-panel>.wallet-settings-scroll {
   flex: 1;
 }
 
@@ -3583,7 +3825,8 @@ textarea.glass-input {
   flex-direction: column;
   gap: 20px;
   overflow-y: auto;
-  padding: 8px 12px; /* 12px side padding for wallet settings content */
+  padding: 8px 12px;
+  /* 12px side padding for wallet settings content */
   height: 100%;
 }
 
@@ -3868,20 +4111,22 @@ textarea.glass-input {
   color: #fecaca;
 }
 
-.settings-page { 
-  display: flex; 
-  flex-direction: column; 
-  gap: var(--spacing-md); 
-  height: 100%; 
-  justify-content: center; /* Keep page vertically centered during navigation transitions */
-} 
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  height: 100%;
+  justify-content: center;
+  /* Keep page vertically centered during navigation transitions */
+}
 
 .settings-page-header {
-  display: flex; 
-  flex-direction: column; 
-  gap: 12px; 
-  align-items: flex-start; 
-  min-height: 68px; /* Compensate for removed icon (44px) + gap (12px) + text height */ 
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+  min-height: 68px;
+  /* Compensate for removed icon (44px) + gap (12px) + text height */
 }
 
 /* Centered variant for headers that should match global page header styling */
@@ -3947,15 +4192,20 @@ textarea.glass-input {
 }
 
 .settings-secret-section {
-  display: flex; 
-  flex-direction: column; 
-  gap: 8px; 
-  align-items: center; 
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
 }
 
 /* Ensure a clean 16px gap from header to table */
-.settings-page > .settings-secret-section { margin-top: 0; }
-.settings-secret-section .table-container { margin-top: 0; }
+.settings-page>.settings-secret-section {
+  margin-top: 0;
+}
+
+.settings-secret-section .table-container {
+  margin-top: 0;
+}
 
 .settings-copy-actions {
   margin-top: var(--spacing-md);
@@ -3979,15 +4229,16 @@ textarea.glass-input {
 }
 
 .settings-secret-table {
-  position: relative; 
-  width: 100%; 
-  overflow: hidden; 
-  border-radius: 12px; 
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
 }
 
 /* Reserve space so revealing the table does not shift layout */
 .settings-secret-table:has(.mnemonic-cell--hex) {
-  min-height: 160px; /* reserve space only for hex export to prevent reveal shift */
+  min-height: 160px;
+  /* reserve space only for hex export to prevent reveal shift */
 }
 
 .settings-secret-table table {
@@ -4291,14 +4542,18 @@ textarea.glass-input {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 0 6px 0; /* Match back button vertical padding, no horizontal padding */
-  margin-left: 0; /* No left margin since navbar already has padding */
-  border-radius: 0; /* Remove rounded corners to match back button */
+  padding: 6px 0 6px 0;
+  /* Match back button vertical padding, no horizontal padding */
+  margin-left: 0;
+  /* No left margin since navbar already has padding */
+  border-radius: 0;
+  /* Remove rounded corners to match back button */
   cursor: pointer;
   transition: color var(--anim-short) ease, background var(--anim-short) ease, box-shadow var(--anim-short) ease;
   background: transparent;
   border: none;
-  min-height: 32px; /* Ensure consistent height */
+  min-height: 32px;
+  /* Ensure consistent height */
   box-sizing: border-box;
 }
 
@@ -4374,11 +4629,13 @@ textarea.glass-input {
 }
 
 .account-menu-content {
-  padding: var(--spacing-lg) var(--spacing-sm) 0 var(--spacing-sm); /* Added top padding */
+  padding: var(--spacing-lg) var(--spacing-sm) 0 var(--spacing-sm);
+  /* Added top padding */
   display: flex;
   flex-direction: column;
   /* Removed gap to prevent interference with dividers */
-  justify-content: flex-start; /* Changed from center to flex-start to push content down */
+  justify-content: flex-start;
+  /* Changed from center to flex-start to push content down */
   min-height: 100vh;
   /* Ensure content doesn't overflow viewport */
   max-height: 100vh;
@@ -4392,7 +4649,8 @@ textarea.glass-input {
   align-items: center;
   gap: var(--spacing-sm);
   padding: 8px;
-  margin-bottom: 6px; /* Add margin to replace the removed gap */
+  margin-bottom: 6px;
+  /* Add margin to replace the removed gap */
   border: none;
   border-radius: var(--radius);
   background: transparent;
@@ -4400,7 +4658,8 @@ textarea.glass-input {
   cursor: pointer;
   transition: background var(--anim-short) ease;
   text-align: left;
-  min-height: 32px; /* Match account selector height */
+  min-height: 32px;
+  /* Match account selector height */
   box-sizing: border-box;
   position: relative;
   z-index: 10;
@@ -4457,7 +4716,8 @@ textarea.glass-input {
 /* Account menu divider */
 .account-menu-divider {
   height: 1px;
-  background: var(--glass-border); /* Restored original CSS variable */
+  background: var(--glass-border);
+  /* Restored original CSS variable */
   margin: var(--spacing-sm) 0;
   opacity: 1;
   width: 100%;
@@ -4468,8 +4728,10 @@ textarea.glass-input {
   display: flex;
   align-items: center;
   flex: 1;
-  min-height: 20px; /* Ensure consistent text height */
-  line-height: 1.2; /* Consistent line height */
+  min-height: 20px;
+  /* Ensure consistent text height */
+  line-height: 1.2;
+  /* Consistent line height */
 }
 
 .balance-display {
@@ -4753,11 +5015,13 @@ textarea.glass-input {
 }
 
 .network-status-dot.connected {
-  background-color: #10b981; /* Green for connected */
+  background-color: #10b981;
+  /* Green for connected */
 }
 
 .network-status-dot.disconnected {
-  background-color: #6b7280; /* Gray for disconnected */
+  background-color: #6b7280;
+  /* Gray for disconnected */
 }
 
 .activity-item {
@@ -4782,7 +5046,8 @@ textarea.glass-input {
 
 .activity-content {
   flex: 1;
-  padding: 0 12px; /* 12px side padding for activity content */
+  padding: 0 12px;
+  /* 12px side padding for activity content */
 }
 
 .activity-title {
@@ -4834,7 +5099,8 @@ textarea.glass-input {
   align-items: center;
   gap: 12px;
   position: relative;
-  padding-left: var(--spacing-md); /* Match journey navbar left padding (16px) */
+  padding-left: var(--spacing-md);
+  /* Match journey navbar left padding (16px) */
 }
 
 .header-right {
@@ -4876,9 +5142,11 @@ textarea.glass-input {
   font-size: 0.85rem;
   font-weight: 500;
   color: var(--muted);
-  line-height: 1.2; /* Consistent line height */
+  line-height: 1.2;
+  /* Consistent line height */
   display: flex;
-  align-items: center; /* Ensure vertical alignment */
+  align-items: center;
+  /* Ensure vertical alignment */
 }
 
 .account-address {
@@ -4943,15 +5211,18 @@ textarea.glass-input {
 
 .logout-container {
   position: absolute;
-  top: 56px; /* place under header */
-  left: var(--spacing-md); /* Use consistent spacing variable */
+  top: 56px;
+  /* place under header */
+  left: var(--spacing-md);
+  /* Use consistent spacing variable */
   z-index: 60;
-  width: 180px; /* compact width */
+  width: 180px;
+  /* compact width */
   background: var(--surface);
   border: 1px solid var(--glass-border);
   border-radius: 10px;
   padding: 8px;
-  box-shadow: 0 8px 24px rgba(2,6,23,0.6);
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.6);
   animation: slideDown 160ms ease-out;
 }
 
@@ -4992,6 +5263,7 @@ textarea.glass-input {
     opacity: 0;
     transform: translateY(-10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -5003,6 +5275,7 @@ textarea.glass-input {
     transform: translateX(100%);
     opacity: 0.8;
   }
+
   to {
     transform: translateX(0);
     opacity: 1;
@@ -5014,6 +5287,7 @@ textarea.glass-input {
     transform: translateX(0);
     opacity: 1;
   }
+
   to {
     transform: translateX(-100%);
     opacity: 0.85;
@@ -5025,6 +5299,7 @@ textarea.glass-input {
     transform: translateX(-100%);
     opacity: 0.8;
   }
+
   to {
     transform: translateX(0);
     opacity: 1;
@@ -5036,6 +5311,7 @@ textarea.glass-input {
     transform: translateX(0);
     opacity: 1;
   }
+
   to {
     transform: translateX(100%);
     opacity: 0.85;
@@ -5056,11 +5332,13 @@ textarea.glass-input {
   align-items: stretch;
   justify-content: flex-start;
   box-sizing: border-box;
-  padding: 0; /* Remove padding - individual steps handle their own padding */
+  padding: 0;
+  /* Remove padding - individual steps handle their own padding */
 }
 
 /* Disable animations on reduced motion */
 @media (prefers-reduced-motion: reduce) {
+
   .sliding-stage--animating .sliding-panel--current,
   .sliding-stage--animating .sliding-panel--previous {
     animation: none !important;
@@ -5097,7 +5375,8 @@ textarea.glass-input {
   max-height: 100%;
   overflow-y: auto;
   position: relative;
-  contain: layout style paint; /* Isolate send flow layout - matches contacts-page */
+  contain: layout style paint;
+  /* Isolate send flow layout - matches contacts-page */
   /* Inherits background from parent Dashboard card wrapper - no double glassmorphism */
 }
 
@@ -5114,11 +5393,13 @@ textarea.glass-input {
 }
 
 .send-flow-navbar--processing {
-  border-bottom: none; /* No border for processing step */
+  border-bottom: none;
+  /* No border for processing step */
 }
 
 .send-flow-navbar--result {
-  border-bottom: none; /* No border for result step */
+  border-bottom: none;
+  /* No border for result step */
 }
 
 /* Review transaction container */
@@ -5155,7 +5436,8 @@ textarea.glass-input {
   font-size: 0.85rem !important;
   font-weight: 500 !important;
   color: var(--muted) !important;
-  padding: 6px 8px; /* Match network-selector-compact padding */
+  padding: 6px 8px;
+  /* Match network-selector-compact padding */
 }
 
 .send-flow-navbar-title span {
@@ -5170,7 +5452,8 @@ textarea.glass-input {
   gap: 4px !important;
   text-align: center !important;
   width: 100% !important;
-  margin-bottom: var(--spacing-sm) !important; /* 8px to match unified-page-header */
+  margin-bottom: var(--spacing-sm) !important;
+  /* 8px to match unified-page-header */
 }
 
 .send-flow-title {
@@ -5199,12 +5482,16 @@ textarea.glass-input {
   overflow-y: auto;
   padding: 0 12px;
   padding-bottom: calc(var(--spacing-lg) + env(safe-area-inset-bottom, 0px));
-  justify-content: flex-start; /* Align to top instead of center */
-  min-height: 0; /* Prevent flex item from growing beyond container */
+  justify-content: flex-start;
+  /* Align to top instead of center */
+  min-height: 0;
+  /* Prevent flex item from growing beyond container */
 }
 
 /* Confirm Transaction (password) adjustments */
-.send-password .send-form-header { display: none; }
+.send-password .send-form-header {
+  display: none;
+}
 
 .send-password .send-review-header {
   margin-bottom: var(--spacing-md);
@@ -5261,20 +5548,23 @@ textarea.glass-input {
   gap: var(--spacing-sm);
   width: 100%;
 }
+
 .send-password .send-password-actions .action-btn {
   width: 100%;
 }
+
 .send-password .send-password-actions .send-cancel {
   border: none;
   background: transparent;
   color: var(--text);
   padding: 0;
 }
+
 .send-password .send-password-actions .send-cancel:hover,
 .send-password .send-password-actions .send-cancel:focus-visible {
   background: transparent;
   color: var(--link);
-  text-shadow: 0 0 8px rgba(255,255,255,0.24);
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.24);
   outline: none;
 }
 
@@ -5351,10 +5641,13 @@ textarea.glass-input {
 }
 
 @keyframes send-processing-pulse {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translateY(0);
     box-shadow: var(--shadow-lg, 0 18px 40px rgba(15, 23, 42, 0.32));
   }
+
   50% {
     transform: translateY(-2px);
     box-shadow: var(--shadow-lg, 0 22px 48px rgba(15, 23, 42, 0.38));
@@ -5404,8 +5697,10 @@ textarea.glass-input {
   gap: 6px;
   padding: 6px 12px;
   border-radius: 9999px;
-  border: none; /* remove hairline border */
-  background: transparent; /* no background by default */
+  border: none;
+  /* remove hairline border */
+  background: transparent;
+  /* no background by default */
   color: #ef4444;
   font-size: 0.85rem;
   cursor: pointer;
@@ -5413,9 +5708,12 @@ textarea.glass-input {
 }
 
 .send-form-reject:hover {
-  color: #ff4d4d; /* brighten text only */
-  background: transparent; /* no hover highlight */
-  text-shadow: 0 0 10px rgba(255, 77, 77, 0.35); /* subtle glow */
+  color: #ff4d4d;
+  /* brighten text only */
+  background: transparent;
+  /* no hover highlight */
+  text-shadow: 0 0 10px rgba(255, 77, 77, 0.35);
+  /* subtle glow */
 }
 
 .send-form-reject:focus-visible {
@@ -5472,7 +5770,8 @@ textarea.glass-input {
   background: var(--glass-surface);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius);
-  margin-bottom: 8px; /* ensure 16px total to next section (8px here + 8px form gap) */
+  margin-bottom: 8px;
+  /* ensure 16px total to next section (8px here + 8px form gap) */
 }
 
 .send-from-avatar {
@@ -5594,26 +5893,28 @@ textarea.glass-input {
   z-index: 1;
 }
 
-.send-token-selector:hover { 
-  background: transparent; 
-  color: var(--white); 
-  text-shadow: none; 
-  box-shadow: none; 
+.send-token-selector:hover {
+  background: transparent;
+  color: var(--white);
+  text-shadow: none;
+  box-shadow: none;
   transform: translateY(-50%);
-} 
+}
+
 .send-token-selector:hover .send-token-symbol,
 .send-token-selector:hover .send-token-placeholder {
   color: var(--white);
 }
 
-.send-token-selector:focus-visible { 
-  outline: none; 
-  background: transparent; 
-  color: var(--white); 
-  text-shadow: none; 
-  box-shadow: none; 
+.send-token-selector:focus-visible {
+  outline: none;
+  background: transparent;
+  color: var(--white);
+  text-shadow: none;
+  box-shadow: none;
   transform: translateY(-50%);
-} 
+}
+
 .send-token-selector:focus-visible .send-token-symbol,
 .send-token-selector:focus-visible .send-token-placeholder {
   color: var(--white);
@@ -5640,27 +5941,30 @@ textarea.glass-input {
   transform: translateY(-50%);
 }
 
-.send-contacts-button:hover { 
-  background: transparent; 
-  border: none; 
-  color: var(--text) !important; /* match Max button behavior */ 
-  text-shadow: none; 
-  box-shadow: none; 
+.send-contacts-button:hover {
+  background: transparent;
+  border: none;
+  color: var(--text) !important;
+  /* match Max button behavior */
+  text-shadow: none;
+  box-shadow: none;
   transform: translateY(-50%);
-} 
+}
+
 .send-contacts-button:hover svg {
   stroke: currentColor;
 }
 
-.send-contacts-button:focus-visible { 
-  outline: none; 
-  border: none; 
-  background: transparent; 
-  color: var(--text) !important; 
-  text-shadow: none; 
-  box-shadow: none; 
+.send-contacts-button:focus-visible {
+  outline: none;
+  border: none;
+  background: transparent;
+  color: var(--text) !important;
+  text-shadow: none;
+  box-shadow: none;
   transform: translateY(-50%);
-} 
+}
+
 .send-contacts-button:focus-visible svg {
   stroke: currentColor;
 }
@@ -5711,27 +6015,27 @@ textarea.glass-input {
 }
 
 .send-contacts-menu-backdrop {
-  position: fixed; 
-  inset: 0; 
-  background: rgba(10, 10, 10, 0.85); 
-  z-index: 60; 
-  display: flex; 
-  align-items: center; 
-  justify-content: center; 
-  padding: var(--spacing-md); 
-  animation: fadeIn 0.2s ease-out; 
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 10, 10, 0.85);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-md);
+  animation: fadeIn 0.2s ease-out;
   /* remove backdrop blur for non-glass dialog */
 }
 
-.send-contacts-menu { 
-  background: var(--bg); 
-  border: 1px solid var(--border); 
-  border-radius: var(--radius); 
-  box-shadow: var(--shadow-lg); 
-  width: 100%; 
-  max-width: 400px; 
-  max-height: 80vh; 
-  overflow: hidden; 
+.send-contacts-menu {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  width: 100%;
+  max-width: 400px;
+  max-height: 80vh;
+  overflow: hidden;
   /* remove internal backdrop blur */
   animation: popupIn 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -5792,6 +6096,7 @@ textarea.glass-input {
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -5803,22 +6108,24 @@ textarea.glass-input {
 }
 
 .send-token-menu-backdrop {
-  -ms-overflow-style: none;  /* IE and Edge */
+  -ms-overflow-style: none;
+  /* IE and Edge */
 }
 
 /* Send token menu as popup dialog */
-.send-token-menu { 
-  position: relative; 
-  background: var(--bg); 
-  border: 1px solid var(--border); 
-  border-radius: var(--radius); 
-  box-shadow: var(--shadow-lg); 
-  width: 100%; 
-  max-width: 360px; /* match popup width and contacts dialog visual width */ 
-  max-height: 80vh; 
-  display: flex; 
-  flex-direction: column; 
-  z-index: 100; 
+.send-token-menu {
+  position: relative;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  width: 100%;
+  max-width: 360px;
+  /* match popup width and contacts dialog visual width */
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  z-index: 100;
   overflow: hidden;
   animation: popupIn 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -5828,6 +6135,7 @@ textarea.glass-input {
     opacity: 0;
     transform: translateY(-2px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -5838,6 +6146,7 @@ textarea.glass-input {
   from {
     transform: translateX(-100%);
   }
+
   to {
     transform: translateX(0);
   }
@@ -5847,6 +6156,7 @@ textarea.glass-input {
   from {
     transform: translateX(0);
   }
+
   to {
     transform: translateX(-100%);
   }
@@ -5858,7 +6168,8 @@ textarea.glass-input {
 }
 
 .send-token-menu {
-  -ms-overflow-style: none;  /* IE and Edge */
+  -ms-overflow-style: none;
+  /* IE and Edge */
 }
 
 .send-token-menu-header {
@@ -5868,6 +6179,7 @@ textarea.glass-input {
   padding: var(--spacing-md);
   border-bottom: 1px solid var(--border);
 }
+
 .send-token-menu-close {
   background: none;
   border: none;
@@ -5877,6 +6189,7 @@ textarea.glass-input {
   border-radius: var(--radius);
   transition: background var(--anim-short) ease;
 }
+
 .send-token-menu-close:hover {
   background: var(--surface);
 }
@@ -5891,9 +6204,11 @@ textarea.glass-input {
 .send-token-menu-content {
   padding: var(--spacing-sm);
   max-height: 60vh;
-  overflow-y: auto; /* scroll within content area */
+  overflow-y: auto;
+  /* scroll within content area */
   /* Hide scrollbar gutter so width matches contacts dialog */
-  -ms-overflow-style: none; /* IE/Edge */
+  -ms-overflow-style: none;
+  /* IE/Edge */
 }
 
 /* Hide WebKit scrollbar on the token menu content scroller */
@@ -5944,7 +6259,8 @@ textarea.glass-input {
 }
 
 .send-token-menu-list {
-  -ms-overflow-style: none;  /* IE and Edge */
+  -ms-overflow-style: none;
+  /* IE and Edge */
 }
 
 .send-contacts-menu-list {
@@ -6196,6 +6512,7 @@ textarea.glass-input {
 .send-token-selector:hover .send-token-placeholder {
   color: var(--text) !important;
 }
+
 .send-token-selector:focus-visible .send-token-symbol,
 .send-token-selector:focus-visible .send-token-placeholder {
   color: var(--text) !important;
@@ -6206,15 +6523,19 @@ textarea.glass-input {
 .send-contacts-button:focus-visible {
   color: var(--text) !important;
 }
+
 .send-contacts-button:hover span,
 .send-contacts-button:focus-visible span {
   color: var(--text) !important;
-  font-weight: inherit; /* avoid width change on hover */
+  font-weight: inherit;
+  /* avoid width change on hover */
 }
+
 .send-contacts-button:hover svg,
 .send-contacts-button:focus-visible svg {
   stroke: currentColor !important;
 }
+
 .send-contacts-button:hover *,
 .send-contacts-button:focus-visible * {
   color: var(--text) !important;
@@ -6304,7 +6625,8 @@ textarea.glass-input {
 .send-review-grid-item--token-name .send-review-value {
   word-break: break-word;
   white-space: normal;
-  max-height: 2.6em; /* Allow for 2 lines */
+  max-height: 2.6em;
+  /* Allow for 2 lines */
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -6381,43 +6703,54 @@ textarea.glass-input {
   background: rgba(255, 255, 255, 0.28);
 }
 
-.send-risk svg { 
-  flex-shrink: 0; 
-  margin-top: 2px; 
-  color: var(--muted); 
-} 
+.send-risk svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--muted);
+}
 
-.send-risk--low svg { color: var(--success); }
-.send-risk--medium svg { color: var(--warning); }
-.send-risk--high svg { color: var(--error); }
-.send-risk--critical svg { color: var(--critical); }
+.send-risk--low svg {
+  color: var(--success);
+}
 
-.send-risk--low { 
-  border-left-color: var(--success); 
-  background: var(--success-bg); 
-} 
- 
-.send-risk--medium { 
-  border-left-color: var(--warning); 
-  background: var(--warning-bg); 
-} 
- 
-.send-risk--high { 
-  border-left-color: var(--error); 
-  background: var(--error-bg); 
-} 
+.send-risk--medium svg {
+  color: var(--warning);
+}
+
+.send-risk--high svg {
+  color: var(--error);
+}
+
+.send-risk--critical svg {
+  color: var(--critical);
+}
+
+.send-risk--low {
+  border-left-color: var(--success);
+  background: var(--success-bg);
+}
+
+.send-risk--medium {
+  border-left-color: var(--warning);
+  background: var(--warning-bg);
+}
+
+.send-risk--high {
+  border-left-color: var(--error);
+  background: var(--error-bg);
+}
 
 .send-risk--critical {
   border-left-color: var(--critical);
   background: var(--critical-bg);
 }
 
-.send-risk-level { 
-  font-weight: 700; 
-  font-size: 16px; 
+.send-risk-level {
+  font-weight: 700;
+  font-size: 16px;
   margin-bottom: 4px;
   line-height: 1.3;
-} 
+}
 
 .send-risk-messages {
   margin: 0;
@@ -6444,7 +6777,8 @@ textarea.glass-input {
   text-align: center !important;
   width: 100% !important;
   margin-bottom: var(--spacing-md) !important;
-  padding: var(--spacing-lg) 0 0; /* Add standard header top padding */
+  padding: var(--spacing-lg) 0 0;
+  /* Add standard header top padding */
 }
 
 .send-review-title {
@@ -6501,9 +6835,11 @@ textarea.glass-input {
   flex-direction: column;
   width: 100%;
   height: 100%;
-  overflow: visible; /* Don't clip fixed footer */
+  overflow: visible;
+  /* Don't clip fixed footer */
   position: relative;
-  contain: layout style paint; /* Isolate contacts page layout */
+  contain: layout style paint;
+  /* Isolate contacts page layout */
 }
 
 .contacts-navbar {
@@ -6553,7 +6889,8 @@ textarea.glass-input {
   gap: 4px;
   text-align: center;
   width: 100%;
-  margin-bottom: var(--spacing-sm); /* 8px margin below header */
+  margin-bottom: var(--spacing-sm);
+  /* 8px margin below header */
   padding: 0 var(--spacing-md);
 }
 
@@ -6587,18 +6924,24 @@ textarea.glass-input {
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  padding: 0 12px; /* 12px side padding for all contacts content */
-  overflow-y: auto; /* Allow content scrolling */
-  max-height: calc(100vh - 60px); /* Account for navbar height */
-  contain: layout style; /* Isolate content layout */
+  padding: 0 12px;
+  /* 12px side padding for all contacts content */
+  overflow-y: auto;
+  /* Allow content scrolling */
+  max-height: calc(100vh - 60px);
+  /* Account for navbar height */
+  contain: layout style;
+  /* Isolate content layout */
 }
 
 .tip-content {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-sm);
-  contain: layout; /* Isolate tip content layout */
-  overflow: visible; /* Don't clip fixed footer */
+  contain: layout;
+  /* Isolate tip content layout */
+  overflow: visible;
+  /* Don't clip fixed footer */
 }
 
 .tip-section {
@@ -6757,7 +7100,8 @@ textarea.glass-input {
 
 /* Tip actions share pinned footer styling with send flow */
 .tip-actions.pinned-actions {
-  margin-top: 0; /* Override margin-top: auto from .pinned-actions */
+  margin-top: 0;
+  /* Override margin-top: auto from .pinned-actions */
 }
 
 /* Style tip page footer to match token form pages */
@@ -6871,18 +7215,24 @@ textarea.glass-input {
 
 /* Standard padding for all developer content pages */
 .contacts-content.developer-content {
-  padding: 0 12px; /* 12px side padding for all developer content */
-  min-height: 0; /* Prevent flex item from growing beyond container during transitions */
+  padding: 0 12px;
+  /* 12px side padding for all developer content */
+  min-height: 0;
+  /* Prevent flex item from growing beyond container during transitions */
 }
 
 .developer-content.developer-content--token-form,
 .developer-content.developer-content--create-token,
 .developer-content.developer-content--wallet-access {
-  gap: 0; /* Remove gap to match unified-page-header spacing */
-  justify-content: flex-start; /* Allow layout container to manage positioning */
+  gap: 0;
+  /* Remove gap to match unified-page-header spacing */
+  justify-content: flex-start;
+  /* Allow layout container to manage positioning */
   align-items: stretch;
-  max-width: 100% !important; /* Override dashboard-content-max-width constraint */
-  width: 100% !important; /* Use full width */
+  max-width: 100% !important;
+  /* Override dashboard-content-max-width constraint */
+  width: 100% !important;
+  /* Use full width */
 }
 
 /* Override dashboard-tab-content max-width for create token and wallet access pages */
@@ -6981,13 +7331,15 @@ textarea.glass-input {
 .developer-content.developer-content--token-form,
 .developer-content.developer-content--create-token,
 .developer-content.developer-content--wallet-access {
-  -ms-overflow-style: none; /* IE and Edge - hide scrollbar */
+  -ms-overflow-style: none;
+  /* IE and Edge - hide scrollbar */
 }
 
 .developer-content.developer-content--token-form::-webkit-scrollbar,
 .developer-content.developer-content--create-token::-webkit-scrollbar,
 .developer-content.developer-content--wallet-access::-webkit-scrollbar {
-  display: none; /* Webkit browsers - hide scrollbar */
+  display: none;
+  /* Webkit browsers - hide scrollbar */
 }
 
 /* Shared layout for token form pages */
@@ -7024,25 +7376,29 @@ textarea.glass-input {
 .developer-content--create-token .create-token-field--name {
   flex: 2;
   margin-bottom: 0;
-  min-width: 0; /* Allow flex item to shrink */
+  min-width: 0;
+  /* Allow flex item to shrink */
 }
 
 .developer-content--create-token .create-token-field--symbol {
   flex: 1;
   margin-bottom: 0;
-  min-width: 0; /* Allow flex item to shrink */
+  min-width: 0;
+  /* Allow flex item to shrink */
 }
 
 .developer-content--create-token .create-token-field--supply {
   flex: 2;
   margin-bottom: 0;
-  min-width: 0; /* Allow flex item to shrink */
+  min-width: 0;
+  /* Allow flex item to shrink */
 }
 
 .developer-content--create-token .create-token-field--decimals {
   flex: 1;
   margin-bottom: 0;
-  min-width: 0; /* Allow flex item to shrink */
+  min-width: 0;
+  /* Allow flex item to shrink */
 }
 
 /* Reduce spacing for upload preview row */
@@ -7129,13 +7485,16 @@ textarea.glass-input {
   background: var(--background);
   z-index: 1000;
   padding: var(--spacing-md) 12px var(--spacing-md) 12px;
-  transform: translate3d(0, 0, 0); /* Force GPU acceleration */
+  transform: translate3d(0, 0, 0);
+  /* Force GPU acceleration */
   backface-visibility: hidden;
   -webkit-transform: translate3d(0, 0, 0);
   -webkit-backface-visibility: hidden;
   isolation: isolate;
-  contain: layout style paint; /* Isolate layout, style, and paint */
-  will-change: transform; /* Optimize for position changes */
+  contain: layout style paint;
+  /* Isolate layout, style, and paint */
+  will-change: transform;
+  /* Optimize for position changes */
 }
 
 .token-form-actions {
@@ -7171,9 +7530,11 @@ textarea.glass-input {
   overflow-y: auto;
   flex: 1;
   min-height: 0;
-  max-height: calc(100vh - 200px); /* Ensure it has a height constraint for scrolling */
+  max-height: calc(100vh - 200px);
+  /* Ensure it has a height constraint for scrolling */
   /* Hide scrollbar while maintaining scroll functionality */
-  -ms-overflow-style: none; /* Internet Explorer 10+ */
+  -ms-overflow-style: none;
+  /* Internet Explorer 10+ */
 }
 
 .virtualized-contacts-list::-webkit-scrollbar {
@@ -7199,8 +7560,10 @@ textarea.glass-input {
   padding: 4px 8px;
   border-radius: 4px;
   transition: color var(--anim-short) ease;
-  white-space: nowrap; /* Prevent text wrapping */
-  flex-shrink: 0; /* Prevent button from shrinking */
+  white-space: nowrap;
+  /* Prevent text wrapping */
+  flex-shrink: 0;
+  /* Prevent button from shrinking */
 }
 
 .contacts-add-text:hover {
@@ -7346,7 +7709,8 @@ textarea.glass-input {
 .connected-dapps-content {
   display: flex;
   flex-direction: column;
-  gap: 0; /* Remove gap to match Contacts page spacing */
+  gap: 0;
+  /* Remove gap to match Contacts page spacing */
 }
 
 .connected-dapps-error {
@@ -7438,7 +7802,7 @@ textarea.glass-input {
   transform: none;
 }
 
-.contacts-header + .contacts-section {
+.contacts-header+.contacts-section {
   flex: 1;
   min-height: 0;
 }
@@ -7451,7 +7815,7 @@ textarea.glass-input {
   min-height: 120px;
 }
 
-.contacts-section + .contacts-section {
+.contacts-section+.contacts-section {
   flex-shrink: 0;
 }
 
@@ -7544,7 +7908,8 @@ textarea.glass-input {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0; /* Remove duplicate side padding - parent .contacts-content.developer-content already provides 12px side padding */
+  padding: 0;
+  /* Remove duplicate side padding - parent .contacts-content.developer-content already provides 12px side padding */
 }
 
 .add-contact-form {
@@ -7704,12 +8069,14 @@ textarea.glass-input {
 /* Remove border for token creation processing and result pages */
 .developer-navbar--processing,
 .developer-navbar--result {
-  border-bottom: none; /* No border for processing and result pages */
+  border-bottom: none;
+  /* No border for processing and result pages */
 }
 
 /* Manage tokens page content */
 .developer-content--manage-tokens {
-  justify-content: flex-start; /* align content to start */
+  justify-content: flex-start;
+  /* align content to start */
   align-items: flex-start;
 }
 
@@ -7721,11 +8088,14 @@ textarea.glass-input {
 .unified-page-header {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-xs); /* 4px gap between title and subtitle */
+  gap: var(--spacing-xs);
+  /* 4px gap between title and subtitle */
   text-align: center;
   width: 100%;
-  margin-bottom: var(--spacing-sm); /* 8px margin below header */
-  padding: var(--spacing-lg) 0 0; /* 24px top, 0 sides */
+  margin-bottom: var(--spacing-sm);
+  /* 8px margin below header */
+  padding: var(--spacing-lg) 0 0;
+  /* 24px top, 0 sides */
 }
 
 .unified-page-header h1 {
@@ -7749,70 +8119,92 @@ textarea.glass-input {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: var(--spacing-xs); /* 4px margin below section header */
-  padding: 0; /* No side padding to match Contacts page */
-  min-height: 32px; /* Ensure consistent height */
+  margin-bottom: var(--spacing-xs);
+  /* 4px margin below section header */
+  padding: 0;
+  /* No side padding to match Contacts page */
+  min-height: 32px;
+  /* Ensure consistent height */
 }
 
 .unified-section-header h2,
 .unified-section-header h3 {
   margin: 0;
-  font-size: 13px; /* Match contacts-section-title font size */
-  font-weight: 500; /* Match contacts-section-title font weight */
+  font-size: 13px;
+  /* Match contacts-section-title font size */
+  font-weight: 500;
+  /* Match contacts-section-title font weight */
   color: var(--text);
-  flex: 1; /* Allow title to take available space */
-  min-width: 0; /* Allow text to truncate if needed */
-  line-height: 1.3; /* Match contacts-section-title line height */
+  flex: 1;
+  /* Allow title to take available space */
+  min-width: 0;
+  /* Allow text to truncate if needed */
+  line-height: 1.3;
+  /* Match contacts-section-title line height */
 }
 
 /* Contacts page uses unified-page-header approach - no special overrides needed */
 
 /* Top align the burn tokens page content */
 .developer-content--burn-tokens {
-  justify-content: flex-start; /* align to top */
-  align-items: flex-start; /* align to top */
-  min-height: 0; /* remove full height constraint */
+  justify-content: flex-start;
+  /* align to top */
+  align-items: flex-start;
+  /* align to top */
+  min-height: 0;
+  /* remove full height constraint */
 }
 
 /* Burn Tokens content inherits global 8px padding */
 
 /* Top align the mint tokens page content */
 .developer-content--mint-tokens {
-  justify-content: flex-start; /* align to top */
-  align-items: flex-start; /* align to top */
-  min-height: 0; /* remove full height constraint */
+  justify-content: flex-start;
+  /* align to top */
+  align-items: flex-start;
+  /* align to top */
+  min-height: 0;
+  /* remove full height constraint */
 }
 
 /* Mint Tokens content inherits global 8px padding */
 
 /* Top align the distribute tokens page content */
 .developer-content--distribute-tokens {
-  justify-content: flex-start; /* align to top */
-  align-items: flex-start; /* align to top */
-  min-height: 0; /* remove full height constraint */
+  justify-content: flex-start;
+  /* align to top */
+  align-items: flex-start;
+  /* align to top */
+  min-height: 0;
+  /* remove full height constraint */
 }
 
 /* Fix spacing between recipient address label and input field */
 .developer-content--distribute-tokens .send-section-header {
-  margin-bottom: var(--spacing-sm); /* Add 8px gap below header */
+  margin-bottom: var(--spacing-sm);
+  /* Add 8px gap below header */
 }
 
 /* Fix spacing and label color for add-admin page */
 .developer-content--add-admin .send-section-header {
-  margin-bottom: var(--spacing-sm); /* Add 8px gap below header */
+  margin-bottom: var(--spacing-sm);
+  /* Add 8px gap below header */
 }
 
 .developer-content--add-admin .token-field-label {
-  color: var(--text) !important; /* Use primary text color instead of muted */
+  color: var(--text) !important;
+  /* Use primary text color instead of muted */
 }
 
 /* Reduce gap between form sections in distribute tokens page */
 .developer-content--distribute-tokens .token-form-fields {
-  gap: var(--spacing-sm); /* Reduce from var(--spacing-lg) to var(--spacing-sm) */
+  gap: var(--spacing-sm);
+  /* Reduce from var(--spacing-lg) to var(--spacing-sm) */
 }
 
 .developer-content--distribute-tokens .token-field-section {
-  margin-bottom: var(--spacing-xs); /* Reduce from var(--spacing-md) to var(--spacing-xs) */
+  margin-bottom: var(--spacing-xs);
+  /* Reduce from var(--spacing-md) to var(--spacing-xs) */
 }
 
 .distribute-tokens-form {
@@ -7833,8 +8225,10 @@ textarea.glass-input {
 
 /* Manage tokens content styling */
 .developer-content--manage-tokens .developer-manage-tokens {
-  flex: 1; /* Allow content to fill available space */
-  min-height: 0; /* Remove min-height constraint */
+  flex: 1;
+  /* Allow content to fill available space */
+  min-height: 0;
+  /* Remove min-height constraint */
 }
 
 
@@ -7895,8 +8289,10 @@ textarea.glass-input {
   padding: 0;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start; /* Align to top instead of center */
-  gap: 0; /* Remove gap to match unified-page-header spacing */
+  justify-content: flex-start;
+  /* Align to top instead of center */
+  gap: 0;
+  /* Remove gap to match unified-page-header spacing */
   width: 100%;
   max-width: var(--dashboard-content-max-width);
   margin: 0 auto;
@@ -7915,7 +8311,8 @@ textarea.glass-input {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-lg);
-  min-height: 0; /* Prevent flex item from growing beyond container during transitions */
+  min-height: 0;
+  /* Prevent flex item from growing beyond container during transitions */
 }
 
 /* Keeta Native Tokens section */
@@ -7923,7 +8320,8 @@ textarea.glass-input {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-sm);
-  min-height: 0; /* Prevent flex item from growing beyond container during transitions */
+  min-height: 0;
+  /* Prevent flex item from growing beyond container during transitions */
 }
 
 .developer-section-label {
@@ -7944,7 +8342,8 @@ textarea.glass-input {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-sm);
-  min-height: 0; /* Prevent flex item from growing beyond container during transitions */
+  min-height: 0;
+  /* Prevent flex item from growing beyond container during transitions */
 }
 
 .developer-storage-actions {
@@ -8112,12 +8511,19 @@ textarea.glass-input {
 }
 
 @keyframes bounce {
-  0%, 20%, 50%, 80%, 100% {
+
+  0%,
+  20%,
+  50%,
+  80%,
+  100% {
     transform: translateY(0);
   }
+
   40% {
     transform: translateY(-4px);
   }
+
   60% {
     transform: translateY(-2px);
   }
@@ -8164,6 +8570,7 @@ textarea.glass-input {
     transform: translateX(100%);
     opacity: 0;
   }
+
   to {
     transform: translateX(0);
     opacity: 1;
@@ -8175,6 +8582,7 @@ textarea.glass-input {
     transform: translateX(0);
     opacity: 1;
   }
+
   to {
     transform: translateX(-100%);
     opacity: 0;
@@ -8203,6 +8611,7 @@ textarea.glass-input {
     transform: translateX(-100%);
     opacity: 0;
   }
+
   to {
     transform: translateX(0);
     opacity: 1;
@@ -8214,6 +8623,7 @@ textarea.glass-input {
     transform: translateX(0);
     opacity: 1;
   }
+
   to {
     transform: translateX(100%);
     opacity: 0;
@@ -8222,7 +8632,8 @@ textarea.glass-input {
 
 .developer-form-header {
   text-align: center;
-  margin-bottom: var(--spacing-sm); /* 8px to match unified-page-header */
+  margin-bottom: var(--spacing-sm);
+  /* 8px to match unified-page-header */
   padding: 0;
   width: 100%;
   display: flex;
@@ -8232,7 +8643,8 @@ textarea.glass-input {
 
 /* Specific spacing for create token view */
 .developer-content:has(.developer-form-header) {
-  gap: 0; /* Remove gap to match unified-page-header spacing */
+  gap: 0;
+  /* Remove gap to match unified-page-header spacing */
 }
 
 /* Ensure developer header aligns with developer content layout constraints
@@ -8454,7 +8866,7 @@ textarea.glass-input {
   gap: 4px;
 }
 
-.upload-controls > div {
+.upload-controls>div {
   display: flex;
   width: 100%;
 }
@@ -8560,7 +8972,8 @@ textarea.glass-input {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-sm);
-  margin-bottom: 0; /* Remove bottom margin for seamless integration */
+  margin-bottom: 0;
+  /* Remove bottom margin for seamless integration */
 }
 
 .token-kis-row {
@@ -9115,12 +9528,36 @@ textarea.glass-input {
   font-size: 11px;
 }
 
-.activity-th:nth-child(1) { width: 20%; } /* Type */
-.activity-th:nth-child(2) { width: 10%; } /* Age */
-.activity-th:nth-child(3) { width: 20%; } /* From */
-.activity-th:nth-child(4) { width: 20%; } /* To */
-.activity-th:nth-child(5) { width: 20%; } /* Amount */
-.activity-th:nth-child(6) { width: 10%; } /* Block */
+.activity-th:nth-child(1) {
+  width: 20%;
+}
+
+/* Type */
+.activity-th:nth-child(2) {
+  width: 10%;
+}
+
+/* Age */
+.activity-th:nth-child(3) {
+  width: 20%;
+}
+
+/* From */
+.activity-th:nth-child(4) {
+  width: 20%;
+}
+
+/* To */
+.activity-th:nth-child(5) {
+  width: 20%;
+}
+
+/* Amount */
+.activity-th:nth-child(6) {
+  width: 10%;
+}
+
+/* Block */
 
 .activity-tr {
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -9286,9 +9723,12 @@ textarea.glass-input {
 }
 
 @keyframes pulse {
-  0%, 100% {
+
+  0%,
+  100% {
     opacity: 1;
   }
+
   50% {
     opacity: .5;
   }
@@ -9298,6 +9738,7 @@ textarea.glass-input {
   0% {
     transform: translateX(-100%);
   }
+
   100% {
     transform: translateX(100%);
   }
@@ -9307,6 +9748,7 @@ textarea.glass-input {
   from {
     transform: rotate(0deg);
   }
+
   to {
     transform: rotate(360deg);
   }
@@ -9317,6 +9759,7 @@ textarea.glass-input {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .hover-elevate,
   .glass-btn,
   .action-btn,
@@ -9327,6 +9770,7 @@ textarea.glass-input {
     transition: none !important;
     transform: none !important;
   }
+
   .sliding-stage--animating .sliding-panel--current,
   .sliding-stage--animating .sliding-panel--previous {
     animation: none !important;
@@ -9366,8 +9810,10 @@ textarea.glass-input {
   left: 0;
   right: 0;
   background: var(--background);
-  z-index: 2000; /* Above overlays within developer views */
-  padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px)); /* tighter top, slight bottom safety */
+  z-index: 2000;
+  /* Above overlays within developer views */
+  padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  /* tighter top, slight bottom safety */
   margin: 0;
 }
 
@@ -9378,7 +9824,8 @@ textarea.glass-input {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-bottom: 0; /* Avoid extra push below viewport */
+  padding-bottom: 0;
+  /* Avoid extra push below viewport */
 }
 
 /* Guarantee enough page space above the fixed footer */
@@ -9509,7 +9956,8 @@ textarea.glass-input {
   width: 100%;
   max-width: 100%;
   overflow-x: hidden;
-  max-height: calc(100vh - 200px); /* Extend to bottom with 8px margin */
+  max-height: calc(100vh - 200px);
+  /* Extend to bottom with 8px margin */
   margin-bottom: 8px;
 }
 
@@ -10050,7 +10498,8 @@ textarea.glass-input {
   border: 1px solid var(--glass-border);
   border-radius: 12px;
   background: var(--glass-bg);
-  padding: var(--spacing-sm); /* 8px padding on all sides */
+  padding: var(--spacing-sm);
+  /* 8px padding on all sides */
   display: flex;
   flex-direction: column;
   gap: var(--spacing-sm);
@@ -10236,7 +10685,8 @@ textarea.glass-input {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-left: 4px; /* Closer to the text */
+  margin-left: 4px;
+  /* Closer to the text */
 }
 
 .token-detail-copy-btn:hover {
@@ -10245,11 +10695,13 @@ textarea.glass-input {
 }
 
 .token-detail-copy-btn.copied {
-  color: #10b981; /* Green color for checkmark */
+  color: #10b981;
+  /* Green color for checkmark */
 }
 
 .token-detail-copy-btn.copied:hover {
-  color: #059669; /* Darker green on hover */
+  color: #059669;
+  /* Darker green on hover */
   transform: scale(1.1);
 }
 
@@ -10333,22 +10785,26 @@ textarea.glass-input {
 
 /* Unified spacing for all developer content pages */
 .contacts-content.developer-content:has(.unified-section-header) {
-  gap: var(--spacing-md); /* 16px between header and section header */
+  gap: var(--spacing-md);
+  /* 16px between header and section header */
 }
 
 /* Override the default 24px gap for pages with unified section headers */
 .contacts-content.developer-content:has(.unified-section-header) {
-  gap: 0 !important; /* Remove gap to match Contacts page spacing */
+  gap: 0 !important;
+  /* Remove gap to match Contacts page spacing */
 }
 
 /* Consistent spacing between section header and list for all pages */
 .contacts-content.developer-content:has(.unified-section-header) .unified-section-header {
-  margin-bottom: var(--spacing-xs); /* 4px between section header and list */
+  margin-bottom: var(--spacing-xs);
+  /* 4px between section header and list */
 }
 
 /* Ensure list containers have proper top padding to match Contacts page spacing */
 .contacts-content.developer-content .virtualized-contacts-list {
-  padding-top: 0; /* No extra padding since margin-bottom handles the gap */
+  padding-top: 0;
+  /* No extra padding since margin-bottom handles the gap */
 }
 
 /* Yellow Account Selector Styles */
@@ -10711,6 +11167,7 @@ textarea.glass-input {
     opacity: 0;
     transform: scale(0.95) translateY(-10px);
   }
+
   to {
     opacity: 1;
     transform: scale(1) translateY(0);
@@ -10979,4 +11436,21 @@ textarea.glass-input {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.side-panel-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin-left: 8px;
+}
+
+.side-panel-trigger:hover {
+  background: var(--glass-surface);
+  color: var(--text);
 }
