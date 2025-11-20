@@ -370,6 +370,17 @@ For information about known security advisories, vulnerability reporting, and se
 - Ensure Docker is available on your workstation before executing `bun run security:pentest`. Reports are written to the directory defined by `reportDirectory` (defaults to `tests/reports/`).
 - Set the `PENTEST_CONFIG` environment variable to point at an alternate configuration file when running in CI or against staged environments.
 
+### Design History and ADRs
+
+Architecture and security decisions are recorded as ADRs so they can be reviewed alongside the code:
+
+- Monorepo ADRs live under [`docs/adr/`](./docs/adr/). Start with:
+  - `001-storage-secrets-and-indexeddb.md`
+  - `002-network-provider-selection.md`
+  - `003-permission-and-capability-model.md`
+- The companion docs site exposes a human-friendly index at `/docs/developer/architecture-decisions` (see the Keythings
+  Wallet docs repository) that mirrors these ADRs for external readers.
+
 ## Contributing
 
 See [`CONTRIBUTING.md`](./CONTRIBUTING.md) for detailed guidelines on working in this monorepo (extension app + `@keetanetwork/wallet-core`) and [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) for community expectations.
@@ -380,6 +391,12 @@ In short:
 2. Create feature branches locally, keeping commits focused and scoped.
 3. Follow the workflow above and resolve lint, build, or audit findings immediately.
 4. Submit a pull request that summarizes the change and the verification performed.
+
+Role-based quickstart guides are available in the companion docs site (Keythings Wallet Docs):
+
+- `/docs/contributing/contributor-quickstart` – contributor workflow and required commands.
+- `/docs/contributing/reviewer-quickstart` – review checklist and expectations.
+- `/docs/contributing/release-manager-quickstart` – release preparation and validation checklist.
 
 ## Additional Resources
 
