@@ -23,6 +23,11 @@ By participating in this project, you agree to follow our [Code of Conduct](./CO
    ```bash
    bun run lint
    bun run build
+   bun run check:bundle
+   bun tests/validation/validate-manifest.js
+   bun run test:unit
+   bun run test:integration
+   bun run test:e2e
    bun audit
    ```
 
@@ -47,10 +52,21 @@ Before opening a pull request, run at least:
 ```bash
 bun run lint
 bun run build       # once, unless fixing build errors
+bun run check:bundle
+bun tests/validation/validate-manifest.js
+bun run test:unit
+bun run test:integration
+bun run test:e2e
 bun audit
 ```
 
 For deeper verification, you can also run the test and security suites described in the root `README.md`.
+
+Repository admins can set required status checks for `main` with:
+```
+scripts/ci/set-required-checks.sh
+```
+This uses the GitHub CLI to enforce `CI / Quality and Tests` and `Wallet Core Docs / build-docs` as required checks.
 
 ## Making Changes
 
@@ -63,11 +79,21 @@ If you add new public APIs to `@keetanetwork/wallet-core`:
 
 - Keep the surface area small and composable.
 - Document intended usage with JSDoc comments or inline examples.
+- Generate updated API docs locally with `bun run docs:wallet-core` (CI publishes docs to GitHub Pages).
 - Ensure the build for `packages/wallet-core` still succeeds:
   ```bash
   cd packages/wallet-core
   bun run build
   ```
+
+## Optional Git Hooks
+
+This repository ships with a `simple-git-hooks` configuration that runs quick checks during local development. Hooks are opt-in:
+
+- Enable them with `bun run hooks:install`.
+- The `pre-commit` hook runs `bun run lint && bun run test:unit`.
+- The `pre-push` hook runs `bun run lint && bun run test:integration`.
+- Skip these hooks if you prefer to run checks manually; they are provided for convenience only.
 
 ## Commit Messages
 

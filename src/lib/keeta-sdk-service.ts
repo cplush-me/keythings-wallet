@@ -77,6 +77,7 @@ export interface HistoryRecord extends HistoryRecordBase {
 export interface HistoryPageOptions {
   cursor?: string | null;
   depth?: number;
+  reverse?: boolean;
 }
 
 export interface HistoryPageResult {
@@ -486,7 +487,8 @@ export async function fetchHistoryPage(
   options: HistoryPageOptions = {},
 ): Promise<HistoryPageResult> {
   const depth = Math.max(1, Math.min(options.depth ?? 15, 100));
-  const query: Parameters<UserClient['history']>[0] = { depth };
+  // @ts-expect-error - reverse is not in the type definition but is supported by the API
+  const query: Parameters<UserClient['history']>[0] = { depth, reverse: true };
 
   if (options.cursor) {
     query.startBlocksHash = options.cursor;
@@ -531,6 +533,23 @@ export async function fetchHistoryPage(
     lastHash: lastStapleDebug?.blocksHash?.toString(),
     lastTimestamp,
     count: staplesWithEffects.length
+  });
+
+  // Sort staplesWithEffects by timestamp descending (Newest -> Oldest)
+  // This ensures that the last item in the array is the Oldest, which is the correct cursor for fetching the next page.
+  staplesWithEffects.sort((a, b) => {
+    const getTimestamp = (staple: VoteStaple): number => {
+      if (Array.isArray(staple.blocks)) {
+        for (const block of staple.blocks) {
+          const ts = (block as { timestamp?: number })?.timestamp;
+          if (typeof ts === 'number') return ts;
+        }
+      }
+      return 0;
+    };
+    const tsA = getTimestamp(a.voteStaple);
+    const tsB = getTimestamp(b.voteStaple);
+    return tsB - tsA;
   });
 
   const voteStaples = staplesWithEffects.map((entry) => entry.voteStaple);
