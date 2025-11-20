@@ -1122,6 +1122,69 @@ const History: React.FC = () => {
     }
 
     const accountLower = accountAddress.toLowerCase();
+    const resolveDirectionFromEffects = (
+      record: HistoryRecordData,
+      tokenAddress: string | null,
+      canonicalType: string,
+    ): { direction: Direction; canonicalType: string } | null => {
+      const isTransferLike = canonicalType === 'SEND' || canonicalType === 'RECEIVE' || canonicalType === 'TRANSFER';
+      if (!isTransferLike || !accountAddress || !record.effects) {
+        return null;
+      }
+
+      const effects = record.effects as { accounts?: unknown };
+      if (!effects.accounts || typeof effects.accounts !== 'object') {
+        return null;
+      }
+
+      const accountsMap = effects.accounts as Record<string, unknown>;
+      const accountEntryDirect = accountsMap[accountAddress];
+      const accountEntry =
+        accountEntryDirect ?? Object.entries(accountsMap).find(([key]) => key.trim().toLowerCase() === accountLower)?.[1];
+      if (!accountEntry || typeof accountEntry !== 'object') {
+        return null;
+      }
+
+      const fieldsVal = (accountEntry as { fields?: unknown }).fields;
+      if (!fieldsVal || typeof fieldsVal !== 'object') {
+        return null;
+      }
+
+      const balanceVal = (fieldsVal as { balance?: unknown }).balance;
+      if (!balanceVal || typeof balanceVal !== 'object') {
+        return null;
+      }
+
+      const rawDeltas = tokenAddress
+        ? (balanceVal as Record<string, unknown>)[tokenAddress] ?? []
+        : Object.values(balanceVal as Record<string, unknown>).flat();
+
+      if (!Array.isArray(rawDeltas) || rawDeltas.length === 0) {
+        return null;
+      }
+
+      let totalDelta = 0n;
+      let hasDelta = false;
+      for (const deltaEntry of rawDeltas) {
+        if (!deltaEntry || typeof deltaEntry !== 'object') {
+          continue;
+        }
+        const parsed = toBigIntMaybe((deltaEntry as { value?: unknown }).value);
+        if (parsed === null) {
+          continue;
+        }
+        totalDelta += parsed;
+        hasDelta = true;
+      }
+
+      if (!hasDelta || totalDelta === 0n) {
+        return null;
+      }
+
+      return totalDelta > 0n
+        ? { direction: 'in', canonicalType: 'RECEIVE' }
+        : { direction: 'out', canonicalType: 'SEND' };
+    };
 
     const buildLabel = (type: string, direction: Direction): string => {
       if (type === 'SEND') {
@@ -1165,43 +1228,10 @@ const History: React.FC = () => {
         direction = 'out';
       }
 
-      // For TRANSFER operations (type 0), determine direction from balance delta
-      if (canonicalType === 'TRANSFER' && accountAddress && record.effects) {
-        const effects = record.effects as { accounts?: unknown };
-        if (effects.accounts && typeof effects.accounts === 'object') {
-          const accountsMap = effects.accounts as Record<string, unknown>;
-          const accountEntry = accountsMap[accountAddress];
-
-          if (accountEntry && typeof accountEntry === 'object') {
-            const fieldsVal = (accountEntry as { fields?: unknown }).fields;
-            if (fieldsVal && typeof fieldsVal === 'object') {
-              const balanceVal = (fieldsVal as { balance?: unknown }).balance;
-              if (balanceVal && typeof balanceVal === 'object' && tokenAddress) {
-                const tokenDeltas = (balanceVal as Record<string, unknown>)[tokenAddress];
-                if (Array.isArray(tokenDeltas)) {
-                  let totalDelta = 0n;
-                  for (const deltaEntry of tokenDeltas) {
-                    if (deltaEntry && typeof deltaEntry === 'object') {
-                      const parsed = toBigIntMaybe((deltaEntry as { value?: unknown }).value);
-                      if (parsed !== null) {
-                        totalDelta += parsed;
-                      }
-                    }
-                  }
-
-                  // Determine direction and canonical type based on delta
-                  if (totalDelta > 0n) {
-                    direction = 'in';
-                    canonicalType = 'RECEIVE';
-                  } else if (totalDelta < 0n) {
-                    direction = 'out';
-                    canonicalType = 'SEND';
-                  }
-                }
-              }
-            }
-          }
-        }
+      const deltaDirection = resolveDirectionFromEffects(record, tokenAddress, canonicalType);
+      if (deltaDirection) {
+        direction = deltaDirection.direction;
+        canonicalType = deltaDirection.canonicalType;
       }
 
       if ((canonicalType === 'SEND' || canonicalType === 'RECEIVE') && accountAddress) {
