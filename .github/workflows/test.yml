@@ -72,7 +72,7 @@ jobs:
         run: bun run test:integration
 
       - name: Run e2e tests
-        run: bun run test:e2e
+        run: xvfb-run -a bun run test:e2e
 
       - name: Audit dependencies
         run: bun audit
