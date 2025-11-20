@@ -27,7 +27,8 @@
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "dev": "vite",
-    "build": "bun run vite build",
+    "build:wallet-core": "cd packages/wallet-core && bun run build",
+    "build": "bun run build:wallet-core && bun run vite build",
     "build:debug": "cross-env CSS_TRANSFORMER_WASM=1 bun run vite build --debug",
     "check:bundle": "bun tests/validation/check-bundle-size.js",
     "lint": "eslint --ext .ts,.tsx src",
