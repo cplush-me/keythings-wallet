@@ -505,7 +505,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
   const tokenAddressForFee = operationForFee === 'send' ? undefined : selectedToken?.token;
   const canQuoteFee = Boolean(client && selectedToken && amountBigInt !== undefined && hasValidRecipient);
 
-  const { fee, feeKta, loading: feeLoading, error: feeError } = useTokenOperationFeeQuote({
+  const { fee, feeKta, loading: feeLoading, error: feeError, isEnabled: isFeeEnabled } = useTokenOperationFeeQuote({
     client: client ?? undefined,
     operation: operationForFee,
     tokenAddress: tokenAddressForFee,
@@ -1176,7 +1176,13 @@ const SendFlow: React.FC<SendFlowProps> = ({
             <div className="operation-fee-row">
               <span className="operation-fee-label">Operation Fee:</span>
               <span className="operation-fee-value">
-                {feeLoading ? 'Calculating...' : feeError ? 'Error' : (displayFee ?? '—')}
+                {!isFeeEnabled
+                  ? 'Add recipient and amount to see fee'
+                  : feeLoading
+                    ? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
+                    : feeError
+                      ? 'Error'
+                      : (displayFee ?? feeKta ?? '—')}
               </span>
             </div>
 

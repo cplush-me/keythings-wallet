@@ -109,7 +109,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
   }, [tokenSupply, tokenDecimals]);
 
   // Operation fee calculation
-  const { feeKta, loading: feeLoading, error: feeError } = useTokenOperationFeeQuote({
+  const { feeKta, loading: feeLoading, error: feeError, isEnabled: isFeeEnabled } = useTokenOperationFeeQuote({
     client: client || undefined,
     operation: 'createToken',
     amount: tokenSupplyBaseUnits,
@@ -608,7 +608,13 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
               <div className="operation-fee-row">
                 <span className="operation-fee-label">Operation Fee:</span>
                 <span className="operation-fee-value">
-                  {feeLoading ? 'Calculating...' : feeError ? 'Error' : feeKta}
+                  {!isFeeEnabled
+                    ? 'Add details to see fee'
+                    : feeLoading
+                      ? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
+                      : feeError
+                        ? 'Error'
+                        : (feeKta ?? '—')}
                 </span>
               </div>
               <ActionButton

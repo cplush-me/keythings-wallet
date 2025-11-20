@@ -251,7 +251,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   ), [selectedTokenAddress]);
   const isWalletAccessFeeEnabled = !!client && !!tokenAccount && typeof walletAccessMode === 'string';
 
-  const { feeKta, loading: feeLoading, error: feeError } = useTokenOperationFeeQuote({
+  const { feeKta, loading: feeLoading, error: feeError, isEnabled: isFeeEnabled } = useTokenOperationFeeQuote({
     client: client ?? undefined,
     operation: 'setInfo',
     tokenAccount,
@@ -2133,7 +2133,13 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
             <div className="operation-fee-row">
               <span className="operation-fee-label">Operation Fee:</span>
               <span className="operation-fee-value">
-                {feeLoading ? 'Calculating...' : feeError ? 'Error' : feeKta}
+                {!isFeeEnabled
+                  ? 'Add details to see fee'
+                  : feeLoading
+                    ? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
+                    : feeError
+                      ? 'Error'
+                      : (feeKta ?? '—')}
               </span>
             </div>
             <ActionButton
@@ -2487,7 +2493,13 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
             <div className="operation-fee-row">
               <span className="operation-fee-label">Operation Fee:</span>
               <span className="operation-fee-value">
-                {feeLoading ? 'Calculating...' : feeError ? 'Error' : feeKta}
+                {!isFeeEnabled
+                  ? 'Add details to see fee'
+                  : feeLoading
+                    ? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
+                    : feeError
+                      ? 'Error'
+                      : (feeKta ?? '—')}
               </span>
             </div>
             <ActionButton

@@ -102,7 +102,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
     [decimals, supplyFieldType, maxAmount, tokenSymbol],
   );
 
-  const { fee, feeKta, loading: feeLoading, error: feeError } = useTokenOperationFeeQuote({
+  const { fee, feeKta, loading: feeLoading, error: feeError, isEnabled: isFeeEnabled } = useTokenOperationFeeQuote({
     client,
     operation: 'distribute',
     tokenAddress: selectedTokenAddress,
@@ -488,7 +488,13 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
             <div className="operation-fee-row">
               <span className="operation-fee-label">Operation Fee:</span>
               <span className="operation-fee-value">
-                {feeLoading ? 'Calculating...' : feeError ? 'Error' : (displayFee ?? '—')}
+                {!isFeeEnabled
+                  ? 'Add recipient and amount'
+                  : feeLoading
+                    ? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
+                    : feeError
+                      ? 'Error'
+                      : (displayFee ?? feeKta ?? '—')}
               </span>
             </div>
             <ActionButton

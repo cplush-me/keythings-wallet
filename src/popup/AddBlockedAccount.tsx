@@ -55,7 +55,7 @@ const AddBlockedAccount: React.FC<AddBlockedAccountProps> = ({ onComplete, initi
   const canQuoteFee = Boolean(userClient && tokenAccount && isAddressValid);
 
   // Calculate operation fee
-  const { feeKta, loading: feeLoading, error: feeError } = useTokenOperationFeeQuote({
+  const { feeKta, loading: feeLoading, error: feeError, isEnabled: isFeeEnabled } = useTokenOperationFeeQuote({
     client: userClient,
     operation: 'updatePermissions',
     tokenAccount,
@@ -212,7 +212,13 @@ const AddBlockedAccount: React.FC<AddBlockedAccountProps> = ({ onComplete, initi
                 <div className="operation-fee-row">
                   <span className="operation-fee-label">Operation Fee:</span>
                   <span className="operation-fee-value">
-                    {feeLoading ? 'Calculating...' : feeError ? 'Network Error' : feeKta}
+                    {!isFeeEnabled
+                      ? 'Add address to see fee'
+                      : feeLoading
+                        ? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
+                        : feeError
+                          ? 'Network Error'
+                          : (feeKta ?? '—')}
                   </span>
                 </div>
             <ActionButton
