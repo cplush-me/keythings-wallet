@@ -1170,6 +1170,104 @@ const AppContent: React.FC = () => {
     );
   }
 
+  if (pendingRequest?.requestType === 'createStorageAccount') {
+    const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
+
+    // SECURITY: Block storage requests when no wallet is selected or wallet is locked
+    // Instead of showing security dialog, show normal wallet interface so user can see their state
+    if (!account || isSessionLocked) {
+      // Show normal wallet interface (Dashboard or LoginJourney) so user can see their actual state
+      return (
+        <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
+          <NetworkStatusBanner />
+          <div className="app-shell">
+            {account ? (
+              <Dashboard />
+            ) : (
+              <LoginJourney />
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
+        <NetworkStatusBanner />
+        <div className="app-shell">
+          <CreateStorageAccountRequest
+            request={pendingRequest}
+            accountAddress={accountAddress}
+            onDecision={handleCreateStorageAccountDecision}
+            processingDecision={requestProcessingDecision}
+            isProcessing={isProcessingRequest}
+            errorMessage={requestError}
+            queueSize={requests.length}
+            queueIndex={queueIndex}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (pendingRequest?.requestType === 'setInfo') {
+    const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
+
+    // SECURITY: Block setInfo requests when no wallet is selected or wallet is locked
+    if (!account || isSessionLocked) {
+      return (
+        <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
+          <NetworkStatusBanner />
+          <div className="app-shell">
+            {account ? (
+              <Dashboard />
+            ) : (
+              <LoginJourney />
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
+        <NetworkStatusBanner />
+        <div className="app-shell">
+          <SetInfoRequest
+            request={pendingRequest}
+            accountAddress={accountAddress}
+            onDecision={handleSetInfoDecision}
+            processingDecision={requestProcessingDecision}
+            isProcessing={isProcessingRequest}
+            errorMessage={requestError}
+            queueSize={requests.length}
+            queueIndex={queueIndex}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (pendingRequest) {
+    const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
+    return (
+      <div className="popup-root">
+        <NetworkStatusBanner />
+        <div className="app-shell">
+          <UnsupportedRequestNotice
+            request={pendingRequest}
+            queueIndex={queueIndex}
+            queueSize={requests.length}
+            onReject={handleUnsupportedReject}
+            isProcessing={isProcessingRequest}
+            processingDecision={requestProcessingDecision}
+            errorMessage={requestError}
+          />
+        </div>
+      </div>
+    );
+  }
+
   // PRIORITY 4: Show main app (Dashboard or LoginJourney) when wallet is unlocked and no pending actions
   return (
     <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
