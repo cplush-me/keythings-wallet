@@ -65,7 +65,15 @@ html.popup-sidepanel-mode .popup-container {
 .popup-root.side-panel-mode .dashboard-navbar {
   width: 100%;
   max-width: none;
-  padding: 0 var(--spacing-md);
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+}
+
+.popup-root.side-panel-mode .dashboard-navbar-right {
+  padding-right: var(--spacing-md);
 }
 
 .popup-root.side-panel-mode .dashboard-overview-scroll {
@@ -964,6 +972,36 @@ body:has(.network-status-banner) .main-content {
   height: 100%;
   display: flex;
   flex-direction: column;
+}
+
+.popup-root.side-panel-mode .wallet-settings-navbar {
+  width: 100%;
+  max-width: none;
+  padding: 0 var(--spacing-md);
+  justify-content: space-between;
+}
+
+.popup-root.side-panel-mode .wallet-settings-shell {
+  margin: 0 auto;
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.popup-root.side-panel-mode .wallet-settings-section,
+.popup-root.side-panel-mode .wallet-settings-section--overview,
+.popup-root.side-panel-mode .wallet-settings-section--export-hex,
+.popup-root.side-panel-mode .wallet-settings-section--export-seed,
+.popup-root.side-panel-mode .wallet-settings-section--delete {
+  width: 100%;
+  max-width: 960px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.popup-root.side-panel-mode .wallet-settings-stage {
+  align-items: flex-start;
 }
 
 /* Dialog classes are unused - removed */
@@ -3728,6 +3766,7 @@ textarea.glass-input {
 
 .storage-cell-description span {
   display: -webkit-box;
+  line-clamp: 2;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
@@ -4316,8 +4355,7 @@ textarea.glass-input {
   flex-direction: column;
   gap: var(--spacing-md);
   height: 100%;
-  justify-content: center;
-  /* Keep page vertically centered during navigation transitions */
+  justify-content: flex-start;
 }
 
 .settings-page-header {
@@ -4344,7 +4382,7 @@ textarea.glass-input {
   margin: 0;
   color: var(--muted);
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 .settings-page-icon {
@@ -4603,7 +4641,7 @@ textarea.glass-input {
   min-height: var(--control-height);
   height: var(--control-height);
   box-sizing: border-box;
-  transition: border-color var(--anim-short) ease, background var(--anim-short) ease;
+  transition: border-color var(--anim-short) ease, background var(--anim-short) ease, box-shadow var(--anim-short) ease;
 }
 
 .settings-input:focus {
@@ -5813,16 +5851,16 @@ textarea.glass-input {
 }
 
 .send-processing-fallback {
+  width: 32px;
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: 0.9rem;
   color: var(--text);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--glass-highlight);
+  border-radius: 8px;
 }
 
 .send-processing-title {
@@ -6829,6 +6867,7 @@ textarea.glass-input {
   /* Allow for 2 lines */
   overflow: hidden;
   display: -webkit-box;
+  line-clamp: 2;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
