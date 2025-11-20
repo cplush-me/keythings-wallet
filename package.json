@@ -2,7 +2,7 @@
   "name": "keythings-wallet",
   "version": "0.3.4",
   "private": true,
-  "description": "Keythings Wallet browser extension (Manifest V3) and reusable @keetanetwork/wallet-core library for the Keeta network.",
+  "description": "Secure, self-custodial Keeta extension wallet to manage assets and connect safely to Keeta dApps.",
   "keywords": [
     "keeta",
     "keythings",
