@@ -530,10 +530,13 @@ export async function fetchHistoryPage(
   const lastStapleDebug = staplesWithEffects[staplesWithEffects.length - 1]?.voteStaple;
   const firstTimestamp = firstStaple && 'timestamp' in firstStaple ? (firstStaple as { timestamp?: unknown }).timestamp : undefined;
   const lastTimestamp = lastStapleDebug && 'timestamp' in lastStapleDebug ? (lastStapleDebug as { timestamp?: unknown }).timestamp : undefined;
-  const getStapleId = (staple: VoteStaple | undefined): string | undefined =>
-    staple && typeof (staple as { id?: unknown }).id === 'string'
-      ? (staple as { id: string }).id
-      : undefined;
+  const getStapleId = (staple: VoteStaple | undefined): string | undefined => {
+    if (!staple) {
+      return undefined;
+    }
+    const withId = staple as unknown as { id?: unknown };
+    return typeof withId.id === 'string' ? withId.id : undefined;
+  };
 
   secureLogger.debug('[PAGINATION] Response Sort Order Check', {
     firstHash: firstStaple?.blocksHash?.toString(),
