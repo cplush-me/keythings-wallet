@@ -2,6 +2,29 @@
 
 Welcome to the Keythings Wallet monorepo. Follow these rules whenever you modify code.
 
+## 🎯 GOLDEN RULES - READ FIRST
+
+These rules apply to EVERY code change. AI agents must memorize and follow these without exception.
+
+1. **RULE: Build Command** → Run `bun run build` ONLY ONCE after implementation (not multiple times)
+2. **RULE: Linting** → Fix linting errors immediately (zero tolerance policy)
+3. **RULE: Zod Validation** → Use Zod for ALL input validation (not try/catch)
+4. **RULE: IndexedDB Caching** → Use IndexedDB for persistent caching in browser extension
+5. **RULE: Security** → Never log secrets, always validate external data
+
+---
+
+## 🔍 Quick Reference
+
+**Need to build?** → Run `bun run build` ONCE after implementation  
+**Have linting errors?** → Stop and fix immediately before continuing  
+**Need to validate data?** → Use Zod schemas (not try/catch)  
+**Need to cache data?** → Use IndexedDB via service worker  
+**Have build errors?** → Fix them, then rerun `bun run build` once  
+**Changing security-critical code?** → Review security checklist at bottom
+
+---
+
 ## ⚠️ CRITICAL: Build Command Usage - READ THIS FIRST
 
 **🚨 MANDATORY RULE**: The `bun run build` command should be run **ONLY ONCE** after completing your implementation, unless there are actual build errors that need to be fixed.
@@ -499,24 +522,41 @@ Before final approval, confirm:
 - `bun audit` reports no high-severity vulnerabilities.
 - No new security vulnerabilities introduced.
 - Follows established Keythings architectural and style patterns.
-## 6. Post-Edit Summary
-After each task, provide a concise summary covering:
-
-- The changes made and their purpose.
-- Results of `bun run lint`, `bun run build` (once), and `bun audit`.
-- Outcome of the review or confirmation that all checks passed.
-- Whether Keeta alignment checks were performed via MCP (and any follow-ups).
 
 ---
 
-## 7. Minimal Wallet Security Checklist
-Use this lightweight checklist after code changes that touch wallet logic, signing, or network interactions:
+## ✅ PRE-COMMIT CHECKLIST (Verify Before Every Commit)
 
-- [ ] No mnemonics, private keys, or secrets logged or stored in plain text.
-- [ ] All new external data and user input validated with Zod.
-- [ ] Only approved RPC endpoints and origins are used.
-- [ ] No hardcoded secrets or API keys.
-- [ ] Sensitive data uses existing secure storage abstractions.
-- [ ] `bun audit` run with no unresolved high-severity vulnerabilities.
+Before committing code, AI agents must verify ALL items below:
 
-Security is an ongoing process. For deeper threat modeling or penetration testing, consult the Keeta documentation and broader security resources as needed.
+### Code Quality
+- [ ] Run `bun run lint` → ALL errors fixed (zero tolerance)
+- [ ] Run `bun run build` → ONCE only, no errors
+- [ ] Run `bun audit` → No critical vulnerabilities
+
+### Golden Rules Compliance
+- [ ] Built only ONCE (not multiple times)?
+- [ ] Fixed ALL linting errors immediately?
+- [ ] Using Zod for data validation (not try/catch)?
+- [ ] Using IndexedDB for caching?
+- [ ] No secrets logged or exposed?
+
+### Security (If Touching Wallet Logic)
+- [ ] No mnemonics/private keys logged?
+- [ ] External data validated with Zod?
+- [ ] No hardcoded secrets?
+- [ ] Using secure storage abstractions?
+
+---
+
+## 🔄 SPACED REPETITION - Core Rules
+
+These rules are repeated here for reinforcement (primacy + recency effect):
+
+1. **Build ONCE** - Run `bun run build` only once after implementation
+2. **Fix linting immediately** - Zero tolerance policy
+3. **Zod for validation** - Not try/catch
+4. **IndexedDB caching** - For browser extension
+5. **Security first** - Never log secrets
+
+---
