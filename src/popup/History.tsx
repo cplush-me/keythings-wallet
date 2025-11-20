@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { z } from 'zod';
 import {
@@ -928,6 +928,9 @@ const History: React.FC = () => {
   const tokenCacheKey = buildTokenCacheKey(accountKeyLower || 'anonymous');
 
   const [tokenInfoMap, setTokenInfoMap] = useState<TokenInfoMap>(() => hydrateTokenInfoFromCache(tokenCacheKey));
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+
 
   useEffect(() => {
     setTokenInfoMap(hydrateTokenInfoFromCache(tokenCacheKey));
@@ -940,20 +943,57 @@ const History: React.FC = () => {
     }
   }, [accountKeyLower]);
 
-  const rawHistory = useLiveQuery(
+  const rawData = useLiveQuery(
     async () => {
       if (!normalizedNetwork || !accountAddress) {
-        return [] as HistoryEntryDB[];
+        return { history: [] as HistoryEntryDB[], syncState: undefined };
       }
 
-      return await db.history
-        .where('[network+accountAddress]')
-        .equals([normalizedNetwork, accountAddress])
-        .reverse()
-        .sortBy('timestamp');
+      const [history, syncStates] = await Promise.all([
+        db.history
+          .where('[network+accountAddress]')
+          .equals([normalizedNetwork, accountAddress])
+          .reverse()
+          .sortBy('timestamp'),
+        db.syncState
+          .where('[network+accountAddress]')
+          .equals([normalizedNetwork, accountAddress])
+          .toArray(),
+      ]);
+
+      secureLogger.debug('[History] useLiveQuery fetched', {
+        historyCount: history.length,
+        firstTimestamp: history[0]?.timestamp,
+        lastTimestamp: history[history.length - 1]?.timestamp,
+        syncState: syncStates[0]
+      });
+
+      return { history, syncState: syncStates[0] };
     },
     [normalizedNetwork, accountAddress],
   );
+
+  const rawHistory = rawData?.history;
+  const hasMore = rawData?.syncState?.hasMore ?? false;
+
+  const handleLoadMore = useCallback(async () => {
+    secureLogger.debug('[History] Load More clicked', { isLoadingMore, hasMore });
+    setIsLoadingMore(true);
+    try {
+      secureLogger.debug('[History] Sending LOAD_MORE_HISTORY message');
+      await chrome.runtime.sendMessage({ type: 'LOAD_MORE_HISTORY' });
+      secureLogger.debug('[History] LOAD_MORE_HISTORY message sent successfully');
+    } catch (error) {
+      secureLogger.error('[History] Failed to load more history', error);
+    } finally {
+      // Keep loading state for a bit to show skeletons while IndexedDB updates
+      secureLogger.debug('[History] Setting timeout to reset loading state');
+      setTimeout(() => {
+        secureLogger.debug('[History] Resetting isLoadingMore to false');
+        setIsLoadingMore(false);
+      }, 500);
+    }
+  }, [isLoadingMore, hasMore]);
 
   const validatedEntries: ValidatedHistoryEntry[] = useMemo(() => {
     if (!rawHistory || !rawHistory.length) {
@@ -1465,6 +1505,39 @@ const History: React.FC = () => {
         ) : (
           <>
             {rows.map((row, index) => renderHistoryCard(row, index))}
+            {isLoadingMore && (
+              <>
+                {Array.from({ length: 3 }, (_, index) => (
+                  <HistoryCardSkeleton key={`loading-skeleton-${index}`} />
+                ))}
+              </>
+            )}
+            {!loading && rows.length > 0 && (
+              <>
+                {hasMore ? (
+                  <div className="virtualized-list-end">
+                    <button
+                      className="virtualized-load-more"
+                      onClick={handleLoadMore}
+                      disabled={isLoadingMore}
+                    >
+                      {isLoadingMore ? 'Loading...' : 'Load More'}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="virtualized-list-end">
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+                      <span style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text)' }}>
+                        You've reached the beginning
+                      </span>
+                      <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
+                        {rows.length} {rows.length === 1 ? 'transaction' : 'transactions'} in total
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
           </>
         )}
       </div>

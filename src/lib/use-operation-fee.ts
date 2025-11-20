@@ -8,6 +8,7 @@ import { Account, quoteBuilderFee } from '@keetanetwork/wallet-core';
 import { formatTokenAmountWithCommas } from './keeta-amount-utils';
 import { processTokenMetadata, type TokenFieldType } from './token-service';
 import { secureLogger } from './secure-logger';
+import { setCachedNetworkFee } from './network-fee-cache';
 import type { BuilderNetworkFeeSummary } from '~/types/dapp-requests';
 
 export interface UseOperationFeeProps {
@@ -21,6 +22,7 @@ export interface UseOperationFeeProps {
   permissions?: string[];
   adjustMethod?: typeof KeetaNet.lib.Block.AdjustMethod[keyof typeof KeetaNet.lib.Block.AdjustMethod];
   enabled?: boolean;
+  network?: 'test' | 'main';
   initialFeeSummary?: BuilderNetworkFeeSummary | null;
 }
 
@@ -35,6 +37,7 @@ export function useOperationFee({
   permissions,
   adjustMethod,
   enabled = true,
+  network,
   initialFeeSummary,
 }: UseOperationFeeProps): OperationFeeResult {
   const [result, setResult] = useState<OperationFeeResult>(() => {
@@ -173,7 +176,7 @@ export function useOperationFee({
       return;
     }
 
-    setResultSafely(prev => ({ ...prev, loading: true, error: null }));
+    setResultSafely(prev => (prev.summary ? { ...prev, error: null } : { ...prev, loading: true, error: null }));
 
     try {
       if (operation === 'send' || operation === 'distribute') {
@@ -249,6 +252,9 @@ export function useOperationFee({
           formattedKta = feeValue.toString();
         }
         if (latestRequestIdRef.current === requestId) {
+          if (summary && network) {
+            void setCachedNetworkFee(network, summary);
+          }
           setResultSafely({
             fee: feeValue.toString(),
             feeKta: formattedKta,
@@ -270,6 +276,9 @@ export function useOperationFee({
           adjustMethod
         );
         if (latestRequestIdRef.current === requestId) {
+          if (feeResult.summary && network) {
+            void setCachedNetworkFee(network, feeResult.summary);
+          }
           setResultSafely(feeResult);
         }
       }
@@ -322,6 +331,7 @@ export function useOperationFee({
     targetAccount,
     adjustMethod,
     enabled,
+    network,
     setResultSafely,
     requiresTokenAccount
   ]);

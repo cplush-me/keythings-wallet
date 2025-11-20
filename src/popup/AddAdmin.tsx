@@ -161,7 +161,7 @@ const AddAdmin: React.FC<AddAdminProps> = ({
 
   const canQuoteFee = Boolean(userClient && tokenAccount && isAddressValid && keetaPermissions.length > 0);
 
-  const { feeKta, loading: feeLoading, error: feeError } = useTokenOperationFeeQuote({
+  const { feeKta, loading: feeLoading, error: feeError, isEnabled: isFeeEnabled } = useTokenOperationFeeQuote({
     client: userClient,
     operation: 'updatePermissions',
     tokenAccount,
@@ -433,7 +433,13 @@ const AddAdmin: React.FC<AddAdminProps> = ({
             <div className="operation-fee-row">
               <span className="operation-fee-label">Operation Fee:</span>
               <span className="operation-fee-value">
-                {feeLoading ? 'Calculating...' : feeError ? 'Error' : feeKta}
+                {!isFeeEnabled
+                  ? 'Add address and permissions'
+                  : feeLoading
+                    ? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
+                    : feeError
+                      ? 'Error'
+                      : (feeKta ?? '—')}
               </span>
             </div>
             <ActionButton

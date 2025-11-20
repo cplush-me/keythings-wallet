@@ -520,6 +520,19 @@ export async function fetchHistoryPage(
     return { records: [], cursor: null, hasMore: false };
   }
 
+  // DEBUG: Check sort order of response
+  const firstStaple = staplesWithEffects[0]?.voteStaple;
+  const lastStapleDebug = staplesWithEffects[staplesWithEffects.length - 1]?.voteStaple;
+  const firstTimestamp = firstStaple && 'timestamp' in firstStaple ? (firstStaple as { timestamp?: unknown }).timestamp : undefined;
+  const lastTimestamp = lastStapleDebug && 'timestamp' in lastStapleDebug ? (lastStapleDebug as { timestamp?: unknown }).timestamp : undefined;
+  secureLogger.debug('[PAGINATION] Response Sort Order Check', {
+    firstHash: firstStaple?.blocksHash?.toString(),
+    firstTimestamp,
+    lastHash: lastStapleDebug?.blocksHash?.toString(),
+    lastTimestamp,
+    count: staplesWithEffects.length
+  });
+
   const voteStaples = staplesWithEffects.map((entry) => entry.voteStaple);
 
   // Use Keeta SDK's built-in filterStapleOperations to filter operations relevant to the account

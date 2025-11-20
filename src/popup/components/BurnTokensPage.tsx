@@ -58,7 +58,7 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
     return parsed;
   }, [amount, decimals]);
   
-  const { feeKta, loading: feeLoading, error: feeError } = useTokenOperationFeeQuote({
+  const { feeKta, loading: feeLoading, error: feeError, isEnabled: isFeeEnabled } = useTokenOperationFeeQuote({
     client,
     operation: 'burn',
     tokenAddress: selectedTokenAddress,
@@ -281,7 +281,13 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
             <div className="operation-fee-row">
               <span className="operation-fee-label">Operation Fee:</span>
               <span className="operation-fee-value">
-                {feeLoading ? 'Calculating...' : feeError ? 'Error' : feeKta}
+                {!isFeeEnabled
+                  ? 'Add amount to see fee'
+                  : feeLoading
+                    ? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
+                    : feeError
+                      ? 'Error'
+                      : (feeKta ?? '—')}
               </span>
             </div>
             <ActionButton
