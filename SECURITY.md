@@ -40,6 +40,54 @@ When a vulnerability report is received, we will:
 
 We aim to keep reporters informed of progress at key points in the investigation and remediation process.
 
+## Incident Response Runbook
+
+This section documents how the maintainers handle confirmed or highly likely vulnerabilities.
+
+1. **Triage & classification**
+   - Confirm the report is in scope for this repository.
+   - Assign a severity using CVSS v3.1 (High/Critical issues are prioritised).
+   - Identify whether user funds, keys, or privacy could be impacted.
+2. **Reproduction & scoping**
+   - Reproduce the issue in a controlled environment.
+   - Determine which components are affected (extension, `wallet-core`, build tooling, tests).
+   - Assess whether the issue is exploitable on current stable releases only or also on prereleases.
+3. **Mitigation planning**
+   - Design the smallest viable fix that fully removes or neutralises the vulnerability.
+   - Where feasible, add regression tests (unit, integration, or security suites) that would have caught the issue.
+   - Evaluate whether temporary mitigations (for example, disabling a feature flag) are warranted while a full fix is prepared.
+4. **Implementation & validation**
+   - Implement the fix on a private branch.
+   - Run the standard quality gates from the monorepo README:
+     - `bun run lint`
+     - `bun run build` (once; re-run only if fixing build issues)
+     - `bun run check:bundle`
+     - `bun tests/validation/validate-manifest.js`
+     - `bun run test:unit`, `bun run test:integration`, `bun run test:e2e`
+     - `bun run security` or `bun run security:all` for security-focused suites
+     - `bun audit`
+   - Ensure new or updated tests clearly exercise the vulnerability and its fix.
+5. **Release & advisory**
+   - Prepare a patch release of the extension and/or `@keetanetwork/wallet-core`.
+   - Document the issue, impact, and mitigation steps in a security advisory or changelog entry.
+   - Where appropriate, notify integrators via the usual channels (for example, release notes or mailing lists).
+6. **Post-incident review**
+   - Capture lessons learned and update tests, tooling, or documentation.
+   - Review whether similar issues could exist elsewhere in the codebase and schedule follow-up work if needed.
+
+## Reporter Expectations & Timelines
+
+While exact timelines may vary depending on severity and complexity, our target service levels are:
+
+- **Acknowledgement**: initial response to the reporter within **24 hours** of receiving the report.
+- **Triage update**: initial triage outcome (reproduced, in scope, out of scope, or needs more information) within **72 hours**.
+- **Fix timeline**:
+  - Critical/High severity: fix and coordinated release as quickly as reasonably possible, typically within **7–14 days**.
+  - Medium severity: fix targeted for the next regular release.
+  - Low/Informational: addressed as part of ongoing maintenance.
+
+If you require stricter timelines (for example, due to contractual obligations), please mention this in your initial report so we can factor it into triage.
+
 ## Safe Harbor
 
 We ask researchers to:

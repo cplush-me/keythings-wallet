@@ -487,8 +487,9 @@ export async function fetchHistoryPage(
   options: HistoryPageOptions = {},
 ): Promise<HistoryPageResult> {
   const depth = Math.max(1, Math.min(options.depth ?? 15, 100));
-  // @ts-expect-error - reverse is not in the type definition but is supported by the API
-  const query: Parameters<UserClient['history']>[0] = { depth, reverse: true };
+  // Cast to any to allow 'reverse' property and avoid 'possibly undefined' error
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const query: any = { depth, reverse: true };
 
   if (options.cursor) {
     query.startBlocksHash = options.cursor;
@@ -527,16 +528,18 @@ export async function fetchHistoryPage(
   const lastStapleDebug = staplesWithEffects[staplesWithEffects.length - 1]?.voteStaple;
   const firstTimestamp = firstStaple && 'timestamp' in firstStaple ? (firstStaple as { timestamp?: unknown }).timestamp : undefined;
   const lastTimestamp = lastStapleDebug && 'timestamp' in lastStapleDebug ? (lastStapleDebug as { timestamp?: unknown }).timestamp : undefined;
+
   secureLogger.debug('[PAGINATION] Response Sort Order Check', {
     firstHash: firstStaple?.blocksHash?.toString(),
     firstTimestamp,
     lastHash: lastStapleDebug?.blocksHash?.toString(),
     lastTimestamp,
-    count: staplesWithEffects.length
+    count: staplesWithEffects.length,
+    firstStapleKeys: firstStaple ? Object.keys(firstStaple) : [],
+    firstStapleId: (firstStaple as any)?.id,
   });
 
   // Sort staplesWithEffects by timestamp descending (Newest -> Oldest)
-  // This ensures that the last item in the array is the Oldest, which is the correct cursor for fetching the next page.
   staplesWithEffects.sort((a, b) => {
     const getTimestamp = (staple: VoteStaple): number => {
       if (Array.isArray(staple.blocks)) {
@@ -574,6 +577,8 @@ export async function fetchHistoryPage(
       stapleExtras.set(stapleHash, entry);
     }
   }
+
+
 
   const historyRecords: HistoryRecord[] = [];
 
@@ -749,9 +754,21 @@ export async function fetchHistoryPage(
   historyRecords.sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0));
 
   const lastStaple = voteStaples[voteStaples.length - 1];
-  const nextCursorCandidate = typeof lastStaple?.blocksHash?.toString === 'function'
-    ? lastStaple.blocksHash.toString()
-    : null;
+
+  // Prefer 'id' if available, otherwise use 'blocksHash'
+  let nextCursorCandidate: string | null = null;
+  if (lastStaple) {
+    if ('id' in lastStaple && (lastStaple as any).id) {
+      nextCursorCandidate = String((lastStaple as any).id);
+    } else if (typeof lastStaple.blocksHash?.toString === 'function') {
+      nextCursorCandidate = lastStaple.blocksHash.toString();
+    }
+  }
+
+  // Ensure lowercase
+  if (nextCursorCandidate) {
+    nextCursorCandidate = nextCursorCandidate.toLowerCase();
+  }
 
   const cursor = nextCursorCandidate && nextCursorCandidate !== options.cursor ? nextCursorCandidate : null;
   const receivedFullPage = response.length >= depth;
