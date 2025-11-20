@@ -3,14 +3,14 @@ import { generateMnemonic } from '@scure/bip39';
 import { wordlist as english } from '@scure/bip39/wordlists/english.js';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { z } from 'zod';
-import type { DecryptedSecret } from '~/lib/secure-store-client';
+import type { DecryptedSecret } from '~/lib/secure-store';
 import {
   decryptSeed,
   encryptSeed,
   migrateStoredSecret,
   secureStoreGet,
   secureStoreSet,
-} from '~/lib/secure-store-client';
+} from '~/lib/secure-store';
 import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
 import { getActiveId, loadWallets, saveWallets, setActiveId, type WalletMeta } from '~/lib/wallet-store';

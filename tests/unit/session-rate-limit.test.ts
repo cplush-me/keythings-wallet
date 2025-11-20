@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SESSION_STORAGE_KEY } from '~/lib/session-keys';
 
-vi.mock('~/lib/secure-store-client', () => ({
+vi.mock('~/lib/secure-store', () => ({
   decryptSeed: vi.fn(async () => {
     throw new Error('INVALID_PASSWORD');
   }),

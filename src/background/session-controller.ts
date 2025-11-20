@@ -5,8 +5,8 @@ import {
   secureStoreGet,
   secureStoreRemove,
   secureStoreSet,
-} from '../lib/secure-store-client';
-import type { NormalisedStoredSecret, StoredSecret } from '../lib/secure-store-client';
+} from '../lib/secure-store';
+import type { NormalisedStoredSecret, StoredSecret } from '../lib/secure-store';
 import { SESSION_STORAGE_KEY } from '../lib/session-keys';
 import type { WalletMeta } from '../lib/wallet-store';
 import { setActiveId } from '../lib/wallet-store';
