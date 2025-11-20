@@ -16,7 +16,13 @@ import { useTokenService, processTokenMetadata, hydrateTokenInfoFromCache, persi
 import { useTokenBalance } from '~/lib/use-token-balance';
 import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
 import { secureLogger } from '~/lib/secure-logger';
-import { parseDecimalStringToBigInt } from '~/lib/keeta-amount-utils';
+import {
+  parseDecimalStringToBigInt,
+  getTokenIconFromMetadata,
+  getTokenIconDataUrl,
+  createFallbackTokenIcon,
+  getBaseTokenIcon,
+} from '~/lib/keeta-amount-utils';
 import SkeletonCard from './components/SkeletonCard';
 
 const serializeForLog = (value: unknown, depth = 0): unknown => {
@@ -1391,12 +1397,40 @@ const History: React.FC = () => {
       : undefined;
     const identifierDisplay = row.identifierLabel ?? (row.identifierAddress ? shorten(row.identifierAddress) : '');
 
+    const iconMetadataKey = row.tokenAddress ?? row.identifierAddress ?? null;
+    const tokenInfoForRow = iconMetadataKey ? tokenInfoMap[iconMetadataKey] : undefined;
+    const tickerForIcon =
+      (tokenInfoForRow && tokenInfoForRow.ticker) ||
+      (row.type === 'CREATE_IDENTIFIER' && row.identifierLabel ? row.identifierLabel.charAt(0).toUpperCase() : '') ||
+      row.tokenTicker ||
+      'T';
+
+    let iconSrc: string | null = null;
+
+    const metadataForRow = tokenInfoForRow?.metadata;
+    let tokenIcon = metadataForRow ? getTokenIconFromMetadata(metadataForRow) : null;
+    if (!tokenIcon && tickerForIcon === 'KTA') {
+      tokenIcon = getBaseTokenIcon();
+    }
+    if (!tokenIcon) {
+      tokenIcon = createFallbackTokenIcon(tickerForIcon);
+    }
+    if (tokenIcon) {
+      const src = getTokenIconDataUrl(tokenIcon);
+      if (src && src.length > 0) {
+        iconSrc = src;
+      }
+    }
+
     return (
       <div
         className="activity-card activity-card--clickable"
         key={row.id || `history-${index}`}
         data-activity-id={row.id}
       >
+        <div className="activity-card-icon" aria-hidden="true">
+          {iconSrc ? <img src={iconSrc} alt={`${tickerForIcon} icon`} /> : null}
+        </div>
         <div className="activity-card-meta">
           <div className="activity-card-type">
             <div className="activity-card-icon-wrapper">

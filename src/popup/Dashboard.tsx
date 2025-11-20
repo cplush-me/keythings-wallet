@@ -45,6 +45,8 @@ import History from './History';
 import ManageTokens from './ManageTokens';
 import CreateToken from './CreateToken';
 import BuyCoffee, { KEYTHINGS_TIP_ADDRESS } from './BuyCoffee';
+import type { BottomNavView } from './components/BottomNavbar';
+const BottomNavbar = React.lazy(() => import('./components/BottomNavbar'));
 
 
 const VIEW_TRANSITION_DURATION = SLIDING_PANEL_TRANSITION_DURATION;
@@ -1322,6 +1324,29 @@ export default function Dashboard() {
     );
   };
 
+  const handleBottomNavNavigate = (navView: BottomNavView) => {
+    switch (navView) {
+      case 'overview':
+        goToView('overview');
+        break;
+      case 'inbox':
+        // Placeholder for Inbox - mapping to contacts for now or just staying on current view with a toast?
+        // For now, let's map to contacts as a placeholder or maybe 'connected-dapps'
+        goToView('contacts');
+        break;
+      case 'profile':
+        // Mapping Profile to Developer tools for now as it contains account-level management
+        goToView('developer');
+        break;
+      case 'settings':
+        goToView('settings');
+        break;
+      case 'contacts':
+        goToView('contacts');
+        break;
+    }
+  };
+
   const stageClasses = ['dashboard-stage', 'sliding-stage'];
   if (isViewAnimating) stageClasses.push('dashboard-stage--animating', 'sliding-stage--animating');
 
@@ -1338,6 +1363,20 @@ export default function Dashboard() {
             </div>
           ) : null}
         </div>
+        {isSidePanel && (
+          <React.Suspense fallback={null}>
+            <BottomNavbar
+              activeView={
+                activeView === 'overview' ? 'overview' :
+                  activeView === 'contacts' ? 'contacts' :
+                    activeView === 'settings' ? 'settings' :
+                      activeView === 'developer' ? 'profile' :
+                        'overview' // Default fallback
+              }
+              onNavigate={handleBottomNavNavigate}
+            />
+          </React.Suspense>
+        )}
       </div>
     </>
   );

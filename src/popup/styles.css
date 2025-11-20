@@ -803,6 +803,164 @@ body:has(.network-status-banner) .main-content {
   overflow: hidden;
 }
 
+/* Bottom Navbar Styles */
+.bottom-navbar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  background: rgba(26, 26, 26, 0.95);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--glass-border);
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  z-index: 1000;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.bottom-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+  flex: 1;
+  height: 100%;
+  transition: color 0.2s ease;
+}
+
+.bottom-nav-item:hover {
+  color: var(--text);
+}
+
+.bottom-nav-item.active {
+  color: var(--accent);
+}
+
+.bottom-nav-icon {
+  margin-bottom: 2px;
+}
+
+.bottom-nav-label {
+  font-size: 10px;
+  font-weight: 500;
+}
+
+/* Side Panel Mode Adjustments */
+.popup-root.side-panel-mode {
+  /* Ensure the root takes full height */
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.popup-root.side-panel-mode .app-shell {
+  /* App shell should take full height */
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.popup-root.side-panel-mode .dashboard {
+  /* Dashboard card should take full height and remove border radius/borders if desired */
+  height: 100%;
+  border: none;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.popup-root.side-panel-mode .dashboard-stage {
+  /* Stage fills the remaining space */
+  flex: 1;
+  height: 100%;
+  padding-bottom: 64px;
+  /* Space for bottom navbar */
+  overflow: hidden;
+  /* Prevent double scrollbars */
+}
+
+.popup-root.side-panel-mode .dashboard-panel {
+  /* Panel takes full height */
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.popup-root.side-panel-mode .dashboard-view {
+  /* View container takes full height */
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.popup-root.side-panel-mode .dashboard-overview-scroll {
+  /* This is the main content area of the dashboard */
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  /* Allow scrolling within this container */
+  padding-bottom: var(--spacing-md);
+  /* Add some padding at the bottom of content */
+}
+
+.popup-root.side-panel-mode .dashboard-tab-content {
+  /* Tab content area fills remaining space */
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  /* Crucial for nested flex scrolling */
+}
+
+.popup-root.side-panel-mode section[role="tabpanel"] {
+  /* Individual tab panels fill space */
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.popup-root.side-panel-mode .virtualized-card-list,
+.popup-root.side-panel-mode .token-tab-container {
+  /* Token list container fills space */
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+}
+
+.popup-root.side-panel-mode .token-card-list {
+  /* The actual list of cards */
+  padding-bottom: var(--spacing-md);
+}
+
+/* Adjust History tab in side panel */
+.popup-root.side-panel-mode .history-container {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.popup-root.side-panel-mode .history-list {
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* Adjust Storage tab in side panel */
+.popup-root.side-panel-mode .storage-container {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
 /* Dialog classes are unused - removed */
 
 /* Dialog actions class is unused - removed */
@@ -2886,9 +3044,9 @@ textarea.glass-input {
 }
 
 .activity-card-icon {
-  width: 20px;
-  height: 20px;
-  border-radius: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -2900,6 +3058,13 @@ textarea.glass-input {
   width: 16px;
   height: 16px;
   color: var(--muted);
+}
+
+.activity-card-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 9999px;
 }
 
 .activity-card-meta {
@@ -3491,9 +3656,9 @@ textarea.glass-input {
 }
 
 .activity-card-icon .activity-card-skeleton {
-  width: 20px;
-  height: 20px;
-  border-radius: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
 }
 
 .activity-card-meta .activity-card-skeleton {

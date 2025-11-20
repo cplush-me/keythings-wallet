@@ -822,7 +822,7 @@ const AppContent: React.FC = () => {
   // This ensures users can always unlock their wallet first, regardless of other states
   if (isSessionLocked) {
     return (
-      <div className="popup-root">
+      <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
         <NetworkStatusBanner />
         <div className="app-shell">
           <div className="journey card card--full">
@@ -922,7 +922,7 @@ const AppContent: React.FC = () => {
     // If no active account, show login journey to allow user to create/unlock account
     if (!account) {
       return (
-        <div className="popup-root">
+        <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
           <NetworkStatusBanner />
           <div className="app-shell">
             <LoginJourney />
@@ -933,7 +933,7 @@ const AppContent: React.FC = () => {
 
     // Show connection approval when account is available
     return (
-      <div className="popup-root">
+      <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
         <NetworkStatusBanner />
         <div className="app-shell">
           <ConnectionApproval
@@ -955,7 +955,7 @@ const AppContent: React.FC = () => {
   if (pendingRequest?.requestType === 'switchNetwork') {
     const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
     return (
-      <div className="popup-root">
+      <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
         <NetworkStatusBanner />
         <div className="app-shell">
           <NetworkSwitchRequest
@@ -994,7 +994,7 @@ const AppContent: React.FC = () => {
 
     if (transactionProcessingState === 'processing') {
       return (
-        <div className="popup-root">
+        <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
           <NetworkStatusBanner />
           <div className="app-shell">
             <div className="journey card card--full">
@@ -1050,7 +1050,7 @@ const AppContent: React.FC = () => {
 
     if (transactionProcessingState === 'complete') {
       return (
-        <div className="popup-root">
+        <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
           <NetworkStatusBanner />
           <div className="app-shell">
             <div className="journey card card--full">
@@ -1087,7 +1087,7 @@ const AppContent: React.FC = () => {
     }
 
     return (
-      <div className="popup-root">
+      <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
         <NetworkStatusBanner />
         <div className="app-shell">
           <TransactionRequest
@@ -1109,7 +1109,7 @@ const AppContent: React.FC = () => {
   if (pendingRequest?.requestType === 'signMessage') {
     const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
     return (
-      <div className="popup-root">
+      <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
         <NetworkStatusBanner />
         <div className="app-shell">
           <SignMessageRequest
@@ -1131,7 +1131,7 @@ const AppContent: React.FC = () => {
   if (pendingRequest?.requestType === 'createToken') {
     const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
     return (
-      <div className="popup-root">
+      <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
         <NetworkStatusBanner />
         <div className="app-shell">
           <CreateTokenRequest
@@ -1152,7 +1152,7 @@ const AppContent: React.FC = () => {
   if (pendingRequest?.requestType === 'builderPublish') {
     const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
     return (
-      <div className="popup-root">
+      <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
         <NetworkStatusBanner />
         <div className="app-shell">
           <BuilderPublishRequest
@@ -1170,107 +1170,9 @@ const AppContent: React.FC = () => {
     );
   }
 
-  if (pendingRequest?.requestType === 'createStorageAccount') {
-    const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
-
-    // SECURITY: Block storage requests when no wallet is selected or wallet is locked
-    // Instead of showing security dialog, show normal wallet interface so user can see their state
-    if (!account || isSessionLocked) {
-      // Show normal wallet interface (Dashboard or LoginJourney) so user can see their actual state
-      return (
-        <div className="popup-root">
-          <NetworkStatusBanner />
-          <div className="app-shell">
-            {account ? (
-              <Dashboard />
-            ) : (
-              <LoginJourney />
-            )}
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <div className="popup-root">
-        <NetworkStatusBanner />
-        <div className="app-shell">
-          <CreateStorageAccountRequest
-            request={pendingRequest}
-            accountAddress={accountAddress}
-            onDecision={handleCreateStorageAccountDecision}
-            processingDecision={requestProcessingDecision}
-            isProcessing={isProcessingRequest}
-            errorMessage={requestError}
-            queueSize={requests.length}
-            queueIndex={queueIndex}
-          />
-        </div>
-      </div>
-    );
-  }
-
-  if (pendingRequest?.requestType === 'setInfo') {
-    const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
-
-    // SECURITY: Block setInfo requests when no wallet is selected or wallet is locked
-    if (!account || isSessionLocked) {
-      return (
-        <div className="popup-root">
-          <NetworkStatusBanner />
-          <div className="app-shell">
-            {account ? (
-              <Dashboard />
-            ) : (
-              <LoginJourney />
-            )}
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <div className="popup-root">
-        <NetworkStatusBanner />
-        <div className="app-shell">
-          <SetInfoRequest
-            request={pendingRequest}
-            accountAddress={accountAddress}
-            onDecision={handleSetInfoDecision}
-            processingDecision={requestProcessingDecision}
-            isProcessing={isProcessingRequest}
-            errorMessage={requestError}
-            queueSize={requests.length}
-            queueIndex={queueIndex}
-          />
-        </div>
-      </div>
-    );
-  }
-
-  if (pendingRequest) {
-    const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
-    return (
-      <div className="popup-root">
-        <NetworkStatusBanner />
-        <div className="app-shell">
-          <UnsupportedRequestNotice
-            request={pendingRequest}
-            queueIndex={queueIndex}
-            queueSize={requests.length}
-            onReject={handleUnsupportedReject}
-            isProcessing={isProcessingRequest}
-            processingDecision={requestProcessingDecision}
-            errorMessage={requestError}
-          />
-        </div>
-      </div>
-    );
-  }
-
   // PRIORITY 4: Show main app (Dashboard or LoginJourney) when wallet is unlocked and no pending actions
   return (
-    <div className="popup-root">
+    <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
       <NetworkStatusBanner />
       <div className="app-shell">
         {account ? (
