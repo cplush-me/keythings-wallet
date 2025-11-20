@@ -929,6 +929,11 @@ body:has(.network-status-banner) .main-content {
   min-height: 0;
 }
 
+.popup-root.side-panel-mode section[role="tabpanel"][hidden] {
+  /* Preserve tab hiding after side panel layout overrides the browser default */
+  display: none !important;
+}
+
 .popup-root.side-panel-mode .virtualized-card-list,
 .popup-root.side-panel-mode .token-tab-container {
   /* Token list container fills space */
