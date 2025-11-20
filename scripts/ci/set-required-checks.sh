@@ -10,7 +10,6 @@ REPO="${REPO:-$(gh repo view --json nameWithOwner -q .nameWithOwner)}"
 
 REQUIRED_CHECKS=(
   "CI / Quality and Tests"
-  "Wallet Core Docs / build-docs"
 )
 
 echo "Setting required status checks on $REPO@$BRANCH:"

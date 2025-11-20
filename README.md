@@ -253,14 +253,7 @@ bun audit
   `bun tests/validation/validate-manifest.js` → Playwright browser install → `bun run test:unit` →
   `bun run test:integration` → `bun run test:e2e` → `bun audit`.
 - The job caches `~/.bun` and `node_modules` to speed reruns, and keeps the manifest validation and bundle budget checks as required gates.
-- Repo admins can set branch protection required checks with `scripts/ci/set-required-checks.sh` (uses gh CLI): `CI / Quality and Tests` and `Wallet Core Docs / build-docs`.
-
-### Typed docs publishing
-
-- `.github/workflows/docs.yml` builds Typedoc for `@keetanetwork/wallet-core` via `bun run docs:wallet-core`
-  after dependency installation. Docs are always built; deployment to GitHub Pages is gated behind the
-  repo variable `PUBLISH_WALLET_CORE_DOCS=true` to avoid failures on repos without Pages enabled.
-- Triggers on pushes to `main` and manual dispatch.
+- Repo admins can set branch protection required checks with `scripts/ci/set-required-checks.sh` (uses gh CLI): `CI / Quality and Tests`.
 
 ### Docker Example
 

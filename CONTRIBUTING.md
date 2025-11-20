@@ -66,10 +66,7 @@ Repository admins can set required status checks for `main` with:
 ```
 scripts/ci/set-required-checks.sh
 ```
-This uses the GitHub CLI to enforce `CI / Quality and Tests` and `Wallet Core Docs / build-docs` as required checks.
-
-GitHub Pages deployment for `@keetanetwork/wallet-core` docs is opt-in. Set the repo variable
-`PUBLISH_WALLET_CORE_DOCS=true` to enable deployment; otherwise the workflow only builds and uploads the docs artifact.
+This uses the GitHub CLI to enforce `CI / Quality and Tests` as a required check.
 
 ## Making Changes
 
