@@ -10,7 +10,7 @@ export type NonIdentifierAccount = ReturnType<GenericAccount['assertAccount']>;
 export type TokenAccount = ReturnType<AccountClass['fromTokenPublicKey']>;
 export type PermissionsInstance = InstanceType<PermissionsClass>;
 
-type PermissionsAcceptedInput = Parameters<(typeof Permissions)['FromAcceptedTypes']>[0];
+export type PermissionsAcceptedInput = Parameters<(typeof Permissions)['FromAcceptedTypes']>[0];
 export type PermissionFlagNames = Extract<
   Parameters<(typeof Permissions)['BaseSet']['Create']>[0],
   string[]

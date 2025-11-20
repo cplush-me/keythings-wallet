@@ -29,6 +29,7 @@
     "dev": "vite",
     "build": "bun run vite build",
     "build:debug": "cross-env CSS_TRANSFORMER_WASM=1 bun run vite build --debug",
+    "check:bundle": "bun tests/validation/check-bundle-size.js",
     "lint": "eslint --ext .ts,.tsx src",
     "lint:fix": "eslint --ext .ts,.tsx src --fix",
     "lint:watch": "eslint --ext .ts,.tsx src --cache",
@@ -53,8 +54,14 @@
     "security:memory-safe": "bun --expose-gc tests/security/runners/run-security-tests-memory-safe.ts",
     "security:pentest": "bun tests/security/tools/run-penetration-suite.mjs",
     "audit": "bun audit",
+    "docs:wallet-core": "typedoc --options typedoc.wallet-core.json",
+    "hooks:install": "simple-git-hooks",
     "clean:build": "rimraf dist && rimraf node_modules/.vite",
     "clean:all": "rimraf dist && rimraf node_modules/.vite && rimraf node_modules/.cache"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "bun run lint && bun run test:unit",
+    "pre-push": "bun run lint && bun run test:integration"
   },
   "overrides": {
     "crypto-js": "4.2.0",
@@ -96,7 +103,9 @@
     "rimraf": "6.0.1",
     "rollup": "4.52.4",
     "tailwindcss": "4.1.14",
+    "simple-git-hooks": "2.11.1",
     "terser": "5.44.0",
+    "typedoc": "0.28.14",
     "typescript": "5.9.3",
     "vite": "7.1.11",
     "vitest": "4.0.3",

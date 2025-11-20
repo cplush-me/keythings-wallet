@@ -139,7 +139,11 @@ A consistent workflow keeps the extension stable and secure:
    ```bash
    bun run lint
    bun run build
+   bun run check:bundle
    bun tests/validation/validate-manifest.js
+   bun run test:unit
+   bun run test:integration
+   bun run test:e2e
    bun audit
    ```
    Only rerun `bun run build` if the initial build fails and you need to validate a fix.
@@ -153,9 +157,20 @@ A consistent workflow keeps the extension stable and secure:
 | `bun run dev` | Launches Vite in development mode for the popup UI and rebuilds MV3 assets on change. |
 | `bun run lint` | Runs ESLint across the `src` directory. |
 | `bun run build` | Produces a production build of the extension. Run once after completing changes. |
+| `bun run check:bundle` | Checks key bundle and asset size budgets in `dist/` after a build. |
 | `bun tests/validation/validate-manifest.js` | Validates `manifest.json` for MV3 compatibility and disallowed configuration. |
+| `bun run docs:wallet-core` | Generates Typedoc HTML docs for `@keetanetwork/wallet-core` into `packages/wallet-core/docs`. |
+| `bun run hooks:install` | Opt-in: installs local `simple-git-hooks` to run lint + fast tests before commits/pushes. |
 | `bun audit` | Audits installed dependencies for known vulnerabilities. |
 | `bun run security:pentest` or `bun tests/security/tools/run-penetration-suite.mjs` | Executes the retire.js dependency scan and OWASP ZAP Docker scan as defined in `tests/security/config/security.config.json`. |
+
+## Local Automation (optional)
+
+Developers who want pre-commit safeguards can opt in to the provided git hooks:
+
+- Run `bun run hooks:install` once to register `simple-git-hooks`.
+- Hooks run `bun run lint && bun run test:unit` on commit and `bun run lint && bun run test:integration` on push.
+- Skip this step if you prefer to manage local checks manually; enabling the hooks is optional.
 
 ## Testing
 
@@ -194,10 +209,14 @@ bun run lint            # Linting
 
 **Before committing:**
 ```bash
-bun run test            # EVERYTHING - comprehensive verification (~5min)
-bun run lint            # Linting
-bun run build           # Build verification (once)
-bun run security       # Security suites + dependency audit
+bun run lint
+bun run build           # Once, unless fixing build errors
+bun run check:bundle
+bun tests/validation/validate-manifest.js
+bun run test:unit
+bun run test:integration
+bun run test:e2e
+bun audit
 ```
 
 ## Platform-Specific Notes
@@ -227,31 +246,25 @@ bun run security       # Security suites + dependency audit
 
 ## CI/CD Configuration
 
-### GitHub Actions Example
+### CI baseline (GitHub Actions)
 
-```yaml
-name: Build Extension
+- `.github/workflows/test.yml` runs on pushes to `main`, pull requests, and manual dispatch.
+- Steps execute in order: `bun run lint` → `bun run build` (once) → `bun run check:bundle` →
+  `bun tests/validation/validate-manifest.js` → Playwright browser install → `bun run test:unit` →
+  `bun run test:integration` → `bun run test:e2e` → `bun audit`.
+- The job caches `~/.bun` and `node_modules` to speed reruns, and keeps the manifest validation and bundle budget checks as required gates.
+- Repo admins can set branch protection required checks with `scripts/ci/set-required-checks.sh` (uses gh CLI): `CI / Quality and Tests` and `Wallet Core Docs / build-docs`.
 
-on: [push, pull_request]
+### Typed docs publishing
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
-        with:
-          node-version: '18'
-      - run: bun install
-      - run: bun run build
-      - run: bun run lint
-      - run: bun audit
-```
+- `.github/workflows/docs.yml` builds Typedoc for `@keetanetwork/wallet-core` via `bun run docs:wallet-core`
+  after dependency installation, then deploys the generated HTML to GitHub Pages.
+- Triggers on pushes to `main` and manual dispatch to keep API docs fresh without blocking PRs.
 
 ### Docker Example
 
 ```dockerfile
-FROM node:18-alpine
+FROM node:22-alpine
 
 WORKDIR /app
 
@@ -259,7 +272,9 @@ COPY package*.json ./
 RUN bun install --production
 
 COPY . .
-RUN bun run build
+RUN bun run build \
+  && bun run check:bundle \
+  && bun tests/validation/validate-manifest.js
 
 # The built extension will be in ./dist
 ```
@@ -376,4 +391,3 @@ In short:
 ## License
 
 This project is released under the [Keeta Token Network Community License](./LICENSE).
-

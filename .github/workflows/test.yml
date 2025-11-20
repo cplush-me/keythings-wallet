@@ -1,158 +1,70 @@
 name: CI
 
 on:
-  workflow_dispatch:  # Manual trigger only - run from GitHub Actions UI
-  pull_request:       # Still run on PRs for code review
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
 
 jobs:
-  setup:
-    name: Install dependencies
+  quality:
+    name: Quality and Tests
     runs-on: ubuntu-latest
-    outputs:
-      cache-key: ${{ steps.compute-key.outputs.cache_key }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: oven-sh/setup-bun@v2
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: '1.1.34'
-      - name: Compute cache key
-        id: compute-key
-        run: echo "cache_key=${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}" >> "$GITHUB_OUTPUT"
-      - name: Cache bun dependencies
+
+      - name: Cache bun and node_modules
         id: cache-deps
         uses: actions/cache@v4
         with:
-          path: |-
-            ~/.bun/install/cache
+          path: |
+            ~/.bun
             node_modules
-          key: ${{ steps.compute-key.outputs.cache_key }}
+            packages/*/node_modules
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+
       - name: Install dependencies
         if: steps.cache-deps.outputs.cache-hit != 'true'
         run: bun install --frozen-lockfile
 
-  lint:
-    name: Lint
-    needs: setup
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: '1.1.34'
-      - name: Restore bun dependencies
-        uses: actions/cache@v4
-        with:
-          path: |-
-            ~/.bun/install/cache
-            node_modules
-          key: ${{ needs.setup.outputs.cache-key }}
-      - run: bun run lint
+      - name: Ensure dependencies are up to date
+        if: steps.cache-deps.outputs.cache-hit == 'true'
+        run: bun install --frozen-lockfile
 
-  unit:
-    name: Unit tests
-    needs: setup
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: '1.1.34'
-      - name: Restore bun dependencies
-        uses: actions/cache@v4
-        with:
-          path: |-
-            ~/.bun/install/cache
-            node_modules
-          key: ${{ needs.setup.outputs.cache-key }}
-      - run: bun run test:unit
+      - name: Lint
+        run: bun run lint
 
-  integration:
-    name: Integration tests
-    needs: setup
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: '1.1.34'
-      - name: Restore bun dependencies
-        uses: actions/cache@v4
-        with:
-          path: |-
-            ~/.bun/install/cache
-            node_modules
-          key: ${{ needs.setup.outputs.cache-key }}
-      - run: bun run test:integration
+      - name: Build (once)
+        run: bun run build
 
-  e2e:
-    name: Playwright E2E
-    needs: setup
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: '1.1.34'
-      - name: Restore bun dependencies
-        uses: actions/cache@v4
-        with:
-          path: |-
-            ~/.bun/install/cache
-            node_modules
-          key: ${{ needs.setup.outputs.cache-key }}
+      - name: Check bundle size budgets
+        run: bun run check:bundle
+
+      - name: Validate manifest
+        run: bun tests/validation/validate-manifest.js
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps
-      - run: bun run test:e2e
-      - name: Upload Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report
-          path: artifacts/playwright-report
 
-  coverage:
-    name: Coverage
-    needs: [setup, unit, integration]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: '1.1.34'
-      - name: Restore bun dependencies
-        uses: actions/cache@v4
-        with:
-          path: |-
-            ~/.bun/install/cache
-            node_modules
-          key: ${{ needs.setup.outputs.cache-key }}
-      - run: bun run test:coverage
-      - name: Upload coverage report
-        uses: actions/upload-artifact@v4
-        with:
-          name: vitest-coverage
-          path: coverage
+      - name: Run unit tests
+        run: bun run test:unit
 
-  build:
-    name: Build verification
-    needs: [lint, unit, integration, e2e]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: '1.1.34'
-      - name: Restore bun dependencies
-        uses: actions/cache@v4
-        with:
-          path: |-
-            ~/.bun/install/cache
-            node_modules
-          key: ${{ needs.setup.outputs.cache-key }}
-      - run: bun run build
+      - name: Run integration tests
+        run: bun run test:integration
+
+      - name: Run e2e tests
+        run: bun run test:e2e
+
+      - name: Audit dependencies
+        run: bun audit
