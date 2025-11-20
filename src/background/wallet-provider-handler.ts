@@ -82,7 +82,7 @@ import {
   secureStoreSet,
   type NormalisedStoredSecret,
   type StoredSecret,
-} from '../lib/secure-store-client';
+} from '../lib/secure-store';
 import { quoteBuilderFee, type PermissionFlagNames } from '@keetanetwork/wallet-core';
 import { getCachedNetworkFee, setCachedNetworkFee, invalidateCachedNetworkFee } from '../lib/network-fee-cache';
 

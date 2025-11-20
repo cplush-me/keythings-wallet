@@ -19,7 +19,7 @@ import {
   migrateStoredSecret,
   secureStoreGet,
   secureStoreRemove,
-} from '~/lib/secure-store-client';
+} from '~/lib/secure-store';
 import { sessionManager } from '~/lib/session-manager';
 import { DEFAULT_WALLET_SETTINGS, getWalletSettings, saveWalletSettings, type WalletSettings } from '~/lib/settings';
 import { getActiveId, loadWallets, saveWallets, setActiveId } from '~/lib/wallet-store';

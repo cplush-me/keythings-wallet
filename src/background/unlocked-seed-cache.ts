@@ -1,5 +1,5 @@
-import { secureStoreGet, secureStoreRemove, secureStoreSet } from '../lib/secure-store-client';
-import type { NormalisedStoredSecret, StoredSecret } from '../lib/secure-store-client';
+import { secureStoreGet, secureStoreRemove, secureStoreSet } from '../lib/secure-store';
+import type { NormalisedStoredSecret, StoredSecret } from '../lib/secure-store';
 import { UNLOCKED_SEED_SESSION_KEY } from '../lib/session-keys';
 import { safeParseJson } from '../lib/safe-json';
 import { secureLogger } from '../lib/secure-logger';
