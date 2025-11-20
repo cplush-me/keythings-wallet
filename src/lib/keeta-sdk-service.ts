@@ -487,12 +487,14 @@ export async function fetchHistoryPage(
   options: HistoryPageOptions = {},
 ): Promise<HistoryPageResult> {
   const depth = Math.max(1, Math.min(options.depth ?? 15, 100));
-  // Cast to any to allow 'reverse' property and avoid 'possibly undefined' error
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const query: any = { depth, reverse: true };
+  type HistoryQuery = Parameters<UserClient['history']>[0];
+  const query: HistoryQuery extends object ? HistoryQuery & { reverse?: boolean } : Record<string, unknown> = {
+    depth,
+    reverse: true,
+  };
 
   if (options.cursor) {
-    query.startBlocksHash = options.cursor;
+    (query as Record<string, unknown>).startBlocksHash = options.cursor;
   }
 
   secureLogger.debug('[PAGINATION] fetchHistoryPage request', {
@@ -528,6 +530,10 @@ export async function fetchHistoryPage(
   const lastStapleDebug = staplesWithEffects[staplesWithEffects.length - 1]?.voteStaple;
   const firstTimestamp = firstStaple && 'timestamp' in firstStaple ? (firstStaple as { timestamp?: unknown }).timestamp : undefined;
   const lastTimestamp = lastStapleDebug && 'timestamp' in lastStapleDebug ? (lastStapleDebug as { timestamp?: unknown }).timestamp : undefined;
+  const getStapleId = (staple: VoteStaple | undefined): string | undefined =>
+    staple && typeof (staple as { id?: unknown }).id === 'string'
+      ? (staple as { id: string }).id
+      : undefined;
 
   secureLogger.debug('[PAGINATION] Response Sort Order Check', {
     firstHash: firstStaple?.blocksHash?.toString(),
@@ -536,7 +542,7 @@ export async function fetchHistoryPage(
     lastTimestamp,
     count: staplesWithEffects.length,
     firstStapleKeys: firstStaple ? Object.keys(firstStaple) : [],
-    firstStapleId: (firstStaple as any)?.id,
+    firstStapleId: getStapleId(firstStaple),
   });
 
   // Sort staplesWithEffects by timestamp descending (Newest -> Oldest)
@@ -758,8 +764,9 @@ export async function fetchHistoryPage(
   // Prefer 'id' if available, otherwise use 'blocksHash'
   let nextCursorCandidate: string | null = null;
   if (lastStaple) {
-    if ('id' in lastStaple && (lastStaple as any).id) {
-      nextCursorCandidate = String((lastStaple as any).id);
+    const lastStapleId = getStapleId(lastStaple);
+    if (lastStapleId) {
+      nextCursorCandidate = lastStapleId;
     } else if (typeof lastStaple.blocksHash?.toString === 'function') {
       nextCursorCandidate = lastStaple.blocksHash.toString();
     }
