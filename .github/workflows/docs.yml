@@ -12,8 +12,11 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "wallet-core-docs"
+  group: wallet-core-docs-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  PUBLISH_WALLET_CORE_DOCS: ${{ vars.PUBLISH_WALLET_CORE_DOCS || 'false' }}
 
 jobs:
   build-docs:
@@ -21,10 +24,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -51,19 +50,35 @@ jobs:
       - name: Generate wallet-core docs
         run: bun run docs:wallet-core
 
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Upload docs artifact
+        uses: actions/upload-artifact@v4
         with:
+          name: wallet-core-docs
           path: packages/wallet-core/docs
 
   deploy-docs:
     name: Deploy wallet-core docs
     needs: build-docs
+    if: env.PUBLISH_WALLET_CORE_DOCS == 'true' && github.event_name == 'push'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: wallet-core-docs
+          path: packages/wallet-core/docs
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: packages/wallet-core/docs
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

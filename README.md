@@ -258,8 +258,9 @@ bun audit
 ### Typed docs publishing
 
 - `.github/workflows/docs.yml` builds Typedoc for `@keetanetwork/wallet-core` via `bun run docs:wallet-core`
-  after dependency installation, then deploys the generated HTML to GitHub Pages.
-- Triggers on pushes to `main` and manual dispatch to keep API docs fresh without blocking PRs.
+  after dependency installation. Docs are always built; deployment to GitHub Pages is gated behind the
+  repo variable `PUBLISH_WALLET_CORE_DOCS=true` to avoid failures on repos without Pages enabled.
+- Triggers on pushes to `main` and manual dispatch.
 
 ### Docker Example
 
