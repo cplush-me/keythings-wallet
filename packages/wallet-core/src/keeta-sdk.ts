@@ -24,6 +24,14 @@ export type PermissionsInput =
   | null
   | undefined;
 
+// Runtime schema describing the tuple shape accepted by Permissions.FromAcceptedTypes.
+// This is exported to give integrators a clear contract when constructing
+// permission tuples, without changing any existing behavior.
+export const PermissionsAcceptedInputSchema = z.tuple([
+  z.array(z.string()),
+  z.array(z.number().int()),
+]);
+
 const DEFAULT_ACCESS_PERMISSION_INPUT: PermissionsAcceptedInput = [['ACCESS'], [] as number[]];
 
 export { Account, Permissions };
