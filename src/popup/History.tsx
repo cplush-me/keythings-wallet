@@ -935,6 +935,8 @@ const History: React.FC = () => {
 
   const [tokenInfoMap, setTokenInfoMap] = useState<TokenInfoMap>(() => hydrateTokenInfoFromCache(tokenCacheKey));
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const previousRowCountRef = React.useRef<number>(0);
+  const [hasShownInitialLoad, setHasShownInitialLoad] = useState(false);
 
 
 
@@ -991,13 +993,8 @@ const History: React.FC = () => {
       secureLogger.debug('[History] LOAD_MORE_HISTORY message sent successfully');
     } catch (error) {
       secureLogger.error('[History] Failed to load more history', error);
-    } finally {
-      // Keep loading state for a bit to show skeletons while IndexedDB updates
-      secureLogger.debug('[History] Setting timeout to reset loading state');
-      setTimeout(() => {
-        secureLogger.debug('[History] Resetting isLoadingMore to false');
-        setIsLoadingMore(false);
-      }, 500);
+      // Reset loading state on error
+      setIsLoadingMore(false);
     }
   }, [isLoadingMore, hasMore]);
 
@@ -1399,6 +1396,35 @@ const History: React.FC = () => {
 
   const loading = rawHistory === undefined;
 
+  // Ensure skeleton shows for minimum duration on initial load
+  useEffect(() => {
+    if (loading && !hasShownInitialLoad) {
+      const timer = setTimeout(() => {
+        setHasShownInitialLoad(true);
+      }, 300); // Show skeleton for at least 300ms
+      return () => clearTimeout(timer);
+    }
+  }, [loading, hasShownInitialLoad]);
+
+  // Reset loading state when new rows arrive
+  useEffect(() => {
+    if (isLoadingMore) {
+      // Store current count when loading starts
+      if (previousRowCountRef.current === 0) {
+        previousRowCountRef.current = rows.length;
+        secureLogger.debug('[History] Stored initial row count for Load More', { count: rows.length });
+      } else if (rows.length > previousRowCountRef.current) {
+        // New rows detected!
+        secureLogger.debug('[History] New rows loaded, resetting loading state', {
+          previousCount: previousRowCountRef.current,
+          newCount: rows.length
+        });
+        previousRowCountRef.current = 0; // Reset for next load
+        setIsLoadingMore(false);
+      }
+    }
+  }, [rows.length, isLoadingMore]);
+
   const renderHistoryCard = (row: HistoryRow, index: number) => {
     const counterparty = row.direction === 'in' ? row.from : row.to;
     const hasCounterparty = Boolean(counterparty);
@@ -1562,7 +1588,7 @@ const History: React.FC = () => {
   return (
     <div className="virtualized-card-list activity-tab-container">
       <div className="activity-card-list" aria-live="polite">
-        {loading ? (
+        {loading || !hasShownInitialLoad ? (
           skeletonItems
         ) : rows.length === 0 ? (
           <div className="virtual-table-empty">No history found</div>
