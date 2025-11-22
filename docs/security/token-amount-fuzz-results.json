@@ -1,47 +1,15 @@
 {
-  "generatedAt": "2025-11-22T14:17:05.265Z",
+  "generatedAt": "2025-11-22T14:36:19.821Z",
   "target": "parseDecimalStringToBigInt",
   "results": [
     {
       "technique": "property-based",
       "totalCases": 750,
-      "failureCount": 117,
+      "failureCount": 108,
       "failures": [
         {
           "technique": "property-based",
-          "input": " +089.39",
-          "decimals": 1,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t-6774636.71 ",
-          "decimals": 1,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "60.4\t",
-          "decimals": 0,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "0564.13748447\t",
-          "decimals": 6,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "-120575037677.017753995 ",
+          "input": " -02780272186.77822438 ",
           "decimals": 2,
           "fieldType": "decimalPlaces",
           "note": "Generated numeric string with optional fractional component",
@@ -49,71 +17,15 @@
         },
         {
           "technique": "property-based",
-          "input": "\t+344767484117.1324621327 ",
-          "decimals": 2,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "-2.7400\t",
+          "input": "31.909817739",
           "decimals": 1,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t-6941203.700616\t",
-          "decimals": 4,
           "fieldType": "decimalPlaces",
           "note": "Generated numeric string with optional fractional component",
           "error": "Input exceeds token precision"
         },
         {
           "technique": "property-based",
-          "input": "+51.45505968\t",
-          "decimals": 1,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " +78.3253",
-          "decimals": 3,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "+343682623127.7497243812",
-          "decimals": 3,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "+131.20683535\t",
-          "decimals": 4,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "2533405338.5216870",
-          "decimals": 3,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t23.357 ",
+          "input": " -297.5311134929 ",
           "decimals": 0,
           "fieldType": "decimalPlaces",
           "note": "Generated numeric string with optional fractional component",
@@ -121,7 +33,7 @@
         },
         {
           "technique": "property-based",
-          "input": "\t-81930456945.76\t",
+          "input": "\t644829.096447",
           "decimals": 1,
           "fieldType": "decimals",
           "note": "Generated numeric string with optional fractional component",
@@ -129,7 +41,15 @@
         },
         {
           "technique": "property-based",
-          "input": " +70463600176.919736868 ",
+          "input": "\t+0.733891 ",
+          "decimals": 4,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "957694744921.210647718\t",
           "decimals": 8,
           "fieldType": "decimals",
           "note": "Generated numeric string with optional fractional component",
@@ -137,23 +57,7 @@
         },
         {
           "technique": "property-based",
-          "input": "\t+489164026.909 ",
-          "decimals": 2,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t-99001.855517434\t",
-          "decimals": 0,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t-96.7814\t",
+          "input": "\t+80199688.54\t",
           "decimals": 1,
           "fieldType": "decimals",
           "note": "Generated numeric string with optional fractional component",
@@ -161,31 +65,39 @@
         },
         {
           "technique": "property-based",
-          "input": "\t+13.042022224 ",
-          "decimals": 2,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "-0219681027.629\t",
-          "decimals": 2,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t845.84620",
-          "decimals": 2,
+          "input": "\t-941078.98702\t",
+          "decimals": 4,
           "fieldType": "decimals",
           "note": "Generated numeric string with optional fractional component",
           "error": "Input exceeds token precision"
         },
         {
           "technique": "property-based",
-          "input": "\t+02.008894",
+          "input": " 406172.49\t",
+          "decimals": 1,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "-41741.023 ",
+          "decimals": 1,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " +056491411.212261287 ",
+          "decimals": 3,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " -2125271901.4762279610\t",
           "decimals": 4,
           "fieldType": "decimalPlaces",
           "note": "Generated numeric string with optional fractional component",
@@ -193,7 +105,7 @@
         },
         {
           "technique": "property-based",
-          "input": " +501219448934.010121",
+          "input": "\t+95.301\t",
           "decimals": 2,
           "fieldType": "decimalPlaces",
           "note": "Generated numeric string with optional fractional component",
@@ -201,31 +113,31 @@
         },
         {
           "technique": "property-based",
-          "input": "\t41006.35451264 ",
-          "decimals": 0,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t+4462120095.494768804\t",
-          "decimals": 6,
+          "input": "+2040.5190211900 ",
+          "decimals": 7,
           "fieldType": "decimalPlaces",
           "note": "Generated numeric string with optional fractional component",
           "error": "Input exceeds token precision"
         },
         {
           "technique": "property-based",
-          "input": "\t-27873806939.599326 ",
-          "decimals": 2,
-          "fieldType": "decimals",
+          "input": "-8306652014.1360\t",
+          "decimals": 1,
+          "fieldType": "decimalPlaces",
           "note": "Generated numeric string with optional fractional component",
           "error": "Input exceeds token precision"
         },
         {
           "technique": "property-based",
-          "input": " +7.0858756822 ",
+          "input": "-0881502.86885",
+          "decimals": 1,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "-2630321127.128561\t",
           "decimals": 5,
           "fieldType": "decimals",
           "note": "Generated numeric string with optional fractional component",
@@ -233,15 +145,55 @@
         },
         {
           "technique": "property-based",
-          "input": "\t6599663770.85935945\t",
-          "decimals": 3,
+          "input": "90392.7019974366\t",
+          "decimals": 2,
           "fieldType": "decimals",
           "note": "Generated numeric string with optional fractional component",
           "error": "Input exceeds token precision"
         },
         {
           "technique": "property-based",
-          "input": "98.2603352248\t",
+          "input": "\t-81.319717 ",
+          "decimals": 1,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "\t7426.24093\t",
+          "decimals": 4,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "987618751.61732\t",
+          "decimals": 2,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " -996.7101992975 ",
+          "decimals": 9,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " 685436584809.5778730 ",
+          "decimals": 1,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "-982.78783676",
           "decimals": 0,
           "fieldType": "decimalPlaces",
           "note": "Generated numeric string with optional fractional component",
@@ -249,7 +201,7 @@
         },
         {
           "technique": "property-based",
-          "input": "\t-1292888303.184230",
+          "input": "\t-1.64738953\t",
           "decimals": 2,
           "fieldType": "decimals",
           "note": "Generated numeric string with optional fractional component",
@@ -257,23 +209,23 @@
         },
         {
           "technique": "property-based",
-          "input": "-2340.751892 ",
-          "decimals": 2,
+          "input": "\t+6618889.003",
+          "decimals": 0,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "58758921387.494441419\t",
+          "decimals": 3,
           "fieldType": "decimalPlaces",
           "note": "Generated numeric string with optional fractional component",
           "error": "Input exceeds token precision"
         },
         {
           "technique": "property-based",
-          "input": "\t-3.8634 ",
-          "decimals": 3,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "+07.26125",
+          "input": "-13813034.821181889",
           "decimals": 4,
           "fieldType": "decimalPlaces",
           "note": "Generated numeric string with optional fractional component",
@@ -281,47 +233,7 @@
         },
         {
           "technique": "property-based",
-          "input": "250139560223.559325",
-          "decimals": 1,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t820115170015.451584\t",
-          "decimals": 3,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "251654550000.9353307",
-          "decimals": 1,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " -983571625.1096531 ",
-          "decimals": 2,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " -95948908122.188076792",
-          "decimals": 1,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t-61579015.9227155631",
+          "input": "-452558411.1141113 ",
           "decimals": 0,
           "fieldType": "decimals",
           "note": "Generated numeric string with optional fractional component",
@@ -329,7 +241,15 @@
         },
         {
           "technique": "property-based",
-          "input": " 72.5671336737 ",
+          "input": "\t-3651613394.75193 ",
+          "decimals": 4,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "\t+4931.6246877\t",
           "decimals": 2,
           "fieldType": "decimals",
           "note": "Generated numeric string with optional fractional component",
@@ -337,7 +257,111 @@
         },
         {
           "technique": "property-based",
-          "input": "\t36.04392557",
+          "input": "\t-443604.620144\t",
+          "decimals": 4,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "\t-72891.7187 ",
+          "decimals": 0,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "75563140.8904 ",
+          "decimals": 2,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "\t-2426.787641 ",
+          "decimals": 0,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "\t205.289\t",
+          "decimals": 1,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "876720900.34051 ",
+          "decimals": 2,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " +809729331324.152\t",
+          "decimals": 1,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "-67233730.007451255",
+          "decimals": 1,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " 20571371938.7920\t",
+          "decimals": 2,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " -710.57",
+          "decimals": 0,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "+24914632.2805516 ",
+          "decimals": 5,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "-0.72321 ",
+          "decimals": 3,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " +524611161.1992 ",
+          "decimals": 1,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " +592861382.642622781\t",
           "decimals": 7,
           "fieldType": "decimals",
           "note": "Generated numeric string with optional fractional component",
@@ -345,23 +369,23 @@
         },
         {
           "technique": "property-based",
-          "input": "\t-82.13242",
-          "decimals": 2,
+          "input": " -93759342116.233906\t",
+          "decimals": 1,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "58262.9647139689\t",
+          "decimals": 1,
           "fieldType": "decimals",
           "note": "Generated numeric string with optional fractional component",
           "error": "Input exceeds token precision"
         },
         {
           "technique": "property-based",
-          "input": "\t+66132.6934",
-          "decimals": 3,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " 781162249.068 ",
+          "input": "\t164.561918022\t",
           "decimals": 0,
           "fieldType": "decimalPlaces",
           "note": "Generated numeric string with optional fractional component",
@@ -369,71 +393,47 @@
         },
         {
           "technique": "property-based",
-          "input": "\t237.9003 ",
-          "decimals": 1,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " +429376961.8998780",
-          "decimals": 1,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t-06527087664.1824713679\t",
-          "decimals": 0,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " -50651.681",
-          "decimals": 1,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t-243315.59380560 ",
+          "input": "802.5922030382",
           "decimals": 4,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " +18711665182.9149850",
+          "decimals": 0,
           "fieldType": "decimalPlaces",
           "note": "Generated numeric string with optional fractional component",
           "error": "Input exceeds token precision"
         },
         {
           "technique": "property-based",
-          "input": " +9920199350.4384957204",
+          "input": "+0.616525056 ",
+          "decimals": 7,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "+1730172197.03498\t",
+          "decimals": 2,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "+8482.3619952788\t",
           "decimals": 8,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t+7447140587.055\t",
-          "decimals": 2,
           "fieldType": "decimalPlaces",
           "note": "Generated numeric string with optional fractional component",
           "error": "Input exceeds token precision"
         },
         {
           "technique": "property-based",
-          "input": "171.4615617 ",
-          "decimals": 1,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "+8836.3361640\t",
+          "input": "\t-2350813142.106330 ",
           "decimals": 2,
           "fieldType": "decimals",
           "note": "Generated numeric string with optional fractional component",
@@ -441,15 +441,7 @@
         },
         {
           "technique": "property-based",
-          "input": "+9644613880.67 ",
-          "decimals": 1,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t800011216.7538327500\t",
+          "input": "-409500.8390229\t",
           "decimals": 5,
           "fieldType": "decimalPlaces",
           "note": "Generated numeric string with optional fractional component",
@@ -457,39 +449,15 @@
         },
         {
           "technique": "property-based",
-          "input": "-46884700525.739043501",
-          "decimals": 0,
+          "input": "082821101227.7875327 ",
+          "decimals": 4,
           "fieldType": "decimalPlaces",
           "note": "Generated numeric string with optional fractional component",
           "error": "Input exceeds token precision"
         },
         {
           "technique": "property-based",
-          "input": "36376.790462",
-          "decimals": 4,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "+18703.49942656 ",
-          "decimals": 4,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " 45211977.0880025853\t",
-          "decimals": 2,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t+248600063972.6886776\t",
+          "input": "\t887831798.0905858023\t",
           "decimals": 1,
           "fieldType": "decimalPlaces",
           "note": "Generated numeric string with optional fractional component",
@@ -497,47 +465,15 @@
         },
         {
           "technique": "property-based",
-          "input": " -3197714.1371379129",
-          "decimals": 9,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t+613639638.38977644\t",
-          "decimals": 4,
+          "input": "\t+9932939526.49482967",
+          "decimals": 5,
           "fieldType": "decimals",
           "note": "Generated numeric string with optional fractional component",
           "error": "Input exceeds token precision"
         },
         {
           "technique": "property-based",
-          "input": "9247.7",
-          "decimals": 0,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " -439372827.155240\t",
-          "decimals": 0,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "-410.0786350595",
-          "decimals": 0,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "5.062293991\t",
+          "input": "-74944947.8303\t",
           "decimals": 1,
           "fieldType": "decimalPlaces",
           "note": "Generated numeric string with optional fractional component",
@@ -545,15 +481,23 @@
         },
         {
           "technique": "property-based",
-          "input": " -5094579219.5361379",
-          "decimals": 2,
+          "input": "95.10064\t",
+          "decimals": 3,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "\t-6644472533.730510\t",
+          "decimals": 4,
           "fieldType": "decimals",
           "note": "Generated numeric string with optional fractional component",
           "error": "Input exceeds token precision"
         },
         {
           "technique": "property-based",
-          "input": "\t+406.37574\t",
+          "input": "\t6.33494 ",
           "decimals": 3,
           "fieldType": "decimals",
           "note": "Generated numeric string with optional fractional component",
@@ -561,7 +505,7 @@
         },
         {
           "technique": "property-based",
-          "input": " 181469621017.0001050743",
+          "input": " 25.45142\t",
           "decimals": 1,
           "fieldType": "decimals",
           "note": "Generated numeric string with optional fractional component",
@@ -569,15 +513,7 @@
         },
         {
           "technique": "property-based",
-          "input": "+9012.1919793",
-          "decimals": 0,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " 49843397258.855677687\t",
+          "input": "9029.8321793172 ",
           "decimals": 2,
           "fieldType": "decimals",
           "note": "Generated numeric string with optional fractional component",
@@ -585,7 +521,7 @@
         },
         {
           "technique": "property-based",
-          "input": " -03623956.3163 ",
+          "input": "\t74860.963",
           "decimals": 0,
           "fieldType": "decimalPlaces",
           "note": "Generated numeric string with optional fractional component",
@@ -593,7 +529,47 @@
         },
         {
           "technique": "property-based",
-          "input": " +47329111611.9960",
+          "input": " 2051897.007148332",
+          "decimals": 2,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "+347.99056736",
+          "decimals": 2,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "\t0971.3009 ",
+          "decimals": 2,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "\t82651055447.7597967246",
+          "decimals": 3,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " +6099848518.819",
+          "decimals": 0,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "\t36663213.57757212 ",
           "decimals": 1,
           "fieldType": "decimalPlaces",
           "note": "Generated numeric string with optional fractional component",
@@ -601,31 +577,7 @@
         },
         {
           "technique": "property-based",
-          "input": "-80048.287572096 ",
-          "decimals": 2,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " -14.7795264610 ",
-          "decimals": 2,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " +036.7663212\t",
-          "decimals": 2,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " -77629916266.2813433037 ",
+          "input": " 063.5584628714\t",
           "decimals": 9,
           "fieldType": "decimals",
           "note": "Generated numeric string with optional fractional component",
@@ -633,151 +585,7 @@
         },
         {
           "technique": "property-based",
-          "input": "\t-1021.333845572",
-          "decimals": 8,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t9194332.307406",
-          "decimals": 1,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t-039287895322.104296081\t",
-          "decimals": 5,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "-2.9021120286 ",
-          "decimals": 4,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " +749.0959804102\t",
-          "decimals": 8,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " -1882720.1161224924 ",
-          "decimals": 6,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t94.38662282 ",
-          "decimals": 4,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t-96.11\t",
-          "decimals": 1,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " +34650.978726\t",
-          "decimals": 5,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " -217171.2914383713\t",
-          "decimals": 1,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t369457207556.200",
-          "decimals": 0,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "+55631.3597433273",
-          "decimals": 4,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "+35808386.511 ",
-          "decimals": 2,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t-952414.218670599",
-          "decimals": 0,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t-0853852110.0681215 ",
-          "decimals": 2,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " 51325.42569\t",
-          "decimals": 3,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " -66117751868.5278 ",
-          "decimals": 1,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "0659.7393 ",
-          "decimals": 1,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t+47930.9202099\t",
+          "input": "\t+77177869.821534776 ",
           "decimals": 6,
           "fieldType": "decimals",
           "note": "Generated numeric string with optional fractional component",
@@ -785,15 +593,7 @@
         },
         {
           "technique": "property-based",
-          "input": "\t-775675143276.5057360946 ",
-          "decimals": 3,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " 1296.3834573\t",
+          "input": "\t+209100446095.922466 ",
           "decimals": 5,
           "fieldType": "decimalPlaces",
           "note": "Generated numeric string with optional fractional component",
@@ -801,23 +601,39 @@
         },
         {
           "technique": "property-based",
-          "input": " 7.436739 ",
-          "decimals": 4,
+          "input": "\t2.2964\t",
+          "decimals": 0,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " 3238239279.749412 ",
+          "decimals": 5,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "\t+93395019.596\t",
+          "decimals": 2,
           "fieldType": "decimals",
           "note": "Generated numeric string with optional fractional component",
           "error": "Input exceeds token precision"
         },
         {
           "technique": "property-based",
-          "input": "\t-196953961838.7983477",
-          "decimals": 3,
-          "fieldType": "decimals",
+          "input": "-5.3\t",
+          "decimals": 0,
+          "fieldType": "decimalPlaces",
           "note": "Generated numeric string with optional fractional component",
           "error": "Input exceeds token precision"
         },
         {
           "technique": "property-based",
-          "input": " +2.1826408221\t",
+          "input": " 1.59441318",
           "decimals": 3,
           "fieldType": "decimalPlaces",
           "note": "Generated numeric string with optional fractional component",
@@ -825,7 +641,15 @@
         },
         {
           "technique": "property-based",
-          "input": "+368662782427.41993",
+          "input": "\t-934513189.64499",
+          "decimals": 0,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "-47237392.2323864728",
           "decimals": 3,
           "fieldType": "decimals",
           "note": "Generated numeric string with optional fractional component",
@@ -833,113 +657,217 @@
         },
         {
           "technique": "property-based",
-          "input": "\t-796505962061.515",
+          "input": "-09555851.641067\t",
+          "decimals": 2,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " +3.05574\t",
+          "decimals": 0,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "\t-788.449291012",
+          "decimals": 5,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " -09731791.2",
+          "decimals": 0,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " +66505656.49188\t",
+          "decimals": 2,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " -444518.317922305",
+          "decimals": 6,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "\t8.296534 ",
+          "decimals": 1,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "\t-42157559964.48827040 ",
+          "decimals": 2,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " -771397.0934555399",
+          "decimals": 5,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " 913923010270.2",
+          "decimals": 0,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "\t-3185.1876735 ",
+          "decimals": 6,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "\t31350.746772289\t",
+          "decimals": 0,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " +10180026.06745",
+          "decimals": 0,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " 23396005218.3977610 ",
+          "decimals": 4,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "\t04510455.9644001900",
+          "decimals": 4,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "\t-32225200655.1",
+          "decimals": 0,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " +7495637.8729354183\t",
+          "decimals": 2,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "-746885.807483702\t",
+          "decimals": 6,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "+271619226349.28399\t",
+          "decimals": 3,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " 758812.6283957931\t",
+          "decimals": 0,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "00075395.429 ",
+          "decimals": 2,
+          "fieldType": "decimalPlaces",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " 7109794534.8959970327",
+          "decimals": 0,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "-972516822.9059050995 ",
+          "decimals": 4,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": " -27463.049349171\t",
+          "decimals": 3,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "\t8519077320.8503211433 ",
+          "decimals": 1,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "\t-7152.967378226\t",
+          "decimals": 4,
+          "fieldType": "decimals",
+          "note": "Generated numeric string with optional fractional component",
+          "error": "Input exceeds token precision"
+        },
+        {
+          "technique": "property-based",
+          "input": "6875771245.2299",
           "decimals": 1,
           "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t-160818124908.9139\t",
-          "decimals": 2,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " -749058169.05371",
-          "decimals": 4,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t-18.7525492\t",
-          "decimals": 0,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " +109869.097",
-          "decimals": 2,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t221148121.1\t",
-          "decimals": 0,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " +0440291740.4813 ",
-          "decimals": 0,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "82756.506623199\t",
-          "decimals": 4,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t-6649.438432\t",
-          "decimals": 3,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t218824668.67166782",
-          "decimals": 2,
-          "fieldType": "decimals",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "\t+456133.506898926 ",
-          "decimals": 4,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " -956865.2 ",
-          "decimals": 0,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": " -3964.30",
-          "decimals": 0,
-          "fieldType": "decimalPlaces",
-          "note": "Generated numeric string with optional fractional component",
-          "error": "Input exceeds token precision"
-        },
-        {
-          "technique": "property-based",
-          "input": "+23137080102.4266\t",
-          "decimals": 0,
-          "fieldType": "decimals",
           "note": "Generated numeric string with optional fractional component",
           "error": "Input exceeds token precision"
         }
@@ -963,8 +891,17 @@
     {
       "technique": "dumb",
       "totalCases": 500,
-      "failureCount": 0,
-      "failures": []
+      "failureCount": 1,
+      "failures": [
+        {
+          "technique": "dumb",
+          "input": ".",
+          "decimals": 4,
+          "fieldType": "decimals",
+          "note": "Random ASCII fuzz input",
+          "error": "Invalid decimal amount"
+        }
+      ]
     }
   ]
 }
