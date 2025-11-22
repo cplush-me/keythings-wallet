@@ -1,6 +1,7 @@
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import type { TokenAccount } from './keeta-account-types';
 import type { PermissionFlagNames } from '@keetanetwork/wallet-core';
+import { z } from 'zod';
 
 export type TokenPermissionSummary = {
   hasPermissions: boolean;
@@ -11,6 +12,27 @@ export type TokenPermissionSummary = {
   error?: string;
 };
 
+const TokenAclSchema = z.object({
+  principal: z.object({
+    // We only care that publicKeyString is present and callable; the concrete
+    // function shape is validated at runtime via try/catch below.
+    publicKeyString: z.any(),
+  }),
+  permissions: z
+    .object({
+      base: z
+        .object({
+          flags: z.array(z.string()).optional(),
+        })
+        .optional(),
+    })
+    .optional(),
+});
+
+type TokenAcl = z.infer<typeof TokenAclSchema>;
+
+const PermissionFlagsArraySchema = z.array(z.string());
+
 export async function getTokenPermissionSummary(params: {
   client: KeetaNet.UserClient;
   tokenAccount: TokenAccount;
@@ -20,7 +42,15 @@ export async function getTokenPermissionSummary(params: {
 
   try {
     const acls = await client.listACLsByEntity({ account: tokenAccount });
-    const accountACL = acls.find((acl) => {
+    const parsedAcls: TokenAcl[] = [];
+    for (const acl of acls) {
+      const result = TokenAclSchema.safeParse(acl);
+      if (result.success) {
+        parsedAcls.push(result.data);
+      }
+    }
+
+    const accountACL = parsedAcls.find((acl) => {
       try {
         return acl.principal.publicKeyString.get() === accountAddress;
       } catch {
@@ -39,10 +69,8 @@ export async function getTokenPermissionSummary(params: {
       };
     }
 
-    const rawFlags = accountACL.permissions?.base?.flags;
-    const permissions = Array.isArray(rawFlags)
-      ? rawFlags.filter((flag): flag is PermissionFlagNames[number] => typeof flag === 'string')
-      : [];
+    const flagsResult = PermissionFlagsArraySchema.safeParse(accountACL.permissions?.base?.flags ?? []);
+    const permissions: PermissionFlagNames[number][] = flagsResult.success ? (flagsResult.data as PermissionFlagNames[number][]) : [];
 
     if (permissions.length === 0) {
       return {
