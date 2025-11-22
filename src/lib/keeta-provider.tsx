@@ -18,7 +18,7 @@ import {
   type GenericAccount,
   type NonIdentifierAccount,
   type TokenAccount,
-} from '@keetanetwork/wallet-core';
+} from './keeta-sdk-service';
 import { normaliseSeedString, normaliseBalances } from './keeta-utils';
 import { extractDecimalsAndFieldTypeFromMetadata, getTokenDisplayName, getTokenTicker } from './keeta-amount-utils';
 import { sessionManager } from './session-manager';

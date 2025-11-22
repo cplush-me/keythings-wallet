@@ -128,6 +128,7 @@ export interface HistoryRecord extends Record<string, unknown> {
   type?: unknown;
   voteStaple?: unknown;
   effects?: unknown;
+  blockPurpose?: string;
 }
 
 export interface HistoryPageOptions {
@@ -341,12 +342,17 @@ const asSeedBuffer = async (seed: string | Uint8Array | ArrayBuffer): Promise<Ar
       const normalised = normaliseSeedInput(seed);
       return normalised;
     } catch {
-      const derived = await Account.seedFromPassphrase(seed.trim(), { asString: false });
-      if (derived instanceof ArrayBuffer) {
-        return derived;
+      try {
+        const derived = await Account.seedFromPassphrase(seed.trim(), { asString: false });
+        if (derived instanceof ArrayBuffer) {
+          return derived;
+        }
+        const bytes = new Uint8Array(derived as ArrayBuffer);
+        return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        throw new Error(message.includes('INVALID_MNEMONIC') ? message : `INVALID_MNEMONIC: ${message}`);
       }
-      const bytes = new Uint8Array(derived as ArrayBuffer);
-      return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
     }
   }
 
@@ -365,12 +371,28 @@ export async function accountFromSeed(
   seed: string | Uint8Array | ArrayBuffer,
   index = 0,
 ): Promise<NonIdentifierAccount> {
-  const seedBuffer = await asSeedBuffer(seed);
-  const account = Account.fromSeed(seedBuffer, index) as GenericAccount;
-  if (account.isIdentifier()) {
-    throw new Error('Unsupported account type for signing operations');
+  try {
+    const seedBuffer = await asSeedBuffer(seed);
+    const account = Account.fromSeed(seedBuffer, index) as GenericAccount;
+    if (account.isIdentifier()) {
+      throw new Error('Unsupported account type for signing operations');
+    }
+    return account.assertAccount() as NonIdentifierAccount;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+
+    // For string-based seeds (mnemonics/passphrases), normalize errors to a stable
+    // INVALID_MNEMONIC prefix so callers and tests can rely on this contract.
+    if (typeof seed === 'string') {
+      if (message.includes('INVALID_MNEMONIC')) {
+        throw error instanceof Error ? error : new Error(message);
+      }
+      throw new Error(`INVALID_MNEMONIC: ${message}`);
+    }
+
+    // For non-string seeds, preserve original error semantics.
+    throw error instanceof Error ? error : new Error(message);
   }
-  return account.assertAccount() as NonIdentifierAccount;
 }
 
 export async function seedToBytes(seed: string): Promise<Uint8Array> {
@@ -398,8 +420,8 @@ export const deriveAccountPublicKeys = (
 export const normaliseBalances = (payload: unknown): HistoryRecord[] => normaliseBalancesPayload(payload);
 
 // Convert numeric operation type to canonical operation type string
-// This matches the mapping in Activity.tsx to ensure consistency
-const numericToCanonicalOperationType = (numericType: number | string | undefined | unknown): string => {
+// This is the canonical mapping for all operation types
+export const numericToCanonicalOperationType = (numericType: number | string | undefined | unknown): string => {
   if (numericType === undefined || numericType === null) {
     return 'UNKNOWN';
   }
