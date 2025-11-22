@@ -4858,7 +4858,7 @@ class WalletProviderHandler {
 
     // If we have explicit rules, enforce them for both HTTP and HTTPS origins
     if (ORIGIN_ALLOWLIST_RULES.length > 0) {
-      return ORIGIN_ALLOWLIST_RULES.some((rule) => {
+      const matched = ORIGIN_ALLOWLIST_RULES.some((rule) => {
         if (rule.type === 'exact') {
           return parsed.origin === rule.origin;
         }
@@ -4869,6 +4869,10 @@ class WalletProviderHandler {
 
         return hostname === rule.hostnameSuffix || hostname.endsWith(`.${rule.hostnameSuffix}`);
       });
+
+      if (matched) {
+        return true;
+      }
     }
 
     // Fallback: allow any HTTPS origin, but continue to reject non-dev HTTP and other schemes

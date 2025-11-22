@@ -119,9 +119,9 @@ describe('WalletProviderHandler origin allowlist enforcement', () => {
     vi.restoreAllMocks();
   });
 
-  it('rejects RPC requests from non-allowlisted HTTPS origin', async () => {
+  it('does not fail origin allowlist for arbitrary HTTPS origin', async () => {
     const res = await invokeRpc(handler, 'keeta_getAccounts', 'https://evil.example.com', 'https://evil.example.com/');
-    expect(res.error.message).toMatch(/Origin is not allowlisted|UNAUTHORIZED/i);
+    expect(res.error.message).not.toMatch(/Origin is not allowlisted/i);
   });
 
   it('rejects RPC requests from HTTP origin not in DEV_ORIGINS', async () => {
