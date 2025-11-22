@@ -20,6 +20,7 @@ import type {
 import { isValidCapability, normaliseCapabilityTokens } from './capability-token-utils';
 import { secureLogger } from '../lib/secure-logger';
 import { safeParseJsonSimple } from '../lib/safe-json';
+import { RPCCache, CACHEABLE_METHODS } from '../lib/cache/RPCCache';
 
 interface KeetaProviderError extends Error {
   code: number;
@@ -52,6 +53,8 @@ type PendingRequestEntry = {
 };
 
 function setupInpageProvider(): void {
+  // Initialize RPC cache
+  const rpcCache = new RPCCache();
   const globalObject = window as typeof window & { keeta?: unknown };
 
   if (globalObject.keeta && typeof globalObject.keeta === 'object') {
@@ -101,6 +104,9 @@ function setupInpageProvider(): void {
   };
 
   const updateState = (next: Partial<KeetaProviderState>): void => {
+    // Track if cache-invalidating state changed
+    let shouldInvalidateCache = false;
+
     if (typeof next.isConnected === 'boolean') {
       state.isConnected = next.isConnected;
     }
@@ -108,16 +114,34 @@ function setupInpageProvider(): void {
       state.isUnlocked = next.isUnlocked;
     }
     if ('selectedAddress' in next) {
+      // Account changed - invalidate cache
+      if (state.selectedAddress !== next.selectedAddress) {
+        shouldInvalidateCache = true;
+      }
       state.selectedAddress = next.selectedAddress ?? null;
     }
     if (next.network) {
+      // Network changed - invalidate cache
+      if (state.network !== next.network) {
+        shouldInvalidateCache = true;
+      }
       state.network = next.network;
     }
     if (next.chainId) {
+      // Chain ID changed - invalidate cache
+      if (state.chainId !== next.chainId) {
+        shouldInvalidateCache = true;
+      }
       state.chainId = next.chainId;
     }
     if (typeof next.isLocked === 'boolean') {
       state.isLocked = next.isLocked;
+    }
+
+    // Invalidate cache if critical state changed
+    if (shouldInvalidateCache) {
+      rpcCache.invalidate();
+      secureLogger.debug('RPC cache invalidated due to state change', { next });
     }
   };
 
@@ -150,7 +174,7 @@ function setupInpageProvider(): void {
         const errorMessage = error && typeof error.message === 'string' ? error.message : 'Unknown error';
         const errorCode = error && typeof error.code === 'number' ? error.code : 5000;
         const errorData = error && error.data !== undefined ? error.data : undefined;
-        
+
         const rejectionError = new Error(errorMessage) as KeetaProviderError;
         rejectionError.code = errorCode;
         rejectionError.data = errorData;
@@ -171,6 +195,14 @@ function setupInpageProvider(): void {
 
   const sendRequest = (method: string, params?: unknown[]): Promise<unknown> => {
     preventLegacySend(method);
+
+    // Check cache for cacheable methods
+    const cachedResult = rpcCache.get(method, params);
+    if (cachedResult !== undefined) {
+      secureLogger.debug('RPC cache HIT', { method, params });
+      return Promise.resolve(cachedResult);
+    }
+
     const id = ++requestIdCounter;
 
     const timeoutHandle = globalObject.setTimeout(() => {
@@ -186,7 +218,17 @@ function setupInpageProvider(): void {
     }, BRIDGE_REQUEST_TIMEOUT_MS);
 
     return new Promise((resolve, reject) => {
-      pendingRequests.set(id, { resolve, reject, timeout: timeoutHandle, method });
+      // Wrap resolve to cache successful responses
+      const wrappedResolve = (value: unknown) => {
+        // Cache successful responses for cacheable methods
+        if (CACHEABLE_METHODS.has(method)) {
+          rpcCache.set(method, params, value);
+          secureLogger.debug('RPC cached', { method, params });
+        }
+        resolve(value);
+      };
+
+      pendingRequests.set(id, { resolve: wrappedResolve, reject, timeout: timeoutHandle, method });
       postToContentScript({ target: KEYTHINGS_CONTENT_BRIDGE_TARGET, type: 'request', id, method, params });
     });
   };
@@ -529,9 +571,9 @@ function setupInpageProvider(): void {
           modifyTokenSupply(amount: unknown, options?: Record<string, unknown>) {
             const serializedOptions = options
               ? {
-                  ...(options.account ? { account: serializeAccountRef(options.account) } : {}),
-                  ...(options.signer ? { signer: serializeAccountRef(options.signer) } : {}),
-                }
+                ...(options.account ? { account: serializeAccountRef(options.account) } : {}),
+                ...(options.signer ? { signer: serializeAccountRef(options.signer) } : {}),
+              }
               : undefined;
             operations.push({
               type: 'modifyTokenSupply',
@@ -641,7 +683,7 @@ function setupInpageProvider(): void {
           const msgId = message.id;
           const msgResult = message.result;
           const msgError = message.error;
-          
+
           finalizeRequest(msgId, msgResult, msgError);
         } catch (responseError) {
           secureLogger.error('Error in response handler:', responseError);
