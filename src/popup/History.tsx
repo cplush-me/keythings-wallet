@@ -904,7 +904,10 @@ const History: React.FC = () => {
   const accountKeyLower = accountAddress.toLowerCase();
 
   const normalizedNetwork = network === 'test' || network === 'main' ? network : null;
-  const tokenCacheKey = buildTokenCacheKey(accountKeyLower || 'anonymous');
+  const tokenCacheKey =
+    typeof buildTokenCacheKey === 'function'
+      ? buildTokenCacheKey(accountKeyLower || 'anonymous')
+      : `keeta.tokenMetadata.${(accountKeyLower || 'anonymous').toLowerCase()}.${normalizedNetwork ?? 'unknown'}`;
 
   const [tokenInfoMap, setTokenInfoMap] = useState<TokenInfoMap>(() => hydrateTokenInfoFromCache(tokenCacheKey));
   const [isLoadingMore, setIsLoadingMore] = useState(false);

@@ -15,25 +15,28 @@ export const createChromeRuntimeHarness = () => {
   const sentMessages: unknown[] = [];
 
   const sendMessage = vi.fn(
-    (message: unknown, callback: (response?: unknown) => void) => {
+    (message: unknown, callback?: (response?: unknown) => void) => {
       sentMessages.push(message);
       const next = queuedResponses.shift();
 
-      if (typeof next === 'function') {
-        (next as (cb: (response?: unknown) => void) => void)(callback);
-        return;
+      if (callback) {
+        if (typeof next === 'function') {
+          (next as (cb: (response?: unknown) => void) => void)(callback);
+          return;
+        }
+        callback(next);
       }
-
-      callback(next);
     },
   );
 
   const install = () => {
+    const mockRuntime = {
+      sendMessage,
+      lastError: undefined as chrome.runtime.LastError | undefined,
+    };
+
     vi.stubGlobal('chrome', {
-      runtime: {
-        sendMessage,
-        lastError: undefined,
-      },
+      runtime: mockRuntime,
     });
   };
 
@@ -48,10 +51,9 @@ export const createChromeRuntimeHarness = () => {
 
   const queueRuntimeError = (message: string) => {
     queueResponse((callback: (response?: unknown) => void) => {
-      const runtime = globalThis.chrome.runtime as unknown as {
-        lastError?: chrome.runtime.LastError;
-      };
-      runtime.lastError = { message } as chrome.runtime.LastError;
+      // We need to access the global chrome object that we stubbed
+      const runtime = (globalThis as any).chrome.runtime;
+      runtime.lastError = { message };
       callback(undefined);
       runtime.lastError = undefined;
     });

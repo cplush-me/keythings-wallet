@@ -4,19 +4,34 @@ import { z } from 'zod';
 
 const { Account, Permissions } = KeetaNet.lib;
 
+/** Class type alias for the Keeta Account implementation. */
 export type AccountClass = typeof Account;
+
+/** Class type alias for the Keeta Permissions implementation. */
 export type PermissionsClass = typeof Permissions;
+
+/** Instance type representing a generic Keeta account. */
 export type GenericAccount = InstanceType<AccountClass>;
+
+/** Non-identifier account suitable for signing and normal wallet operations. */
 export type NonIdentifierAccount = ReturnType<GenericAccount['assertAccount']>;
+
+/** Convenience alias for a token account derived from a public key string. */
 export type TokenAccount = ReturnType<AccountClass['fromTokenPublicKey']>;
+
+/** Instance type of a permissions set. */
 export type PermissionsInstance = InstanceType<PermissionsClass>;
 
+/** Tuple input accepted by Permissions.FromAcceptedTypes. */
 export type PermissionsAcceptedInput = Parameters<(typeof Permissions)['FromAcceptedTypes']>[0];
+
+/** String-based permission flag names understood by wallet-core. */
 export type PermissionFlagNames = Extract<
   Parameters<(typeof Permissions)['BaseSet']['Create']>[0],
   string[]
 >;
 
+/** All accepted inputs for permissions helper functions. */
 export type PermissionsInput =
   | PermissionsInstance
   | PermissionsAcceptedInput
@@ -24,9 +39,12 @@ export type PermissionsInput =
   | null
   | undefined;
 
-// Runtime schema describing the tuple shape accepted by Permissions.FromAcceptedTypes.
-// This is exported to give integrators a clear contract when constructing
-// permission tuples, without changing any existing behavior.
+/**
+ * Runtime schema describing the tuple shape accepted by Permissions.FromAcceptedTypes.
+ *
+ * Exported to give integrators a clear contract when constructing permission
+ * tuples, without changing any existing behavior.
+ */
 export const PermissionsAcceptedInputSchema = z.tuple([
   z.array(z.string()),
   z.array(z.number().int()),
@@ -61,6 +79,10 @@ const normalisePermissionsInput = (
   return value;
 };
 
+/**
+ * Normalise an arbitrary permissions input into a Permissions instance when
+ * possible. Returns undefined when the value cannot be interpreted.
+ */
 export const permissionsFromAcceptedTypes = (
   value?: PermissionsInput,
 ): PermissionsInstance | undefined => {
@@ -78,6 +100,11 @@ export const permissionsFromAcceptedTypes = (
   }
 };
 
+/**
+ * Ensure a valid Permissions instance from the given input, falling back to a
+ * provided default (ACCESS-only by default) when the input cannot be
+ * interpreted.
+ */
 export const ensurePermissions = (
   value?: PermissionsInput,
   fallback: PermissionsAcceptedInput = DEFAULT_ACCESS_PERMISSION_INPUT,
@@ -95,6 +122,12 @@ export const ensurePermissions = (
   return Permissions.FromAcceptedTypes(normalisedFallback);
 };
 
+/**
+ * Fetch the default permissions for an account from the Keeta network.
+ *
+ * On error, this falls back to ACCESS-only permissions to preserve a
+ * predictable contract for callers.
+ */
 export async function fetchAccountDefaultPermissions(
   client: UserClient,
   account: GenericAccount | string,
@@ -109,17 +142,11 @@ export async function fetchAccountDefaultPermissions(
   }
 }
 
-export function permissionFlags(permission?: PermissionsInstance | null): string[] {
-  if (!permission) return [];
-
-  try {
-    const baseFlags = permission.base?.flags;
-    return Array.isArray(baseFlags) ? [...baseFlags] : [];
-  } catch {
-    return [];
-  }
-}
-
+/**
+ * Normalised history record used by wallet-core. This interface intentionally
+ * allows unknown fields to accommodate future protocol extensions while
+ * keeping a stable core shape for consumers.
+ */
 export interface HistoryRecord extends Record<string, unknown> {
   id?: string;
   block?: string;
@@ -140,6 +167,10 @@ export interface HistoryRecord extends Record<string, unknown> {
   blockPurpose?: string;
 }
 
+/**
+ * Zod schema used internally to validate HistoryRecord objects produced by
+ * fetchHistoryPage.
+ */
 const HistoryRecordSchema: z.ZodType<HistoryRecord> = z
   .object({
     id: z.string().optional(),
@@ -162,11 +193,13 @@ const HistoryRecordSchema: z.ZodType<HistoryRecord> = z
   })
   .strip();
 
+/** Options for fetching a page of history records. */
 export interface HistoryPageOptions {
   cursor?: string | null;
   depth?: number;
 }
 
+/** Result of a paginated history query. */
 export interface HistoryPageResult {
   records: HistoryRecord[];
   cursor: string | null;
@@ -190,7 +223,7 @@ const assignOperationField = (
   record: HistoryRecord,
   operation: Record<string, unknown>,
   key: Extract<keyof HistoryRecord, string>,
-) => {
+): void => {
   if (key in operation) {
     (record as Record<string, unknown>)[key] = operation[key];
   }
@@ -321,7 +354,7 @@ const normaliseBalancesPayload = (payload: unknown): HistoryRecord[] => {
 
   if (isRecord(payload)) {
     if ('balances' in payload) {
-      return normaliseBalancesPayload(payload.balances);
+      return normaliseBalancesPayload((payload as { balances?: unknown }).balances);
     }
 
     return Object.entries(payload)
@@ -332,143 +365,20 @@ const normaliseBalancesPayload = (payload: unknown): HistoryRecord[] => {
   return [];
 };
 
-const toUpperHexString = (data: Uint8Array): string =>
-  Array.from(data, (byte) => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
-
-const fromHexString = (hex: string): Uint8Array => {
-  const output = new Uint8Array(hex.length / 2);
-  for (let index = 0; index < output.length; index += 1) {
-    const position = index * 2;
-    output[index] = parseInt(hex.slice(position, position + 2), 16);
-  }
-  return output;
-};
-
-export const seedBytesToString = (arr: Uint8Array): string => toUpperHexString(arr);
-
-const normaliseSeedInput = (input: string): string => {
-  const trimmed = input.trim();
-  if (!trimmed) {
-    throw new Error('Seed string is empty');
-  }
-
-  const withoutPrefix = trimmed.replace(/^0x/i, '');
-  const collapsed = withoutPrefix.replace(/\s+/g, '');
-
-  if (!collapsed || collapsed.length % 2 !== 0 || !HEX_PATTERN.test(collapsed)) {
-    throw new Error('Invalid seed string');
-  }
-
-  return collapsed.toUpperCase();
-};
-
-export const hexStringToBytes = (hex: string): Uint8Array => {
-  const clean = normaliseSeedInput(hex);
-  return fromHexString(clean);
-};
-
-const asSeedBuffer = async (seed: string | Uint8Array | ArrayBuffer): Promise<ArrayBuffer | string> => {
-  if (typeof seed === 'string') {
-    try {
-      const normalised = normaliseSeedInput(seed);
-      return normalised;
-    } catch {
-      try {
-        const derived = await Account.seedFromPassphrase(seed.trim(), { asString: false });
-        if (derived instanceof ArrayBuffer) {
-          return derived;
-        }
-        const bytes = new Uint8Array(derived as ArrayBuffer);
-        return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        throw new Error(message.includes('INVALID_MNEMONIC') ? message : `INVALID_MNEMONIC: ${message}`);
-      }
-    }
-  }
-
-  if (seed instanceof Uint8Array) {
-    return seed.slice().buffer;
-  }
-
-  if (seed instanceof ArrayBuffer) {
-    return seed;
-  }
-
-  throw new Error('Unsupported seed type');
-};
-
-export async function accountFromSeed(
-  seed: string | Uint8Array | ArrayBuffer,
-  index = 0,
-): Promise<NonIdentifierAccount> {
-  try {
-    const seedBuffer = await asSeedBuffer(seed);
-    const account = Account.fromSeed(seedBuffer, index) as GenericAccount;
-    if (account.isIdentifier()) {
-      throw new Error('Unsupported account type for signing operations');
-    }
-    return account.assertAccount() as NonIdentifierAccount;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-
-    // For string-based seeds (mnemonics/passphrases), normalize errors to a stable
-    // INVALID_MNEMONIC prefix so callers and tests can rely on this contract.
-    if (typeof seed === 'string') {
-      if (message.includes('INVALID_MNEMONIC')) {
-        throw error instanceof Error ? error : new Error(message);
-      }
-      throw new Error(`INVALID_MNEMONIC: ${message}`);
-    }
-
-    // For non-string seeds, preserve original error semantics.
-    throw error instanceof Error ? error : new Error(message);
-  }
-}
-
-export async function seedToBytes(seed: string): Promise<Uint8Array> {
-  const buffer = await asSeedBuffer(seed);
-  if (typeof buffer === 'string') {
-    return fromHexString(buffer);
-  }
-  return new Uint8Array(buffer.slice(0));
-}
-
-export const deriveAccountPublicKeys = (
-  seedBytes: Uint8Array,
-  count = 1,
-  startIndex = 0,
-): string[] => {
-  const seedHex = seedBytesToString(seedBytes);
-  const addresses: string[] = [];
-  for (let index = startIndex; index < startIndex + count; index += 1) {
-    const acct = Account.fromSeed(seedHex, index);
-    addresses.push(Account.toPublicKeyString(acct) as string);
-  }
-  return addresses;
-};
-
+/**
+ * Normalise an arbitrary balances payload into a list of HistoryRecord
+ * entries. This helper is used by UI layers to consume various balance
+ * response shapes in a consistent way.
+ */
 export const normaliseBalances = (payload: unknown): HistoryRecord[] => normaliseBalancesPayload(payload);
 
-// Convert numeric operation type from the underlying protocol/SDK into a
-// stable canonical string used by the wallet. This mapping is the single
-// source of truth for how numeric operation codes are presented in the UI.
-//
-// Mapping summary (numericType -> canonical string):
-//   0 -> SEND
-//   1 -> RECEIVE
-//   2 -> CREATE_IDENTIFIER
-//   3 -> SET_REP
-//   4 -> TOKEN_ADMIN_MODIFY_BALANCE
-//   5 -> TOKEN_ADMIN_MODIFY_BALANCE (alias for 4)
-//   6 -> TOKEN_ADMIN_SUPPLY
-//   8 -> SET_INFO
-//   9 -> UPDATE_PERMISSIONS
-//
-// Any unknown or unsupported numeric code is normalised to 'UNKNOWN'. When the
-// protocol adds new operation types, extend this table and the switch below in
-// lockstep so OSS contributors have a clear place to verify changes.
-export const numericToCanonicalOperationType = (numericType: number | string | undefined | unknown): string => {
+/**
+ * Convert a numeric operation type from the underlying protocol into a stable
+ * canonical string used by the wallet.
+ */
+export const numericToCanonicalOperationType = (
+  numericType: number | string | undefined | unknown,
+): string => {
   if (numericType === undefined || numericType === null) {
     return 'UNKNOWN';
   }
@@ -653,6 +563,16 @@ const attachExtrasToRecord = (
   record.effects = extras.effects;
 };
 
+/**
+ * Fetch a page of history records for the current UserClient account.
+ *
+ * - Filters out fee-only operations using block and operation Purpose
+ *   metadata.
+ * - Normalises records into the HistoryRecord shape and validates them with
+ *   Zod before returning.
+ * - Returns a cursor for pagination; passing that cursor again will fetch the
+ *   next page.
+ */
 export async function fetchHistoryPage(
   client: UserClient,
   options: HistoryPageOptions = {},
@@ -887,8 +807,149 @@ export async function fetchHistoryPage(
   };
 }
 
+const toUpperHexString = (data: Uint8Array): string =>
+  Array.from(data, (byte) => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
+
+const fromHexString = (hex: string): Uint8Array => {
+  const output = new Uint8Array(hex.length / 2);
+  for (let index = 0; index < output.length; index += 1) {
+    const position = index * 2;
+    output[index] = parseInt(hex.slice(position, position + 2), 16);
+  }
+  return output;
+};
+
+/** Serialise seed bytes into an uppercase hex string. */
+export const seedBytesToString = (arr: Uint8Array): string => toUpperHexString(arr);
+
+const normaliseSeedInput = (input: string): string => {
+  const trimmed = input.trim();
+  if (!trimmed) {
+    throw new Error('Seed string is empty');
+  }
+
+  const withoutPrefix = trimmed.replace(/^0x/i, '');
+  const collapsed = withoutPrefix.replace(/\s+/g, '');
+
+  if (!collapsed || collapsed.length % 2 !== 0 || !HEX_PATTERN.test(collapsed)) {
+    throw new Error('Invalid seed string');
+  }
+
+  return collapsed.toUpperCase();
+};
+
+/** Convert a seed-like hex string into a byte array, with validation. */
+export const hexStringToBytes = (hex: string): Uint8Array => {
+  const clean = normaliseSeedInput(hex);
+  return fromHexString(clean);
+};
+
+const asSeedBuffer = async (
+  seed: string | Uint8Array | ArrayBuffer,
+): Promise<ArrayBuffer | string> => {
+  if (typeof seed === 'string') {
+    try {
+      const normalised = normaliseSeedInput(seed);
+      return normalised;
+    } catch {
+      try {
+        const derived = await Account.seedFromPassphrase(seed.trim(), { asString: false });
+        if (derived instanceof ArrayBuffer) {
+          return derived;
+        }
+        const bytes = new Uint8Array(derived as ArrayBuffer);
+        return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        throw new Error(message.includes('INVALID_MNEMONIC') ? message : `INVALID_MNEMONIC: ${message}`);
+      }
+    }
+  }
+
+  if (seed instanceof Uint8Array) {
+    return seed.slice().buffer;
+  }
+
+  if (seed instanceof ArrayBuffer) {
+    return seed;
+  }
+
+  throw new Error('Unsupported seed type');
+};
+
+/**
+ * Derive a non-identifier account from a seed input.
+ *
+ * Accepts hex seed strings, Uint8Array, or ArrayBuffer. For string-based
+ * seeds (mnemonics/passphrases), invalid values are surfaced as errors
+ * prefixed with `INVALID_MNEMONIC` to allow callers to distinguish user input
+ * issues from other failures.
+ */
+export async function accountFromSeed(
+  seed: string | Uint8Array | ArrayBuffer,
+  index = 0,
+): Promise<NonIdentifierAccount> {
+  try {
+    const seedBuffer = await asSeedBuffer(seed);
+    const account = Account.fromSeed(seedBuffer, index) as GenericAccount;
+    if (account.isIdentifier()) {
+      throw new Error('Unsupported account type for signing operations');
+    }
+    return account.assertAccount() as NonIdentifierAccount;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+
+    if (typeof seed === 'string') {
+      if (message.includes('INVALID_MNEMONIC')) {
+        throw error instanceof Error ? error : new Error(message);
+      }
+      throw new Error(`INVALID_MNEMONIC: ${message}`);
+    }
+
+    throw error instanceof Error ? error : new Error(message);
+  }
+}
+
+/**
+ * Convert a seed string (hex or mnemonic) into raw seed bytes. Uses the same
+ * normalisation rules as accountFromSeed.
+ */
+export async function seedToBytes(seed: string): Promise<Uint8Array> {
+  const buffer = await asSeedBuffer(seed);
+  if (typeof buffer === 'string') {
+    return fromHexString(buffer);
+  }
+  return new Uint8Array(buffer.slice(0));
+}
+
+/**
+ * Derive one or more public key strings from a seed byte array.
+ *
+ * Useful for previewing addresses without constructing full UserClient
+ * instances.
+ */
+export const deriveAccountPublicKeys = (
+  seedBytes: Uint8Array,
+  count = 1,
+  startIndex = 0,
+): string[] => {
+  const seedHex = seedBytesToString(seedBytes);
+  const addresses: string[] = [];
+  for (let index = startIndex; index < startIndex + count; index += 1) {
+    const acct = Account.fromSeed(seedHex, index);
+    addresses.push(Account.toPublicKeyString(acct) as string);
+  }
+  return addresses;
+};
+
+/**
+ * Supported network identifiers for Keeta UserClient bootstrap.
+ */
 export type KeetaSdkNetwork = 'test' | 'main' | 'staging' | 'dev';
 
+/**
+ * Result of creating a UserClient and derived account from a seed.
+ */
 export interface UserClientBootstrapResult {
   client: UserClient;
   account: NonIdentifierAccount;
@@ -896,11 +957,20 @@ export interface UserClientBootstrapResult {
   network: KeetaSdkNetwork;
 }
 
+/**
+ * Optional parameters for creating a UserClient from a seed.
+ */
 export interface CreateUserClientOptions {
   accountIndex?: number;
   expectedAccountAddress?: string;
 }
 
+/**
+ * Create a UserClient and derived account for a given network and seed.
+ *
+ * When expectedAccountAddress is provided, this will search a small range of
+ * indices to find the matching account before falling back to index 0.
+ */
 export async function createUserClientForSeed(
   network: KeetaSdkNetwork,
   seed: string | Uint8Array | ArrayBuffer,
@@ -940,6 +1010,10 @@ export async function createUserClientForSeed(
   };
 }
 
+/**
+ * Gracefully destroy a UserClient instance if it exists and has not already
+ * been destroyed. Safe to call multiple times.
+ */
 export async function destroyUserClient(client: UserClient | null | undefined): Promise<void> {
   if (!client || client.destroyed) return;
 
@@ -950,6 +1024,11 @@ export async function destroyUserClient(client: UserClient | null | undefined): 
   }
 }
 
+/**
+ * Attempt to recover a UserClient from a voting conflict state.
+ *
+ * Wraps client.recover() with a clearer error message for callers.
+ */
 export async function recoverFromVotingConflict(client: UserClient): Promise<void> {
   try {
     await client.recover();
@@ -959,6 +1038,10 @@ export async function recoverFromVotingConflict(client: UserClient): Promise<voi
   }
 }
 
+/**
+ * Quote the lowest builder fee across all returned vote quotes for a
+ * prepared builder.
+ */
 export async function quoteBuilderFee(
   client: UserClient,
   builder: ReturnType<UserClient['initBuilder']>,
