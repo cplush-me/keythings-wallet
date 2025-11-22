@@ -658,8 +658,8 @@ export async function fetchHistoryPage(
               if (Array.isArray(stapleBlockOps)) {
                 for (const stapleOp of stapleBlockOps) {
                   const stapleOpType = (stapleOp as { type?: unknown })?.type;
-                  // CREATE_IDENTIFIER (type 2) or TOKEN_ADMIN operations might have the token address
-                  if (stapleOpType === 2 || stapleOpType === 4 || stapleOpType === 5 || stapleOpType === 6) {
+                  // Only check TOKEN_ADMIN types: 4, 5, 6 (not CREATE_IDENTIFIER which is 2)
+                  if (stapleOpType === 4 || stapleOpType === 5 || stapleOpType === 6) {
                     const stapleOpToken = (stapleOp as { token?: unknown; tokenAddress?: unknown; identifier?: unknown })?.token
                       ?? (stapleOp as { token?: unknown; tokenAddress?: unknown; identifier?: unknown })?.tokenAddress
                       ?? (stapleOp as { token?: unknown; tokenAddress?: unknown; identifier?: unknown })?.identifier;
