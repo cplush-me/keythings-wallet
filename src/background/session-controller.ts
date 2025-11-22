@@ -32,6 +32,8 @@ import {
 } from './unlocked-seed-cache';
 import { walletProviderHandler } from './wallet-provider-handler';
 
+declare const process: { env?: Record<string, string | undefined> };
+
 const DEFAULT_LOCK_TIMEOUT_MINUTES = 5;
 const MIN_LOCK_TIMEOUT_MINUTES = 1;
 const MAX_FAILED_ATTEMPTS = 5;
@@ -58,6 +60,8 @@ const toBase64 = (view: Uint8Array) => btoa(String.fromCharCode(...view));
 const fromBase64 = (value: string) => Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
 const toHex = (view: Uint8Array) => view.reduce((acc, byte) => acc + byte.toString(16).padStart(2, '0'), '');
 
+// See docs/security/security-event-logging.md for a contributor-facing
+// description of the security event pipeline and its privacy constraints.
 const SecurityEventInputSchema = z.object({
   event: z
     .string()
@@ -363,8 +367,9 @@ class SessionController {
       const sessionArea = this.getSessionStorageArea();
       await sessionArea?.remove?.([LEGACY_SESSION_SEED_KEY]);
     } catch {
-      if (process.env.NODE_ENV !== 'production') {
-        // Silently ignore legacy session cleanup errors
+      const env = typeof process !== 'undefined' ? process.env?.NODE_ENV : undefined;
+      if (env !== 'production') {
+        // Silently ignore legacy session cleanup errors in non-production builds
       }
     }
   }

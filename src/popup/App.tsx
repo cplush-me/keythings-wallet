@@ -9,6 +9,7 @@ import { useUserClient } from '~/lib/use-user-client';
 import { createStorageAccount } from '~/lib/storage-creation';
 import { createTokenWithMetadata } from '~/lib/token-creation';
 import { parseDecimalStringToBigInt } from '~/lib/keeta-amount-utils';
+import { useBaseTokenInfo } from '~/lib/token-service';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { extractPublishIdentifier } from '~/lib/token-access-control';
 import { sessionManager } from '~/lib/session-manager';
@@ -59,6 +60,7 @@ const AppContent: React.FC = () => {
   const { approvals, respond } = usePendingApprovals();
   const { requests, respond: respondRequest } = usePendingRequests();
   const { client: userClient } = useUserClient();
+  const baseTokenInfo = useBaseTokenInfo();
   const [unlockPassword, setUnlockPassword] = useState('');
   const [unlockError, setUnlockError] = useState('');
   const [remainingAttempts, setRemainingAttempts] = useState<number | null>(null);
@@ -313,13 +315,11 @@ const AppContent: React.FC = () => {
         if (transactionData.amount.startsWith('0x') || transactionData.amount.startsWith('0X')) {
           amount = BigInt(transactionData.amount);
         } else {
-          // For decimal amounts, we need to parse them properly considering token decimals
-          // For now, we'll assume KTA has 9 decimal places (standard for most tokens)
-          // TODO: Get actual token decimals from token metadata
-          const tokenDecimals = 9; // Default to 9 decimals for KTA
-          const fieldType = 'decimalPlaces'; // Standard field type
+          // For decimal amounts, prefer actual base token metadata when available.
+          // Fall back to a sensible default if metadata cannot be resolved.
+          const tokenDecimals = baseTokenInfo?.decimals ?? 9;
+          const fieldType = baseTokenInfo?.fieldType ?? 'decimalPlaces';
 
-          // Parse the decimal string with proper decimal handling
           amount = parseDecimalStringToBigInt(transactionData.amount, tokenDecimals, fieldType);
         }
       } catch (error) {
@@ -368,7 +368,7 @@ const AppContent: React.FC = () => {
         setIsProcessingRequest(false);
       }
     },
-    [pendingRequest, isProcessingRequest, sendTokens, deriveTransactionHash, respondRequest],
+    [pendingRequest, isProcessingRequest, sendTokens, deriveTransactionHash, respondRequest, baseTokenInfo],
   );
 
   const handleNetworkSwitchDecision = useCallback(

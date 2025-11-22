@@ -99,6 +99,22 @@ const HEX_DATA_PATTERN = /^(?:0x)?[0-9a-fA-F]*$/;
 const HEX_NONCE_PATTERN = /^0x[0-9a-fA-F]+$/i;
 const DECIMAL_NONCE_PATTERN = /^\d+$/;
 const TRANSACTION_AMOUNT_DECIMALS = 9;
+
+// CoinGecko configuration for KTA pricing. When the official listing ID
+// changes, update COINGECKO_KTA_ID and nothing else.
+const COINGECKO_KTA_ID = 'keeta';
+const KTA_PRICE_CACHE_TTL_MS = 60 * 1000; // 60 seconds
+
+type KtaPriceSnapshot = {
+  usd: number;
+  usd_24h_change: number;
+  usd_24h_vol: number;
+  usd_market_cap: number;
+  lastUpdated: number;
+};
+
+let ktaPriceCache: KtaPriceSnapshot | null = null;
+let ktaPriceCacheTimestamp = 0;
 const BUILDER_MAX_OPERATION_COUNT = 500;
 
 const BUILDER_OPERATION_TYPES = ['send', 'receive', 'setInfo', 'updatePermissions', 'generateIdentifier', 'modifyTokenSupply'] as const;
@@ -5647,11 +5663,14 @@ class WalletProviderHandler {
 
   private async getKtaPriceFromCoinGecko(): Promise<unknown> {
     try {
+      const now = Date.now();
+      if (ktaPriceCache && now - ktaPriceCacheTimestamp < KTA_PRICE_CACHE_TTL_MS) {
+        return ktaPriceCache;
+      }
+
       // Fetch KTA price from CoinGecko API
-      // Using the public API endpoint - replace 'keeta' with actual CoinGecko ID when available
-      const coinGeckoId = 'keeta'; // TODO: Update with actual CoinGecko listing ID
       const response = await fetch(
-        `https://api.coingecko.com/api/v3/simple/price?ids=${coinGeckoId}&vs_currencies=usd&include_24hr_change=true&include_24hr_vol=true&include_market_cap=true`
+        `https://api.coingecko.com/api/v3/simple/price?ids=${COINGECKO_KTA_ID}&vs_currencies=usd&include_24hr_change=true&include_24hr_vol=true&include_market_cap=true`,
       );
 
       if (!response.ok) {
@@ -5666,15 +5685,18 @@ class WalletProviderHandler {
         return null;
       }
 
-      const priceData = parsed.data.keeta;
+      const priceData = parsed.data[COINGECKO_KTA_ID as keyof typeof parsed.data];
 
-      return {
+      ktaPriceCache = {
         usd: priceData.usd,
         usd_24h_change: priceData.usd_24h_change ?? 0,
         usd_24h_vol: priceData.usd_24h_vol ?? 0,
         usd_market_cap: priceData.usd_market_cap ?? 0,
-        lastUpdated: Date.now(),
+        lastUpdated: now,
       };
+      ktaPriceCacheTimestamp = now;
+
+      return ktaPriceCache;
     } catch (error) {
       secureLogger.error('Failed to get KTA price from CoinGecko:', error);
       return null;

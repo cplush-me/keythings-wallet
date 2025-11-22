@@ -419,8 +419,24 @@ export const deriveAccountPublicKeys = (
 
 export const normaliseBalances = (payload: unknown): HistoryRecord[] => normaliseBalancesPayload(payload);
 
-// Convert numeric operation type to canonical operation type string
-// This is the canonical mapping for all operation types
+// Convert numeric operation type from the underlying protocol/SDK into a
+// stable canonical string used by the wallet. This mapping is the single
+// source of truth for how numeric operation codes are presented in the UI.
+//
+// Mapping summary (numericType -> canonical string):
+//   0 -> SEND
+//   1 -> RECEIVE
+//   2 -> CREATE_IDENTIFIER
+//   3 -> SET_REP
+//   4 -> TOKEN_ADMIN_MODIFY_BALANCE
+//   5 -> TOKEN_ADMIN_MODIFY_BALANCE (alias for 4)
+//   6 -> TOKEN_ADMIN_SUPPLY
+//   8 -> SET_INFO
+//   9 -> UPDATE_PERMISSIONS
+//
+// Any unknown or unsupported numeric code is normalised to 'UNKNOWN'. When the
+// protocol adds new operation types, extend this table and the switch below in
+// lockstep so OSS contributors have a clear place to verify changes.
 export const numericToCanonicalOperationType = (numericType: number | string | undefined | unknown): string => {
   if (numericType === undefined || numericType === null) {
     return 'UNKNOWN';
