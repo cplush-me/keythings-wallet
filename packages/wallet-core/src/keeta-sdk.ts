@@ -1,5 +1,6 @@
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import type { UserClient } from '@keetanetwork/keetanet-client';
+import { z } from 'zod';
 
 const { Account, Permissions } = KeetaNet.lib;
 
@@ -130,6 +131,28 @@ export interface HistoryRecord extends Record<string, unknown> {
   effects?: unknown;
   blockPurpose?: string;
 }
+
+const HistoryRecordSchema: z.ZodType<HistoryRecord> = z
+  .object({
+    id: z.string().optional(),
+    block: z.string().optional(),
+    to: z.unknown().optional(),
+    from: z.unknown().optional(),
+    amount: z.union([z.string(), z.number(), z.bigint()]).optional(),
+    token: z.unknown().optional(),
+    tokenAddress: z.unknown().optional(),
+    target: z.unknown().optional(),
+    account: z.unknown().optional(),
+    identifier: z.unknown().optional(),
+    method: z.unknown().optional(),
+    timestamp: z.number().optional(),
+    operationType: z.string().optional(),
+    type: z.unknown().optional(),
+    voteStaple: z.unknown().optional(),
+    effects: z.unknown().optional(),
+    blockPurpose: z.string().optional(),
+  })
+  .strip();
 
 export interface HistoryPageOptions {
   cursor?: string | null;
@@ -470,6 +493,158 @@ export const numericToCanonicalOperationType = (numericType: number | string | u
       return 'UNKNOWN';
   }
 };
+
+type UserClientHistoryEntry = Awaited<ReturnType<UserClient['history']>>[number];
+type FilteredStapleMap = ReturnType<UserClient['filterStapleOperations']>;
+type StapleGroup = FilteredStapleMap[keyof FilteredStapleMap];
+type StapleEntry = StapleGroup extends Array<infer Entry> ? Entry : never;
+type StapleOperation = StapleEntry extends { filteredOperations: infer Ops }
+  ? Ops extends Array<infer Operation>
+    ? Operation
+    : never
+  : never;
+
+type VoteStaple = UserClientHistoryEntry['voteStaple'];
+type ComputedEffectOfBlocks = UserClientHistoryEntry['effects'];
+
+const getBlockPurpose = (block: unknown): string | number | undefined => {
+  const blockRecord = block as Record<string, unknown> | undefined;
+  const blockPurposeRaw = blockRecord?.Purpose ?? blockRecord?.purpose;
+
+  let alternativePurpose: unknown;
+  try {
+    const blockWithGetter = block as {
+      getPurpose?: () => string | number | undefined;
+    };
+    if (typeof blockWithGetter?.getPurpose === 'function') {
+      alternativePurpose = blockWithGetter.getPurpose();
+    }
+    const purposeDesc =
+      Object.getOwnPropertyDescriptor(block as object, 'Purpose') ??
+      Object.getOwnPropertyDescriptor(block as object, 'purpose');
+    if (purposeDesc?.value !== undefined) {
+      alternativePurpose = purposeDesc.value;
+    }
+  } catch {
+    // Ignore errors
+  }
+
+  const candidate =
+    blockPurposeRaw !== undefined && blockPurposeRaw !== null
+      ? blockPurposeRaw
+      : alternativePurpose;
+
+  if (typeof candidate === 'string' || typeof candidate === 'number') {
+    return candidate;
+  }
+
+  return undefined;
+};
+
+type TokenExtractionExtras = {
+  voteStaple: VoteStaple;
+  effects: ComputedEffectOfBlocks;
+};
+
+const extractTokenForTokenAdminModifyBalance = (
+  operationDetails: Record<string, unknown>,
+  block: unknown,
+  extras?: TokenExtractionExtras,
+): string | null => {
+  const opToken =
+    'token' in operationDetails
+      ? (operationDetails as { token?: unknown }).token
+      : undefined;
+  const tokenFromOp = opToken;
+  const tokenFromDetails =
+    (operationDetails as { token?: unknown }).token ??
+    (operationDetails as { tokenAddress?: unknown }).tokenAddress;
+
+  const blockRecord = block as Record<string, unknown> | undefined;
+  const tokenFromBlock =
+    (blockRecord?.token as unknown) ??
+    (blockRecord?.tokenAddress as unknown);
+
+  let tokenFromStaple: unknown = undefined;
+  if (extras?.voteStaple?.blocks) {
+    for (const stapleBlock of extras.voteStaple.blocks as Array<{
+      operations?: unknown[];
+      token?: unknown;
+      tokenAddress?: unknown;
+    }>) {
+      const stapleBlockOps = stapleBlock.operations;
+      if (Array.isArray(stapleBlockOps)) {
+        for (const stapleOp of stapleBlockOps) {
+          const stapleOpType = (stapleOp as { type?: unknown })?.type;
+          if (stapleOpType === 4 || stapleOpType === 5 || stapleOpType === 6) {
+            const stapleOpToken =
+              (stapleOp as {
+                token?: unknown;
+                tokenAddress?: unknown;
+                identifier?: unknown;
+              }).token ??
+              (stapleOp as {
+                token?: unknown;
+                tokenAddress?: unknown;
+                identifier?: unknown;
+              }).tokenAddress ??
+              (stapleOp as {
+                token?: unknown;
+                tokenAddress?: unknown;
+                identifier?: unknown;
+              }).identifier;
+            if (stapleOpToken) {
+              tokenFromStaple = stapleOpToken;
+              break;
+            }
+          }
+        }
+      }
+
+      if (!tokenFromStaple) {
+        const blockToken =
+          (stapleBlock.token as unknown) ??
+          (stapleBlock.tokenAddress as unknown);
+        if (blockToken) {
+          tokenFromStaple = blockToken;
+        }
+      }
+
+      if (tokenFromStaple) {
+        break;
+      }
+    }
+  }
+
+  const tokenInfo = extractPublicKeyString(
+    tokenFromOp ?? tokenFromDetails ?? tokenFromBlock ?? tokenFromStaple,
+  );
+  return tokenInfo?.token ?? null;
+};
+
+const attachCommonOperationFields = (
+  record: HistoryRecord,
+  operationDetails: Record<string, unknown>,
+): void => {
+  assignOperationField(record, operationDetails, 'from');
+  assignOperationField(record, operationDetails, 'to');
+  assignOperationField(record, operationDetails, 'token');
+  assignOperationField(record, operationDetails, 'tokenAddress');
+  assignOperationField(record, operationDetails, 'target');
+  assignOperationField(record, operationDetails, 'account');
+  assignOperationField(record, operationDetails, 'identifier');
+  assignOperationField(record, operationDetails, 'method');
+};
+
+const attachExtrasToRecord = (
+  record: HistoryRecord,
+  extras?: { voteStaple: VoteStaple; effects: ComputedEffectOfBlocks },
+): void => {
+  if (!extras) return;
+  record.voteStaple = extras.voteStaple;
+  record.effects = extras.effects;
+};
+
 export async function fetchHistoryPage(
   client: UserClient,
   options: HistoryPageOptions = {},
@@ -494,19 +669,6 @@ export async function fetchHistoryPage(
     });
     return { records: [], cursor: null, hasMore: false };
   }
-
-  type UserClientHistoryEntry = Awaited<ReturnType<UserClient['history']>>[number];
-  type FilteredStapleMap = ReturnType<UserClient['filterStapleOperations']>;
-  type StapleGroup = FilteredStapleMap[keyof FilteredStapleMap];
-  type StapleEntry = StapleGroup extends Array<infer Entry> ? Entry : never;
-  type StapleOperation = StapleEntry extends { filteredOperations: infer Ops }
-    ? Ops extends Array<infer Operation>
-    ? Operation
-    : never
-    : never;
-
-  type VoteStaple = UserClientHistoryEntry['voteStaple'];
-  type ComputedEffectOfBlocks = UserClientHistoryEntry['effects'];
 
   const staplesWithEffects = response.filter(
     (entry): entry is { voteStaple: VoteStaple; effects: ComputedEffectOfBlocks } =>
@@ -553,27 +715,7 @@ export async function fetchHistoryPage(
 
       // Check block Purpose field - this is the most reliable way to identify fee blocks
       // Purpose can be a string ("FEE") or a number (0 = normal, 1 = FEE, or vice versa)
-      const blockRecord = block as unknown as Record<string, unknown>;
-      const blockPurpose = blockRecord?.Purpose ?? blockRecord?.purpose;
-
-      // Also check if Purpose might be in block properties or methods
-      let alternativePurpose: string | number | undefined;
-      try {
-        // Try accessing via getter if it exists
-        const blockWithGetter = block as unknown as { getPurpose?: () => string | number | undefined };
-        if (typeof blockWithGetter?.getPurpose === 'function') {
-          alternativePurpose = blockWithGetter.getPurpose();
-        }
-        // Try accessing via property descriptor
-        const purposeDesc = Object.getOwnPropertyDescriptor(block, 'Purpose') ?? Object.getOwnPropertyDescriptor(block, 'purpose');
-        if (purposeDesc?.value !== undefined) {
-          alternativePurpose = purposeDesc.value as string | number | undefined;
-        }
-      } catch {
-        // Ignore errors
-      }
-
-      const finalBlockPurpose = blockPurpose ?? alternativePurpose;
+      const finalBlockPurpose = getBlockPurpose(block);
 
       // Determine if this is a fee block
       // Purpose can be:
@@ -676,71 +818,34 @@ export async function fetchHistoryPage(
           }
         }
 
-        // For TOKEN_ADMIN_MODIFY_BALANCE operations, extract token address from operation details
-        // The token address might be in the operation itself, in the block/staple structure, or in other blocks of the same staple
+        // For TOKEN_ADMIN_MODIFY_BALANCE operations, extract token address from
+        // operation details. The token address might be in the operation
+        // itself, in the block/staple structure, or in other blocks of the
+        // same staple.
         if (canonicalOperationType === 'TOKEN_ADMIN_MODIFY_BALANCE') {
-          // Try multiple ways to extract token address
-          const opToken = 'token' in operationDetails ? operationDetails.token : undefined;
-          const tokenFromOp = opToken;
-          const tokenFromDetails = operationDetails.token ?? operationDetails.tokenAddress;
-          const blockRecord = block as unknown as Record<string, unknown>;
-          const tokenFromBlock = blockRecord?.token ?? blockRecord?.tokenAddress;
-
-          // Also check other blocks in the same vote staple for token address
-          // (e.g., CREATE_IDENTIFIER operation in the same staple might have the token address)
-          let tokenFromStaple: unknown = undefined;
-          if (extras?.voteStaple?.blocks) {
-            for (const stapleBlock of extras.voteStaple.blocks) {
-              // Check if this block has a CREATE_IDENTIFIER operation with token address
-              const stapleBlockOps = (stapleBlock as { operations?: unknown[] })?.operations;
-              if (Array.isArray(stapleBlockOps)) {
-                for (const stapleOp of stapleBlockOps) {
-                  const stapleOpType = (stapleOp as { type?: unknown })?.type;
-                  // Only check TOKEN_ADMIN types: 4, 5, 6 (not CREATE_IDENTIFIER which is 2)
-                  if (stapleOpType === 4 || stapleOpType === 5 || stapleOpType === 6) {
-                    const stapleOpToken = (stapleOp as { token?: unknown; tokenAddress?: unknown; identifier?: unknown })?.token
-                      ?? (stapleOp as { token?: unknown; tokenAddress?: unknown; identifier?: unknown })?.tokenAddress
-                      ?? (stapleOp as { token?: unknown; tokenAddress?: unknown; identifier?: unknown })?.identifier;
-                    if (stapleOpToken) {
-                      tokenFromStaple = stapleOpToken;
-                      break;
-                    }
-                  }
-                }
-              }
-              // Also check block-level token
-              const blockToken = (stapleBlock as { token?: unknown; tokenAddress?: unknown })?.token
-                ?? (stapleBlock as { token?: unknown; tokenAddress?: unknown })?.tokenAddress;
-              if (blockToken && !tokenFromStaple) {
-                tokenFromStaple = blockToken;
-              }
-            }
-          }
-
-          // Extract token address using extractPublicKeyString helper
-          // Priority: operation > operationDetails > block > staple
-          const tokenInfo = extractPublicKeyString(tokenFromOp ?? tokenFromDetails ?? tokenFromBlock ?? tokenFromStaple);
-          if (tokenInfo?.token) {
-            record.token = tokenInfo.token;
-            record.tokenAddress = tokenInfo.token;
+          const token = extractTokenForTokenAdminModifyBalance(
+            operationDetails,
+            block,
+            extras,
+          );
+          if (token) {
+            record.token = token;
+            record.tokenAddress = token;
           }
         }
 
-        assignOperationField(record, operationDetails, 'from');
-        assignOperationField(record, operationDetails, 'to');
-        assignOperationField(record, operationDetails, 'token');
-        assignOperationField(record, operationDetails, 'tokenAddress');
-        assignOperationField(record, operationDetails, 'target');
-        assignOperationField(record, operationDetails, 'account');
-        assignOperationField(record, operationDetails, 'identifier');
-        assignOperationField(record, operationDetails, 'method');
+        attachCommonOperationFields(record, operationDetails);
+        attachExtrasToRecord(record, extras);
 
-        if (extras) {
-          record.voteStaple = extras.voteStaple;
-          record.effects = extras.effects;
+        const parsedRecord = HistoryRecordSchema.safeParse(record);
+        if (parsedRecord.success) {
+          historyRecords.push(parsedRecord.data);
+        } else {
+          // Keep this warning local to wallet-core so consumers can correlate
+          // malformed history entries with specific SDK versions.
+          // eslint-disable-next-line no-console
+          console.warn('[KeetaSdk] Dropped invalid history record', parsedRecord.error.issues);
         }
-
-        historyRecords.push(record);
       }
     }
   }
