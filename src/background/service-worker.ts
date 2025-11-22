@@ -24,6 +24,7 @@ import { accountFromSeed, type HistoryRecord, fetchHistoryPage } from '../lib/ke
 import { mapNetworkToSDK } from '../lib/network-utils';
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
 import Dexie from 'dexie';
+import { z } from 'zod';
 
 const isDevelopmentBuild = import.meta.env.DEV;
 
@@ -94,34 +95,205 @@ chrome.runtime.onSuspend.addListener(() => {
 });
 
 // Runtime message and response typing helpers
-type RuntimeMessage =
-  | { type: 'PING' }
-  | { type: 'TOKEN_CREATED'; tokenAddress: string }
-  | { type: 'TRANSACTION_SUBMITTED'; transactionHash?: string | null; timestamp?: number }
-  | { type: 'keeta:secure-store:ping' }
-  | { type: 'keeta:secure-store:direct'; requestId: string; operation: string; payload: unknown }
-  | { type: 'SYNC_HISTORY'; force?: boolean }
-  | { type: 'LOAD_MORE_HISTORY' };
+const RuntimePingMessageSchema = z.object({
+  type: z.literal('PING'),
+});
+
+const RuntimeTokenCreatedMessageSchema = z.object({
+  type: z.literal('TOKEN_CREATED'),
+  tokenAddress: z.string().min(1),
+});
+
+const RuntimeTransactionSubmittedMessageSchema = z.object({
+  type: z.literal('TRANSACTION_SUBMITTED'),
+  transactionHash: z.string().min(1).nullable().optional(),
+  timestamp: z.number().int().optional(),
+});
+
+const RuntimeSecureStorePingSchema = z.object({
+  type: z.literal('keeta:secure-store:ping'),
+});
+
+const RuntimeSecureStoreDirectSchema = z.object({
+  type: z.literal('keeta:secure-store:direct'),
+  requestId: z.string().min(1),
+  operation: z.string().min(1),
+  payload: z.unknown(),
+});
+
+const RuntimeSyncHistoryMessageSchema = z.object({
+  type: z.literal('SYNC_HISTORY'),
+  force: z.boolean().optional(),
+});
+
+const RuntimeLoadMoreHistorySchema = z.object({
+  type: z.literal('LOAD_MORE_HISTORY'),
+});
+
+const RuntimeMessageSchema = z.union([
+  RuntimePingMessageSchema,
+  RuntimeTokenCreatedMessageSchema,
+  RuntimeTransactionSubmittedMessageSchema,
+  RuntimeSecureStorePingSchema,
+  RuntimeSecureStoreDirectSchema,
+  RuntimeSyncHistoryMessageSchema,
+  RuntimeLoadMoreHistorySchema,
+]);
+
+type RuntimeMessage = z.infer<typeof RuntimeMessageSchema>;
 type RuntimeResponse = { type: 'PONG' } | { type: 'ACTIVITY_REFRESHED' } | { ok: boolean } | { requestId: string; ok: boolean; result?: unknown; error?: string };
 
 const PONG_RESPONSE: RuntimeResponse = { type: 'PONG' };
 const ACTIVITY_REFRESHED_RESPONSE: RuntimeResponse = { type: 'ACTIVITY_REFRESHED' };
 
-const isRuntimeMessage = (value: unknown): value is RuntimeMessage => {
-  if (typeof value !== 'object' || value === null) {
-    return false;
+const parseRuntimeMessage = (value: unknown): RuntimeMessage | null => {
+  const result = RuntimeMessageSchema.safeParse(value);
+  if (!result.success) {
+    if (isDevelopmentBuild) {
+      secureLogger.debug('Rejected invalid runtime message payload', {
+        issues: result.error.issues,
+      });
+    }
+    return null;
   }
+  return result.data;
+};
 
-  const candidate = value as { type?: unknown };
-  return (
-    candidate.type === 'PING' ||
-    candidate.type === 'TOKEN_CREATED' ||
-    candidate.type === 'TRANSACTION_SUBMITTED' ||
-    candidate.type === 'keeta:secure-store:ping' ||
-    candidate.type === 'keeta:secure-store:direct' ||
-    candidate.type === 'SYNC_HISTORY' ||
-    candidate.type === 'LOAD_MORE_HISTORY'
-  );
+const runHistorySyncTransaction = async (
+  client: UserClient,
+  network: 'test' | 'main',
+  accountAddress: string,
+  loadMore: boolean,
+): Promise<void> => {
+  await db.transaction('rw', [db.history, db.syncState], async () => {
+    // Get current sync state
+    const syncStates = await db.syncState
+      .where('[network+accountAddress]')
+      .equals([network, accountAddress])
+      .toArray();
+
+    const currentSyncState = syncStates[0];
+
+    secureLogger.debug('[PAGINATION] Current sync state:', {
+      exists: !!currentSyncState,
+      lastCursor: currentSyncState?.lastCursor,
+      hasMore: currentSyncState?.hasMore,
+      lastSync: currentSyncState?.lastSyncTimestamp,
+    });
+
+    // If loadMore is true but there's no more data, return early
+    if (loadMore && currentSyncState && !currentSyncState.hasMore) {
+      secureLogger.debug('[PAGINATION] No more history to load - hasMore is false');
+      return;
+    }
+
+    // Determine cursor for pagination
+    const cursor = loadMore && currentSyncState?.lastCursor ? currentSyncState.lastCursor : null;
+
+    secureLogger.debug('[PAGINATION] Fetching with params:', {
+      depth: 50,
+      cursor,
+      isLoadMore: loadMore,
+    });
+
+    // Fetch history page with cursor. Wrap in Dexie.waitFor so the transaction
+    // stays open until the external async work completes, preventing
+    // PrematureCommitError.
+    const historyPage = await Dexie.waitFor(
+      fetchHistoryPage(client, {
+        depth: 50,
+        cursor,
+      }),
+    );
+
+    secureLogger.debug('[PAGINATION] Fetch result:', {
+      recordCount: historyPage.records?.length || 0,
+      newCursor: historyPage.cursor,
+      hasMore: historyPage.hasMore,
+    });
+
+    if (!historyPage.records || historyPage.records.length === 0) {
+      // No records returned, update sync state to mark hasMore as false
+      secureLogger.debug('[PAGINATION] No records returned, updating hasMore to false');
+      if (currentSyncState) {
+        await db.syncState.update(currentSyncState.id!, {
+          hasMore: false,
+          lastSyncTimestamp: Date.now(),
+        });
+      } else {
+        await db.syncState.add({
+          network,
+          accountAddress,
+          lastSyncTimestamp: Date.now(),
+          lastCursor: null,
+          hasMore: false,
+        });
+      }
+      return;
+    }
+
+    const entries: HistoryEntryDB[] = historyPage.records.map((record: HistoryRecord) => {
+      // Create a stable fingerprint for deduplication
+      const fingerprint = record.id || `${record.timestamp}-${record.type}-${record.amount}`;
+
+      return {
+        network,
+        accountAddress,
+        tokenAddress: typeof record.token === 'string' ? record.token : undefined,
+        timestamp: typeof record.timestamp === 'number' ? record.timestamp : Date.now(),
+        data: record,
+        fingerprint,
+      };
+    });
+
+    secureLogger.debug('[PAGINATION] Created entries:', {
+      totalEntries: entries.length,
+      sampleFingerprints: entries.slice(0, 3).map((e) => e.fingerprint),
+    });
+
+    // Check for duplicates
+    const fingerprints = entries.map((e) => e.fingerprint);
+    const existing = await db.history.where('fingerprint').anyOf(fingerprints).toArray();
+
+    const existingFingerprints = new Set(existing.map((e) => e.fingerprint));
+    const newEntries = entries.filter((e) => !existingFingerprints.has(e.fingerprint));
+
+    secureLogger.debug('[PAGINATION] Deduplication results:', {
+      totalFetched: entries.length,
+      alreadyExist: existing.length,
+      newToAdd: newEntries.length,
+      existingFingerprints: Array.from(existingFingerprints).slice(0, 5),
+    });
+
+    if (newEntries.length > 0) {
+      const addedKeys = await db.history.bulkAdd(newEntries, { allKeys: true });
+      secureLogger.debug('[PAGINATION] Added to IndexedDB:', {
+        count: newEntries.length,
+        addedKeys: addedKeys?.slice(0, 5),
+      });
+    } else {
+      secureLogger.warn('[PAGINATION] No new entries to add - all duplicates!');
+    }
+
+    // Update sync state with new cursor and hasMore flag
+    const syncStateUpdate = {
+      network,
+      accountAddress,
+      lastSyncTimestamp: Date.now(),
+      lastCursor: historyPage.cursor,
+      hasMore: historyPage.hasMore,
+    };
+
+    secureLogger.debug('[PAGINATION] Updating sync state:', syncStateUpdate);
+
+    if (currentSyncState) {
+      await db.syncState.update(currentSyncState.id!, syncStateUpdate);
+    } else {
+      await db.syncState.add(syncStateUpdate);
+    }
+
+    secureLogger.debug('[PAGINATION] Sync complete');
+  });
 };
 
 const syncHistory = async (loadMore: boolean = false): Promise<void> => {
@@ -152,139 +324,7 @@ const syncHistory = async (loadMore: boolean = false): Promise<void> => {
 
     if (!accountAddress) return;
 
-    await db.transaction('rw', [db.history, db.syncState], async () => {
-      // Get current sync state
-      const syncStates = await db.syncState
-        .where('[network+accountAddress]')
-        .equals([network, accountAddress])
-        .toArray();
-
-      const currentSyncState = syncStates[0];
-
-      secureLogger.debug('[PAGINATION] Current sync state:', {
-        exists: !!currentSyncState,
-        lastCursor: currentSyncState?.lastCursor,
-        hasMore: currentSyncState?.hasMore,
-        lastSync: currentSyncState?.lastSyncTimestamp,
-      });
-
-      // If loadMore is true but there's no more data, return early
-      if (loadMore && currentSyncState && !currentSyncState.hasMore) {
-        secureLogger.debug('[PAGINATION] No more history to load - hasMore is false');
-        return;
-      }
-
-      // Determine cursor for pagination
-      const cursor = loadMore && currentSyncState?.lastCursor ? currentSyncState.lastCursor : null;
-
-      secureLogger.debug('[PAGINATION] Fetching with params:', {
-        depth: 50,
-        cursor,
-        isLoadMore: loadMore,
-      });
-
-      // Fetch history page with cursor. Wrap in Dexie.waitFor so the transaction
-      // stays open until the external async work completes, preventing
-      // PrematureCommitError.
-      const historyPage = await Dexie.waitFor(
-        fetchHistoryPage(client, {
-          depth: 50,
-          cursor: cursor
-        })
-      );
-
-      secureLogger.debug('[PAGINATION] Fetch result:', {
-        recordCount: historyPage.records?.length || 0,
-        newCursor: historyPage.cursor,
-        hasMore: historyPage.hasMore,
-      });
-
-      if (!historyPage.records || historyPage.records.length === 0) {
-        // No records returned, update sync state to mark hasMore as false
-        secureLogger.debug('[PAGINATION] No records returned, updating hasMore to false');
-        if (currentSyncState) {
-          await db.syncState.update(currentSyncState.id!, {
-            hasMore: false,
-            lastSyncTimestamp: Date.now(),
-          });
-        } else {
-          await db.syncState.add({
-            network,
-            accountAddress,
-            lastSyncTimestamp: Date.now(),
-            lastCursor: null,
-            hasMore: false,
-          });
-        }
-        return;
-      }
-
-      const entries: HistoryEntryDB[] = historyPage.records.map((record: HistoryRecord) => {
-        // Create a stable fingerprint for deduplication
-        const fingerprint = record.id || `${record.timestamp}-${record.type}-${record.amount}`;
-
-        return {
-          network,
-          accountAddress,
-          tokenAddress: typeof record.token === 'string' ? record.token : undefined,
-          timestamp: typeof record.timestamp === 'number' ? record.timestamp : Date.now(),
-          data: record,
-          fingerprint,
-        };
-      });
-
-      secureLogger.debug('[PAGINATION] Created entries:', {
-        totalEntries: entries.length,
-        sampleFingerprints: entries.slice(0, 3).map(e => e.fingerprint),
-      });
-
-      // Check for duplicates
-      const fingerprints = entries.map(e => e.fingerprint);
-      const existing = await db.history
-        .where('fingerprint')
-        .anyOf(fingerprints)
-        .toArray();
-
-      const existingFingerprints = new Set(existing.map(e => e.fingerprint));
-      const newEntries = entries.filter(e => !existingFingerprints.has(e.fingerprint));
-
-      secureLogger.debug('[PAGINATION] Deduplication results:', {
-        totalFetched: entries.length,
-        alreadyExist: existing.length,
-        newToAdd: newEntries.length,
-        existingFingerprints: Array.from(existingFingerprints).slice(0, 5),
-      });
-
-      if (newEntries.length > 0) {
-        const addedKeys = await db.history.bulkAdd(newEntries, { allKeys: true });
-        secureLogger.debug('[PAGINATION] Added to IndexedDB:', {
-          count: newEntries.length,
-          addedKeys: addedKeys?.slice(0, 5),
-        });
-      } else {
-        secureLogger.warn('[PAGINATION] No new entries to add - all duplicates!');
-      }
-
-      // Update sync state with new cursor and hasMore flag
-      const syncStateUpdate = {
-        network,
-        accountAddress,
-        lastSyncTimestamp: Date.now(),
-        lastCursor: historyPage.cursor,
-        hasMore: historyPage.hasMore,
-      };
-
-      secureLogger.debug('[PAGINATION] Updating sync state:', syncStateUpdate);
-
-      if (currentSyncState) {
-        await db.syncState.update(currentSyncState.id!, syncStateUpdate);
-      } else {
-        await db.syncState.add(syncStateUpdate);
-      }
-
-      secureLogger.debug('[PAGINATION] Sync complete');
-    });
-
+    await runHistorySyncTransaction(client, network, accountAddress, loadMore);
   } catch (error) {
     secureLogger.error('History sync failed:', error);
   }
@@ -293,7 +333,8 @@ const syncHistory = async (loadMore: boolean = false): Promise<void> => {
 // Message handler for runtime messages
 chrome.runtime.onMessage.addListener(
   (message: unknown, sender: chrome.runtime.MessageSender, sendResponse: (response: RuntimeResponse) => void) => {
-    if (!isRuntimeMessage(message)) {
+    const runtimeMessage = parseRuntimeMessage(message);
+    if (!runtimeMessage) {
       return false; // Let other listeners handle the message
     }
 
@@ -306,20 +347,20 @@ chrome.runtime.onMessage.addListener(
       return true;
     }
 
-    if (message.type === 'PING') {
+    if (runtimeMessage.type === 'PING') {
       sendResponse(PONG_RESPONSE);
       return true; // Indicate we handled the message
-    } else if (message.type === 'TOKEN_CREATED') {
+    } else if (runtimeMessage.type === 'TOKEN_CREATED') {
       const timestamp = Date.now();
       const eventPayload = {
         kind: 'token-created',
-        tokenAddress: message.tokenAddress,
+        tokenAddress: runtimeMessage.tokenAddress,
         timestamp,
       };
 
       chrome.storage.local.set({
         lastTokenCreation: {
-          tokenAddress: message.tokenAddress,
+          tokenAddress: runtimeMessage.tokenAddress,
           timestamp,
         },
         lastActivityEvent: eventPayload,
@@ -330,15 +371,15 @@ chrome.runtime.onMessage.addListener(
 
       sendResponse(ACTIVITY_REFRESHED_RESPONSE);
       return true; // Indicate we handled the message
-    } else if (message.type === 'TRANSACTION_SUBMITTED') {
+    } else if (runtimeMessage.type === 'TRANSACTION_SUBMITTED') {
       const timestamp =
-        typeof message.timestamp === 'number' && Number.isFinite(message.timestamp)
-          ? message.timestamp
+        typeof runtimeMessage.timestamp === 'number' && Number.isFinite(runtimeMessage.timestamp)
+          ? runtimeMessage.timestamp
           : Date.now();
 
       const eventPayload = {
         kind: 'transaction-submitted',
-        transactionHash: message.transactionHash ?? null,
+        transactionHash: runtimeMessage.transactionHash ?? null,
         timestamp,
       };
 
@@ -352,19 +393,19 @@ chrome.runtime.onMessage.addListener(
 
       sendResponse(ACTIVITY_REFRESHED_RESPONSE);
       return true; // Indicate we handled the message
-    } else if (message.type === 'keeta:secure-store:ping') {
+    } else if (runtimeMessage.type === 'keeta:secure-store:ping') {
       sendResponse({ ok: true });
       return true; // Indicate we handled the message
 
-    } else if (message.type === 'SYNC_HISTORY') {
+    } else if (runtimeMessage.type === 'SYNC_HISTORY') {
       // Acknowledge receipt
       sendResponse({ ok: true });
 
       // Run sync in background
-      void syncHistory(message.force);
+      void syncHistory(runtimeMessage.force);
 
       return true;
-    } else if (message.type === 'LOAD_MORE_HISTORY') {
+    } else if (runtimeMessage.type === 'LOAD_MORE_HISTORY') {
       // Acknowledge receipt
       sendResponse({ ok: true });
 
