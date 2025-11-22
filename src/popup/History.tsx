@@ -606,23 +606,23 @@ const numericToCanonicalOperationType = (numericType: unknown): string => {
 
   switch (numericType) {
     case 0:
-      return 'TRANSFER';
+      return 'SEND';
     case 1:
-      return 'SET_REP';
-    case 2:
-      return 'SET_INFO';
-    case 3:
-      return 'MODIFY_PERMISSIONS';
-    case 4:
-      return 'CREATE_IDENTIFIER';
-    case 5:
-      return 'TOKEN_ADMIN_SUPPLY';
-    case 6:
-      return 'TOKEN_ADMIN_MODIFY_BALANCE';
-    case 7:
       return 'RECEIVE';
+    case 2:
+      return 'CREATE_IDENTIFIER';
+    case 3:
+      return 'SET_REP';
+    case 4:
+      return 'TOKEN_ADMIN_MODIFY_BALANCE';
+    case 5:
+      return 'TOKEN_ADMIN_MODIFY_BALANCE'; // Both 4 and 5 map to this
+    case 6:
+      return 'TOKEN_ADMIN_SUPPLY';
     case 8:
-      return 'MANAGE_CERTIFICATE';
+      return 'SET_INFO';
+    case 9:
+      return 'UPDATE_PERMISSIONS';
     default:
       return 'UNKNOWN';
   }
@@ -936,7 +936,7 @@ const History: React.FC = () => {
   const [tokenInfoMap, setTokenInfoMap] = useState<TokenInfoMap>(() => hydrateTokenInfoFromCache(tokenCacheKey));
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const previousRowCountRef = React.useRef<number>(0);
-  const [hasShownInitialLoad, setHasShownInitialLoad] = useState(false);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
 
 
 
@@ -1397,14 +1397,14 @@ const History: React.FC = () => {
   const loading = rawHistory === undefined;
 
   // Ensure skeleton shows for minimum duration on initial load
-  useEffect(() => {
-    if (loading && !hasShownInitialLoad) {
+  React.useLayoutEffect(() => {
+    if (isInitialLoad) {
       const timer = setTimeout(() => {
-        setHasShownInitialLoad(true);
+        setIsInitialLoad(false);
       }, 300); // Show skeleton for at least 300ms
       return () => clearTimeout(timer);
     }
-  }, [loading, hasShownInitialLoad]);
+  }, [isInitialLoad]);
 
   // Reset loading state when new rows arrive
   useEffect(() => {
@@ -1536,6 +1536,26 @@ const History: React.FC = () => {
                 )}
               </div>
             )}
+            {row.type === 'SET_REP' && row.tokenAddress && row.tokenTicker && (
+              <div className="activity-card-address">
+                <span className="activity-card-label">Token:</span>
+                {row.tokenAddress.startsWith('keeta_') ? (
+                  <a
+                    href={`${accountBase}${row.tokenAddress}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="activity-card-link"
+                    title={row.tokenAddress}
+                  >
+                    {row.tokenTicker}
+                  </a>
+                ) : (
+                  <span className="activity-card-text" title={row.tokenAddress}>
+                    {row.tokenTicker}
+                  </span>
+                )}
+              </div>
+            )}
             {row.type === 'MODIFY_PERMISSIONS' && row.permissionsTarget && (
               <div className="activity-card-address">
                 <span className="activity-card-label">Target:</span>
@@ -1588,7 +1608,7 @@ const History: React.FC = () => {
   return (
     <div className="virtualized-card-list activity-tab-container">
       <div className="activity-card-list" aria-live="polite">
-        {loading || !hasShownInitialLoad ? (
+        {loading || isInitialLoad ? (
           skeletonItems
         ) : rows.length === 0 ? (
           <div className="virtual-table-empty">No history found</div>
