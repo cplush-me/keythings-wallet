@@ -10,6 +10,7 @@ import {
   Edit,
   Shield,
 } from 'lucide-react';
+import { numericToCanonicalOperationType } from '~/lib/keeta-sdk-service';
 
 import { db, type HistoryEntryDB } from '~/lib/db';
 import { useTokenService, processTokenMetadata, hydrateTokenInfoFromCache, persistTokenInfoToCache, createDefaultTokenInfo, type TokenInfoMap } from '~/lib/token-service';
@@ -599,34 +600,6 @@ const timeAgo = (ts: number): string => {
   return `${day}d`;
 };
 
-const numericToCanonicalOperationType = (numericType: unknown): string => {
-  if (typeof numericType !== 'number' || Number.isNaN(numericType)) {
-    return 'UNKNOWN';
-  }
-
-  switch (numericType) {
-    case 0:
-      return 'SEND';
-    case 1:
-      return 'RECEIVE';
-    case 2:
-      return 'CREATE_IDENTIFIER';
-    case 3:
-      return 'SET_REP';
-    case 4:
-      return 'TOKEN_ADMIN_MODIFY_BALANCE';
-    case 5:
-      return 'TOKEN_ADMIN_MODIFY_BALANCE'; // Both 4 and 5 map to this
-    case 6:
-      return 'TOKEN_ADMIN_SUPPLY';
-    case 8:
-      return 'SET_INFO';
-    case 9:
-      return 'UPDATE_PERMISSIONS';
-    default:
-      return 'UNKNOWN';
-  }
-};
 
 const getOperationIcon = (operationType: string, incoming: boolean) => {
   switch (operationType) {
