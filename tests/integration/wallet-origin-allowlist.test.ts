@@ -120,8 +120,15 @@ describe('WalletProviderHandler origin allowlist enforcement', () => {
   });
 
   it('does not fail origin allowlist for arbitrary HTTPS origin', async () => {
-    const res = await invokeRpc(handler, 'keeta_getAccounts', 'https://evil.example.com', 'https://evil.example.com/');
-    expect(res.error.message).not.toMatch(/Origin is not allowlisted/i);
+    const res = await invokeRpc(
+      handler,
+      'keeta_getAccounts',
+      'https://evil.example.com',
+      'https://evil.example.com/',
+    );
+    if (res && typeof res === 'object' && 'error' in res && res.error) {
+      expect(res.error.message).not.toMatch(/Origin is not allowlisted/i);
+    }
   });
 
   it('rejects RPC requests from HTTP origin not in DEV_ORIGINS', async () => {

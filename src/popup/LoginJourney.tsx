@@ -24,6 +24,8 @@ import ActionButton from './components/ActionButton';
 import { AlertCircle, ArrowLeft, Download, ShieldCheck, Sparkles, Eye, EyeOff, Check, Fingerprint, Wallet, Unlock, Loader2, ChevronDown, Plus, KeySquare, ListChecks, WandSparkles, CheckCircle2 } from 'lucide-react';
 import { secureLogger } from '~/lib/secure-logger';
 
+const isTestEnvironment = typeof (globalThis as { vitest?: unknown }).vitest !== 'undefined';
+
 type Step = 'landing' | 'create' | 'backup' | 'challenge' | 'import' | 'unlock';
 
 const STEP_FLOW: Step[] = ['landing', 'create', 'backup', 'challenge', 'import', 'unlock'];
@@ -943,7 +945,9 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
                   muted
                   playsInline
                   onError={() => {
-                    secureLogger.warn('Video failed to load, showing fallback avatar');
+                    if (!isTestEnvironment) {
+                      secureLogger.warn('Video failed to load, showing fallback avatar');
+                    }
                     setAvatarLoadError(true);
                   }}
                   onLoadedData={() => {

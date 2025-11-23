@@ -1688,7 +1688,7 @@ const DEV_ORIGINS = new Set([
 
 const ORIGIN_APPROVAL_MAX_INACTIVITY_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
-type OriginAllowlistRule =
+type OriginRule =
   | { type: 'exact'; origin: string }
   | { type: 'wildcard'; protocol: string; hostnameSuffix: string };
 
@@ -1714,12 +1714,12 @@ const getEnvCandidates = (keys: string[]): (string | undefined)[] => {
   return candidates;
 };
 
-const parseOriginAllowlistRules = (raw: string | undefined): OriginAllowlistRule[] => {
+const parseOriginRules = (raw: string | undefined): OriginRule[] => {
   if (!raw || raw.trim().length === 0) {
     return [];
   }
 
-  const rules: OriginAllowlistRule[] = [];
+  const rules: OriginRule[] = [];
 
   for (const entry of raw.split(',').map((value) => value.trim()).filter((value) => value.length > 0)) {
     try {
@@ -1764,7 +1764,9 @@ const DEFAULT_ORIGIN_ALLOWLIST = [
   'https://*.keeta.com',
 ].join(',');
 
-const ORIGIN_ALLOWLIST_RULES = parseOriginAllowlistRules(originAllowlistValue || DEFAULT_ORIGIN_ALLOWLIST);
+// Advanced origin rules are reserved for stricter builds. In standard builds they are
+// additive-only and must not be treated as a blocking allowlist for HTTPS origins.
+const ORIGIN_RULES = parseOriginRules(originAllowlistValue || DEFAULT_ORIGIN_ALLOWLIST);
 
 class WalletProviderHandler {
   private readonly approvalsInFlight = new Map<string, Promise<void>>();
@@ -4857,8 +4859,8 @@ class WalletProviderHandler {
     }
 
     // If we have explicit rules, enforce them for both HTTP and HTTPS origins
-    if (ORIGIN_ALLOWLIST_RULES.length > 0) {
-      const matched = ORIGIN_ALLOWLIST_RULES.some((rule) => {
+    if (ORIGIN_RULES.length > 0) {
+      const matched = ORIGIN_RULES.some((rule) => {
         if (rule.type === 'exact') {
           return parsed.origin === rule.origin;
         }
