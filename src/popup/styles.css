@@ -3119,8 +3119,13 @@ textarea.glass-input {
   min-width: 0;
   flex: 1;
   overflow: hidden;
-  max-width: calc(100% - 140px);
-  /* More conservative: Reserve space for amount section (~100px), block icon (~24px), and gaps (~16px) */
+}
+
+.activity-card-header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
 }
 
 .activity-card-type {
@@ -3128,6 +3133,7 @@ textarea.glass-input {
   align-items: center;
   gap: var(--spacing-xs);
   min-width: 0;
+  flex: 1;
   overflow: hidden;
 }
 
