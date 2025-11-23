@@ -336,9 +336,13 @@ At the root, the repository is configured as a Bun workspace/monorepo via the `w
 
 Key top-level files and directories include:
 
-- `manifest.json` – Base manifest shipped with the scaffold.
-- `.tools/` – Build, maintenance, and security utilities.
+- `src/` – Keythings Wallet MV3 browser extension source (popup UI, background, content scripts, in-page provider, styles).
+- `packages/wallet-core/` – Reusable `@keetanetwork/wallet-core` TypeScript library.
+- `tests/` – Unit, integration, end-to-end, security, and validation test suites.
+- `docs/` – Architecture decision records (ADRs) and security documentation.
+- `.github/` – CI workflows and repository automation.
 - `tailwind.config.cjs` and `postcss.config.cjs` – Styling pipeline configuration.
+- `vite.config.ts`, `vitest.config.ts`, `playwright.config.ts` – Build and test tooling configuration.
 
 ## Keeta SDK Integration
 
