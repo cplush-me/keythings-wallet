@@ -1160,12 +1160,15 @@ const History: React.FC = () => {
       return { direction, canonicalType };
     };
 
-    const buildLabel = (type: string, _direction: Direction): string => {
-      if (type === 'SEND') {
-        return 'Sent';
-      }
-      if (type === 'RECEIVE') {
-        return 'Received';
+    const buildLabel = (type: string, direction: Direction): string => {
+      if (type === 'SEND' || type === 'RECEIVE') {
+        if (direction === 'in') {
+          return 'Received';
+        }
+        if (direction === 'out') {
+          return 'Sent';
+        }
+        return type === 'SEND' ? 'Sent' : 'Received';
       }
       if (type === 'MODIFY_PERMISSIONS') {
         return 'Modified Permissions';
@@ -1200,15 +1203,7 @@ const History: React.FC = () => {
       const fromMatchesAccount = accountLower && fromAddress && fromAddress.toLowerCase() === accountLower;
       const toMatchesAccount = accountLower && toAddress && toAddress.toLowerCase() === accountLower;
 
-      let isSelfSend =
-        (canonicalType === 'SEND' || canonicalType === 'RECEIVE') &&
-        Boolean(
-          accountLower &&
-          fromAddress &&
-          toAddress &&
-          fromAddress.toLowerCase() === toAddress.toLowerCase() &&
-          fromAddress.toLowerCase() === accountLower,
-        );
+      let isSelfSend = false;
 
       let direction: Direction = 'neutral';
 
@@ -1257,7 +1252,6 @@ const History: React.FC = () => {
         direction = canonicalDirection;
       }
 
-      // Re-evaluate self-transfer after resolving direction and any counterparty adjustments
       if (canonicalType === 'SEND' || canonicalType === 'RECEIVE') {
         const finalFromMatches = Boolean(
           accountLower && fromAddress && fromAddress.toLowerCase() === accountLower,
@@ -1265,6 +1259,7 @@ const History: React.FC = () => {
         const finalToMatches = Boolean(
           accountLower && toAddress && toAddress.toLowerCase() === accountLower,
         );
+
         if (finalFromMatches && finalToMatches) {
           isSelfSend = true;
         }

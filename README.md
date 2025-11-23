@@ -9,6 +9,13 @@ This repository is a Bun workspace/monorepo that contains:
 - The **Keythings Wallet** browser extension app (under `src/`).
 - The reusable **`@keetanetwork/wallet-core`** library (under `packages/wallet-core`), which can be consumed independently in other applications.
 
+## Release Status & Security
+
+- **Current version:** `0.4.0` (Chrome Web Store / `dist/manifest.json`).
+- **Non-custodial:** The wallet never holds user funds or private keys; all sensitive material stays in the browser.
+- **Audit status:** v0.4.0 is an early, unaudited release intended for testing and developer experimentation while the Keythings brand and ecosystem are being established.
+- **Usage guidance:** Do **not** rely on this version for high-value mainnet holdings or mission-critical production flows yet. Treat the `0.4.x` line as **beta** until a formal third-party security audit has been completed.
+
 ## Table of Contents
 
 1. [Prerequisites](#prerequisites)
