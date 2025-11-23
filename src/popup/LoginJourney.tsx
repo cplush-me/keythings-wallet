@@ -22,7 +22,6 @@ import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/use
 import { v4 as uuidv4 } from 'uuid';
 import ActionButton from './components/ActionButton';
 import {
-  AlertCircle,
   ArrowLeft,
   Download,
   ShieldCheck,
