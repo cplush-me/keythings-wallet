@@ -1372,15 +1372,13 @@ const History: React.FC = () => {
 
   const loading = rawHistory === undefined;
 
-  // Ensure skeleton shows for minimum duration on initial load
-  React.useLayoutEffect(() => {
-    if (isInitialLoad) {
-      const timer = setTimeout(() => {
-        setIsInitialLoad(false);
-      }, 300); // Show skeleton for at least 300ms
-      return () => clearTimeout(timer);
+  // Set isInitialLoad to false once we've received first data (either with data or empty)
+  React.useEffect(() => {
+    if (isInitialLoad && rawHistory !== undefined) {
+      // We've received the first query result, turn off initial load state
+      setIsInitialLoad(false);
     }
-  }, [isInitialLoad]);
+  }, [isInitialLoad, rawHistory]);
 
   // Reset loading state when new rows arrive
   useEffect(() => {

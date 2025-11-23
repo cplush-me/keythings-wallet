@@ -30,7 +30,7 @@ export const {
   numericToCanonicalOperationType,
   permissionsFromAcceptedTypes,
   ensurePermissions,
-  permissionFlags,
+
   seedBytesToString,
   hexStringToBytes,
   accountFromSeed,

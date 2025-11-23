@@ -111,6 +111,11 @@ vi.mock('~/popup/components/SkeletonCard', () => ({
 describe('History Component', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        global.chrome = {
+            runtime: {
+                sendMessage: vi.fn(),
+            },
+        } as any;
     });
 
     it('sanity check: renders a simple div', () => {
@@ -118,16 +123,16 @@ describe('History Component', () => {
         expect(screen.getByTestId('sanity')).toBeInTheDocument();
     });
 
-    it.skip('renders "No history found" when database is empty', () => {
+    it('renders "No history found" when database is empty', async () => {
         // Mock useLiveQuery to return empty array
-        (useLiveQuery as any).mockReturnValue([]);
+        (useLiveQuery as any).mockReturnValue({ history: [], syncState: undefined });
 
         render(<History />);
 
-        expect(screen.getByText('No history found')).toBeInTheDocument();
+        expect(await screen.findByText('No history found')).toBeInTheDocument();
     });
 
-    it.skip('renders history items when data exists', () => {
+    it('renders history items when data exists', async () => {
         // Mock data
         const mockHistoryData = [
             {
@@ -149,7 +154,7 @@ describe('History Component', () => {
         ];
 
         // Mock useLiveQuery to return data
-        (useLiveQuery as any).mockReturnValue(mockHistoryData);
+        (useLiveQuery as any).mockReturnValue({ history: mockHistoryData, syncState: undefined });
 
         render(<History />);
 
@@ -157,6 +162,6 @@ describe('History Component', () => {
         expect(screen.queryByText('No history found')).not.toBeInTheDocument();
 
         // Should render the transaction
-        expect(screen.getByText(/SEND/i)).toBeInTheDocument();
+        expect(await screen.findByText('Sent')).toBeInTheDocument();
     });
 });
