@@ -26,6 +26,7 @@ import {
   getBaseTokenIcon,
 } from '~/lib/keeta-amount-utils';
 import SkeletonCard from './components/SkeletonCard';
+import { Button } from './components/ui/button';
 
 const serializeForLog = (value: unknown, depth = 0): unknown => {
   if (depth > 3) {
@@ -1659,13 +1660,15 @@ const History: React.FC = () => {
               <>
                 {hasMore ? (
                   <div className="virtualized-list-end">
-                    <button
+                    <Button
+                      variant="outline"
+                      size="sm"
                       className="virtualized-load-more"
                       onClick={handleLoadMore}
                       disabled={isLoadingMore}
                     >
                       {isLoadingMore ? 'Loading...' : 'Load More'}
-                    </button>
+                    </Button>
                   </div>
                 ) : (
                   <div className="virtualized-list-end">

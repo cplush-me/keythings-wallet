@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { enforceActionButtonSecurity } from '~/lib/ui-security';
+import { Button } from './ui/button';
+import { cn } from '~/lib/utils';
 
 export type ActionButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   label: string;
@@ -23,17 +25,15 @@ const ActionButton: React.FC<ActionButtonProps> = ({
   type = 'button',
   ...rest
 }) => {
-  const classes = [
+  const classes = cn(
     'action-btn',
     `action-btn--${variant}`,
-    fullWidth ? 'action-btn--full' : null,
-    align === 'start' ? 'action-btn--align-start' : null,
-    size === 'compact' ? 'action-btn--compact' : null,
-    description ? 'action-btn--with-description' : null,
+    fullWidth && 'action-btn--full',
+    align === 'start' && 'action-btn--align-start',
+    size === 'compact' && 'action-btn--compact',
+    description && 'action-btn--with-description',
     className,
-  ]
-    .filter(Boolean)
-    .join(' ');
+  );
 
   const buttonRef = useRef<HTMLButtonElement | null>(null);
 
@@ -50,10 +50,17 @@ const ActionButton: React.FC<ActionButtonProps> = ({
     });
   }, [description, label, type]);
 
+  const mappedVariant =
+    variant === 'primary' ? 'default' : variant === 'ghost' ? 'ghost' : 'outline';
+
+  const mappedSize = size === 'compact' ? 'sm' : 'default';
+
   return (
-    <button
+    <Button
       ref={buttonRef}
       type={type}
+      variant={mappedVariant}
+      size={mappedSize}
       className={classes}
       data-security-role="action-button"
       {...rest}
@@ -67,7 +74,7 @@ const ActionButton: React.FC<ActionButtonProps> = ({
         <span className="action-btn__label">{label}</span>
         {description ? <span className="action-btn__description">{description}</span> : null}
       </span>
-    </button>
+    </Button>
   );
 };
 
