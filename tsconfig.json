@@ -18,7 +18,7 @@
       "~/*": ["src/*"]
     }
   },
-  "include": ["src", "tests", "docs/testing-strategy.md", "vite.config.ts", "vitest.config.ts", "playwright.config.ts", "manifest.json"]
+  "include": ["src", "tests", "docs/testing-strategy.md", "vite.config.ts", "vitest.config.ts", "playwright.config.ts", "manifest.json", "inject-provider.ts", "service-worker.ts"]
 }
 
 

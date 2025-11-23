@@ -10,7 +10,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   workers: 1, // Extension tests must run in sequence
   reporter: process.env.CI
-    ? [['dot'], ['html', { outputFolder: 'artifacts/playwright-report', open: 'never' }]]
+    ? [['dot'], ['html', { outputFolder: 'tests/reports/playwright-report', open: 'never' }]]
     : [['list']],
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:4173',
@@ -44,5 +44,5 @@ export default defineConfig({
       },
     },
   ],
-  outputDir: 'artifacts/playwright-test-results',
+  outputDir: 'tests/reports/playwright-test-results',
 });

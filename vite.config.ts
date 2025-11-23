@@ -72,9 +72,9 @@ export default defineConfig(({ command, mode }) => {
       rollupOptions: {
         input: {
           popup: 'src/popup/index.html',
-          'inject-provider': 'inject-provider.js',
+          'inject-provider': 'inject-provider.ts',
           'inpage-provider': 'src/inpage/inpage-provider.ts',
-          'service-worker': 'service-worker.js',
+          'service-worker': 'service-worker.ts',
           offscreen: 'src/offscreen/index.html',
         },
         output: {
