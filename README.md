@@ -353,6 +353,18 @@ Recent clean-ups added normalised permission helpers, user-client bootstrap util
 - Never log sensitive information such as mnemonics or private keys; use the secure storage abstractions in `src/lib`.
 - Consult the Keeta knowledge base for origin allowlists, RPC providers, and recommended security practices before releasing to production.
 
+### Dapp Origin Policy
+
+The wallet uses a simple, standard origin policy for dapps that connect via the injected provider:
+
+- **HTTP origins** – Only explicit development origins (e.g. `http://localhost:3000`, `http://127.0.0.1:3000` and other entries in the internal `DEV_ORIGINS` set) are allowed. All other `http://` origins are rejected.
+- **HTTPS origins** – All `https://` origins are allowed by default, matching the behavior of most consumer wallets (per-site security is enforced via user approvals and capability checks, not a hard HTTPS domain allowlist).
+- **Other schemes** – Non-HTTP/HTTPS schemes (e.g. `file://`, `chrome-extension://`) are rejected as dapp origins.
+
+This model keeps local development restricted to known hosts while allowing production dapps to be served from any HTTPS origin by default.
+
+Advanced builds can provide `VITE_APP_ORIGIN_ALLOWLIST` or `APP_ORIGIN_ALLOWLIST` to define explicit origin rules (exact origins or wildcard entries such as `https://*.example.com`). In current standard builds these rules are additive (they ensure those origins are always treated as allowed) and do **not** restrict other HTTPS sites, leaving the policy above as the primary contract for dapp developers.
+
 ### Security Policy
 
 For information about known security advisories, vulnerability reporting, and security best practices, see [`SECURITY.md`](./SECURITY.md).
