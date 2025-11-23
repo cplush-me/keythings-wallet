@@ -1156,17 +1156,16 @@ const History: React.FC = () => {
         return null;
       }
 
-      return totalDelta > 0n
-        ? { direction: 'in', canonicalType: 'RECEIVE' }
-        : { direction: 'out', canonicalType: 'SEND' };
+      const direction: Direction = totalDelta > 0n ? 'in' : 'out';
+      return { direction, canonicalType };
     };
 
-    const buildLabel = (type: string, direction: Direction): string => {
+    const buildLabel = (type: string, _direction: Direction): string => {
       if (type === 'SEND') {
-        return direction === 'in' ? 'Received' : 'Sent';
+        return 'Sent';
       }
       if (type === 'RECEIVE') {
-        return direction === 'out' ? 'Sent' : 'Received';
+        return 'Received';
       }
       if (type === 'MODIFY_PERMISSIONS') {
         return 'Modified Permissions';

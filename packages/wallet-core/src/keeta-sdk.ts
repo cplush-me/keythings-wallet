@@ -392,21 +392,21 @@ export const numericToCanonicalOperationType = (
     case 0:
       return 'SEND';
     case 1:
-      return 'RECEIVE';
-    case 2:
-      return 'CREATE_IDENTIFIER';
-    case 3:
       return 'SET_REP';
-    case 4:
-      return 'TOKEN_ADMIN_MODIFY_BALANCE';
-    case 5:
-      return 'TOKEN_ADMIN_MODIFY_BALANCE'; // Operation type 5 also maps to TOKEN_ADMIN_MODIFY_BALANCE
-    case 6:
-      return 'TOKEN_ADMIN_SUPPLY';
-    case 8:
+    case 2:
       return 'SET_INFO';
-    case 9:
-      return 'UPDATE_PERMISSIONS';
+    case 3:
+      return 'MODIFY_PERMISSIONS';
+    case 4:
+      return 'CREATE_IDENTIFIER';
+    case 5:
+      return 'TOKEN_ADMIN_SUPPLY';
+    case 6:
+      return 'TOKEN_ADMIN_MODIFY_BALANCE';
+    case 7:
+      return 'RECEIVE';
+    case 8:
+      return 'MANAGE_CERTIFICATE';
     default:
       return 'UNKNOWN';
   }
