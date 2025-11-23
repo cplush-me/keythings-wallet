@@ -34,9 +34,6 @@ coverage/
 .nyc_output
 
 # Test artifacts and reports
-artifacts/
-test-results/
-playwright-report/
 **/reports/
 tests/**/reports/
 

@@ -334,15 +334,23 @@ At the root, the repository is configured as a Bun workspace/monorepo via the `w
 - `src/` contains the Keythings Wallet MV3 browser extension.
 - `packages/wallet-core/` contains the reusable `@keetanetwork/wallet-core` TypeScript library, which wraps common Keeta SDK patterns (account derivation, history normalisation, history pagination, permission handling, user client bootstrapping, and fee quoting) so other applications can integrate without depending directly on private `@keetanetwork/keetanet-client` internals.
 
-Key top-level files and directories include:
+ Key top-level files and directories include:
 
-- `src/` – Keythings Wallet MV3 browser extension source (popup UI, background, content scripts, in-page provider, styles).
-- `packages/wallet-core/` – Reusable `@keetanetwork/wallet-core` TypeScript library.
-- `tests/` – Unit, integration, end-to-end, security, and validation test suites.
-- `docs/` – Architecture decision records (ADRs) and security documentation.
-- `.github/` – CI workflows and repository automation.
-- `tailwind.config.cjs` and `postcss.config.cjs` – Styling pipeline configuration.
-- `vite.config.ts`, `vitest.config.ts`, `playwright.config.ts` – Build and test tooling configuration.
+ - `src/` – Keythings Wallet MV3 browser extension source (popup UI, background, content scripts, in-page provider, styles).
+ - `packages/wallet-core/` – Reusable `@keetanetwork/wallet-core` TypeScript library.
+ - `tests/` – Unit, integration, end-to-end, security, and validation test suites.
+ - `docs/` – Architecture decision records (ADRs) and security documentation.
+ - `.github/` – CI workflows and repository automation.
+ - `tailwind.config.cjs` and `postcss.config.cjs` – Styling pipeline configuration.
+ - `vite.config.ts`, `vitest.config.ts`, `playwright.config.ts` – Build and test tooling configuration.
+
+### Intentional .js files
+
+ While the extension and libraries are written primarily in TypeScript, a small number of `.js` files are intentionally kept:
+
+ - `service-worker-loader.js` – Minimal MV3 service worker entry shim that imports the TypeScript `service-worker.ts` implementation. This keeps the manifest `background.service_worker` path as a `.js` file while allowing Vite/CRX to bundle the real worker from TypeScript.
+ - `tests/validation/check-bundle-size.js` – Node.js validation script that enforces bundle size budgets on `dist/` artifacts during CI and local runs.
+ - `tests/validation/validate-manifest.js` – Node.js validation script that checks the generated `manifest.json` for MV3 compatibility and disallowed configuration.
 
 ## Keeta SDK Integration
 
