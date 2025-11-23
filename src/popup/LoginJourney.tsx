@@ -21,7 +21,25 @@ import { copyTextToClipboardSecure, CLIPBOARD_CLEAR_DELAY_MS } from '~/lib/clipb
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/useSlidingPanels';
 import { v4 as uuidv4 } from 'uuid';
 import ActionButton from './components/ActionButton';
-import { AlertCircle, ArrowLeft, Download, ShieldCheck, Sparkles, Eye, EyeOff, Check, Fingerprint, Wallet, Unlock, Loader2, ChevronDown, Plus, KeySquare, ListChecks, WandSparkles, CheckCircle2 } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Download,
+  ShieldCheck,
+  Sparkles,
+  Eye,
+  EyeOff,
+  Check,
+  Fingerprint,
+  Wallet,
+  Unlock,
+  Loader2,
+  Plus,
+  KeySquare,
+  ListChecks,
+  WandSparkles,
+  CheckCircle2,
+} from 'lucide-react';
 import { secureLogger } from '~/lib/secure-logger';
 
 const isTestEnvironment = typeof (globalThis as { vitest?: unknown }).vitest !== 'undefined';
@@ -216,6 +234,9 @@ const shortIdentifier = (value: string) => {
 const AVATAR_VIDEO_URL = new URL('../../icons/animated2.mp4', import.meta.url).href;
 
 const DEFAULT_NETWORK: WalletMeta['network'] = 'test';
+const MAX_WALLETS = 3;
+const WALLET_LIMIT_MESSAGE =
+  'You can store up to 3 wallets on this device. To add another, delete a wallet from Wallet Settings first.';
 
 const deriveAddressFromSeed = async (seedInput: string): Promise<string | undefined> => {
   try {
@@ -283,6 +304,9 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
   const [banner, setBanner] = React.useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [busy, setBusy] = React.useState(false);
 
+  // Landing page wallet limit notice
+  const [showWalletLimitNotice, setShowWalletLimitNotice] = React.useState(false);
+
   const [createNameTouched, setCreateNameTouched] = React.useState(false);
   const [importNameTouched, setImportNameTouched] = React.useState(false);
 
@@ -317,7 +341,8 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
   const [challengeComplete, setChallengeComplete] = React.useState(false);
 
   // Wallet dropdown state
-  const [showWalletDropdown, setShowWalletDropdown] = React.useState(false);
+
+  const hasReachedWalletLimit = wallets.length >= MAX_WALLETS;
 
   const applyWallets = React.useCallback((list: WalletMeta[], preferredId?: string | null) => {
     setWallets(list);
@@ -399,6 +424,12 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
   }, [currentStep]);
 
   React.useEffect(() => {
+    if (currentStep !== 'landing') {
+      setShowWalletLimitNotice(false);
+    }
+  }, [currentStep]);
+
+  React.useEffect(() => {
     if (currentStep === 'landing') {
       setAvatarLoadError(false);
     }
@@ -477,6 +508,11 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
   };
 
   const handleStartCreate = () => {
+    if (wallets.length >= MAX_WALLETS) {
+      setError(WALLET_LIMIT_MESSAGE);
+      return;
+    }
+
     const trimmedName = createName.trim();
     if (!trimmedName) {
       setError('Give your wallet a name before continuing.');
@@ -539,6 +575,11 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
     setBusy(true);
     await waitForNextFrame();
     setError(null);
+    if (wallets.length >= MAX_WALLETS) {
+      setError(WALLET_LIMIT_MESSAGE);
+      setBusy(false);
+      return;
+    }
     let seedBytes: Uint8Array | null = null;
     
     try {
@@ -589,6 +630,12 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
     setBusy(true);
     setError(null);
     setRecoveryPhraseError(null);
+    
+    if (wallets.length >= MAX_WALLETS) {
+      setError(WALLET_LIMIT_MESSAGE);
+      setBusy(false);
+      return;
+    }
     
     // Validate inputs after setting busy state
     if (!validateRecoveryPhrase(importText)) {
@@ -961,7 +1008,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
             </div>
             <div className="journey-header">
               <h1 className="journey-title">Welcome to Keythings Wallet</h1>
-              <p className="journey-subtitle">Your secure gateway to the Keeta ecosystem. Create, import, or unlock wallets with enterprise-grade security and intuitive design.</p>
+              <p className="journey-subtitle">Connect to the Keeta network, create or import wallets, and manage your activity from one place with peace of mind.</p>
             </div>
             <div className="journey-actions">
               <ActionButton
@@ -971,6 +1018,11 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
                 fullWidth
                 align="center"
                 onClick={() => {
+                  if (hasReachedWalletLimit) {
+                    setShowWalletLimitNotice(true);
+                    return;
+                  }
+                  setShowWalletLimitNotice(false);
                   goToStep('create');
                 }}
               />
@@ -981,6 +1033,11 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
                 fullWidth
                 align="center"
                 onClick={() => {
+                  if (hasReachedWalletLimit) {
+                    setShowWalletLimitNotice(true);
+                    return;
+                  }
+                  setShowWalletLimitNotice(false);
                   goToStep('import');
                 }}
               />
@@ -995,6 +1052,9 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
                     goToStep('unlock');
                   }}
                 />
+              ) : null}
+              {showWalletLimitNotice ? (
+                <p className="journey-limit-notice">{WALLET_LIMIT_MESSAGE}</p>
               ) : null}
             </div>
           </section>
@@ -1323,58 +1383,30 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
               <h2 className="journey-title">Unlock a saved wallet</h2>
               <p className="journey-subtitle">Choose a wallet and enter the password you used to encrypt it.</p>
             </div>
-            <div className="journey-inputs-section">
+            <div className="journey-inputs-section journey-inputs-section--unlock">
               {wallets.length === 0 ? (
                 <div className="journey-feedback journey-feedback--error">
                   You do not have any saved wallets yet. Create or import one first.
                 </div>
               ) : (
-                <div className="wallet-selector">
-                  <button
-                    type="button"
-                    className="wallet-selector-trigger"
-                    onClick={() => setShowWalletDropdown(!showWalletDropdown)}
-                  >
-                    <div className="wallet-pill-content">
-                      <Wallet size={16} className="wallet-pill-icon" />
-                      <div className="wallet-pill-text">
-                        <span className="wallet-pill-name">
-                          {selectedWalletId ? wallets.find(w => w.id === selectedWalletId)?.name || 'Select wallet' : 'Select wallet'}
-                        </span>
-                        <span className="wallet-pill-id">
-                          {selectedWalletId
-                            ? shortIdentifier(
-                                wallets.find((w) => w.id === selectedWalletId)?.address ?? selectedWalletId,
-                              )
-                            : 'Choose a wallet'}
-                        </span>
+                <div className="wallet-list" role="list">
+                  {wallets.map((wallet) => (
+                    <button
+                      key={wallet.id}
+                      type="button"
+                      className={`wallet-pill ${selectedWalletId === wallet.id ? 'wallet-pill--selected' : ''}`}
+                      onClick={() => setSelectedWalletId(wallet.id)}
+                      role="listitem"
+                    >
+                      <div className="wallet-pill-content">
+                        <Wallet size={16} className="wallet-pill-icon" />
+                        <div className="wallet-pill-text">
+                          <span className="wallet-pill-name">{wallet.name}</span>
+                          <span className="wallet-pill-id">{shortIdentifier(wallet.address)}</span>
+                        </div>
                       </div>
-                      <ChevronDown size={16} className={`wallet-dropdown-icon ${showWalletDropdown ? 'wallet-dropdown-icon--open' : ''}`} />
-                    </div>
-                  </button>
-                  {showWalletDropdown && (
-                    <div className="wallet-dropdown">
-                      {wallets.map((wallet) => (
-                        <button
-                          key={wallet.id}
-                          type="button"
-                          className={`wallet-dropdown-item ${selectedWalletId === wallet.id ? 'wallet-dropdown-item--selected' : ''}`}
-                          onClick={() => {
-                            setSelectedWalletId(wallet.id);
-                            setShowWalletDropdown(false);
-                          }}
-                        >
-                          <div className="wallet-pill-content">
-                            <Wallet size={16} className="wallet-pill-icon" />
-                            <div className="wallet-pill-text">
-                              <span className="wallet-pill-name">{wallet.name}</span>
-                              <span className="wallet-pill-id">{shortIdentifier(wallet.address)}</span>
-                            </div>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                    </button>
+                  ))}
                 </div>
               )}
               <div className="journey-input-group journey-input-group--unlock-password">
@@ -1425,7 +1457,6 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
       {renderNavbar(currentStep)}
       {banner ? (
         <div className={`journey-banner journey-banner--${banner.type}`}>
-          <AlertCircle size={16} />
           <span>{banner.message}</span>
           <button className="journey-banner-close" type="button" onClick={handleDismissBanner} aria-label="Dismiss message">
             ×
