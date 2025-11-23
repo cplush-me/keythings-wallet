@@ -40,6 +40,8 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { secureLogger } from '~/lib/secure-logger';
+import { AvatarRing } from './components/magicui/avatar-ring';
+import { ShimmerActionButton } from './components/magicui/shimmer-button';
 
 const isTestEnvironment = typeof (globalThis as { vitest?: unknown }).vitest !== 'undefined';
 
@@ -975,42 +977,44 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
         return (
           <section className="journey-section journey-section--landing" aria-label="Welcome to Keeta Wallet">
             <div className="journey-avatar">
-              {avatarLoadError ? (
-                <div
-                  className="keeta-avatar keeta-avatar-fallback"
-                  role="img"
-                  aria-label="Keeta avatar"
-                >
-                  KEETA
-                </div>
-              ) : (
-                <video
-                  className="keeta-avatar"
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  onError={() => {
-                    if (!isTestEnvironment) {
-                      secureLogger.warn('Video failed to load, showing fallback avatar');
-                    }
-                    setAvatarLoadError(true);
-                  }}
-                  onLoadedData={() => {
-                    setAvatarLoadError(false);
-                  }}
-                >
-                  <source src={AVATAR_VIDEO_URL} type="video/mp4" />
-                  Your browser does not support the video tag.
-                </video>
-              )}
+              <AvatarRing>
+                {avatarLoadError ? (
+                  <div
+                    className="keeta-avatar keeta-avatar-fallback"
+                    role="img"
+                    aria-label="Keeta avatar"
+                  >
+                    KEETA
+                  </div>
+                ) : (
+                  <video
+                    className="keeta-avatar"
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    onError={() => {
+                      if (!isTestEnvironment) {
+                        secureLogger.warn('Video failed to load, showing fallback avatar');
+                      }
+                      setAvatarLoadError(true);
+                    }}
+                    onLoadedData={() => {
+                      setAvatarLoadError(false);
+                    }}
+                  >
+                    <source src={AVATAR_VIDEO_URL} type="video/mp4" />
+                    Your browser does not support the video tag.
+                  </video>
+                )}
+              </AvatarRing>
             </div>
             <div className="journey-header">
               <h1 className="journey-title">Welcome to Keythings Wallet</h1>
               <p className="journey-subtitle">Connect to the Keeta network, create or import wallets, and manage your activity from one place with peace of mind.</p>
             </div>
             <div className="journey-actions">
-              <ActionButton
+              <ShimmerActionButton
                 label="New wallet"
                 icon={<Plus size={18} />}
                 variant="primary"
@@ -1025,7 +1029,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
                   goToStep('create');
                 }}
               />
-              <ActionButton
+              <ShimmerActionButton
                 label="Import wallet"
                 icon={<Download size={18} />}
                 variant="primary"
@@ -1041,7 +1045,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
                 }}
               />
               {wallets.length > 0 ? (
-                <ActionButton
+                <ShimmerActionButton
                   label={`Unlock saved wallet (${wallets.length})`}
                   variant="primary"
                   icon={<Fingerprint size={18} />}

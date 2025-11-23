@@ -18,6 +18,39 @@ body {
   box-sizing: border-box;
 }
 
+/* Magic UI–style shimmer wrapper for primary CTA buttons */
+.shimmer-button {
+  position: relative;
+  display: inline-flex;
+  width: 100%;
+  border-radius: 999px;
+  padding: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.32),
+    rgba(255, 255, 255, 0.06),
+    rgba(255, 255, 255, 0.32)
+  );
+  background-size: 200% 100%;
+  animation: shimmer-slide 2.4s linear infinite;
+}
+
+.shimmer-button-inner {
+  position: relative;
+  width: 100%;
+  border-radius: 999px;
+}
+
+.shimmer-button .action-btn--primary {
+  /* Stronger Magic UI-style fill when inside shimmer wrapper */
+  background:
+    radial-gradient(circle at 0% 0%, rgba(255, 255, 255, 0.28), transparent 55%),
+    radial-gradient(circle at 100% 100%, rgba(255, 255, 255, 0.16), transparent 55%),
+    var(--background);
+  color: var(--text);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
 /* Ensure browser extension popup container is square */
 #root,
 #__next,
@@ -1786,7 +1819,7 @@ h3,
   /* hover:bg-white/80 */
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   /* hover:shadow-md */
-  transform: translateY(-1px);
+  transform: translateY(1px);
   /* active:translate-y-px */
 }
 
