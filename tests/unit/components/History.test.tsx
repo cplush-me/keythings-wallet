@@ -123,13 +123,34 @@ describe('History Component', () => {
         expect(screen.getByTestId('sanity')).toBeInTheDocument();
     });
 
-    it('renders "No history found" when database is empty', async () => {
-        // Mock useLiveQuery to return empty array
-        (useLiveQuery as any).mockReturnValue({ history: [], syncState: undefined });
+    it('renders "No history found" when database is empty and sync is complete', async () => {
+        // Mock useLiveQuery to return empty array but with sync state (sync complete)
+        (useLiveQuery as any).mockReturnValue({
+            history: [],
+            syncState: {
+                hasMore: false,
+                lastSyncTimestamp: Date.now(),
+                network: 'test',
+                accountAddress: '0x123'
+            }
+        });
 
         render(<History />);
 
         expect(await screen.findByText('No history found')).toBeInTheDocument();
+    });
+
+    it('renders skeletons when database is empty and sync is pending', async () => {
+        // Mock useLiveQuery to return empty array and NO sync state (sync pending)
+        (useLiveQuery as any).mockReturnValue({ history: [], syncState: undefined });
+
+        render(<History />);
+
+        // Should show skeletons (loading state), so "No history found" should NOT be there
+        expect(screen.queryByText('No history found')).not.toBeInTheDocument();
+
+        // Check for skeleton elements
+        expect(screen.getAllByTestId('skeleton-card').length).toBeGreaterThan(0);
     });
 
     it('renders history items when data exists', async () => {

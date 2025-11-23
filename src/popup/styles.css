@@ -3301,8 +3301,8 @@ textarea.glass-input {
   margin-left: auto;
   min-width: 0;
   flex-shrink: 0;
-  max-width: 90px;
-  /* Reduced from 100px to ensure it fits */
+  max-width: 110px;
+  /* Increased slightly to ensure token symbol remains visible */
   overflow: hidden;
 }
 
@@ -3310,13 +3310,22 @@ textarea.glass-input {
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.activity-card-amount-number {
+  display: inline-block;
+  min-width: 60px;
+  max-width: 60px;
+  text-align: right;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  min-width: 0;
-  flex: 1;
-  max-width: 60px;
-  /* Ensure amount doesn't take up too much space */
 }
 
 .activity-card-token {

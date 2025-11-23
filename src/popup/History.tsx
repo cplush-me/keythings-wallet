@@ -9,6 +9,7 @@ import {
   Minus,
   Edit,
   Shield,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { numericToCanonicalOperationType } from '~/lib/keeta-sdk-service';
 
@@ -586,6 +587,7 @@ interface HistoryRow {
   identifierAddress?: string | null;
   identifierLabel?: string | null;
   permissionsTarget?: string | null;
+  isSelfSend?: boolean;
 }
 
 const timeAgo = (ts: number): string => {
@@ -1169,6 +1171,12 @@ const History: React.FC = () => {
       if (type === 'MODIFY_PERMISSIONS') {
         return 'Modified Permissions';
       }
+      if (type === 'TOKEN_ADMIN_MODIFY_BALANCE') {
+        return 'Distribute';
+      }
+      if (type === 'TOKEN_ADMIN_SUPPLY') {
+        return 'Mint/Burn';
+      }
       return type || 'UNKNOWN';
     };
 
@@ -1192,6 +1200,16 @@ const History: React.FC = () => {
 
       const fromMatchesAccount = accountLower && fromAddress && fromAddress.toLowerCase() === accountLower;
       const toMatchesAccount = accountLower && toAddress && toAddress.toLowerCase() === accountLower;
+
+      let isSelfSend =
+        (canonicalType === 'SEND' || canonicalType === 'RECEIVE') &&
+        Boolean(
+          accountLower &&
+          fromAddress &&
+          toAddress &&
+          fromAddress.toLowerCase() === toAddress.toLowerCase() &&
+          fromAddress.toLowerCase() === accountLower,
+        );
 
       let direction: Direction = 'neutral';
 
@@ -1240,6 +1258,19 @@ const History: React.FC = () => {
         direction = canonicalDirection;
       }
 
+      // Re-evaluate self-transfer after resolving direction and any counterparty adjustments
+      if (canonicalType === 'SEND' || canonicalType === 'RECEIVE') {
+        const finalFromMatches = Boolean(
+          accountLower && fromAddress && fromAddress.toLowerCase() === accountLower,
+        );
+        const finalToMatches = Boolean(
+          accountLower && toAddress && toAddress.toLowerCase() === accountLower,
+        );
+        if (finalFromMatches && finalToMatches) {
+          isSelfSend = true;
+        }
+      }
+
       const tokenInfo = tokenAddress ? tokenInfoMap[tokenAddress] ?? createDefaultTokenInfo(tokenAddress) : createDefaultTokenInfo();
 
       let adminDelta: bigint | null = null;
@@ -1275,7 +1306,7 @@ const History: React.FC = () => {
 
       const id = record.id || `${entry.fingerprint}:${ts}`;
       const age = timeAgo(ts);
-      const label = buildLabel(canonicalType, direction);
+      const label = isSelfSend ? 'Self Transfer' : buildLabel(canonicalType, direction);
 
       let identifierAddress: string | null = null;
       let identifierLabel: string | null = null;
@@ -1320,6 +1351,7 @@ const History: React.FC = () => {
         identifierAddress,
         identifierLabel,
         permissionsTarget,
+        isSelfSend,
       };
 
       logHistoryRow({
@@ -1371,14 +1403,24 @@ const History: React.FC = () => {
   );
 
   const loading = rawHistory === undefined;
+  const hasSyncState = Boolean(rawData?.syncState);
 
   // Set isInitialLoad to false once we've received first data (either with data or empty)
   React.useEffect(() => {
     if (isInitialLoad && rawHistory !== undefined) {
-      // We've received the first query result, turn off initial load state
-      setIsInitialLoad(false);
+      // If we have history data, we are definitely loaded
+      if (rawHistory.length > 0) {
+        setIsInitialLoad(false);
+        return;
+      }
+
+      // If history is empty, we only consider it loaded if we have a sync state
+      // (meaning the background worker has confirmed there is no history or finished syncing)
+      if (hasSyncState) {
+        setIsInitialLoad(false);
+      }
     }
-  }, [isInitialLoad, rawHistory]);
+  }, [isInitialLoad, rawHistory, hasSyncState]);
 
   // Reset loading state when new rows arrive
   useEffect(() => {
@@ -1402,6 +1444,9 @@ const History: React.FC = () => {
   const renderHistoryCard = (row: HistoryRow, index: number) => {
     const counterparty = row.direction === 'in' ? row.from : row.to;
     const hasCounterparty = Boolean(counterparty);
+
+    // Fallback self-send detection: treat cards rendered as "Sent" with no counterparty as self transfers
+    const isSelfSend = row.isSelfSend ?? (row.label === 'Sent' && !hasCounterparty);
 
     const hasIdentifier = Boolean(row.identifierAddress);
 
@@ -1470,7 +1515,12 @@ const History: React.FC = () => {
             <span className="activity-card-age">{row.age}</span>
           </div>
           <div className="activity-card-addresses">
-            {hasCounterparty && (
+            {isSelfSend ? (
+              <div className="activity-card-address" aria-label="Self transfer">
+                <span className="activity-card-label">Self transfer</span>
+                <ArrowLeftRight className="w-4 h-4 text-gray-300" aria-hidden="true" />
+              </div>
+            ) : hasCounterparty && (
               <div className="activity-card-address">
                 <span className="activity-card-label">{row.direction === 'in' ? 'From:' : row.direction === 'out' ? 'To:' : 'Party:'}</span>
                 {counterpartyHref ? (
@@ -1556,8 +1606,8 @@ const History: React.FC = () => {
           <div className={`activity-card-amount-value ${amountClassName}`}>
             {row.amountText ? (
               <>
-                <span>{row.amountText}</span>
-                {row.tokenTicker && !row.amountText.includes(row.tokenTicker) && (
+                <span className="activity-card-amount-number">{row.amountText}</span>
+                {row.tokenTicker && (
                   <span className="activity-card-token">{row.tokenTicker}</span>
                 )}
               </>
