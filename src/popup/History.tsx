@@ -1474,6 +1474,11 @@ const History: React.FC = () => {
 
     const iconMetadataKey = row.tokenAddress ?? row.identifierAddress ?? null;
     const tokenInfoForRow = iconMetadataKey ? tokenInfoMap[iconMetadataKey] : undefined;
+    const tokenDisplayNameForRow = tokenInfoForRow?.name && tokenInfoForRow.name.trim().length > 0
+      ? tokenInfoForRow.name
+      : tokenInfoForRow?.ticker && tokenInfoForRow.ticker.trim().length > 0
+        ? tokenInfoForRow.ticker
+        : undefined;
     const tickerForIcon =
       (tokenInfoForRow && tokenInfoForRow.ticker) ||
       (row.type === 'CREATE_IDENTIFIER' && row.identifierLabel ? row.identifierLabel.charAt(0).toUpperCase() : '') ||
@@ -1507,14 +1512,47 @@ const History: React.FC = () => {
           {iconSrc ? <img src={iconSrc} alt={`${tickerForIcon} icon`} /> : null}
         </div>
         <div className="activity-card-meta">
-          <div className="activity-card-type">
-            <div className="activity-card-icon-wrapper">
-              {getOperationIcon(row.type, row.direction === 'in')}
+          <div className="activity-card-header">
+            <div className="activity-card-type">
+              <div className="activity-card-icon-wrapper">
+                {getOperationIcon(row.type, row.direction === 'in')}
+              </div>
+              <span className="activity-card-operation">{row.label}</span>
+              <span className="activity-card-age">{row.age}</span>
             </div>
-            <span className="activity-card-operation">{row.label}</span>
-            <span className="activity-card-age">{row.age}</span>
+            <div className="activity-card-amount">
+              <div className={`activity-card-amount-value ${amountClassName}`}>
+                {row.amountText ? (
+                  <>
+                    <span className="activity-card-amount-number">{row.amountText}</span>
+                    {row.tokenTicker && (
+                      <span className="activity-card-token">{row.tokenTicker}</span>
+                    )}
+                  </>
+                ) : null}
+              </div>
+              {explorerHref && (
+                <a
+                  href={explorerHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="activity-card-block"
+                  title={row.block}
+                >
+                  <SquareArrowOutUpRight className="w-4 h-4" />
+                </a>
+              )}
+            </div>
           </div>
           <div className="activity-card-addresses">
+            {row.type === 'TOKEN_ADMIN_MODIFY_BALANCE' && tokenDisplayNameForRow && (
+              <div className="activity-card-address">
+                <span className="activity-card-label">Token:</span>
+                <span className="activity-card-text" title={tokenDisplayNameForRow}>
+                  {tokenDisplayNameForRow}
+                </span>
+              </div>
+            )}
             {isSelfSend ? (
               <div className="activity-card-address" aria-label="Self transfer">
                 <span className="activity-card-label">Self transfer</span>
@@ -1601,29 +1639,6 @@ const History: React.FC = () => {
               </div>
             )}
           </div>
-        </div>
-        <div className="activity-card-amount">
-          <div className={`activity-card-amount-value ${amountClassName}`}>
-            {row.amountText ? (
-              <>
-                <span className="activity-card-amount-number">{row.amountText}</span>
-                {row.tokenTicker && (
-                  <span className="activity-card-token">{row.tokenTicker}</span>
-                )}
-              </>
-            ) : null}
-          </div>
-          {explorerHref && (
-            <a
-              href={explorerHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="activity-card-block"
-              title={row.block}
-            >
-              <SquareArrowOutUpRight className="w-4 h-4" />
-            </a>
-          )}
         </div>
       </div>
     );
