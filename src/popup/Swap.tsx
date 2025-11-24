@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { ArrowLeft, ArrowUpDown, ChevronDown, UserRoundPlus, Plus } from 'lucide-react';
+import { Button, Input } from '~/components/ui';
 import ActionButton from './components/ActionButton';
 import { secureLogger } from '~/lib/secure-logger';
 import {
@@ -260,10 +261,10 @@ export default function Swap({ onBack, tokens, baseTokenAddress }: SwapProps) {
     <div className="contacts-page token-form-page">
       <div className="contacts-navbar">
         <div className="contacts-navbar-left">
-          <button type="button" className="back-chip" onClick={onBack}>
+          <Button type="button" className="back-chip" onClick={onBack} variant="ghost" size="compact">
             <ArrowLeft size={14} />
             <span>Back</span>
-          </button>
+          </Button>
         </div>
         <div className="contacts-navbar-center" />
         <div className="contacts-navbar-right">
@@ -297,22 +298,24 @@ export default function Swap({ onBack, tokens, baseTokenAddress }: SwapProps) {
                       <span className="swap-balance" style={{ fontSize: '12px' }}>
                         Balance: {fromBalanceDisplay}
                       </span>
-                      <button
+                      <Button
                         type="button"
                         className="swap-token-pill"
                         onClick={() => openTokenMenu('from')}
+                        variant="surface"
+                        size="compact"
                       >
                         <div className="swap-token-icon">
                           {fromTokenRow ? renderTokenIcon(fromTokenRow) : null}
                         </div>
                         <span className="swap-token-symbol">{fromTokenRow?.ticker || 'Select'}</span>
                         <ChevronDown size={16} color="#8E8E93" />
-                      </button>
+                      </Button>
                     </div>
                   </div>
 
                   <div className="swap-input-row">
-                    <input
+                    <Input
                       className="swap-amount-input"
                       type="text"
                       inputMode="decimal"
@@ -325,22 +328,24 @@ export default function Swap({ onBack, tokens, baseTokenAddress }: SwapProps) {
 
                   <div className="swap-footer-row">
                     <div className="swap-percentage-controls">
-                      <button type="button" className="swap-percent-btn" onClick={handleUseHalf}>50%</button>
-                      <button type="button" className="swap-percent-btn" onClick={handleUseMax}>Max</button>
+                      <Button type="button" className="swap-percent-btn" onClick={handleUseHalf} variant="surface" size="compact">50%</Button>
+                      <Button type="button" className="swap-percent-btn" onClick={handleUseMax} variant="surface" size="compact">Max</Button>
                     </div>
                   </div>
                 </div>
 
                 {/* Swap Direction Button */}
                 <div className="swap-direction-wrapper">
-                  <button
+                  <Button
                     type="button"
                     className="swap-direction-btn"
                     onClick={handleSwapDirection}
                     aria-label="Swap direction"
+                    variant="surface"
+                    size="compact"
                   >
                     <ArrowUpDown size={20} />
-                  </button>
+                  </Button>
                 </div>
 
                 {/* You Receive Card */}
@@ -351,17 +356,19 @@ export default function Swap({ onBack, tokens, baseTokenAddress }: SwapProps) {
                       <span className="swap-balance" style={{ fontSize: '12px' }}>
                         Balance: {toBalanceDisplay}
                       </span>
-                      <button
+                      <Button
                         type="button"
                         className="swap-token-pill"
                         onClick={() => openTokenMenu('to')}
+                        variant="surface"
+                        size="compact"
                       >
                         <div className="swap-token-icon">
                           {toTokenRow ? renderTokenIcon(toTokenRow) : null}
                         </div>
                         <span className="swap-token-symbol">{toTokenRow?.ticker || 'Select'}</span>
                         <ChevronDown size={16} color="#8E8E93" />
-                      </button>
+                      </Button>
                     </div>
                   </div>
 
@@ -378,14 +385,14 @@ export default function Swap({ onBack, tokens, baseTokenAddress }: SwapProps) {
               <div className="token-field-section" style={{ marginTop: '16px' }}>
                 <div className="send-section-header">
                   <h3 className="send-section-title">Resolver</h3>
-                  <button type="button" className="send-contacts-button" onClick={toggleResolverMenu}>
+                  <Button type="button" className="send-contacts-button" onClick={toggleResolverMenu} variant="surface" size="compact">
                     <UserRoundPlus size={16} />
                     <span>Resolvers</span>
                     <ChevronDown size={14} />
-                  </button>
+                  </Button>
                 </div>
                 <div className="send-input-wrapper">
-                  <input
+                  <Input
                     type="text"
                     className="send-input"
                     placeholder="Enter resolver address"
@@ -424,14 +431,16 @@ export default function Swap({ onBack, tokens, baseTokenAddress }: SwapProps) {
           >
             <div className="send-token-menu-header">
               <h3 id="token-menu-title" className="send-token-menu-title">Select Token</h3>
-              <button
+              <Button
                 type="button"
                 className="send-token-menu-close"
                 onClick={closeTokenMenu}
                 aria-label="Close token menu"
+                variant="ghost"
+                size="compact"
               >
                 <ArrowLeft size={16} />
-              </button>
+              </Button>
             </div>
             <div className="send-token-menu-content">
               <div className="send-token-menu-list">
@@ -467,15 +476,15 @@ export default function Swap({ onBack, tokens, baseTokenAddress }: SwapProps) {
           >
             <div className="send-contacts-menu-header">
               <h3 className="send-contacts-menu-title">Select Resolver</h3>
-              <button type="button" className="send-contacts-menu-close" onClick={toggleResolverMenu} aria-label="Close resolver menu">
+              <Button type="button" className="send-contacts-menu-close" onClick={toggleResolverMenu} aria-label="Close resolver menu" variant="ghost" size="compact">
                 <ArrowLeft size={16} />
-              </button>
+              </Button>
             </div>
             <div className="send-contacts-menu-content">
               <ul className="send-contacts-menu-list">
                 {/* Add Resolver Row */}
                 <li>
-                  <button
+                  <Button
                     type="button"
                     className="send-contacts-menu-item send-contacts-menu-item--add"
                     onClick={() => {
@@ -483,6 +492,7 @@ export default function Swap({ onBack, tokens, baseTokenAddress }: SwapProps) {
                       secureLogger.debug('Navigate to add resolver');
                       toggleResolverMenu();
                     }}
+                    variant="surface"
                   >
                     <div className="send-contacts-menu-avatar">
                       <Plus size={16} />
@@ -490,14 +500,14 @@ export default function Swap({ onBack, tokens, baseTokenAddress }: SwapProps) {
                     <div className="send-contacts-menu-info">
                       <span className="send-contacts-menu-name">Add a new resolver</span>
                     </div>
-                  </button>
+                  </Button>
                 </li>
                 {/* Mock existing resolvers for now */}
                 {/*
                   <li>
-                    <button type="button" className="send-contacts-menu-item">
+                    <Button type="button" className="send-contacts-menu-item">
                        ...
-                    </button>
+                    </Button>
                   </li>
                   */}
               </ul>
