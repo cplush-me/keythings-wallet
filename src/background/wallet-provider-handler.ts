@@ -113,6 +113,90 @@ type KtaPriceSnapshot = {
   lastUpdated: number;
 };
 
+const isDevelopmentBuild = Boolean(import.meta.env?.DEV);
+const TOKEN_DEBUG_PREFIX = '[TOKEN_DEBUG]';
+const TOKEN_DEBUG_SENSITIVE_KEYS = ['seed', 'mnemonic', 'privatekey', 'secret', 'token', 'unlocked'];
+
+const sanitizeTokenDebugValue = (value: unknown, depth = 0): unknown => {
+  if (depth > 3) {
+    return '[truncated]';
+  }
+
+  if (typeof value === 'string') {
+    if (value.length > 120) {
+      return `${value.slice(0, 60)}…[truncated]`;
+    }
+    return value;
+  }
+
+  if (!value || typeof value !== 'object') {
+    return value;
+  }
+
+  const serialized = safeSerialize(value, 'TokenDebug.sanitize');
+  if (!serialized || typeof serialized !== 'object') {
+    return serialized ?? null;
+  }
+
+  const scrubObject = (input: Record<string, unknown>, nextDepth: number): void => {
+    for (const [key, val] of Object.entries(input)) {
+      const lowered = key.toLowerCase();
+      if (TOKEN_DEBUG_SENSITIVE_KEYS.some((candidate) => lowered.includes(candidate))) {
+        input[key] = '[REDACTED]';
+        continue;
+      }
+
+      if (typeof val === 'string') {
+        input[key] = val.length > 120 ? `${val.slice(0, 60)}…[truncated]` : val;
+        continue;
+      }
+
+      if (val && typeof val === 'object') {
+        if (nextDepth >= 3) {
+          input[key] = '[truncated]';
+        } else {
+          scrubObject(val as Record<string, unknown>, nextDepth + 1);
+        }
+      }
+    }
+  };
+
+  scrubObject(serialized as Record<string, unknown>, depth);
+  return serialized;
+};
+
+const interceptTokenDebugLogging = (): void => {
+  const originalLog = globalThis.console.log;
+  const originalWarn = globalThis.console.warn;
+  const originalError = globalThis.console.error;
+
+  const buildHandler =
+    (level: 'debug' | 'warn' | 'error', original: (...args: unknown[]) => void) =>
+    (...args: unknown[]) => {
+      if (typeof args[0] === 'string' && args[0].startsWith(TOKEN_DEBUG_PREFIX)) {
+        if (isDevelopmentBuild) {
+          const sanitized = args.slice(1).map((entry) => sanitizeTokenDebugValue(entry));
+          if (level === 'error') {
+            secureLogger.error(args[0], ...sanitized);
+          } else if (level === 'warn') {
+            secureLogger.warn(args[0], ...sanitized);
+          } else {
+            secureLogger.debug(args[0], ...sanitized);
+          }
+        }
+        return;
+      }
+
+      original(...args);
+    };
+
+  globalThis.console.log = buildHandler('debug', originalLog);
+  globalThis.console.warn = buildHandler('warn', originalWarn);
+  globalThis.console.error = buildHandler('error', originalError);
+};
+
+interceptTokenDebugLogging();
+
 let ktaPriceCache: KtaPriceSnapshot | null = null;
 let ktaPriceCacheTimestamp = 0;
 const BUILDER_MAX_OPERATION_COUNT = 500;

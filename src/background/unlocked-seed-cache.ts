@@ -215,7 +215,15 @@ const readEnvelopeFromStorage = async (): Promise<SeedEnvelope | null> => {
 export const persistUnlockedSeedCache = async (
   seed: Uint8Array,
   expiresAt: number | null,
+  allowPersistence: boolean,
 ): Promise<void> => {
+  await clearUnlockedSeedCache();
+
+  if (!allowPersistence) {
+    secureLogger.debug('[KeetaWallet] Skipped persisting unlocked seed - persistence disabled');
+    return;
+  }
+
   const wrapKeyBytes = crypto.getRandomValues(new Uint8Array(32));
   try {
     await storeWrapKey(wrapKeyBytes);
@@ -244,7 +252,14 @@ export const persistUnlockedSeedCache = async (
   }
 };
 
-export const restoreUnlockedSeedCache = async (): Promise<{ seed: Uint8Array; expiresAt: number | null } | null> => {
+export const restoreUnlockedSeedCache = async (
+  allowPersistence: boolean,
+): Promise<{ seed: Uint8Array; expiresAt: number | null } | null> => {
+  if (!allowPersistence) {
+    await clearUnlockedSeedCache();
+    return null;
+  }
+
   const envelope = await readEnvelopeFromStorage();
   if (!envelope) {
     return null;
@@ -252,19 +267,18 @@ export const restoreUnlockedSeedCache = async (): Promise<{ seed: Uint8Array; ex
 
   const wrapKey = await getWrapKey();
   if (!wrapKey) {
-    await clearUnlockedSeedCache();
     return null;
   }
 
+  const iv = fromBase64(envelope.ivB64);
+  const ciphertext = fromBase64(envelope.ciphertextB64);
+
   try {
-    const iv = fromBase64(envelope.ivB64);
-    const ciphertext = fromBase64(envelope.ciphertextB64);
-    const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, wrapKey, toCryptoBuffer(ciphertext));
+    const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, wrapKey, ciphertext);
     const seed = new Uint8Array(plaintext);
-    return { seed, expiresAt: envelope.expiresAt ?? null };
+    return { seed, expiresAt: envelope.expiresAt };
   } catch (error) {
     secureLogger.warn('[KeetaWallet] Failed to decrypt unlocked seed envelope:', error);
-    await clearUnlockedSeedCache();
     return null;
   }
 };
