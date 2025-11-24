@@ -256,9 +256,9 @@ bun audit
 ### CI baseline (GitHub Actions)
 
 - `.github/workflows/test.yml` runs on pushes to `main`, pull requests, and manual dispatch.
-- Steps execute in order: `bun run lint` → `bun run build` (once) → `bun run check:bundle` →
-  `bun tests/validation/validate-manifest.js` → Playwright browser install → `bun run test:unit` →
-  `bun run test:integration` → `bun run test:e2e` → `bun audit`.
+- Steps execute in order: `bun run lint` -> `bun run build` (once) -> `bun run check:bundle` ->
+  `bun tests/validation/validate-manifest.js` -> Playwright browser install -> `bun run test:unit` ->
+  `bun run test:integration` -> `bun run test:e2e` -> `bun audit`.
 - The job caches `~/.bun` and `node_modules` to speed reruns, and keeps the manifest validation and bundle budget checks as required gates.
 - Repo admins can set branch protection required checks with `scripts/ci/set-required-checks.sh` (uses gh CLI): `CI / Quality and Tests`.
 
@@ -324,16 +324,16 @@ For build issues:
 
 ```text
 src/
-├── background/              # MV3 service worker entry point and wallet provider handlers
-├── content-scripts/         # Scripts injected into web pages and communication helpers
-├── injected-provider.js     # Bootstrap code for the in-page provider
-├── inpage/                  # Assets that run within the web page context
-├── lib/                     # Wallet state management, secure storage, and Keeta SDK helpers
-├── popup/                   # React views, Redux store, and popup entry points
-├── styles/                  # Shared Tailwind design tokens and utilities
-├── types/                   # Shared TypeScript types for the wallet
-├── manifest.ts              # Source manifest used by Vite + @crxjs to emit MV3 config
-└── vite-env.d.ts            # Vite type definitions
+--- background/              # MV3 service worker entry point and wallet provider handlers
+--- content-scripts/         # Scripts injected into web pages and communication helpers
+--- injected-provider.js     # Bootstrap code for the in-page provider
+--- inpage/                  # Assets that run within the web page context
+--- lib/                     # Wallet state management, secure storage, and Keeta SDK helpers
+--- popup/                   # React views, Redux store, and popup entry points
+--- styles/                  # Shared Tailwind design tokens and utilities
+--- types/                   # Shared TypeScript types for the wallet
+--- manifest.ts              # Source manifest used by Vite + @crxjs to emit MV3 config
+--- vite-env.d.ts            # Vite type definitions
 ```
 
 At the root, the repository is configured as a Bun workspace/monorepo via the `workspaces` field in `package.json`. Workspace packages live under `packages/*`:
@@ -343,21 +343,21 @@ At the root, the repository is configured as a Bun workspace/monorepo via the `w
 
  Key top-level files and directories include:
 
- - `src/` – Keythings Wallet MV3 browser extension source (popup UI, background, content scripts, in-page provider, styles).
- - `packages/wallet-core/` – Reusable `@keetanetwork/wallet-core` TypeScript library.
- - `tests/` – Unit, integration, end-to-end, security, and validation test suites.
- - `docs/` – Architecture decision records (ADRs) and security documentation.
- - `.github/` – CI workflows and repository automation.
- - `tailwind.config.cjs` and `postcss.config.cjs` – Styling pipeline configuration.
- - `vite.config.ts`, `vitest.config.ts`, `playwright.config.ts` – Build and test tooling configuration.
+ - `src/` - Keythings Wallet MV3 browser extension source (popup UI, background, content scripts, in-page provider, styles).
+ - `packages/wallet-core/` - Reusable `@keetanetwork/wallet-core` TypeScript library.
+ - `tests/` - Unit, integration, end-to-end, security, and validation test suites.
+ - `docs/` - Architecture decision records (ADRs) and security documentation.
+ - `.github/` - CI workflows and repository automation.
+ - `tailwind.config.cjs` and `postcss.config.cjs` - Styling pipeline configuration.
+ - `vite.config.ts`, `vitest.config.ts`, `playwright.config.ts` - Build and test tooling configuration.
 
 ### Intentional .js files
 
  While the extension and libraries are written primarily in TypeScript, a small number of `.js` files are intentionally kept:
 
- - `service-worker-loader.js` – Minimal MV3 service worker entry shim that imports the TypeScript `service-worker.ts` implementation. This keeps the manifest `background.service_worker` path as a `.js` file while allowing Vite/CRX to bundle the real worker from TypeScript.
- - `tests/validation/check-bundle-size.js` – Node.js validation script that enforces bundle size budgets on `dist/` artifacts during CI and local runs.
- - `tests/validation/validate-manifest.js` – Node.js validation script that checks the generated `manifest.json` for MV3 compatibility and disallowed configuration.
+ - `service-worker-loader.js` - Minimal MV3 service worker entry shim that imports the TypeScript `service-worker.ts` implementation. This keeps the manifest `background.service_worker` path as a `.js` file while allowing Vite/CRX to bundle the real worker from TypeScript.
+ - `tests/validation/check-bundle-size.js` - Node.js validation script that enforces bundle size budgets on `dist/` artifacts during CI and local runs.
+ - `tests/validation/validate-manifest.js` - Node.js validation script that checks the generated `manifest.json` for MV3 compatibility and disallowed configuration.
 
 ## Keeta SDK Integration
 
@@ -376,9 +376,9 @@ Recent clean-ups added normalised permission helpers, user-client bootstrap util
 
 The wallet uses a simple, standard origin policy for dapps that connect via the injected provider:
 
-- **HTTP origins** – Only explicit development origins (e.g. `http://localhost:3000`, `http://127.0.0.1:3000` and other entries in the internal `DEV_ORIGINS` set) are allowed. All other `http://` origins are rejected.
-- **HTTPS origins** – All `https://` origins are allowed by default, matching the behavior of most consumer wallets (per-site security is enforced via user approvals and capability checks, not a hard HTTPS domain allowlist).
-- **Other schemes** – Non-HTTP/HTTPS schemes (e.g. `file://`, `chrome-extension://`) are rejected as dapp origins.
+- **HTTP origins** - Only explicit development origins (e.g. `http://localhost:3000`, `http://127.0.0.1:3000` and other entries in the internal `DEV_ORIGINS` set) are allowed. All other `http://` origins are rejected.
+- **HTTPS origins** - All `https://` origins are allowed by default, matching the behavior of most consumer wallets (per-site security is enforced via user approvals and capability checks, not a hard HTTPS domain allowlist).
+- **Other schemes** - Non-HTTP/HTTPS schemes (e.g. `file://`, `chrome-extension://`) are rejected as dapp origins.
 
 This model keeps local development restricted to known hosts while allowing production dapps to be served from any HTTPS origin by default.
 
@@ -419,9 +419,9 @@ In short:
 
 Role-based quickstart guides are available in the companion docs site (Keythings Wallet Docs):
 
-- `/docs/contributing/contributor-quickstart` – contributor workflow and required commands.
-- `/docs/contributing/reviewer-quickstart` – review checklist and expectations.
-- `/docs/contributing/release-manager-quickstart` – release preparation and validation checklist.
+- `/docs/contributing/contributor-quickstart` - contributor workflow and required commands.
+- `/docs/contributing/reviewer-quickstart` - review checklist and expectations.
+- `/docs/contributing/release-manager-quickstart` - release preparation and validation checklist.
 
 ## Additional Resources
 

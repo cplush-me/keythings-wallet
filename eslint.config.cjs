@@ -82,6 +82,18 @@ module.exports = [
           selector: 'CallExpression[callee.object.name="JSON"][callee.property.name="parse"]',
           message: 'Direct JSON.parse() is not allowed. Use safeParseJson() with Zod schema validation for runtime type safety. See AGENTS.md for guidelines.',
         },
+        {
+          selector: 'JSXElement OpeningElement[name.name="button"]',
+          message: 'Use shared Button from ~/components/ui instead of raw <button> in src/popup/**',
+        },
+        {
+          selector: 'JSXElement OpeningElement[name.name="input"]',
+          message: 'Use shared Input from ~/components/ui instead of raw <input> in src/popup/**',
+        },
+        {
+          selector: 'JSXElement OpeningElement[name.name="textarea"]',
+          message: 'Use shared Textarea from ~/components/ui instead of raw <textarea> in src/popup/**',
+        },
       ],
     },
   },

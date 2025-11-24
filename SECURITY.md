@@ -1,6 +1,6 @@
 # Security Policy
 
-We take the security of the Keeta ecosystem seriously. This repository contains the Keythings Wallet browser extension and the reusable `@keetanetwork/wallet-core` library. Both are intended to be used in security‑sensitive contexts, including key management and transaction signing.
+We take the security of the Keeta ecosystem seriously. This repository contains the Keythings Wallet browser extension and the reusable `@keetanetwork/wallet-core` library. Both are intended to be used in security-sensitive contexts, including key management and transaction signing.
 
 ## Reporting a Vulnerability
 
@@ -12,9 +12,9 @@ Instead, please:
 2. Include the following details whenever possible:
    - A description of the issue and the components affected (browser extension, `@keetanetwork/wallet-core`, or both).
    - Steps to reproduce the issue.
-   - Any relevant logs, proof‑of‑concept code, or screenshots.
+   - Any relevant logs, proof-of-concept code, or screenshots.
    - The potential impact (e.g. key/seed exposure, transaction tampering, account takeover, privacy leak).
-3. If the issue involves a third‑party dependency, please include the dependency name and version.
+3. If the issue involves a third-party dependency, please include the dependency name and version.
 
 You can optionally encrypt your report using PGP if the security contact provides a public key; if so, include a link or fingerprint in your report request.
 
@@ -82,7 +82,7 @@ While exact timelines may vary depending on severity and complexity, our target 
 - **Acknowledgement**: initial response to the reporter within **24 hours** of receiving the report.
 - **Triage update**: initial triage outcome (reproduced, in scope, out of scope, or needs more information) within **72 hours**.
 - **Fix timeline**:
-  - Critical/High severity: fix and coordinated release as quickly as reasonably possible, typically within **7–14 days**.
+  - Critical/High severity: fix and coordinated release as quickly as reasonably possible, typically within **7-14 days**.
   - Medium severity: fix targeted for the next regular release.
   - Low/Informational: addressed as part of ongoing maintenance.
 
@@ -96,7 +96,7 @@ We ask researchers to:
 - Avoid impacting the availability of the Keeta Network or related services.
 - Respect applicable laws and regulations.
 
-In return, we will not pursue legal action against good‑faith security research that follows this policy, and we will work with you to understand and remediate the issue.
+In return, we will not pursue legal action against good-faith security research that follows this policy, and we will work with you to understand and remediate the issue.
 
 ## Best Practices for Integrators
 
