@@ -18,6 +18,7 @@ import { useTokenService, processTokenMetadata, hydrateTokenInfoFromCache, persi
 import { useTokenBalance } from '~/lib/use-token-balance';
 import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
 import { secureLogger } from '~/lib/secure-logger';
+import { Button } from '~/components/ui';
 import {
   parseDecimalStringToBigInt,
   getTokenIconFromMetadata,
@@ -1659,14 +1660,16 @@ const History: React.FC = () => {
               <>
                 {hasMore ? (
                   <div className="virtualized-list-end">
-                    <button
+                    <Button
                       type="button"
                       className="virtualized-load-more"
                       onClick={handleLoadMore}
                       disabled={isLoadingMore}
+                      variant="surface"
+                      size="compact"
                     >
                       {isLoadingMore ? 'Loading...' : 'Load More'}
-                    </button>
+                    </Button>
                   </div>
                 ) : (
                   <div className="virtualized-list-end">
