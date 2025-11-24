@@ -41,6 +41,7 @@ import {
 } from '~/lib/ui-security';
 import { useFocusTrap } from '~/lib/use-focus-trap';
 import { securityMonitor } from '~/lib/security-monitor';
+import { BackButton } from '~/components/ui';
 import ActionButton from './components/ActionButton';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/useSlidingPanels';
 import { secureLogger } from '~/lib/secure-logger';
@@ -1410,12 +1411,11 @@ const SendFlow: React.FC<SendFlowProps> = ({
     <div className="send-flow token-form-page" ref={containerRef}>
         <div className={`send-flow-navbar ${step === 'processing' ? 'send-flow-navbar--processing' : ''} ${step === 'result' ? 'send-flow-navbar--result' : ''}`}>
           <div className="send-flow-navbar-left">
-            {step !== 'processing' && step !== 'result' && (
-              <button type="button" className="back-chip" onClick={handleBack}>
-                <ArrowLeft size={14} />
-                <span>Back</span>
-              </button>
-            )}
+            {step !== 'processing' && step !== 'result' ? (
+              <BackButton onClick={handleBack} icon={<ArrowLeft size={14} />}>
+                Back
+              </BackButton>
+            ) : null}
           </div>
           <div className="send-flow-navbar-center" />
           <div className="send-flow-navbar-right">

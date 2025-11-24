@@ -25,6 +25,7 @@ import { DEFAULT_WALLET_SETTINGS, getWalletSettings, saveWalletSettings, type Wa
 import { getActiveId, loadWallets, saveWallets, setActiveId } from '~/lib/wallet-store';
 import type { WalletMeta } from '~/lib/wallet-store';
 import { secureLogger } from '~/lib/secure-logger';
+import { Toggle } from '~/components/ui';
 
 const AUTO_LOCK_OPTIONS = [1, 5, 10, 30, 60];
 const MESSAGE_TIMEOUT = 4000;
@@ -367,16 +368,18 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
     }
   };
 
-  const handleRequirePasswordToggle = async () => {
-    try {
-      const updated = await saveWalletSettings({
-        requirePasswordPerTransaction: !settings.requirePasswordPerTransaction,
-      });
-      setSettings(updated);
-    } catch (error) {
-      secureLogger.warn('Failed to update transaction password requirement:', error);
-      showFeedback('error', 'Could not update password requirement setting.');
-    }
+  const handleRequirePasswordToggle = (next: boolean) => {
+    (async () => {
+      try {
+        const updated = await saveWalletSettings({
+          requirePasswordPerTransaction: next,
+        });
+        setSettings(updated);
+      } catch (error) {
+        secureLogger.warn('Failed to update transaction password requirement:', error);
+        showFeedback('error', 'Could not update password requirement setting.');
+      }
+    })();
   };
 
   const revealSecret = React.useCallback(
@@ -732,23 +735,11 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
               <div className="settings-toggle-text">
                 <p>Require your password every time you send assets.</p>
               </div>
-              <label title="Toggle password requirement for transactions" className="settings-toggle-label">
-                <input
-                  type="checkbox"
-                  className="visually-hidden"
-                  aria-label="Require password per transaction"
-                  checked={settings.requirePasswordPerTransaction}
-                  onChange={handleRequirePasswordToggle}
-                />
-                <span
-                  className={`settings-toggle-switch ${
-                    settings.requirePasswordPerTransaction ? 'settings-toggle-switch--on' : ''
-                  }`}
-                  aria-hidden="true"
-                >
-                  <span className="settings-toggle-thumb" />
-                </span>
-              </label>
+              <Toggle
+                aria-label="Require password per transaction"
+                checked={settings.requirePasswordPerTransaction}
+                onCheckedChange={handleRequirePasswordToggle}
+              />
             </div>
           </div>
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, Coins, ArrowLeft } from 'lucide-react';
+import { BackButton } from '~/components/ui';
 import ActionButton from './components/ActionButton';
 import { SkeletonCard } from './components/SkeletonCard';
 import { useProgressiveList } from '~/lib/use-progressive-list';
@@ -199,12 +200,11 @@ export default function ManageTokens({ onTokenSelect, onBack, onNavigateToTokenD
     <div className="developer-page contacts-page sliding-panel sliding-panel--current">
       <div className="contacts-navbar developer-navbar">
         <div className="contacts-navbar-left">
-          {onBack && (
-            <button type="button" className="back-chip" onClick={onBack}>
-              <ArrowLeft size={14} />
-              <span>Back</span>
-            </button>
-          )}
+          {onBack ? (
+            <BackButton onClick={onBack} icon={<ArrowLeft size={14} />}>
+              Back
+            </BackButton>
+          ) : null}
         </div>
         <div className="contacts-navbar-center" />
         <div className="contacts-navbar-right">

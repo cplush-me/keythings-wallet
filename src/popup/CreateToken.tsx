@@ -13,6 +13,7 @@ import { useMountedRef } from '~/lib/use-mounted-ref';
 import { createTokenWithMetadata } from '~/lib/token-creation';
 import { compressImageForMetadata } from '~/lib/image-compression';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
+import { BackButton } from '~/components/ui';
 import ActionButton from './components/ActionButton';
 import { secureLogger } from '~/lib/secure-logger';
 
@@ -349,12 +350,11 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
     <div className="developer-page contacts-page">
       <div className="contacts-navbar developer-navbar">
         <div className="contacts-navbar-left">
-          {onBack && (
-            <button type="button" className="back-chip" onClick={onBack}>
-              <ArrowLeft size={14} />
-              <span>Back</span>
-            </button>
-          )}
+          {onBack ? (
+            <BackButton onClick={onBack} icon={<ArrowLeft size={14} />}>
+              Back
+            </BackButton>
+          ) : null}
         </div>
         <div className="contacts-navbar-center" />
         <div className="contacts-navbar-right">

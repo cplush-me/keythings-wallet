@@ -119,9 +119,7 @@
   "dependencies": {
     "@keetanetwork/keetanet-client": "0.14.12",
     "@keetanetwork/wallet-core": "0.0.1",
-    "@radix-ui/react-slot": "1.0.2",
     "@scure/bip39": "2.0.1",
-    "class-variance-authority": "0.7.0",
     "dexie": "^4.2.1",
     "dexie-react-hooks": "^4.2.0",
     "lucide-react": "0.545.0",
