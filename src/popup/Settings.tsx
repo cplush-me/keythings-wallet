@@ -25,7 +25,7 @@ import { DEFAULT_WALLET_SETTINGS, getWalletSettings, saveWalletSettings, type Wa
 import { getActiveId, loadWallets, saveWallets, setActiveId } from '~/lib/wallet-store';
 import type { WalletMeta } from '~/lib/wallet-store';
 import { secureLogger } from '~/lib/secure-logger';
-import { Toggle } from '~/components/ui';
+import { Button, Checkbox, Input, Toggle } from '~/components/ui';
 
 const AUTO_LOCK_OPTIONS = [1, 5, 10, 30, 60];
 const MESSAGE_TIMEOUT = 4000;
@@ -686,10 +686,12 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
             </header>
             <p>Choose how long the wallet stays unlocked after activity.</p>
             <div className="wallet-selector">
-              <button
+              <Button
                 type="button"
                 className="wallet-selector-trigger"
                 onClick={() => setShowAutoLockDropdown(!showAutoLockDropdown)}
+                variant="surface"
+                size="compact"
               >
                 <div className="wallet-pill-content">
                   <Clock size={16} className="wallet-pill-icon" />
@@ -702,24 +704,26 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
                     className={`wallet-dropdown-icon ${showAutoLockDropdown ? 'wallet-dropdown-icon--open' : ''}`}
                   />
                 </div>
-              </button>
+              </Button>
               {showAutoLockDropdown && (
                 <div className="wallet-dropdown">
                   {AUTO_LOCK_OPTIONS.map((option) => (
-                    <button
+                    <Button
                       key={option}
                       type="button"
                       className={`wallet-dropdown-item ${
                         settings.autoLockMinutes === option ? 'wallet-dropdown-item--selected' : ''
                       }`}
                       onClick={() => handleAutoLockChange(option)}
+                      variant="surface"
+                      size="compact"
                     >
                       <Clock size={16} className="wallet-pill-icon" />
                       <div className="wallet-pill-text">
                         <span className="wallet-pill-name">{formatMinutesLabel(option)}</span>
                         <span className="wallet-pill-id">{option < 60 ? 'Minutes' : 'Hours'}</span>
                       </div>
-                    </button>
+                    </Button>
                   ))}
                 </div>
               )}
@@ -750,18 +754,18 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
             </header>
             <p>Export or remove sensitive key material from this device.</p>
             <div className="settings-actions">
-              <button type="button" onClick={handleExportHex}>
+              <Button type="button" onClick={handleExportHex} variant="surface" size="compact">
                 <FileCode2 size={16} />
                 <span>Export hex key</span>
-              </button>
-              <button type="button" onClick={handleExportSeedPhrase}>
+              </Button>
+              <Button type="button" onClick={handleExportSeedPhrase} variant="surface" size="compact">
                 <FileText size={16} />
                 <span>Export seed phrase</span>
-              </button>
-              <button type="button" className="settings-action-button--danger" onClick={handleDeleteWallet}>
+              </Button>
+              <Button type="button" className="settings-action-button--danger" onClick={handleDeleteWallet} variant="danger" size="compact">
                 <Trash2 size={16} />
                 <span>Delete current wallet</span>
-              </button>
+              </Button>
             </div>
             <p className="settings-hint">
               Keep exports private. Copy them when ready and clear your clipboard afterward.
@@ -859,17 +863,14 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
         {secretRevealed ? (
           <>
             <div className="settings-page-warning" role="alert">
-              <label className="settings-modal-label" style={{ display: 'flex', gap: '0.5rem' }}>
-                <input
-                  type="checkbox"
-                  checked={copyConsent}
-                  onChange={(event) => setCopyConsent(event.target.checked)}
-                  aria-label={`Enable clipboard copy for the ${label}`}
-                />
-                <span>
-                  Enable clipboard copy for this export. Secrets auto-reveal for {SECRET_AUTO_SCRUB_SECONDS}s, re-mask after {REMASK_AFTER_COPY_SECONDS}s of copying. Clipboard clears in {CLIPBOARD_CLEAR_SECONDS}s but may be captured by other applications. Only turn this on when you actively need to paste the {label} and disable it when finished.
-                </span>
-              </label>
+              <Checkbox
+                className="settings-modal-label"
+                checked={copyConsent}
+                onCheckedChange={setCopyConsent}
+                aria-label={`Enable clipboard copy for the ${label}`}
+                label="Enable clipboard copy for this export."
+                description={`Secrets auto-reveal for ${SECRET_AUTO_SCRUB_SECONDS}s, re-mask after ${REMASK_AFTER_COPY_SECONDS}s of copying. Clipboard clears in ${CLIPBOARD_CLEAR_SECONDS}s but may be captured by other applications. Only turn this on when you actively need to paste the ${label} and disable it when finished.`}
+              />
             </div>
           </>
         ) : (
@@ -883,7 +884,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
                 Wallet password
               </label>
             </div>
-            <input
+            <Input
               id={passwordInputId}
               className="settings-input"
               type="password"
@@ -899,10 +900,11 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
             />
             {exportState.error ? <p className="settings-modal-error">{exportState.error}</p> : null}
             <div className="settings-page-actions">
-              <button
+              <Button
                 type="submit"
                 className="settings-modal-button settings-modal-button--primary"
                 disabled={isProcessing}
+                variant="primary"
               >
                 {isProcessing ? (
                   <>
@@ -915,7 +917,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
                     <span>Show {label}</span>
                   </>
                 )}
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -956,7 +958,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
             <label className="settings-modal-label" htmlFor={deleteNameInputId}>
               Wallet name
             </label>
-            <input
+            <Input
               id={deleteNameInputId}
               className="settings-input"
               type="text"
@@ -973,7 +975,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
             <label className="settings-modal-label" htmlFor={deletePasswordInputId}>
               Wallet password
             </label>
-            <input
+            <Input
               id={deletePasswordInputId}
               className="settings-input"
               type="password"
@@ -989,10 +991,11 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
             />
             {deleteState.error ? <p className="settings-modal-error">{deleteState.error}</p> : null}
             <div className="settings-page-actions">
-              <button
+              <Button
                 type="submit"
                 className="settings-modal-button settings-modal-button--danger"
                 disabled={deleteState.status === 'processing'}
+                variant="danger"
               >
                 {deleteState.status === 'processing' ? (
                   <>
@@ -1005,7 +1008,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
                     <span>Delete wallet</span>
                   </>
                 )}
-              </button>
+              </Button>
             </div>
           </form>
         </div>
@@ -1032,10 +1035,10 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
     <div className="wallet-settings">
       <div className="wallet-settings-navbar">
         <div className="wallet-settings-navbar-left">
-          <button type="button" className="back-chip" onClick={handleBack}>
+          <Button type="button" className="back-chip" onClick={handleBack} variant="ghost" size="compact">
             <ChevronLeft size={14} />
             <span>Back</span>
-          </button>
+          </Button>
         </div>
         <div className="wallet-settings-navbar-center" />
         <div className="wallet-settings-navbar-right">

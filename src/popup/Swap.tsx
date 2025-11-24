@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { ArrowLeft, ArrowUpDown, ChevronDown, UserRoundPlus, Plus } from 'lucide-react';
-import { Button, Input } from '~/components/ui';
+import { Button, Input, SwapCard } from '~/components/ui';
 import ActionButton from './components/ActionButton';
 import { secureLogger } from '~/lib/secure-logger';
 import {
@@ -291,48 +291,18 @@ export default function Swap({ onBack, tokens, baseTokenAddress }: SwapProps) {
               <div className="swap-module-container">
 
                 {/* You Pay Card */}
-                <div className="swap-card swap-card--pay">
-                  <div className="swap-card-header">
-                    <span className="swap-label" style={{ marginTop: '6px' }}>You Pay</span>
-                    <div className="swap-header-right">
-                      <span className="swap-balance" style={{ fontSize: '12px' }}>
-                        Balance: {fromBalanceDisplay}
-                      </span>
-                      <Button
-                        type="button"
-                        className="swap-token-pill"
-                        onClick={() => openTokenMenu('from')}
-                        variant="surface"
-                        size="compact"
-                      >
-                        <div className="swap-token-icon">
-                          {fromTokenRow ? renderTokenIcon(fromTokenRow) : null}
-                        </div>
-                        <span className="swap-token-symbol">{fromTokenRow?.ticker || 'Select'}</span>
-                        <ChevronDown size={16} color="#8E8E93" />
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="swap-input-row">
-                    <Input
-                      className="swap-amount-input"
-                      type="text"
-                      inputMode="decimal"
-                      pattern="[0-9]*[.,]?[0-9]*"
-                      placeholder="0"
-                      value={amount}
-                      onChange={handleAmountChange}
-                    />
-                  </div>
-
-                  <div className="swap-footer-row">
-                    <div className="swap-percentage-controls">
-                      <Button type="button" className="swap-percent-btn" onClick={handleUseHalf} variant="surface" size="compact">50%</Button>
-                      <Button type="button" className="swap-percent-btn" onClick={handleUseMax} variant="surface" size="compact">Max</Button>
-                    </div>
-                  </div>
-                </div>
+                <SwapCard
+                  label="You Pay"
+                  token={fromTokenRow}
+                  balance={fromBalanceDisplay}
+                  isInput={true}
+                  amount={amount}
+                  onTokenClick={() => openTokenMenu('from')}
+                  onAmountChange={handleAmountChange}
+                  onHalfClick={handleUseHalf}
+                  onMaxClick={handleUseMax}
+                  renderTokenIcon={renderTokenIcon}
+                />
 
                 {/* Swap Direction Button */}
                 <div className="swap-direction-wrapper">
@@ -349,36 +319,15 @@ export default function Swap({ onBack, tokens, baseTokenAddress }: SwapProps) {
                 </div>
 
                 {/* You Receive Card */}
-                <div className="swap-card swap-card--receive">
-                  <div className="swap-card-header">
-                    <span className="swap-label" style={{ marginTop: '6px' }}>You Receive</span>
-                    <div className="swap-header-right">
-                      <span className="swap-balance" style={{ fontSize: '12px' }}>
-                        Balance: {toBalanceDisplay}
-                      </span>
-                      <Button
-                        type="button"
-                        className="swap-token-pill"
-                        onClick={() => openTokenMenu('to')}
-                        variant="surface"
-                        size="compact"
-                      >
-                        <div className="swap-token-icon">
-                          {toTokenRow ? renderTokenIcon(toTokenRow) : null}
-                        </div>
-                        <span className="swap-token-symbol">{toTokenRow?.ticker || 'Select'}</span>
-                        <ChevronDown size={16} color="#8E8E93" />
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="swap-input-row">
-                    <span className="swap-amount-display">0</span>
-                  </div>
-
-                  <div className="swap-footer-row">
-                  </div>
-                </div>
+                <SwapCard
+                  label="You Receive"
+                  token={toTokenRow}
+                  balance={toBalanceDisplay}
+                  isInput={false}
+                  amount="0"
+                  onTokenClick={() => openTokenMenu('to')}
+                  renderTokenIcon={renderTokenIcon}
+                />
               </div>
 
               {/* Resolver Selector */}

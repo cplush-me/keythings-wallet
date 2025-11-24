@@ -1,0 +1,143 @@
+/* Swap Module Styles */
+.swap-module-container {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: relative;
+}
+
+.swap-card {
+    background: var(--glass-surface);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.swap-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.swap-label {
+    font-size: 14px;
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.swap-token-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background: var(--glass-hover);
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.swap-token-pill:hover {
+    background: var(--glass-active);
+}
+
+.swap-token-icon {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    overflow: hidden;
+}
+
+.swap-token-symbol {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.swap-input-row {
+    min-height: 60px;
+    display: flex;
+    align-items: center;
+}
+
+.swap-amount-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-size: 48px;
+    font-weight: 600;
+    color: var(--text);
+    font-family: inherit;
+}
+
+.swap-amount-input::placeholder {
+    color: var(--text-tertiary);
+}
+
+.swap-amount-display {
+    font-size: 48px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.swap-footer-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 32px;
+}
+
+.swap-balance {
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.swap-percentage-controls {
+    display: flex;
+    gap: 8px;
+}
+
+.swap-percent-btn {
+    padding: 6px 12px;
+    background: var(--glass-hover);
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.swap-percent-btn:hover {
+    background: var(--glass-active);
+}
+
+.swap-direction-wrapper {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 10;
+}
+
+.swap-direction-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 4px solid var(--bg);
+    color: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.swap-direction-btn:hover {
+    transform: rotate(180deg);
+}
