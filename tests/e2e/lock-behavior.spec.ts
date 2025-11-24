@@ -20,13 +20,6 @@ test.describe('Lock/Unlock Behavior', () => {
     expect(isLockScreenVisible).toBe(true);
   });
 
-  test.skip('auto-lock timeout resets on popup open', async () => {
-    // TODO: This test requires 30+ seconds to run and tests timing-specific behavior
-    // that is better suited for unit tests. The auto-lock functionality is tested
-    // in tests/unit/session-auto-lock.test.ts
-    // Skip E2E test to improve test suite performance.
-  });
-
   test('lock status accessible via API', async ({ extensionPage }) => {
     // Since dashboard is visible, wallet is functionally unlocked
     // Verify we can access unlocked-only features

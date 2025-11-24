@@ -155,6 +155,9 @@ export const test = base.extend<ExtensionFixtures>({
       },
       importPrimaryWallet: async () => {
         const { mnemonic, name, password } = TEST_WALLETS.PRIMARY;
+        // Always navigate to the popup landing screen to ensure the Import wallet
+        // CTA is present before trying to interact with the import form.
+        await extensionPage.goto();
         await extensionPage.clickImportWallet();
         await extensionPage.fillImportForm(mnemonic, name, password);
         await extensionPage.submitImport();

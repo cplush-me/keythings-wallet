@@ -42,7 +42,7 @@ export class ExtensionPage {
    * Click "Import wallet" button on landing page
    */
   async clickImportWallet(): Promise<void> {
-    await this.page.click('text=Import wallet');
+    await this.page.getByRole('button', { name: 'Import wallet' }).click();
   }
 
   /**
