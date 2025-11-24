@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { Send, Loader2, UserRoundPlus, ChevronDown, ArrowLeft, Plus } from 'lucide-react';
+import { Button, Input } from '~/components/ui';
 import ActionButton from './ActionButton';
 import { formatSupplyAmount } from '~/lib/token-supply';
 import { parseDecimalStringToBigInt } from '~/lib/keeta-amount-utils';
@@ -358,19 +359,21 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
                 <div className="token-field-section">
                   <div className="send-section-header">
                     <span className="token-field-label">Recipient Address</span>
-                    <button 
+                    <Button 
                       type="button" 
                       className="send-contacts-button" 
                       onClick={toggleContactMenu}
                       disabled={isLoading}
+                      variant="surface"
+                      size="compact"
                     >
                       <UserRoundPlus size={16} />
                       <span>Contacts</span>
                       <ChevronDown size={14} />
-                    </button>
+                    </Button>
                   </div>
                   <div className={`send-input-wrapper ${formErrors.recipient && !recipient.trim() ? 'input-error' : ''}`}>
-                    <input
+                    <Input
                       type="text"
                       value={recipient}
                       onChange={(e) => {
@@ -415,7 +418,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
                   )}
 
                   <div className="send-amount-input-container">
-                    <input
+                    <Input
                       type="text"
                       value={amount}
                       onChange={(e) => {
@@ -444,34 +447,42 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
 
                   {maxAmount > 0n && (
                     <div className="token-percentage-buttons">
-                      <button
+                      <Button
                         type="button"
                         onClick={() => handlePercentageClick(10)}
                         className="token-percentage-btn"
+                        variant="surface"
+                        size="compact"
                       >
                         10%
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         onClick={() => handlePercentageClick(25)}
                         className="token-percentage-btn"
+                        variant="surface"
+                        size="compact"
                       >
                         25%
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         onClick={() => handlePercentageClick(50)}
                         className="token-percentage-btn"
+                        variant="surface"
+                        size="compact"
                       >
                         50%
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         onClick={() => handlePercentageClick(100)}
                         className="token-percentage-btn"
+                        variant="surface"
+                        size="compact"
                       >
                         100%
-                      </button>
+                      </Button>
                     </div>
                   )}
 
@@ -528,14 +539,16 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
             >
               <div className="send-contacts-menu-header">
                 <h3 className="send-contacts-menu-title">Select Contact</h3>
-                <button 
+                <Button 
                   type="button" 
                   className="send-contacts-menu-close" 
                   onClick={toggleContactMenu} 
                   aria-label="Close contact menu"
+                  variant="ghost"
+                  size="compact"
                 >
                   <ArrowLeft size={16} />
-                </button>
+                </Button>
               </div>
               <div className="send-contacts-menu-content">
                 {isLoadingContacts ? (
@@ -544,10 +557,11 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
                   <ul className="send-contacts-menu-list">
                     {/* Add Contact Row */}
                     <li>
-                      <button
+                      <Button
                         type="button"
                         className="send-contacts-menu-item send-contacts-menu-item--add"
                         onClick={() => onNavigateToAddContact?.()}
+                        variant="surface"
                       >
                         <div className="send-contacts-menu-avatar">
                           <Plus size={16} />
@@ -555,15 +569,16 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
                         <div className="send-contacts-menu-info">
                           <span className="send-contacts-menu-name">Add a new contact</span>
                         </div>
-                      </button>
+                      </Button>
                     </li>
                     {/* Existing Contacts */}
                     {contacts.map((contact) => (
                       <li key={contact.address}>
-                        <button
+                        <Button
                           type="button"
                           className="send-contacts-menu-item"
                           onClick={() => handleSelectContact(contact)}
+                          variant="surface"
                         >
                           <div className="send-contacts-menu-avatar">
                             <UserRoundPlus size={16} />
@@ -572,7 +587,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
                             <span className="send-contacts-menu-name">{contact.name}</span>
                             <span className="send-contacts-menu-address">{shortAddress(contact.address)}</span>
                           </div>
-                        </button>
+                        </Button>
                       </li>
                     ))}
                   </ul>

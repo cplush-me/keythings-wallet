@@ -21,7 +21,7 @@ import { parseSecretInput } from '~/lib/secret-parsing';
 import { copyTextToClipboardSecure, CLIPBOARD_CLEAR_DELAY_MS } from '~/lib/clipboard';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/useSlidingPanels';
 import { v4 as uuidv4 } from 'uuid';
-import { BackButton } from '~/components/ui';
+import { BackButton, Button, Input } from '~/components/ui';
 import ActionButton from './components/ActionButton';
 
 import {
@@ -194,7 +194,7 @@ const PasswordInput: React.FC<{
   return (
     <div>
       <div className="password-input-container">
-        <input
+        <Input
           id={id}
           type={showPassword ? 'text' : 'password'}
           className="glass-input input-full"
@@ -203,14 +203,16 @@ const PasswordInput: React.FC<{
           onChange={(e) => onChange(e.target.value)}
           onKeyPress={onKeyPress}
         />
-        <button
+        <Button
           type="button"
           className="password-toggle-btn"
           onClick={onToggleVisibility}
           title={showPassword ? 'Hide password' : 'Show password'}
+          variant="surface"
+          size="compact"
         >
           {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-        </button>
+        </Button>
       </div>
       {showStrength && (
         <div className={`password-strength ${strengthClass}`}>
@@ -1396,12 +1398,14 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
               ) : (
                 <div className="wallet-list" role="list">
                   {wallets.map((wallet) => (
-                    <button
+                    <Button
                       key={wallet.id}
                       type="button"
                       className={`wallet-pill ${selectedWalletId === wallet.id ? 'wallet-pill--selected' : ''}`}
                       onClick={() => setSelectedWalletId(wallet.id)}
                       role="listitem"
+                      variant="surface"
+                      size="compact"
                     >
                       <div className="wallet-pill-content">
                         <Wallet size={16} className="wallet-pill-icon" />
@@ -1410,7 +1414,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
                           <span className="wallet-pill-id">{shortIdentifier(wallet.address)}</span>
                         </div>
                       </div>
-                    </button>
+                    </Button>
                   ))}
                 </div>
               )}
@@ -1463,9 +1467,9 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
       {banner ? (
         <div className={`journey-banner journey-banner--${banner.type}`}>
           <span>{banner.message}</span>
-          <button className="journey-banner-close" type="button" onClick={handleDismissBanner} aria-label="Dismiss message">
+          <Button className="journey-banner-close" type="button" onClick={handleDismissBanner} aria-label="Dismiss message" variant="ghost" size="compact">
             ×
-          </button>
+          </Button>
         </div>
       ) : null}
       <div className={stageClasses.join(' ')} data-direction={direction}>

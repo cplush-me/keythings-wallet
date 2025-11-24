@@ -25,6 +25,7 @@ import BuilderPublishRequest from './BuilderPublishRequest';
 import NetworkSwitchRequest from './NetworkSwitchRequest';
 import SetInfoRequest from './SetInfoRequest';
 import NetworkStatusBanner from './components/NetworkStatusBanner';
+import { Button, Input } from '~/components/ui';
 import { usePendingApprovals } from './usePendingApprovals';
 import { usePendingRequests } from './usePendingRequests';
 import type { ApprovalDecision } from '~/types/approvals';
@@ -851,7 +852,7 @@ const AppContent: React.FC = () => {
                         ) : null}
                       </div>
                       <div className="password-input-container">
-                        <input
+                        <Input
                           id="unlockPassword"
                           type={showUnlockPassword ? 'text' : 'password'}
                           placeholder="Enter password"
@@ -866,14 +867,16 @@ const AppContent: React.FC = () => {
                           className="glass-input input-full"
                           autoComplete="current-password"
                         />
-                        <button
+                        <Button
                           type="button"
                           className="password-toggle-btn"
                           onClick={() => setShowUnlockPassword((value) => !value)}
                           aria-label={showUnlockPassword ? 'Hide password' : 'Show password'}
+                          variant="surface"
+                          size="compact"
                         >
                           {showUnlockPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                        </button>
+                        </Button>
                       </div>
                     </div>
                     {remainingAttempts !== null ? (
@@ -897,14 +900,16 @@ const AppContent: React.FC = () => {
                       align="center"
                       disabled={!unlockPassword.trim() || isUnlocking}
                     />
-                    <button
+                    <Button
                       type="button"
                       className="journey-inline-button"
                       onClick={handleLogout}
+                      variant="surface"
+                      size="compact"
                     >
                       <ArrowRightLeft size={16} />
                       <span>Switch account</span>
-                    </button>
+                    </Button>
                   </form>
                 </section>
               </div>

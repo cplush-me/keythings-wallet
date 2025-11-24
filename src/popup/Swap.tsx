@@ -433,14 +433,14 @@ export default function Swap({ onBack, tokens, baseTokenAddress }: SwapProps) {
               <ul className="send-contacts-menu-list">
                 {/* Add Resolver Row */}
                 <li>
-                  <button
+                  <Button
                     type="button"
                     className="send-contacts-menu-item send-contacts-menu-item--add"
                     onClick={() => {
-                      // Handle add resolver navigation or logic here
                       secureLogger.debug('Navigate to add resolver');
-                      toggleResolverMenu();
+                      setResolverMenuOpen(false);
                     }}
+                    variant="surface"
                   >
                     <div className="send-contacts-menu-avatar">
                       <Plus size={16} />
@@ -448,7 +448,7 @@ export default function Swap({ onBack, tokens, baseTokenAddress }: SwapProps) {
                     <div className="send-contacts-menu-info">
                       <span className="send-contacts-menu-name">Add a new resolver</span>
                     </div>
-                  </button>
+                  </Button>
                 </li>
                 {/* Mock existing resolvers for now */}
                 {/*

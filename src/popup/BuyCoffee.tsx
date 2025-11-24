@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Coffee } from 'lucide-react';
+import { Button, Input } from '~/components/ui';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import ActionButton from './components/ActionButton';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
@@ -205,9 +206,9 @@ export default function BuyCoffee({ onBack, onSubmitTip, client, baseTokenAddres
                     </div>
                     <div className="tip-recipient-details">
                       <span className="tip-recipient-name">keythings.xyz</span>
-                      <button type="button" className="tip-recipient-address" onClick={handleCopyAddress}>
+                      <Button type="button" className="tip-recipient-address" onClick={handleCopyAddress} variant="surface" size="compact">
                         {formatAddress(KEYTHINGS_TIP_ADDRESS)}
-                      </button>
+                      </Button>
                     </div>
                     <div className="tip-recipient-copy" aria-live="polite">
                       {copied ? 'Copied!' : 'Tap to copy'}
@@ -223,14 +224,16 @@ export default function BuyCoffee({ onBack, onSubmitTip, client, baseTokenAddres
                     {QUICK_AMOUNTS.map((amount) => {
                       const isActive = selectedQuickAmount === amount && !customAmount;
                       return (
-                        <button
+                        <Button
                           key={amount}
                           type="button"
                           className={`tip-quick-amount${isActive ? ' tip-quick-amount--active' : ''}`}
                           onClick={() => handleQuickAmountClick(amount)}
+                          variant="surface"
+                          size="compact"
                         >
                           {amount} KTA
-                        </button>
+                        </Button>
                       );
                     })}
                   </div>
@@ -241,7 +244,7 @@ export default function BuyCoffee({ onBack, onSubmitTip, client, baseTokenAddres
                     Custom amount
                   </h3>
                   <div className="tip-input-wrapper">
-                    <input
+                    <Input
                       type="text"
                       inputMode="decimal"
                       pattern="[0-9]*[.,]?[0-9]*"

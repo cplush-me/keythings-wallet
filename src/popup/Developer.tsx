@@ -26,6 +26,7 @@ import {
   ChevronDown,
   Activity,
 } from 'lucide-react';
+import { Button } from '~/components/ui';
 import { z } from 'zod';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import type { TokenAccount } from '~/lib/keeta-account-types';
@@ -1118,30 +1119,34 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
           {/* Keeta Storage Accounts Section */}
           <div className="developer-storage-section">
             <h3 className="developer-section-label">Keeta Storage Accounts</h3>
-            <div className="developer-storage-actions">
-              {/* Create Storage */}
-              <div className="developer-action-section">
-                <button
-                  type="button"
-                  disabled={true}
-                  className="developer-button--disabled"
-                >
-                  <HardDrive size={16} />
-                  <span>Create storage</span>
-                </button>
-              </div>
+              <div className="developer-storage-actions">
+                {/* Create Storage */}
+                <div className="developer-action-section">
+                  <Button
+                    type="button"
+                    disabled
+                    className="developer-button--disabled"
+                    variant="surface"
+                    size="compact"
+                  >
+                    <HardDrive size={16} />
+                    <span>Create storage</span>
+                  </Button>
+                </div>
 
-              {/* Manage Storage */}
-              <div className="developer-action-section">
-                <button
-                  type="button"
-                  disabled={true}
-                  className="developer-button--disabled"
-                >
-                  <Wrench size={16} />
-                  <span>Manage storage</span>
-                </button>
-              </div>
+                {/* Manage Storage */}
+                <div className="developer-action-section">
+                  <Button
+                    type="button"
+                    disabled
+                    className="developer-button--disabled"
+                    variant="surface"
+                    size="compact"
+                  >
+                    <Wrench size={16} />
+                    <span>Manage storage</span>
+                  </Button>
+                </div>
             </div>
           </div>
         </div>
@@ -1374,22 +1379,26 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                   <label className="access-mode-label">Access Mode</label>
                   <div className="access-mode-toggle">
                     <div className={`toggle-background ${tokenAccess === 'private' ? 'toggle-left' : 'toggle-right'}`} />
-                    <button
+                    <Button
                       type="button"
                       onClick={() => setTokenAccess('private')}
                       disabled={tokenLoading}
                       className={`toggle-button ${tokenAccess === 'private' ? 'toggle-active' : 'toggle-inactive'}`}
+                      variant="surface"
+                      size="compact"
                     >
                       Private
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       onClick={() => setTokenAccess('public')}
                       disabled={tokenLoading}
                       className={`toggle-button ${tokenAccess === 'public' ? 'toggle-active' : 'toggle-inactive'}`}
+                      variant="surface"
+                      size="compact"
                     >
                       Public
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -1495,13 +1504,15 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
             <>
               <div className="token-detail-section-header">
                 <h3>Blocked Accounts</h3>
-                <button 
+                <Button 
                   className="token-detail-edit-btn" 
                   title="Edit blocked accounts"
                   onClick={() => navigateTo('blocked-accounts')}
+                  variant="surface"
+                  size="compact"
                 >
                   <ArrowRight size={14} />
-                </button>
+                </Button>
               </div>
               <div className="token-detail-section-content">
                 <span className="token-detail-access-status">
@@ -1514,9 +1525,9 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
           <div className="token-detail-divider"></div>
 
           {/* Supply Section */}
-          <div className="token-detail-section-header">
-            <h3>Supply</h3>
-            <button
+            <div className="token-detail-section-header">
+              <h3>Supply</h3>
+            <Button
               className="token-detail-edit-btn"
               title="View supply details"
               type="button"
@@ -1524,10 +1535,12 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                 skipHistory: true,
                 duration: VIEW_TRANSITION_DURATION,
               })}
+              variant="surface"
+              size="compact"
             >
               <ArrowRight size={14} />
-            </button>
-          </div>
+            </Button>
+            </div>
           <div className="token-detail-section-content">
             <div className="token-detail-supply">
               {(() => {
@@ -2764,22 +2777,24 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
             <p>View the history of token distributions and supply activities</p>
           </div>
           
-          <div className="unified-section-header">
-            <h3>Distribution History</h3>
-            <button
-              type="button"
-              className="contacts-add-text"
-              onClick={() => refreshSupplyState({ withHistory: true })}
-              disabled={isRefreshingSupply}
-            >
-              {isRefreshingSupply ? (
-                <Loader2 size={14} className="animate-spin" />
-              ) : (
-                <RefreshCcw size={14} />
-              )}
-              <span>Refresh</span>
-            </button>
-          </div>
+            <div className="unified-section-header">
+              <h3>Distribution History</h3>
+              <Button
+                type="button"
+                className="contacts-add-text"
+                onClick={() => refreshSupplyState({ withHistory: true })}
+                disabled={isRefreshingSupply}
+                variant="surface"
+                size="compact"
+              >
+                {isRefreshingSupply ? (
+                  <Loader2 size={14} className="animate-spin" />
+                ) : (
+                  <RefreshCcw size={14} />
+                )}
+                <span>Refresh</span>
+              </Button>
+            </div>
           
           <div className="virtualized-contacts-list">
             <div className="contacts-list" aria-live="polite">
@@ -3030,10 +3045,10 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
       <div className={`contacts-navbar developer-navbar ${activeView === 'token-creation-processing' ? 'developer-navbar--processing' : ''} ${activeView === 'token-creation-result' ? 'developer-navbar--result' : ''}`}>
         <div className="contacts-navbar-left">
           {activeView !== 'token-creation-processing' && activeView !== 'token-creation-result' && (
-            <button type="button" className="back-chip" onClick={handleBackButtonClick}>
+            <Button type="button" className="back-chip" onClick={handleBackButtonClick} variant="ghost" size="compact">
               <ArrowLeft size={14} />
               <span>Back</span>
-            </button>
+            </Button>
           )}
         </div>
         <div className="contacts-navbar-center" />

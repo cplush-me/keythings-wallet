@@ -1,5 +1,6 @@
 ﻿import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Copy, Loader2, Plus, Trash2, UserRoundPlus } from 'lucide-react';
+import { Button } from '~/components/ui';
 import { getContacts, removeContact, type ContactRecord } from '~/lib/contacts';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import { secureLogger } from '~/lib/secure-logger';
@@ -44,7 +45,7 @@ const ContactRow: React.FC<{
         </div>
       </div>
       <div className="contacts-row-actions">
-        <button
+        <Button
           type="button"
           className={`contacts-row-btn ${copied ? 'contacts-row-btn--success' : ''}`}
           onClick={async () => {
@@ -56,18 +57,22 @@ const ContactRow: React.FC<{
             }
           }}
           aria-label={`Copy ${contact.name} address`}
+          variant="surface"
+          size="compact"
         >
           <Copy size={16} />
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           className="contacts-row-btn contacts-row-btn--danger"
           onClick={() => onRemove(contact)}
           aria-label={`Remove ${contact.name}`}
           disabled={removing}
+          variant="danger"
+          size="compact"
         >
           {removing ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -127,10 +132,10 @@ const Contacts: React.FC<ContactsProps> = ({ onBack, onAddContact }) => {
     <div className="contacts-page">
       <div className="contacts-navbar">
         <div className="contacts-navbar-left">
-          <button type="button" className="back-chip" onClick={onBack}>
+          <Button type="button" className="back-chip" onClick={onBack} variant="ghost" size="compact">
             <ArrowLeft size={14} />
             <span>Back</span>
-          </button>
+          </Button>
         </div>
         <div className="contacts-navbar-center" />
         <div className="contacts-navbar-right">
@@ -147,14 +152,16 @@ const Contacts: React.FC<ContactsProps> = ({ onBack, onAddContact }) => {
       <div className="contacts-content">
         <div className="unified-section-header">
           <h3>Saved addresses</h3>
-          <button 
+          <Button 
             type="button" 
             className="contacts-add-text" 
             onClick={onAddContact}
+            variant="surface"
+            size="compact"
           >
             <Plus size={14} />
             Add a new contact
-          </button>
+          </Button>
         </div>
         <div className="virtualized-contacts-list">
           <div className="contacts-list" aria-live="polite">

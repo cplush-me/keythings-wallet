@@ -13,7 +13,7 @@ import { useMountedRef } from '~/lib/use-mounted-ref';
 import { createTokenWithMetadata } from '~/lib/token-creation';
 import { compressImageForMetadata } from '~/lib/image-compression';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
-import { BackButton } from '~/components/ui';
+import { BackButton, Button } from '~/components/ui';
 import ActionButton from './components/ActionButton';
 import { secureLogger } from '~/lib/secure-logger';
 
@@ -412,15 +412,17 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
                           className="hidden-file-input"
                           aria-label="Token icon image upload"
                         />
-                        <button
+                        <Button
                           type="button"
                           className="settings-actions-button"
                           onClick={handleImageButtonClick}
                           disabled={tokenLoading}
+                          variant="surface"
+                          size="compact"
                         >
                           {uploadedImage ? <Trash2 size={16} /> : <Upload size={16} />}
                           <span>{uploadedImage ? "Delete Image" : "Choose Image"}</span>
-                        </button>
+                        </Button>
                       </div>
 
                       {/* KIS Data Size Indicator - Below the choose image button */}
@@ -582,22 +584,26 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
                     <label className="access-mode-label">Access Mode</label>
                     <div className="access-mode-toggle">
                       <div className={`toggle-background ${tokenAccess === 'private' ? 'toggle-left' : 'toggle-right'}`} />
-                      <button
+                      <Button
                         type="button"
                         onClick={() => setTokenAccess('private')}
                         disabled={tokenLoading}
                         className={`toggle-button ${tokenAccess === 'private' ? 'toggle-active' : 'toggle-inactive'}`}
+                        variant="surface"
+                        size="compact"
                       >
                         Private
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         onClick={() => setTokenAccess('public')}
                         disabled={tokenLoading}
                         className={`toggle-button ${tokenAccess === 'public' ? 'toggle-active' : 'toggle-inactive'}`}
+                        variant="surface"
+                        size="compact"
                       >
                         Public
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </div>

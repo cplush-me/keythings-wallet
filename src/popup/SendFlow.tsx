@@ -41,7 +41,7 @@ import {
 } from '~/lib/ui-security';
 import { useFocusTrap } from '~/lib/use-focus-trap';
 import { securityMonitor } from '~/lib/security-monitor';
-import { BackButton } from '~/components/ui';
+import { BackButton, Button, Input } from '~/components/ui';
 import ActionButton from './components/ActionButton';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/useSlidingPanels';
 import { secureLogger } from '~/lib/secure-logger';
@@ -1106,14 +1106,14 @@ const SendFlow: React.FC<SendFlowProps> = ({
                 <div className="token-field-section">
                   <div className="send-section-header">
                     <h3 className="send-section-title">To address</h3>
-                    <button type="button" className="send-contacts-button" onClick={toggleContactMenu}>
+                    <Button type="button" className="send-contacts-button" onClick={toggleContactMenu} variant="surface" size="compact">
                       <UserRoundPlus size={16} />
                       <span>Contacts</span>
                       <ChevronDown size={14} />
-                    </button>
+                    </Button>
                   </div>
                   <div className="send-input-wrapper">
-                    <input
+                    <Input
                       type="text"
                       className="send-input"
                       placeholder="Enter a valid Keeta address"
@@ -1131,12 +1131,12 @@ const SendFlow: React.FC<SendFlowProps> = ({
                 <div className="token-field-section">
                   <div className="send-section-header">
                     <h3 className="send-section-title">Amount (Token)</h3>
-                    <button type="button" className="send-max-button" onClick={handleUseMaxAmount}>
+                    <Button type="button" className="send-max-button" onClick={handleUseMaxAmount} variant="surface" size="compact">
                       Available: {formattedAvailableBalance}
-                    </button>
+                    </Button>
                   </div>
                   <div className="send-amount-input-container">
-                    <input
+                    <Input
                       type="text"
                       className="send-amount-input"
                       value={form.amount}
@@ -1145,7 +1145,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
                       inputMode="decimal"
                       autoComplete="off"
                     />
-                    <button type="button" className="send-token-selector" onClick={toggleTokenMenu}>
+                    <Button type="button" className="send-token-selector" onClick={toggleTokenMenu} variant="surface" size="compact">
                       {selectedToken ? (
                         <>
                           <div className="send-token-icon">{renderTokenIcon(selectedToken)}</div>
@@ -1155,7 +1155,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
                         <span className="send-token-placeholder">Select Token</span>
                       )}
                       <ChevronDown size={12} />
-                    </button>
+                    </Button>
                   </div>
                   {errors.amount ? (
                     <span className="send-field-error" role="alert">
@@ -1289,19 +1289,21 @@ const SendFlow: React.FC<SendFlowProps> = ({
               <p className="send-review-subtitle">
                 This extra step is required because "Password per transaction" is enabled in your wallet settings.
                 To change this, click{' '}
-                <button
+                <Button
                   type="button"
                   className="send-settings-link"
                   onClick={onNavigateToSettings}
+                  variant="surface"
+                  size="compact"
                 >
                   <Settings size={14} />
                   Settings
-                </button>
+                </Button>
               </p>
             </header>
             <div className="send-password-input-wrapper">
               <h3 className="send-section-title">Password</h3>
-              <input
+              <Input
                 type="password"
                 className="send-input"
                 placeholder="Enter your password"
@@ -1447,9 +1449,9 @@ const SendFlow: React.FC<SendFlowProps> = ({
             >
               <div className="send-contacts-menu-header">
                 <h3 className="send-contacts-menu-title">Select Contact</h3>
-                <button type="button" className="send-contacts-menu-close" onClick={toggleContactMenu} aria-label="Close contact menu">
+                <Button type="button" className="send-contacts-menu-close" onClick={toggleContactMenu} aria-label="Close contact menu" variant="ghost" size="compact">
                   <ArrowLeft size={16} />
-                </button>
+                </Button>
               </div>
               <div className="send-contacts-menu-content">
                 {isLoadingContacts ? (
@@ -1458,26 +1460,28 @@ const SendFlow: React.FC<SendFlowProps> = ({
                   <ul className="send-contacts-menu-list">
                     {/* Add Contact Row */}
                     <li>
-                      <button
-                        type="button"
-                        className="send-contacts-menu-item send-contacts-menu-item--add"
-                        onClick={() => onNavigateToAddContact()}
-                      >
-                        <div className="send-contacts-menu-avatar">
-                          <Plus size={16} />
-                        </div>
-                        <div className="send-contacts-menu-info">
-                          <span className="send-contacts-menu-name">Add a new contact</span>
-                        </div>
-                      </button>
-                    </li>
+                    <Button
+                      type="button"
+                      className="send-contacts-menu-item send-contacts-menu-item--add"
+                      onClick={() => onNavigateToAddContact()}
+                      variant="surface"
+                    >
+                      <div className="send-contacts-menu-avatar">
+                        <Plus size={16} />
+                      </div>
+                      <div className="send-contacts-menu-info">
+                        <span className="send-contacts-menu-name">Add a new contact</span>
+                      </div>
+                    </Button>
+                  </li>
                     {/* Existing Contacts */}
                     {contacts.map((contact) => (
                       <li key={contact.address}>
-                        <button
+                        <Button
                           type="button"
                           className="send-contacts-menu-item"
                           onClick={() => handleSelectContact(contact)}
+                          variant="surface"
                         >
                           <div className="send-contacts-menu-avatar">
                             <UserRoundPlus size={16} />
@@ -1486,7 +1490,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
                             <span className="send-contacts-menu-name">{contact.name}</span>
                             <span className="send-contacts-menu-address">{shortAddress(contact.address)}</span>
                           </div>
-                        </button>
+                        </Button>
                       </li>
                     ))}
                   </ul>
@@ -1507,14 +1511,16 @@ const SendFlow: React.FC<SendFlowProps> = ({
             >
               <div className="send-token-menu-header">
                 <h3 id="token-menu-title" className="send-token-menu-title">Select Token</h3>
-                <button
+                <Button
                   type="button"
                   className="send-token-menu-close"
                   onClick={toggleTokenMenu}
                   aria-label="Close token menu"
+                  variant="ghost"
+                  size="compact"
                 >
                   <ArrowLeft size={16} />
-                </button>
+                </Button>
               </div>
               <div className="send-token-menu-content">
                 <div className="send-token-menu-list">

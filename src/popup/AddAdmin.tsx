@@ -1,5 +1,6 @@
 import React, { useCallback, useState, useMemo, useEffect } from 'react';
-import { Check, Loader2, UserRoundPlus, ChevronDown, ArrowLeft, Plus } from 'lucide-react';
+import { Loader2, UserRoundPlus, ChevronDown, ArrowLeft, Plus } from 'lucide-react';
+import { Button, Checkbox, Input } from '~/components/ui';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
 import type { TokenAccount } from '~/lib/keeta-account-types';
@@ -304,19 +305,21 @@ const AddAdmin: React.FC<AddAdminProps> = ({
                 <div className="token-field-section">
                   <div className="send-section-header">
                     <span className="token-field-label">Give permission to</span>
-                    <button 
+                    <Button 
                       type="button" 
                       className="send-contacts-button" 
                       onClick={toggleContactMenu}
                       disabled={loading}
+                      variant="surface"
+                      size="compact"
                     >
                       <UserRoundPlus size={16} />
                       <span>Contacts</span>
                       <ChevronDown size={14} />
-                    </button>
+                    </Button>
                   </div>
                   <div className={`send-input-wrapper ${error && !address.trim() ? 'input-error' : ''}`}>
-                    <input
+                    <Input
                       type="text"
                       value={address}
                       onChange={(event) => {
@@ -341,20 +344,13 @@ const AddAdmin: React.FC<AddAdminProps> = ({
               <div className="permissions-list">
                 {permissions.map((permission) => (
                   <div key={permission.id} className="permission-item">
-                    <label className="permission-checkbox">
-                      <input
-                        type="checkbox"
-                        checked={permission.checked}
-                        onChange={(e) => handlePermissionChange(permission.id, e.target.checked)}
-                        disabled={loading}
-                      />
-                      <span className="permission-checkmark">
-                        <Check size={12} />
-                      </span>
-                      <div className="permission-content">
-                        <div className="permission-description">{permission.description}</div>
-                      </div>
-                    </label>
+                    <Checkbox
+                      className="permission-checkbox"
+                      checked={permission.checked}
+                      onCheckedChange={(value) => handlePermissionChange(permission.id, value)}
+                      disabled={loading}
+                      label={<div className="permission-description">{permission.description}</div>}
+                    />
                   </div>
                 ))}
               </div>
@@ -370,60 +366,64 @@ const AddAdmin: React.FC<AddAdminProps> = ({
           </div>
 
           {/* Contact Menu */}
-          {isContactMenuOpen && (
-            <div className="send-contacts-menu-backdrop" onClick={toggleContactMenu}>
-              <div className="send-contacts-menu" role="dialog" onClick={(e) => e.stopPropagation()}>
-                <div className="send-contacts-menu-header">
-                  <h3 className="send-contacts-menu-title">Select Contact</h3>
-                  <button 
-                    type="button" 
-                    className="send-contacts-menu-close" 
-                    onClick={toggleContactMenu} 
-                    aria-label="Close contact menu"
-                  >
-                    <ArrowLeft size={16} />
-                  </button>
-                </div>
-                <div className="send-contacts-menu-content">
-                  {isLoadingContacts ? (
-                    <div className="send-contacts-loading">Loading contacts...</div>
-                  ) : (
-                    <ul className="send-contacts-menu-list">
-                      {/* Add Contact Row */}
-                      <li>
-                        <button
+        {isContactMenuOpen && (
+          <div className="send-contacts-menu-backdrop" onClick={toggleContactMenu}>
+            <div className="send-contacts-menu" role="dialog" onClick={(e) => e.stopPropagation()}>
+              <div className="send-contacts-menu-header">
+                <h3 className="send-contacts-menu-title">Select Contact</h3>
+                <Button 
+                  type="button" 
+                  className="send-contacts-menu-close" 
+                  onClick={toggleContactMenu} 
+                  aria-label="Close contact menu"
+                  variant="ghost"
+                  size="compact"
+                >
+                  <ArrowLeft size={16} />
+                </Button>
+              </div>
+              <div className="send-contacts-menu-content">
+                {isLoadingContacts ? (
+                  <div className="send-contacts-loading">Loading contacts...</div>
+                ) : (
+                  <ul className="send-contacts-menu-list">
+                    {/* Add Contact Row */}
+                    <li>
+                      <Button
+                        type="button"
+                        className="send-contacts-menu-item send-contacts-menu-item--add"
+                        onClick={handleNavigateToAddContact}
+                        variant="surface"
+                      >
+                        <div className="send-contacts-menu-avatar">
+                          <Plus size={16} />
+                        </div>
+                        <div className="send-contacts-menu-info">
+                          <span className="send-contacts-menu-name">Add a new contact</span>
+                        </div>
+                      </Button>
+                    </li>
+                    {/* Existing Contacts */}
+                    {contacts.map((contact) => (
+                      <li key={contact.address}>
+                        <Button
                           type="button"
-                          className="send-contacts-menu-item send-contacts-menu-item--add"
-                          onClick={handleNavigateToAddContact}
+                          className="send-contacts-menu-item"
+                          onClick={() => handleContactSelect(contact)}
+                          variant="surface"
                         >
                           <div className="send-contacts-menu-avatar">
-                            <Plus size={16} />
+                            <UserRoundPlus size={16} />
                           </div>
-                          <div className="send-contacts-menu-info">
-                            <span className="send-contacts-menu-name">Add a new contact</span>
-                          </div>
-                        </button>
-                      </li>
-                      {/* Existing Contacts */}
-                      {contacts.map((contact) => (
-                        <li key={contact.address}>
-                          <button
-                            type="button"
-                            className="send-contacts-menu-item"
-                            onClick={() => handleContactSelect(contact)}
-                          >
-                            <div className="send-contacts-menu-avatar">
-                              <UserRoundPlus size={16} />
+                            <div className="send-contacts-menu-info">
+                              <span className="send-contacts-menu-name">{contact.name}</span>
+                              <span className="send-contacts-menu-address">{shortAddress(contact.address)}</span>
                             </div>
-                              <div className="send-contacts-menu-info">
-                                <span className="send-contacts-menu-name">{contact.name}</span>
-                                <span className="send-contacts-menu-address">{shortAddress(contact.address)}</span>
-                              </div>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 </div>
               </div>
             </div>
