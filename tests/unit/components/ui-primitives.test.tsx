@@ -89,7 +89,10 @@ describe('UI primitives', () => {
     expect(assetsTab).toHaveAttribute('aria-selected', 'true');
     expect(activityTab).toHaveAttribute('aria-selected', 'false');
 
-    const hiddenPanel = screen.getByRole('tabpanel', { name: 'Activity', hidden: true });
+    const tabpanels = screen.getAllByRole('tabpanel', { hidden: true });
+    const hiddenPanel = tabpanels.find((panel) => panel.id === 'activity-panel');
+    expect(hiddenPanel).toBeDefined();
+    expect(hiddenPanel).toHaveAttribute('aria-labelledby', 'activity-tab');
     expect(hiddenPanel).toHaveAttribute('hidden');
   });
 

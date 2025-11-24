@@ -93,7 +93,6 @@ export const TabPanel = React.forwardRef<HTMLDivElement, TabPanelProps>(
       id={panelId ?? id}
       role={role}
       aria-labelledby={ariaLabelledBy ?? tabId}
-      aria-hidden={!isActive}
       hidden={hidden ?? !isActive}
       tabIndex={-1}
       className={className}

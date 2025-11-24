@@ -1228,7 +1228,7 @@ export default function Dashboard() {
                   isActive={activeTab === 'storage'}
                   id="dashboard-tab-storage"
                   aria-controls="dashboard-tabpanel-storage"
-                  onClick={() => setActiveTab('storage')}
+                  onClick={() => handleTabChange('storage')}
                 >
                   Storage
                 </TabTrigger>

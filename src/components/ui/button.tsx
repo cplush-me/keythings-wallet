@@ -1,6 +1,5 @@
 import React from 'react';
 import { cn } from '~/lib/utils';
-import { Spinner } from './spinner';
 
 export type ButtonVariant = 'primary' | 'surface' | 'ghost' | 'danger';
 
@@ -27,7 +26,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       leadingIcon,
       trailingIcon,
       loading = false,
-      loadingLabel = 'Loading',
+      loadingLabel: _loadingLabel = 'Loading',
       children,
       disabled,
       ...rest
@@ -54,7 +53,13 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={isDisabled}
         {...rest}
       >
-        {loading ? <Spinner size="sm" className="keeta-button__spinner" aria-label={loadingLabel} /> : leadingIcon}
+        {loading ? (
+          <span className="keeta-spinner keeta-spinner--sm keeta-button__spinner" aria-hidden="true">
+            <span className="keeta-spinner__circle" aria-hidden="true" />
+          </span>
+        ) : (
+          leadingIcon
+        )}
         <span className="keeta-button__label">{children}</span>
         {!loading ? trailingIcon : null}
       </button>

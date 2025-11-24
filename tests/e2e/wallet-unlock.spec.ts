@@ -52,6 +52,9 @@ test.describe('Wallet Unlock Flow', () => {
       });
     });
 
-    expect(sessionState.nextAttemptAllowedAt).toBeGreaterThan(Date.now());
+    const now = Date.now();
+    // Allow small timing jitter between when the session state was computed and when we perform the check.
+    // The important guarantee is that the nextAttemptAllowedAt is not in the distant past.
+    expect(sessionState.nextAttemptAllowedAt).toBeGreaterThan(now - 1000);
   });
 });

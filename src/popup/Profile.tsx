@@ -15,6 +15,7 @@ import {
   HardDrive,
   FileText,
 } from 'lucide-react';
+import { Button } from '~/components/ui';
 import { getActiveWalletName } from '~/lib/wallet-info';
 import { secureLogger } from '~/lib/secure-logger';
 
@@ -121,8 +122,9 @@ export default function Profile({
 
   return (
     <div className="header-left" ref={menuRef}>
-      <button
+      <Button
         type="button"
+        variant="surface"
         className={`account-selector clickable ${menuOpen ? 'account-selector--open' : ''}`}
         onClick={handleToggleMenu}
         title="Account menu"
@@ -132,7 +134,7 @@ export default function Profile({
         <div className="account-info">
           <div className="account-name">{walletName}</div>
         </div>
-      </button>
+      </Button>
 
       {menuOpen ? (
         <>
@@ -140,95 +142,104 @@ export default function Profile({
           <div className="account-menu" role="navigation" aria-label="Account menu">
             <div className="account-menu-content" role="menu">
               {/* Lock Wallet */}
-              <button
+              <Button
                 type="button"
+                variant="surface"
                 className="account-menu-item"
                 onClick={() => handleSelect(onSelectLock)}
                 role="menuitem"
               >
                 <Lock size={16} />
                 <span>Lock Wallet</span>
-              </button>
+              </Button>
 
               {/* Divider */}
               <div className="account-menu-divider" />
 
                {/* Contacts and Connected dapps */}
-               <button
+               <Button
                  type="button"
+                 variant="surface"
                  className="account-menu-item"
                  onClick={() => handleSelect(onSelectContacts)}
                  role="menuitem"
                >
                  <UserRoundPlus size={16} />
                  <span>Contacts</span>
-               </button>
-               <button
+               </Button>
+               <Button
                  type="button"
+                 variant="surface"
                  className="account-menu-item"
                  onClick={() => handleSelect(onSelectConnectedDapps)}
                  role="menuitem"
                >
                  <Globe2 size={16} />
                  <span>Connected dapps</span>
-               </button>
+               </Button>
 
                {/* Divider */}
                <div className="account-menu-divider" />
 
                {/* Create Token, Manage Tokens, Storage menus, Fix Voting Conflict */}
-               <button
+               <Button
                  type="button"
+                 variant="surface"
                  className="account-menu-item"
                  onClick={() => handleSelect(onSelectCreateToken)}
                  role="menuitem"
                >
                  <Plus size={16} />
                  <span>Create Token</span>
-               </button>
-               <button
+               </Button>
+               <Button
                  type="button"
+                 variant="surface"
                  className="account-menu-item"
                  onClick={() => handleSelect(onSelectManageTokens)}
                  role="menuitem"
                >
                  <Coins size={16} />
                  <span>Manage Tokens</span>
-               </button>
+               </Button>
                
                {/* Storage menus - unclickable for now */}
-               <button
+               <Button
                  type="button"
+                 variant="surface"
                  className="account-menu-item account-menu-item--disabled"
                  disabled
                  role="menuitem"
                >
                  <Database size={16} />
                  <span>Create Storage</span>
-               </button>
-               <button
+               </Button>
+               <Button
                  type="button"
+                 variant="surface"
                  className="account-menu-item account-menu-item--disabled"
                  disabled
                  role="menuitem"
                >
                  <HardDrive size={16} />
                  <span>Manage Storage</span>
-               </button>
+               </Button>
                
                {/* Certificates menu - unclickable for now */}
-               <button
+               <Button
                  type="button"
+                 variant="surface"
                  className="account-menu-item account-menu-item--disabled"
                  disabled
                  role="menuitem"
                >
                  <FileText size={16} />
                  <span>Certificates</span>
-               </button>
+               </Button>
               {onRecoverFromVotingConflict && (
-                <button
+                <Button
                   type="button"
+                  variant="primary"
                   className="account-menu-item account-menu-item--recovery"
                   onClick={() => handleRecoverySelect(onRecoverFromVotingConflict)}
                   role="menuitem"
@@ -246,50 +257,53 @@ export default function Profile({
                     {recoveryCompleted ? 'Recovery Complete' : 
                      recoveryLoading ? 'Recovering...' : 'Fix Voting Conflict'}
                   </span>
-                </button>
+                </Button>
               )}
 
               {/* Divider */}
               <div className="account-menu-divider" />
 
                {/* Send a tip */}
-               <button
+               <Button
                  type="button"
+                 variant="surface"
                  className="account-menu-item"
                  onClick={() => handleSelect(onSelectBuyCoffee)}
                  role="menuitem"
                >
                  <Coffee size={16} />
                  <span>Send a tip</span>
-               </button>
+               </Button>
 
                {/* Divider */}
                <div className="account-menu-divider" />
 
                {/* Wallet Settings */}
-               <button
+               <Button
                  type="button"
+                 variant="surface"
                  className="account-menu-item"
                  onClick={() => handleSelect(onSelectSettings)}
                  role="menuitem"
                >
                  <SettingsIcon size={16} />
                  <span>Wallet Settings</span>
-               </button>
+               </Button>
 
                {/* Divider */}
                <div className="account-menu-divider" />
 
               {/* Log out */}
-              <button
+              <Button
                 type="button"
+                variant="danger"
                 className="account-menu-item account-menu-item--danger"
                 onClick={() => handleSelect(onSelectLogout)}
                 role="menuitem"
               >
                 <LogOut size={16} />
                 <span>Log out</span>
-              </button>
+              </Button>
             </div>
           </div>
         </>

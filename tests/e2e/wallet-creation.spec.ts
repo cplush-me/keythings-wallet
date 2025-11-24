@@ -67,12 +67,5 @@ test.describe('Wallet Creation Flow', () => {
     const generateButton = extensionPage.page.locator('text=Generate recovery phrase');
     await expect(generateButton).toBeDisabled();
   });
-
-  test.skip('prevents duplicate wallet names', async () => {
-    // TODO: This test requires additional UI flow for creating multiple wallets
-    // and testing duplicate name validation. Currently the wallet creation
-    // completes and goes to dashboard, making it complex to test duplicate names.
-    // Skip for now until we have a way to create multiple wallets in a session.
-  });
 });
 
