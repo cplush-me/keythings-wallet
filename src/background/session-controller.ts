@@ -148,6 +148,7 @@ class SessionController {
   private lockTimeoutMs: number = DEFAULT_LOCK_TIMEOUT_MINUTES * 60 * 1000;
   private lockExpiryTimestamp: number | null = null;
   private timeoutId: ReturnType<typeof setTimeout> | null = null;
+  private allowUnlockedSeedPersistence = false;
   private initialised: Promise<void>;
 
   constructor() {
@@ -187,19 +188,25 @@ class SessionController {
   private async setUnlockedSeed(seed: Uint8Array | null): Promise<void> {
     this.replaceUnlockedSeed(seed);
     try {
-      if (seed && seed.length > 0) {
-        await persistUnlockedSeedCache(seed, this.lockExpiryTimestamp ?? null);
-      } else {
-        await clearUnlockedSeedCache();
+      if (seed && seed.length > 0 && this.allowUnlockedSeedPersistence) {
+        await persistUnlockedSeedCache(seed, this.lockExpiryTimestamp ?? null, this.allowUnlockedSeedPersistence);
+        return;
       }
+
+      await clearUnlockedSeedCache();
     } catch (error) {
       secureLogger.warn('[KeetaWallet] Failed to update unlocked seed session cache:', error);
     }
   }
 
   private async restoreUnlockedSeedFromSessionStorage(): Promise<Uint8Array | null> {
+    if (!this.allowUnlockedSeedPersistence) {
+      await clearUnlockedSeedCache();
+      return null;
+    }
+
     try {
-      const restored = await restoreUnlockedSeedCache();
+      const restored = await restoreUnlockedSeedCache(this.allowUnlockedSeedPersistence);
       if (!restored) {
         return null;
       }
@@ -219,9 +226,14 @@ class SessionController {
     try {
       const settings = await getWalletSettings();
       this.setLockTimeoutMinutes(settings.autoLockMinutes, false);
+      this.allowUnlockedSeedPersistence = Boolean(settings.allowUnlockedSeedPersistence);
+      if (!this.allowUnlockedSeedPersistence) {
+        await clearUnlockedSeedCache();
+      }
     } catch (error) {
       secureLogger.warn('[KeetaWallet] Failed to load wallet settings for session controller:', error);
       this.setLockTimeoutMinutes(DEFAULT_LOCK_TIMEOUT_MINUTES, false);
+      this.allowUnlockedSeedPersistence = false;
     }
   }
 
@@ -838,6 +850,26 @@ class SessionController {
     return this.getStateSnapshot();
   }
 
+  async applyUnlockedSeedPersistenceSetting(enabled: boolean): Promise<SessionStateSnapshot> {
+    await this.ensureInitialised();
+    this.allowUnlockedSeedPersistence = Boolean(enabled);
+
+    if (!this.allowUnlockedSeedPersistence) {
+      await clearUnlockedSeedCache();
+      return this.getStateSnapshot();
+    }
+
+    try {
+      if (this.unlockedSeed && this.unlockedSeed.length > 0) {
+        await persistUnlockedSeedCache(this.unlockedSeed, this.lockExpiryTimestamp ?? null, this.allowUnlockedSeedPersistence);
+      }
+    } catch (error) {
+      secureLogger.warn('[KeetaWallet] Failed to persist unlocked seed after enabling persistence:', error);
+    }
+
+    return this.getStateSnapshot();
+  }
+
   async handleLockAlarm(alarm: chrome.alarms.Alarm): Promise<void> {
     if (!alarm || alarm.name !== LOCK_ALARM_NAME) {
       return;
@@ -903,6 +935,7 @@ const isSessionControlRequest = (message: unknown): message is SessionControlReq
     candidate.type === 'keeta:session:clear' ||
     candidate.type === 'keeta:session:touch' ||
     candidate.type === 'keeta:session:set-lock-timeout' ||
+    candidate.type === 'keeta:session:set-unlocked-persistence' ||
     candidate.type === 'keeta:session:record-mismatch' ||
     candidate.type === 'keeta:session:record-event'
   );
@@ -968,6 +1001,11 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
         }
         case 'keeta:session:set-lock-timeout': {
           const state = await sessionController.applyLockTimeoutSetting(message.minutes);
+          sendResponse({ ok: true, kind: 'state', state } satisfies SessionControlResponse);
+          break;
+        }
+        case 'keeta:session:set-unlocked-persistence': {
+          const state = await sessionController.applyUnlockedSeedPersistenceSetting(message.enabled);
           sendResponse({ ok: true, kind: 'state', state } satisfies SessionControlResponse);
           break;
         }

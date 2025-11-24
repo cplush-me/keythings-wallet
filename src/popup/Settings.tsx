@@ -382,6 +382,27 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
     })();
   };
 
+  const handleUnlockedSeedPersistenceToggle = (next: boolean) => {
+    (async () => {
+      try {
+        const updated = await saveWalletSettings({
+          allowUnlockedSeedPersistence: next,
+        });
+        setSettings(updated);
+        sessionManager.setUnlockedSeedPersistence(updated.allowUnlockedSeedPersistence);
+        showFeedback(
+          'success',
+          next
+            ? 'Session cache enabled on this device.'
+            : 'Session cache disabled. Unlock again after restarts.',
+        );
+      } catch (error) {
+        secureLogger.warn('Failed to update unlocked seed persistence setting:', error);
+        showFeedback('error', 'Could not update session persistence setting.');
+      }
+    })();
+  };
+
   const revealSecret = React.useCallback(
     async (target: ExportTarget, password: string): Promise<RevealResult> => {
       if (!activeWallet) {
@@ -743,6 +764,29 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
                 aria-label="Require password per transaction"
                 checked={settings.requirePasswordPerTransaction}
                 onCheckedChange={handleRequirePasswordToggle}
+              />
+            </div>
+          </div>
+
+          <div className="wallet-settings-item">
+            <header>
+              <LockKeyhole size={16} />
+              <h3>Keep session unlocked after restart</h3>
+            </header>
+            <div className="settings-toggle">
+              <div className="settings-toggle-text">
+                <p>Store an encrypted session cache so the wallet can auto-recover after service worker restarts.</p>
+                <p
+                  className="settings-hint"
+                  title="Enable only on trusted devices. Stores an encrypted session cache locally so you can reopen the wallet without re-entering your password after restarts."
+                >
+                  Disable on shared or untrusted devices.
+                </p>
+              </div>
+              <Toggle
+                aria-label="Keep session unlocked after restart"
+                checked={settings.allowUnlockedSeedPersistence}
+                onCheckedChange={handleUnlockedSeedPersistenceToggle}
               />
             </div>
           </div>

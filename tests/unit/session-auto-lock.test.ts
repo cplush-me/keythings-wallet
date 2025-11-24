@@ -70,8 +70,8 @@ vi.mock('~/background/wallet-provider-handler', () => ({
 
 // Mock the unlocked seed cache
 vi.mock('~/background/unlocked-seed-cache', () => ({
-  restoreUnlockedSeedCache: vi.fn(async () => {
-    if (!mockHasValidSeed) return null;
+  restoreUnlockedSeedCache: vi.fn(async (allowPersistence: boolean) => {
+    if (!allowPersistence || !mockHasValidSeed) return null;
     // Check if the session store has the legacy seed
     const legacySeed = mockSessionStore?.get(UNLOCKED_SEED_SESSION_KEY);
     if (Array.isArray(legacySeed)) {
