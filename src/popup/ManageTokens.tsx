@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle, Coins, ArrowLeft } from 'lucide-react';
-import { BackButton } from '~/components/ui';
+import { BackButton, Button } from '~/components/ui';
 import ActionButton from './components/ActionButton';
 import { SkeletonCard } from './components/SkeletonCard';
 import { useProgressiveList } from '~/lib/use-progressive-list';
@@ -302,14 +302,16 @@ export default function ManageTokens({ onTokenSelect, onBack, onNavigateToTokenD
                         <SkeletonCard className="token-card token-card--skeleton" />
                       ) : null}
                       <div ref={manageTokensSentinelRef} className="virtualized-list-sentinel" aria-hidden="true" />
-                      <button
-                        type="button"
-                        className="virtualized-load-more"
-                        onClick={loadMoreTokens}
-                        disabled={isLoadingMoreTokens}
-                      >
-                        {isLoadingMoreTokens ? 'Loading more tokens…' : 'Load more tokens'}
-                      </button>
+                <Button
+                  type="button"
+                  className="virtualized-load-more"
+                  onClick={loadMoreTokens}
+                  disabled={isLoadingMoreTokens}
+                  variant="surface"
+                  size="compact"
+                >
+                  {isLoadingMoreTokens ? 'Loading more tokens…' : 'Load more tokens'}
+                </Button>
                     </>
                   ) : null}
                 </>

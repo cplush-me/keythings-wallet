@@ -26,7 +26,7 @@ import {
   ChevronDown,
   Activity,
 } from 'lucide-react';
-import { Button } from '~/components/ui';
+import { Button, Input } from '~/components/ui';
 import { z } from 'zod';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import type { TokenAccount } from '~/lib/keeta-account-types';
@@ -1284,7 +1284,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                 <div className="token-field-section">
                   <div className={`token-input-wrapper ${errors.name ? 'input-error' : ''}`}>
                     <span className="token-field-label">Token Name:</span>
-                    <input
+                    <Input
                       value={tokenName}
                       onChange={(e) => {
                         setTokenName(e.target.value);
@@ -1304,7 +1304,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                 <div className="token-field-section">
                   <div className={`token-input-wrapper ${errors.symbol ? 'input-error' : ''}`}>
                     <span className="token-field-label">Token Symbol:</span>
-                    <input
+                    <Input
                       value={tokenSymbol}
                       onChange={(e) => {
                         const upperValue = e.target.value.toUpperCase();
@@ -1335,7 +1335,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                 <div className="token-field-section">
                   <div className={`token-input-wrapper ${errors.supply ? 'input-error' : ''}`}>
                     <span className="token-field-label">Supply:</span>
-                    <input
+                    <Input
                       type="text"
                       value={tokenSupply.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
                       onChange={(e) => {
@@ -1456,13 +1456,15 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
           {/* Access Control */}
           <div className="token-detail-section-header">
             <h3>Access Control</h3>
-            <button 
+            <Button 
               className="token-detail-edit-btn" 
               title="Edit access control settings"
               onClick={() => navigateTo('wallet-access')}
+              variant="surface"
+              size="compact"
             >
               <ArrowRight size={14} />
-            </button>
+            </Button>
           </div>
           <div className="token-detail-section-content">
             <span className="token-detail-access-status">
@@ -1478,13 +1480,15 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
             <>
               <div className="token-detail-section-header">
                 <h3>Approved Accounts</h3>
-                <button 
+                <Button 
                   className="token-detail-edit-btn" 
                   title="Edit approved accounts"
                   onClick={() => navigateTo('approved-accounts')}
+                  variant="surface"
+                  size="compact"
                 >
                   <ArrowRight size={14} />
-                </button>
+                </Button>
               </div>
               <div className="token-detail-section-content">
                 <span className="token-detail-access-status">
@@ -1628,16 +1632,18 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
           {/* Admins Section */}
           <div className="token-detail-section-header">
             <h3>Admins</h3>
-            <button 
+            <Button 
               className="token-detail-edit-btn" 
               title="Edit admins"
               onClick={() => navigateTo('admins', {
                 skipHistory: true,
                 duration: VIEW_TRANSITION_DURATION,
               })}
+              variant="surface"
+              size="compact"
             >
               <ArrowRight size={14} />
-            </button>
+            </Button>
           </div>
           <div className="token-detail-section-content">
             <div className="token-detail-admins">
@@ -2331,19 +2337,21 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
           <p className="send-review-subtitle">
             This extra step is required because "Password per transaction" is enabled in your wallet settings.
             To change this, click{' '}
-            <button
+            <Button
               type="button"
               className="send-settings-link"
               onClick={() => {/* TODO: Navigate to settings */}}
+              variant="surface"
+              size="compact"
             >
               Settings
-            </button>{' '}
+            </Button>{' '}
             in the main menu.
           </p>
         </header>
         <div className="send-password-input-wrapper">
           <h3 className="send-section-title">Password</h3>
-          <input
+          <Input
             type="password"
             value={password}
             onChange={(e) => {
