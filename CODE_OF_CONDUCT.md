@@ -6,7 +6,7 @@ This project follows a code of conduct inspired by the [Contributor Covenant](ht
 
 ## Our Pledge
 
-We as maintainers and contributors pledge to make participation in our community a harassment‑free experience for everyone, regardless of:
+We as maintainers and contributors pledge to make participation in our community a harassment-free experience for everyone, regardless of:
 
 - Age
 - Body size
@@ -35,7 +35,7 @@ Examples of unacceptable behavior include:
 - The use of sexualized language or imagery and unwelcome sexual attention or advances
 - Trolling, insulting/derogatory comments, and personal or political attacks
 - Public or private harassment
-- Publishing others’ private information (such as physical or email address) without explicit permission
+- Publishing others" private information (such as physical or email address) without explicit permission
 - Other conduct which could reasonably be considered inappropriate in a professional setting
 
 ## Our Responsibilities
@@ -50,7 +50,7 @@ This Code of Conduct applies within all project spaces, including:
 
 - GitHub issues and pull requests
 - Code reviews
-- Discussions in project‑related communication channels
+- Discussions in project-related communication channels
 
 It also applies when an individual is officially representing the project or its community in public spaces.
 
