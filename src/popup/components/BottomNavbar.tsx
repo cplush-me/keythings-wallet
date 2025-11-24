@@ -1,5 +1,6 @@
 import React from 'react';
 import { Home, Inbox, User, Settings, Users } from 'lucide-react';
+import { Button } from '~/components/ui';
 
 export type BottomNavView = 'overview' | 'contacts' | 'settings' | 'profile' | 'inbox';
 
@@ -22,10 +23,11 @@ const BottomNavbar: React.FC<BottomNavbarProps> = ({ activeView, onNavigate }) =
             {navItems.map((item) => {
                 const isActive = activeView === item.id || (item.id === 'profile' && activeView === 'developer'); // Map developer to profile for now if needed
                 return (
-                    <button
+                    <Button
                         key={item.id}
                         className={`bottom-nav-item ${isActive ? 'active' : ''}`}
                         type="button"
+                        variant="surface"
                         onClick={() => {
                             if (!item.isDisabled) {
                                 onNavigate(item.id as BottomNavView);
@@ -38,7 +40,7 @@ const BottomNavbar: React.FC<BottomNavbarProps> = ({ activeView, onNavigate }) =
                             {item.icon}
                         </div>
                         <span className="bottom-nav-label">{item.label}</span>
-                    </button>
+                    </Button>
                 );
             })}
         </div>

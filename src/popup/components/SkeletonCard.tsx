@@ -1,4 +1,5 @@
 import React from 'react';
+import { Skeleton } from '~/components/ui';
 
 interface SkeletonCardProps {
   className?: string;
@@ -24,17 +25,17 @@ export const SkeletonCard: React.FC<SkeletonCardProps> = ({
     <div className={className} aria-hidden="true">
       {iconSkeleton && (
         <div className={iconClass}>
-          <div className={skeletonClass} />
+          <Skeleton className={skeletonClass} />
         </div>
       )}
       <div className={metaClass}>
         {Array.from({ length: metaSkeletons }, (_, index) => (
-          <div key={index} className={skeletonClass} />
+          <Skeleton key={index} className={skeletonClass} />
         ))}
       </div>
       {amountSkeleton && (
         <div className={amountClass}>
-          <div className={skeletonClass} />
+          <Skeleton className={skeletonClass} />
         </div>
       )}
     </div>

@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Wifi, WifiOff, RefreshCw } from 'lucide-react';
+import { Banner, Button } from '~/components/ui';
+import { cn } from '~/lib/utils';
 import { NetworkErrorHandler, NetworkStatusChecker } from '~/lib/network-error-handler';
 
 interface NetworkStatusBannerProps {
@@ -90,7 +92,10 @@ export default function NetworkStatusBanner({ className = '' }: NetworkStatusBan
   );
 
   return (
-    <div className={`network-status-banner ${className}`}>
+    <Banner
+      variant={isOnline ? 'warning' : 'danger'}
+      className={cn('network-status-banner', className)}
+    >
       <div className="network-status-content">
         <div className="network-status-icon">
           {isOnline ? (
@@ -115,23 +120,27 @@ export default function NetworkStatusBanner({ className = '' }: NetworkStatusBan
         </div>
         
         <div className="network-status-actions">
-          <button
+          <Button
             onClick={handleRetry}
             className="network-status-retry-btn"
             title="Retry connection"
+            size="compact"
+            variant="primary"
           >
             <RefreshCw size={14} />
             Retry
-          </button>
-          <button
+          </Button>
+          <Button
             onClick={handleDismiss}
             className="network-status-dismiss-btn"
             title="Dismiss"
+            size="compact"
+            variant="ghost"
           >
             ×
-          </button>
+          </Button>
         </div>
       </div>
-    </div>
+    </Banner>
   );
 }

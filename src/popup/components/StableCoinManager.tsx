@@ -6,6 +6,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useKeeta } from '../../lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
+import { Button, Input } from '~/components/ui';
 import ActionButton from './ActionButton';
 import { secureLogger } from '~/lib/secure-logger';
 import { generateSecureUppercaseString } from '~/lib/secure-random';
@@ -393,7 +394,7 @@ export const StableCoinManager: React.FC<StableCoinManagerProps> = ({ onClose })
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Name
             </label>
-            <input
+            <Input
               type="text"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -406,7 +407,7 @@ export const StableCoinManager: React.FC<StableCoinManagerProps> = ({ onClose })
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Symbol
             </label>
-            <input
+            <Input
               type="text"
               value={formData.symbol}
               onChange={(e) => setFormData({ ...formData, symbol: e.target.value })}
@@ -420,7 +421,7 @@ export const StableCoinManager: React.FC<StableCoinManagerProps> = ({ onClose })
           <label className="block text-sm font-medium text-gray-700 mb-2">
             Reference Asset
           </label>
-          <input
+          <Input
             type="text"
             value={formData.referenceAsset}
             onChange={(e) => setFormData({ ...formData, referenceAsset: e.target.value })}
@@ -438,7 +439,7 @@ export const StableCoinManager: React.FC<StableCoinManagerProps> = ({ onClose })
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Min Collateral Ratio
             </label>
-            <input
+            <Input
               type="number"
               step="0.01"
               value={formData.minCollateralRatio}
@@ -452,7 +453,7 @@ export const StableCoinManager: React.FC<StableCoinManagerProps> = ({ onClose })
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Liquidation Ratio
             </label>
-            <input
+            <Input
               type="number"
               step="0.01"
               value={formData.liquidationRatio}
@@ -466,7 +467,7 @@ export const StableCoinManager: React.FC<StableCoinManagerProps> = ({ onClose })
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Liquidation Penalty
             </label>
-            <input
+            <Input
               type="number"
               step="0.01"
               value={formData.liquidationPenalty}
@@ -486,7 +487,7 @@ export const StableCoinManager: React.FC<StableCoinManagerProps> = ({ onClose })
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Target Price
             </label>
-            <input
+            <Input
               type="number"
               step="0.01"
               value={formData.targetPrice}
@@ -500,7 +501,7 @@ export const StableCoinManager: React.FC<StableCoinManagerProps> = ({ onClose })
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Price Tolerance
             </label>
-            <input
+            <Input
               type="number"
               step="0.01"
               value={formData.priceTolerance}
@@ -514,7 +515,7 @@ export const StableCoinManager: React.FC<StableCoinManagerProps> = ({ onClose })
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Rebalance Frequency
             </label>
-            <input
+            <Input
               type="number"
               value={formData.rebalanceFrequency}
               onChange={(e) => setFormData({ ...formData, rebalanceFrequency: parseInt(e.target.value) })}
@@ -578,12 +579,12 @@ export const StableCoinManager: React.FC<StableCoinManagerProps> = ({ onClose })
         <div className="bg-white rounded-lg p-6 shadow-sm">
           <h3 className="text-lg font-semibold mb-4">Deposit Collateral</h3>
           <div className="space-y-3">
-            <input
+            <Input
               type="number"
               placeholder="Collateral Amount"
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
-            <input
+            <Input
               type="text"
               placeholder="Keeta Token Address"
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -600,12 +601,12 @@ export const StableCoinManager: React.FC<StableCoinManagerProps> = ({ onClose })
         <div className="bg-white rounded-lg p-6 shadow-sm">
           <h3 className="text-lg font-semibold mb-4">Withdraw Collateral</h3>
           <div className="space-y-3">
-            <input
+            <Input
               type="number"
               placeholder="Stable Coin Amount"
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
-            <input
+            <Input
               type="text"
               placeholder="Keeta Token Address"
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -681,46 +682,54 @@ export const StableCoinManager: React.FC<StableCoinManagerProps> = ({ onClose })
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold">Stable Coin Manager</h2>
         {onClose && (
-          <button
+          <Button
             onClick={onClose}
             className="text-gray-500 hover:text-gray-700"
+            variant="ghost"
+            size="compact"
           >
             ✕
-          </button>
+          </Button>
         )}
       </div>
 
       <div className="flex space-x-1 mb-6 bg-gray-100 rounded-lg p-1">
-        <button
+        <Button
           onClick={() => setActiveTab('create')}
           className={`flex-1 py-2 px-4 rounded-md text-sm font-medium ${
             activeTab === 'create'
               ? 'bg-white text-blue-600 shadow-sm'
               : 'text-gray-600 hover:text-gray-900'
           }`}
+          variant="surface"
+          size="compact"
         >
           Create
-        </button>
-        <button
+        </Button>
+        <Button
           onClick={() => setActiveTab('manage')}
           className={`flex-1 py-2 px-4 rounded-md text-sm font-medium ${
             activeTab === 'manage'
               ? 'bg-white text-blue-600 shadow-sm'
               : 'text-gray-600 hover:text-gray-900'
           }`}
+          variant="surface"
+          size="compact"
         >
           Manage
-        </button>
-        <button
+        </Button>
+        <Button
           onClick={() => setActiveTab('positions')}
           className={`flex-1 py-2 px-4 rounded-md text-sm font-medium ${
             activeTab === 'positions'
               ? 'bg-white text-blue-600 shadow-sm'
               : 'text-gray-600 hover:text-gray-900'
           }`}
+          variant="surface"
+          size="compact"
         >
           Positions
-        </button>
+        </Button>
       </div>
 
       {activeTab === 'create' && renderCreateTab()}
