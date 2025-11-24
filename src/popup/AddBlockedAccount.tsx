@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { Loader2, Plus } from 'lucide-react';
+import { Input } from '~/components/ui';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { addBlockedAccount } from '~/lib/blocked-accounts';
 import { saveBlockedAccountName } from '~/lib/blocked-account-names';
@@ -171,7 +172,7 @@ const AddBlockedAccount: React.FC<AddBlockedAccountProps> = ({ onComplete, initi
                 
                 <div className="add-contact-label">
                   <label htmlFor="blocked-account-name">Name</label>
-                  <input
+                  <Input
                     id="blocked-account-name"
                     type="text"
                     className="add-contact-input"
@@ -189,7 +190,8 @@ const AddBlockedAccount: React.FC<AddBlockedAccountProps> = ({ onComplete, initi
 
                 <div className="add-contact-label">
                   <label htmlFor="blocked-account-address">Keeta address</label>
-                  <textarea
+                  <Input
+                    as="textarea"
                     id="blocked-account-address"
                     className="add-contact-textarea"
                     placeholder="Paste a Keeta public key"

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Flame, Loader2 } from 'lucide-react';
+import { Button, Input } from '~/components/ui';
 import ActionButton from './ActionButton';
 import { formatSupplyAmount } from '~/lib/token-supply';
 import type { TokenFieldType } from '~/types/token';
@@ -214,7 +215,7 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
                   )}
 
                   <div className="send-amount-input-container">
-                    <input
+                    <Input
                       type="text"
                       value={amount}
                       onChange={(e) => {
@@ -237,34 +238,42 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
 
                   {maxAmount > 0n && (
                     <div className="token-percentage-buttons">
-                      <button
+                      <Button
                         type="button"
                         onClick={() => handlePercentageClick(10)}
                         className="token-percentage-btn"
+                        variant="surface"
+                        size="compact"
                       >
                         -10%
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         onClick={() => handlePercentageClick(25)}
                         className="token-percentage-btn"
+                        variant="surface"
+                        size="compact"
                       >
                         -25%
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         onClick={() => handlePercentageClick(50)}
                         className="token-percentage-btn"
+                        variant="surface"
+                        size="compact"
                       >
                         -50%
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         onClick={() => handlePercentageClick(100)}
                         className="token-percentage-btn"
+                        variant="surface"
+                        size="compact"
                       >
                         -100%
-                      </button>
+                      </Button>
                     </div>
                   )}
 

@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { ArrowLeft, Loader2, Plus, UserRoundPlus } from 'lucide-react';
+import { Button, Input } from '~/components/ui';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { addContact, type ContactRecord } from '~/lib/contacts';
 import { secureLogger } from '~/lib/secure-logger';
@@ -128,13 +129,13 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
 
   return (
     <div className="add-contact-page">
-      <div className="add-contact-navbar">
-        <div className="add-contact-navbar-left">
-          <button type="button" className="back-chip" onClick={onBack}>
+        <div className="add-contact-navbar">
+          <div className="add-contact-navbar-left">
+          <Button type="button" className="back-chip" onClick={onBack} variant="ghost" size="compact">
             <ArrowLeft size={14} />
             <span>Back</span>
-          </button>
-        </div>
+          </Button>
+          </div>
         <div className="add-contact-navbar-center" />
         <div className="add-contact-navbar-right">
           <div className="add-contact-navbar-title">
@@ -160,7 +161,7 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
           
           <div className="add-contact-label">
             <label htmlFor="contact-name">Name</label>
-            <input
+            <Input
               id="contact-name"
               type="text"
               className="add-contact-input"
@@ -178,7 +179,8 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
 
           <div className="add-contact-label">
             <label htmlFor="contact-address">Keeta address</label>
-            <textarea
+            <Input
+              as="textarea"
               id="contact-address"
               className="add-contact-textarea"
               placeholder="Paste a Keeta public key"
@@ -196,7 +198,8 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
 
           <div className="add-contact-label">
             <label htmlFor="contact-note">Notes (optional)</label>
-            <textarea
+            <Input
+              as="textarea"
               id="contact-note"
               className="add-contact-textarea"
               placeholder="Usage, context, or reminders"
@@ -207,10 +210,11 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
             />
           </div>
 
-          <button
+          <Button
             type="submit"
             className="add-contact-submit"
             disabled={isSubmitting}
+            variant="primary"
           >
             {isSubmitting ? (
               <>
@@ -223,7 +227,7 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
                 <span>Add contact</span>
               </>
             )}
-          </button>
+          </Button>
         </form>
         </section>
       </div>
@@ -232,4 +236,3 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
 };
 
 export default AddContact;
-

@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowLeft, Globe2, Loader2, PlugZap } from 'lucide-react';
+import { Button } from '~/components/ui';
 import { useMountedRef } from '~/lib/use-mounted-ref';
 import { RuntimeMessagingUnavailableError, sendRuntimeMessage } from '~/lib/runtime-messaging';
 import type { ConnectedDappInfo } from '~/types/connected-dapp';
@@ -154,10 +155,10 @@ const ConnectedDapps: React.FC<ConnectedDappsProps> = ({ onBack }) => {
     <div className="connected-dapps-page contacts-page">
       <div className="contacts-navbar">
         <div className="contacts-navbar-left">
-          <button type="button" className="back-chip" onClick={onBack}>
+          <Button type="button" className="back-chip" onClick={onBack} variant="ghost" size="compact">
             <ArrowLeft size={14} />
             <span>Back</span>
-          </button>
+          </Button>
         </div>
         <div className="contacts-navbar-center" />
         <div className="contacts-navbar-right">
@@ -217,18 +218,20 @@ const ConnectedDapps: React.FC<ConnectedDappsProps> = ({ onBack }) => {
                       </div>
                     </div>
                     <div className="contacts-row-actions">
-                      <button
+                      <Button
                         type="button"
                         className="contacts-row-btn contacts-row-btn--danger"
                         onClick={() => handleDisconnect(entry.origin)}
                         disabled={disconnectingOrigin === entry.origin}
+                        variant="danger"
+                        size="compact"
                       >
                         {disconnectingOrigin === entry.origin ? (
                           <Loader2 size={16} className="animate-spin" />
                         ) : (
                           <PlugZap size={16} />
                         )}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 );

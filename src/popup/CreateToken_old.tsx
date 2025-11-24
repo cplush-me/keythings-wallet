@@ -7,6 +7,7 @@ import {
   Trash2,
   ChevronDown,
 } from 'lucide-react';
+import { Button, Input } from '~/components/ui';
 import { useUserClient } from '~/lib/use-user-client';
 import { useMountedRef } from '~/lib/use-mounted-ref';
 import { createTokenWithMetadata } from '~/lib/token-creation';
@@ -324,11 +325,11 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
     <div className="developer-page contacts-page">
       <div className="contacts-navbar developer-navbar">
         <div className="contacts-navbar-left">
-          {onBack && (
-            <button type="button" className="back-chip" onClick={onBack}>
+            {onBack && (
+            <Button type="button" className="back-chip" onClick={onBack} variant="ghost" size="compact">
               <ArrowLeft size={14} />
               <span>Back</span>
-            </button>
+            </Button>
           )}
         </div>
         <div className="contacts-navbar-center" />
@@ -381,15 +382,17 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
                         className="hidden-file-input"
                         aria-label="Token icon image upload"
                       />
-                      <button
+                      <Button
                         type="button"
                         className="settings-actions-button"
                         onClick={handleImageButtonClick}
                         disabled={tokenLoading}
+                        variant="surface"
+                        size="compact"
                       >
                         {uploadedImage ? <Trash2 size={16} /> : <Upload size={16} />}
                         <span>{uploadedImage ? "Delete Image" : "Choose Image"}</span>
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -529,7 +532,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
           <div className="token-field-section">
             <div className={`token-input-wrapper ${errors.decimals ? 'input-error' : ''}`}>
               <span className="token-field-label">Decimal Places:</span>
-              <input
+              <Input
                 type="number"
                 value={tokenDecimals}
                 onChange={(e) => {
@@ -553,22 +556,26 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
             <label className="access-mode-label">Access Mode</label>
             <div className="access-mode-toggle">
               <div className={`toggle-background ${tokenAccess === 'private' ? 'toggle-left' : 'toggle-right'}`} />
-              <button
+              <Button
                 type="button"
                 onClick={() => setTokenAccess('private')}
                 disabled={tokenLoading}
                 className={`toggle-button ${tokenAccess === 'private' ? 'toggle-active' : 'toggle-inactive'}`}
+                variant="surface"
+                size="compact"
               >
                 Private
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={() => setTokenAccess('public')}
                 disabled={tokenLoading}
                 className={`toggle-button ${tokenAccess === 'public' ? 'toggle-active' : 'toggle-inactive'}`}
+                variant="surface"
+                size="compact"
               >
                 Public
-              </button>
+              </Button>
             </div>
           </div>
 

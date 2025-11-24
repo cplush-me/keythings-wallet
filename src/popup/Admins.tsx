@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, Loader2, Plus, Trash2, Shield } from 'lucide-react';
+import { Button } from '~/components/ui';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
@@ -81,31 +82,35 @@ const AdminRow: React.FC<{
         </div>
       </div>
       <div className="contacts-row-actions">
-        <button
+        <Button
           type="button"
           className="contacts-row-action"
           onClick={handleCopy}
           title="Copy address"
+          variant="surface"
+          size="compact"
         >
           {copied ? (
             <Copy size={14} className="text-green-500" />
           ) : (
             <Copy size={14} />
           )}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           className="contacts-row-action"
           onClick={() => onRemove(admin)}
           disabled={removing}
           title="Remove admin"
+          variant="surface"
+          size="compact"
         >
           {removing ? (
             <Loader2 size={14} className="animate-spin" />
           ) : (
             <Trash2 size={14} />
           )}
-        </button>
+        </Button>
       </div>
       <div className="contacts-row-permissions">
         <span className={`permission-tag ${getPermissionColor(admin.permissions)}`}>
@@ -369,14 +374,16 @@ const Admins: React.FC<AdminsProps> = ({
       
       <div className="unified-section-header">
         <h3>Token Admins</h3>
-        <button 
+        <Button 
           type="button" 
           className="contacts-add-text" 
           onClick={handleAddAdmin}
+          variant="surface"
+          size="compact"
         >
           <Plus size={14} />
           Add an admin
-        </button>
+        </Button>
       </div>
       
       <div className="virtualized-contacts-list">

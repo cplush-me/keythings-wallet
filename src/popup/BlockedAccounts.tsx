@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Copy, Loader2, Plus, Trash2, UserX } from 'lucide-react';
+import { Button } from '~/components/ui';
 import { getBlockedAccountsFromSDK } from '~/lib/blocked-accounts';
 import { getBlockedAccountName, removeBlockedAccountName } from '~/lib/blocked-account-names';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
@@ -56,7 +57,7 @@ const BlockedAccountRow: React.FC<{
         </div>
       </div>
       <div className="contacts-row-actions">
-        <button
+        <Button
           type="button"
           className={`contacts-row-btn ${copied ? 'contacts-row-btn--success' : ''}`}
           onClick={async () => {
@@ -69,18 +70,22 @@ const BlockedAccountRow: React.FC<{
           }}
           disabled={copied}
           title={copied ? 'Copied!' : 'Copy address'}
+          variant="surface"
+          size="compact"
         >
           {copied ? <Loader2 size={14} className="animate-spin" /> : <Copy size={14} />}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           className="contacts-row-btn contacts-row-btn--danger"
           onClick={() => onRemove(account)}
           disabled={removing}
           title="Remove from blocked accounts"
+          variant="danger"
+          size="compact"
         >
           {removing ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
-        </button>
+        </Button>
       </div>
     </div>
   );

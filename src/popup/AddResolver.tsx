@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { ArrowLeft, Loader2, Plus, Server } from 'lucide-react';
+import { Button, Input } from '~/components/ui';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
 import {
@@ -135,10 +136,10 @@ const AddResolver: React.FC<AddResolverProps> = ({ onBack, onComplete, initialAd
         <div className="add-contact-page">
             <div className="add-contact-navbar">
                 <div className="add-contact-navbar-left">
-                    <button type="button" className="back-chip" onClick={onBack}>
+                    <Button type="button" className="back-chip" onClick={onBack} variant="ghost" size="compact">
                         <ArrowLeft size={14} />
                         <span>Back</span>
-                    </button>
+                    </Button>
                 </div>
                 <div className="add-contact-navbar-center" />
                 <div className="add-contact-navbar-right">
@@ -165,7 +166,7 @@ const AddResolver: React.FC<AddResolverProps> = ({ onBack, onComplete, initialAd
 
                         <div className="add-contact-label">
                             <label htmlFor="resolver-name">Name</label>
-                            <input
+                            <Input
                                 id="resolver-name"
                                 type="text"
                                 className="add-contact-input"
@@ -183,7 +184,8 @@ const AddResolver: React.FC<AddResolverProps> = ({ onBack, onComplete, initialAd
 
                         <div className="add-contact-label">
                             <label htmlFor="resolver-address">Keeta address</label>
-                            <textarea
+                            <Input
+                                as="textarea"
                                 id="resolver-address"
                                 className="add-contact-textarea"
                                 placeholder="Paste a Keeta public key"
@@ -201,7 +203,8 @@ const AddResolver: React.FC<AddResolverProps> = ({ onBack, onComplete, initialAd
 
                         <div className="add-contact-label">
                             <label htmlFor="resolver-note">Notes (optional)</label>
-                            <textarea
+                            <Input
+                                as="textarea"
                                 id="resolver-note"
                                 className="add-contact-textarea"
                                 placeholder="Usage, context, or reminders"
@@ -212,10 +215,11 @@ const AddResolver: React.FC<AddResolverProps> = ({ onBack, onComplete, initialAd
                             />
                         </div>
 
-                        <button
+                        <Button
                             type="submit"
                             className="add-contact-submit"
                             disabled={isSubmitting}
+                            variant="primary"
                         >
                             {isSubmitting ? (
                                 <>
@@ -228,7 +232,7 @@ const AddResolver: React.FC<AddResolverProps> = ({ onBack, onComplete, initialAd
                                     <span>Add resolver</span>
                                 </>
                             )}
-                        </button>
+                        </Button>
                     </form>
                 </section>
             </div>

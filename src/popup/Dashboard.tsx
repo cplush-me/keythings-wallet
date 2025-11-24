@@ -41,6 +41,7 @@ import SettingsPanel from './Settings';
 import SendFlow, { prepareTipReviewData, type ReviewData } from './SendFlow';
 import ContactsPage from './Contacts';
 import AddContact from './AddContact';
+import AddResolver from './AddResolver';
 import ConnectedDapps from './ConnectedDapps';
 import DeveloperTools from './Developer';
 import History from './History';
@@ -67,6 +68,7 @@ type DashboardView =
   | 'send'
   | 'swap'
   | 'add-contact'
+  | 'add-resolver'
   | 'buy-coffee';
 
 const TOKEN_SKELETON_COUNT = 6;
@@ -81,6 +83,7 @@ const VIEW_HIERARCHY: readonly DashboardView[] = [
   'add-contact',
   'send',
   'swap',
+  'add-resolver',
   'settings',
 ];
 const ADD_CONTACT_SOURCE_RESET_DELAY = VIEW_TRANSITION_DURATION + 50;
@@ -1073,6 +1076,17 @@ export default function Dashboard() {
           onBack={() => goToView('overview', { direction: 'backward' })}
           tokens={tokens}
           baseTokenAddress={baseTokenAddress}
+          onNavigateToAddResolver={() => goToView('add-resolver')}
+        />
+      );
+    }
+
+    if (view === 'add-resolver') {
+      return (
+        <AddResolver
+          onBack={() => goToView('swap', { direction: 'backward' })}
+          onComplete={() => goToView('swap', { direction: 'backward' })}
+          initialAddress={null}
         />
       );
     }
