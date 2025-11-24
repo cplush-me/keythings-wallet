@@ -5,6 +5,7 @@ import type { TokenMetadata } from '~/lib/keeta-provider';
 import type { TokenInfo, TokenRow, TokenFieldType } from '~/types/token';
 import { useTokenBalance } from '~/lib/use-token-balance';
 import Storage from './Storage';
+import { TabsList, TabTrigger } from '~/components/ui';
 
 const NETWORK_LABELS: Record<'test' | 'main', string> = {
   test: 'Keeta Testnet',
@@ -17,6 +18,7 @@ import {
   Check,
   PanelRight,
   Minimize2,
+  ArrowLeftRight,
 } from 'lucide-react';
 import {
   getTokenIconFromMetadata,
@@ -45,6 +47,7 @@ import History from './History';
 import ManageTokens from './ManageTokens';
 import CreateToken from './CreateToken';
 import BuyCoffee, { KEYTHINGS_TIP_ADDRESS } from './BuyCoffee';
+import Swap from './Swap';
 import type { BottomNavView } from './components/BottomNavbar';
 const BottomNavbar = React.lazy(() => import('./components/BottomNavbar'));
 
@@ -62,6 +65,7 @@ type DashboardView =
   | 'connected-dapps'
   | 'developer'
   | 'send'
+  | 'swap'
   | 'add-contact'
   | 'buy-coffee';
 
@@ -76,6 +80,7 @@ const VIEW_HIERARCHY: readonly DashboardView[] = [
   'developer',
   'add-contact',
   'send',
+  'swap',
   'settings',
 ];
 const ADD_CONTACT_SOURCE_RESET_DELAY = VIEW_TRANSITION_DURATION + 50;
@@ -687,6 +692,10 @@ export default function Dashboard() {
     goToView('send');
   }, [baseTokenAddress, goToView]);
 
+  const handleOpenSwap = useCallback(() => {
+    goToView('swap');
+  }, [goToView]);
+
   const handleReceiveClick = useCallback(async () => {
     if (!account?.publicKeyString) {
       secureLogger.error('No account address available when copying to clipboard');
@@ -1058,6 +1067,16 @@ export default function Dashboard() {
       );
     }
 
+    if (view === 'swap') {
+      return (
+        <Swap
+          onBack={() => goToView('overview', { direction: 'backward' })}
+          tokens={tokens}
+          baseTokenAddress={baseTokenAddress}
+        />
+      );
+    }
+
     if (view === 'manage-tokens') {
       return (
         <ManageTokens
@@ -1170,9 +1189,10 @@ export default function Dashboard() {
 
             <div className="action-row flex-shrink-0 dashboard-section">
               <ActionButton
-                label={addressCopied ? "Copied!" : "Receive"}
+                label={addressCopied ? 'Copied!' : 'Receive'}
                 icon={addressCopied ? <Check size={16} /> : <QrCode size={16} />}
                 fullWidth
+                layout="stacked"
                 variant="surface"
                 onClick={handleReceiveClick}
               />
@@ -1180,99 +1200,47 @@ export default function Dashboard() {
                 label="Send"
                 icon={<Send size={16} />}
                 fullWidth
+                layout="stacked"
                 variant="surface"
                 onClick={handleOpenSendFlow}
+              />
+              <ActionButton
+                label="Swap"
+                icon={<ArrowLeftRight size={16} />}
+                fullWidth
+                layout="stacked"
+                variant="surface"
+                onClick={handleOpenSwap}
               />
             </div>
 
             <div className="dashboard-section">
-              <nav className="modern-tabs" role="tablist" aria-label="Dashboard Tabs">
-                {activeTab === 'tokens' ? (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected="true"
-                    id="dashboard-tab-tokens"
-                    aria-controls="dashboard-tabpanel-tokens"
-                    tabIndex={0}
-                    onClick={() => handleTabChange('tokens')}
-                    className={`modern-tab modern-tab--active`.trim()}
-                  >
-                    Tokens
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected="false"
-                    id="dashboard-tab-tokens"
-                    aria-controls="dashboard-tabpanel-tokens"
-                    tabIndex={-1}
-                    onClick={() => handleTabChange('tokens')}
-                    className={`modern-tab`}
-                  >
-                    Tokens
-                  </button>
-                )}
-
-                {activeTab === 'storage' ? (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected="true"
-                    id="dashboard-tab-storage"
-                    aria-controls="dashboard-tabpanel-storage"
-                    tabIndex={0}
-                    onClick={() => setActiveTab('storage')}
-                    className="modern-tab modern-tab--active"
-                  >
-                    Storage
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected="false"
-                    id="dashboard-tab-storage"
-                    aria-controls="dashboard-tabpanel-storage"
-                    tabIndex={-1}
-                    onClick={() => setActiveTab('storage')}
-                    className="modern-tab"
-                  >
-                    Storage
-                  </button>
-                )}
-
-                {activeTab === 'history' ? (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected="true"
-                    id="dashboard-tab-history"
-                    aria-controls="dashboard-tabpanel-history"
-                    tabIndex={0}
-                    onClick={() => handleTabChange('history')}
-                    className={`modern-tab modern-tab--active`.trim()}
-                  >
-                    History
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected="false"
-                    id="dashboard-tab-history"
-                    aria-controls="dashboard-tabpanel-history"
-                    tabIndex={-1}
-                    onClick={() => handleTabChange('history')}
-                    className={`modern-tab`}
-                  >
-                    History
-                  </button>
-                )}
-
-
-              </nav>
+              <TabsList aria-label="Dashboard Tabs">
+                <TabTrigger
+                  isActive={activeTab === 'tokens'}
+                  id="dashboard-tab-tokens"
+                  aria-controls="dashboard-tabpanel-tokens"
+                  onClick={() => handleTabChange('tokens')}
+                >
+                  Tokens
+                </TabTrigger>
+                <TabTrigger
+                  isActive={activeTab === 'storage'}
+                  id="dashboard-tab-storage"
+                  aria-controls="dashboard-tabpanel-storage"
+                  onClick={() => setActiveTab('storage')}
+                >
+                  Storage
+                </TabTrigger>
+                <TabTrigger
+                  isActive={activeTab === 'history'}
+                  id="dashboard-tab-history"
+                  aria-controls="dashboard-tabpanel-history"
+                  onClick={() => handleTabChange('history')}
+                >
+                  History
+                </TabTrigger>
+              </TabsList>
             </div>
 
             <div className="dashboard-tab-content">

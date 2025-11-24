@@ -5,6 +5,18 @@ import manifest from './src/manifest';
 import { resolve } from 'path';
 import type { OutputChunk } from 'rollup';
 
+const swallowBrokenPipe = (stream?: NodeJS.WritableStream) => {
+  stream?.on('error', (err) => {
+    const code = (err as NodeJS.ErrnoException | undefined)?.code;
+    if (code !== 'EPIPE') {
+      throw err;
+    }
+  });
+};
+
+swallowBrokenPipe(process.stdout);
+swallowBrokenPipe(process.stderr);
+
 const serviceWorkerSingleFilePlugin = (): Plugin => ({
   name: 'bundle-service-worker-single-file',
   apply: 'build',

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { enforceActionButtonSecurity } from '~/lib/ui-security';
-import { Button } from './ui/button';
 import { cn } from '~/lib/utils';
+import { Button } from '~/components/ui';
 
 export type ActionButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   label: string;
@@ -11,6 +11,7 @@ export type ActionButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & 
   fullWidth?: boolean;
   align?: 'center' | 'start';
   size?: 'default' | 'compact';
+  layout?: 'row' | 'stacked';
 };
 
 const ActionButton: React.FC<ActionButtonProps> = ({
@@ -21,6 +22,7 @@ const ActionButton: React.FC<ActionButtonProps> = ({
   fullWidth = false,
   align = 'center',
   size = 'default',
+  layout = 'row',
   className,
   type = 'button',
   ...rest
@@ -32,6 +34,7 @@ const ActionButton: React.FC<ActionButtonProps> = ({
     align === 'start' && 'action-btn--align-start',
     size === 'compact' && 'action-btn--compact',
     description && 'action-btn--with-description',
+    layout === 'stacked' && 'action-btn--stacked',
     className,
   );
 
@@ -50,28 +53,26 @@ const ActionButton: React.FC<ActionButtonProps> = ({
     });
   }, [description, label, type]);
 
-  const mappedVariant =
-    variant === 'primary' ? 'default' : variant === 'ghost' ? 'ghost' : 'outline';
-
-  const mappedSize = size === 'compact' ? 'sm' : 'default';
-
   return (
     <Button
       ref={buttonRef}
       type={type}
-      variant={mappedVariant}
-      size={mappedSize}
+      variant={variant}
+      size={size === 'compact' ? 'compact' : 'default'}
+      fullWidth={fullWidth}
       className={classes}
       data-security-role="action-button"
       {...rest}
     >
-      {icon ? (
-        <span className="action-btn__icon" aria-hidden="true">
-          {icon}
+      <span className="action-btn__stack">
+        <span className="action-btn__row">
+          {icon ? (
+            <span className="action-btn__icon" aria-hidden="true">
+              {icon}
+            </span>
+          ) : null}
+          <span className="action-btn__label">{label}</span>
         </span>
-      ) : null}
-      <span className="action-btn__content">
-        <span className="action-btn__label">{label}</span>
         {description ? <span className="action-btn__description">{description}</span> : null}
       </span>
     </Button>

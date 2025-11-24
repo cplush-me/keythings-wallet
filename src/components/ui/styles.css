@@ -1,0 +1,604 @@
+@import '../../styles/theme.css';
+
+/* Minimal shared styles needed by the UI primitives when consumed outside the popup bundle. */
+
+.back-chip {
+  background: none;
+  border: none;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  padding: 6px 0;
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: color var(--anim-short) ease, transform var(--anim-short) ease;
+  margin: 0;
+  line-height: 1;
+}
+
+.back-chip:hover {
+  color: var(--text);
+}
+
+.back-chip:active {
+  transform: scale(0.96);
+}
+
+.modern-tabs {
+  display: flex;
+  gap: 24px;
+  padding: 8px 0 0 0;
+  align-items: center;
+  box-sizing: border-box;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  margin: 0 16px;
+}
+
+.modern-tab {
+  appearance: none;
+  border: none;
+  background: none;
+  color: var(--muted);
+  padding: 8px 0;
+  border-radius: 0;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--anim-short) ease;
+  box-shadow: none;
+  margin: 0;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  vertical-align: middle;
+  user-select: none;
+  white-space: nowrap;
+  line-height: 1.5;
+  position: relative;
+}
+
+.modern-tab:hover:not(.modern-tab--disabled) {
+  color: var(--text);
+}
+
+.modern-tab--active {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.modern-tab--active::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: #3b82f6;
+  border-radius: 0;
+}
+
+.modern-tab:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.modern-tab--disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.settings-toggle-label {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  gap: var(--spacing-xs);
+}
+
+.settings-toggle-switch {
+  position: relative;
+  width: 46px;
+  height: 26px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  cursor: pointer;
+  transition: background var(--anim-short) ease, border-color var(--anim-short) ease, opacity var(--anim-short) ease;
+}
+
+.settings-toggle-switch--on {
+  background: linear-gradient(135deg, #10b981, #34d399);
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+.settings-toggle-switch--disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.settings-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--black);
+  transition: transform var(--anim-short) ease, background var(--anim-short) ease;
+}
+
+.settings-toggle-switch--on .settings-toggle-thumb {
+  transform: translateX(20px);
+  background: var(--text);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.keeta-select {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 18px) calc(50% - 3px), calc(100% - 12px) calc(50% - 3px);
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+  padding-right: 34px;
+}
+
+.keeta-textarea {
+  min-height: 96px;
+  padding: var(--spacing-sm);
+  resize: vertical;
+}
+
+.keeta-input-message {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.keeta-input-message--danger {
+  color: var(--danger);
+}
+
+.keeta-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  transition: background var(--anim-short) var(--anim-ease), border-color var(--anim-short) ease, transform var(--anim-short) ease;
+  cursor: pointer;
+}
+
+.keeta-icon-button--sm {
+  width: 32px;
+  height: 32px;
+}
+
+.keeta-icon-button--md {
+  width: 40px;
+  height: 40px;
+}
+
+.keeta-icon-button--surface {
+  background: var(--surface-glass);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.keeta-icon-button--ghost {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: var(--text-muted);
+}
+
+.keeta-icon-button--primary {
+  background: var(--surface-glass);
+  border-color: rgba(255, 255, 255, 0.26);
+  box-shadow: var(--shadow-sm);
+}
+
+.keeta-icon-button--danger {
+  background: var(--danger-bg);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: var(--danger);
+}
+
+.keeta-icon-button:hover {
+  transform: translateY(-1px);
+}
+
+.keeta-icon-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.keeta-spinner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.keeta-spinner--sm {
+  width: 16px;
+  height: 16px;
+}
+
+.keeta-spinner--md {
+  width: 20px;
+  height: 20px;
+}
+
+.keeta-spinner__circle {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: var(--white);
+  animation: keeta-spin var(--anim-medium) linear infinite;
+}
+
+@keyframes keeta-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.keeta-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--skeleton-base, rgba(255, 255, 255, 0.08));
+}
+
+.keeta-skeleton--rounded {
+  border-radius: var(--radius-sm);
+}
+
+.keeta-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--skeleton-highlight, rgba(255, 255, 255, 0.14)), transparent);
+  animation: keeta-skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes keeta-skeleton-pulse {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.keeta-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  border: 1px solid var(--glass-border);
+}
+
+.keeta-badge--neutral {
+  background: var(--glass-bg);
+  color: var(--text);
+}
+
+.keeta-badge--success {
+  background: var(--success-bg);
+  border-color: rgba(74, 222, 128, 0.4);
+  color: var(--success);
+}
+
+.keeta-badge--warning {
+  background: var(--warning-bg);
+  border-color: rgba(250, 204, 21, 0.35);
+  color: var(--warning);
+}
+
+.keeta-badge--danger {
+  background: var(--danger-bg);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: var(--danger);
+}
+
+.keeta-checkbox,
+.keeta-radio {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--spacing-sm);
+  align-items: flex-start;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.keeta-checkbox__input,
+.keeta-radio__input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: auto;
+}
+
+.keeta-checkbox__box,
+.keeta-radio__circle {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color var(--anim-short) ease, background var(--anim-short) ease;
+}
+
+.keeta-checkbox__box--checked {
+  border-color: rgba(255, 255, 255, 0.5);
+  background: var(--surface-overlay);
+}
+
+.keeta-checkbox__box--checked::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  background: var(--white);
+  mask: url("data:image/svg+xml,%3Csvg width='12' height='10' viewBox='0 0 12 10' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 5L4 8L11 1' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.keeta-radio__circle {
+  border-radius: 999px;
+}
+
+.keeta-radio__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--white);
+  transform: scale(0);
+  transition: transform var(--anim-short) ease;
+}
+
+.keeta-radio__circle--checked {
+  border-color: rgba(255, 255, 255, 0.5);
+  background: var(--surface-overlay);
+}
+
+.keeta-radio__circle--checked .keeta-radio__dot {
+  transform: scale(1);
+}
+
+.keeta-checkbox__content,
+.keeta-radio__content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.keeta-checkbox__label,
+.keeta-radio__label {
+  font-weight: 600;
+}
+
+.keeta-checkbox__description,
+.keeta-radio__description {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.keeta-checkbox__error,
+.keeta-radio__error {
+  color: var(--danger);
+  font-size: 0.85rem;
+}
+
+.keeta-checkbox--disabled,
+.keeta-radio--disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.keeta-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+}
+
+.keeta-banner--info {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.keeta-banner--success {
+  border-color: rgba(74, 222, 128, 0.35);
+  background: var(--success-bg);
+}
+
+.keeta-banner--warning {
+  border-color: rgba(250, 204, 21, 0.35);
+  background: var(--warning-bg);
+}
+
+.keeta-banner--danger {
+  border-color: rgba(248, 113, 113, 0.35);
+  background: var(--danger-bg);
+}
+
+.keeta-banner__content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.keeta-banner__title {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.keeta-banner__description {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.keeta-banner__close {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.keeta-modal__overlay,
+.keeta-drawer__overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 10, 10, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-md);
+  z-index: 1000;
+}
+
+.keeta-modal {
+  width: min(480px, 100%);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.keeta-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-md);
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.keeta-modal__header--bare {
+  padding: var(--spacing-sm) var(--spacing-md);
+}
+
+.keeta-modal__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.keeta-modal__description {
+  margin: 0;
+  padding: 0 var(--spacing-md);
+  color: var(--text-muted);
+}
+
+.keeta-modal__body {
+  padding: var(--spacing-md);
+}
+
+.keeta-modal__close {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 1rem;
+}
+
+.keeta-drawer {
+  position: fixed;
+  background: var(--surface);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-lg);
+  width: 360px;
+  max-width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.keeta-drawer--right {
+  inset: 0 0 0 auto;
+  border-left-width: 1px;
+  border-right: none;
+}
+
+.keeta-drawer--left {
+  inset: 0 auto 0 0;
+  border-right-width: 1px;
+  border-left: none;
+}
+
+.keeta-drawer--bottom {
+  inset: auto 0 0 0;
+  height: min(70vh, 560px);
+  border-top-width: 1px;
+}
+
+.keeta-drawer__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-md);
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.keeta-drawer__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.keeta-drawer__close {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 1rem;
+}
+
+.keeta-drawer__body {
+  padding: var(--spacing-md);
+  overflow: auto;
+}
+
+.keeta-button__spinner {
+  margin-right: 8px;
+}
+
+.keeta-button__label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.keeta-button--loading {
+  cursor: wait;
+}

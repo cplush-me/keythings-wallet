@@ -3,6 +3,7 @@ import { generateMnemonic } from '@scure/bip39';
 import { wordlist as english } from '@scure/bip39/wordlists/english.js';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { z } from 'zod';
+
 import type { DecryptedSecret } from '~/lib/secure-store';
 import {
   decryptSeed,
@@ -20,7 +21,9 @@ import { parseSecretInput } from '~/lib/secret-parsing';
 import { copyTextToClipboardSecure, CLIPBOARD_CLEAR_DELAY_MS } from '~/lib/clipboard';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/useSlidingPanels';
 import { v4 as uuidv4 } from 'uuid';
+import { BackButton } from '~/components/ui';
 import ActionButton from './components/ActionButton';
+
 import {
   ArrowLeft,
   Download,
@@ -40,8 +43,6 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { secureLogger } from '~/lib/secure-logger';
-import { AvatarRing } from './components/magicui/avatar-ring';
-import { ShimmerActionButton } from './components/magicui/shimmer-button';
 
 const isTestEnvironment = typeof (globalThis as { vitest?: unknown }).vitest !== 'undefined';
 
@@ -955,10 +956,9 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
     return (
       <div className="journey-navbar">
         <div className="journey-navbar-left">
-          <button className="back-chip" onClick={goBack} type="button">
-            <ArrowLeft size={14} />
-            <span>Back</span>
-          </button>
+          <BackButton onClick={goBack} icon={<ArrowLeft size={14} />}>
+            Back
+          </BackButton>
         </div>
         <div className="journey-navbar-center" />
         <div className="journey-navbar-right">
@@ -977,44 +977,46 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
         return (
           <section className="journey-section journey-section--landing" aria-label="Welcome to Keeta Wallet">
             <div className="journey-avatar">
-              <AvatarRing>
-                {avatarLoadError ? (
-                  <div
-                    className="keeta-avatar keeta-avatar-fallback"
-                    role="img"
-                    aria-label="Keeta avatar"
-                  >
-                    KEETA
-                  </div>
-                ) : (
-                  <video
-                    className="keeta-avatar"
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    onError={() => {
-                      if (!isTestEnvironment) {
-                        secureLogger.warn('Video failed to load, showing fallback avatar');
-                      }
-                      setAvatarLoadError(true);
-                    }}
-                    onLoadedData={() => {
-                      setAvatarLoadError(false);
-                    }}
-                  >
-                    <source src={AVATAR_VIDEO_URL} type="video/mp4" />
-                    Your browser does not support the video tag.
-                  </video>
-                )}
-              </AvatarRing>
+              <div className="journey-avatar-ring">
+                <div className="journey-avatar-surface">
+                  {avatarLoadError ? (
+                    <div
+                      className="keeta-avatar keeta-avatar-fallback"
+                      role="img"
+                      aria-label="Keeta avatar"
+                    >
+                      KEETA
+                    </div>
+                  ) : (
+                    <video
+                      className="keeta-avatar"
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      onError={() => {
+                        if (!isTestEnvironment) {
+                          secureLogger.warn('Video failed to load, showing fallback avatar');
+                        }
+                        setAvatarLoadError(true);
+                      }}
+                      onLoadedData={() => {
+                        setAvatarLoadError(false);
+                      }}
+                    >
+                      <source src={AVATAR_VIDEO_URL} type="video/mp4" />
+                      Your browser does not support the video tag.
+                    </video>
+                  )}
+                </div>
+              </div>
             </div>
             <div className="journey-header">
               <h1 className="journey-title">Welcome to Keythings Wallet</h1>
               <p className="journey-subtitle">Connect to the Keeta network, create or import wallets, and manage your activity from one place with peace of mind.</p>
             </div>
             <div className="journey-actions">
-              <ShimmerActionButton
+              <ActionButton
                 label="New wallet"
                 icon={<Plus size={18} />}
                 variant="primary"
@@ -1029,7 +1031,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
                   goToStep('create');
                 }}
               />
-              <ShimmerActionButton
+              <ActionButton
                 label="Import wallet"
                 icon={<Download size={18} />}
                 variant="primary"
@@ -1045,7 +1047,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
                 }}
               />
               {wallets.length > 0 ? (
-                <ShimmerActionButton
+                <ActionButton
                   label={`Unlock saved wallet (${wallets.length})`}
                   variant="primary"
                   icon={<Fingerprint size={18} />}

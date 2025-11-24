@@ -25,6 +25,8 @@
   --glass-highlight: rgba(255, 255, 255, 0.08);
   --glass-surface: rgba(255, 255, 255, 0.04);
   --glass-overlay: rgba(255, 255, 255, 0.02);
+  --skeleton-base: rgba(255, 255, 255, 0.08);
+  --skeleton-highlight: rgba(255, 255, 255, 0.18);
   --accent-muted: #e0e0e0;
   --accent-dark: #333333;
   --link: #ffffff;
