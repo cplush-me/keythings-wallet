@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SESSION_STORAGE_KEY, UNLOCKED_SEED_SESSION_KEY } from '~/lib/session-keys';
+import { SETTINGS_STORAGE_KEY } from '~/lib/settings';
 
 const LOCK_EXPIRY_STORAGE_KEY = 'keeta.session.lock-expiry';
 const AUTO_LOCK_ALARM_NAME = 'keeta.session.auto-lock';
@@ -112,6 +113,12 @@ describe('session auto-lock behaviour', () => {
     sessionStore = new Map();
     mockSessionStore = sessionStore;
     alarmListener = null;
+
+    localStore.set(SETTINGS_STORAGE_KEY, {
+      autoLockMinutes: 5,
+      requirePasswordPerTransaction: false,
+      allowUnlockedSeedPersistence: true,
+    });
 
     const local = createStorageArea(localStore);
     const session = createStorageArea(sessionStore);
