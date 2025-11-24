@@ -29,6 +29,13 @@ jobs:
     - name: Install dependencies
       run: bun install --frozen-lockfile
 
+    - name: Generate SBOM (CycloneDX)
+      uses: anchore/sbom-action@v0
+      with:
+        format: cyclonedx-json
+        output-file: sbom.cdx.json
+        upload-artifact: true
+
     - name: Run security scan
       run: |
         set -euo pipefail

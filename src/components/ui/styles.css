@@ -3,23 +3,27 @@
 /* Minimal shared styles needed by the UI primitives when consumed outside the popup bundle. */
 
 .back-chip {
-  background: none;
-  border: none;
-  color: var(--muted);
+  background: none !important;
+  border: none !important;
+  color: var(--text-muted) !important;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   cursor: pointer;
   padding: 6px 0;
   font-size: 0.85rem;
-  font-weight: 500;
+  font-weight: 600;
   transition: color var(--anim-short) ease, transform var(--anim-short) ease;
   margin: 0;
   line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .back-chip:hover {
-  color: var(--text);
+  color: var(--text) !important;
+  background: none !important;
+  border: none !important;
 }
 
 .back-chip:active {
@@ -350,9 +354,11 @@
   0% {
     transform: translateX(-100%);
   }
+
   50% {
     transform: translateX(0%);
   }
+
   100% {
     transform: translateX(100%);
   }
@@ -670,4 +676,52 @@
 
 .keeta-button--loading {
   cursor: wait;
+}
+
+/* ActionButton component styles for proper icon and text spacing */
+.action-btn__stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+}
+
+.action-btn__row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.action-btn__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.action-btn__label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.action-btn__description {
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Stacked layout specific styles */
+.action-btn--stacked .action-btn__stack {
+  gap: 6px;
+}
+
+.action-btn--stacked .action-btn__row {
+  flex-direction: column;
+  gap: 4px;
 }

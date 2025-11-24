@@ -12004,3 +12004,39 @@ textarea.glass-input {
 .swap-direction-btn:hover {
   transform: rotate(180deg);
 }
+
+/* Account Menu Item Spacing - Side Panel Menu */
+.account-menu-item {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  padding: 10px 16px !important;
+  width: 100% !important;
+  margin-bottom: 2px !important;
+  text-align: left !important;
+}
+
+.account-menu-item svg {
+  flex-shrink: 0 !important;
+}
+
+.account-menu-item span {
+  flex: 1 !important;
+  text-align: left !important;
+}
+
+/* Dividers between menu sections */
+.account-menu-divider {
+  height: 1px;
+  background: var(--glass-border);
+  margin: 8px 0;
+}
+
+/* Account menu content container */
+.account-menu-content {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+}
+
