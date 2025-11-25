@@ -15,7 +15,7 @@ import '~/components/ui/styles.css';
 - For page/feature-only selectors, co-locate CSS next to the component (e.g., `./components/contacts-row.css`) instead of appending to `src/popup/styles.css`.
 - Keep popup CSS additions under `.keeta-theme` to avoid host bleed; do not mutate `html/body`—the theme wrapper sits on `#root` and `body` uses the lightweight `.keeta-theme-shell` reset.
 - Tailwind is wired to the tokens, so prefer utilities like `bg-surface`, `text-text`, `rounded-md`, `p-md` over inline `var(--*)` strings.
-- Light mode tokens live under `[data-theme='light']` in `tokens.css`; set `data-theme` on the `.keeta-theme` element to flip themes without touching component code.
+- Light mode (and additional) tokens live under `[data-theme='...']` in `tokens.css`; set `data-theme` on the `.keeta-theme` element to flip themes without touching component code. Available themes: `dark`, `light`, `midnight`, `dawn`, `brutalist`.
 
 ## Importing
 

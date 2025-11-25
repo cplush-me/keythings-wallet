@@ -5,6 +5,7 @@ import {
   Moon,
   ChevronLeft,
   Loader2,
+  ChevronDown,
 } from 'lucide-react';
 
 import { DEFAULT_WALLET_SETTINGS, getWalletSettings, saveWalletSettings, type WalletSettings, type WalletTheme } from '~/lib/settings';
@@ -21,6 +22,17 @@ type FeedbackState =
   | { type: 'success' | 'error'; message: string };
 
 const initialFeedback: FeedbackState = { type: 'info', message: '' };
+
+const THEME_OPTIONS: { value: WalletTheme; label: string }[] = [
+  { value: 'dark', label: 'Dark' },
+  { value: 'light', label: 'Light' },
+  { value: 'midnight', label: 'Midnight Neon' },
+  { value: 'dawn', label: 'Solarized Dawn' },
+  { value: 'brutalist', label: 'Crypto Brutalist' },
+];
+
+const getThemeLabel = (value: WalletTheme): string =>
+  THEME_OPTIONS.find((option) => option.value === value)?.label ?? 'Dark';
 
 function useFeedback() {
   const [feedback, setFeedback] = React.useState<FeedbackState>(initialFeedback);
@@ -53,6 +65,7 @@ export default function Preferences({ onClose }: PreferencesProps) {
   const [settings, setSettings] = React.useState<WalletSettings>(DEFAULT_WALLET_SETTINGS);
   const [loading, setLoading] = React.useState(true);
   const { feedback, showFeedback, clear } = useFeedback();
+  const [showThemeDropdown, setShowThemeDropdown] = React.useState(false);
 
   const applyThemePreference = React.useCallback((theme: WalletTheme) => {
     const resolved: WalletTheme = theme === 'light' || theme === 'midnight' || theme === 'dawn' ? theme : 'dark';
@@ -85,6 +98,23 @@ export default function Preferences({ onClose }: PreferencesProps) {
     applyThemePreference(settings.theme);
   }, [applyThemePreference, settings.theme]);
 
+  React.useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (showThemeDropdown) {
+        const target = event.target as Element;
+        if (!target.closest('.settings-dropdown')) {
+          setShowThemeDropdown(false);
+        }
+      }
+    };
+
+    if (showThemeDropdown) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }
+    return undefined;
+  }, [showThemeDropdown]);
+
   const handleThemeSelect = (value: WalletTheme) => {
     (async () => {
       try {
@@ -93,15 +123,7 @@ export default function Preferences({ onClose }: PreferencesProps) {
         });
         setSettings(updated);
         applyThemePreference(updated.theme);
-        const label =
-          value === 'midnight'
-            ? 'Midnight Neon'
-            : value === 'dawn'
-              ? 'Solarized Dawn'
-              : value === 'light'
-                ? 'Light'
-                : 'Dark';
-        showFeedback('success', `Theme set to ${label}.`);
+        showFeedback('success', `Theme set to ${getThemeLabel(value)}.`);
       } catch (error) {
         secureLogger.warn('Failed to update theme preference:', error);
         showFeedback('error', 'Could not update theme preference.');
@@ -116,28 +138,66 @@ export default function Preferences({ onClose }: PreferencesProps) {
 
   const renderPreferenceGroups = () => (
     <div className="wallet-settings-groups">
-          <div className="wallet-settings-item">
-            <header>
-              <Settings size={16} />
-              <h3>Theme</h3>
-            </header>
-            <div className="settings-toggle settings-toggle--select">
-              <div className="settings-toggle-text">
-                <p>Choose a theme for the wallet UI.</p>
-              </div>
-              <select
-                className="glass-input"
-                aria-label="Select wallet theme"
-                value={settings.theme}
-                onChange={(event) => handleThemeSelect(event.target.value as WalletTheme)}
-              >
-                <option value="dark">Dark</option>
-                <option value="light">Light</option>
-                <option value="midnight">Midnight Neon</option>
-                <option value="dawn">Solarized Dawn</option>
-              </select>
-            </div>
+      <div className="wallet-settings-item">
+        <header>
+          <Settings size={16} />
+          <h3>Theme</h3>
+        </header>
+        <div className="settings-toggle">
+          <div className="settings-toggle-text">
+            <p>Choose a theme for the wallet UI.</p>
           </div>
+          <div className="settings-dropdown">
+            <Button
+              type="button"
+              className="settings-dropdown-trigger"
+              onClick={() => setShowThemeDropdown(!showThemeDropdown)}
+              variant="surface"
+              size="compact"
+              aria-label="Select wallet theme"
+              aria-haspopup="listbox"
+              aria-expanded={showThemeDropdown}
+            >
+              <div className="settings-dropdown-content">
+                <Settings size={16} className="settings-dropdown-icon" />
+                <span>{getThemeLabel(settings.theme)}</span>
+                <ChevronDown
+                  size={16}
+                  className={`settings-dropdown-chevron ${showThemeDropdown ? 'settings-dropdown-chevron--open' : ''}`}
+                />
+              </div>
+            </Button>
+            {showThemeDropdown && (
+              <div className="settings-dropdown-menu" role="listbox" aria-label="Wallet theme options">
+                {THEME_OPTIONS.map((option) => (
+                  <Button
+                    key={option.value}
+                    type="button"
+                    className={`settings-dropdown-option ${
+                      settings.theme === option.value ? 'settings-dropdown-option--selected' : ''
+                    }`}
+                    onClick={() => {
+                      if (settings.theme !== option.value) {
+                        handleThemeSelect(option.value);
+                      }
+                      setShowThemeDropdown(false);
+                    }}
+                    variant="surface"
+                    size="compact"
+                    role="option"
+                    aria-selected={settings.theme === option.value}
+                  >
+                    <Settings size={16} className="settings-dropdown-option-icon" />
+                    <div className="settings-dropdown-option-text">
+                      <span className="settings-dropdown-option-name">{option.label}</span>
+                    </div>
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
 
       <div className="wallet-settings-item">
         <header>

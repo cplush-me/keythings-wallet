@@ -237,7 +237,7 @@ export default function Profile({
               {onRecoverFromVotingConflict && (
                 <Button
                   type="button"
-                  variant="primary"
+                  variant="surface"
                   className="account-menu-item account-menu-item--recovery"
                   onClick={() => handleRecoverySelect(onRecoverFromVotingConflict)}
                   role="menuitem"

@@ -10,7 +10,7 @@
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  padding: 0 var(--spacing-md);
+  padding: 0 12px;
   height: var(--journey-navbar-height);
   flex-shrink: 0;
   border-bottom: 1px solid var(--glass-border);
@@ -96,7 +96,7 @@
   gap: 16px;
   max-height: 100%;
   min-height: 0;
-  margin: var(--spacing-md) auto;
+  margin: 16px auto;
 }
 
 .wallet-settings-stage {
@@ -137,7 +137,7 @@
 .popup-root.side-panel-mode .wallet-settings-navbar {
   width: 100%;
   max-width: none;
-  padding: 0 var(--spacing-md);
+  padding: 0 12px;
   justify-content: space-between;
 }
 
@@ -334,6 +334,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.settings-toggle-text {
+  flex: 1;
+  text-align: left;
 }
 
 .settings-toggle-text span {
@@ -790,8 +795,8 @@
 }
 
 .settings-modal-button--icon {
-  padding-left: var(--spacing-md);
-  padding-right: var(--spacing-md);
+  padding-left: 12px;
+  padding-right: 12px;
 }
 
 .settings-modal-button--icon svg {
@@ -816,4 +821,143 @@
   outline: none;
   border-color: rgba(255, 255, 255, 0.35);
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
+}
+
+/* Compact settings dropdown styles */
+.settings-dropdown {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.settings-dropdown-trigger {
+  display: flex;
+  align-items: center;
+  min-width: 140px;
+  max-width: 200px;
+  padding: 6px 10px !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-radius: 8px !important;
+  font-size: 13px !important;
+  height: auto !important;
+  min-height: 32px !important;
+  color: var(--text) !important;
+  cursor: pointer !important;
+  transition: all var(--anim-short) ease !important;
+}
+
+.settings-dropdown-trigger:hover {
+  border-color: rgba(255, 255, 255, 0.25) !important;
+  background: rgba(255, 255, 255, 0.09) !important;
+}
+
+.settings-dropdown-content {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.settings-dropdown-icon {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.settings-dropdown-content span {
+  flex: 1;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settings-dropdown-chevron {
+  flex-shrink: 0;
+  color: var(--muted);
+  transition: transform var(--anim-short) ease;
+}
+
+.settings-dropdown-chevron--open {
+  transform: rotate(180deg);
+}
+
+.settings-dropdown-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 10;
+  min-width: 160px;
+  max-width: 240px;
+  background: var(--surface);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.settings-dropdown-option {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 8px 12px !important;
+  border: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  font-size: 13px !important;
+  height: auto !important;
+  min-height: 36px !important;
+  color: var(--text) !important;
+  cursor: pointer !important;
+  transition: background-color var(--anim-short) ease !important;
+  text-align: left !important;
+  justify-content: flex-start !important;
+}
+
+.settings-dropdown-option:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+.settings-dropdown-option--selected {
+  background: rgba(106, 168, 255, 0.15) !important;
+  color: var(--accent) !important;
+}
+
+.settings-dropdown-option-icon {
+  flex-shrink: 0;
+  color: var(--muted);
+  margin-right: 8px;
+}
+
+.settings-dropdown-option--selected .settings-dropdown-option-icon {
+  color: var(--accent);
+}
+
+.settings-dropdown-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.settings-dropdown-option-name {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settings-dropdown-option-label {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settings-dropdown-option--selected .settings-dropdown-option-label {
+  color: var(--accent);
 }

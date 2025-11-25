@@ -9,7 +9,7 @@ export type WalletSettings = {
   theme: WalletTheme;
 };
 
-export type WalletTheme = 'dark' | 'light' | 'midnight' | 'dawn';
+export type WalletTheme = 'dark' | 'light' | 'midnight' | 'dawn' | 'brutalist';
 
 export const DEFAULT_WALLET_SETTINGS: WalletSettings = {
   autoLockMinutes: 5,
@@ -26,7 +26,7 @@ const WalletSettingsSchema = z.object({
   autoLockMinutes: z.coerce.number().int().positive(),
   requirePasswordPerTransaction: z.coerce.boolean(),
   allowUnlockedSeedPersistence: z.coerce.boolean(),
-  theme: z.enum(['dark', 'light', 'midnight', 'dawn']).default('dark'),
+  theme: z.enum(['dark', 'light', 'midnight', 'dawn', 'brutalist']).default('dark'),
 });
 
 const normalizeSettings = (stored: unknown): WalletSettings => {
