@@ -6,7 +6,7 @@ import {
   Lock,
   Plus,
   Settings as SettingsIcon,
-  Settings as PreferencesIcon,
+  Palette,
   Coins,
   UserRoundPlus,
   Coffee,
@@ -289,7 +289,7 @@ export default function Profile({
                 onClick={() => handleSelect(onSelectPreferences)}
                 role="menuitem"
               >
-                <PreferencesIcon size={16} />
+                <Palette size={16} />
                 <span>Preferences</span>
               </Button>
               <Button
