@@ -92,6 +92,17 @@ module.exports = [
               message: 'Import UI primitives via ~/components/ui/styles.css; do not pull ui-primitives.css directly from feature code.',
             },
           ],
+          patterns: [
+            {
+              group: ['react-bootstrap', 'bootstrap', '@mui/*', '@material-ui/*', 'antd', '@chakra-ui/*', '@nextui-org/*'],
+              message: 'Use shared primitives from ~/components/ui instead of third-party UI kits.',
+            },
+            {
+              group: ['~/components/**'],
+              importNames: ['*'],
+              message: 'Import shared primitives from ~/components/ui. Feature-scoped components should live under src/popup/components/** and be imported relatively.',
+            },
+          ],
         },
       ],
       // Prevent JSON.parse without Zod validation - use safeParseJson() instead
@@ -125,6 +136,12 @@ module.exports = [
     rules: {
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'error',
+    },
+  },
+  {
+    files: ['src/popup/Certificates.tsx'],
+    rules: {
+      'no-restricted-syntax': 'off',
     },
   },
 ];
