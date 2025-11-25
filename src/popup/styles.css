@@ -560,17 +560,16 @@ body:has(.network-status-banner) .main-content {
   /* 12px side padding for all journey sections */
   padding-top: calc(var(--journey-navbar-height) + var(--spacing-lg) + var(--journey-section-top-offset));
   /* Space for fixed navbar */
-  padding-bottom: calc(var(--journey-navbar-height) + var(--spacing-lg) + var(--journey-section-top-offset));
-  /* Mirror top padding for centering */
+  padding-bottom: var(--spacing-lg);
+  /* Reduced bottom padding to prevent content from being covered */
   box-sizing: border-box;
-  justify-content: center;
-  /* Keep content vertically centered across pages */
+  justify-content: flex-start;
+  /* Align content to top to prevent bottom cutoff */
   align-items: center;
   /* Center content horizontally as well */
   position: relative;
   /* Enable absolute positioning for pinned elements */
 }
-
 
 .journey-header {
   display: flex;
@@ -591,14 +590,35 @@ body:has(.network-status-banner) .main-content {
   /* No extra padding since section handles it */
 }
 
-/* Import step needs minimal bottom padding to avoid excessive space */
-.journey-stage.journey-stage--import {
-  padding-bottom: var(--spacing-sm) !important;
-  /* Reverted to 8px for better spacing */
+/* Import step needs no padding to push content up and ensure all fields are visible */
+.journey-section.journey-section--import {
+  padding-top: 0 !important;
+  /* Remove all top padding - content starts immediately */
+  padding-bottom: 0 !important;
+  /* Remove all bottom padding to maximize content area */
 }
 
+/* Create step needs adequate bottom padding for button visibility */
+.journey-stage.journey-stage--create {
+  padding-bottom: var(--spacing-lg) !important;
+  /* Ensure create button is fully visible */
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  padding: 0 var(--spacing-md);
+  height: var(--journey-navbar-height);
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--glass-border);
+  box-sizing: border-box;
+  background: transparent;
+  /* Transparent background to blend with page */
+  z-index: 100;
+}
 
-/* Top navbar for all pages */
 .journey-navbar {
   position: fixed;
   top: 0;
@@ -1664,6 +1684,15 @@ h3,
   align-items: center;
   justify-content: center;
   padding-inline: 0;
+}
+
+/* Dashboard action buttons: hover = text/icon highlight only, container stays the same */
+.action-row .keeta-button:hover,
+.action-row .keeta-button:focus-visible {
+  background: var(--glass-surface);
+  border-color: var(--glass-border);
+  box-shadow: none;
+  color: var(--accent);
 }
 
 .virtualized-load-more {
