@@ -19,6 +19,7 @@ import {
   PanelRight,
   Minimize2,
   ArrowLeftRight,
+  CreditCard,
 } from 'lucide-react';
 import QRCode from 'react-qr-code';
 import {
@@ -1460,6 +1461,14 @@ export default function Dashboard() {
                 layout="stacked"
                 variant="surface"
                 onClick={handleOpenSwap}
+              />
+              <ActionButton
+                label="Buy"
+                icon={<CreditCard size={16} />}
+                fullWidth
+                layout="stacked"
+                variant="surface"
+                onClick={handleOpenBuyCoffee}
               />
             </div>
 

@@ -1642,8 +1642,28 @@ h3,
 }
 
 .action-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
+}
+
+.action-row .action-btn {
+  border-radius: 12px;
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  box-shadow: none;
+  min-height: 60px;
+}
+
+.action-row .action-btn__stack {
+  padding: 14px 8px;
+}
+
+.action-row .action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 0;
 }
 
 .virtualized-load-more {
