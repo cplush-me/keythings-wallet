@@ -47,6 +47,7 @@ import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION, type SlideDirectio
 import ActionButton from './components/ActionButton';
 import SkeletonCard from './components/SkeletonCard';
 import Profile from './Profile';
+import Certificates from './Certificates';
 import SettingsPanel from './Settings';
 import Preferences from './Preferences';
 import SendFlow, { prepareTipReviewData, type ReviewData } from './SendFlow';
@@ -59,6 +60,7 @@ import History from './History';
 import ManageTokens from './ManageTokens';
 import CreateToken from './CreateToken';
 import BuyCoffee, { KEYTHINGS_TIP_ADDRESS } from './BuyCoffee';
+import BuyOnRamp from './BuyOnRamp';
 import Swap from './Swap';
 import type { BottomNavView } from './components/BottomNavbar';
 const BottomNavbar = React.lazy(() => import('./components/BottomNavbar'));
@@ -79,11 +81,13 @@ type DashboardView =
   | 'preferences'
   | 'contacts'
   | 'connected-dapps'
+  | 'certificates'
   | 'developer'
   | 'send'
   | 'swap'
   | 'add-contact'
   | 'add-resolver'
+  | 'buy-fiat'
   | 'buy-coffee';
 
 const TOKEN_SKELETON_COUNT = 6;
@@ -91,6 +95,7 @@ const VIEW_HIERARCHY: readonly DashboardView[] = [
   'overview',
   'manage-tokens',
   'create-token',
+  'certificates',
   'buy-coffee',
   'contacts',
   'connected-dapps',
@@ -1089,12 +1094,21 @@ export default function Dashboard() {
     goToView('contacts');
   }, [goToView]);
 
+  const handleOpenCertificates = useCallback(() => {
+    goToView('certificates');
+  }, [goToView]);
+
   const handleOpenConnectedDapps = useCallback(() => {
     goToView('connected-dapps');
   }, [goToView]);
 
   const handleConnectedDappsBack = useCallback(() => {
     goToView('overview');
+  }, [goToView]);
+
+  const handleOpenFiatOnRamp = useCallback(() => {
+    setSendPrefill(null);
+    goToView('buy-fiat');
   }, [goToView]);
 
   const handleOpenBuyCoffee = useCallback(() => {
@@ -1133,6 +1147,10 @@ export default function Dashboard() {
     },
     [baseTokenAddress, goToView, tokens],
   );
+
+  const handleBuyFiatBack = useCallback(() => {
+    goToView('overview', { direction: 'backward' });
+  }, [goToView]);
 
   const handleBuyCoffeeBack = useCallback(() => {
     setSendPrefill(null);
@@ -1351,6 +1369,10 @@ export default function Dashboard() {
       return <ContactsPage onBack={handleContactsBack} onAddContact={() => goToView('add-contact')} />;
     }
 
+    if (view === 'certificates') {
+      return <Certificates onBack={handleContactsBack} />;
+    }
+
     if (view === 'connected-dapps') {
       return <ConnectedDapps onBack={handleConnectedDappsBack} />;
     }
@@ -1364,6 +1386,10 @@ export default function Dashboard() {
           initialAddress={contactPrefillAddress}
         />
       );
+    }
+
+    if (view === 'buy-fiat') {
+      return <BuyOnRamp onBack={handleBuyFiatBack} />;
     }
 
     if (view === 'buy-coffee') {
@@ -1735,6 +1761,7 @@ export default function Dashboard() {
           <div className="dashboard-navbar">
             <Profile
               onSelectContacts={handleOpenContacts}
+              onSelectCertificates={handleOpenCertificates}
               onSelectConnectedDapps={handleOpenConnectedDapps}
               onSelectCreateToken={handleShowCreateToken}
               onSelectManageTokens={handleShowManageTokens}
@@ -1844,7 +1871,7 @@ export default function Dashboard() {
                 fullWidth
                 layout="stacked"
                 variant="surface"
-                onClick={handleOpenBuyCoffee}
+                onClick={handleOpenFiatOnRamp}
               />
             </div>
 

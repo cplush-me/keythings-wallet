@@ -2,6 +2,10 @@
   /* Typography & rhythm */
   --font-sans: 'Inter', system-ui, -apple-system, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 18px;
   --line-height-tight: 1.2;
   --line-height-normal: 1.5;
 
@@ -591,4 +595,215 @@
   --sidebar-border: rgba(0, 255, 102, 0.35);
   --sidebar-hover-bg: rgba(0, 255, 102, 0.12);
   --sidebar-logo-filter: brightness(0) invert(1);
+  
+  /* Brutalist-specific neon colors */
+  --brutalist-neon-green: #00ff66;
+  --brutalist-neon-red: #ff0055;
+  --brutalist-neon-purple: #cc00ff;
+  --brutalist-neon-cyan: #00ffff;
+  --brutalist-neon-yellow: #ffff00;
+  
+  /* Brutalist hover effects */
+  --brutalist-hover-glow-green: 0 0 16px rgba(0, 255, 102, 0.4);
+  --brutalist-hover-glow-red: 0 0 16px rgba(255, 0, 85, 0.4);
+  --brutalist-hover-glow-purple: 0 0 16px rgba(204, 0, 255, 0.4);
+  --brutalist-hover-glow-cyan: 0 0 16px rgba(0, 255, 255, 0.4);
+}
+
+/* Brutalist Theme Custom Styling */
+.keeta-theme[data-theme='brutalist'] {
+  letter-spacing: 0.02em;
+}
+
+/* Enhanced hover effects with neon glow */
+.keeta-theme[data-theme='brutalist'] button:hover,
+.keeta-theme[data-theme='brutalist'] .keeta-button:hover,
+.keeta-theme[data-theme='brutalist'] .action-btn:hover {
+  box-shadow: var(--brutalist-hover-glow-green);
+  transition: all 0.2s ease;
+}
+
+/* Danger/Delete buttons get red glow */
+.keeta-theme[data-theme='brutalist'] .settings-action-button--danger:hover,
+.keeta-theme[data-theme='brutalist'] button[variant='danger']:hover,
+.keeta-theme[data-theme='brutalist'] .keeta-button--danger:hover {
+  box-shadow: var(--brutalist-hover-glow-red) !important;
+}
+
+/* Headers with purple accent */
+.keeta-theme[data-theme='brutalist'] h1,
+.keeta-theme[data-theme='brutalist'] h2,
+.keeta-theme[data-theme='brutalist'] .journey-title {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 900;
+  background: linear-gradient(135deg, var(--brutalist-neon-green) 0%, var(--brutalist-neon-cyan) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Section headers with neon purple */
+.keeta-theme[data-theme='brutalist'] h3 {
+  color: var(--brutalist-neon-purple);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+}
+
+/* Balance and amounts with monospace font and gradient */
+.keeta-theme[data-theme='brutalist'] .balance-amount,
+.keeta-theme[data-theme='brutalist'] .token-balance,
+.keeta-theme[data-theme='brutalist'] .amount-display {
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', 'Source Code Pro', monospace;
+  background: linear-gradient(90deg, var(--brutalist-neon-green) 0%, var(--brutalist-neon-cyan) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+/* Token symbols and tickers with red accent */
+.keeta-theme[data-theme='brutalist'] .token-symbol,
+.keeta-theme[data-theme='brutalist'] .token-ticker {
+  color: var(--brutalist-neon-red);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* Links with cyan color and purple hover */
+.keeta-theme[data-theme='brutalist'] a,
+.keeta-theme[data-theme='brutalist'] .link {
+  color: var(--brutalist-neon-cyan);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(0, 255, 255, 0.3);
+  transition: all 0.2s ease;
+}
+
+.keeta-theme[data-theme='brutalist'] a:hover,
+.keeta-theme[data-theme='brutalist'] .link:hover {
+  color: var(--brutalist-neon-purple);
+  border-bottom-color: var(--brutalist-neon-purple);
+  text-shadow: var(--brutalist-hover-glow-purple);
+}
+
+/* Tab indicators with gradient */
+.keeta-theme[data-theme='brutalist'] .dashboard-tabs button[data-active='true'],
+.keeta-theme[data-theme='brutalist'] .tab--active {
+  border-bottom: 2px solid var(--brutalist-neon-green);
+  color: var(--brutalist-neon-green);
+  box-shadow: 0 2px 12px rgba(0, 255, 102, 0.3);
+}
+
+/* Card hover effects with multi-color glow */
+.keeta-theme[data-theme='brutalist'] .token-card:hover,
+.keeta-theme[data-theme='brutalist'] .activity-card:hover {
+  border-color: var(--brutalist-neon-green);
+  box-shadow: 0 4px 20px rgba(0, 255, 102, 0.25), 0 0 40px rgba(204, 0, 255, 0.1);
+  transform: translateY(-2px);
+  transition: all 0.25s ease;
+}
+
+/* Input fields with enhanced glow on focus */
+.keeta-theme[data-theme='brutalist'] input:focus,
+.keeta-theme[data-theme='brutalist'] textarea:focus,
+.keeta-theme[data-theme='brutalist'] .glass-input:focus {
+  border-color: var(--brutalist-neon-cyan);
+  box-shadow: 0 0 20px rgba(0, 255, 255, 0.4), 0 0 40px rgba(0, 255, 102, 0.2);
+}
+
+/* Status indicators with varied colors */
+.keeta-theme[data-theme='brutalist'] .status-success,
+.keeta-theme[data-theme='brutalist'] .status-confirmed {
+  color: var(--brutalist-neon-green);
+  text-shadow: 0 0 8px rgba(0, 255, 102, 0.5);
+}
+
+.keeta-theme[data-theme='brutalist'] .status-pending {
+  color: var(--brutalist-neon-yellow);
+  text-shadow: 0 0 8px rgba(255, 255, 0, 0.5);
+}
+
+.keeta-theme[data-theme='brutalist'] .status-failed,
+.keeta-theme[data-theme='brutalist'] .status-error {
+  color: var(--brutalist-neon-red);
+  text-shadow: 0 0 8px rgba(255, 0, 85, 0.5);
+}
+
+/* Badges and pills with neon borders */
+.keeta-theme[data-theme='brutalist'] .badge,
+.keeta-theme[data-theme='brutalist'] .pill {
+  border: 1px solid var(--brutalist-neon-purple);
+  background: rgba(204, 0, 255, 0.1);
+  color: var(--brutalist-neon-purple);
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+
+/* Dropdown options with purple selection */
+.keeta-theme[data-theme='brutalist'] .settings-dropdown-option--selected {
+  background: rgba(204, 0, 255, 0.2) !important;
+  border-left: 3px solid var(--brutalist-neon-purple) !important;
+  color: var(--brutalist-neon-purple) !important;
+  box-shadow: inset 4px 0 12px rgba(204, 0, 255, 0.2);
+}
+
+/* Navigation items with multi-color highlights */
+.keeta-theme[data-theme='brutalist'] .account-menu-item:hover {
+  background: rgba(0, 255, 102, 0.12);
+  box-shadow: inset 4px 0 0 var(--brutalist-neon-green), var(--brutalist-hover-glow-green);
+}
+
+/* Active states with cyan */
+.keeta-theme[data-theme='brutalist'] .account-menu-item--active,
+.keeta-theme[data-theme='brutalist'] .nav-item--active {
+  background: rgba(0, 255, 255, 0.15);
+  border-left: 3px solid var(--brutalist-neon-cyan);
+  box-shadow: inset 4px 0 12px rgba(0, 255, 255, 0.25);
+}
+
+/* Button text uppercase for primary actions */
+.keeta-theme[data-theme='brutalist'] .keeta-button--primary span,
+.keeta-theme[data-theme='brutalist'] button[variant='primary'] span {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 800;
+}
+
+/* Loading spinners with rainbow gradient */
+.keeta-theme[data-theme='brutalist'] .animate-spin {
+  filter: drop-shadow(0 0 8px var(--brutalist-neon-green));
+}
+
+/* Scrollbar styling with neon green */
+.keeta-theme[data-theme='brutalist'] ::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--brutalist-neon-green) 0%, var(--brutalist-neon-purple) 100%);
+  border-radius: 4px;
+}
+
+.keeta-theme[data-theme='brutalist'] ::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, var(--brutalist-neon-cyan) 0%, var(--brutalist-neon-red) 100%);
+}
+
+/* Modal overlays with stronger neon borders */
+.keeta-theme[data-theme='brutalist'] .modal,
+.keeta-theme[data-theme='brutalist'] .dialog {
+  border: 2px solid var(--brutalist-neon-green);
+  box-shadow: 0 0 40px rgba(0, 255, 102, 0.3), 0 20px 60px rgba(0, 0, 0, 0.8);
+}
+
+/* Transaction type labels */
+.keeta-theme[data-theme='brutalist'] .tx-type-send {
+  color: var(--brutalist-neon-red);
+}
+
+.keeta-theme[data-theme='brutalist'] .tx-type-receive {
+  color: var(--brutalist-neon-green);
+}
+
+.keeta-theme[data-theme='brutalist'] .tx-type-swap {
+  color: var(--brutalist-neon-purple);
 }

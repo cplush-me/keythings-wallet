@@ -3,26 +3,26 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import './styles.css';
 import './overrides.css';
-import { getWalletSettings, type WalletTheme } from '~/lib/settings';
+import { DEFAULT_WALLET_SETTINGS, getWalletSettings } from '~/lib/settings';
 import { recordDiagnosticEvent } from '~/lib/diagnostics';
 import { secureLogger } from '~/lib/secure-logger';
+import { applyWalletPreferencesToDom } from './applyWalletPreferences';
 
 const container = document.getElementById('root')!;
 container.classList.add('keeta-theme');
 const root = createRoot(container);
 
-const applyTheme = (theme: WalletTheme) => {
-  const resolved: WalletTheme = theme === 'light' || theme === 'midnight' || theme === 'dawn' ? theme : 'dark';
-  container.dataset.theme = resolved;
+const applyDefaultPreferences = () => {
+  applyWalletPreferencesToDom(container, DEFAULT_WALLET_SETTINGS);
 };
 
 void (async () => {
   try {
     const settings = await getWalletSettings();
-    applyTheme(settings.theme);
+    applyWalletPreferencesToDom(container, settings);
   } catch (error) {
-    secureLogger.warn('Failed to apply saved theme; falling back to default.', error);
-    applyTheme('dark');
+    secureLogger.warn('Failed to apply saved preferences; falling back to defaults.', error);
+    applyDefaultPreferences();
   }
 })();
 
