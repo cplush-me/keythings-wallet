@@ -224,6 +224,15 @@
   --critical: #dc2626;
   /* Deeper red */
   --critical-bg: rgba(220, 38, 38, 0.18);
+  --info: #6aa8ff;
+  --info-bg: rgba(106, 168, 255, 0.15);
+  --info-bg-soft: rgba(106, 168, 255, 0.1);
+  --info-bg-strong: rgba(106, 168, 255, 0.2);
+  --info-border: rgba(106, 168, 255, 0.3);
+  --warning-strong: #ffd700;
+  --warning-strong-bg: rgba(255, 215, 0, 0.14);
+  --surface-alt: #2a2a2a;
+  --surface-alt-strong: #3a3a3a;
 
   /* Interactive states */
   --link: #ffffff;
@@ -735,12 +744,12 @@ body:has(.network-status-banner) .main-content {
 }
 
 .transaction-actions-row .action-btn:first-child {
-  color: #ef4444 !important;
+  color: var(--error) !important;
 }
 
 .transaction-actions-row .action-btn:first-child:hover,
 .transaction-actions-row .action-btn:first-child:focus-visible {
-  color: #ef4444 !important;
+  color: var(--error) !important;
 }
 
 .connection-approval-card {
@@ -1262,12 +1271,12 @@ video.keeta-avatar {
 }
 
 .journey-inline-button.text-red-500 {
-  color: #ef4444 !important;
+  color: var(--error) !important;
 }
 
 .journey-inline-button.text-red-500:hover,
 .journey-inline-button.text-red-500:focus-visible {
-  color: #ef4444 !important;
+  color: var(--error) !important;
 }
 
 .journey-inline-button svg {
@@ -1365,7 +1374,7 @@ video.keeta-avatar {
 .journey-feedback--error-simple {
   background: none;
   border: none;
-  color: #ef4444;
+  color: var(--error);
   /* Red text */
   padding: 4px 0;
   font-size: 12px;
@@ -1373,7 +1382,7 @@ video.keeta-avatar {
 }
 
 .journey-feedback--success {
-  background: #22c55e;
+  background: var(--success);
   border: 1px solid #16a34a;
   color: white;
   display: flex;
@@ -1467,7 +1476,7 @@ video.keeta-avatar {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  color: #22c55e;
+  color: var(--success);
   font-size: 12px;
   font-weight: 500;
   animation: fadeInOut 2s ease-in-out;
@@ -1563,7 +1572,7 @@ video.keeta-avatar {
 }
 
 .copy-button.copied {
-  color: #22c55e;
+  color: var(--success);
 }
 
 .copy-notification {
@@ -1572,7 +1581,7 @@ video.keeta-avatar {
   left: 50%;
   transform: translateX(-50%);
   font-size: 12px;
-  color: #22c55e;
+  color: var(--success);
   font-weight: 500;
   animation: fadeInOut 3s ease-in-out;
   white-space: nowrap;
@@ -2094,11 +2103,11 @@ textarea.glass-input {
 }
 
 .journey-validation-message--success {
-  color: #22c55e;
+  color: var(--success);
 }
 
 .journey-validation-message--error {
-  color: #ef4444;
+  color: var(--error);
 }
 
 /* Reserve space for error messages to prevent layout shifts */
@@ -2161,7 +2170,7 @@ textarea.glass-input {
 }
 
 .password-strength-weak {
-  color: #ef4444;
+  color: var(--error);
   /* Red-500 */
 }
 
@@ -2171,7 +2180,7 @@ textarea.glass-input {
 }
 
 .password-strength-strong {
-  color: #22c55e;
+  color: var(--success);
   /* Green-500 */
 }
 
@@ -2193,7 +2202,7 @@ textarea.glass-input {
 
 .password-strength-fill--weak {
   width: 33%;
-  background: linear-gradient(90deg, #ef4444, #dc2626);
+  background: linear-gradient(90deg, var(--error), var(--critical));
   /* Red gradient */
 }
 
@@ -2205,7 +2214,7 @@ textarea.glass-input {
 
 .password-strength-fill--strong {
   width: 100%;
-  background: linear-gradient(90deg, #22c55e, #16a34a);
+  background: linear-gradient(90deg, var(--success), #16a34a);
   /* Green gradient */
 }
 
@@ -3384,7 +3393,7 @@ textarea.glass-input {
 
 .permission-tag--owner {
   background: rgba(239, 68, 68, 0.1);
-  color: #ef4444;
+  color: var(--error);
   border: 1px solid rgba(239, 68, 68, 0.2);
 }
 
@@ -3396,7 +3405,7 @@ textarea.glass-input {
 
 .permission-tag--mint {
   background: rgba(34, 197, 94, 0.1);
-  color: #22c55e;
+  color: var(--success);
   border: 1px solid rgba(34, 197, 94, 0.2);
 }
 
@@ -3541,7 +3550,7 @@ textarea.glass-input {
   border-radius: 8px;
   border: 1px solid rgba(239, 68, 68, 0.2);
   background: rgba(239, 68, 68, 0.1);
-  color: #ef4444;
+  color: var(--error);
   font-size: 13px;
   line-height: 1.4;
 }
@@ -3830,8 +3839,8 @@ textarea.glass-input {
   font-size: 10px;
   padding: 2px 6px;
   border-radius: 4px;
-  background-color: rgba(106, 168, 255, 0.15);
-  color: #6aa8ff;
+  background-color: var(--info-bg);
+  color: var(--info);
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -3842,16 +3851,16 @@ textarea.glass-input {
   justify-content: center;
   width: 32px;
   height: 32px;
-  background-color: rgba(106, 168, 255, 0.1);
-  border: 1px solid rgba(106, 168, 255, 0.2);
+  background-color: var(--info-bg-soft);
+  border: 1px solid var(--info-bg-strong);
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .token-card-explorer-button:hover {
-  background-color: rgba(106, 168, 255, 0.2);
-  border-color: rgba(106, 168, 255, 0.3);
+  background-color: var(--info-bg-strong);
+  border-color: var(--info-border);
 }
 
 .token-card-icon--storage {
@@ -3859,7 +3868,7 @@ textarea.glass-input {
 }
 
 .token-card-explorer-icon {
-  color: #6aa8ff;
+  color: var(--info);
 }
 
 /* Activity tab specific scrolling fix */
@@ -4099,12 +4108,12 @@ textarea.glass-input {
 }
 
 .account-menu-item--yellow {
-  color: #ffd700;
+  color: var(--warning-strong);
 }
 
 .account-menu-item--yellow:hover {
   background: rgba(255, 215, 0, 0.1);
-  color: #ffd700;
+  color: var(--warning-strong);
 }
 
 /* Disabled menu items */
@@ -4342,7 +4351,7 @@ textarea.glass-input {
   position: absolute;
   top: 100%;
   right: 0;
-  background: #2a2a2a;
+  background: var(--surface-alt);
   border: 1px solid #404040;
   border-radius: 8px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
@@ -4360,7 +4369,7 @@ textarea.glass-input {
 }
 
 .network-option:hover {
-  background: #3a3a3a;
+  background: var(--surface-alt-strong);
 }
 
 .network-option.selected {
@@ -5092,7 +5101,7 @@ textarea.glass-input {
   /* remove hairline border */
   background: transparent;
   /* no background by default */
-  color: #ef4444;
+  color: var(--error);
   font-size: 0.85rem;
   cursor: pointer;
   transition: color var(--anim-short) ease, text-shadow var(--anim-short) ease;
@@ -8199,7 +8208,7 @@ textarea.glass-input {
 
 .remove-button {
   padding: var(--spacing-sm) var(--spacing-md);
-  background: #dc2626;
+  background: var(--critical);
   color: white;
   border: none;
   border-radius: 8px;
@@ -8328,7 +8337,7 @@ textarea.glass-input {
 }
 
 .token-input-wrapper.input-error {
-  border-color: #ef4444;
+  border-color: var(--error);
 }
 
 .token-input-wrapper:focus-within {
@@ -8380,7 +8389,7 @@ textarea.glass-input {
 }
 
 .token-input.input-error-text {
-  color: #ef4444;
+  color: var(--error);
 }
 
 .token-input-hint {
@@ -8420,7 +8429,7 @@ textarea.glass-input {
 
 .field-error {
   font-size: 12px;
-  color: #ef4444;
+  color: var(--error);
   margin-top: var(--spacing-sm);
 }
 
@@ -8855,11 +8864,11 @@ textarea.glass-input {
 }
 
 .text-green-400 {
-  color: #22c55e;
+  color: var(--success);
 }
 
 .text-red-400 {
-  color: #ef4444;
+  color: var(--error);
 }
 
 .text-yellow-400 {
@@ -9402,7 +9411,7 @@ textarea.glass-input {
 }
 
 .token-operation-warning-integrated svg {
-  color: #ef4444;
+  color: var(--error);
   flex-shrink: 0;
 }
 
@@ -10065,7 +10074,7 @@ textarea.glass-input {
   gap: var(--spacing-sm);
   padding: 8px 12px;
   background: transparent;
-  border: 1px solid #ffd700;
+  border: 1px solid var(--warning-strong);
   border-radius: var(--radius);
   cursor: pointer;
   transition: all 0.2s ease;
@@ -10077,7 +10086,7 @@ textarea.glass-input {
 }
 
 .account-selector-yellow .account-info .account-name {
-  color: #ffd700;
+  color: var(--warning-strong);
   font-size: 0.9rem;
   font-weight: 500;
 }
@@ -10402,7 +10411,7 @@ textarea.glass-input {
 .burn-dialog,
 .mint-dialog,
 .distribute-dialog {
-  background: #2a2a2a;
+  background: var(--surface-alt);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--border-radius-lg);
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
@@ -10433,7 +10442,7 @@ textarea.glass-input {
   align-items: center;
   padding: var(--spacing-lg);
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  background: #2a2a2a;
+  background: var(--surface-alt);
 }
 
 .burn-dialog-title,
@@ -10478,7 +10487,7 @@ textarea.glass-input {
 .mint-dialog-close:hover,
 .distribute-dialog-close:hover {
   color: var(--color-text-primary);
-  background: #3a3a3a;
+  background: var(--surface-alt-strong);
 }
 
 .burn-dialog-form,
@@ -10533,7 +10542,7 @@ textarea.glass-input {
   padding: var(--spacing-sm) var(--spacing-md);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--border-radius);
-  background: #2a2a2a;
+  background: var(--surface-alt);
   color: var(--color-text-primary);
   font-size: 0.875rem;
   font-family: var(--font-mono);
@@ -10583,7 +10592,7 @@ textarea.glass-input {
   gap: var(--spacing-sm);
   padding: var(--spacing-lg);
   border-top: 1px solid rgba(255, 255, 255, 0.12);
-  background: #2a2a2a;
+  background: var(--surface-alt);
 }
 
 .burn-dialog-cancel,
@@ -10593,7 +10602,7 @@ textarea.glass-input {
   padding: var(--spacing-sm) var(--spacing-md);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--border-radius);
-  background: #2a2a2a;
+  background: var(--surface-alt);
   color: var(--color-text-primary);
   font-size: 0.875rem;
   font-weight: 500;
@@ -10604,7 +10613,7 @@ textarea.glass-input {
 .burn-dialog-cancel:hover,
 .mint-dialog-cancel:hover,
 .distribute-dialog-cancel:hover {
-  background: #3a3a3a;
+  background: var(--surface-alt-strong);
   border-color: rgba(255, 255, 255, 0.2);
 }
 
@@ -10642,8 +10651,8 @@ textarea.glass-input {
   font-size: 10px;
   padding: 2px 6px;
   border-radius: 4px;
-  background-color: rgba(106, 168, 255, 0.15);
-  color: #6aa8ff;
+  background-color: var(--info-bg);
+  color: var(--info);
   white-space: nowrap;
   flex-shrink: 0;
   text-transform: uppercase;
@@ -10727,7 +10736,7 @@ textarea.glass-input {
   padding: var(--spacing-sm) var(--spacing-md);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--border-radius);
-  background: #2a2a2a;
+  background: var(--surface-alt);
   color: var(--color-text-primary);
   font-size: 0.875rem;
   font-family: var(--font-mono);
@@ -10777,7 +10786,7 @@ textarea.glass-input {
   gap: var(--spacing-sm);
   padding: var(--spacing-lg);
   border-top: 1px solid rgba(255, 255, 255, 0.12);
-  background: #2a2a2a;
+  background: var(--surface-alt);
 }
 
 .burn-dialog-cancel,
@@ -10787,7 +10796,7 @@ textarea.glass-input {
   padding: var(--spacing-sm) var(--spacing-md);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--border-radius);
-  background: #2a2a2a;
+  background: var(--surface-alt);
   color: var(--color-text-primary);
   font-size: 0.875rem;
   font-weight: 500;
@@ -10798,7 +10807,7 @@ textarea.glass-input {
 .burn-dialog-cancel:hover,
 .mint-dialog-cancel:hover,
 .distribute-dialog-cancel:hover {
-  background: #3a3a3a;
+  background: var(--surface-alt-strong);
   border-color: rgba(255, 255, 255, 0.2);
 }
 
@@ -10836,8 +10845,8 @@ textarea.glass-input {
   font-size: 10px;
   padding: 2px 6px;
   border-radius: 4px;
-  background-color: rgba(106, 168, 255, 0.15);
-  color: #6aa8ff;
+  background-color: var(--info-bg);
+  color: var(--info);
   white-space: nowrap;
   flex-shrink: 0;
   text-transform: uppercase;
