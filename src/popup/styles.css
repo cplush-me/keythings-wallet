@@ -4266,6 +4266,20 @@ textarea.glass-input {
   flex-shrink: 0;
 }
 
+.network-selector-compact {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all var(--anim-short) ease;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .network-selector-compact:hover {
   background: rgba(255, 255, 255, 0.05);
 }
