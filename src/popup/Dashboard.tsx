@@ -20,6 +20,7 @@ import {
   Minimize2,
   ArrowLeftRight,
   CreditCard,
+  Copy,
 } from 'lucide-react';
 import QRCode from 'react-qr-code';
 import {
@@ -41,6 +42,7 @@ import ActionButton from './components/ActionButton';
 import SkeletonCard from './components/SkeletonCard';
 import Profile from './Profile';
 import SettingsPanel from './Settings';
+import Preferences from './Preferences';
 import SendFlow, { prepareTipReviewData, type ReviewData } from './SendFlow';
 import ContactsPage from './Contacts';
 import AddContact from './AddContact';
@@ -65,6 +67,7 @@ type DashboardView =
   | 'manage-tokens'
   | 'create-token'
   | 'settings'
+  | 'preferences'
   | 'contacts'
   | 'connected-dapps'
   | 'developer'
@@ -87,6 +90,7 @@ const VIEW_HIERARCHY: readonly DashboardView[] = [
   'send',
   'swap',
   'add-resolver',
+  'preferences',
   'settings',
 ];
 const ADD_CONTACT_SOURCE_RESET_DELAY = VIEW_TRANSITION_DURATION + 50;
@@ -1100,6 +1104,10 @@ export default function Dashboard() {
   if (!account) return null;
 
   const renderView = (view: DashboardView, options?: { isPrevious?: boolean }) => {
+    if (view === 'preferences') {
+      return <Preferences onClose={() => goToView('overview')} />;
+    }
+
     if (view === 'settings') {
       return (
         <SettingsPanel
@@ -1217,19 +1225,23 @@ export default function Dashboard() {
         >
           <div className="receive-modal">
             <div className="receive-modal-header">
-              <div className="send-section-header">
+              <div className="send-section-header" style={{ marginBottom: 8 }}>
                 <span className="token-field-label">Your address</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}>
+                <div className="journey-wallet-address" style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {address}
+                </div>
                 <Button
                   type="button"
                   variant="surface"
                   size="compact"
                   onClick={handleCopyAddressInModal}
+                  style={{ flexShrink: 0, padding: '8px' }}
+                  title={receiveCopied ? 'Copied!' : 'Copy address'}
                 >
-                  {receiveCopied ? 'Copied!' : 'Copy address'}
+                  {receiveCopied ? <Check size={16} /> : <Copy size={16} />}
                 </Button>
-              </div>
-              <div className="journey-wallet-address" style={{ marginTop: 4 }}>
-                {address}
               </div>
             </div>
 
@@ -1267,8 +1279,8 @@ export default function Dashboard() {
                 aria-labelledby="receive-tab-address"
                 hidden={receiveTab !== 'address'}
               >
-                <div className="token-tab-container receive-qr-container">
-                  <div className="receive-qr-card">
+                <div className="token-tab-container" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', paddingTop: '24px', paddingBottom: '24px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                     <QRCode
                       value={address || ' '}
                       size={180}
@@ -1289,29 +1301,31 @@ export default function Dashboard() {
                       <div className="send-section-header">
                         <span className="token-field-label">Amount (optional)</span>
                       </div>
-                      <div className="send-amount-input-container">
-                        <Input
-                          type="text"
-                          value={receiveAmount}
-                          onChange={handleReceiveAmountChange}
-                          className="send-amount-input"
-                          placeholder="0.00"
-                          autoComplete="off"
-                          inputMode="decimal"
-                        />
-                        <div className="send-token-selector">
-                          <span className="send-token-symbol">{getBaseTokenInfo().symbol}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <div className="send-amount-input-container" style={{ flex: 1 }}>
+                          <Input
+                            type="text"
+                            value={receiveAmount}
+                            onChange={handleReceiveAmountChange}
+                            className="send-amount-input"
+                            placeholder="0.00"
+                            autoComplete="off"
+                            inputMode="decimal"
+                          />
+                          <div className="send-token-selector">
+                            <span className="send-token-symbol">{getBaseTokenInfo().symbol}</span>
+                          </div>
                         </div>
-                      </div>
-                      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                         <Button
                           type="button"
                           variant="surface"
                           size="compact"
                           onClick={() => setShowPaymentQr(true)}
                           disabled={!address}
+                          style={{ flexShrink: 0, padding: '8px', height: '40px' }}
+                          title="Show payment QR"
                         >
-                          Show payment QR
+                          <QrCode size={20} />
                         </Button>
                       </div>
                     </div>
@@ -1340,8 +1354,8 @@ export default function Dashboard() {
                           })()}
                         </div>
                       </div>
-                      <div className="receive-qr-container">
-                        <div className="receive-qr-card">
+                      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', marginTop: '12px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                           <QRCode
                             value={generatePaymentRequestValue() || address}
                             size={180}
@@ -1364,6 +1378,7 @@ export default function Dashboard() {
               onSelectCreateToken={handleShowCreateToken}
               onSelectManageTokens={handleShowManageTokens}
               onSelectSettings={() => goToView('settings')}
+              onSelectPreferences={() => goToView('preferences')}
               onSelectLock={() => {
                 lockSession();
               }}

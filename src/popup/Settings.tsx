@@ -21,7 +21,7 @@ import {
   secureStoreRemove,
 } from '~/lib/secure-store';
 import { sessionManager } from '~/lib/session-manager';
-import { DEFAULT_WALLET_SETTINGS, getWalletSettings, saveWalletSettings, type WalletSettings, type WalletTheme } from '~/lib/settings';
+import { DEFAULT_WALLET_SETTINGS, getWalletSettings, saveWalletSettings, type WalletSettings } from '~/lib/settings';
 import { getActiveId, loadWallets, saveWallets, setActiveId } from '~/lib/wallet-store';
 import type { WalletMeta } from '~/lib/wallet-store';
 import { secureLogger } from '~/lib/secure-logger';
@@ -180,12 +180,6 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
     status: 'idle',
     error: null,
   });
-  const applyThemePreference = React.useCallback((theme: WalletTheme) => {
-    const resolved = theme === 'light' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = resolved;
-    document.body.dataset.theme = resolved;
-  }, []);
-
   const hexPasswordInputId = React.useId();
   const seedPasswordInputId = React.useId();
   const deleteNameInputId = React.useId();
@@ -252,10 +246,6 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 
     load();
   }, [showFeedback]);
-
-  React.useEffect(() => {
-    applyThemePreference(settings.theme);
-  }, [applyThemePreference, settings.theme]);
 
   React.useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -409,22 +399,6 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
       } catch (error) {
         secureLogger.warn('Failed to update unlocked seed persistence setting:', error);
         showFeedback('error', 'Could not update session persistence setting.');
-      }
-    })();
-  };
-
-  const handleThemeToggle = (nextIsLight: boolean) => {
-    (async () => {
-      try {
-        const updated = await saveWalletSettings({
-          theme: nextIsLight ? 'light' : 'dark',
-        });
-        setSettings(updated);
-        applyThemePreference(updated.theme);
-        showFeedback('success', `Theme set to ${updated.theme === 'light' ? 'Light' : 'Dark'}.`);
-      } catch (error) {
-        secureLogger.warn('Failed to update theme preference:', error);
-        showFeedback('error', 'Could not update theme preference.');
       }
     })();
   };
@@ -774,23 +748,6 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
                   ))}
                 </div>
               )}
-            </div>
-          </div>
-
-          <div className="wallet-settings-item">
-            <header>
-              <Settings size={16} />
-              <h3>Theme</h3>
-            </header>
-            <div className="settings-toggle">
-              <div className="settings-toggle-text">
-                <p>Switch between dark and light mode for the wallet UI.</p>
-              </div>
-              <Toggle
-                aria-label="Toggle light theme"
-                checked={settings.theme === 'light'}
-                onCheckedChange={handleThemeToggle}
-              />
             </div>
           </div>
 

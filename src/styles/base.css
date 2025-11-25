@@ -1,8 +1,7 @@
-@import './tokens.css';
-
+/* Tokens are loaded once via the entry bundle (src/components/ui/styles.css) */
 /* Base scaffolding shared by popup surfaces and primitives */
 
-body {
+.keeta-theme {
   margin: 0;
   font-family: var(--font-sans);
   background: var(--bg);

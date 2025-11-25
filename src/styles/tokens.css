@@ -1,4 +1,4 @@
-:root {
+.keeta-theme {
   /* Typography & rhythm */
   --font-sans: 'Inter', system-ui, -apple-system, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
@@ -31,6 +31,32 @@
   --accent-dark: #333333;
   --link: #ffffff;
   --link-hover: #e0e0e0;
+  /* UI element colors */
+  --tab-underline: #3b82f6;
+  --button-primary-bg: #f8f9fa;
+  --button-primary-border: #dee2e6;
+  --button-primary-hover-bg: #e9ecef;
+  --button-primary-hover-border: #adb5bd;
+  --button-primary-text: #212529;
+  --border-weak: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --toggle-track-off-bg: rgba(255, 255, 255, 0.2);
+  --toggle-track-off-border: rgba(255, 255, 255, 0.15);
+  --toggle-track-on-start: #10b981;
+  --toggle-track-on-end: #34d399;
+  --toggle-track-on-border: rgba(16, 185, 129, 0.45);
+  --button-shadow-compact: 0 2px 4px rgba(0, 0, 0, 0.1);
+  --danger-border: rgba(248, 113, 113, 0.34);
+  --danger-border-strong: rgba(248, 113, 113, 0.6);
+  --danger-border-soft: rgba(248, 113, 113, 0.35);
+  --icon-border-surface: rgba(255, 255, 255, 0.14);
+  --icon-border-ghost: rgba(255, 255, 255, 0.12);
+  --icon-border-primary: rgba(255, 255, 255, 0.26);
+  --spinner-track: rgba(255, 255, 255, 0.25);
+  --checkbox-checked-border: rgba(255, 255, 255, 0.5);
+  --overlay-scrim: rgba(10, 10, 10, 0.7);
+  --success-border: rgba(74, 222, 128, 0.4);
+  --warning-border: rgba(250, 204, 21, 0.35);
 
   /* Accent + status */
   --accent: #ffffff;
@@ -89,7 +115,7 @@
   --pill-border: rgba(255, 255, 255, 0.18);
 }
 
-[data-theme='light'] {
+.keeta-theme[data-theme='light'] {
   --bg: #f6f6f7;
   --surface: #ffffff;
   --surface-raised: rgba(0, 0, 0, 0.03);
@@ -127,4 +153,36 @@
   --pill-bg: rgba(15, 23, 42, 0.06);
   --pill-bg-hover: rgba(15, 23, 42, 0.12);
   --pill-border: rgba(15, 23, 42, 0.14);
+  --tab-underline: #2563eb;
+  --button-primary-bg: #f8f9fa;
+  --button-primary-border: #e5e7eb;
+  --button-primary-hover-bg: #e5e7eb;
+  --button-primary-hover-border: #d1d5db;
+  --button-primary-text: #111827;
+  --border-weak: rgba(15, 23, 42, 0.1);
+  --border-strong: rgba(15, 23, 42, 0.18);
+  --toggle-track-off-bg: rgba(15, 23, 42, 0.08);
+  --toggle-track-off-border: rgba(15, 23, 42, 0.12);
+  --toggle-track-on-start: #10b981;
+  --toggle-track-on-end: #34d399;
+  --toggle-track-on-border: rgba(16, 185, 129, 0.45);
+  --button-shadow-compact: 0 2px 4px rgba(0, 0, 0, 0.08);
+  --danger-border: rgba(185, 28, 28, 0.34);
+  --danger-border-strong: rgba(185, 28, 28, 0.5);
+  --danger-border-soft: rgba(185, 28, 28, 0.35);
+  --icon-border-surface: rgba(15, 23, 42, 0.14);
+  --icon-border-ghost: rgba(15, 23, 42, 0.12);
+  --icon-border-primary: rgba(17, 24, 39, 0.22);
+  --spinner-track: rgba(15, 23, 42, 0.25);
+  --checkbox-checked-border: rgba(15, 23, 42, 0.4);
+  --overlay-scrim: rgba(0, 0, 0, 0.55);
+  --success-border: rgba(21, 128, 61, 0.4);
+  --warning-border: rgba(217, 119, 6, 0.35);
+
+  /* Sidebar / side panel light mode */
+  --sidebar-bg: #ffffff;
+  --sidebar-header-bg: #f9fafb;
+  --sidebar-border: rgba(15, 23, 42, 0.12);
+  --sidebar-hover-bg: rgba(15, 23, 42, 0.08);
+  --sidebar-logo-filter: brightness(0) invert(0);
 }
