@@ -9,7 +9,7 @@ import {
 
 import { DEFAULT_WALLET_SETTINGS, getWalletSettings, saveWalletSettings, type WalletSettings, type WalletTheme } from '~/lib/settings';
 import { secureLogger } from '~/lib/secure-logger';
-import { Button, Toggle } from '~/components/ui';
+import { Button } from '~/components/ui';
 import './settings.css';
 
 type PreferencesProps = {
@@ -55,7 +55,7 @@ export default function Preferences({ onClose }: PreferencesProps) {
   const { feedback, showFeedback, clear } = useFeedback();
 
   const applyThemePreference = React.useCallback((theme: WalletTheme) => {
-    const resolved = theme === 'light' ? 'light' : 'dark';
+    const resolved: WalletTheme = theme === 'light' || theme === 'midnight' || theme === 'dawn' ? theme : 'dark';
     const container = document.getElementById('root');
     if (!container) {
       return;
@@ -85,15 +85,23 @@ export default function Preferences({ onClose }: PreferencesProps) {
     applyThemePreference(settings.theme);
   }, [applyThemePreference, settings.theme]);
 
-  const handleThemeToggle = (nextIsLight: boolean) => {
+  const handleThemeSelect = (value: WalletTheme) => {
     (async () => {
       try {
         const updated = await saveWalletSettings({
-          theme: nextIsLight ? 'light' : 'dark',
+          theme: value,
         });
         setSettings(updated);
         applyThemePreference(updated.theme);
-        showFeedback('success', `Theme set to ${updated.theme === 'light' ? 'Light' : 'Dark'}.`);
+        const label =
+          value === 'midnight'
+            ? 'Midnight Neon'
+            : value === 'dawn'
+              ? 'Solarized Dawn'
+              : value === 'light'
+                ? 'Light'
+                : 'Dark';
+        showFeedback('success', `Theme set to ${label}.`);
       } catch (error) {
         secureLogger.warn('Failed to update theme preference:', error);
         showFeedback('error', 'Could not update theme preference.');
@@ -108,22 +116,28 @@ export default function Preferences({ onClose }: PreferencesProps) {
 
   const renderPreferenceGroups = () => (
     <div className="wallet-settings-groups">
-      <div className="wallet-settings-item">
-        <header>
-          <Settings size={16} />
-          <h3>Theme</h3>
-        </header>
-        <div className="settings-toggle">
-          <div className="settings-toggle-text">
-            <p>Switch between dark and light mode for the wallet UI.</p>
+          <div className="wallet-settings-item">
+            <header>
+              <Settings size={16} />
+              <h3>Theme</h3>
+            </header>
+            <div className="settings-toggle settings-toggle--select">
+              <div className="settings-toggle-text">
+                <p>Choose a theme for the wallet UI.</p>
+              </div>
+              <select
+                className="glass-input"
+                aria-label="Select wallet theme"
+                value={settings.theme}
+                onChange={(event) => handleThemeSelect(event.target.value as WalletTheme)}
+              >
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+                <option value="midnight">Midnight Neon</option>
+                <option value="dawn">Solarized Dawn</option>
+              </select>
+            </div>
           </div>
-          <Toggle
-            aria-label="Toggle light theme"
-            checked={settings.theme === 'light'}
-            onCheckedChange={handleThemeToggle}
-          />
-        </div>
-      </div>
 
       <div className="wallet-settings-item">
         <header>

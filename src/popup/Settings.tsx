@@ -771,20 +771,20 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
           <div className="wallet-settings-item">
             <header>
               <LockKeyhole size={16} />
-              <h3>Keep session unlocked after restart</h3>
+              <h3>Stay unlocked after restart</h3>
             </header>
             <div className="settings-toggle">
               <div className="settings-toggle-text">
-                <p>Store an encrypted session cache so the wallet can auto-recover after service worker restarts.</p>
+                <p>Use an encrypted cache so the wallet can reopen after service worker restarts.</p>
                 <p
                   className="settings-hint"
-                  title="Enable only on trusted devices. Stores an encrypted session cache locally so you can reopen the wallet without re-entering your password after restarts."
+                  title="Only enable on trusted devices. Stores an encrypted cache so you can reopen the wallet without your password after restarts."
                 >
-                  Disable on shared or untrusted devices.
+                  Turn off on shared or untrusted devices.
                 </p>
               </div>
               <Toggle
-                aria-label="Keep session unlocked after restart"
+                aria-label="Stay unlocked after restart"
                 checked={settings.allowUnlockedSeedPersistence}
                 onCheckedChange={handleUnlockedSeedPersistenceToggle}
               />

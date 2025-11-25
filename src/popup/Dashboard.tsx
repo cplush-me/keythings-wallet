@@ -6,6 +6,12 @@ import type { TokenInfo, TokenRow, TokenFieldType } from '~/types/token';
 import { useTokenBalance } from '~/lib/use-token-balance';
 import Storage from './Storage';
 import { TabsList, TabTrigger, Modal, Input, Button } from '~/components/ui';
+import { AssetMovement } from '@keetanetwork/anchor';
+import type {
+  KeetaAssetMovementTransaction,
+  MovableAsset,
+  AssetLocationLike,
+} from '@keetanetwork/anchor/services/asset-movement/common.js';
 
 const NETWORK_LABELS: Record<'test' | 'main', string> = {
   test: 'Keeta Testnet',
@@ -60,6 +66,9 @@ const BottomNavbar = React.lazy(() => import('./components/BottomNavbar'));
 
 const VIEW_TRANSITION_DURATION = SLIDING_PANEL_TRANSITION_DURATION;
 const TOKEN_REFRESH_DEBOUNCE_MS = 5000;
+
+const ASSET_MOVEMENT_KEETA_NETWORK_ID = 21378n;
+const ASSET_MOVEMENT_BASE_CHAIN_ID = 8453n;
 
 
 type DashboardView =
@@ -153,6 +162,7 @@ export default function Dashboard() {
   const clearAddContactSourceTimeoutRef = useRef<number | null>(null);
   const recoveryResetTimeoutRef = useRef<number | null>(null);
   const receiveCopyTimeoutRef = useRef<number | null>(null);
+  const anchorCopyTimeoutRef = useRef<number | null>(null);
   const baseTokenMetadataCacheRef = useRef<Map<string, { decimals: number; fieldType: TokenFieldType; ticker: string }>>(
     new Map(),
   );
@@ -197,9 +207,16 @@ export default function Dashboard() {
   const [recoveryLoading, setRecoveryLoading] = useState(false);
   const [recoveryCompleted, setRecoveryCompleted] = useState(false);
   const [showReceiveModal, setShowReceiveModal] = useState(false);
-  const [receiveTab, setReceiveTab] = useState<'address' | 'payment'>('address');
+  const [receiveTab, setReceiveTab] = useState<'address' | 'payment' | 'anchor'>('address');
   const [receiveAmount, setReceiveAmount] = useState('');
   const [showPaymentQr, setShowPaymentQr] = useState(false);
+  const [anchorDepositAddress, setAnchorDepositAddress] = useState<string | null>(null);
+  const [anchorLoading, setAnchorLoading] = useState(false);
+  const [anchorError, setAnchorError] = useState<string | null>(null);
+  const [anchorCopied, setAnchorCopied] = useState(false);
+  const [anchorTransactions, setAnchorTransactions] = useState<KeetaAssetMovementTransaction[] | null>(null);
+  const [anchorTransactionsLoading, setAnchorTransactionsLoading] = useState(false);
+  const [anchorTransactionsError, setAnchorTransactionsError] = useState<string | null>(null);
 
   const activeAccountKey = React.useMemo(() => {
     const accountKey = account?.publicKeyString?.toString?.() ?? 'anonymous';
@@ -243,6 +260,19 @@ export default function Dashboard() {
 
   // Get address early to avoid hoisting issues
   const address = account?.publicKeyString?.toString?.() ?? '';
+
+  const assetMovementClient = React.useMemo(() => {
+    if (!client) {
+      return null;
+    }
+
+    try {
+      return new AssetMovement.Client(client);
+    } catch (error) {
+      secureLogger.warn('Failed to initialize asset movement client', error);
+      return null;
+    }
+  }, [client]);
 
   // Fetch KTA price data from CoinGecko
   const fetchKtaPrice = useCallback(async () => {
@@ -652,6 +682,10 @@ export default function Dashboard() {
         clearTimeout(receiveCopyTimeoutRef.current);
         receiveCopyTimeoutRef.current = null;
       }
+      if (anchorCopyTimeoutRef.current) {
+        clearTimeout(anchorCopyTimeoutRef.current);
+        anchorCopyTimeoutRef.current = null;
+      }
     },
     [],
   );
@@ -725,6 +759,10 @@ export default function Dashboard() {
     setReceiveAmount('');
     setReceiveTab('address');
     setShowPaymentQr(false);
+    setAnchorDepositAddress(null);
+    setAnchorError(null);
+    setAnchorLoading(false);
+    setAnchorCopied(false);
     setShowReceiveModal(true);
   }, [address]);
 
@@ -733,11 +771,19 @@ export default function Dashboard() {
       clearTimeout(receiveCopyTimeoutRef.current);
       receiveCopyTimeoutRef.current = null;
     }
+    if (anchorCopyTimeoutRef.current) {
+      clearTimeout(anchorCopyTimeoutRef.current);
+      anchorCopyTimeoutRef.current = null;
+    }
     setShowReceiveModal(false);
     setReceiveCopied(false);
     setReceiveAmount('');
     setReceiveTab('address');
     setShowPaymentQr(false);
+    setAnchorDepositAddress(null);
+    setAnchorError(null);
+    setAnchorLoading(false);
+    setAnchorCopied(false);
   }, []);
 
   const handleReceiveAmountChange: React.ChangeEventHandler<HTMLInputElement> = useCallback(
@@ -774,6 +820,23 @@ export default function Dashboard() {
     return { symbol: 'KTA' };
   }, [baseTokenAddress, tokens]);
 
+  const formatAnchorLocation = (location: string): string => {
+    if (location.startsWith('chain:keeta:')) {
+      return 'Keeta';
+    }
+
+    const baseChainIdString = ASSET_MOVEMENT_BASE_CHAIN_ID.toString();
+    if (location === `chain:evm:${baseChainIdString}`) {
+      return 'Base';
+    }
+
+    if (location.startsWith('chain:evm:')) {
+      return 'EVM';
+    }
+
+    return location;
+  };
+
   const generatePaymentRequestValue = useCallback((): string => {
     if (!address) {
       return '';
@@ -793,6 +856,139 @@ export default function Dashboard() {
 
     return JSON.stringify(payload);
   }, [address, network, receiveAmount]);
+
+  const handleCreateAnchorDepositAddress = useCallback(async () => {
+    if (!assetMovementClient || !baseTokenAddress || !address) {
+      setAnchorError('Anchor receive is not available.');
+      setAnchorDepositAddress(null);
+      return;
+    }
+
+    if (network !== 'main') {
+      setAnchorError('Anchor receive is only available on Keeta Mainnet.');
+      setAnchorDepositAddress(null);
+      return;
+    }
+
+    setAnchorLoading(true);
+    setAnchorError(null);
+
+    try {
+      const keetaLocation: AssetLocationLike = `chain:keeta:${ASSET_MOVEMENT_KEETA_NETWORK_ID}` as AssetLocationLike;
+
+      const baseLocation: AssetLocationLike = `chain:evm:${ASSET_MOVEMENT_BASE_CHAIN_ID}` as AssetLocationLike;
+
+      const providers = await assetMovementClient.getProvidersForTransfer({
+        asset: baseTokenAddress as MovableAsset,
+        from: baseLocation,
+        to: keetaLocation,
+      });
+
+      if (!providers || providers.length === 0) {
+        setAnchorError('No anchor providers available for this asset.');
+        setAnchorDepositAddress(null);
+        return;
+      }
+
+      const provider = providers[0];
+
+      const response = await provider.createPersistentForwardingAddress({
+        asset: baseTokenAddress as MovableAsset,
+        destinationLocation: keetaLocation,
+        destinationAddress: address,
+        sourceLocation: baseLocation,
+      });
+
+      if (!response || !response.ok) {
+        setAnchorError('Failed to create anchor deposit address.');
+        setAnchorDepositAddress(null);
+        return;
+      }
+
+      setAnchorDepositAddress(response.address);
+    } catch (error) {
+      secureLogger.error('Failed to create anchor deposit address', error);
+      setAnchorError('Unable to contact anchor service.');
+      setAnchorDepositAddress(null);
+    } finally {
+      setAnchorLoading(false);
+    }
+  }, [address, assetMovementClient, baseTokenAddress, network]);
+
+  const loadAnchorTransactions = useCallback(async () => {
+    if (!assetMovementClient || !baseTokenAddress || !address || !anchorDepositAddress) {
+      setAnchorTransactions(null);
+      setAnchorTransactionsError(null);
+      setAnchorTransactionsLoading(false);
+      return;
+    }
+
+    if (network !== 'main') {
+      setAnchorTransactions(null);
+      setAnchorTransactionsError(null);
+      setAnchorTransactionsLoading(false);
+      return;
+    }
+
+    setAnchorTransactionsLoading(true);
+    setAnchorTransactionsError(null);
+
+    try {
+      const keetaLocation: AssetLocationLike = `chain:keeta:${ASSET_MOVEMENT_KEETA_NETWORK_ID}` as AssetLocationLike;
+
+      const baseLocation: AssetLocationLike = `chain:evm:${ASSET_MOVEMENT_BASE_CHAIN_ID}` as AssetLocationLike;
+
+      const providers = await assetMovementClient.getProvidersForTransfer({
+        asset: baseTokenAddress as MovableAsset,
+        from: baseLocation,
+        to: keetaLocation,
+      });
+
+      if (!providers || providers.length === 0) {
+        setAnchorTransactions([]);
+        setAnchorTransactionsLoading(false);
+        return;
+      }
+
+      const provider = providers[0];
+
+      const response = await provider.listTransactions({
+        persistentAddresses: [
+          {
+            location: baseLocation,
+            persistentAddress: anchorDepositAddress,
+          },
+        ],
+        to: {
+          location: keetaLocation,
+          userAddress: address,
+          asset: baseTokenAddress as MovableAsset,
+        },
+        pagination: {
+          limit: 5,
+        },
+      });
+
+      if (!response || !response.ok) {
+        setAnchorTransactions(null);
+        setAnchorTransactionsError('Failed to load recent anchor transfers.');
+        setAnchorTransactionsLoading(false);
+        return;
+      }
+
+      setAnchorTransactions(response.transactions);
+      setAnchorTransactionsLoading(false);
+    } catch (error) {
+      secureLogger.error('Failed to load anchor transactions', error);
+      setAnchorTransactions(null);
+      setAnchorTransactionsError('Unable to load anchor transfers.');
+      setAnchorTransactionsLoading(false);
+    }
+  }, [address, anchorDepositAddress, assetMovementClient, baseTokenAddress, network]);
+
+  const handleRefreshAnchorTransactions = useCallback(() => {
+    void loadAnchorTransactions();
+  }, [loadAnchorTransactions]);
 
   const handleCopyAddressInModal = useCallback(async () => {
     if (!address) {
@@ -817,6 +1013,37 @@ export default function Dashboard() {
       secureLogger.error('Failed to copy address to clipboard from receive modal', error);
     }
   }, [address]);
+
+  const handleCopyAnchorAddress = useCallback(async () => {
+    if (!anchorDepositAddress) {
+      return;
+    }
+
+    try {
+      await copyTextToClipboardSecure(anchorDepositAddress);
+      setAnchorCopied(true);
+      if (anchorCopyTimeoutRef.current) {
+        clearTimeout(anchorCopyTimeoutRef.current);
+      }
+      anchorCopyTimeoutRef.current = window.setTimeout(() => {
+        setAnchorCopied(false);
+        anchorCopyTimeoutRef.current = null;
+      }, 2000);
+      secureLogger.debug('Anchor deposit address copied to clipboard from receive modal', {
+        address: anchorDepositAddress,
+      });
+    } catch (error) {
+      secureLogger.error('Failed to copy anchor deposit address from receive modal', error);
+    }
+  }, [anchorDepositAddress]);
+
+  useEffect(() => {
+    if (!showReceiveModal || receiveTab !== 'anchor' || !anchorDepositAddress) {
+      return;
+    }
+
+    void loadAnchorTransactions();
+  }, [showReceiveModal, receiveTab, anchorDepositAddress, loadAnchorTransactions]);
 
   const handleCloseSendFlow = useCallback(() => {
     setSelectedTokenForSend(null);
@@ -1246,7 +1473,7 @@ export default function Dashboard() {
             </div>
 
             <div className="dashboard-section" style={{ marginTop: 16 }}>
-              <TabsList aria-label="Receive Tabs">
+              <TabsList aria-label="Receive Tabs" style={{ justifyContent: 'center' }}>
                 <TabTrigger
                   isActive={receiveTab === 'address'}
                   id="receive-tab-address"
@@ -1268,6 +1495,17 @@ export default function Dashboard() {
                   }}
                 >
                   Payment Request
+                </TabTrigger>
+                <TabTrigger
+                  isActive={receiveTab === 'anchor'}
+                  id="receive-tab-anchor"
+                  aria-controls="receive-tabpanel-anchor"
+                  onClick={() => {
+                    setReceiveTab('anchor');
+                    setShowPaymentQr(false);
+                  }}
+                >
+                  Anchor
                 </TabTrigger>
               </TabsList>
             </div>
@@ -1362,6 +1600,129 @@ export default function Dashboard() {
                           />
                         </div>
                       </div>
+                    </div>
+                  )}
+                </div>
+              </section>
+              <section
+                role="tabpanel"
+                id="receive-tabpanel-anchor"
+                aria-labelledby="receive-tab-anchor"
+                hidden={receiveTab !== 'anchor'}
+              >
+                <div className="token-tab-container" style={{ paddingTop: 12 }}>
+                  {network !== 'main' ? (
+                    <div className="journey-wallet-summary" style={{ marginBottom: 0 }}>
+                      <div className="journey-wallet-address">
+                        Asset Movement Anchor is only available on Keeta Mainnet. Switch network to use this feature.
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="token-form-fields" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                      <div className="send-section-header">
+                        <span className="token-field-label">Asset Movement Anchor</span>
+                      </div>
+                      <div className="journey-wallet-summary" style={{ marginBottom: 0 }}>
+                        <div className="journey-wallet-address">
+                          Get a Base (EVM) deposit address that will bridge supported tokens into this Keeta wallet.
+                        </div>
+                      </div>
+                      <div className="journey-wallet-summary" style={{ marginBottom: 0 }}>
+                        <div className="journey-wallet-address">
+                          Route: Base → Keeta
+                        </div>
+                      </div>
+                      <div>
+                        <Button
+                          type="button"
+                          variant="surface"
+                          size="compact"
+                          onClick={handleCreateAnchorDepositAddress}
+                          disabled={
+                            anchorLoading ||
+                            !assetMovementClient ||
+                            !baseTokenAddress ||
+                            !address
+                          }
+                          style={{ padding: '8px 12px', height: '40px' }}
+                        >
+                          {anchorLoading ? 'Generating…' : 'Generate Anchor Address'}
+                        </Button>
+                      </div>
+                      {anchorError && (
+                        <div className="journey-wallet-address" style={{ color: '#fca5a5' }}>
+                          {anchorError}
+                        </div>
+                      )}
+                      {anchorDepositAddress && (
+                        <>
+                          <div className="send-section-header">
+                            <span className="token-field-label">Anchor deposit address (Base)</span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <div
+                              className="journey-wallet-address"
+                              style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                            >
+                              {anchorDepositAddress}
+                            </div>
+                            <Button
+                              type="button"
+                              variant="surface"
+                              size="compact"
+                              onClick={handleCopyAnchorAddress}
+                              style={{ flexShrink: 0, padding: '8px' }}
+                              title={anchorCopied ? 'Copied!' : 'Copy anchor address'}
+                            >
+                              {anchorCopied ? <Check size={16} /> : <Copy size={16} />}
+                            </Button>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', marginTop: '16px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                              <QRCode
+                                value={anchorDepositAddress}
+                                size={180}
+                              />
+                            </div>
+                          </div>
+                          <div className="send-section-header" style={{ marginTop: 16 }}>
+                            <span className="token-field-label">Recent anchor transfers</span>
+                            <Button
+                              type="button"
+                              variant="surface"
+                              size="compact"
+                              onClick={handleRefreshAnchorTransactions}
+                              disabled={anchorTransactionsLoading}
+                            >
+                              {anchorTransactionsLoading ? 'Refreshing…' : 'Refresh'}
+                            </Button>
+                          </div>
+                          {anchorTransactionsLoading && (
+                            <div className="journey-wallet-address">
+                              Loading recent transfers…
+                            </div>
+                          )}
+                          {!anchorTransactionsLoading && anchorTransactionsError && (
+                            <div className="journey-wallet-address" style={{ color: '#fca5a5' }}>
+                              {anchorTransactionsError}
+                            </div>
+                          )}
+                          {!anchorTransactionsLoading && !anchorTransactionsError && anchorTransactions && anchorTransactions.length === 0 && (
+                            <div className="journey-wallet-address">
+                              No recent transfers for this anchor address yet.
+                            </div>
+                          )}
+                          {!anchorTransactionsLoading && !anchorTransactionsError && anchorTransactions && anchorTransactions.length > 0 && (
+                            <div className="journey-wallet-summary" style={{ marginTop: 8 }}>
+                              {anchorTransactions.map((tx) => (
+                                <div key={tx.id} className="journey-wallet-address">
+                                  {formatAnchorLocation(tx.from.location)} → {formatAnchorLocation(tx.to.location)} · {tx.from.value} → {tx.to.value} · {tx.status}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </>
+                      )}
                     </div>
                   )}
                 </div>
