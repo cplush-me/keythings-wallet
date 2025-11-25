@@ -284,16 +284,17 @@ textarea.send-input {
 
 .keeta-button--primary,
 .action-btn--primary {
-  background: var(--surface-glass);
-  border-color: rgba(255, 255, 255, 0.22);
-  box-shadow: var(--shadow-sm);
+  background: #f8f9fa;
+  border-color: #dee2e6;
+  color: #212529;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .keeta-button--primary:hover,
 .action-btn--primary:hover {
   transform: translateY(-1px);
-  border-color: var(--accent-strong);
-  background: var(--surface-overlay);
+  border-color: #adb5bd;
+  background: #e9ecef;
 }
 
 .keeta-button--primary:active,
