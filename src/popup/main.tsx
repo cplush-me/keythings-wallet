@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import './styles.css';
 import './overrides.css';
-import { getWalletSettings } from '~/lib/settings';
+import { getWalletSettings, type WalletTheme } from '~/lib/settings';
 import { recordDiagnosticEvent } from '~/lib/diagnostics';
 import { secureLogger } from '~/lib/secure-logger';
 
@@ -11,15 +11,15 @@ const container = document.getElementById('root')!;
 container.classList.add('keeta-theme');
 const root = createRoot(container);
 
-const applyTheme = (theme: 'light' | 'dark') => {
-  const resolved = theme === 'light' ? 'light' : 'dark';
+const applyTheme = (theme: WalletTheme) => {
+  const resolved: WalletTheme = theme === 'light' || theme === 'midnight' || theme === 'dawn' ? theme : 'dark';
   container.dataset.theme = resolved;
 };
 
 void (async () => {
   try {
     const settings = await getWalletSettings();
-    applyTheme(settings.theme === 'light' ? 'light' : 'dark');
+    applyTheme(settings.theme);
   } catch (error) {
     secureLogger.warn('Failed to apply saved theme; falling back to default.', error);
     applyTheme('dark');

@@ -5,6 +5,7 @@ This extension uses a small internal design system based on Tailwind + CSS varia
 ## Styles
 
 - Tokens live in `src/styles/tokens.css`; base layout in `src/styles/base.css`; primitive hooks in `src/styles/ui-primitives.css`.
+- Popup styling is scoped and modular: `src/popup/styles.css` imports tokens plus `src/popup/styles/{base,surfaces,layout,forms}.css` and applies the `.keeta-theme` wrapper on `#root`. Use the same pattern in any host page that consumes the popup bundle.
 - Import the shared bundle once near your popup entry so primitives get tokens and reset styles:
 
 ```ts
@@ -12,8 +13,9 @@ import '~/components/ui/styles.css';
 ```
 
 - For page/feature-only selectors, co-locate CSS next to the component (e.g., `./components/contacts-row.css`) instead of appending to `src/popup/styles.css`.
+- Keep popup CSS additions under `.keeta-theme` to avoid host bleed; do not mutate `html/body`—the theme wrapper sits on `#root` and `body` uses the lightweight `.keeta-theme-shell` reset.
 - Tailwind is wired to the tokens, so prefer utilities like `bg-surface`, `text-text`, `rounded-md`, `p-md` over inline `var(--*)` strings.
-- Light mode tokens live under `[data-theme='light']` in `tokens.css`; set `data-theme` on `html`/`body` to flip themes without touching component code.
+- Light mode tokens live under `[data-theme='light']` in `tokens.css`; set `data-theme` on the `.keeta-theme` element to flip themes without touching component code.
 
 ## Importing
 

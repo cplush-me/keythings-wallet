@@ -1,0 +1,64 @@
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.journey {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+  padding: 0;
+}
+
+.sliding-stage {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.sliding-stage--animating {
+  pointer-events: none;
+}
+
+.sliding-panel {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.sliding-panel--current {
+  z-index: 2;
+}
+
+.sliding-panel--previous {
+  z-index: 1;
+  contain: layout style paint size;
+}
+
+.sliding-stage--animating .sliding-panel {
+  pointer-events: none;
+}
+
+.sliding-stage:not(.sliding-stage--animating) .sliding-panel--previous {
+  visibility: hidden;
+}
+
+.sliding-stage--animating .sliding-panel--previous {
+  visibility: visible;
+}
+
+.sliding-stage--animating .virtualized-contacts-list,
+.sliding-stage--animating .contacts-list {
+  overflow: hidden;
+}

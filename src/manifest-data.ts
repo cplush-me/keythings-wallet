@@ -17,6 +17,7 @@ export const manifestJson = {
   },
   host_permissions: [
     'https://api.coingecko.com/*',
+    'https://static.network.keeta.com/*',
     'https://*.api.keeta.com/*',
     'https://*.network.api.keeta.com/*',
     'https://localhost/*',
@@ -76,7 +77,7 @@ export const manifestJson = {
   },
   content_security_policy: {
     extension_pages:
-      "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; img-src 'self' data:; connect-src 'self' https://api.coingecko.com https://*.api.keeta.com https://*.network.api.keeta.com wss://*.api.keeta.com wss://*.network.api.keeta.com; font-src 'self'; frame-src 'none'",
+      "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; img-src 'self' data:; connect-src 'self' https://api.coingecko.com https://static.network.keeta.com https://*.api.keeta.com https://*.network.api.keeta.com wss://*.api.keeta.com wss://*.network.api.keeta.com; font-src 'self'; frame-src 'none'",
   },
 } as const;
 
