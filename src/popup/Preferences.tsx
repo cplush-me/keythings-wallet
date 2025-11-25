@@ -1,16 +1,25 @@
 import React from 'react';
 import {
   Settings,
-  Sun,
-  Moon,
+  Languages,
+  Type,
   ChevronLeft,
   Loader2,
   ChevronDown,
 } from 'lucide-react';
 
-import { DEFAULT_WALLET_SETTINGS, getWalletSettings, saveWalletSettings, type WalletSettings, type WalletTheme } from '~/lib/settings';
+import {
+  DEFAULT_WALLET_SETTINGS,
+  getWalletSettings,
+  saveWalletSettings,
+  type WalletFontFamily,
+  type WalletLanguage,
+  type WalletSettings,
+  type WalletTheme,
+} from '~/lib/settings';
 import { secureLogger } from '~/lib/secure-logger';
 import { Button } from '~/components/ui';
+import { applyWalletPreferencesToDom } from './applyWalletPreferences';
 import './settings.css';
 
 type PreferencesProps = {
@@ -23,7 +32,10 @@ type FeedbackState =
 
 const initialFeedback: FeedbackState = { type: 'info', message: '' };
 
-const THEME_OPTIONS: { value: WalletTheme; label: string }[] = [
+type PreferenceDropdown = 'theme' | 'language' | 'fontFamily';
+type PreferenceOption<T extends string> = { value: T; label: string; description?: string };
+
+const THEME_OPTIONS: PreferenceOption<WalletTheme>[] = [
   { value: 'dark', label: 'Dark' },
   { value: 'light', label: 'Light' },
   { value: 'midnight', label: 'Midnight Neon' },
@@ -31,8 +43,33 @@ const THEME_OPTIONS: { value: WalletTheme; label: string }[] = [
   { value: 'brutalist', label: 'Crypto Brutalist' },
 ];
 
-const getThemeLabel = (value: WalletTheme): string =>
-  THEME_OPTIONS.find((option) => option.value === value)?.label ?? 'Dark';
+const LANGUAGE_OPTIONS: PreferenceOption<WalletLanguage>[] = [
+  { value: 'en', label: 'English' },
+  { value: 'es', label: 'Spanish' },
+  { value: 'fr', label: 'French' },
+  { value: 'de', label: 'German' },
+];
+
+const FONT_FAMILY_OPTIONS: PreferenceOption<WalletFontFamily>[] = [
+  { value: 'inter', label: 'Inter (Modern)' },
+  { value: 'roboto', label: 'Roboto (Clean)' },
+  { value: 'mono', label: 'Mono (Developer)' },
+];
+
+const getOptionLabel = <T extends string>(
+  options: PreferenceOption<T>[],
+  value: T,
+  fallback: string,
+): string => options.find((option) => option.value === value)?.label ?? fallback;
+
+const getThemeLabel = (value: WalletTheme): string => getOptionLabel(THEME_OPTIONS, value, 'Dark');
+const getLanguageLabel = (value: WalletLanguage): string => getOptionLabel(LANGUAGE_OPTIONS, value, 'English');
+const getFontFamilyLabel = (value: WalletFontFamily): string => {
+  if (value === 'rounded') {
+    return 'Roboto (Clean)';
+  }
+  return getOptionLabel(FONT_FAMILY_OPTIONS, value, 'Inter');
+};
 
 function useFeedback() {
   const [feedback, setFeedback] = React.useState<FeedbackState>(initialFeedback);
@@ -65,17 +102,19 @@ export default function Preferences({ onClose }: PreferencesProps) {
   const [settings, setSettings] = React.useState<WalletSettings>(DEFAULT_WALLET_SETTINGS);
   const [loading, setLoading] = React.useState(true);
   const { feedback, showFeedback, clear } = useFeedback();
-  const [showThemeDropdown, setShowThemeDropdown] = React.useState(false);
+  const [openDropdown, setOpenDropdown] = React.useState<PreferenceDropdown | null>(null);
 
-  const applyThemePreference = React.useCallback((theme: WalletTheme) => {
-    const resolved: WalletTheme = theme === 'light' || theme === 'midnight' || theme === 'dawn' ? theme : 'dark';
-    const container = document.getElementById('root');
-    if (!container) {
-      return;
-    }
-    container.classList.add('keeta-theme');
-    container.dataset.theme = resolved;
-  }, []);
+  const applyPreferencesToDocument = React.useCallback(
+    (next: WalletSettings) => {
+      const container = document.getElementById('root');
+      applyWalletPreferencesToDom(container, {
+        theme: next.theme,
+        language: next.language,
+        fontFamily: next.fontFamily,
+      });
+    },
+    [],
+  );
 
   // Load settings on mount
   React.useEffect(() => {
@@ -83,6 +122,7 @@ export default function Preferences({ onClose }: PreferencesProps) {
       try {
         const loaded = await getWalletSettings();
         setSettings(loaded);
+        applyPreferencesToDocument(loaded);
       } catch (error) {
         secureLogger.warn('Failed to load wallet settings:', error);
         showFeedback('error', 'Could not load preferences.');
@@ -92,28 +132,30 @@ export default function Preferences({ onClose }: PreferencesProps) {
     };
 
     void loadSettings();
-  }, [showFeedback]);
+  }, [applyPreferencesToDocument, showFeedback]);
 
   React.useEffect(() => {
-    applyThemePreference(settings.theme);
-  }, [applyThemePreference, settings.theme]);
+    if (loading) {
+      return;
+    }
+    applyPreferencesToDocument(settings);
+  }, [applyPreferencesToDocument, loading, settings]);
 
   React.useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (showThemeDropdown) {
-        const target = event.target as Element;
-        if (!target.closest('.settings-dropdown')) {
-          setShowThemeDropdown(false);
-        }
+      const target = event.target as Element;
+      if (!target.closest('.settings-dropdown')) {
+        setOpenDropdown(null);
       }
     };
 
-    if (showThemeDropdown) {
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => document.removeEventListener('mousedown', handleClickOutside);
+    if (!openDropdown) {
+      return undefined;
     }
-    return undefined;
-  }, [showThemeDropdown]);
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [openDropdown]);
 
   const handleThemeSelect = (value: WalletTheme) => {
     (async () => {
@@ -122,13 +164,49 @@ export default function Preferences({ onClose }: PreferencesProps) {
           theme: value,
         });
         setSettings(updated);
-        applyThemePreference(updated.theme);
+        applyPreferencesToDocument(updated);
         showFeedback('success', `Theme set to ${getThemeLabel(value)}.`);
       } catch (error) {
         secureLogger.warn('Failed to update theme preference:', error);
         showFeedback('error', 'Could not update theme preference.');
       }
     })();
+  };
+
+  const handleLanguageSelect = (value: WalletLanguage) => {
+    (async () => {
+      try {
+        const updated = await saveWalletSettings({
+          language: value,
+        });
+        setSettings(updated);
+        applyPreferencesToDocument(updated);
+        showFeedback('success', `Language set to ${getLanguageLabel(value)}.`);
+      } catch (error) {
+        secureLogger.warn('Failed to update language preference:', error);
+        showFeedback('error', 'Could not update language preference.');
+      }
+    })();
+  };
+
+  const handleFontFamilySelect = (value: WalletFontFamily) => {
+    (async () => {
+      try {
+        const updated = await saveWalletSettings({
+          fontFamily: value,
+        });
+        setSettings(updated);
+        applyPreferencesToDocument(updated);
+        showFeedback('success', `Font family set to ${getFontFamilyLabel(value)}.`);
+      } catch (error) {
+        secureLogger.warn('Failed to update font family preference:', error);
+        showFeedback('error', 'Could not update font family.');
+      }
+    })();
+  };
+
+  const handleDropdownToggle = (dropdown: PreferenceDropdown) => {
+    setOpenDropdown((current) => (current === dropdown ? null : dropdown));
   };
 
   const handleBack = () => {
@@ -151,23 +229,24 @@ export default function Preferences({ onClose }: PreferencesProps) {
             <Button
               type="button"
               className="settings-dropdown-trigger"
-              onClick={() => setShowThemeDropdown(!showThemeDropdown)}
+              onClick={() => handleDropdownToggle('theme')}
               variant="surface"
               size="compact"
               aria-label="Select wallet theme"
               aria-haspopup="listbox"
-              aria-expanded={showThemeDropdown}
+              aria-expanded={openDropdown === 'theme'}
+              disabled={loading}
             >
               <div className="settings-dropdown-content">
                 <Settings size={16} className="settings-dropdown-icon" />
                 <span>{getThemeLabel(settings.theme)}</span>
                 <ChevronDown
                   size={16}
-                  className={`settings-dropdown-chevron ${showThemeDropdown ? 'settings-dropdown-chevron--open' : ''}`}
+                  className={`settings-dropdown-chevron ${openDropdown === 'theme' ? 'settings-dropdown-chevron--open' : ''}`}
                 />
               </div>
             </Button>
-            {showThemeDropdown && (
+            {openDropdown === 'theme' && (
               <div className="settings-dropdown-menu" role="listbox" aria-label="Wallet theme options">
                 {THEME_OPTIONS.map((option) => (
                   <Button
@@ -180,7 +259,7 @@ export default function Preferences({ onClose }: PreferencesProps) {
                       if (settings.theme !== option.value) {
                         handleThemeSelect(option.value);
                       }
-                      setShowThemeDropdown(false);
+                      setOpenDropdown(null);
                     }}
                     variant="surface"
                     size="compact"
@@ -201,21 +280,125 @@ export default function Preferences({ onClose }: PreferencesProps) {
 
       <div className="wallet-settings-item">
         <header>
-          <Sun size={16} />
-          <h3>Appearance</h3>
+          <Languages size={16} />
+          <h3>Language</h3>
         </header>
-        <div className="settings-toggle-text">
-          <p>Additional appearance settings coming soon.</p>
+        <div className="settings-toggle">
+          <div className="settings-toggle-text">
+            <p>Choose your preferred language for prompts and labels.</p>
+          </div>
+          <div className="settings-dropdown">
+            <Button
+              type="button"
+              className="settings-dropdown-trigger"
+              onClick={() => handleDropdownToggle('language')}
+              variant="surface"
+              size="compact"
+              aria-label="Select language"
+              aria-haspopup="listbox"
+              aria-expanded={openDropdown === 'language'}
+              disabled={loading}
+            >
+              <div className="settings-dropdown-content">
+                <Languages size={16} className="settings-dropdown-icon" />
+                <span>{getLanguageLabel(settings.language)}</span>
+                <ChevronDown
+                  size={16}
+                  className={`settings-dropdown-chevron ${openDropdown === 'language' ? 'settings-dropdown-chevron--open' : ''}`}
+                />
+              </div>
+            </Button>
+            {openDropdown === 'language' && (
+              <div className="settings-dropdown-menu" role="listbox" aria-label="Language options">
+                {LANGUAGE_OPTIONS.map((option) => (
+                  <Button
+                    key={option.value}
+                    type="button"
+                    className={`settings-dropdown-option ${
+                      settings.language === option.value ? 'settings-dropdown-option--selected' : ''
+                    }`}
+                    onClick={() => {
+                      if (settings.language !== option.value) {
+                        handleLanguageSelect(option.value);
+                      }
+                      setOpenDropdown(null);
+                    }}
+                    variant="surface"
+                    size="compact"
+                    role="option"
+                    aria-selected={settings.language === option.value}
+                  >
+                    <Languages size={16} className="settings-dropdown-option-icon" />
+                    <div className="settings-dropdown-option-text">
+                      <span className="settings-dropdown-option-name">{option.label}</span>
+                    </div>
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
       <div className="wallet-settings-item">
         <header>
-          <Moon size={16} />
-          <h3>Behavior</h3>
+          <Type size={16} />
+          <h3>Font family</h3>
         </header>
-        <div className="settings-toggle-text">
-          <p>Behavioral preferences coming soon.</p>
+        <div className="settings-toggle">
+          <div className="settings-toggle-text">
+            <p>Pick the typeface you want the wallet to use.</p>
+          </div>
+          <div className="settings-dropdown">
+            <Button
+              type="button"
+              className="settings-dropdown-trigger"
+              onClick={() => handleDropdownToggle('fontFamily')}
+              variant="surface"
+              size="compact"
+              aria-label="Select font family"
+              aria-haspopup="listbox"
+              aria-expanded={openDropdown === 'fontFamily'}
+              disabled={loading}
+            >
+              <div className="settings-dropdown-content">
+                <Type size={16} className="settings-dropdown-icon" />
+                <span>{getFontFamilyLabel(settings.fontFamily)}</span>
+                <ChevronDown
+                  size={16}
+                  className={`settings-dropdown-chevron ${openDropdown === 'fontFamily' ? 'settings-dropdown-chevron--open' : ''}`}
+                />
+              </div>
+            </Button>
+            {openDropdown === 'fontFamily' && (
+              <div className="settings-dropdown-menu" role="listbox" aria-label="Font family options">
+                {FONT_FAMILY_OPTIONS.map((option) => (
+                  <Button
+                    key={option.value}
+                    type="button"
+                    className={`settings-dropdown-option ${
+                      settings.fontFamily === option.value ? 'settings-dropdown-option--selected' : ''
+                    }`}
+                    onClick={() => {
+                      if (settings.fontFamily !== option.value) {
+                        handleFontFamilySelect(option.value);
+                      }
+                      setOpenDropdown(null);
+                    }}
+                    variant="surface"
+                    size="compact"
+                    role="option"
+                    aria-selected={settings.fontFamily === option.value}
+                  >
+                    <Type size={16} className="settings-dropdown-option-icon" />
+                    <div className="settings-dropdown-option-text">
+                      <span className="settings-dropdown-option-name">{option.label}</span>
+                    </div>
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -253,7 +436,7 @@ export default function Preferences({ onClose }: PreferencesProps) {
                 {loading ? (
                   <div className="wallet-settings-loading">
                     <Loader2 size={20} className="animate-spin" aria-hidden="true" />
-                    <span>Loading preferences…</span>
+                    <span>Loading preferences...</span>
                   </div>
                 ) : (
                   renderPreferenceGroups()

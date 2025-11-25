@@ -28,6 +28,7 @@ type ProfileProps = {
   onSelectConnectedDapps?: () => void;
   onSelectCreateToken?: () => void;
   onSelectManageTokens?: () => void;
+  onSelectCertificates?: () => void;
   onSelectLock?: () => void;
   onSelectBuyCoffee?: () => void;
   onSelectLogout?: () => void;
@@ -43,6 +44,7 @@ export default function Profile({
   onSelectConnectedDapps,
   onSelectCreateToken,
   onSelectManageTokens,
+  onSelectCertificates,
   onSelectLock,
   onSelectBuyCoffee,
   onSelectLogout,
@@ -223,12 +225,12 @@ export default function Profile({
                 <span>Manage Storage</span>
               </Button>
 
-              {/* Certificates menu - unclickable for now */}
+              {/* Certificates menu */}
               <Button
                 type="button"
                 variant="surface"
-                className="account-menu-item account-menu-item--disabled"
-                disabled
+                className="account-menu-item"
+                onClick={() => handleSelect(onSelectCertificates)}
                 role="menuitem"
               >
                 <FileText size={16} />

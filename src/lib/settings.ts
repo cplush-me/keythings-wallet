@@ -7,15 +7,21 @@ export type WalletSettings = {
   requirePasswordPerTransaction: boolean;
   allowUnlockedSeedPersistence: boolean;
   theme: WalletTheme;
+  language: WalletLanguage;
+  fontFamily: WalletFontFamily;
 };
 
 export type WalletTheme = 'dark' | 'light' | 'midnight' | 'dawn' | 'brutalist';
+export type WalletLanguage = 'en' | 'es' | 'fr' | 'de';
+export type WalletFontFamily = 'inter' | 'roboto' | 'mono' | 'rounded';
 
 export const DEFAULT_WALLET_SETTINGS: WalletSettings = {
   autoLockMinutes: 5,
   requirePasswordPerTransaction: false,
   allowUnlockedSeedPersistence: false,
   theme: 'dark',
+  language: 'en',
+  fontFamily: 'inter',
 };
 
 type SettingsStoragePayload = {
@@ -27,6 +33,8 @@ const WalletSettingsSchema = z.object({
   requirePasswordPerTransaction: z.coerce.boolean(),
   allowUnlockedSeedPersistence: z.coerce.boolean(),
   theme: z.enum(['dark', 'light', 'midnight', 'dawn', 'brutalist']).default('dark'),
+  language: z.enum(['en', 'es', 'fr', 'de']).default('en'),
+  fontFamily: z.enum(['inter', 'roboto', 'rounded', 'mono']).default('inter'),
 });
 
 const normalizeSettings = (stored: unknown): WalletSettings => {
@@ -36,7 +44,8 @@ const normalizeSettings = (stored: unknown): WalletSettings => {
     secureLogger.warn('Invalid wallet settings detected, falling back to defaults.', parsed.error);
     return { ...DEFAULT_WALLET_SETTINGS };
   }
-  return parsed.data;
+  const fontFamily = parsed.data.fontFamily === 'rounded' ? 'roboto' : parsed.data.fontFamily;
+  return { ...parsed.data, fontFamily };
 };
 
 export async function getWalletSettings(): Promise<WalletSettings> {
