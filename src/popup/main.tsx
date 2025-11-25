@@ -2,11 +2,25 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import './styles.css';
+import './overrides.css';
+import '../components/ui/styles.css';
+import { getWalletSettings } from '~/lib/settings';
 import { recordDiagnosticEvent } from '~/lib/diagnostics';
 import { secureLogger } from '~/lib/secure-logger';
 
 const container = document.getElementById('root')!;
 const root = createRoot(container);
+
+void (async () => {
+  try {
+    const settings = await getWalletSettings();
+    const theme = settings.theme === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = theme;
+    document.body.dataset.theme = theme;
+  } catch (error) {
+    secureLogger.warn('Failed to apply saved theme; falling back to default.', error);
+  }
+})();
 
 // Global error logging to capture runtime errors while keeping diagnostics in memory only
 window.addEventListener('error', (ev) => {
@@ -15,10 +29,10 @@ window.addEventListener('error', (ev) => {
     const message = ev.message || String(ev);
     const combined = stack ? `${message}\n${stack}` : message;
     recordDiagnosticEvent('error', message, stack || undefined);
-     
+
     secureLogger.error('Global error captured:', combined);
   } catch (error) {
-     
+
     secureLogger.error('Failed to record global error', error);
   }
 });
@@ -30,15 +44,15 @@ window.addEventListener('unhandledrejection', (ev) => {
       typeof reason === 'string'
         ? reason
         : reason && typeof reason.message === 'string'
-        ? reason.message
-        : String(reason);
+          ? reason.message
+          : String(reason);
     const stack = reason && typeof reason.stack === 'string' ? reason.stack : undefined;
     const combined = stack ? `${message}\n${stack}` : message;
     recordDiagnosticEvent('unhandledrejection', message, stack);
-     
+
     secureLogger.error('Unhandled rejection captured:', combined);
   } catch (error) {
-     
+
     secureLogger.error('Failed to record unhandled rejection', error);
   }
 });

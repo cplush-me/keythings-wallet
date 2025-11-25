@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { ArrowLeft, Loader2, Plus, UserRoundPlus } from 'lucide-react';
-import { Button, Input } from '~/components/ui';
+import { Button, Input, Textarea } from '~/components/ui';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { addContact, type ContactRecord } from '~/lib/contacts';
 import { secureLogger } from '~/lib/secure-logger';
@@ -179,8 +179,7 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
 
           <div className="add-contact-label">
             <label htmlFor="contact-address">Keeta address</label>
-            <Input
-              as="textarea"
+            <Textarea
               id="contact-address"
               className="add-contact-textarea"
               placeholder="Paste a Keeta public key"
@@ -198,8 +197,7 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
 
           <div className="add-contact-label">
             <label htmlFor="contact-note">Notes (optional)</label>
-            <Input
-              as="textarea"
+            <Textarea
               id="contact-note"
               className="add-contact-textarea"
               placeholder="Usage, context, or reminders"

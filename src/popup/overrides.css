@@ -1,0 +1,53 @@
+/* UI Component Overrides */
+
+/* Back button - override ghost button styles to match page title typography */
+.back-chip,
+button.back-chip,
+button.keeta-button.back-chip,
+.keeta-button.back-chip {
+    background: none !important;
+    border: none !important;
+    color: var(--muted) !important;
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    padding: 6px 0 !important;
+    font-size: 0.85rem !important;
+    font-weight: 500 !important;
+    transition: color var(--anim-short) ease, transform var(--anim-short) ease;
+    margin: 0;
+    line-height: 1;
+    letter-spacing: normal !important;
+    text-transform: none !important;
+    min-height: unset !important;
+    height: auto !important;
+    border-radius: 0 !important;
+}
+
+.back-chip:hover,
+button.back-chip:hover,
+button.keeta-button.back-chip:hover,
+.keeta-button.back-chip:hover {
+    color: var(--text) !important;
+    background: none !important;
+    border: none !important;
+    transform: none;
+}
+
+.back-chip:active,
+button.back-chip:active,
+button.keeta-button.back-chip:active,
+.keeta-button.back-chip:active {
+    transform: scale(0.96);
+}
+
+/* Increase gap between icon and text in action buttons */
+.action-btn__row {
+    gap: 12px !important;
+}
+
+/* Specifically target stacked action buttons (Receive, Send, Swap) */
+.action-btn--stacked .action-btn__row {
+    gap: 12px !important;
+}

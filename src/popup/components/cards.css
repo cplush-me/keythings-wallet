@@ -1,0 +1,665 @@
+/* Token and activity cards (Dashboard, ManageTokens, History, Storage) */
+
+.token-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: 0;
+  padding-bottom: var(--spacing-sm);
+  will-change: contents;
+  contain: layout;
+}
+
+.virtualized-card-list {
+  position: relative;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 300px;
+  max-height: calc(100vh - 200px);
+  margin-bottom: 8px;
+  contain: layout;
+  will-change: scroll-position;
+  -ms-overflow-style: none;
+}
+
+.virtualized-card-list::-webkit-scrollbar {
+  display: none;
+}
+
+.virtualized-card-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.virtualized-card-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 3px;
+}
+
+.virtualized-card-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.developer-manage-tokens-list .token-card-list[data-refreshing='true'] {
+  opacity: 0.92;
+  transition: opacity var(--anim-short) ease;
+}
+
+.developer-manage-tokens-list .token-card-list {
+  will-change: opacity, transform;
+}
+
+.virtualized-list-sentinel {
+  width: 100%;
+  height: 1px;
+  pointer-events: none;
+}
+
+.virtualized-list-end {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-md) var(--spacing-sm);
+  margin-bottom: calc(var(--spacing-lg) * 2);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.activity-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-sm) 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: var(--spacing-sm);
+}
+
+.activity-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.activity-refresh-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: all 120ms ease-out;
+}
+
+.activity-refresh-btn:hover:not(:disabled) {
+  background: var(--border);
+  border-color: var(--text);
+}
+
+.activity-refresh-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.activity-refresh-btn .animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.token-card {
+  width: 100%;
+  max-width: 100%;
+  height: 57px;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  background: var(--glass-bg);
+  color: var(--text);
+  text-align: left;
+  transition: background var(--anim-short) ease, border-color var(--anim-short) ease;
+  box-sizing: border-box;
+}
+
+.token-card:hover {
+  background: var(--glass-highlight);
+  border-color: var(--glass-border);
+}
+
+.token-card--clickable {
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.token-card--clickable:hover {
+  background: var(--glass-surface);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.token-card--clickable:active {
+  background: var(--glass-highlight);
+}
+
+.token-card--clickable:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.token-card:first-child {
+  margin-top: var(--spacing-sm);
+}
+
+.token-card:last-child {
+  margin-bottom: var(--spacing-sm);
+}
+
+.token-card-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--glass-overlay);
+  flex-shrink: 0;
+}
+
+.token-card-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.token-card-fallback {
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.7), rgba(192, 132, 252, 0.7));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.token-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.token-card-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.token-card-symbol {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.token-card-amount {
+  margin-left: auto;
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-xs);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.token-card-amount-value {
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.token-card-amount-ticker {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.token-card-list[data-refreshing='true'] {
+  position: relative;
+}
+
+.token-card-list[data-refreshing='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.04), transparent);
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.token-card-list[data-refreshing='true'] .token-card {
+  opacity: 0.85;
+  transition: opacity 0.2s ease-in-out;
+}
+
+.token-card--skeleton {
+  pointer-events: none;
+  background: var(--glass-surface);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.token-card--skeleton:hover {
+  background: var(--glass-surface);
+}
+
+.token-card-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--skeleton-base);
+  border-radius: 4px;
+}
+
+.token-card-icon .token-card-skeleton {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+}
+
+.token-card-meta .token-card-skeleton {
+  width: 140px;
+  height: 32px;
+  border-radius: 4px;
+}
+
+.token-card-amount .token-card-skeleton {
+  width: 72px;
+  height: 16px;
+  border-radius: 4px;
+  margin-left: auto;
+}
+
+.token-card-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--skeleton-highlight), transparent);
+  transform: translateX(-100%);
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .token-card-skeleton::after {
+    animation: none;
+    background: none;
+  }
+}
+
+.activity-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: 0;
+  padding-bottom: calc(var(--spacing-lg) * 2);
+}
+
+.activity-card {
+  width: 100%;
+  max-width: 100%;
+  height: 57px;
+  min-height: 57px;
+  max-height: 57px;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  transition: all var(--anim-short) ease-out;
+  cursor: pointer;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.activity-card:hover {
+  background: var(--glass-highlight);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.activity-card--clickable {
+  cursor: pointer;
+}
+
+.activity-card--clickable:hover {
+  transform: translateY(-1px);
+}
+
+.activity-card--clickable:active {
+  transform: translateY(1px);
+  transition: transform 0.1s ease;
+}
+
+.activity-card--clickable:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.activity-card:first-child {
+  margin-top: var(--spacing-sm);
+}
+
+.activity-card:last-child {
+  margin-bottom: var(--spacing-sm);
+}
+
+.activity-card-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--glass-overlay);
+  color: var(--text);
+}
+
+.activity-card-icon svg {
+  color: inherit;
+}
+
+.activity-card-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.activity-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.activity-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.activity-card-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  min-width: 0;
+}
+
+.activity-card-operation {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--glass-overlay);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.activity-card-age {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.activity-card-addresses {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-sm);
+  margin-top: 4px;
+  min-width: 0;
+}
+
+.activity-card-address {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.activity-card-label {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.activity-card-link {
+  color: var(--text);
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.activity-card-link:hover {
+  text-decoration: underline;
+}
+
+.activity-card-text {
+  color: var(--text);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activity-card[data-operation-type='token'] .activity-card-text,
+.activity-card[data-operation-type='info'] .activity-card-text,
+.activity-card[data-operation-type='storage'] .activity-card-text {
+  color: inherit;
+}
+
+.activity-card-operation[data-type='Created'],
+.activity-card-operation[data-type='Token Created'],
+.activity-card-operation[data-type='Minted'],
+.activity-card-operation[data-type='Supply Increased'],
+.activity-card-operation[data-type='Storage Created'] {
+  background: rgba(74, 222, 128, 0.16);
+  color: var(--success);
+}
+
+.activity-card-operation[data-type='Burned'],
+.activity-card-operation[data-type='Supply Decreased'] {
+  background: rgba(248, 113, 113, 0.14);
+  color: var(--danger);
+}
+
+.activity-card-operation[data-type='Updated'],
+.activity-card-operation[data-type='Token Updated'],
+.activity-card-operation[data-type='Permissions Updated'],
+.activity-card-operation[data-type='Token Permissions Updated'],
+.activity-card-operation[data-type='Storage Updated'],
+.activity-card-operation[data-type='Storage Permissions Updated'] {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+
+.activity-card-merged-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.activity-card[data-merged='true'] {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.activity-card[data-merged='true'] .activity-card-operation {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text);
+}
+
+.activity-card[data-merged='true'] .activity-card-operation::after {
+  content: ' (merged)';
+  font-weight: 400;
+}
+
+.activity-card-amount {
+  margin-left: auto;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.activity-card-amount-value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.activity-card-amount-number {
+  font-variant-numeric: tabular-nums;
+}
+
+.activity-card-token {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.activity-card-block {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.activity-card-block:hover {
+  color: var(--text);
+}
+
+.activity-card-block svg {
+  width: 12px;
+  height: 12px;
+}
+
+.activity-card--skeleton {
+  pointer-events: none;
+  background: var(--glass-surface);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.activity-card--skeleton:hover {
+  background: var(--glass-surface);
+}
+
+.activity-card-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--skeleton-base);
+  border-radius: 4px;
+}
+
+.activity-card-icon .activity-card-skeleton {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+}
+
+.activity-card-meta .activity-card-skeleton {
+  width: 160px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+.activity-card-meta .activity-card-skeleton:first-child {
+  width: 120px;
+}
+
+.activity-card-meta .activity-card-skeleton:last-child {
+  width: 180px;
+}
+
+.activity-card-amount .activity-card-skeleton {
+  width: 90px;
+  height: 14px;
+  border-radius: 4px;
+  margin-left: auto;
+}
+
+.activity-card-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--skeleton-highlight), transparent);
+  transform: translateX(-100%);
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity-card-skeleton::after {
+    animation: none;
+    background: none;
+  }
+}
+
+.dashboard-tab-content .virtualized-card-list.token-tab-container .token-card-list {
+  padding-bottom: 120px;
+  min-height: min-content;
+}
+
+.dashboard-tab-content .virtualized-card-list.activity-tab-container .activity-card-list,
+.dashboard-tab-content .virtualized-card-list.storage-container .activity-card-list {
+  padding-bottom: 120px;
+  min-height: min-content;
+}
+
+.popup-root.side-panel-mode .token-card-list {
+  padding-bottom: var(--spacing-md);
+}

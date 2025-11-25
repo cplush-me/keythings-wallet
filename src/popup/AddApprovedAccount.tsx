@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { Loader2, Plus } from 'lucide-react';
-import { Input } from '~/components/ui';
+import { Input, Textarea } from '~/components/ui';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
@@ -217,8 +217,7 @@ const AddApprovedAccount: React.FC<AddApprovedAccountProps> = ({ onComplete, ini
 
                 <div className="add-contact-label">
                   <label htmlFor="approved-account-address">Keeta address</label>
-                  <Input
-                    as="textarea"
+                  <Textarea
                     id="approved-account-address"
                     className="add-contact-textarea"
                     placeholder="Paste a Keeta public key"

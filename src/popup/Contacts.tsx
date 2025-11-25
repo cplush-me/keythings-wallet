@@ -1,6 +1,7 @@
 ﻿import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Copy, Loader2, Plus, Trash2, UserRoundPlus } from 'lucide-react';
 import { Button } from '~/components/ui';
+import './components/contacts-row.css';
 import { getContacts, removeContact, type ContactRecord } from '~/lib/contacts';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import { secureLogger } from '~/lib/secure-logger';

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Copy, Loader2, Plus, Trash2, UserX } from 'lucide-react';
 import { Button } from '~/components/ui';
+import './components/contacts-row.css';
 import { getBlockedAccountsFromSDK } from '~/lib/blocked-accounts';
 import { getBlockedAccountName, removeBlockedAccountName } from '~/lib/blocked-account-names';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';

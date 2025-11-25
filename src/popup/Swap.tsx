@@ -53,9 +53,10 @@ type SwapProps = {
   onBack: () => void;
   tokens: TokenRow[];
   baseTokenAddress?: string;
+  onNavigateToAddResolver?: () => void;
 };
 
-export default function Swap({ onBack, tokens, baseTokenAddress }: SwapProps) {
+export default function Swap({ onBack, tokens, baseTokenAddress, onNavigateToAddResolver }: SwapProps) {
   const [fromToken, setFromToken] = useState<string>('');
   const [toToken, setToToken] = useState<string>('');
   const [amount, setAmount] = useState('');
@@ -257,6 +258,14 @@ export default function Swap({ onBack, tokens, baseTokenAddress }: SwapProps) {
     setResolverMenuOpen(!isResolverMenuOpen);
   };
 
+  const handleNavigateToAddResolver = () => {
+    secureLogger.debug('Navigate to add resolver');
+    setResolverMenuOpen(false);
+    if (onNavigateToAddResolver) {
+      onNavigateToAddResolver();
+    }
+  };
+
   return (
     <div className="contacts-page token-form-page">
       <div className="contacts-navbar">
@@ -436,10 +445,7 @@ export default function Swap({ onBack, tokens, baseTokenAddress }: SwapProps) {
                   <Button
                     type="button"
                     className="send-contacts-menu-item send-contacts-menu-item--add"
-                    onClick={() => {
-                      secureLogger.debug('Navigate to add resolver');
-                      setResolverMenuOpen(false);
-                    }}
+                    onClick={handleNavigateToAddResolver}
                     variant="surface"
                   >
                     <div className="send-contacts-menu-avatar">
