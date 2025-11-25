@@ -6,6 +6,7 @@ import {
   Lock,
   Plus,
   Settings as SettingsIcon,
+  Settings as PreferencesIcon,
   Coins,
   UserRoundPlus,
   Coffee,
@@ -22,6 +23,7 @@ import { secureLogger } from '~/lib/secure-logger';
 
 type ProfileProps = {
   onSelectSettings?: () => void;
+  onSelectPreferences?: () => void;
   onSelectContacts?: () => void;
   onSelectConnectedDapps?: () => void;
   onSelectCreateToken?: () => void;
@@ -36,6 +38,7 @@ type ProfileProps = {
 
 export default function Profile({
   onSelectSettings,
+  onSelectPreferences,
   onSelectContacts,
   onSelectConnectedDapps,
   onSelectCreateToken,
@@ -268,7 +271,7 @@ export default function Profile({
               {/* Divider between Group 2 and Group 3 */}
               <div className="account-menu-divider" />
 
-              {/* Group 3: Wallet Settings, Log out */}
+              {/* Group 3: Wallet Settings, Preferences, Log out */}
               <Button
                 type="button"
                 variant="surface"
@@ -278,6 +281,16 @@ export default function Profile({
               >
                 <SettingsIcon size={16} />
                 <span>Wallet Settings</span>
+              </Button>
+              <Button
+                type="button"
+                variant="surface"
+                className="account-menu-item"
+                onClick={() => handleSelect(onSelectPreferences)}
+                role="menuitem"
+              >
+                <PreferencesIcon size={16} />
+                <span>Preferences</span>
               </Button>
               <Button
                 type="button"

@@ -2,9 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
+.keeta-theme-shell {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
 /* Reset any default margins and padding that might cause thick black padding */
-html,
-body {
+.keeta-theme {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
@@ -12,9 +17,9 @@ body {
   /* Prevent any overflow */
 }
 
-*,
-*::before,
-*::after {
+.keeta-theme *,
+.keeta-theme *::before,
+.keeta-theme *::after {
   box-sizing: border-box;
 }
 
@@ -50,18 +55,10 @@ body {
 }
 
 /* Ensure browser extension popup container is square */
-#root,
-#__next,
-.popup-container {
+.keeta-theme#root,
+.keeta-theme #__next,
+.keeta-theme .popup-container {
   overflow: hidden;
-}
-
-html.popup-sidepanel-mode,
-html.popup-sidepanel-mode body,
-html.popup-sidepanel-mode #root,
-html.popup-sidepanel-mode #__next,
-html.popup-sidepanel-mode .popup-container {
-  height: 100%;
 }
 
 .popup-root {
@@ -248,6 +245,17 @@ html.popup-sidepanel-mode .popup-container {
   --popup-width: 360px;
   --journey-navbar-height: 60px;
   --dashboard-content-max-width: calc(var(--popup-width) - (var(--spacing-md) * 2));
+
+  /* Dark gray for borders */
+  --border: rgba(255, 255, 255, 0.1);
+  /* Hairline border */
+
+  /* Glassmorphism effects */
+  --sidebar-bg: #0f1116;
+  --sidebar-header-bg: #151821;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-hover-bg: rgba(255, 255, 255, 0.08);
+  --sidebar-logo-filter: brightness(0) invert(1);
 }
 
 /* Dark canvas for the popup */
@@ -1120,8 +1128,8 @@ video.keeta-avatar {
 }
 
 /* Typography Hierarchy */
-h1,
-.h1 {
+.keeta-theme h1,
+.keeta-theme .h1 {
   margin: 0;
   font-size: 24px;
   font-weight: 700;
@@ -1129,8 +1137,8 @@ h1,
   line-height: 1.2;
 }
 
-h2,
-.h2 {
+.keeta-theme h2,
+.keeta-theme .h2 {
   margin: 0;
   font-size: 20px;
   font-weight: 600;
@@ -1138,8 +1146,8 @@ h2,
   line-height: 1.3;
 }
 
-h3,
-.h3 {
+.keeta-theme h3,
+.keeta-theme .h3 {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
@@ -1425,7 +1433,7 @@ h3,
   border-radius: 8px;
   /* Rounded corners for the outer border */
   margin-top: 0;
-  /* No margin needed - section gap provides spacing */
+  /* No margin needed since section gap provides spacing */
   margin-bottom: -8px;
   /* Negative margin to compensate for section gap = 8px total */
   font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', 'Source Code Pro', monospace;
@@ -1606,16 +1614,17 @@ h3,
 .wallet-pill {
   background: var(--glass-surface);
   border: 1px solid var(--glass-border);
-  border-radius: 12px;
-  padding: 10px 12px;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  transition: transform var(--anim-short) ease, border-color var(--anim-short) ease, box-shadow var(--anim-short) ease;
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
+  border-radius: 10px;
+  /* Square shape as requested */
+  padding: 12px 16px;
   width: 100%;
+  cursor: pointer;
+  transition: all 0.2s ease;
   text-align: left;
+  justify-content: flex-start !important;
+  /* Force left alignment overriding Button */
+  height: auto !important;
+  min-height: 64px;
 }
 
 .wallet-pill-content {
@@ -1633,9 +1642,11 @@ h3,
 .wallet-pill-text {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  align-items: flex-start;
+  gap: 2px;
+  /* Tighter spacing */
   flex: 1;
+  align-items: flex-start;
+  /* Align text to the left */
 }
 
 .wallet-pill:hover {
@@ -1646,8 +1657,10 @@ h3,
 
 .wallet-pill--selected {
   border-color: var(--accent);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2);
-  background: var(--glass-bg);
+  background: rgba(59, 130, 246, 0.1);
+  /* Light blue background for active state */
+  box-shadow: 0 0 0 1px var(--accent);
+  /* Distinct active border */
 }
 
 .wallet-pill-name {
@@ -1659,6 +1672,16 @@ h3,
 .wallet-pill-id {
   font-size: 12px;
   color: var(--muted);
+  font-family: monospace;
+}
+
+.wallet-pill-check {
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 .action-row {
@@ -2633,7 +2656,9 @@ textarea.glass-input {
 .token-symbol {
   font-size: 12px;
   color: var(--muted);
-  white-space: nowrap;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 /* Card-style token display for dashboard */
@@ -2889,17 +2914,35 @@ textarea.glass-input {
 
 .token-card-amount-value {
   font-size: 0.85rem;
-  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--text);
+  font-weight: 600;
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
 }
 
-.token-card-amount-ticker {
+.token-card-amount-number {
+  display: inline-block;
+  min-width: 60px;
+  max-width: 60px;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.token-card-token {
   font-size: 0.75rem;
   color: var(--muted);
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  text-transform: none;
+  margin-left: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 0;
+  max-width: 40px;
 }
 
 .token-card-list[data-refreshing='true'] {
@@ -2953,10 +2996,20 @@ textarea.glass-input {
   border-radius: 4px;
 }
 
-/* Skeleton for amount section - matches amount text */
+/* First skeleton in meta (operation type) */
+.token-card-meta .token-card-skeleton:first-child {
+  width: 160px;
+  height: 16px;
+}
+
+/* Second skeleton in meta (description/address) */
+.token-card-meta .token-card-skeleton:last-child {
+  width: 140px;
+  height: 14px;
+}
+
 .token-card-amount .token-card-skeleton {
   width: 72px;
-  /* Matches the wider amount text */
   height: 16px;
   border-radius: 4px;
   margin-left: auto;
@@ -3056,7 +3109,6 @@ textarea.glass-input {
 .activity-card-icon svg {
   width: 16px;
   height: 16px;
-  color: var(--muted);
 }
 
 .activity-card-icon img {
@@ -3907,6 +3959,8 @@ textarea.glass-input {
   min-height: 32px;
   /* Ensure consistent height */
   box-sizing: border-box;
+  position: relative;
+  z-index: 10;
 }
 
 .account-selector:hover {
@@ -3950,8 +4004,8 @@ textarea.glass-input {
   left: 0;
   bottom: 0;
   width: 220px;
-  background: #1a1a1a;
-  border-right: 1px solid #404040;
+  background: var(--sidebar-bg, #1a1a1a);
+  border-right: 1px solid var(--sidebar-border, #404040);
   box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3);
   overflow: hidden;
   z-index: 1000;
@@ -3968,7 +4022,7 @@ textarea.glass-input {
   display: flex;
   justify-content: center;
   align-items: center;
-  background: #1a1a1a;
+  background: var(--sidebar-header-bg, #1a1a1a);
 }
 
 .account-menu-logo {
@@ -3977,7 +4031,7 @@ textarea.glass-input {
   object-fit: contain;
   transform: scale(6);
   transform-origin: center;
-  filter: brightness(0) invert(1);
+  filter: var(--sidebar-logo-filter, brightness(0) invert(1));
 }
 
 .account-menu-content {
@@ -4018,7 +4072,7 @@ textarea.glass-input {
 }
 
 .account-menu-item:hover {
-  background: #2a2a2a;
+  background: var(--sidebar-hover-bg, rgba(255, 255, 255, 0.08));
 }
 
 .account-menu-item svg {
@@ -4031,7 +4085,7 @@ textarea.glass-input {
 }
 
 .account-menu-item--danger:hover {
-  background: #4a2a2a;
+  background: rgba(220, 38, 38, 0.1);
   color: #fca5a5;
 }
 
@@ -4068,7 +4122,7 @@ textarea.glass-input {
 /* Account menu divider */
 .account-menu-divider {
   height: 1px;
-  background: var(--glass-border);
+  background: var(--sidebar-border, rgba(255, 255, 255, 0.12));
   /* Restored original CSS variable */
   margin: var(--spacing-sm) 0;
   opacity: 1;
@@ -5285,7 +5339,7 @@ textarea.glass-input {
   /* match Max button behavior */
   text-shadow: none;
   box-shadow: none;
-  transform: translateY(-50%);
+  transform: translateY(-50%) !important;
 }
 
 .send-contacts-button:hover svg {
@@ -5871,13 +5925,14 @@ textarea.glass-input {
 .send-contacts-button:hover svg,
 .send-contacts-button:focus-visible svg {
   stroke: currentColor !important;
+  fill: currentColor !important;
 }
 
 .send-contacts-button:hover *,
 .send-contacts-button:focus-visible * {
   color: var(--text) !important;
   stroke: currentColor !important;
-  fill: currentColor;
+  fill: currentColor !important;
 }
 
 .send-token-option-amount {

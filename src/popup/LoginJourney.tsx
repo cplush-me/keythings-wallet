@@ -1413,6 +1413,11 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
                           <span className="wallet-pill-name">{wallet.name}</span>
                           <span className="wallet-pill-id">{shortIdentifier(wallet.address)}</span>
                         </div>
+                        {selectedWalletId === wallet.id && (
+                          <div className="wallet-pill-check">
+                            <Check size={16} />
+                          </div>
+                        )}
                       </div>
                     </Button>
                   ))}
