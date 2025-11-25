@@ -1,0 +1,149 @@
+.contacts-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.contacts-row-permissions {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  margin-right: var(--spacing-sm);
+}
+
+.contacts-row-avatar {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.contacts-row-info {
+  flex: 1;
+  min-width: 0;
+  max-width: calc(100% - 100px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.contacts-row-name {
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.contacts-row-address {
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.contacts-row-date {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.contacts-row-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.contacts-row-action,
+.contacts-row-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-overlay);
+  color: var(--muted);
+  cursor: pointer;
+  transition: background var(--anim-short) ease, border-color var(--anim-short) ease, color var(--anim-short) ease;
+}
+
+.contacts-row-btn:hover,
+.contacts-row-action:hover {
+  background: var(--surface);
+  border-color: var(--accent-muted);
+  color: var(--text);
+}
+
+.contacts-row-btn--success {
+  color: var(--accent);
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.contacts-row-btn--danger {
+  color: var(--danger);
+  border-color: rgba(204, 204, 204, 0.5);
+}
+
+.contacts-row-btn:disabled,
+.contacts-row-action:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Connected dapps tweaks */
+.connected-dapps-header {
+  margin-bottom: var(--spacing-lg);
+}
+
+.connected-dapps-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.connected-dapps-error {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--glass-surface);
+  color: var(--danger);
+  font-size: 0.85rem;
+}
+
+.connected-dapps-row {
+  align-items: center;
+}
+
+.connected-dapps-avatar {
+  background: var(--glass-surface);
+  color: var(--muted);
+}
+
+.connected-dapps-info {
+  gap: 6px;
+}
+
+.connected-dapps-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.connected-dapps-meta-item {
+  display: block;
+}

@@ -74,6 +74,11 @@ This uses the GitHub CLI to enforce `CI / Quality and Tests` as a required check
 - **Validation**: Use Zod schemas for parsing and validating external data, configuration, and user input.
 - **Security**: Avoid logging secrets (mnemonics, private keys, session tokens). Treat all cryptographic material as sensitive.
 - **Tests**: Prefer adding or updating tests alongside code changes.
+- **Styling**:
+  - Import the shared UI bundle once (`~/components/ui/styles.css`). Do not import `ui-primitives.css` directly.
+  - Keep tokens/base/primitives in `src/styles/`; co-locate feature/page CSS next to the component (e.g., `./components/contacts-row.css`).
+  - Prefer Tailwind token utilities (`bg-surface`, `text-text`, `rounded-md`, `p-md`, `border-glass-border`) over inline `var(--*)` strings.
+  - Theme overrides live in `src/styles/tokens.css` (`[data-theme='light']`); set `data-theme` on `html`/`body` to switch.
 
 If you add new public APIs to `@keetanetwork/wallet-core`:
 

@@ -20,7 +20,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     },
     ref,
   ) => {
-    const classes = cn('keeta-input', invalid ? 'border-[color:var(--danger)]' : null, className);
+    const classes = cn('keeta-input', invalid ? 'border-danger' : null, className);
     const describedBy = [ariaDescribedBy, descriptionId, invalid ? errorId : null]
       .filter(Boolean)
       .join(' ') || undefined;

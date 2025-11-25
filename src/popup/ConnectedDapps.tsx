@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowLeft, Globe2, Loader2, PlugZap } from 'lucide-react';
 import { Button } from '~/components/ui';
+import './components/contacts-row.css';
 import { useMountedRef } from '~/lib/use-mounted-ref';
 import { RuntimeMessagingUnavailableError, sendRuntimeMessage } from '~/lib/runtime-messaging';
 import type { ConnectedDappInfo } from '~/types/connected-dapp';

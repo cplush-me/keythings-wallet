@@ -8,8 +8,8 @@ export type CardProps = React.HTMLAttributes<HTMLDivElement> & {
 const Card = React.forwardRef<HTMLDivElement, CardProps>(
   ({ className, padded = true, ...rest }, ref) => {
     const classes = cn(
-      'rounded-[var(--radius-md)] border border-[color:var(--glass-border)] bg-[color:var(--glass-surface)] shadow-[var(--shadow-sm)] backdrop-blur-md',
-      padded ? 'p-[var(--spacing-md)]' : null,
+      'rounded-md border border-glass-border bg-glass-surface shadow-sm backdrop-blur-md',
+      padded ? 'p-md' : null,
       className,
     );
 

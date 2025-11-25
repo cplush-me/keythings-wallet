@@ -5,7 +5,7 @@ import type { TokenMetadata } from '~/lib/keeta-provider';
 import type { TokenInfo, TokenRow, TokenFieldType } from '~/types/token';
 import { useTokenBalance } from '~/lib/use-token-balance';
 import Storage from './Storage';
-import { TabsList, TabTrigger } from '~/components/ui';
+import { TabsList, TabTrigger, Modal, Input, Button } from '~/components/ui';
 
 const NETWORK_LABELS: Record<'test' | 'main', string> = {
   test: 'Keeta Testnet',
@@ -20,6 +20,7 @@ import {
   Minimize2,
   ArrowLeftRight,
 } from 'lucide-react';
+import QRCode from 'react-qr-code';
 import {
   getTokenIconFromMetadata,
   getTokenIconDataUrl,
@@ -33,6 +34,7 @@ import { useTokenService, processTokenMetadata } from '~/lib/token-service';
 import type { NormalizedBalance } from '~/lib/keeta-provider';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import { secureLogger } from '~/lib/secure-logger';
+import { sanitizeAndReportInput } from '~/lib/ui-security';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION, type SlideDirection } from './hooks/useSlidingPanels';
 import ActionButton from './components/ActionButton';
 import SkeletonCard from './components/SkeletonCard';
@@ -144,8 +146,8 @@ export default function Dashboard() {
   const [addContactSource, setAddContactSource] = useState<DashboardView | null>(null);
 
   const clearAddContactSourceTimeoutRef = useRef<number | null>(null);
-  const copyResetTimeoutRef = useRef<number | null>(null);
   const recoveryResetTimeoutRef = useRef<number | null>(null);
+  const receiveCopyTimeoutRef = useRef<number | null>(null);
   const baseTokenMetadataCacheRef = useRef<Map<string, { decimals: number; fieldType: TokenFieldType; ticker: string }>>(
     new Map(),
   );
@@ -186,9 +188,13 @@ export default function Dashboard() {
   } | null>(null);
   const [historyMounted, setHistoryMounted] = useState(false);
   const [selectedTokenForSend, setSelectedTokenForSend] = useState<string | null>(null);
-  const [addressCopied, setAddressCopied] = useState(false);
+  const [receiveCopied, setReceiveCopied] = useState(false);
   const [recoveryLoading, setRecoveryLoading] = useState(false);
   const [recoveryCompleted, setRecoveryCompleted] = useState(false);
+  const [showReceiveModal, setShowReceiveModal] = useState(false);
+  const [receiveTab, setReceiveTab] = useState<'address' | 'payment'>('address');
+  const [receiveAmount, setReceiveAmount] = useState('');
+  const [showPaymentQr, setShowPaymentQr] = useState(false);
 
   const activeAccountKey = React.useMemo(() => {
     const accountKey = account?.publicKeyString?.toString?.() ?? 'anonymous';
@@ -633,13 +639,13 @@ export default function Dashboard() {
         clearTimeout(clearAddContactSourceTimeoutRef.current);
         clearAddContactSourceTimeoutRef.current = null;
       }
-      if (copyResetTimeoutRef.current) {
-        clearTimeout(copyResetTimeoutRef.current);
-        copyResetTimeoutRef.current = null;
-      }
       if (recoveryResetTimeoutRef.current) {
         clearTimeout(recoveryResetTimeoutRef.current);
         recoveryResetTimeoutRef.current = null;
+      }
+      if (receiveCopyTimeoutRef.current) {
+        clearTimeout(receiveCopyTimeoutRef.current);
+        receiveCopyTimeoutRef.current = null;
       }
     },
     [],
@@ -699,30 +705,113 @@ export default function Dashboard() {
     goToView('swap');
   }, [goToView]);
 
-  const handleReceiveClick = useCallback(async () => {
-    if (!account?.publicKeyString) {
-      secureLogger.error('No account address available when copying to clipboard');
+  const handleReceiveClick = useCallback(() => {
+    if (!address) {
+      secureLogger.error('No account address available when opening receive modal');
+      return;
+    }
+
+    if (receiveCopyTimeoutRef.current) {
+      clearTimeout(receiveCopyTimeoutRef.current);
+      receiveCopyTimeoutRef.current = null;
+    }
+
+    setReceiveCopied(false);
+    setReceiveAmount('');
+    setReceiveTab('address');
+    setShowPaymentQr(false);
+    setShowReceiveModal(true);
+  }, [address]);
+
+  const handleCloseReceiveModal = useCallback(() => {
+    if (receiveCopyTimeoutRef.current) {
+      clearTimeout(receiveCopyTimeoutRef.current);
+      receiveCopyTimeoutRef.current = null;
+    }
+    setShowReceiveModal(false);
+    setReceiveCopied(false);
+    setReceiveAmount('');
+    setReceiveTab('address');
+    setShowPaymentQr(false);
+  }, []);
+
+  const handleReceiveAmountChange: React.ChangeEventHandler<HTMLInputElement> = useCallback(
+    (event) => {
+      const sanitized = sanitizeAndReportInput(event.target.value, 'receive.amount', {
+        mode: 'numeric',
+        maxLength: 64,
+      })
+        .replace(/,/g, '.')
+        .trim();
+      setReceiveAmount(sanitized);
+    },
+    [],
+  );
+
+  const getBaseTokenInfo = useCallback((): { symbol: string } => {
+    if (!baseTokenAddress) {
+      return { symbol: 'KTA' };
+    }
+
+    const baseToken = tokens.find((token) => token.token === baseTokenAddress);
+    if (!baseToken) {
+      return { symbol: 'KTA' };
+    }
+
+    if (baseToken.ticker && typeof baseToken.ticker === 'string') {
+      return { symbol: baseToken.ticker };
+    }
+
+    if (baseToken.name && typeof baseToken.name === 'string') {
+      return { symbol: baseToken.name };
+    }
+
+    return { symbol: 'KTA' };
+  }, [baseTokenAddress, tokens]);
+
+  const generatePaymentRequestValue = useCallback((): string => {
+    if (!address) {
+      return '';
+    }
+
+    const networkValue: 'test' | 'main' = network === 'test' || network === 'main' ? network : 'test';
+    const trimmedAmount = receiveAmount.trim();
+
+    const payload: { address: string; network: 'test' | 'main'; amount?: string } = {
+      address,
+      network: networkValue,
+    };
+
+    if (trimmedAmount) {
+      payload.amount = trimmedAmount;
+    }
+
+    return JSON.stringify(payload);
+  }, [address, network, receiveAmount]);
+
+  const handleCopyAddressInModal = useCallback(async () => {
+    if (!address) {
+      secureLogger.error('No account address available when copying from receive modal');
       return;
     }
 
     try {
-      await copyTextToClipboardSecure(account.publicKeyString.toString());
-      setAddressCopied(true);
-      if (copyResetTimeoutRef.current) {
-        clearTimeout(copyResetTimeoutRef.current);
+      await copyTextToClipboardSecure(address);
+      setReceiveCopied(true);
+      if (receiveCopyTimeoutRef.current) {
+        clearTimeout(receiveCopyTimeoutRef.current);
       }
-      // Reset the copied state after 2 seconds
-      copyResetTimeoutRef.current = window.setTimeout(() => {
-        setAddressCopied(false);
-        copyResetTimeoutRef.current = null;
+      receiveCopyTimeoutRef.current = window.setTimeout(() => {
+        setReceiveCopied(false);
+        receiveCopyTimeoutRef.current = null;
       }, 2000);
-      secureLogger.debug('Address copied to clipboard', {
-        address: account.publicKeyString.toString(),
+      secureLogger.debug('Address copied to clipboard from receive modal', {
+        address,
       });
     } catch (error) {
-      secureLogger.error('Failed to copy address to clipboard', error);
+      secureLogger.error('Failed to copy address to clipboard from receive modal', error);
     }
-  }, [account?.publicKeyString]);
+  }, [address]);
 
   const handleCloseSendFlow = useCallback(() => {
     setSelectedTokenForSend(null);
@@ -1120,6 +1209,152 @@ export default function Dashboard() {
 
     return (
       <>
+        <Modal
+          open={showReceiveModal}
+          onClose={handleCloseReceiveModal}
+          title="Receive"
+        >
+          <div className="receive-modal">
+            <div className="receive-modal-header">
+              <div className="send-section-header">
+                <span className="token-field-label">Your address</span>
+                <Button
+                  type="button"
+                  variant="surface"
+                  size="compact"
+                  onClick={handleCopyAddressInModal}
+                >
+                  {receiveCopied ? 'Copied!' : 'Copy address'}
+                </Button>
+              </div>
+              <div className="journey-wallet-address" style={{ marginTop: 4 }}>
+                {address}
+              </div>
+            </div>
+
+            <div className="dashboard-section" style={{ marginTop: 16 }}>
+              <TabsList aria-label="Receive Tabs">
+                <TabTrigger
+                  isActive={receiveTab === 'address'}
+                  id="receive-tab-address"
+                  aria-controls="receive-tabpanel-address"
+                  onClick={() => {
+                    setReceiveTab('address');
+                    setShowPaymentQr(false);
+                  }}
+                >
+                  Address
+                </TabTrigger>
+                <TabTrigger
+                  isActive={receiveTab === 'payment'}
+                  id="receive-tab-payment"
+                  aria-controls="receive-tabpanel-payment"
+                  onClick={() => {
+                    setReceiveTab('payment');
+                    setShowPaymentQr(false);
+                  }}
+                >
+                  Payment Request
+                </TabTrigger>
+              </TabsList>
+            </div>
+
+            <div className="dashboard-tab-content" style={{ marginTop: 12 }}>
+              <section
+                role="tabpanel"
+                id="receive-tabpanel-address"
+                aria-labelledby="receive-tab-address"
+                hidden={receiveTab !== 'address'}
+              >
+                <div className="token-tab-container receive-qr-container">
+                  <div className="receive-qr-card">
+                    <QRCode
+                      value={address || ' '}
+                      size={180}
+                    />
+                  </div>
+                </div>
+              </section>
+
+              <section
+                role="tabpanel"
+                id="receive-tabpanel-payment"
+                aria-labelledby="receive-tab-payment"
+                hidden={receiveTab !== 'payment'}
+              >
+                <div className="token-tab-container" style={{ paddingTop: 12 }}>
+                  {!showPaymentQr ? (
+                    <div className="token-form-fields" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                      <div className="send-section-header">
+                        <span className="token-field-label">Amount (optional)</span>
+                      </div>
+                      <div className="send-amount-input-container">
+                        <Input
+                          type="text"
+                          value={receiveAmount}
+                          onChange={handleReceiveAmountChange}
+                          className="send-amount-input"
+                          placeholder="0.00"
+                          autoComplete="off"
+                          inputMode="decimal"
+                        />
+                        <div className="send-token-selector">
+                          <span className="send-token-symbol">{getBaseTokenInfo().symbol}</span>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                        <Button
+                          type="button"
+                          variant="surface"
+                          size="compact"
+                          onClick={() => setShowPaymentQr(true)}
+                          disabled={!address}
+                        >
+                          Show payment QR
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="token-form-fields" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                      <div className="send-section-header">
+                        <span className="token-field-label">Payment Request</span>
+                        <Button
+                          type="button"
+                          variant="surface"
+                          size="compact"
+                          onClick={() => setShowPaymentQr(false)}
+                        >
+                          Change amount
+                        </Button>
+                      </div>
+                      <div className="journey-wallet-summary" style={{ marginBottom: 0 }}>
+                        <div className="journey-wallet-address">
+                          {(() => {
+                            const baseInfo = getBaseTokenInfo();
+                            const trimmed = receiveAmount.trim();
+                            if (trimmed) {
+                              return `Request ${trimmed} ${baseInfo.symbol}`;
+                            }
+                            return `Request ${baseInfo.symbol}`;
+                          })()}
+                        </div>
+                      </div>
+                      <div className="receive-qr-container">
+                        <div className="receive-qr-card">
+                          <QRCode
+                            value={generatePaymentRequestValue() || address}
+                            size={180}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </section>
+            </div>
+          </div>
+        </Modal>
+
         <div className="dashboard-view">
           <div className="dashboard-navbar">
             <Profile
@@ -1203,8 +1438,8 @@ export default function Dashboard() {
 
             <div className="action-row flex-shrink-0 dashboard-section">
               <ActionButton
-                label={addressCopied ? 'Copied!' : 'Receive'}
-                icon={addressCopied ? <Check size={16} /> : <QrCode size={16} />}
+                label="Receive"
+                icon={<QrCode size={16} />}
                 fullWidth
                 layout="stacked"
                 variant="surface"

@@ -75,6 +75,25 @@ module.exports = [
         'error',
         { allow: ['warn', 'error', 'debug'] },
       ],
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '~/styles/ui-primitives.css',
+              message: 'Import UI primitives via ~/components/ui/styles.css; do not pull ui-primitives.css directly from feature code.',
+            },
+            {
+              name: '../../styles/ui-primitives.css',
+              message: 'Import UI primitives via ~/components/ui/styles.css; do not pull ui-primitives.css directly from feature code.',
+            },
+            {
+              name: '../styles/ui-primitives.css',
+              message: 'Import UI primitives via ~/components/ui/styles.css; do not pull ui-primitives.css directly from feature code.',
+            },
+          ],
+        },
+      ],
       // Prevent JSON.parse without Zod validation - use safeParseJson() instead
       'no-restricted-syntax': [
         'error',
@@ -93,6 +112,10 @@ module.exports = [
         {
           selector: 'JSXElement OpeningElement[name.name="textarea"]',
           message: 'Use shared Textarea from ~/components/ui instead of raw <textarea> in src/popup/**',
+        },
+        {
+          selector: 'Literal[value=/var\\(--/]',
+          message: 'Use Tailwind token utilities (text-text, bg-surface, etc.) instead of inline var(...) strings in JSX.',
         },
       ],
     },

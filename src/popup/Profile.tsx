@@ -74,7 +74,7 @@ export default function Profile({
 
   const handleCloseMenu = React.useCallback(() => {
     if (isAnimating) return; // Prevent spam clicks during animation
-    
+
     setMenuOpen(false);
   }, [isAnimating]);
 
@@ -95,7 +95,7 @@ export default function Profile({
 
   const handleToggleMenu = () => {
     if (isAnimating) return; // Prevent spam clicks during animation
-    
+
     if (menuOpen) {
       handleCloseMenu();
     } else {
@@ -141,7 +141,7 @@ export default function Profile({
           <div className="account-menu-backdrop" onClick={handleCloseMenu} />
           <div className="account-menu" role="navigation" aria-label="Account menu">
             <div className="account-menu-content" role="menu">
-              {/* Lock Wallet */}
+              {/* Group 1: Lock Wallet, Contacts, Connected dapps */}
               <Button
                 type="button"
                 variant="surface"
@@ -152,90 +152,85 @@ export default function Profile({
                 <Lock size={16} />
                 <span>Lock Wallet</span>
               </Button>
+              <Button
+                type="button"
+                variant="surface"
+                className="account-menu-item"
+                onClick={() => handleSelect(onSelectContacts)}
+                role="menuitem"
+              >
+                <UserRoundPlus size={16} />
+                <span>Contacts</span>
+              </Button>
+              <Button
+                type="button"
+                variant="surface"
+                className="account-menu-item"
+                onClick={() => handleSelect(onSelectConnectedDapps)}
+                role="menuitem"
+              >
+                <Globe2 size={16} />
+                <span>Connected dapps</span>
+              </Button>
 
-              {/* Divider */}
+              {/* Divider between Group 1 and Group 2 */}
               <div className="account-menu-divider" />
 
-               {/* Contacts and Connected dapps */}
-               <Button
-                 type="button"
-                 variant="surface"
-                 className="account-menu-item"
-                 onClick={() => handleSelect(onSelectContacts)}
-                 role="menuitem"
-               >
-                 <UserRoundPlus size={16} />
-                 <span>Contacts</span>
-               </Button>
-               <Button
-                 type="button"
-                 variant="surface"
-                 className="account-menu-item"
-                 onClick={() => handleSelect(onSelectConnectedDapps)}
-                 role="menuitem"
-               >
-                 <Globe2 size={16} />
-                 <span>Connected dapps</span>
-               </Button>
+              {/* Group 2: Create Token, Manage Tokens, Storage items, Fix Voting Conflict, Send a tip */}
+              <Button
+                type="button"
+                variant="surface"
+                className="account-menu-item"
+                onClick={() => handleSelect(onSelectCreateToken)}
+                role="menuitem"
+              >
+                <Plus size={16} />
+                <span>Create Token</span>
+              </Button>
+              <Button
+                type="button"
+                variant="surface"
+                className="account-menu-item"
+                onClick={() => handleSelect(onSelectManageTokens)}
+                role="menuitem"
+              >
+                <Coins size={16} />
+                <span>Manage Tokens</span>
+              </Button>
 
-               {/* Divider */}
-               <div className="account-menu-divider" />
+              {/* Storage menus - unclickable for now */}
+              <Button
+                type="button"
+                variant="surface"
+                className="account-menu-item account-menu-item--disabled"
+                disabled
+                role="menuitem"
+              >
+                <Database size={16} />
+                <span>Create Storage</span>
+              </Button>
+              <Button
+                type="button"
+                variant="surface"
+                className="account-menu-item account-menu-item--disabled"
+                disabled
+                role="menuitem"
+              >
+                <HardDrive size={16} />
+                <span>Manage Storage</span>
+              </Button>
 
-               {/* Create Token, Manage Tokens, Storage menus, Fix Voting Conflict */}
-               <Button
-                 type="button"
-                 variant="surface"
-                 className="account-menu-item"
-                 onClick={() => handleSelect(onSelectCreateToken)}
-                 role="menuitem"
-               >
-                 <Plus size={16} />
-                 <span>Create Token</span>
-               </Button>
-               <Button
-                 type="button"
-                 variant="surface"
-                 className="account-menu-item"
-                 onClick={() => handleSelect(onSelectManageTokens)}
-                 role="menuitem"
-               >
-                 <Coins size={16} />
-                 <span>Manage Tokens</span>
-               </Button>
-               
-               {/* Storage menus - unclickable for now */}
-               <Button
-                 type="button"
-                 variant="surface"
-                 className="account-menu-item account-menu-item--disabled"
-                 disabled
-                 role="menuitem"
-               >
-                 <Database size={16} />
-                 <span>Create Storage</span>
-               </Button>
-               <Button
-                 type="button"
-                 variant="surface"
-                 className="account-menu-item account-menu-item--disabled"
-                 disabled
-                 role="menuitem"
-               >
-                 <HardDrive size={16} />
-                 <span>Manage Storage</span>
-               </Button>
-               
-               {/* Certificates menu - unclickable for now */}
-               <Button
-                 type="button"
-                 variant="surface"
-                 className="account-menu-item account-menu-item--disabled"
-                 disabled
-                 role="menuitem"
-               >
-                 <FileText size={16} />
-                 <span>Certificates</span>
-               </Button>
+              {/* Certificates menu - unclickable for now */}
+              <Button
+                type="button"
+                variant="surface"
+                className="account-menu-item account-menu-item--disabled"
+                disabled
+                role="menuitem"
+              >
+                <FileText size={16} />
+                <span>Certificates</span>
+              </Button>
               {onRecoverFromVotingConflict && (
                 <Button
                   type="button"
@@ -248,52 +243,42 @@ export default function Profile({
                   {recoveryCompleted ? (
                     <Check size={16} className="text-green-500" />
                   ) : (
-                    <Recycle 
-                      size={16} 
-                      className={recoveryLoading ? 'animate-spin' : ''} 
+                    <Recycle
+                      size={16}
+                      className={recoveryLoading ? 'animate-spin' : ''}
                     />
                   )}
                   <span>
-                    {recoveryCompleted ? 'Recovery Complete' : 
-                     recoveryLoading ? 'Recovering...' : 'Fix Voting Conflict'}
+                    {recoveryCompleted ? 'Recovery Complete' :
+                      recoveryLoading ? 'Recovering...' : 'Fix Voting Conflict'}
                   </span>
                 </Button>
               )}
+              <Button
+                type="button"
+                variant="surface"
+                className="account-menu-item"
+                onClick={() => handleSelect(onSelectBuyCoffee)}
+                role="menuitem"
+              >
+                <Coffee size={16} />
+                <span>Send a tip</span>
+              </Button>
 
-              {/* Divider */}
+              {/* Divider between Group 2 and Group 3 */}
               <div className="account-menu-divider" />
 
-               {/* Send a tip */}
-               <Button
-                 type="button"
-                 variant="surface"
-                 className="account-menu-item"
-                 onClick={() => handleSelect(onSelectBuyCoffee)}
-                 role="menuitem"
-               >
-                 <Coffee size={16} />
-                 <span>Send a tip</span>
-               </Button>
-
-               {/* Divider */}
-               <div className="account-menu-divider" />
-
-               {/* Wallet Settings */}
-               <Button
-                 type="button"
-                 variant="surface"
-                 className="account-menu-item"
-                 onClick={() => handleSelect(onSelectSettings)}
-                 role="menuitem"
-               >
-                 <SettingsIcon size={16} />
-                 <span>Wallet Settings</span>
-               </Button>
-
-               {/* Divider */}
-               <div className="account-menu-divider" />
-
-              {/* Log out */}
+              {/* Group 3: Wallet Settings, Log out */}
+              <Button
+                type="button"
+                variant="surface"
+                className="account-menu-item"
+                onClick={() => handleSelect(onSelectSettings)}
+                role="menuitem"
+              >
+                <SettingsIcon size={16} />
+                <span>Wallet Settings</span>
+              </Button>
               <Button
                 type="button"
                 variant="danger"

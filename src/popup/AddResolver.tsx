@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { ArrowLeft, Loader2, Plus, Server } from 'lucide-react';
-import { Button, Input } from '~/components/ui';
+import { Button, Input, Textarea } from '~/components/ui';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
 import {
@@ -184,8 +184,7 @@ const AddResolver: React.FC<AddResolverProps> = ({ onBack, onComplete, initialAd
 
                         <div className="add-contact-label">
                             <label htmlFor="resolver-address">Keeta address</label>
-                            <Input
-                                as="textarea"
+                            <Textarea
                                 id="resolver-address"
                                 className="add-contact-textarea"
                                 placeholder="Paste a Keeta public key"
@@ -203,8 +202,7 @@ const AddResolver: React.FC<AddResolverProps> = ({ onBack, onComplete, initialAd
 
                         <div className="add-contact-label">
                             <label htmlFor="resolver-note">Notes (optional)</label>
-                            <Input
-                                as="textarea"
+                            <Textarea
                                 id="resolver-note"
                                 className="add-contact-textarea"
                                 placeholder="Usage, context, or reminders"

@@ -20,7 +20,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     },
     ref,
   ) => {
-    const classes = cn('keeta-input keeta-select', invalid ? 'border-[color:var(--danger)]' : null, className);
+    const classes = cn('keeta-input keeta-select', invalid ? 'border-danger' : null, className);
     const describedBy = [ariaDescribedBy, descriptionId, invalid ? errorId : null]
       .filter(Boolean)
       .join(' ') || undefined;

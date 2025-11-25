@@ -1673,11 +1673,9 @@ const History: React.FC = () => {
                   </div>
                 ) : (
                   <div className="virtualized-list-end">
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
-                      <span style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text)' }}>
-                        You've reached the beginning
-                      </span>
-                      <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="text-[13px] font-semibold text-text">You've reached the beginning</span>
+                      <span className="text-[11px] text-muted">
                         {rows.length} {rows.length === 1 ? 'transaction' : 'transactions'} in total
                       </span>
                     </div>

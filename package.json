@@ -117,12 +117,14 @@
     "@noble/hashes": "2.0.1"
   },
   "dependencies": {
+    "@keetanetwork/anchor": "^0.0.22",
     "@keetanetwork/keetanet-client": "0.14.12",
     "@keetanetwork/wallet-core": "0.0.1",
     "@scure/bip39": "2.0.1",
     "dexie": "4.2.1",
     "dexie-react-hooks": "4.2.0",
     "lucide-react": "0.545.0",
+    "react-qr-code": "^2.0.18",
     "tailwind-merge": "2.5.2",
     "uuid": "13.0.0",
     "zod": "4.1.12",

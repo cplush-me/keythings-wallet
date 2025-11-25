@@ -20,7 +20,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     },
     ref,
   ) => {
-    const classes = cn('keeta-input keeta-textarea', invalid ? 'border-[color:var(--danger)]' : null, className);
+    const classes = cn('keeta-input keeta-textarea', invalid ? 'border-danger' : null, className);
     const describedBy = [ariaDescribedBy, descriptionId, invalid ? errorId : null]
       .filter(Boolean)
       .join(' ') || undefined;
