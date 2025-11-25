@@ -6357,6 +6357,7 @@ textarea.glass-input {
 /* Add small gap above every label in Create Token page */
 .developer-content--create-token .send-section-title {
   margin-top: var(--spacing-sm);
+  font-size: 11px;
 }
 
 .developer-content--create-token .create-token-field:last-of-type {
