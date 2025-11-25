@@ -705,49 +705,49 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
               <Clock size={16} />
               <h3>Auto-lock</h3>
             </header>
-            <p>Choose how long the wallet stays unlocked after activity.</p>
-            <div className="wallet-selector">
-              <Button
-                type="button"
-                className="wallet-selector-trigger"
-                onClick={() => setShowAutoLockDropdown(!showAutoLockDropdown)}
-                variant="surface"
-                size="compact"
-              >
-                <div className="wallet-pill-content">
-                  <Clock size={16} className="wallet-pill-icon" />
-                  <div className="wallet-pill-text">
-                    <span className="wallet-pill-name">{formatMinutesLabel(settings.autoLockMinutes)}</span>
-                    <span className="wallet-pill-id">Auto-lock duration</span>
+            <div className="settings-toggle">
+              <div className="settings-toggle-text">
+                <p>Choose how long the wallet stays unlocked after activity.</p>
+              </div>
+              <div className="settings-dropdown">
+                <Button
+                  type="button"
+                  className="settings-dropdown-trigger"
+                  onClick={() => setShowAutoLockDropdown(!showAutoLockDropdown)}
+                  variant="surface"
+                  size="compact"
+                >
+                  <div className="settings-dropdown-content">
+                    <Clock size={16} className="settings-dropdown-icon" />
+                    <span>{formatMinutesLabel(settings.autoLockMinutes)}</span>
+                    <ChevronDown
+                      size={16}
+                      className={`settings-dropdown-chevron ${showAutoLockDropdown ? 'settings-dropdown-chevron--open' : ''}`}
+                    />
                   </div>
-                  <ChevronDown
-                    size={16}
-                    className={`wallet-dropdown-icon ${showAutoLockDropdown ? 'wallet-dropdown-icon--open' : ''}`}
-                  />
-                </div>
-              </Button>
-              {showAutoLockDropdown && (
-                <div className="wallet-dropdown">
-                  {AUTO_LOCK_OPTIONS.map((option) => (
-                    <Button
-                      key={option}
-                      type="button"
-                      className={`wallet-dropdown-item ${
-                        settings.autoLockMinutes === option ? 'wallet-dropdown-item--selected' : ''
-                      }`}
-                      onClick={() => handleAutoLockChange(option)}
-                      variant="surface"
-                      size="compact"
-                    >
-                      <Clock size={16} className="wallet-pill-icon" />
-                      <div className="wallet-pill-text">
-                        <span className="wallet-pill-name">{formatMinutesLabel(option)}</span>
-                        <span className="wallet-pill-id">{option < 60 ? 'Minutes' : 'Hours'}</span>
-                      </div>
-                    </Button>
-                  ))}
-                </div>
-              )}
+                </Button>
+                {showAutoLockDropdown && (
+                  <div className="settings-dropdown-menu">
+                    {AUTO_LOCK_OPTIONS.map((option) => (
+                      <Button
+                        key={option}
+                        type="button"
+                        className={`settings-dropdown-option ${
+                          settings.autoLockMinutes === option ? 'settings-dropdown-option--selected' : ''
+                        }`}
+                        onClick={() => handleAutoLockChange(option)}
+                        variant="surface"
+                        size="compact"
+                      >
+                        <Clock size={16} className="settings-dropdown-option-icon" />
+                        <div className="settings-dropdown-option-text">
+                          <span className="settings-dropdown-option-name">{formatMinutesLabel(option)}</span>
+                        </div>
+                      </Button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
@@ -775,13 +775,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
             </header>
             <div className="settings-toggle">
               <div className="settings-toggle-text">
-                <p>Use an encrypted cache so the wallet can reopen after service worker restarts.</p>
-                <p
-                  className="settings-hint"
-                  title="Only enable on trusted devices. Stores an encrypted cache so you can reopen the wallet without your password after restarts."
-                >
-                  Turn off on shared or untrusted devices.
-                </p>
+                <p>Use encrypted cache to keep wallet unlocked after restarts. Turn off on shared devices.</p>
               </div>
               <Toggle
                 aria-label="Stay unlocked after restart"
@@ -811,9 +805,6 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
                 <span>Delete current wallet</span>
               </Button>
             </div>
-            <p className="settings-hint">
-              Keep exports private. Copy them when ready and clear your clipboard afterward.
-            </p>
           </div>
 
         </div>

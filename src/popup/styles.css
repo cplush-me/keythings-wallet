@@ -3603,8 +3603,8 @@ textarea.glass-input {
   left: 0;
   bottom: 0;
   width: 220px;
-  background: var(--sidebar-bg, #1a1a1a);
-  border-right: 1px solid var(--sidebar-border, #404040);
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--sidebar-border);
   box-shadow: var(--shadow-side);
   overflow: hidden;
   z-index: 1000;
@@ -3621,7 +3621,7 @@ textarea.glass-input {
   display: flex;
   justify-content: center;
   align-items: center;
-  background: var(--sidebar-header-bg, #1a1a1a);
+  background: var(--sidebar-header-bg);
 }
 
 .account-menu-logo {
@@ -3630,7 +3630,7 @@ textarea.glass-input {
   object-fit: contain;
   transform: scale(6);
   transform-origin: center;
-  filter: var(--sidebar-logo-filter, brightness(0) invert(1));
+  filter: var(--sidebar-logo-filter);
 }
 
 .account-menu-content {
@@ -3671,7 +3671,7 @@ textarea.glass-input {
 }
 
 .account-menu-item:hover {
-  background: var(--sidebar-hover-bg, var(--glass-highlight));
+  background: var(--sidebar-hover-bg);
 }
 
 .account-menu-item svg {
@@ -3721,7 +3721,7 @@ textarea.glass-input {
 /* Account menu divider */
 .account-menu-divider {
   height: 1px;
-  background: var(--sidebar-border, var(--border-mid));
+  background: var(--sidebar-border);
   /* Restored original CSS variable */
   margin: var(--spacing-sm) 0;
   opacity: 1;
@@ -10886,7 +10886,7 @@ textarea.glass-input {
 .account-menu-divider {
   height: 1px;
   min-height: 1px;
-  background: var(--surface-veil-bold);
+  background: var(--sidebar-border);
   margin: 8px 0;
   width: 100%;
 }
@@ -11081,7 +11081,7 @@ textarea.glass-input {
 .account-menu-divider {
   height: 1px;
   min-height: 1px;
-  background: var(--surface-veil-bold);
+  background: var(--sidebar-border);
   margin: 8px 0;
   width: 100%;
 }

@@ -13,6 +13,37 @@ type ParseFailure = {
 
 export type SafeJsonParseResult<T> = ParseSuccess<T> | ParseFailure;
 
+const createJsonReplacer = () => {
+  const seen = new WeakSet<object>();
+
+  return (_key: string, value: unknown): unknown => {
+    if (typeof value === 'bigint') {
+      return value.toString();
+    }
+
+    if (value instanceof Date) {
+      return value.toISOString();
+    }
+
+    if (value instanceof Map) {
+      return Object.fromEntries(value);
+    }
+
+    if (value instanceof Set) {
+      return Array.from(value);
+    }
+
+    if (typeof value === 'object' && value !== null) {
+      if (seen.has(value as object)) {
+        return '[Circular]';
+      }
+      seen.add(value as object);
+    }
+
+    return value;
+  };
+};
+
 export function safeParseJson<T>(raw: string, schema: z.ZodType<T>, context: string): SafeJsonParseResult<T> {
   let parsed: unknown;
   try {
@@ -65,7 +96,7 @@ export function safeParseJsonSimple(raw: string): unknown | null {
 export function safeSerialize<T>(obj: T, context: string): T | null {
   try {
     // eslint-disable-next-line no-restricted-syntax -- This is the safe wrapper that ensures serializability
-    const serialized = JSON.parse(JSON.stringify(obj)) as T;
+    const serialized = JSON.parse(JSON.stringify(obj, createJsonReplacer())) as T;
     return serialized;
   } catch (error) {
     secureLogger.error(`${context}: Failed to serialize object`, error);
