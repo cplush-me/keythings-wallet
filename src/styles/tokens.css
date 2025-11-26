@@ -1,6 +1,6 @@
 .keeta-theme {
   /* Typography & rhythm */
-  --font-sans: 'Inter', system-ui, -apple-system, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-sans: 'Roboto', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
   --font-size-2xs: 10px;
   --font-size-xs: 12px;
@@ -421,9 +421,9 @@
   --glass-overlay: rgba(31, 41, 51, 0.02);
   --skeleton-base: rgba(31, 41, 51, 0.08);
   --skeleton-highlight: rgba(31, 41, 51, 0.16);
-  --accent: #d97706;
-  --accent-soft: rgba(217, 119, 6, 0.16);
-  --accent-strong: rgba(217, 119, 6, 0.26);
+  --accent: #2A9D8F;
+  --accent-soft: rgba(42, 157, 143, 0.16);
+  --accent-strong: rgba(42, 157, 143, 0.26);
   --link: #2563eb;
   --link-hover: #1d4ed8;
   --danger: #b91c1c;
@@ -443,10 +443,10 @@
   --pill-bg-hover: rgba(31, 41, 51, 0.12);
   --pill-border: rgba(31, 41, 51, 0.16);
   --tab-underline: #d97706;
-  --button-primary-bg: #2563eb;
-  --button-primary-border: #1d4ed8;
-  --button-primary-hover-bg: #1d4ed8;
-  --button-primary-hover-border: #1e40af;
+  --button-primary-bg: #2A9D8F;
+  --button-primary-border: #238579;
+  --button-primary-hover-bg: #238579;
+  --button-primary-hover-border: #1F6F66;
   --button-primary-text: #f8fafc;
   --border-weak: rgba(31, 41, 51, 0.16);
   --border-strong: rgba(31, 41, 51, 0.24);

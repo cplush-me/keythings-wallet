@@ -2048,7 +2048,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
               type="button"
               label="Burn Tokens"
               icon={<Flame size={16} />}
-              variant="surface"
+              variant="primary"
               onClick={handleBurnTokens}
               disabled={isRefreshingSupply}
             />
@@ -2056,7 +2056,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
               type="button"
               label="Mint Tokens"
               icon={<Plus size={16} />}
-              variant="surface"
+              variant="primary"
               onClick={handleMintTokens}
               disabled={isRefreshingSupply}
             />
@@ -2064,7 +2064,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
               type="button"
               label="Distribute Tokens"
               icon={<Send size={16} />}
-              variant="surface"
+              variant="primary"
               onClick={handleDistributeTokens}
               disabled={isRefreshingSupply}
             />
@@ -2072,7 +2072,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
               type="button"
               label="Past Distribution"
               icon={<Activity size={16} />}
-              variant="surface"
+              variant="primary"
               onClick={handlePastDistribution}
               disabled={isRefreshingSupply}
             />

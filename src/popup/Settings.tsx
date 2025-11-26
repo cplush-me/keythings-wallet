@@ -9,6 +9,7 @@ import {
   KeyRound,
   Loader2,
   LockKeyhole,
+  PanelLeft,
   Settings,
   ShieldCheck,
   Trash2,
@@ -21,7 +22,7 @@ import {
   secureStoreRemove,
 } from '~/lib/secure-store';
 import { sessionManager } from '~/lib/session-manager';
-import { DEFAULT_WALLET_SETTINGS, getWalletSettings, saveWalletSettings, type WalletSettings } from '~/lib/settings';
+import { DEFAULT_WALLET_SETTINGS, getWalletSettings, saveWalletSettings, type WalletSettings, type WalletDefaultLayout } from '~/lib/settings';
 import { getActiveId, loadWallets, saveWallets, setActiveId } from '~/lib/wallet-store';
 import type { WalletMeta } from '~/lib/wallet-store';
 import { secureLogger } from '~/lib/secure-logger';
@@ -35,6 +36,11 @@ const SECRET_AUTO_SCRUB_MS = 60_000;
 const REMASK_AFTER_COPY_MS = Math.min(SECRET_AUTO_SCRUB_MS, CLIPBOARD_CLEAR_DELAY_MS + 2000);
 const SECRET_AUTO_SCRUB_SECONDS = Math.max(1, Math.round(SECRET_AUTO_SCRUB_MS / 1000));
 const REMASK_AFTER_COPY_SECONDS = Math.max(1, Math.round(REMASK_AFTER_COPY_MS / 1000));
+
+const LAYOUT_OPTIONS: { value: WalletDefaultLayout; label: string }[] = [
+  { value: 'popup', label: 'Popup' },
+  { value: 'sidepanel', label: 'Side Panel' },
+];
 
 const HEX_PLACEHOLDER_ROWS = Array.from({ length: 4 }, () =>
   Array.from({ length: 3 }, () => '••••••••'),
@@ -64,9 +70,9 @@ type ExportViewState = {
 type RevealResult =
   | { success: true; value: string }
   | {
-      success: false;
-      reason: 'no-wallet' | 'no-secret' | 'invalid-password' | 'no-value' | 'unknown';
-    };
+    success: false;
+    reason: 'no-wallet' | 'no-secret' | 'invalid-password' | 'no-value' | 'unknown';
+  };
 
 const initialFeedback: FeedbackState = { type: 'info', message: '' };
 
@@ -108,43 +114,53 @@ const formatMinutesLabel = (minutes: number) => {
   return `${hours} hour${hours === 1 ? '' : 's'}`;
 };
 
+const getLayoutLabel = (value: WalletDefaultLayout): string =>
+  LAYOUT_OPTIONS.find((option) => option.value === value)?.label ?? 'Popup';
+
 const getHexRows = (value: string | null): string[][] => {
   if (!value) {
     return HEX_PLACEHOLDER_ROWS;
   }
+
   const normalized = value.replace(/\s+/g, '');
   const chunkSize = 8;
   const regex = new RegExp(`.{1,${chunkSize}}`, 'g');
   const chunks = normalized.match(regex) ?? [];
+
   if (chunks.length === 0) {
     return HEX_PLACEHOLDER_ROWS;
   }
+
   const rows: string[][] = [];
   for (let index = 0; index < chunks.length; index += 3) {
     const row: string[] = [];
     for (let col = 0; col < 3; col += 1) {
-      row.push(chunks[index + col] ?? '');
+      row.push(chunks[index + col] ?? '••••••••');
     }
     rows.push(row);
   }
+
   return rows;
 };
 
 const getSeedRows = (value: string | null): string[][] => {
   const words = value ? value.trim().split(/\s+/) : SEED_PLACEHOLDER_WORDS;
   const padded = words.slice(0, 24);
+
   while (padded.length < 24) {
-    padded.push('');
+    padded.push('••••••••');
   }
+
   const rows: string[][] = [];
   for (let rowIndex = 0; rowIndex < 8; rowIndex += 1) {
     const row: string[] = [];
     for (let colIndex = 0; colIndex < 3; colIndex += 1) {
       const wordIndex = rowIndex * 3 + colIndex;
-      row.push(padded[wordIndex] ?? '');
+      row.push(padded[wordIndex] ?? '••••••••');
     }
     rows.push(row);
   }
+
   return rows;
 };
 
@@ -153,6 +169,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
   const [activeWallet, setActiveWallet] = React.useState<WalletMeta | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [showAutoLockDropdown, setShowAutoLockDropdown] = React.useState(false);
+  const [showLayoutDropdown, setShowLayoutDropdown] = React.useState(false);
   const { feedback, showFeedback, clear } = useFeedback();
   const [view, setView] = React.useState<SettingsView>('overview');
   const [previousView, setPreviousView] = React.useState<SettingsView | null>(null);
@@ -249,19 +266,18 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 
   React.useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (showAutoLockDropdown) {
-        const target = event.target as Element;
-        if (!target.closest('.wallet-selector')) {
-          setShowAutoLockDropdown(false);
-        }
+      const target = event.target as Element;
+      if (!target.closest('.wallet-selector')) {
+        setShowAutoLockDropdown(false);
       }
     };
 
-    if (showAutoLockDropdown) {
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => document.removeEventListener('mousedown', handleClickOutside);
+    if (!showAutoLockDropdown) {
+      return;
     }
-    return undefined;
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [showAutoLockDropdown]);
 
   React.useEffect(() => {
@@ -368,6 +384,35 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
     }
   };
 
+  const handleLayoutSelect = (value: WalletDefaultLayout) => {
+    (async () => {
+      try {
+        const updated = await saveWalletSettings({
+          defaultLayout: value,
+        });
+        setSettings(updated);
+        setShowLayoutDropdown(false);
+        showFeedback('success', `Layout set to ${getLayoutLabel(value)}.`);
+
+        // Immediate switch logic
+        if (value === 'sidepanel') {
+          // Attempt to open side panel immediately
+          try {
+            const window = await chrome.windows.getCurrent();
+            if (window.id) {
+              await chrome.sidePanel.open({ windowId: window.id });
+            }
+          } catch (err) {
+            secureLogger.warn('Failed to open side panel immediately:', err);
+          }
+        }
+      } catch (error) {
+        secureLogger.warn('Failed to update layout preference:', error);
+        showFeedback('error', 'Could not update layout preference.');
+      }
+    })();
+  };
+
   const handleRequirePasswordToggle = (next: boolean) => {
     (async () => {
       try {
@@ -455,11 +500,11 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
       }
       setHexExport({ status: 'processing', error: null, value: null });
       const result = await revealSecret('hex', hexPassword);
-       if (result.success) {
-         setHexExport({ status: 'revealed', error: null, value: result.value });
-         setHexPassword('');
-         return;
-       }
+      if (result.success) {
+        setHexExport({ status: 'revealed', error: null, value: result.value });
+        setHexPassword('');
+        return;
+      }
       switch (result.reason) {
         case 'invalid-password':
           setHexExport({ status: 'idle', error: 'Incorrect password. Try again.', value: null });
@@ -651,7 +696,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
       showFeedback('error', 'No active wallet selected.');
       return;
     }
-    
+
     // Check if BIP-39 seed phrase exists
     try {
       const storedSecret = await secureStoreGet(activeWallet.id);
@@ -662,7 +707,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
       secureLogger.warn('Failed to check for BIP-39 seed phrase:', error);
       return;
     }
-    
+
     setSeedPassword('');
     setSeedExport({ status: 'idle', error: null, value: null });
     setSeedCopyVisible(false);
@@ -722,7 +767,9 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
                     <span>{formatMinutesLabel(settings.autoLockMinutes)}</span>
                     <ChevronDown
                       size={16}
-                      className={`settings-dropdown-chevron ${showAutoLockDropdown ? 'settings-dropdown-chevron--open' : ''}`}
+                      className={`settings-dropdown-chevron ${
+                        showAutoLockDropdown ? 'settings-dropdown-chevron--open' : ''
+                      }`}
                     />
                   </div>
                 </Button>
@@ -784,6 +831,55 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
               />
             </div>
           </div>
+        <div className="wallet-settings-item">
+          <header>
+            <PanelLeft size={16} />
+            <h3>Layout</h3>
+          </header>
+          <div className="settings-toggle">
+            <div className="settings-toggle-text">
+              <p>Choose how the wallet opens by default.</p>
+            </div>
+            <div className="settings-dropdown">
+              <Button
+                type="button"
+                className="settings-dropdown-trigger"
+                onClick={() => setShowLayoutDropdown(!showLayoutDropdown)}
+                variant="surface"
+                size="compact"
+              >
+                <div className="settings-dropdown-content">
+                  <PanelLeft size={16} className="settings-dropdown-icon" />
+                  <span>{getLayoutLabel(settings.defaultLayout)}</span>
+                  <ChevronDown
+                    size={16}
+                    className={`settings-dropdown-chevron ${showLayoutDropdown ? 'settings-dropdown-chevron--open' : ''}`}
+                  />
+                </div>
+              </Button>
+              {showLayoutDropdown && (
+                <div className="settings-dropdown-menu">
+                  {LAYOUT_OPTIONS.map((option) => (
+                    <Button
+                      key={option.value}
+                      type="button"
+                      className={`settings-dropdown-option ${settings.defaultLayout === option.value ? 'settings-dropdown-option--selected' : ''
+                        }`}
+                      onClick={() => handleLayoutSelect(option.value)}
+                      variant="surface"
+                      size="compact"
+                    >
+                      <PanelLeft size={16} className="settings-dropdown-option-icon" />
+                      <div className="settings-dropdown-option-text">
+                        <span className="settings-dropdown-option-name">{option.label}</span>
+                      </div>
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
 
           <div className="wallet-settings-item">
             <header>
@@ -838,7 +934,9 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 
           <div className="settings-secret-section">
             <div
-              className={`settings-secret-table ${exportState.status === 'revealed' ? '' : 'settings-secret-table--locked'}`}
+              className={`settings-secret-table ${
+                exportState.status === 'revealed' ? '' : 'settings-secret-table--locked'
+              }`}
             >
               <div className="table-container">
                 <table
@@ -857,34 +955,34 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
                   tabIndex={secretRevealed ? undefined : -1}
                   data-sensitive="true"
                 >
-                <tbody>
-                  {rows.map((row, rowIndex) => (
-                    <tr key={`${label}-row-${rowIndex}`}>
-                      {row.map((value, colIndex) => (
-                        <td
-                          key={`${label}-cell-${rowIndex}-${colIndex}`}
-                          className={`mnemonic-cell ${isHex ? 'mnemonic-cell--hex' : ''}`}
-                        >
-                          {isHex ? (
-                            <span className="settings-secret-chunk">{value}</span>
-                          ) : (
-                            <>
-                              <span className="mnemonic-index">{String(rowIndex * 3 + colIndex + 1).padStart(2, '0')}</span>
-                              <span className="mnemonic-word">{value}</span>
-                            </>
-                          )}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {secretRevealed && copyVisible ? (
-                <div className="table-copy-notification">
-                  <Check size={12} />
-                  Copied. Clipboard clears in {CLIPBOARD_CLEAR_SECONDS}s
-                </div>
-              ) : null}
+                  <tbody>
+                    {rows.map((row, rowIndex) => (
+                      <tr key={`${label}-row-${rowIndex}`}>
+                        {row.map((value, colIndex) => (
+                          <td
+                            key={`${label}-cell-${rowIndex}-${colIndex}`}
+                            className={`mnemonic-cell ${isHex ? 'mnemonic-cell--hex' : ''}`}
+                          >
+                            {isHex ? (
+                              <span className="settings-secret-chunk">{value}</span>
+                            ) : (
+                              <>
+                                <span className="mnemonic-index">{String(rowIndex * 3 + colIndex + 1).padStart(2, '0')}</span>
+                                <span className="mnemonic-word">{value}</span>
+                              </>
+                            )}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {secretRevealed && copyVisible ? (
+                  <div className="table-copy-notification">
+                    <Check size={12} />
+                    Copied. Clipboard clears in {CLIPBOARD_CLEAR_SECONDS}s
+                  </div>
+                ) : null}
               </div>
               {!secretRevealed ? (
                 <div className="settings-secret-overlay" role="status" aria-live="polite">
@@ -895,67 +993,67 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
             </div>
           </div>
 
-        {secretRevealed ? (
-          <>
-            <div className="settings-page-warning" role="alert">
-              <Checkbox
-                className="settings-modal-label"
-                checked={copyConsent}
-                onCheckedChange={setCopyConsent}
-                aria-label={`Enable clipboard copy for the ${label}`}
-                label="Enable clipboard copy for this export."
-                description={`Secrets auto-reveal for ${SECRET_AUTO_SCRUB_SECONDS}s, re-mask after ${REMASK_AFTER_COPY_SECONDS}s of copying. Clipboard clears in ${CLIPBOARD_CLEAR_SECONDS}s but may be captured by other applications. Only turn this on when you actively need to paste the ${label} and disable it when finished.`}
-              />
-            </div>
-          </>
-        ) : (
-          <form
-            className="settings-page-form"
-            onSubmit={isHex ? handleHexSubmit : handleSeedSubmit}
-            autoComplete="off"
-          >
-            <div className="settings-form-row">
-              <label className="settings-modal-label" htmlFor={passwordInputId}>
-                Wallet password
-              </label>
-            </div>
-            <Input
-              id={passwordInputId}
-              className="settings-input"
-              type="password"
-              value={password}
-              onChange={(event) => {
-                setPassword(event.target.value);
-                if (exportState.error) {
-                  setExportState({ status: 'idle', error: null, value: exportState.value });
-                }
-              }}
-              autoComplete="current-password"
-              disabled={isProcessing}
-            />
-            {exportState.error ? <p className="settings-modal-error">{exportState.error}</p> : null}
-            <div className="settings-page-actions">
-              <Button
-                type="submit"
-                className="settings-modal-button settings-modal-button--primary"
+          {secretRevealed ? (
+            <>
+              <div className="settings-page-warning" role="alert">
+                <Checkbox
+                  className="settings-modal-label"
+                  checked={copyConsent}
+                  onCheckedChange={setCopyConsent}
+                  aria-label={`Enable clipboard copy for the ${label}`}
+                  label="Enable clipboard copy for this export."
+                  description={`Secrets auto-reveal for ${SECRET_AUTO_SCRUB_SECONDS}s, re-mask after ${REMASK_AFTER_COPY_SECONDS}s of copying. Clipboard clears in ${CLIPBOARD_CLEAR_SECONDS}s but may be captured by other applications. Only turn this on when you actively need to paste the ${label} and disable it when finished.`}
+                />
+              </div>
+            </>
+          ) : (
+            <form
+              className="settings-page-form"
+              onSubmit={isHex ? handleHexSubmit : handleSeedSubmit}
+              autoComplete="off"
+            >
+              <div className="settings-form-row">
+                <label className="settings-modal-label" htmlFor={passwordInputId}>
+                  Wallet password
+                </label>
+              </div>
+              <Input
+                id={passwordInputId}
+                className="settings-input"
+                type="password"
+                value={password}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  if (exportState.error) {
+                    setExportState({ status: 'idle', error: null, value: exportState.value });
+                  }
+                }}
+                autoComplete="current-password"
                 disabled={isProcessing}
-                variant="primary"
-              >
-                {isProcessing ? (
-                  <>
-                    <Loader2 size={16} className="animate-spin" />
-                    <span>Unlocking…</span>
-                  </>
-                ) : (
-                  <>
-                    {isHex ? <KeyRound size={16} /> : <FileText size={16} />}
-                    <span>Show {label}</span>
-                  </>
-                )}
-              </Button>
-            </div>
-          </form>
-        )}
+              />
+              {exportState.error ? <p className="settings-modal-error">{exportState.error}</p> : null}
+              <div className="settings-page-actions">
+                <Button
+                  type="submit"
+                  className="settings-modal-button settings-modal-button--primary"
+                  disabled={isProcessing}
+                  variant="primary"
+                >
+                  {isProcessing ? (
+                    <>
+                      <Loader2 size={16} className="animate-spin" />
+                      <span>Unlocking…</span>
+                    </>
+                  ) : (
+                    <>
+                      {isHex ? <KeyRound size={16} /> : <FileText size={16} />}
+                      <span>Show {label}</span>
+                    </>
+                  )}
+                </Button>
+              </div>
+            </form>
+          )}
           {/* No separate copy button — table click handles copy for both hex and seed */}
         </div>
       </div>
@@ -978,7 +1076,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 
     return (
       <div className="wallet-settings-scroll">
-          <div className="settings-page">
+        <div className="settings-page">
           <div className="settings-page-header settings-page-header--danger settings-page-header--center">
             <h2>Delete wallet</h2>
             <p>
@@ -1090,15 +1188,25 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
         </div>
       ) : null}
 
-      <section className={`wallet-settings-section ${
-        view === 'export-hex' ? 'wallet-settings-section--export-hex' :
-        view === 'overview' ? 'wallet-settings-section--overview' :
-        view === 'export-seed' ? 'wallet-settings-section--export-seed' :
-        view === 'delete' ? 'wallet-settings-section--delete' : ''
-      }`} aria-label="Wallet settings">
+      <section
+        className={`wallet-settings-section ${
+          view === 'export-hex'
+            ? 'wallet-settings-section--export-hex'
+            : view === 'overview'
+              ? 'wallet-settings-section--overview'
+              : view === 'export-seed'
+                ? 'wallet-settings-section--export-seed'
+                : view === 'delete'
+                  ? 'wallet-settings-section--delete'
+                  : ''
+        }`}
+        aria-label="Wallet settings"
+      >
         <div className="wallet-settings-shell">
           <div
-            className={`wallet-settings-stage ${animating ? 'wallet-settings-stage--animating' : ''}`}
+            className={`wallet-settings-stage ${
+              animating ? 'wallet-settings-stage--animating' : ''
+            }`}
             data-direction={animating ? direction : undefined}
           >
             <div className="wallet-settings-panel wallet-settings-panel--current">{renderView(view)}</div>

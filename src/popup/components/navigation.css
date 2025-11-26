@@ -386,7 +386,7 @@
   background: transparent;
   color: var(--text);
   cursor: pointer;
-  transition: background var(--anim-short) ease;
+  transition: background var(--anim-short) ease, color var(--anim-short) ease;
   text-align: left !important;
   min-height: 36px;
   height: auto !important;

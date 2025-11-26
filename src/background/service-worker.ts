@@ -25,6 +25,7 @@ import { mapNetworkToSDK } from '../lib/network-utils';
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
 import Dexie from 'dexie';
 import { z } from 'zod';
+import { getWalletSettings, SETTINGS_STORAGE_KEY, type WalletSettings } from '../lib/settings';
 
 const isDevelopmentBuild = import.meta.env.DEV;
 
@@ -418,5 +419,54 @@ chrome.runtime.onMessage.addListener(
     return false; // Let other listeners handle the message
   },
 );
+
+const updateSidePanelBehavior = (layout: 'popup' | 'sidepanel') => {
+  // Check if sidePanel API is available (Chrome 114+)
+  // @ts-ignore - sidePanel might not be in types yet depending on env
+  if (chrome.sidePanel && typeof chrome.sidePanel.setPanelBehavior === 'function') {
+    // @ts-ignore
+    chrome.sidePanel
+      .setPanelBehavior({
+        openPanelOnActionClick: layout === 'sidepanel',
+      })
+      .catch((error: unknown) => {
+        secureLogger.warn('Failed to set side panel behavior:', error);
+      });
+  }
+};
+
+// Initialize side panel behavior on startup
+chrome.runtime.onStartup.addListener(async () => {
+  try {
+    const settings = await getWalletSettings();
+    if (settings.defaultLayout) {
+      updateSidePanelBehavior(settings.defaultLayout);
+    }
+  } catch (error) {
+    secureLogger.warn('Failed to initialize side panel behavior on startup:', error);
+  }
+});
+
+// Listen for settings changes to update side panel behavior
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === 'local' && changes[SETTINGS_STORAGE_KEY]) {
+    const newValue = changes[SETTINGS_STORAGE_KEY].newValue as WalletSettings | undefined;
+    if (newValue?.defaultLayout) {
+      updateSidePanelBehavior(newValue.defaultLayout);
+    }
+  }
+});
+
+// Also check on install/update to ensure correct state
+chrome.runtime.onInstalled.addListener(async () => {
+  try {
+    const settings = await getWalletSettings();
+    if (settings.defaultLayout) {
+      updateSidePanelBehavior(settings.defaultLayout);
+    }
+  } catch (error) {
+    secureLogger.warn('Failed to initialize side panel behavior on install:', error);
+  }
+});
 
 

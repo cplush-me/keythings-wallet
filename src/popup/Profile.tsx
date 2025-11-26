@@ -150,7 +150,7 @@ export default function Profile({
               <Button
                 type="button"
                 variant="surface"
-                className="account-menu-item"
+                className="account-menu-item hover-accent"
                 onClick={() => handleSelect(onSelectLock)}
                 role="menuitem"
               >
@@ -160,7 +160,7 @@ export default function Profile({
               <Button
                 type="button"
                 variant="surface"
-                className="account-menu-item"
+                className="account-menu-item hover-accent"
                 onClick={() => handleSelect(onSelectContacts)}
                 role="menuitem"
               >
@@ -170,7 +170,7 @@ export default function Profile({
               <Button
                 type="button"
                 variant="surface"
-                className="account-menu-item"
+                className="account-menu-item hover-accent"
                 onClick={() => handleSelect(onSelectConnectedDapps)}
                 role="menuitem"
               >
@@ -185,7 +185,7 @@ export default function Profile({
               <Button
                 type="button"
                 variant="surface"
-                className="account-menu-item"
+                className="account-menu-item hover-accent"
                 onClick={() => handleSelect(onSelectCreateToken)}
                 role="menuitem"
               >
@@ -195,7 +195,7 @@ export default function Profile({
               <Button
                 type="button"
                 variant="surface"
-                className="account-menu-item"
+                className="account-menu-item hover-accent"
                 onClick={() => handleSelect(onSelectManageTokens)}
                 role="menuitem"
               >
@@ -229,7 +229,7 @@ export default function Profile({
               <Button
                 type="button"
                 variant="surface"
-                className="account-menu-item"
+                className="account-menu-item hover-accent"
                 onClick={() => handleSelect(onSelectCertificates)}
                 role="menuitem"
               >
@@ -262,7 +262,7 @@ export default function Profile({
               <Button
                 type="button"
                 variant="surface"
-                className="account-menu-item"
+                className="account-menu-item hover-accent"
                 onClick={() => handleSelect(onSelectBuyCoffee)}
                 role="menuitem"
               >
@@ -277,7 +277,7 @@ export default function Profile({
               <Button
                 type="button"
                 variant="surface"
-                className="account-menu-item"
+                className="account-menu-item hover-accent"
                 onClick={() => handleSelect(onSelectSettings)}
                 role="menuitem"
               >
@@ -287,7 +287,7 @@ export default function Profile({
               <Button
                 type="button"
                 variant="surface"
-                className="account-menu-item"
+                className="account-menu-item hover-accent"
                 onClick={() => handleSelect(onSelectPreferences)}
                 role="menuitem"
               >

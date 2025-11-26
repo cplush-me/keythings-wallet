@@ -7,14 +7,13 @@ import type {
 type AppearanceSettings = Pick<WalletSettings, 'theme' | 'language' | 'fontFamily'>;
 
 const FONT_FAMILY_STACKS: Record<WalletFontFamily, string> = {
-  inter: "'Inter', system-ui, -apple-system, 'SF Pro Text', 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
-  roboto: "'Roboto', 'Inter', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
-  rounded: "'Roboto', 'Inter', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
+  roboto: "'Roboto', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
+  rounded: "'Roboto', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
   mono: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
 };
 
 const resolveTheme = (theme: WalletTheme): WalletTheme =>
-  theme === 'light' || theme === 'midnight' || theme === 'dawn' ? theme : 'dark';
+  theme === 'light' || theme === 'midnight' || theme === 'dawn' ? theme : 'dawn';
 
 export const applyWalletPreferencesToDom = (
   container: HTMLElement | null,
@@ -34,7 +33,7 @@ export const applyWalletPreferencesToDom = (
   root.dataset.theme = resolvedTheme;
   root.dataset.language = appearance.language;
 
-  const fontStack = FONT_FAMILY_STACKS[appearance.fontFamily] ?? FONT_FAMILY_STACKS.inter;
+  const fontStack = FONT_FAMILY_STACKS[appearance.fontFamily] ?? FONT_FAMILY_STACKS.roboto;
   const monoStack = appearance.fontFamily === 'mono' ? fontStack : FONT_FAMILY_STACKS.mono;
 
   root.style.setProperty('--font-sans', fontStack);
