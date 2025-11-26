@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Coffee } from 'lucide-react';
 import { Button, Input } from '~/components/ui';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
@@ -45,8 +45,6 @@ const sanitizeAmount = (value: string): string => {
 export default function BuyCoffee({ onBack, onSubmitTip, client, baseTokenAddress: _baseTokenAddress }: BuyCoffeeProps) {
   const [selectedQuickAmount, setSelectedQuickAmount] = useState<string | null>(null);
   const [customAmount, setCustomAmount] = useState('');
-  const [copied, setCopied] = useState(false);
-  const copyTimeoutRef = useRef<number | null>(null);
 
   const selectedAmount = useMemo(() => {
     const custom = customAmount.trim();
@@ -143,28 +141,10 @@ export default function BuyCoffee({ onBack, onSubmitTip, client, baseTokenAddres
   const handleCopyAddress = async () => {
     try {
       await copyTextToClipboardSecure(KEYTHINGS_TIP_ADDRESS);
-      setCopied(true);
-      if (copyTimeoutRef.current) {
-        window.clearTimeout(copyTimeoutRef.current);
-      }
-      copyTimeoutRef.current = window.setTimeout(() => {
-        setCopied(false);
-        copyTimeoutRef.current = null;
-      }, 2000);
     } catch (error) {
       secureLogger.warn('Failed to copy tip address', error);
     }
   };
-
-  useEffect(
-    () => () => {
-      if (copyTimeoutRef.current) {
-        window.clearTimeout(copyTimeoutRef.current);
-        copyTimeoutRef.current = null;
-      }
-    },
-    [],
-  );
 
   const formId = 'tip-form';
 
