@@ -1,4 +1,4 @@
-/* Animation Keyframes */
+﻿/* Animation Keyframes */
 
 @keyframes fadeInOut {
   0% {
@@ -238,5 +238,54 @@
   to {
     opacity: 1;
     transform: scale(1) translateY(0);
+  }
+}
+
+
+@keyframes journey-forward-enter {
+  from {
+    transform: translateX(100%);
+    opacity: 0.8;
+  }
+
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes journey-forward-exit {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+
+  to {
+    transform: translateX(-100%);
+    opacity: 0.85;
+  }
+}
+
+@keyframes journey-backward-enter {
+  from {
+    transform: translateX(-100%);
+    opacity: 0.8;
+  }
+
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes journey-backward-exit {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+
+  to {
+    transform: translateX(100%);
+    opacity: 0.85;
   }
 }

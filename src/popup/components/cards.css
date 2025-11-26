@@ -1,4 +1,4 @@
-/* Token and activity cards (Dashboard, ManageTokens, History, Storage) */
+﻿/* Token and activity cards (Dashboard, ManageTokens, History, Storage) */
 
 .token-card-list {
   display: flex;
@@ -654,4 +654,989 @@
 
 .popup-root.side-panel-mode .token-card-list {
   padding-bottom: var(--spacing-md);
+}
+
+
+/* Clickable token card styles */
+.token-card--clickable {
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.token-card--clickable:hover {
+  background: var(--glass-surface);
+  border-color: var(--surface-veil-bold);
+}
+
+.token-card--clickable:active {
+  background: var(--glass-highlight);
+}
+
+.token-card--clickable:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.token-card:first-child {
+  margin-top: var(--spacing-sm);
+}
+
+.token-card:last-child {
+  margin-bottom: var(--spacing-sm);
+}
+
+.token-card-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--glass-overlay);
+  flex-shrink: 0;
+}
+
+.token-card-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.token-card-fallback {
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.7), rgba(192, 132, 252, 0.7));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.token-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.token-card-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.token-card-symbol {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.token-card-amount {
+  margin-left: auto;
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-xs);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.token-card-amount-value {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.token-card-amount-number {
+  display: inline-block;
+  min-width: 60px;
+  max-width: 60px;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.token-card-token {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-left: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 0;
+  max-width: 40px;
+}
+
+.token-card-list[data-refreshing='true'] {
+  position: relative;
+}
+
+.token-card-list[data-refreshing='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--glass-surface), transparent);
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.token-card-list[data-refreshing='true'] .token-card {
+  opacity: 0.85;
+  transition: opacity 0.2s ease-in-out;
+}
+
+.token-card--skeleton {
+  pointer-events: none;
+  background: var(--glass-surface);
+  border-color: var(--glass-highlight);
+}
+
+.token-card--skeleton:hover {
+  background: var(--glass-surface);
+}
+
+.token-card-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--skeleton-base);
+  border-radius: 4px;
+}
+
+/* Skeleton for icon - matches 20x20px icon */
+.token-card-icon .token-card-skeleton {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+}
+
+/* Skeleton for meta section - matches name and symbol area */
+.token-card-meta .token-card-skeleton {
+  width: 140px;
+  /* Narrower width to better match actual token names */
+  height: 32px;
+  /* Approximate height for name + symbol */
+  border-radius: 4px;
+}
+
+/* First skeleton in meta (operation type) */
+.token-card-meta .token-card-skeleton:first-child {
+  width: 160px;
+  height: 16px;
+}
+
+/* Second skeleton in meta (description/address) */
+.token-card-meta .token-card-skeleton:last-child {
+  width: 140px;
+  height: 14px;
+}
+
+.token-card-amount .token-card-skeleton {
+  width: 72px;
+  height: 16px;
+  border-radius: 4px;
+  margin-left: auto;
+}
+
+.token-card-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--skeleton-highlight), transparent);
+  transform: translateX(-100%);
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .token-card-skeleton::after {
+    animation: none;
+    background: none;
+  }
+}
+
+/* Activity Card Styles - Same dimensions as token cards */
+.activity-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: 0;
+  padding-bottom: calc(var(--spacing-lg) * 2);
+  /* Extra padding at bottom to ensure last card is fully scrollable */
+}
+
+.activity-card {
+  width: 100%;
+  max-width: 100%;
+  /* Remove 328px constraint to use full width */
+  height: 57px;
+  min-height: 57px;
+  max-height: 57px;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  transition: all var(--anim-short) ease-out;
+  cursor: pointer;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.activity-card:hover {
+  background: var(--glass-highlight);
+}
+
+/* Clickable activity card styles */
+.activity-card--clickable {
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.activity-card--clickable:hover {
+  background: var(--glass-surface);
+  border-color: var(--surface-veil-bold);
+}
+
+.activity-card--clickable:active {
+  background: var(--glass-highlight);
+}
+
+.activity-card--clickable:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.activity-card:first-child {
+  margin-top: var(--spacing-sm);
+}
+
+.activity-card:last-child {
+  margin-bottom: var(--spacing-sm);
+}
+
+.activity-card-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.activity-card-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.activity-card-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 9999px;
+}
+
+.activity-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.activity-card-header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.activity-card-type {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.activity-card-operation {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 140px;
+  /* Hard limit to force earlier truncation */
+  flex-shrink: 1;
+}
+
+.activity-card-age {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.activity-card-addresses {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+  max-height: 20px;
+}
+
+.activity-card-address {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.75rem;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.activity-card-label {
+  color: var(--muted);
+  font-weight: 500;
+  margin-right: 2px;
+}
+
+.activity-card-link {
+  color: var(--text);
+  text-decoration: none;
+  transition: color var(--anim-short) ease-out;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 120px;
+}
+
+.activity-card-link:hover {
+  color: var(--accent-muted);
+}
+
+.activity-card-text {
+  color: var(--muted);
+  font-size: 0.7rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 120px;
+}
+
+/* Token operation specific styling */
+.activity-card[data-operation-type="token"] .activity-card-text {
+  color: var(--accent-muted);
+  font-weight: 500;
+}
+
+.activity-card[data-operation-type="info"] .activity-card-text {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.activity-card[data-operation-type="storage"] .activity-card-text {
+  color: var(--accent-muted);
+  font-weight: 500;
+}
+
+/* Enhanced operation type styling */
+.activity-card-operation[data-type="Created"] {
+  color: var(--success);
+}
+
+.activity-card-operation[data-type="Token Created"] {
+  color: var(--success);
+}
+
+.activity-card-operation[data-type="Minted"] {
+  color: var(--success);
+}
+
+.activity-card-operation[data-type="Burned"] {
+  color: var(--error);
+}
+
+.activity-card-operation[data-type="Supply Increased"] {
+  color: var(--success);
+}
+
+.activity-card-operation[data-type="Supply Decreased"] {
+  color: var(--error);
+}
+
+.activity-card-operation[data-type="Updated"] {
+  color: var(--text);
+}
+
+.activity-card-operation[data-type="Token Updated"] {
+  color: var(--text);
+}
+
+.activity-card-operation[data-type="Permissions Updated"] {
+  color: var(--text);
+}
+
+.activity-card-operation[data-type="Token Permissions Updated"] {
+  color: var(--text);
+}
+
+.activity-card-operation[data-type="Storage Created"] {
+  color: var(--success);
+}
+
+.activity-card-operation[data-type="Storage Updated"] {
+  color: var(--text);
+}
+
+.activity-card-operation[data-type="Storage Permissions Updated"] {
+  color: var(--text);
+}
+
+/* Merged operations indicator */
+.activity-card-merged-indicator {
+  font-size: 0.7rem;
+  color: var(--muted);
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+/* Styling for merged operations */
+.activity-card[data-merged="true"] {
+  border-left: 2px solid var(--accent-muted);
+}
+
+.activity-card[data-merged="true"] .activity-card-operation {
+  position: relative;
+}
+
+.activity-card[data-merged="true"] .activity-card-operation::after {
+  content: '';
+  position: absolute;
+  right: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 4px;
+  background: var(--accent-muted);
+  border-radius: 50%;
+}
+
+.activity-card-amount {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin-left: auto;
+  min-width: 0;
+  flex-shrink: 0;
+  max-width: 110px;
+  /* Increased slightly to ensure token symbol remains visible */
+  overflow: hidden;
+}
+
+.activity-card-amount-value {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.activity-card-amount-number {
+  display: inline-block;
+  min-width: 60px;
+  max-width: 60px;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activity-card-token {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-left: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 0;
+  max-width: 40px;
+}
+
+.activity-card-block {
+  color: var(--muted);
+  text-decoration: none;
+  transition: color var(--anim-short) ease-out;
+  opacity: 0.7;
+  display: flex;
+  align-items: center;
+}
+
+.activity-card-block:hover {
+  color: var(--accent-muted);
+  opacity: 1;
+}
+
+.activity-card-block svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Admin Permissions Styles */
+.permission-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+.permission-tag--owner {
+  background: var(--danger-veil);
+  color: var(--error);
+  border: 1px solid var(--danger-veil-strong);
+}
+
+.permission-tag--admin {
+  background: var(--info-bg-soft);
+  color: var(--info);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+.permission-tag--mint {
+  background: rgba(34, 197, 94, 0.1);
+  color: var(--success);
+  border: 1px solid rgba(34, 197, 94, 0.2);
+}
+
+.permission-tag--distribute {
+  background: var(--accent-soft);
+  color: var(--link);
+  border: 1px solid rgba(168, 85, 247, 0.2);
+}
+
+.permission-tag--update {
+  background: var(--warning-bg);
+  color: var(--warning);
+  border: 1px solid rgba(245, 158, 11, 0.2);
+}
+
+.permission-tag--custom {
+  background: rgba(107, 114, 128, 0.1);
+  color: var(--text-tertiary);
+  border: 1px solid rgba(107, 114, 128, 0.2);
+}
+
+/* Add Admin Modal Styles */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(10, 10, 10, 0.75);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  z-index: 1000;
+}
+
+.modal-content {
+  width: min(400px, calc(100% - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 18px;
+  border: 1px solid var(--border-stronger);
+  background: linear-gradient(180deg, rgba(26, 26, 26, 0.96), rgba(17, 17, 17, 0.94));
+  box-shadow: var(--shadow-hero);
+  color: var(--text);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.modal-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: var(--surface-veil);
+  color: var(--text);
+  cursor: pointer;
+  transition: all var(--anim-short) ease;
+}
+
+.modal-close:hover {
+  background: var(--border-hairline);
+}
+
+.modal-close:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-label {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.form-input {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-stronger);
+  background: var(--glass-surface);
+  color: var(--text);
+  font-size: 14px;
+  transition: all var(--anim-short) ease;
+  box-sizing: border-box;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--glass-highlight);
+}
+
+.form-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.form-input::placeholder {
+  color: var(--muted);
+}
+
+.form-error {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--danger-veil-strong);
+  background: var(--danger-veil);
+  color: var(--error);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.permissions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 0px;
+}
+
+.permission-item {
+  display: flex;
+  align-items: flex-start;
+}
+
+.permission-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  width: 100%;
+  padding: 4px;
+  border-radius: 8px;
+  transition: background-color var(--anim-short) ease;
+}
+
+.permission-checkbox:hover {
+  background: var(--glass-overlay);
+}
+
+.permission-checkbox input[type="checkbox"] {
+  display: none;
+}
+
+.permission-checkmark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--surface-veil-bold);
+  border-radius: 6px;
+  background: var(--glass-surface);
+  transition: all var(--anim-short) ease-out;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.permission-checkbox input[type="checkbox"]:checked+.permission-checkmark {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+.permission-checkbox input[type="checkbox"]:checked+.permission-checkmark svg {
+  opacity: 1;
+}
+
+.permission-checkmark svg {
+  opacity: 0;
+  transition: opacity var(--anim-short) ease-out;
+}
+
+.permission-content {
+  flex: 1;
+}
+
+.permission-label {
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.permission-description {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--border-stronger);
+  background: var(--glass-surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--anim-short) ease;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--glass-highlight);
+  border-color: var(--border-heavy);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  background: var(--glass-surface);
+  border-color: var(--border-stronger);
+  color: var(--text);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--glass-highlight);
+  border-color: var(--border-heavy);
+}
+
+.btn-primary {
+  background: white;
+  border: none;
+  color: black;
+  font-weight: 500;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.btn-primary:disabled {
+  background: var(--surface-veil-ultra);
+  color: var(--overlay-scrim-mid);
+}
+
+.btn-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid transparent;
+  border-top: 2px solid currentColor;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Activity Card Skeleton */
+.activity-card--skeleton {
+  pointer-events: none;
+  background: var(--glass-surface);
+  border-color: var(--glass-highlight);
+  height: 57px;
+  /* Ensure skeleton cards have same height as regular cards */
+}
+
+.activity-card--skeleton:hover {
+  background: var(--glass-surface);
+}
+
+.activity-card-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--skeleton-base);
+  border-radius: 4px;
+}
+
+.activity-card-icon .activity-card-skeleton {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+}
+
+.activity-card-meta .activity-card-skeleton {
+  width: 180px;
+  height: 16px;
+  /* Reduced height for individual skeleton elements */
+  border-radius: 4px;
+}
+
+/* First skeleton in meta (operation type) */
+.activity-card-meta .activity-card-skeleton:first-child {
+  width: 160px;
+  height: 16px;
+}
+
+/* Second skeleton in meta (description/address) */
+.activity-card-meta .activity-card-skeleton:last-child {
+  width: 140px;
+  height: 14px;
+}
+
+.activity-card-amount .activity-card-skeleton {
+  width: 60px;
+  height: 16px;
+  border-radius: 4px;
+  margin-left: auto;
+}
+
+.activity-card-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--skeleton-highlight), transparent);
+  transform: translateX(-100%);
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity-card-skeleton::after {
+    animation: none;
+    background: none;
+  }
+}
+
+.storage-address-link {
+  color: var(--info);
+  text-decoration: none;
+  transition: color var(--anim-short) ease;
+  word-break: break-all;
+}
+
+.storage-address-link:hover {
+  color: var(--link-hover);
+}
+
+.storage-cell-permissions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.storage-cell-description span {
+  display: -webkit-box;
+  line-clamp: 2;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.storage-cell-created {
+  justify-content: flex-end;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.storage-name {
+  font-weight: 600;
+  color: var(--text);
 }

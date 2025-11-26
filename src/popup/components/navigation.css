@@ -1,4 +1,4 @@
-/* Navigation: Account & Network Selectors */
+﻿/* Navigation: Account & Network Selectors */
 
 /* Account selector - entire component clickable */
 .account-selector {
@@ -331,4 +331,296 @@
   background: var(--glass-bg);
   border-left: 3px solid var(--accent);
   font-weight: 500;
+}
+
+
+/* Account selector - entire component clickable */
+.account-selector {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0 6px 0;
+  /* Match back button vertical padding, no horizontal padding */
+  margin-left: 0;
+  /* No left margin since navbar already has padding */
+  border-radius: 0;
+  /* Remove rounded corners to match back button */
+  cursor: pointer;
+  transition: color var(--anim-short) ease, background var(--anim-short) ease, box-shadow var(--anim-short) ease;
+  background: transparent;
+  border: none;
+  min-height: 32px;
+  /* Ensure consistent height */
+  box-sizing: border-box;
+  position: relative;
+  z-index: 10;
+}
+
+.account-selector:hover {
+  color: var(--text);
+}
+
+.account-selector:active {
+  box-shadow: var(--shadow-card-tiny);
+}
+
+.account-selector--open {
+  background: rgba(26, 26, 26, 0.8);
+  box-shadow: var(--shadow-card-12-strong);
+  transition: background var(--anim-short) ease, box-shadow var(--anim-short) ease;
+}
+
+.account-selector-burger {
+  color: var(--muted);
+  transition: color var(--anim-short) ease;
+}
+
+.account-selector-burger.open {
+  color: var(--text);
+}
+
+
+.account-menu-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: transparent;
+  z-index: 999;
+  animation: fadeIn 0.3s ease-out;
+}
+
+.account-menu {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 220px;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--sidebar-border);
+  box-shadow: var(--shadow-side);
+  overflow: hidden;
+  z-index: 1000;
+  animation: slideInLeft 0.3s ease-out;
+  transform: translateX(0);
+}
+
+.account-menu.closing {
+  animation: slideOutLeft 0.3s ease-out;
+}
+
+.account-menu-header {
+  padding: var(--spacing-lg);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: var(--sidebar-header-bg);
+}
+
+.account-menu-logo {
+  max-width: 120px;
+  max-height: 40px;
+  object-fit: contain;
+  transform: scale(6);
+  transform-origin: center;
+  filter: var(--sidebar-logo-filter);
+}
+
+.account-menu-content {
+  padding: var(--spacing-md) var(--spacing-sm);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  flex: 1;
+}
+
+.account-menu-item {
+  width: 100%;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: var(--spacing-sm) !important;
+  padding: 10px 12px !important;
+  margin-bottom: 2px;
+  border: none !important;
+  border-radius: var(--radius-sm) !important;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: background var(--anim-short) ease;
+  text-align: left !important;
+  min-height: 36px;
+  height: auto !important;
+  box-sizing: border-box;
+  position: relative;
+  z-index: 10;
+  /* Override button typography */
+  font-size: 0.875rem !important;
+  font-weight: 500 !important;
+  letter-spacing: normal !important;
+}
+
+.account-menu-item:hover {
+  background: var(--sidebar-hover-bg);
+}
+
+.account-menu-item svg {
+  width: 16px;
+  height: 16px;
+}
+
+.account-menu-item--danger {
+  color: var(--danger);
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.account-menu-item--danger:hover {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--danger);
+}
+
+.account-menu-item--developer {
+  color: var(--warning);
+}
+
+.account-menu-item--developer:hover {
+  background: rgba(250, 204, 21, 0.1);
+  color: var(--warning);
+}
+
+.account-menu-item--yellow {
+  color: var(--warning-strong);
+}
+
+.account-menu-item--yellow:hover {
+  background: var(--warning-strong-bg);
+  color: var(--warning-strong);
+}
+
+/* Disabled menu items */
+.account-menu-item--disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  color: var(--muted);
+}
+
+.account-menu-item--disabled:hover {
+  background: transparent;
+  color: var(--muted);
+}
+
+/* Account menu divider */
+.account-menu-divider {
+  height: 1px;
+  background: var(--sidebar-border);
+  /* Restored original CSS variable */
+  margin: var(--spacing-sm) 0;
+  opacity: 1;
+  width: 100%;
+  display: block;
+}
+
+/* Light mode divider visibility fix */
+.keeta-theme[data-theme='light'] .account-menu-divider {
+  background: rgba(15, 23, 42, 0.12);
+}
+
+.account-info {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-height: 20px;
+  /* Ensure consistent text height */
+  line-height: 1.2;
+  /* Consistent line height */
+}
+
+.balance-display {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 4px 0;
+}
+
+.balance-subtitle {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.action-buttons-horizontal {
+  display: flex;
+  gap: 0.5px;
+  margin: 16px 0;
+}
+
+.action-btn-horizontal {
+  background: transparent;
+  border: none;
+  border-radius: 12px;
+  padding: 0 var(--control-padding-inline);
+  color: var(--text);
+  cursor: pointer;
+  transition: all 150ms ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-md);
+  font-size: 14px;
+  font-weight: 500;
+  flex: 1;
+  min-height: var(--control-height);
+  height: var(--control-height);
+  box-sizing: border-box;
+}
+
+.action-btn-horizontal:hover {
+  background: var(--border-hairline);
+}
+
+.action-btn-horizontal:active {
+  transform: scale(0.95);
+  transition: transform 0.1s ease;
+}
+
+.nav-tabs {
+  display: flex;
+  gap: 0;
+  margin: 16px 0;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.nav-tab {
+  padding: 12px 16px;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all var(--anim-short) ease;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.nav-tab.active {
+  color: var(--text);
+  border-bottom-color: var(--text);
+}
+
+.nav-tab--disabled {
+  color: var(--muted-dark);
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.nav-tab--disabled:hover {
+  color: var(--muted-dark);
+  border-bottom-color: transparent;
 }
