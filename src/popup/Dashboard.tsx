@@ -1676,7 +1676,7 @@ export default function Dashboard() {
                         </Button>
                       </div>
                       {anchorError && (
-                        <div className="journey-wallet-address" style={{ color: '#fca5a5' }}>
+                        <div className="journey-wallet-address text-error">
                           {anchorError}
                         </div>
                       )}
@@ -1729,7 +1729,7 @@ export default function Dashboard() {
                             </div>
                           )}
                           {!anchorTransactionsLoading && anchorTransactionsError && (
-                            <div className="journey-wallet-address" style={{ color: '#fca5a5' }}>
+                            <div className="journey-wallet-address text-error">
                               {anchorTransactionsError}
                             </div>
                           )}

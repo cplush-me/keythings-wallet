@@ -165,45 +165,4 @@
   margin-top: 16px;
 }
 
-.keeta-theme h1,
-.keeta-theme .h1 {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--text);
-  line-height: 1.2;
-}
-
-.keeta-theme h2,
-.keeta-theme .h2 {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--text);
-  line-height: 1.3;
-}
-
-.keeta-theme h3,
-.keeta-theme .h3 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--text);
-  line-height: 1.4;
-}
-
-.journey-title {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--text);
-  line-height: 1.3;
-}
-
-.journey-subtitle {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--muted);
-  line-height: 1.5;
-}
+/* Typography styles defined in popup/styles.css - avoid duplicates */

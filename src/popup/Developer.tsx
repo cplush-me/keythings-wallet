@@ -2337,17 +2337,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
           <h2 className="send-review-title">Confirm password</h2>
           <p className="send-review-subtitle">
             This extra step is required because "Password per transaction" is enabled in your wallet settings.
-            To change this, click{' '}
-            <Button
-              type="button"
-              className="send-settings-link"
-              onClick={() => {/* TODO: Navigate to settings */}}
-              variant="surface"
-              size="compact"
-            >
-              Settings
-            </Button>{' '}
-            in the main menu.
+            To change this, go to <strong>Settings</strong> in the main menu.
           </p>
         </header>
         <div className="send-password-input-wrapper">

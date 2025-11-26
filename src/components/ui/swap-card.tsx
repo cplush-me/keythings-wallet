@@ -42,7 +42,7 @@ export function SwapCard({
                         {token ? renderTokenIcon(token) : null}
                     </div>
                     <span className="swap-token-symbol">{token?.ticker || 'Select'}</span>
-                    <ChevronDown size={16} color="#8E8E93" />
+                    <ChevronDown size={16} className="swap-token-chevron" />
                 </button>
             </div>
 
