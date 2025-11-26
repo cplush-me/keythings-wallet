@@ -121,7 +121,7 @@
   gap: var(--spacing-sm);
   padding: var(--spacing-sm) var(--spacing-md);
   border: 1px solid var(--glass-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: var(--glass-bg);
   color: var(--text);
   text-align: left;
@@ -333,7 +333,7 @@
   padding: var(--spacing-sm) var(--spacing-md);
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
-  border-radius: 0;
+  border-radius: var(--radius-sm);
   transition: all var(--anim-short) ease-out;
   cursor: pointer;
   box-sizing: border-box;
@@ -632,7 +632,7 @@
   position: relative;
   overflow: hidden;
   background: var(--skeleton-base);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 
 .activity-card-icon .activity-card-skeleton {
@@ -986,14 +986,15 @@
 }
 
 .btn-primary {
-  background: white;
-  border: none;
-  color: black;
+  background: var(--button-primary-bg);
+  border: 1px solid var(--button-primary-border);
+  color: var(--button-primary-text);
   font-weight: 500;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.9);
+  background: var(--button-primary-hover-bg);
+  border-color: var(--button-primary-hover-border);
 }
 
 .btn-primary:disabled {

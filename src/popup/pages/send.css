@@ -62,6 +62,12 @@
   /* Inherits background from parent Dashboard card wrapper - no double glassmorphism */
 }
 
+.send-flow.token-form-page {
+  /* Match Swap card backfill: gray overlay on dark background */
+  --input-bg: var(--surface-overlay);
+  --input-border: var(--border-hairline);
+}
+
 .send-flow-navbar {
   display: grid;
   grid-template-columns: auto 1fr auto;
@@ -449,8 +455,8 @@
   align-items: center;
   gap: 8px;
   padding: var(--spacing-sm);
-  background: var(--glass-surface);
-  border: 1px solid var(--glass-border);
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
   border-radius: var(--radius);
   margin-bottom: 8px;
   /* ensure 16px total to next section (8px here + 8px form gap) */
@@ -504,20 +510,19 @@
 }
 
 .send-input,
-.send-amount-input,
 .send-password .send-input,
 .contacts-input {
   width: 100%;
-  background: var(--glass-overlay);
-  border: 1px solid var(--glass-border);
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
   border-radius: var(--radius);
   color: var(--text);
   font-size: var(--font-size-md);
   min-height: var(--control-height);
   height: var(--control-height);
   padding: 0 var(--control-padding-inline);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   transition: border-color var(--anim-short) ease, background var(--anim-short) ease, box-shadow var(--anim-short) ease;
   box-sizing: border-box;
 }
@@ -528,15 +533,16 @@
   color: var(--muted);
 }
 
-.send-amount-input {
+.token-form-page .send-amount-input,
+.token-form-page input.send-amount-input.keeta-input {
   font-size: var(--font-size-lg);
   text-align: right;
   flex: 1;
   min-width: 0;
   background: transparent !important;
-  border: none;
-  border-bottom: 2px solid var(--glass-border);
-  border-radius: 0;
+  border: none !important;
+  border-bottom: 2px solid var(--glass-border) !important;
+  border-radius: 0 !important;
   /* Remove top padding so visual gap from header to input is exactly 8px (section gap) */
   padding: 0 var(--spacing-sm) var(--spacing-sm) 130px;
   height: auto;
@@ -624,7 +630,7 @@
   color: var(--text-muted);
   font-size: var(--font-size-sm);
   cursor: pointer;
-  transition: none;
+  transition: color var(--anim-short) ease;
   min-height: var(--control-height);
   height: var(--control-height);
   box-sizing: border-box;
@@ -662,6 +668,17 @@
   stroke: currentColor;
 }
 
+/* Remove shared keeta-button hover/active transforms for Contacts button */
+.keeta-theme .send-contacts-button,
+.keeta-theme .send-contacts-button:hover,
+.keeta-theme .send-contacts-button:focus-visible,
+.keeta-theme .send-contacts-button:active {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  transform: translateY(-50%) !important;
+}
+
 .contacts-textarea {
   width: 100%;
   background: var(--glass-overlay);
@@ -679,7 +696,6 @@
 }
 
 .send-input:focus,
-.send-amount-input:focus,
 .contacts-input:focus,
 .send-password .send-input:focus,
 .contacts-textarea:focus {
@@ -689,7 +705,10 @@
   box-shadow: var(--focus);
 }
 
-.send-amount-input:focus {
+.token-form-page .send-amount-input:focus,
+.token-form-page .send-amount-input:focus-visible,
+.token-form-page input.send-amount-input.keeta-input:focus,
+.token-form-page input.send-amount-input.keeta-input:focus-visible {
   background: transparent !important;
   border-bottom-color: var(--accent-muted);
   box-shadow: 0 2px 0 0 var(--accent-muted);
@@ -721,9 +740,9 @@
 }
 
 .send-contacts-menu {
-  background: var(--bg);
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
   width: 100%;
   max-width: 400px;
@@ -737,34 +756,40 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--spacing-md);
-  border-bottom: 1px solid var(--border);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-bottom: none;
   background: transparent;
 }
 
 .send-contacts-menu-title {
   margin: 0;
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
   color: var(--text);
 }
 
 .send-contacts-menu-close {
-  background: none;
-  border: none;
+  background: transparent;
+  border: 1px solid var(--glass-border);
   color: var(--text);
   cursor: pointer;
-  padding: 4px;
-  border-radius: var(--radius);
-  transition: background var(--anim-short) ease;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--anim-short) ease, border-color var(--anim-short) ease;
 }
 
 .send-contacts-menu-close:hover {
-  background: var(--surface);
+  background: var(--glass-surface);
+  border-color: var(--border-heavy);
 }
 
 .send-contacts-menu-content {
-  padding: var(--spacing-sm);
+  padding: var(--spacing-lg) var(--spacing-md);
   max-height: 60vh;
   overflow-y: auto;
 }
@@ -808,13 +833,12 @@
 /* Send token menu as popup dialog */
 .send-token-menu {
   position: relative;
-  background: var(--bg);
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
   width: 100%;
-  max-width: 360px;
-  /* match popup width and contacts dialog visual width */
+  max-width: 400px;
   max-height: 80vh;
   display: flex;
   flex-direction: column;
@@ -869,22 +893,29 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--spacing-md);
-  border-bottom: 1px solid var(--border);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-bottom: none;
+  background: transparent;
 }
 
 .send-token-menu-close {
-  background: none;
-  border: none;
+  background: transparent;
+  border: 1px solid var(--glass-border);
   color: var(--text);
   cursor: pointer;
-  padding: 4px;
-  border-radius: var(--radius);
-  transition: background var(--anim-short) ease;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--anim-short) ease, border-color var(--anim-short) ease;
 }
 
 .send-token-menu-close:hover {
-  background: var(--surface);
+  background: var(--glass-surface);
+  border-color: var(--border-heavy);
 }
 
 .send-token-menu-title {
@@ -895,7 +926,7 @@
 }
 
 .send-token-menu-content {
-  padding: var(--spacing-sm);
+  padding: var(--spacing-lg) var(--spacing-md);
   max-height: 60vh;
   overflow-y: auto;
   /* scroll within content area */
@@ -962,7 +993,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--spacing-sm);
 }
 
 .send-token-menu ul {
@@ -991,10 +1022,12 @@
   width: 100%;
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: var(--spacing-sm);
-  padding: 8px;
+  padding: 20px 20px;
+  min-height: 56px;
   border: none;
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text);
   cursor: pointer;
@@ -1007,8 +1040,8 @@
 }
 
 .send-contacts-menu-item--add {
-  border: 1px dashed var(--border) !important;
-  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface-veil-strong) !important;
 }
 
 .send-contacts-menu-item--add:hover {
@@ -1029,8 +1062,8 @@
 .send-contacts-menu-avatar {
   width: 32px;
   height: 32px;
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-radius: 999px;
+  background: var(--surface-veil-strong);
   color: var(--muted);
   display: flex;
   align-items: center;
@@ -1126,12 +1159,32 @@
 }
 
 .send-max-button:hover {
-  color: var(--muted);
+  color: var(--text);
 }
 
 .send-max-button:focus-visible {
   outline: none;
-  color: var(--muted);
+  color: var(--text);
+}
+
+/* Ensure Available balance text default is muted and remove hover warp from shared button styles */
+.keeta-theme .send-max-button {
+  color: var(--muted) !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: color var(--anim-short) ease !important;
+}
+
+.keeta-theme .send-max-button:hover,
+.keeta-theme .send-max-button:focus-visible,
+.keeta-theme .send-max-button:active {
+  color: var(--text) !important; /* text-only highlight */
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
 }
 
 .send-token-placeholder {

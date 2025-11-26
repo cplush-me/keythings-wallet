@@ -222,6 +222,11 @@
   transform: translateY(-2px);
 }
 
+.hover-accent:hover,
+.hover-accent:focus-visible {
+  color: var(--accent);
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -965,8 +965,8 @@
 .add-contact-form-error {
   padding: 10px 12px;
   border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--bg);
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
   color: var(--error);
   font-size: var(--font-size-sm);
 }
@@ -983,8 +983,8 @@
 .add-contact-textarea {
   width: 100%;
   border-radius: var(--radius);
-  border: 0.5px solid var(--border);
-  background: var(--bg);
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
   color: var(--text);
   font-size: var(--font-size-sm);
   padding: 0 var(--control-padding-inline);
@@ -1004,9 +1004,9 @@
 .add-contact-input:focus,
 .add-contact-textarea:focus {
   outline: none;
-  border: 0.5px solid var(--accent-muted);
+  border: 1px solid var(--input-border-hover);
   box-shadow: var(--focus);
-  background: var(--bg);
+  background: var(--input-bg);
 }
 
 .add-contact-input::placeholder,
@@ -1026,8 +1026,8 @@
   gap: 8px;
   padding: 10px 16px;
   border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--bg);
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
   color: var(--text);
   font-weight: 500;
   font-size: var(--font-size-md);

@@ -9,19 +9,22 @@ export type WalletSettings = {
   theme: WalletTheme;
   language: WalletLanguage;
   fontFamily: WalletFontFamily;
+  defaultLayout: WalletDefaultLayout;
 };
 
-export type WalletTheme = 'dark' | 'light' | 'midnight' | 'dawn';
+export type WalletTheme = 'light' | 'midnight' | 'dawn';
 export type WalletLanguage = 'en' | 'es' | 'fr' | 'de';
-export type WalletFontFamily = 'inter' | 'roboto' | 'mono' | 'rounded';
+export type WalletFontFamily = 'roboto' | 'mono' | 'rounded';
+export type WalletDefaultLayout = 'popup' | 'sidepanel';
 
 export const DEFAULT_WALLET_SETTINGS: WalletSettings = {
   autoLockMinutes: 5,
   requirePasswordPerTransaction: false,
   allowUnlockedSeedPersistence: false,
-  theme: 'dark',
+  theme: 'dawn',
   language: 'en',
-  fontFamily: 'inter',
+  fontFamily: 'roboto',
+  defaultLayout: 'popup',
 };
 
 type SettingsStoragePayload = {
@@ -32,9 +35,10 @@ const WalletSettingsSchema = z.object({
   autoLockMinutes: z.coerce.number().int().positive(),
   requirePasswordPerTransaction: z.coerce.boolean(),
   allowUnlockedSeedPersistence: z.coerce.boolean(),
-  theme: z.enum(['dark', 'light', 'midnight', 'dawn']).default('dark'),
+  theme: z.enum(['light', 'midnight', 'dawn']).default('dawn'),
   language: z.enum(['en', 'es', 'fr', 'de']).default('en'),
-  fontFamily: z.enum(['inter', 'roboto', 'rounded', 'mono']).default('inter'),
+  fontFamily: z.enum(['roboto', 'rounded', 'mono']).default('roboto'),
+  defaultLayout: z.enum(['popup', 'sidepanel']).default('popup'),
 });
 
 const normalizeSettings = (stored: unknown): WalletSettings => {
