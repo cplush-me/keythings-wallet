@@ -139,6 +139,10 @@
   opacity: 0.9;
 }
 
+.journey-navbar--locked .navbar-logo {
+  filter: invert(57%) sepia(21%) saturate(749%) hue-rotate(131deg) brightness(93%) contrast(92%);
+}
+
 .journey-navbar-title {
   display: flex;
   align-items: center;
