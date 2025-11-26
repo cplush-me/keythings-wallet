@@ -1,6 +1,6 @@
 # Keythings Wallet Monorepo (Manifest V3 + wallet-core)
 
-Keythings Wallet is a reference implementation for a Chrome Manifest V3 browser extension built with React, TypeScript, Vite, and Redux Toolkit. It provides a production-ready foundation for teams who want to integrate the Keeta SDK and ship secure wallet flows without rebuilding MV3 scaffolding from scratch.
+Keythings Wallet is a reference implementation for a Chrome Manifest V3 browser extension built with React, TypeScript, Vite, and Zustand. It provides a production-ready foundation for teams who want to integrate the Keeta SDK and ship secure wallet flows without rebuilding MV3 scaffolding from scratch.
 
 Official site: https://keythings.xyz
 
