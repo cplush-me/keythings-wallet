@@ -1,0 +1,56 @@
+# CODEOWNERS - Protect critical configuration files
+# https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+#
+# These patterns protect security-critical and quality-control files.
+# Changes to these files require approval from maintainers.
+
+# ============================================
+# CI/CD Workflows - Prevent workflow tampering
+# ============================================
+/.github/workflows/ @keythings/maintainers
+/.github/CODEOWNERS @keythings/maintainers
+/.github/dependabot.yml @keythings/maintainers
+
+# ============================================
+# Linting & Code Quality Configuration
+# ============================================
+/eslint.config.cjs @keythings/maintainers
+/.eslintrc* @keythings/maintainers
+/tsconfig.json @keythings/maintainers
+/tsconfig.*.json @keythings/maintainers
+
+# ============================================
+# Test Configuration
+# ============================================
+/vitest.config.ts @keythings/maintainers
+/playwright.config.ts @keythings/maintainers
+/tests/setup/ @keythings/maintainers
+/tests/security/ @keythings/maintainers
+
+# ============================================
+# Build & Bundler Configuration
+# ============================================
+/vite.config.ts @keythings/maintainers
+/tailwind.config.cjs @keythings/maintainers
+/postcss.config.cjs @keythings/maintainers
+
+# ============================================
+# Package & Dependency Management
+# ============================================
+/package.json @keythings/maintainers
+/bun.lock @keythings/maintainers
+/package-lock.json @keythings/maintainers
+
+# ============================================
+# Security Documentation & Policies
+# ============================================
+/SECURITY.md @keythings/maintainers
+/docs/security/ @keythings/maintainers
+
+# ============================================
+# Core Security-Critical Code
+# ============================================
+/src/background/session-controller.ts @keythings/maintainers
+/src/background/security-events.ts @keythings/maintainers
+/src/inpage/capability-token-utils.ts @keythings/maintainers
+/packages/wallet-core/ @keythings/maintainers

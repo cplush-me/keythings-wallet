@@ -607,31 +607,27 @@ const timeAgo = (ts: number): string => {
 
 
 const getOperationIcon = (operationType: string, incoming: boolean) => {
-  const successColor = 'var(--success)'; // Green
-  const dangerColor = 'var(--danger)';   // Red
-  const neutralColor = 'var(--text)';
-
   switch (operationType) {
     case 'CREATE_IDENTIFIER':
-      return <Plus className="w-4 h-4" style={{ color: successColor }} />;
+      return <Plus className="w-4 h-4 text-success" />;
     case 'TOKEN_ADMIN_MODIFY_BALANCE':
-      return incoming ? <Plus className="w-4 h-4" style={{ color: successColor }} /> : <Minus className="w-4 h-4" style={{ color: dangerColor }} />;
+      return incoming ? <Plus className="w-4 h-4 text-success" /> : <Minus className="w-4 h-4 text-danger" />;
     case 'TOKEN_ADMIN_SUPPLY':
-      return incoming ? <Plus className="w-4 h-4" style={{ color: successColor }} /> : <Minus className="w-4 h-4" style={{ color: dangerColor }} />;
+      return incoming ? <Plus className="w-4 h-4 text-success" /> : <Minus className="w-4 h-4 text-danger" />;
     case 'SET_REP':
-      return <Edit className="w-4 h-4" style={{ color: 'var(--accent)' }} />;
+      return <Edit className="w-4 h-4 text-accent" />;
     case 'UPDATE_PERMISSIONS':
-      return <Shield className="w-4 h-4" style={{ color: 'var(--accent)' }} />;
+      return <Shield className="w-4 h-4 text-accent" />;
     case 'Network Fees':
-      return <Minus className="w-4 h-4" style={{ color: 'var(--warning)' }} />;
+      return <Minus className="w-4 h-4 text-warning" />;
     case 'Token Creation Fee':
-      return <Minus className="w-4 h-4" style={{ color: 'var(--accent)' }} />;
+      return <Minus className="w-4 h-4 text-accent" />;
     case 'SEND':
-      return incoming ? <ArrowDownLeft className="w-4 h-4" style={{ color: successColor }} /> : <ArrowUpRight className="w-4 h-4" style={{ color: dangerColor }} />;
+      return incoming ? <ArrowDownLeft className="w-4 h-4 text-success" /> : <ArrowUpRight className="w-4 h-4 text-danger" />;
     case 'RECEIVE':
-      return <ArrowDownLeft className="w-4 h-4" style={{ color: successColor }} />;
+      return <ArrowDownLeft className="w-4 h-4 text-success" />;
     default:
-      return incoming ? <ArrowDownLeft className="w-4 h-4" style={{ color: successColor }} /> : <ArrowUpRight className="w-4 h-4" style={{ color: dangerColor }} />;
+      return incoming ? <ArrowDownLeft className="w-4 h-4 text-success" /> : <ArrowUpRight className="w-4 h-4 text-danger" />;
   }
 };
 
@@ -1461,13 +1457,13 @@ const History: React.FC = () => {
       return `${value.slice(0, 4)}...${value.slice(-4)}`;
     };
 
-    const amountStyle = !row.amountText
-      ? { color: 'var(--muted)' }
+    const amountColorClass = !row.amountText
+      ? 'text-muted'
       : row.direction === 'in'
-        ? { color: 'var(--success)' }
+        ? 'text-success'
         : row.direction === 'out'
-          ? { color: 'var(--danger)' }
-          : { color: 'var(--text)' };
+          ? 'text-danger'
+          : 'text-text';
 
     const explorerHref = row.block ? `${blockBase}${row.block}` : undefined;
     const counterpartyHref = hasCounterparty && counterparty.startsWith('keeta_') ? `${accountBase}${counterparty}` : undefined;
@@ -1525,12 +1521,12 @@ const History: React.FC = () => {
               <span className="activity-card-age">{row.age}</span>
             </div>
             <div className="activity-card-amount">
-              <div className="activity-card-amount-value" style={amountStyle}>
+              <div className={`activity-card-amount-value ${amountColorClass}`}>
                 {row.amountText ? (
                   <>
                     <span className="activity-card-amount-number">{row.amountText}</span>
                     {row.tokenTicker && (
-                      <span className="activity-card-token" style={{ color: 'var(--muted)' }}>{row.tokenTicker}</span>
+                      <span className="activity-card-token text-muted">{row.tokenTicker}</span>
                     )}
                   </>
                 ) : null}
