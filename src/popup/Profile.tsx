@@ -129,7 +129,7 @@ export default function Profile({
     <div className="header-left" ref={menuRef}>
       <Button
         type="button"
-        variant="surface"
+        variant="ghost"
         className={`account-selector clickable ${menuOpen ? 'account-selector--open' : ''}`}
         onClick={handleToggleMenu}
         title="Account menu"
