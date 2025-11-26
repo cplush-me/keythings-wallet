@@ -1,5 +1,5 @@
 import React from 'react';
-import { CreditCard, ShieldCheck, ChevronLeft } from 'lucide-react';
+import { CreditCard, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { Button } from '~/components/ui';
 
 type BuyOnRampProps = {
@@ -12,7 +12,7 @@ export default function BuyOnRamp({ onBack }: BuyOnRampProps) {
       <div className="wallet-settings-navbar">
         <div className="wallet-settings-navbar-left">
           <Button type="button" className="back-chip" onClick={onBack} variant="ghost" size="compact">
-            <ChevronLeft size={14} />
+            <ArrowLeft size={14} />
             <span>Back</span>
           </Button>
         </div>

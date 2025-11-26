@@ -2,7 +2,7 @@ import React from 'react';
 import {
   Check,
   ChevronDown,
-  ChevronLeft,
+  ArrowLeft,
   Clock,
   FileCode2,
   FileText,
@@ -1099,7 +1099,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
       <div className="wallet-settings-navbar">
         <div className="wallet-settings-navbar-left">
           <Button type="button" className="back-chip" onClick={handleBack} variant="ghost" size="compact">
-            <ChevronLeft size={14} />
+            <ArrowLeft size={14} />
             <span>Back</span>
           </Button>
         </div>
