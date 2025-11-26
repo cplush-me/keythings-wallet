@@ -89,7 +89,7 @@
 }
 
 .connection-approval-heading {
-  font-size: 0.85rem;
+  font-size: var(--font-size-sm);
   letter-spacing: 0.08em;
   color: var(--muted-light);
   margin: 0 0 4px;
@@ -106,7 +106,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-xs);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   letter-spacing: 0.08em;
   color: var(--muted-light);
 }
@@ -139,7 +139,7 @@
   border-radius: 6px;
   background: var(--surface-veil);
   color: var(--muted-light);
-  font-size: 0.8rem;
+  font-size: var(--font-size-sm);
   line-height: 1.4;
   max-height: 200px;
   overflow: auto;
@@ -148,20 +148,20 @@
 }
 
 .connection-approval-primary {
-  font-size: 0.95rem;
+  font-size: var(--font-size-md);
   font-weight: 600;
   color: var(--text);
   word-break: break-all;
 }
 
 .connection-approval-secondary {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--muted);
   word-break: break-all;
 }
 
 .connection-approval-footnote {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--muted);
   margin: 0;
   text-align: center;
@@ -176,7 +176,7 @@
   padding: 6px 12px;
   border-radius: 9999px;
   border: 1px solid var(--glass-highlight);
-  font-size: 0.7rem;
+  font-size: var(--font-size-xs);
   color: var(--muted-light);
   letter-spacing: 0.06em;
   text-transform: uppercase;

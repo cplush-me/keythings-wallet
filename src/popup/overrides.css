@@ -79,7 +79,7 @@
 }
 
 .bottom-nav-label {
-    font-size: 10px !important;
+    font-size: var(--font-size-2xs) !important;
     font-weight: 500 !important;
 }
 

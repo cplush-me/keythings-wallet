@@ -36,14 +36,14 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
-  font-size: 0.85rem !important;
+  font-size: var(--font-size-sm) !important;
   font-weight: 500 !important;
   color: var(--muted) !important;
   padding: 6px 8px;
 }
 
 .wallet-settings-navbar-title span {
-  font-size: 0.85rem !important;
+  font-size: var(--font-size-sm) !important;
   font-weight: 500 !important;
   color: var(--muted) !important;
 }
@@ -118,7 +118,7 @@
   min-height: 0;
 }
 
-.wallet-settings-panel > .wallet-settings-scroll {
+.wallet-settings-panel>.wallet-settings-scroll {
   flex: 1;
 }
 
@@ -211,13 +211,13 @@
 
 .wallet-settings-hero h1 {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--font-size-lg);
 }
 
 .wallet-settings-hero p {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   max-width: 260px;
 }
 
@@ -242,13 +242,13 @@
 
 .wallet-settings-item header h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 .wallet-settings-item p {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .wallet-settings-loading {
@@ -258,11 +258,11 @@
   gap: 12px;
   padding: 36px 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 .wallet-settings-loading span {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .wallet-settings-shell .settings-feedback {
@@ -304,13 +304,13 @@
 
 .settings-section header h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 .settings-section p {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .settings-section select {
@@ -319,7 +319,7 @@
   border-radius: 12px;
   padding: 10px 12px;
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   outline: none;
   appearance: none;
   cursor: pointer;
@@ -367,7 +367,7 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.05);
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   min-height: var(--control-height);
   height: var(--control-height);
   box-sizing: border-box;
@@ -391,7 +391,7 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.05);
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   min-height: var(--control-height);
   height: var(--control-height);
   box-sizing: border-box;
@@ -410,7 +410,7 @@
 }
 
 .settings-hint {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--muted);
 }
 
@@ -449,13 +449,13 @@
 
 .settings-page-header h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--font-size-lg);
 }
 
 .settings-page-header p {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 1.45;
 }
 
@@ -475,7 +475,7 @@
 }
 
 .settings-page-warning {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--danger);
   background: var(--danger-bg);
   border: 1px solid var(--danger-border-soft);
@@ -510,7 +510,7 @@
   align-items: center;
 }
 
-.settings-page > .settings-secret-section {
+.settings-page>.settings-secret-section {
   margin-top: 0;
 }
 
@@ -531,7 +531,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-xs);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--muted);
 }
 
@@ -570,7 +570,7 @@
   gap: 6px;
   background: rgba(12, 12, 12, 0.6);
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   text-align: center;
   padding: 12px;
   pointer-events: none;
@@ -578,14 +578,14 @@
 
 .settings-secret-hint {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--muted);
   text-align: center;
 }
 
 .settings-secret-chunk {
-  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', 'Source Code Pro', monospace;
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
   letter-spacing: 0.08em;
   color: var(--text);
 }
@@ -608,7 +608,7 @@
   background: var(--danger-bg);
   border: 1px solid var(--danger-border-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   cursor: pointer;
   transition: all var(--anim-short) ease;
 }
@@ -625,7 +625,7 @@
   margin-top: 0;
   padding: 12px 14px;
   border-radius: 14px;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   border: 1px solid transparent;
 }
 
@@ -679,12 +679,12 @@
 
 .settings-modal-header-text h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--font-size-md);
 }
 
 .settings-modal-description {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--muted);
   line-height: 1.45;
 }
@@ -696,9 +696,9 @@
 }
 
 .settings-modal-label {
-  font-size: 12px;
-  color: var(--muted-light);
-  letter-spacing: 0.02em;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--text);
 }
 
 .settings-input {
@@ -708,7 +708,7 @@
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(255, 255, 255, 0.05);
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   min-height: var(--control-height);
   height: var(--control-height);
   box-sizing: border-box;
@@ -729,13 +729,13 @@
 
 .settings-modal-hint {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--muted);
 }
 
 .settings-modal-error {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--danger);
 }
 
@@ -757,7 +757,7 @@
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(255, 255, 255, 0.04);
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   padding: 0 var(--control-padding-inline);
   cursor: pointer;
   box-sizing: border-box;
@@ -810,8 +810,8 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.04);
   color: var(--text);
-  font-family: 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'Liberation Mono', monospace;
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
   line-height: 1.45;
   padding: 12px;
   resize: none;
@@ -841,7 +841,7 @@
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   background: rgba(255, 255, 255, 0.05) !important;
   border-radius: 8px !important;
-  font-size: 13px !important;
+  font-size: var(--font-size-sm) !important;
   height: auto !important;
   min-height: 32px !important;
   color: var(--text) !important;
@@ -907,7 +907,7 @@
   border: none !important;
   background: transparent !important;
   border-radius: 0 !important;
-  font-size: 13px !important;
+  font-size: var(--font-size-sm) !important;
   height: auto !important;
   min-height: 36px !important;
   color: var(--text) !important;
@@ -951,8 +951,8 @@
 }
 
 .settings-dropdown-option-label {
-  font-size: 11px;
-  color: var(--muted);
+  font-size: var(--font-size-xs);
+  color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

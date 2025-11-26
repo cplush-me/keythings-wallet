@@ -155,16 +155,35 @@
 .keeta-heading {
   margin: 0;
   font-size: 1.25rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--text);
   line-height: var(--line-height-tight);
 }
 
 .keeta-subtitle {
   margin: 0;
-  color: var(--text-muted);
+  color: var(--muted);
   font-size: 0.95rem;
   line-height: var(--line-height-normal);
+}
+
+/* Global label typography - consistent across all components */
+.keeta-label {
+  display: block;
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-tight);
+  margin-bottom: var(--spacing-xs);
+}
+
+.keeta-label--xs {
+  font-size: var(--font-size-xs);
+}
+
+.keeta-label--uppercase {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 @media (prefers-reduced-motion: reduce) {

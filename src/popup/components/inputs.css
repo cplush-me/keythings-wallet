@@ -1,4 +1,4 @@
-﻿/* Input Components */
+/* Input Components */
 
 /* Inputs */
 .glass-input {
@@ -240,7 +240,7 @@ textarea.glass-input {
 }
 
 .journey-validation-message {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -300,7 +300,7 @@ textarea.glass-input {
 /* Password strength indicator */
 .password-strength {
   margin-top: 2px;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   display: flex;
   align-items: center;
   gap: 4px;

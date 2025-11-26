@@ -15,12 +15,6 @@
     /* 16px - Inputs, prominent text */
     --font-size-lg: 1.125rem;
     /* 18px - Section titles */
-    --font-size-xl: 1.25rem;
-    /* 20px - Page subtitles */
-    --font-size-2xl: 1.5rem;
-    /* 24px - Page titles */
-    --font-size-3xl: 1.75rem;
-    /* 28px - Large displays (balance) */
 
     /* Font Weights */
     --font-weight-normal: 400;
@@ -61,16 +55,17 @@
     font-size: var(--font-size-lg);
 }
 
+/* Remap large sizes to lg */
 .text-xl {
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-lg);
 }
 
 .text-2xl {
-    font-size: var(--font-size-2xl);
+    font-size: var(--font-size-lg);
 }
 
 .text-3xl {
-    font-size: var(--font-size-3xl);
+    font-size: var(--font-size-lg);
 }
 
 /* Font Weight Utilities */

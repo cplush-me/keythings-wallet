@@ -1,4 +1,4 @@
-﻿/* Send Transaction Flow */
+/* Send Transaction Flow */
 
 /* Send Flow Step Animations */
 
@@ -115,16 +115,16 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
-  font-size: 0.85rem !important;
-  font-weight: 500 !important;
+  font-size: var(--font-size-sm) !important;
+  font-weight: var(--font-weight-medium) !important;
   color: var(--muted) !important;
   padding: 6px 8px;
   /* Match network-selector-compact padding */
 }
 
 .send-flow-navbar-title span {
-  font-size: 0.85rem !important;
-  font-weight: 500 !important;
+  font-size: var(--font-size-sm) !important;
+  font-weight: var(--font-weight-medium) !important;
   color: var(--muted) !important;
 }
 
@@ -140,16 +140,16 @@
 
 .send-flow-title {
   margin: 0;
-  font-size: 20px;
-  font-weight: 600;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
   color: var(--text);
   line-height: 1.3;
 }
 
 .send-flow-subtitle {
   margin: 0 !important;
-  font-size: 14px !important;
-  font-weight: 400 !important;
+  font-size: var(--font-size-sm) !important;
+  font-weight: var(--font-weight-normal) !important;
   color: var(--muted) !important;
   line-height: 1.5 !important;
 }
@@ -162,7 +162,7 @@
   gap: 0;
   flex: 1;
   overflow-y: auto;
-  padding: 0 12px;
+  padding: 0;
   padding-bottom: calc(var(--spacing-lg) + env(safe-area-inset-bottom, 0px));
   justify-content: flex-start;
   /* Align to top instead of center */
@@ -189,7 +189,7 @@
 
 .send-password-context {
   margin: var(--spacing-sm) 0 0 0;
-  font-size: 0.85rem;
+  font-size: var(--font-size-sm);
   color: var(--muted);
   line-height: 1.4;
 }
@@ -300,8 +300,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 600;
-  font-size: 0.9rem;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-sm);
   color: var(--text);
   background: var(--glass-highlight);
   border-radius: 8px;
@@ -309,14 +309,14 @@
 
 .send-processing-title {
   margin: var(--spacing-md) 0 var(--spacing-xs);
-  font-size: 1.2rem;
-  font-weight: 600;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
   color: var(--text);
 }
 
 .send-processing-description {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--font-size-md);
   color: var(--muted);
   max-width: 280px;
   line-height: 1.5;
@@ -345,20 +345,20 @@
 
 .send-result-hint {
   margin: var(--spacing-xs) 0 0;
-  font-size: 0.85rem;
+  font-size: var(--font-size-sm);
   color: var(--muted);
 }
 
 .send-result h3 {
   margin: 0;
-  font-size: 1.125rem;
-  font-weight: 600;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
 }
 
 .send-result p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--font-size-sm);
 }
 
 .send-result-icon {
@@ -384,7 +384,7 @@
   background: transparent;
   /* no background by default */
   color: var(--error);
-  font-size: 0.85rem;
+  font-size: var(--font-size-sm);
   cursor: pointer;
   transition: color var(--anim-short) ease, text-shadow var(--anim-short) ease;
 }
@@ -412,8 +412,8 @@
   margin: 0;
   flex: 1;
   text-align: center;
-  font-size: 1.125rem;
-  font-weight: 600;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
 }
 
 .send-section {
@@ -425,13 +425,13 @@
   margin-bottom: var(--spacing-md);
 }
 
-.send-section-title,
-.contacts-section-title {
-  margin: 0 0 4px 0;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text);
-  line-height: 1.3;
+.keeta-theme .send-section-title,
+.keeta-theme .contacts-section-title {
+  margin: 0 0 var(--spacing-xs) 0;
+  font-size: var(--font-size-sm) !important;
+  font-weight: var(--font-weight-medium) !important;
+  color: var(--text) !important;
+  line-height: var(--line-height-tight) !important;
 }
 
 .send-section-header {
@@ -475,8 +475,8 @@
 }
 
 .send-from-name {
-  font-weight: 600;
-  font-size: 16px;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-md);
   color: var(--text);
   line-height: 1.3;
 }
@@ -490,8 +490,8 @@
 
 .send-from-address {
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 400;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
   line-height: 1.4;
 }
 
@@ -512,7 +512,7 @@
   border: 1px solid var(--glass-border);
   border-radius: var(--radius);
   color: var(--text);
-  font-size: 0.95rem;
+  font-size: var(--font-size-md);
   min-height: var(--control-height);
   height: var(--control-height);
   padding: 0 var(--control-padding-inline);
@@ -529,7 +529,7 @@
 }
 
 .send-amount-input {
-  font-size: 1.5rem;
+  font-size: var(--font-size-lg);
   text-align: right;
   flex: 1;
   min-width: 0;
@@ -556,7 +556,7 @@
   position: absolute;
   left: 0;
   top: 50%;
-  transform: translateY(-50%);
+  transform: translateY(-50%) !important;
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-sm);
@@ -566,7 +566,8 @@
   border-radius: 0;
   color: var(--text-muted);
   cursor: pointer;
-  transition: none;
+  transition: none !important;
+  animation: none !important;
   min-width: 120px;
   min-height: 2.5rem;
   height: auto;
@@ -580,7 +581,9 @@
   color: var(--white);
   text-shadow: none;
   box-shadow: none;
-  transform: translateY(-50%);
+  transform: translateY(-50%) !important;
+  transition: none !important;
+  animation: none !important;
 }
 
 .send-token-selector:hover .send-token-symbol,
@@ -594,12 +597,20 @@
   color: var(--white);
   text-shadow: none;
   box-shadow: none;
-  transform: translateY(-50%);
+  transform: translateY(-50%) !important;
+  transition: none !important;
+  animation: none !important;
 }
 
 .send-token-selector:focus-visible .send-token-symbol,
 .send-token-selector:focus-visible .send-token-placeholder {
   color: var(--white);
+}
+
+.send-token-selector:active {
+  transform: translateY(-50%) !important;
+  transition: none !important;
+  animation: none !important;
 }
 
 .send-contacts-button {
@@ -611,7 +622,7 @@
   background: transparent;
   border-radius: 0;
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: var(--font-size-sm);
   cursor: pointer;
   transition: none;
   min-height: var(--control-height);
@@ -657,7 +668,7 @@
   border: 1px solid var(--glass-border);
   border-radius: var(--radius);
   color: var(--text);
-  font-size: 0.95rem;
+  font-size: var(--font-size-md);
   min-height: calc(var(--control-height) * 2.4);
   padding: var(--spacing-sm);
   -webkit-backdrop-filter: blur(6px);
@@ -693,7 +704,7 @@
 .send-field-error,
 .contacts-field-error {
   color: var(--error);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
 }
 
 .send-contacts-menu-backdrop {
@@ -733,8 +744,8 @@
 
 .send-contacts-menu-title {
   margin: 0;
-  font-size: 1.125rem;
-  font-weight: 600;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
   color: var(--text);
 }
 
@@ -878,8 +889,8 @@
 
 .send-token-menu-title {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
   color: var(--text);
 }
 
@@ -972,7 +983,7 @@
   color: var(--muted);
   background: var(--glass-overlay);
   border-radius: var(--radius);
-  font-size: 0.85rem;
+  font-size: var(--font-size-sm);
   text-align: center;
 }
 
@@ -1012,7 +1023,7 @@
 
 .send-contacts-menu-item--add .send-contacts-menu-name {
   color: var(--accent);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .send-contacts-menu-avatar {
@@ -1036,14 +1047,14 @@
 }
 
 .send-contacts-menu-name {
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--text);
   line-height: 1.2;
 }
 
 .send-contacts-menu-address {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--muted);
   line-height: 1.2;
   font-family: var(--font-mono);
@@ -1069,12 +1080,12 @@
 }
 
 .send-contact-name {
-  font-weight: 600;
-  font-size: 0.9rem;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-sm);
 }
 
 .send-contact-address {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--muted);
 }
 
@@ -1107,8 +1118,8 @@
   background: transparent;
   border-radius: 0;
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 400;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
   cursor: pointer;
   padding: 0;
   transition: color var(--anim-short) ease;
@@ -1126,8 +1137,8 @@
 
 .send-token-placeholder {
   color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 500;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
 }
 
 .send-token-icon,
@@ -1156,8 +1167,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 600;
-  font-size: 0.9rem;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-sm);
   color: var(--text);
   background: var(--glass-highlight);
   border-radius: 8px;
@@ -1174,8 +1185,8 @@
 
 .send-token-name,
 .send-token-option-name {
-  font-weight: 600;
-  font-size: 0.95rem;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-md);
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
@@ -1184,9 +1195,9 @@
 
 .send-token-symbol,
 .send-token-option-symbol {
-  font-size: 0.8rem;
+  font-size: var(--font-size-sm);
   color: var(--muted);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* Stronger hover overrides placed after base symbol styles to win cascade */
@@ -1228,7 +1239,7 @@
 
 .send-token-option-amount {
   margin-left: auto;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--muted);
 }
 
@@ -1239,7 +1250,7 @@
   border: 1px solid rgba(204, 204, 204, 0.4);
   background: var(--error-bg);
   color: var(--error);
-  font-size: 0.85rem;
+  font-size: var(--font-size-sm);
 }
 
 .send-review-section {
@@ -1285,16 +1296,16 @@
 
 .send-review-label {
   display: block;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--text);
-  margin-bottom: 4px;
+  margin-bottom: var(--spacing-xs);
 }
 
 .send-review-value {
   display: block;
-  font-weight: 600;
-  font-size: 16px;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-md);
   color: var(--text);
   margin-bottom: 4px;
   line-height: 1.3;
@@ -1319,8 +1330,8 @@
 
 .send-review-subvalue {
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 400;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
   line-height: 1.4;
 }
 
@@ -1430,8 +1441,8 @@
 }
 
 .send-risk-level {
-  font-weight: 700;
-  font-size: 16px;
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-md);
   margin-bottom: 4px;
   line-height: 1.3;
 }
@@ -1467,16 +1478,16 @@
 
 .send-review-title {
   margin: 0;
-  font-size: 20px;
-  font-weight: 600;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
   color: var(--text);
   line-height: 1.3;
 }
 
 .send-review-subtitle {
   margin: 0;
-  font-size: 14px;
-  font-weight: 400;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
   color: var(--muted);
   line-height: 1.5;
 }
@@ -1487,7 +1498,7 @@
   color: var(--text);
   border-radius: var(--radius);
   padding: 10px 16px;
-  font-size: 0.95rem;
+  font-size: var(--font-size-md);
   cursor: pointer;
   transition: background var(--anim-short) ease, border-color var(--anim-short) ease;
 }
@@ -1502,15 +1513,16 @@
 .send-password-description {
   margin: 0;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--font-size-sm);
 }
 
 .send-label {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 0.85rem;
-  color: var(--muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text);
 }
 
 /* Contacts page */

@@ -1,4 +1,4 @@
-﻿/* Utility Classes */
+/* Utility Classes */
 
 /* Display utilities */
 .hidden {
@@ -243,11 +243,11 @@
   align-items: center;
   justify-content: center;
   height: 100%;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 .account-name {
-  font-size: 0.85rem;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   color: var(--muted);
   line-height: 1.2;
@@ -258,7 +258,7 @@
 }
 
 .account-address {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--muted);
   display: flex;
   align-items: center;
@@ -296,7 +296,7 @@
 }
 
 .activity-date {
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   font-weight: 600;
   color: var(--text);
   margin-bottom: 12px;
@@ -334,7 +334,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 600;
   width: 100%;
   justify-content: center;

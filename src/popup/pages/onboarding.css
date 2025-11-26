@@ -1,4 +1,4 @@
-﻿/* Journey/Onboarding Flow */
+/* Journey/Onboarding Flow */
 
 /* ==========================================================================
    Journey/Onboarding Animations
@@ -300,7 +300,7 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
-  font-size: 0.85rem !important;
+  font-size: var(--font-size-sm) !important;
   font-weight: 500 !important;
   color: var(--muted) !important;
   padding: 6px 8px;
@@ -308,7 +308,7 @@
 }
 
 .journey-navbar-title span {
-  font-size: 0.85rem !important;
+  font-size: var(--font-size-sm) !important;
   font-weight: 500 !important;
   color: var(--muted) !important;
 }
@@ -352,7 +352,7 @@
   background: var(--surface);
   color: var(--text);
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 /* Ensure video element has no background */
@@ -365,7 +365,7 @@ video.keeta-avatar {
 .keeta-theme h1,
 .keeta-theme .h1 {
   margin: 0;
-  font-size: 24px;
+  font-size: var(--font-size-lg);
   font-weight: 700;
   color: var(--text);
   line-height: 1.2;
@@ -374,7 +374,7 @@ video.keeta-avatar {
 .keeta-theme h2,
 .keeta-theme .h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--font-size-lg);
   font-weight: 600;
   color: var(--text);
   line-height: 1.3;
@@ -383,7 +383,7 @@ video.keeta-avatar {
 .keeta-theme h3,
 .keeta-theme .h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--font-size-lg);
   font-weight: 600;
   color: var(--text);
   line-height: 1.4;
@@ -391,7 +391,7 @@ video.keeta-avatar {
 
 .journey-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--font-size-lg);
   font-weight: 600;
   color: var(--text);
   line-height: 1.3;
@@ -399,7 +399,7 @@ video.keeta-avatar {
 
 .journey-subtitle {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   font-weight: 400;
   color: var(--muted);
   line-height: 1.5;
@@ -422,8 +422,8 @@ video.keeta-avatar {
 }
 
 .journey-wallet-address {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
   color: var(--muted);
   letter-spacing: 0.03em;
 }
@@ -447,7 +447,7 @@ video.keeta-avatar {
 }
 
 .journey-progress {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   color: var(--muted);
   letter-spacing: 0.02em;
@@ -468,7 +468,7 @@ video.keeta-avatar {
 
 .journey-limit-notice {
   margin-top: 4px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.4;
   color: var(--error);
   text-align: center;
@@ -483,7 +483,7 @@ video.keeta-avatar {
   align-items: center;
   gap: 6px;
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   padding: 0;
   align-self: center;
@@ -548,11 +548,10 @@ video.keeta-avatar {
 }
 
 .journey-input-group label {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--text);
-  letter-spacing: 0.01em;
-  margin-bottom: 4px;
+  margin-bottom: var(--spacing-xs);
 }
 
 .journey-input-group textarea {
@@ -564,7 +563,7 @@ video.keeta-avatar {
 .journey-feedback {
   border-radius: 10px;
   padding: 10px 12px;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 1.5;
   position: absolute;
   top: 100%;
@@ -602,7 +601,7 @@ video.keeta-avatar {
   color: var(--error);
   /* Red text */
   padding: 4px 0;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
 }
 
@@ -622,7 +621,7 @@ video.keeta-avatar {
   border-radius: 12px;
   padding: 8px 12px;
   /* Reduced padding */
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   margin: 0;
   position: absolute;
   left: var(--spacing-sm);
@@ -649,7 +648,7 @@ video.keeta-avatar {
   border: none;
   color: inherit;
   cursor: pointer;
-  font-size: 16px;
+  font-size: var(--font-size-md);
   line-height: 1;
   padding: 0;
 }
@@ -670,7 +669,7 @@ video.keeta-avatar {
   /* No margin needed since section gap provides spacing */
   margin-bottom: -8px;
   /* Negative margin to compensate for section gap = 8px total */
-  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', 'Source Code Pro', monospace;
+  font-family: var(--font-mono);
   overflow: visible;
   /* Allow content to overflow to prevent page shifting */
   table-layout: fixed;
@@ -702,7 +701,7 @@ video.keeta-avatar {
   left: 50%;
   transform: translate(-50%, -50%);
   color: var(--success);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   animation: fadeInOut 2s ease-in-out;
   white-space: nowrap;
@@ -742,7 +741,7 @@ video.keeta-avatar {
   margin-right: 8px;
   display: inline-block;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   -webkit-user-select: none;
   -moz-user-select: none;
@@ -751,7 +750,7 @@ video.keeta-avatar {
 }
 
 .mnemonic-cell .mnemonic-word {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 400;
   color: var(--text);
   -webkit-user-select: text;
@@ -805,7 +804,7 @@ video.keeta-avatar {
   top: 100%;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--success);
   font-weight: 500;
   animation: fadeInOut 3s ease-in-out;
@@ -898,15 +897,15 @@ video.keeta-avatar {
 }
 
 .wallet-pill-name {
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   font-weight: 600;
   color: var(--text);
 }
 
 .wallet-pill-id {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--muted);
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 
 .wallet-pill-check {
@@ -962,7 +961,7 @@ video.keeta-avatar {
   border: 1px solid var(--accent-muted);
   background: transparent;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   letter-spacing: 0.02em;
   cursor: pointer;
@@ -1045,7 +1044,7 @@ video.keeta-avatar {
 }
 
 .action-btn__description {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--muted);
 }
 
@@ -1059,7 +1058,7 @@ video.keeta-avatar {
   cursor: pointer;
   transition: transform var(--anim-short) ease, box-shadow var(--anim-short) ease, background var(--anim-short) ease;
   box-shadow: var(--shadow-card);
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
@@ -1320,7 +1319,7 @@ textarea.glass-input {
 }
 
 .journey-validation-message {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -1380,7 +1379,7 @@ textarea.glass-input {
 /* Password strength indicator */
 .password-strength {
   margin-top: 2px;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   display: flex;
   align-items: center;
   gap: 4px;

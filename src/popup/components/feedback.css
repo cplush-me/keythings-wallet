@@ -3,7 +3,7 @@
 .feedback-banner {
   padding: var(--spacing-sm) var(--spacing-md);
   border-radius: var(--radius-sm);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -36,25 +36,25 @@
 
 .error-message {
   color: var(--error);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   margin-top: 4px;
 }
 
 .success-message {
   color: var(--success);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   margin-top: 4px;
 }
 
 .warning-message {
   color: var(--warning);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   margin-top: 4px;
 }
 
 .info-message {
   color: var(--info);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   margin-top: 4px;
 }
 
@@ -94,7 +94,7 @@
 
 .loading-text {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 /* Empty states */
@@ -116,13 +116,13 @@
 }
 
 .empty-state-title {
-  font-size: 16px;
+  font-size: var(--font-size-md);
   font-weight: 600;
   color: var(--text);
   margin-bottom: var(--spacing-xs);
 }
 
 .empty-state-description {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--muted);
 }
