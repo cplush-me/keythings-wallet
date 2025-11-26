@@ -265,7 +265,7 @@ export default function BuyCoffee({ onBack, onSubmitTip, client, baseTokenAddres
               <span className="operation-fee-label">Operation Fee:</span>
               <span className="operation-fee-value">
                 {!isFeeEnabled
-                  ? 'Add amount to see fee'
+                  ? '-'
                   : feeLoading
                     ? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
                     : feeError

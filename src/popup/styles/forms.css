@@ -3,20 +3,23 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: var(--spacing-lg);
   padding: var(--spacing-sm) 0;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--border);
 }
 
 .operation-fee-label {
   font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
+  color: var(--text);
+  line-height: var(--line-height-tight);
 }
 
 .operation-fee-value {
   font-size: var(--font-size-sm);
-  color: var(--color-text-primary);
-  font-weight: 600;
-  font-family: var(--font-mono);
+  font-weight: var(--font-weight-medium);
+  color: var(--text);
+  line-height: var(--line-height-tight);
+  text-align: right;
 }
 

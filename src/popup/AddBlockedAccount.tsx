@@ -214,7 +214,7 @@ const AddBlockedAccount: React.FC<AddBlockedAccountProps> = ({ onComplete, initi
                   <span className="operation-fee-label">Operation Fee:</span>
                   <span className="operation-fee-value">
                     {!isFeeEnabled
-                      ? 'Add address to see fee'
+                      ? '-'
                       : feeLoading
                         ? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
                         : feeError

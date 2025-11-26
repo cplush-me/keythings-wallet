@@ -366,64 +366,64 @@ const AddAdmin: React.FC<AddAdminProps> = ({
           </div>
 
           {/* Contact Menu */}
-        {isContactMenuOpen && (
-          <div className="send-contacts-menu-backdrop" onClick={toggleContactMenu}>
-            <div className="send-contacts-menu" role="dialog" onClick={(e) => e.stopPropagation()}>
-              <div className="send-contacts-menu-header">
-                <h3 className="send-contacts-menu-title">Select Contact</h3>
-                <Button 
-                  type="button" 
-                  className="send-contacts-menu-close" 
-                  onClick={toggleContactMenu} 
-                  aria-label="Close contact menu"
-                  variant="ghost"
-                  size="compact"
-                >
-                  <ArrowLeft size={16} />
-                </Button>
-              </div>
-              <div className="send-contacts-menu-content">
-                {isLoadingContacts ? (
-                  <div className="send-contacts-loading">Loading contacts...</div>
-                ) : (
-                  <ul className="send-contacts-menu-list">
-                    {/* Add Contact Row */}
-                    <li>
-                      <Button
-                        type="button"
-                        className="send-contacts-menu-item send-contacts-menu-item--add"
-                        onClick={handleNavigateToAddContact}
-                        variant="surface"
-                      >
-                        <div className="send-contacts-menu-avatar">
-                          <Plus size={16} />
-                        </div>
-                        <div className="send-contacts-menu-info">
-                          <span className="send-contacts-menu-name">Add a new contact</span>
-                        </div>
-                      </Button>
-                    </li>
-                    {/* Existing Contacts */}
-                    {contacts.map((contact) => (
-                      <li key={contact.address}>
+          {isContactMenuOpen && (
+            <div className="send-contacts-menu-backdrop" onClick={toggleContactMenu}>
+              <div className="send-contacts-menu" role="dialog" onClick={(e) => e.stopPropagation()}>
+                <div className="send-contacts-menu-header">
+                  <h3 className="send-contacts-menu-title">Select Contact</h3>
+                  <Button
+                    type="button"
+                    className="send-contacts-menu-close"
+                    onClick={toggleContactMenu}
+                    aria-label="Close contact menu"
+                    variant="ghost"
+                    size="compact"
+                  >
+                    <ArrowLeft size={16} />
+                  </Button>
+                </div>
+                <div className="send-contacts-menu-content">
+                  {isLoadingContacts ? (
+                    <div className="send-contacts-loading">Loading contacts...</div>
+                  ) : (
+                    <ul className="send-contacts-menu-list">
+                      {/* Add Contact Row */}
+                      <li>
                         <Button
                           type="button"
-                          className="send-contacts-menu-item"
-                          onClick={() => handleContactSelect(contact)}
+                          className="send-contacts-menu-item send-contacts-menu-item--add"
+                          onClick={handleNavigateToAddContact}
                           variant="surface"
                         >
                           <div className="send-contacts-menu-avatar">
-                            <UserRoundPlus size={16} />
+                            <Plus size={16} />
                           </div>
+                          <div className="send-contacts-menu-info">
+                            <span className="send-contacts-menu-name">Add a new contact</span>
+                          </div>
+                        </Button>
+                      </li>
+                      {/* Existing Contacts */}
+                      {contacts.map((contact) => (
+                        <li key={contact.address}>
+                          <Button
+                            type="button"
+                            className="send-contacts-menu-item"
+                            onClick={() => handleContactSelect(contact)}
+                            variant="surface"
+                          >
+                            <div className="send-contacts-menu-avatar">
+                              <UserRoundPlus size={16} />
+                            </div>
                             <div className="send-contacts-menu-info">
                               <span className="send-contacts-menu-name">{contact.name}</span>
                               <span className="send-contacts-menu-address">{shortAddress(contact.address)}</span>
                             </div>
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               </div>
             </div>
@@ -434,7 +434,7 @@ const AddAdmin: React.FC<AddAdminProps> = ({
               <span className="operation-fee-label">Operation Fee:</span>
               <span className="operation-fee-value">
                 {!isFeeEnabled
-                  ? 'Add address and permissions'
+                  ? '-'
                   : feeLoading
                     ? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
                     : feeError
