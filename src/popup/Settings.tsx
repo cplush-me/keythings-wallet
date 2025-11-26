@@ -9,7 +9,6 @@ import {
   KeyRound,
   Loader2,
   LockKeyhole,
-  PanelLeft,
   Settings,
   ShieldCheck,
   Trash2,
