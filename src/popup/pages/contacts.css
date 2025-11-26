@@ -121,12 +121,13 @@
 
 .tip-recipient-card {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--spacing-sm);
   padding: var(--spacing-sm);
-  background: var(--glass-surface);
-  border: 1px solid var(--glass-border);
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
   border-radius: var(--radius);
+  margin-bottom: 8px;
 }
 
 .tip-recipient-avatar {
@@ -144,7 +145,7 @@
 .tip-recipient-details {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -160,8 +161,8 @@
   background: none;
   padding: 0;
   color: var(--muted);
-  font-size: var(--font-size-sm);
-  font-weight: 500;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
   text-align: left;
   cursor: pointer;
   transition: color var(--anim-short) ease, text-shadow var(--anim-short) ease;
@@ -181,10 +182,10 @@
 }
 
 .tip-recipient-copy {
-  margin-left: auto;
   font-size: var(--font-size-xs);
   color: var(--muted);
-  padding-top: 4px;
+  line-height: 1.4;
+  margin-top: 2px;
 }
 
 .tip-quick-amounts {

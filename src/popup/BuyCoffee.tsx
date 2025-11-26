@@ -206,12 +206,15 @@ export default function BuyCoffee({ onBack, onSubmitTip, client, baseTokenAddres
                     </div>
                     <div className="tip-recipient-details">
                       <span className="tip-recipient-name">keythings.xyz</span>
-                      <Button type="button" className="tip-recipient-address" onClick={handleCopyAddress} variant="surface" size="compact">
+                      <Button
+                        type="button"
+                        className="tip-recipient-address"
+                        onClick={handleCopyAddress}
+                        variant="surface"
+                        size="compact"
+                      >
                         {formatAddress(KEYTHINGS_TIP_ADDRESS)}
                       </Button>
-                    </div>
-                    <div className="tip-recipient-copy" aria-live="polite">
-                      {copied ? 'Copied!' : 'Tap to copy'}
                     </div>
                   </div>
                 </div>

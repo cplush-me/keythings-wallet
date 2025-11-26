@@ -42,6 +42,7 @@ import { useTokenService, processTokenMetadata } from '~/lib/token-service';
 import type { NormalizedBalance } from '~/lib/keeta-provider';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import { secureLogger } from '~/lib/secure-logger';
+import { saveWalletSettings, type WalletDefaultLayout } from '~/lib/settings';
 import { sanitizeAndReportInput } from '~/lib/ui-security';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION, type SlideDirection } from './hooks/useSlidingPanels';
 import ActionButton from './components/ActionButton';
@@ -1197,6 +1198,13 @@ export default function Dashboard() {
 
   const handleToggleViewMode = useCallback(async () => {
     if (typeof chrome === 'undefined') return;
+
+    const targetLayout: WalletDefaultLayout = isSidePanel ? 'popup' : 'sidepanel';
+    try {
+      await saveWalletSettings({ defaultLayout: targetLayout });
+    } catch (error) {
+      secureLogger.warn('Failed to update layout preference from navbar toggle:', error);
+    }
 
     if (isSidePanel) {
       // Switch to popup mode
