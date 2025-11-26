@@ -1,4 +1,4 @@
-/* Utility Classes */
+﻿/* Utility Classes */
 
 /* Display utilities */
 .hidden {
@@ -231,4 +231,122 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+
+/* Placeholder content styles */
+.placeholder-content {
+  padding: 20px;
+  text-align: center;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-size: 14px;
+}
+
+.account-name {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--muted);
+  line-height: 1.2;
+  /* Consistent line height */
+  display: flex;
+  align-items: center;
+  /* Ensure vertical alignment */
+}
+
+.account-address {
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wallet-icon {
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+.balance-container {
+  text-align: center;
+}
+
+.balance-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: var(--spacing-md) 0;
+}
+
+.discover-link {
+  color: var(--link);
+  margin-left: 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.network-content {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.activity-date {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+
+.logout-container {
+  position: absolute;
+  top: 56px;
+  /* place under header */
+  left: var(--spacing-md);
+  /* Use consistent spacing variable */
+  z-index: 60;
+  width: 180px;
+  /* compact width */
+  background: var(--surface);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  padding: 8px;
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.6);
+  animation: slideDown 160ms ease-out;
+}
+
+.logout-container .action-btn {
+  width: 100%;
+}
+
+.logout-btn {
+  background: var(--error-bg);
+  border: 1px solid var(--error);
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: var(--error);
+  cursor: pointer;
+  transition: transform var(--anim-short) ease, background var(--anim-short) ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  width: 100%;
+  justify-content: center;
+}
+
+.logout-btn:hover {
+  background: rgba(204, 204, 204, 0.15);
+  border-color: var(--muted-light);
+  color: var(--muted-light);
+  transform: translateY(-2px);
+}
+
+.logout-btn:active {
+  transform: translateY(0);
 }
