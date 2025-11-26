@@ -739,7 +739,14 @@
 }
 
 .contacts-add-text:hover {
-  color: var(--text);
+  color: var(--muted);
+}
+
+/* Ensure contacts add button stays muted even with keeta-button surface styles */
+.keeta-theme .contacts-add-text,
+.keeta-theme .contacts-add-text:hover,
+.keeta-theme .contacts-add-text:focus-visible {
+  color: var(--muted) !important;
 }
 
 /* Add Contact page now uses unified-page-header - these classes are unused */
@@ -1173,6 +1180,15 @@
   flex: 1;
   min-width: 0;
   line-height: var(--line-height-tight);
+}
+
+/* Strengthen specificity so global h3 styles cannot override section labels */
+.keeta-theme .unified-section-header h2,
+.keeta-theme .unified-section-header h3 {
+  font-size: var(--font-size-sm) !important;
+  font-weight: var(--font-weight-medium) !important;
+  color: var(--text) !important;
+  line-height: var(--line-height-tight) !important;
 }
 
 /* Contacts page uses unified-page-header approach - no special overrides needed */

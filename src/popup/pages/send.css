@@ -1119,20 +1119,19 @@
   border-radius: 0;
   color: var(--muted);
   font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-normal);
-  cursor: pointer;
+  font-weight: var(--font-weight-medium);
   padding: 0;
-  transition: color var(--anim-short) ease;
+  min-width: unset;
   line-height: 1.4;
 }
 
 .send-max-button:hover {
-  color: var(--text);
+  color: var(--muted);
 }
 
 .send-max-button:focus-visible {
   outline: none;
-  color: var(--text);
+  color: var(--muted);
 }
 
 .send-token-placeholder {

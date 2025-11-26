@@ -1178,7 +1178,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
               <span className="operation-fee-label">Operation Fee:</span>
               <span className="operation-fee-value">
                 {!isFeeEnabled
-                  ? 'Add recipient and amount to see fee'
+                  ? '-'
                   : feeLoading
                     ? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
                     : feeError

@@ -155,7 +155,11 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
                 <div className="token-supply-summary-row">
                   <span className="token-supply-summary-label">Total Supply</span>
                   <span className="token-supply-summary-value">
-                    {formatSupplyAmount(supplyState.total || 0n, supplyState.decimals, supplyState.fieldType)}
+                    {(() => {
+                      const s = supplyState;
+                      if (!s) return '0';
+                      return formatSupplyAmount(s.total || 0n, s.decimals, s.fieldType);
+                    })()}
                   </span>
                 </div>
                 <div className="token-supply-summary-divider"></div>
@@ -163,9 +167,11 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
                   <span className="token-supply-summary-sub-label">Distributed</span>
                   <span className="token-supply-summary-sub-value">
                     {(() => {
-                      const total = supplyState.total || 0n;
-                      const distributed = total - supplyState.unallocated;
-                      const formattedDistributed = formatSupplyAmount(distributed, supplyState.decimals, supplyState.fieldType);
+                      const s = supplyState;
+                      if (!s) return '0';
+                      const total = s.total || 0n;
+                      const distributed = total - s.unallocated;
+                      const formattedDistributed = formatSupplyAmount(distributed, s.decimals, s.fieldType);
                       const distributedPercent = total > 0n
                         ? `${Number((distributed * 10000n) / total) / 100}%`
                         : '0%';
@@ -177,10 +183,12 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
                   <span className="token-supply-summary-sub-label">Unallocated</span>
                   <span className="token-supply-summary-sub-value">
                     {(() => {
-                      const total = supplyState.total || 0n;
-                      const formattedUnallocated = formatSupplyAmount(supplyState.unallocated, supplyState.decimals, supplyState.fieldType);
+                      const s = supplyState;
+                      if (!s) return '0';
+                      const total = s.total || 0n;
+                      const formattedUnallocated = formatSupplyAmount(s.unallocated, s.decimals, s.fieldType);
                       const unallocatedPercent = total > 0n
-                        ? `${Number((supplyState.unallocated * 10000n) / total) / 100}%`
+                        ? `${Number((s.unallocated * 10000n) / total) / 100}%`
                         : '0%';
                       return `${formattedUnallocated} (${unallocatedPercent})`;
                     })()}
@@ -284,30 +292,30 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
                 </div>
               </div>
             </form>
-          </div>
 
-          <div className="pinned-actions token-form-actions">
-            <div className="operation-fee-row">
-              <span className="operation-fee-label">Operation Fee:</span>
-              <span className="operation-fee-value">
-                {!isFeeEnabled
-                  ? 'Add amount to see fee'
-                  : feeLoading
-                    ? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
-                    : feeError
-                      ? 'Error'
-                      : (feeKta ?? '—')}
-              </span>
+            <div className="pinned-actions token-form-actions">
+              <div className="operation-fee-row">
+                <span className="operation-fee-label">Operation Fee:</span>
+                <span className="operation-fee-value">
+                  {!isFeeEnabled
+                    ? '-'
+                    : feeLoading
+                      ? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
+                      : feeError
+                        ? 'Error'
+                        : (feeKta ?? '—')}
+                </span>
+              </div>
+              <ActionButton
+                type="submit"
+                form={formId}
+                label={isLoading ? 'Burning...' : 'Confirm Burn'}
+                icon={isLoading ? <Loader2 size={16} className="animate-spin" /> : <Flame size={16} />}
+                variant="danger"
+                fullWidth
+                disabled={isLoading || !!error || !amount}
+              />
             </div>
-            <ActionButton
-              type="submit"
-              form={formId}
-              label={isLoading ? 'Burning...' : 'Confirm Burn'}
-              icon={isLoading ? <Loader2 size={16} className="animate-spin" /> : <Flame size={16} />}
-              variant="danger"
-              fullWidth
-              disabled={isLoading || !!error || !amount}
-            />
           </div>
         </div>
       </div>
