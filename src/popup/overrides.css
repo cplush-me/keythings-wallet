@@ -40,7 +40,7 @@
     bottom: 0 !important;
     left: 0 !important;
     right: 0 !important;
-    height: 64px !important;
+    height: 72px !important;
     background: var(--surface) !important;
     backdrop-filter: blur(12px) !important;
     border-top: 1px solid var(--border-mid) !important;
@@ -75,7 +75,7 @@
 }
 
 .bottom-nav-icon {
-    margin-bottom: 2px !important;
+    margin-bottom: 0 !important;
 }
 
 .bottom-nav-label {

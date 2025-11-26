@@ -386,7 +386,7 @@
   background: transparent;
   color: var(--text);
   cursor: pointer;
-  transition: background var(--anim-short) ease, color var(--anim-short) ease;
+  transition: color var(--anim-short) ease;
   text-align: left !important;
   min-height: 36px;
   height: auto !important;
@@ -400,7 +400,12 @@
 }
 
 .account-menu-item:hover {
-  background: var(--sidebar-hover-bg);
+  background: transparent;
+}
+
+.account-menu-item.hover-accent:hover,
+.account-menu-item.hover-accent:focus-visible {
+  color: var(--accent) !important;
 }
 
 .account-menu-item svg {

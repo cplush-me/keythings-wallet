@@ -356,7 +356,7 @@
   gap: 10px;
 }
 
-.settings-actions button {
+.settings-actions button:not(.action-btn) {
   width: 100%;
   display: flex;
   align-items: center;
@@ -375,9 +375,14 @@
   transition: all var(--anim-short) ease;
 }
 
-.settings-actions button:hover {
+.settings-actions button:not(.action-btn):hover {
   border-color: rgba(255, 255, 255, 0.25);
   background: rgba(255, 255, 255, 0.09);
+}
+
+.settings-actions .action-btn {
+  width: 100%;
+  max-width: none;
 }
 
 .settings-actions-button {

@@ -11,11 +11,11 @@ interface BottomNavbarProps {
 
 const BottomNavbar: React.FC<BottomNavbarProps> = ({ activeView, onNavigate }) => {
     const navItems = [
-        { id: 'overview', icon: <Home size={24} />, label: 'Home', isDisabled: false },
-        { id: 'inbox', icon: <Inbox size={24} />, label: 'Inbox', isDisabled: true }, // Placeholder view
-        { id: 'contacts', icon: <Users size={24} />, label: 'Contacts', isDisabled: true },
-        { id: 'profile', icon: <User size={24} />, label: 'Profile', isDisabled: true }, // Maps to Profile/Developer? Or just Profile settings?
-        { id: 'settings', icon: <Settings size={24} />, label: 'Settings', isDisabled: false },
+        { id: 'overview', icon: <Home size={28} />, label: 'Home', isDisabled: false },
+        { id: 'inbox', icon: <Inbox size={28} />, label: 'Inbox', isDisabled: true }, // Placeholder view
+        { id: 'contacts', icon: <Users size={28} />, label: 'Contacts', isDisabled: true },
+        { id: 'profile', icon: <User size={28} />, label: 'Profile', isDisabled: true }, // Maps to Profile/Developer? Or just Profile settings?
+        { id: 'settings', icon: <Settings size={28} />, label: 'Settings', isDisabled: false },
     ];
 
     return (
@@ -39,7 +39,6 @@ const BottomNavbar: React.FC<BottomNavbarProps> = ({ activeView, onNavigate }) =
                         <div className="bottom-nav-icon">
                             {item.icon}
                         </div>
-                        <span className="bottom-nav-label">{item.label}</span>
                     </Button>
                 );
             })}

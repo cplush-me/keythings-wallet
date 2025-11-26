@@ -26,6 +26,7 @@ import { getActiveId, loadWallets, saveWallets, setActiveId } from '~/lib/wallet
 import type { WalletMeta } from '~/lib/wallet-store';
 import { secureLogger } from '~/lib/secure-logger';
 import { Button, Checkbox, Input, Toggle } from '~/components/ui';
+import ActionButton from './components/ActionButton';
 import './pages/settings.css';
 
 const AUTO_LOCK_OPTIONS = [1, 5, 10, 30, 60];
@@ -799,18 +800,36 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
             </header>
             <p>Export or remove sensitive key material from this device.</p>
             <div className="settings-actions">
-              <Button type="button" onClick={handleExportHex} variant="surface" size="compact">
-                <FileCode2 size={16} />
-                <span>Export hex key</span>
-              </Button>
-              <Button type="button" onClick={handleExportSeedPhrase} variant="surface" size="compact">
-                <FileText size={16} />
-                <span>Export seed phrase</span>
-              </Button>
-              <Button type="button" className="settings-action-button--danger" onClick={handleDeleteWallet} variant="danger" size="compact">
-                <Trash2 size={16} />
-                <span>Delete current wallet</span>
-              </Button>
+              <ActionButton
+                type="button"
+                label="Export hex key"
+                icon={<FileCode2 size={16} />}
+                variant="primary"
+                fullWidth
+                align="start"
+                size="compact"
+                onClick={handleExportHex}
+              />
+              <ActionButton
+                type="button"
+                label="Export seed phrase"
+                icon={<FileText size={16} />}
+                variant="primary"
+                fullWidth
+                align="start"
+                size="compact"
+                onClick={handleExportSeedPhrase}
+              />
+              <ActionButton
+                type="button"
+                label="Delete current wallet"
+                icon={<Trash2 size={16} />}
+                variant="danger"
+                fullWidth
+                align="start"
+                size="compact"
+                onClick={handleDeleteWallet}
+              />
             </div>
           </div>
 
