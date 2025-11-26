@@ -115,6 +115,20 @@ When opening a PR:
 
 We try to review contributions promptly, but response times can vary. Feel free to follow up politely if you have not heard back after a reasonable period.
 
+## Protected Files (CODEOWNERS)
+
+Certain files are protected and require maintainer approval to modify. These include:
+
+- **CI/CD workflows** (`.github/workflows/`)
+- **Linting & code quality configs** (`eslint.config.cjs`, `tsconfig.json`)
+- **Test configuration** (`vitest.config.ts`, `playwright.config.ts`, `tests/setup/`, `tests/security/`)
+- **Build configuration** (`vite.config.ts`, `tailwind.config.cjs`)
+- **Package manifests** (`package.json`, lock files)
+- **Security documentation** (`SECURITY.md`, `docs/security/`)
+- **Core security code** (`src/background/session-controller.ts`, `packages/wallet-core/`)
+
+See [`.github/CODEOWNERS`](./.github/CODEOWNERS) for the complete list. PRs touching these files will automatically request review from `@keythings/maintainers`.
+
 ## Reporting Security Issues
 
 Do **not** report security issues via GitHub issues. Instead, follow the process described in [SECURITY.md](./SECURITY.md).

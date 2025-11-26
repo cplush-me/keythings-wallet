@@ -1,4 +1,5 @@
 ﻿@import '../../styles/tokens.css';
+@import './typography.css';
 
 .keeta-theme-shell {
   margin: 0;
@@ -28,12 +29,10 @@
   width: 100%;
   border-radius: 999px;
   padding: 1px;
-  background: linear-gradient(
-      90deg,
+  background: linear-gradient(90deg,
       rgba(255, 255, 255, 0.32),
       rgba(255, 255, 255, 0.06),
-      rgba(255, 255, 255, 0.32)
-    );
+      rgba(255, 255, 255, 0.32));
   background-size: 200% 100%;
   animation: shimmer-slide 2.4s linear infinite;
 }
@@ -125,12 +124,12 @@
 
 .title-small {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 .subtitle {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .stack {
@@ -172,17 +171,17 @@
 .keeta-theme h1,
 .keeta-theme .h1 {
   margin: 0;
-  font-size: 24px;
-  font-weight: 700;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
   color: var(--text);
-  line-height: 1.2;
+  line-height: var(--line-height-tight);
 }
 
 .keeta-theme h2,
 .keeta-theme .h2 {
   margin: 0;
-  font-size: 20px;
-  font-weight: 600;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
   color: var(--text);
   line-height: 1.3;
 }
@@ -190,8 +189,8 @@
 .keeta-theme h3,
 .keeta-theme .h3 {
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
   color: var(--text);
   line-height: 1.4;
 }
