@@ -186,15 +186,22 @@ export default function BuyCoffee({ onBack, onSubmitTip, client, baseTokenAddres
                     </div>
                     <div className="tip-recipient-details">
                       <span className="tip-recipient-name">keythings.xyz</span>
-                      <Button
-                        type="button"
-                        className="tip-recipient-address"
-                        onClick={handleCopyAddress}
-                        variant="surface"
-                        size="compact"
-                      >
-                        {formatAddress(KEYTHINGS_TIP_ADDRESS)}
-                      </Button>
+                      <div className="tip-recipient-address-container">
+                        <span
+                          className="tip-recipient-address"
+                          role="button"
+                          tabIndex={0}
+                          onClick={handleCopyAddress}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault();
+                              void handleCopyAddress();
+                            }
+                          }}
+                        >
+                          {formatAddress(KEYTHINGS_TIP_ADDRESS)}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>

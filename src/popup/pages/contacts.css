@@ -156,6 +156,13 @@
   line-height: 1.3;
 }
 
+.tip-recipient-address-container {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--spacing-xs);
+}
+
 .tip-recipient-address {
   border: none;
   background: none;
@@ -205,6 +212,14 @@
   cursor: pointer;
   transition: transform var(--anim-short) ease, box-shadow var(--anim-short) ease,
     border-color var(--anim-short) ease, background var(--anim-short) ease, color var(--anim-short) ease;
+}
+
+/* Ensure quick amount buttons keep their border/background despite shared surface button styles */
+.keeta-theme .tip-quick-amount,
+.keeta-theme .tip-quick-amount:hover,
+.keeta-theme .tip-quick-amount:focus-visible {
+  border-color: var(--glass-border) !important;
+  background: var(--glass-overlay) !important;
 }
 
 .tip-quick-amount:hover {
