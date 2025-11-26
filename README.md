@@ -326,10 +326,9 @@ For build issues:
 src/
 --- background/              # MV3 service worker entry point and wallet provider handlers
 --- content-scripts/         # Scripts injected into web pages and communication helpers
---- injected-provider.js     # Bootstrap code for the in-page provider
---- inpage/                  # Assets that run within the web page context
+--- inpage/                  # In-page provider that injects window.keeta into web pages
 --- lib/                     # Wallet state management, secure storage, and Keeta SDK helpers
---- popup/                   # React views, Redux store, and popup entry points
+--- popup/                   # React views, Zustand state, and popup entry points
 --- styles/                  # Shared Tailwind design tokens and utilities
 --- types/                   # Shared TypeScript types for the wallet
 --- manifest.ts              # Source manifest used by Vite + @crxjs to emit MV3 config
