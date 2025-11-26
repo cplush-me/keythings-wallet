@@ -22,7 +22,7 @@ import {
   secureStoreRemove,
 } from '~/lib/secure-store';
 import { sessionManager } from '~/lib/session-manager';
-import { DEFAULT_WALLET_SETTINGS, getWalletSettings, saveWalletSettings, type WalletSettings, type WalletDefaultLayout } from '~/lib/settings';
+import { DEFAULT_WALLET_SETTINGS, getWalletSettings, saveWalletSettings, type WalletSettings } from '~/lib/settings';
 import { getActiveId, loadWallets, saveWallets, setActiveId } from '~/lib/wallet-store';
 import type { WalletMeta } from '~/lib/wallet-store';
 import { secureLogger } from '~/lib/secure-logger';
@@ -36,11 +36,6 @@ const SECRET_AUTO_SCRUB_MS = 60_000;
 const REMASK_AFTER_COPY_MS = Math.min(SECRET_AUTO_SCRUB_MS, CLIPBOARD_CLEAR_DELAY_MS + 2000);
 const SECRET_AUTO_SCRUB_SECONDS = Math.max(1, Math.round(SECRET_AUTO_SCRUB_MS / 1000));
 const REMASK_AFTER_COPY_SECONDS = Math.max(1, Math.round(REMASK_AFTER_COPY_MS / 1000));
-
-const LAYOUT_OPTIONS: { value: WalletDefaultLayout; label: string }[] = [
-  { value: 'popup', label: 'Popup' },
-  { value: 'sidepanel', label: 'Side Panel' },
-];
 
 const HEX_PLACEHOLDER_ROWS = Array.from({ length: 4 }, () =>
   Array.from({ length: 3 }, () => '••••••••'),
@@ -114,9 +109,6 @@ const formatMinutesLabel = (minutes: number) => {
   return `${hours} hour${hours === 1 ? '' : 's'}`;
 };
 
-const getLayoutLabel = (value: WalletDefaultLayout): string =>
-  LAYOUT_OPTIONS.find((option) => option.value === value)?.label ?? 'Popup';
-
 const getHexRows = (value: string | null): string[][] => {
   if (!value) {
     return HEX_PLACEHOLDER_ROWS;
@@ -169,7 +161,6 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
   const [activeWallet, setActiveWallet] = React.useState<WalletMeta | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [showAutoLockDropdown, setShowAutoLockDropdown] = React.useState(false);
-  const [showLayoutDropdown, setShowLayoutDropdown] = React.useState(false);
   const { feedback, showFeedback, clear } = useFeedback();
   const [view, setView] = React.useState<SettingsView>('overview');
   const [previousView, setPreviousView] = React.useState<SettingsView | null>(null);
@@ -382,35 +373,6 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
       secureLogger.warn('Failed to update auto-lock duration:', error);
       showFeedback('error', 'Could not update auto-lock duration.');
     }
-  };
-
-  const handleLayoutSelect = (value: WalletDefaultLayout) => {
-    (async () => {
-      try {
-        const updated = await saveWalletSettings({
-          defaultLayout: value,
-        });
-        setSettings(updated);
-        setShowLayoutDropdown(false);
-        showFeedback('success', `Layout set to ${getLayoutLabel(value)}.`);
-
-        // Immediate switch logic
-        if (value === 'sidepanel') {
-          // Attempt to open side panel immediately
-          try {
-            const window = await chrome.windows.getCurrent();
-            if (window.id) {
-              await chrome.sidePanel.open({ windowId: window.id });
-            }
-          } catch (err) {
-            secureLogger.warn('Failed to open side panel immediately:', err);
-          }
-        }
-      } catch (error) {
-        secureLogger.warn('Failed to update layout preference:', error);
-        showFeedback('error', 'Could not update layout preference.');
-      }
-    })();
   };
 
   const handleRequirePasswordToggle = (next: boolean) => {
@@ -831,56 +793,6 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
               />
             </div>
           </div>
-        <div className="wallet-settings-item">
-          <header>
-            <PanelLeft size={16} />
-            <h3>Layout</h3>
-          </header>
-          <div className="settings-toggle">
-            <div className="settings-toggle-text">
-              <p>Choose how the wallet opens by default.</p>
-            </div>
-            <div className="settings-dropdown">
-              <Button
-                type="button"
-                className="settings-dropdown-trigger"
-                onClick={() => setShowLayoutDropdown(!showLayoutDropdown)}
-                variant="surface"
-                size="compact"
-              >
-                <div className="settings-dropdown-content">
-                  <PanelLeft size={16} className="settings-dropdown-icon" />
-                  <span>{getLayoutLabel(settings.defaultLayout)}</span>
-                  <ChevronDown
-                    size={16}
-                    className={`settings-dropdown-chevron ${showLayoutDropdown ? 'settings-dropdown-chevron--open' : ''}`}
-                  />
-                </div>
-              </Button>
-              {showLayoutDropdown && (
-                <div className="settings-dropdown-menu">
-                  {LAYOUT_OPTIONS.map((option) => (
-                    <Button
-                      key={option.value}
-                      type="button"
-                      className={`settings-dropdown-option ${settings.defaultLayout === option.value ? 'settings-dropdown-option--selected' : ''
-                        }`}
-                      onClick={() => handleLayoutSelect(option.value)}
-                      variant="surface"
-                      size="compact"
-                    >
-                      <PanelLeft size={16} className="settings-dropdown-option-icon" />
-                      <div className="settings-dropdown-option-text">
-                        <span className="settings-dropdown-option-name">{option.label}</span>
-                      </div>
-                    </Button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
           <div className="wallet-settings-item">
             <header>
               <KeyRound size={16} />
