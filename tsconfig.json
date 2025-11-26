@@ -15,7 +15,8 @@
     "baseUrl": "./",
     "types": ["vitest", "vitest/globals", "@testing-library/jest-dom", "chrome"],
     "paths": {
-      "~/*": ["src/*"]
+      "~/*": ["src/*"],
+      "@keetanetwork/currency-info": ["src/lib/shims/currency-info.ts"]
     }
   },
   "include": ["src", "tests", "docs/testing-strategy.md", "vite.config.ts", "vitest.config.ts", "playwright.config.ts", "manifest.json", "inject-provider.ts", "service-worker.ts"]

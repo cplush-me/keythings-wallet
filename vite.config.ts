@@ -80,6 +80,7 @@ export default defineConfig(({ command, mode }) => {
           keep_fnames: false,
         },
       },
+      cssMinify: 'lightningcss',
       // Reduce memory usage
       rollupOptions: {
         input: {
@@ -104,6 +105,12 @@ export default defineConfig(({ command, mode }) => {
               // Split large dependencies into separate chunks
               if (id.includes('@keetanetwork/keetanet-client')) {
                 return 'keeta-sdk';
+              }
+              if (id.includes('@keetanetwork/anchor')) {
+                return 'anchor';
+              }
+              if (id.includes('lucide-react')) {
+                return 'icons';
               }
               // Keep React and related modules in vendor to avoid circular dependencies
               if (id.includes('@crxjs') || id.includes('vite')) {
@@ -132,6 +139,8 @@ export default defineConfig(({ command, mode }) => {
         '@keetanetwork/keetanet-client': resolve(__dirname, 'node_modules/@keetanetwork/keetanet-client/client/index-browser.js'),
         // Use local workspace build for wallet-core
         '@keetanetwork/wallet-core': resolve(__dirname, 'packages/wallet-core/dist/index.js'),
+        // Lightweight currency info shim to avoid bundling heavy flag assets
+        '@keetanetwork/currency-info': resolve(__dirname, 'src/lib/shims/currency-info.ts'),
         // Polyfills for Node.js built-in modules
         'buffer': 'buffer',
         'process': 'process/browser'
