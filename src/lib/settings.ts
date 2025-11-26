@@ -11,7 +11,7 @@ export type WalletSettings = {
   fontFamily: WalletFontFamily;
 };
 
-export type WalletTheme = 'dark' | 'light' | 'midnight' | 'dawn' | 'brutalist';
+export type WalletTheme = 'dark' | 'light' | 'midnight' | 'dawn';
 export type WalletLanguage = 'en' | 'es' | 'fr' | 'de';
 export type WalletFontFamily = 'inter' | 'roboto' | 'mono' | 'rounded';
 
@@ -32,7 +32,7 @@ const WalletSettingsSchema = z.object({
   autoLockMinutes: z.coerce.number().int().positive(),
   requirePasswordPerTransaction: z.coerce.boolean(),
   allowUnlockedSeedPersistence: z.coerce.boolean(),
-  theme: z.enum(['dark', 'light', 'midnight', 'dawn', 'brutalist']).default('dark'),
+  theme: z.enum(['dark', 'light', 'midnight', 'dawn']).default('dark'),
   language: z.enum(['en', 'es', 'fr', 'de']).default('en'),
   fontFamily: z.enum(['inter', 'roboto', 'rounded', 'mono']).default('inter'),
 });

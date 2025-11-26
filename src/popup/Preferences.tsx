@@ -40,7 +40,6 @@ const THEME_OPTIONS: PreferenceOption<WalletTheme>[] = [
   { value: 'light', label: 'Light' },
   { value: 'midnight', label: 'Midnight Neon' },
   { value: 'dawn', label: 'Solarized Dawn' },
-  { value: 'brutalist', label: 'Crypto Brutalist' },
 ];
 
 const LANGUAGE_OPTIONS: PreferenceOption<WalletLanguage>[] = [

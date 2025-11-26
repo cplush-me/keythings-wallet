@@ -89,6 +89,11 @@ import { getCachedNetworkFee, setCachedNetworkFee, invalidateCachedNetworkFee } 
 declare const process: { env?: Record<string, string | undefined> };
 declare const chrome: typeof globalThis extends { chrome: infer Chrome } ? Chrome : never;
 
+// Token operation debug logging - disabled in production builds
+const TOKEN_DEBUG_ENABLED = false;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const tokenDebug: (...args: any[]) => void = TOKEN_DEBUG_ENABLED ? (...args) => globalThis.console.log(...args) : () => {};
+
 type BlockInstance = InstanceType<typeof KeetaNet.lib.Block>;
 
 const ADDRESS_BODY_PATTERN = /^[a-z2-7]+$/;
@@ -315,23 +320,23 @@ type AccountReferenceData = {
 
 const toAccountInstance = (value: AccountReferenceData | AccountInstance | string | null | undefined): AccountInstance | null => {
   if (!value) {
-    globalThis.console.log('[TOKEN_DEBUG] toAccountInstance: value is null/undefined');
+    tokenDebug('[TOKEN_DEBUG] toAccountInstance: value is null/undefined');
     return null;
   }
 
   if (KeetaNet.lib.Account.isInstance?.(value)) {
     const accountStr = toAccountString(value);
-    globalThis.console.log('[TOKEN_DEBUG] toAccountInstance: Already AccountInstance, account:', accountStr);
+    tokenDebug('[TOKEN_DEBUG] toAccountInstance: Already AccountInstance, account:', accountStr);
     return value as AccountInstance;
   }
 
   if (typeof value === 'string') {
     try {
       const account = KeetaNet.lib.Account.fromPublicKeyString(value);
-      globalThis.console.log('[TOKEN_DEBUG] toAccountInstance: Converted string to Account:', value);
+      tokenDebug('[TOKEN_DEBUG] toAccountInstance: Converted string to Account:', value);
       return account;
     } catch (error) {
-      globalThis.console.error('[TOKEN_DEBUG] toAccountInstance: Failed to convert string to Account:', value, error);
+      tokenDebug('[TOKEN_DEBUG] toAccountInstance: Failed to convert string to Account:', value, error);
       secureLogger.debug('[toAccountInstance] Failed to convert string to Account:', error);
       return null;
     }
@@ -340,14 +345,14 @@ const toAccountInstance = (value: AccountReferenceData | AccountInstance | strin
   if ('publicKeyString' in value && typeof value.publicKeyString === 'string') {
     try {
       const account = KeetaNet.lib.Account.fromPublicKeyString(value.publicKeyString);
-      globalThis.console.log('[TOKEN_DEBUG] toAccountInstance: Converted account reference to Account:', {
+      tokenDebug('[TOKEN_DEBUG] toAccountInstance: Converted account reference to Account:', {
         publicKeyString: value.publicKeyString,
         _serialized: '_serialized' in value ? value._serialized : undefined,
         accountResult: toAccountString(account),
       });
       return account;
     } catch (error) {
-      globalThis.console.error('[TOKEN_DEBUG] toAccountInstance: Failed to convert account reference to Account:', {
+      tokenDebug('[TOKEN_DEBUG] toAccountInstance: Failed to convert account reference to Account:', {
         value,
         error,
       });
@@ -356,7 +361,7 @@ const toAccountInstance = (value: AccountReferenceData | AccountInstance | strin
     }
   }
 
-  globalThis.console.warn('[TOKEN_DEBUG] toAccountInstance: Unrecognized value type:', typeof value, value);
+  tokenDebug('[TOKEN_DEBUG] toAccountInstance: Unrecognized value type:', typeof value, value);
   return null;
 };
 
@@ -366,7 +371,7 @@ const toAccountInstance = (value: AccountReferenceData | AccountInstance | strin
  */
 const isKeyedAccount = (account: AccountInstance | null, userAccount: AccountInstance | null): boolean => {
   if (!account || !userAccount) {
-    globalThis.console.log('[TOKEN_DEBUG] isKeyedAccount: Missing account or userAccount', {
+    tokenDebug('[TOKEN_DEBUG] isKeyedAccount: Missing account or userAccount', {
       hasAccount: !!account,
       hasUserAccount: !!userAccount,
     });
@@ -377,14 +382,14 @@ const isKeyedAccount = (account: AccountInstance | null, userAccount: AccountIns
     const accountString = toAccountString(account);
     const userAccountString = toAccountString(userAccount);
     const isMatch = accountString === userAccountString;
-    globalThis.console.log('[TOKEN_DEBUG] isKeyedAccount: Comparison result', {
+    tokenDebug('[TOKEN_DEBUG] isKeyedAccount: Comparison result', {
       accountString,
       userAccountString,
       isMatch,
     });
     return isMatch;
   } catch (error) {
-    globalThis.console.error('[TOKEN_DEBUG] isKeyedAccount: Error comparing accounts', error);
+    tokenDebug('[TOKEN_DEBUG] isKeyedAccount: Error comparing accounts', error);
     return false;
   }
 };
@@ -394,7 +399,7 @@ const toBuilderBlockOptions = (
   generatedAccount: AccountReferenceData | null,
 ): BuilderOptionsParam | undefined => {
   if (!options) {
-    globalThis.console.log('[TOKEN_DEBUG] toBuilderBlockOptions: No options provided');
+    tokenDebug('[TOKEN_DEBUG] toBuilderBlockOptions: No options provided');
     return undefined;
   }
 
@@ -403,7 +408,7 @@ const toBuilderBlockOptions = (
   if ('account' in options) {
     const accountCandidate = options.account as AccountReferenceData | string | AccountInstance | null | undefined;
     
-    globalThis.console.log('[TOKEN_DEBUG] toBuilderBlockOptions: Account provided in options', {
+    tokenDebug('[TOKEN_DEBUG] toBuilderBlockOptions: Account provided in options', {
       accountCandidateType: typeof accountCandidate,
       accountCandidate: typeof accountCandidate === 'string' 
         ? accountCandidate 
@@ -419,7 +424,7 @@ const toBuilderBlockOptions = (
     const accountInstance = toAccountInstance(accountCandidate);
     if (!accountInstance) {
       const errorMsg = `Invalid account reference provided: ${typeof accountCandidate === 'string' ? accountCandidate : 'invalid account object'}`;
-      globalThis.console.error('[TOKEN_DEBUG] toBuilderBlockOptions: Failed to resolve account from options', {
+      tokenDebug('[TOKEN_DEBUG] toBuilderBlockOptions: Failed to resolve account from options', {
         accountCandidate,
         errorMsg,
       });
@@ -430,30 +435,30 @@ const toBuilderBlockOptions = (
     }
     
     const resolvedAccountStr = toAccountString(accountInstance);
-    globalThis.console.log('[TOKEN_DEBUG] toBuilderBlockOptions: Successfully resolved account from options', {
+    tokenDebug('[TOKEN_DEBUG] toBuilderBlockOptions: Successfully resolved account from options', {
       resolvedAccount: resolvedAccountStr,
     });
     
     result.account = accountInstance;
   } else if (generatedAccount) {
     // Only use generatedAccount if no account was explicitly provided in options
-    globalThis.console.log('[TOKEN_DEBUG] toBuilderBlockOptions: Using generatedAccount fallback', {
+    tokenDebug('[TOKEN_DEBUG] toBuilderBlockOptions: Using generatedAccount fallback', {
       generatedAccount: generatedAccount.publicKeyString,
     });
     const accountInstance = toAccountInstance(generatedAccount);
     if (accountInstance) {
       const resolvedAccountStr = toAccountString(accountInstance);
-      globalThis.console.log('[TOKEN_DEBUG] toBuilderBlockOptions: Successfully resolved generatedAccount', {
+      tokenDebug('[TOKEN_DEBUG] toBuilderBlockOptions: Successfully resolved generatedAccount', {
         resolvedAccount: resolvedAccountStr,
       });
       result.account = accountInstance;
     } else {
-      globalThis.console.warn('[TOKEN_DEBUG] toBuilderBlockOptions: Failed to resolve generatedAccount', {
+      tokenDebug('[TOKEN_DEBUG] toBuilderBlockOptions: Failed to resolve generatedAccount', {
         generatedAccount,
       });
     }
   } else {
-    globalThis.console.log('[TOKEN_DEBUG] toBuilderBlockOptions: No account in options and no generatedAccount');
+    tokenDebug('[TOKEN_DEBUG] toBuilderBlockOptions: No account in options and no generatedAccount');
   }
 
   if ('signer' in options) {
@@ -758,7 +763,7 @@ const toAccountInfo = (value: unknown): BuilderSetInfoParams[0] | null => {
     // Handle plain array of permission flags (e.g., ['ACCESS'])
     // This is required for identifier accounts (tokens) - they need default permissions
     info.defaultPermission = new KeetaNet.lib.Permissions(defaultPermissionCandidate);
-    globalThis.console.log('[TOKEN_DEBUG] toAccountInfo: Converted defaultPermission array to Permissions object', {
+    tokenDebug('[TOKEN_DEBUG] toAccountInfo: Converted defaultPermission array to Permissions object', {
       flags: defaultPermissionCandidate,
     });
   } else if (isObject(defaultPermissionCandidate)) {
@@ -2545,7 +2550,7 @@ class WalletProviderHandler {
 
     const computeAndCache = async (): Promise<BuilderNetworkFeeSummary | null> => {
       try {
-        globalThis.console.log('[TOKEN_DEBUG] estimateBuilderNetworkFee: Called', {
+        tokenDebug('[TOKEN_DEBUG] estimateBuilderNetworkFee: Called', {
           operationCount: operations.length,
           operations: operations.map((op) => {
             if (!op || typeof op !== 'object') {
@@ -2562,7 +2567,7 @@ class WalletProviderHandler {
           }),
         });
 
-        globalThis.console.log('[TOKEN_DEBUG] estimateBuilderNetworkFee: Preparing builder for fee estimation (no block computation)', {
+        tokenDebug('[TOKEN_DEBUG] estimateBuilderNetworkFee: Preparing builder for fee estimation (no block computation)', {
           operationCount: operations.length,
         });
 
@@ -2702,7 +2707,7 @@ class WalletProviderHandler {
       const result = isGenerateIdentifier && isTokenAlgorithm;
       
       if (isGenerateIdentifier) {
-        globalThis.console.log('[TOKEN_DEBUG] prepareBuilderExecution: Checking for token generation', {
+        tokenDebug('[TOKEN_DEBUG] prepareBuilderExecution: Checking for token generation', {
           opType,
           algorithm,
           algorithmType: typeof algorithm,
@@ -2733,7 +2738,7 @@ class WalletProviderHandler {
         
         if (hasModifyTokenSupply || hasSetInfo) {
           hasGenerateIdentifierWithSubsequentOps = true;
-          globalThis.console.log('[TOKEN_DEBUG] prepareBuilderExecution: Found generateIdentifier followed by operations that need account', {
+          tokenDebug('[TOKEN_DEBUG] prepareBuilderExecution: Found generateIdentifier followed by operations that need account', {
             hasModifyTokenSupply,
             hasSetInfo,
             operationIndex: i,
@@ -2753,7 +2758,7 @@ class WalletProviderHandler {
     const shouldForceComputeForMultipleOps = hasGenerateIdentifier && hasMultipleOperations;
     
     if (shouldForceComputeForMultipleOps && !hasTokenGenerationInOps && !hasGenerateIdentifierWithSubsequentOps) {
-      globalThis.console.warn('[TOKEN_DEBUG] prepareBuilderExecution: generateIdentifier with multiple operations detected - forcing block computation', {
+      tokenDebug('[TOKEN_DEBUG] prepareBuilderExecution: generateIdentifier with multiple operations detected - forcing block computation', {
         hasGenerateIdentifier,
         hasMultipleOperations,
         operationCount: operations.length,
@@ -2765,7 +2770,7 @@ class WalletProviderHandler {
     const finalShouldComputeAfterGenerate = shouldComputeAfterGenerate || hasTokenGenerationInOps || hasGenerateIdentifierWithSubsequentOps || shouldForceComputeForMultipleOps;
     
     if ((hasTokenGenerationInOps || hasGenerateIdentifierWithSubsequentOps || shouldForceComputeForMultipleOps) && !shouldComputeAfterGenerate) {
-      globalThis.console.warn('[TOKEN_DEBUG] prepareBuilderExecution: Token generation detected but computeBlocksAfterGenerateIdentifier was false. Forcing to true.', {
+      tokenDebug('[TOKEN_DEBUG] prepareBuilderExecution: Token generation detected but computeBlocksAfterGenerateIdentifier was false. Forcing to true.', {
         hasTokenGenerationInOps,
         hasGenerateIdentifierWithSubsequentOps,
         shouldForceComputeForMultipleOps,
@@ -2774,7 +2779,7 @@ class WalletProviderHandler {
       });
     }
     
-    globalThis.console.log('[TOKEN_DEBUG] prepareBuilderExecution: Client account details', {
+    tokenDebug('[TOKEN_DEBUG] prepareBuilderExecution: Client account details', {
       hasClientAccount: !!client.account,
       clientAccountType: typeof client.account,
       isAccountInstance: KeetaNet.lib.Account.isInstance?.(client.account),
@@ -2791,7 +2796,7 @@ class WalletProviderHandler {
       optionsValue: options,
     });
 
-    globalThis.console.log('[TOKEN_DEBUG] prepareBuilderExecution: Starting', {
+    tokenDebug('[TOKEN_DEBUG] prepareBuilderExecution: Starting', {
       operationCount: operations.length,
       userAccount: userAccountStr,
       operations: operations.map((op) => ({
@@ -2818,7 +2823,7 @@ class WalletProviderHandler {
 
       const operation = rawOperation as Record<string, unknown>;
 
-      globalThis.console.log(`[TOKEN_DEBUG] prepareBuilderExecution: Processing operation ${i + 1}/${operations.length}`, {
+      tokenDebug(`[TOKEN_DEBUG] prepareBuilderExecution: Processing operation ${i + 1}/${operations.length}`, {
         type: operation.type,
         hasGeneratedAccount: !!generatedAccount,
         generatedAccount: generatedAccount ? generatedAccount.publicKeyString : null,
@@ -2828,11 +2833,11 @@ class WalletProviderHandler {
       switch (operation.type) {
         case 'generateIdentifier': {
           const algorithm = typeof operation.algorithm === 'string' ? operation.algorithm.toUpperCase() : '';
-          globalThis.console.log('[TOKEN_DEBUG] generateIdentifier: Processing', { algorithm });
+          tokenDebug('[TOKEN_DEBUG] generateIdentifier: Processing', { algorithm });
           
           if (algorithm === 'STORAGE') {
             try {
-              globalThis.console.log('[TOKEN_DEBUG] generateIdentifier: Generating STORAGE account');
+              tokenDebug('[TOKEN_DEBUG] generateIdentifier: Generating STORAGE account');
               const pending = builder.generateIdentifier(KeetaNet.lib.Account.AccountKeyAlgorithm.STORAGE);
               
               // NOTE: We cannot access pending.account until blocks are computed
@@ -2842,11 +2847,11 @@ class WalletProviderHandler {
                 publicKeyString: '_PENDING_STORAGE_', 
                 _serialized: true,
               };
-              globalThis.console.log('[TOKEN_DEBUG] generateIdentifier: Storage account generation initiated (account will be available after blocks computed)', {
+              tokenDebug('[TOKEN_DEBUG] generateIdentifier: Storage account generation initiated (account will be available after blocks computed)', {
                 hasPending: !!pending,
               });
             } catch (error) {
-              globalThis.console.error('[TOKEN_DEBUG] generateIdentifier: Storage generation failed', {
+              tokenDebug('[TOKEN_DEBUG] generateIdentifier: Storage generation failed', {
                 error,
                 errorMessage: error instanceof Error ? error.message : String(error),
                 errorStack: error instanceof Error ? error.stack : undefined,
@@ -2858,19 +2863,19 @@ class WalletProviderHandler {
             }
           } else if (algorithm === 'TOKEN') {
             try {
-              globalThis.console.log('[TOKEN_DEBUG] generateIdentifier: Generating TOKEN account');
+              tokenDebug('[TOKEN_DEBUG] generateIdentifier: Generating TOKEN account');
               const pending = builder.generateIdentifier(KeetaNet.lib.Account.AccountKeyAlgorithm.TOKEN);
               
               // CRITICAL: If we're computing blocks (not publishing), compute blocks immediately after generating identifier
               // This is required to "seal" the token identifier and make pending.account available
               // According to Keeta docs: generateIdentifier → computeBuilderBlocks → modifyTokenSupply → setInfo
               if (finalShouldComputeAfterGenerate) {
-                globalThis.console.log('[TOKEN_DEBUG] generateIdentifier: Computing blocks immediately after TOKEN generation');
+                tokenDebug('[TOKEN_DEBUG] generateIdentifier: Computing blocks immediately after TOKEN generation');
                 try {
                   await client.computeBuilderBlocks(builder);
-                  globalThis.console.log('[TOKEN_DEBUG] generateIdentifier: ✅ Blocks computed for TOKEN');
+                  tokenDebug('[TOKEN_DEBUG] generateIdentifier: ✅ Blocks computed for TOKEN');
                 } catch (computeError) {
-                  globalThis.console.error('[TOKEN_DEBUG] generateIdentifier: ❌ Failed to compute blocks for TOKEN', {
+                  tokenDebug('[TOKEN_DEBUG] generateIdentifier: ❌ Failed to compute blocks for TOKEN', {
                     error: computeError,
                     errorMessage: computeError instanceof Error ? computeError.message : String(computeError),
                     errorStack: computeError instanceof Error ? computeError.stack : undefined,
@@ -2887,7 +2892,7 @@ class WalletProviderHandler {
               // According to Keeta docs: token.account.publicKeyString.get() after computeBuilderBlocks
               let accountCandidate: string | null = null;
               
-              globalThis.console.log('[TOKEN_DEBUG] generateIdentifier: Attempting to extract account', {
+              tokenDebug('[TOKEN_DEBUG] generateIdentifier: Attempting to extract account', {
                 shouldComputeAfterGenerate: finalShouldComputeAfterGenerate,
                 hasPending: !!pending,
                 pendingType: typeof pending,
@@ -2903,7 +2908,7 @@ class WalletProviderHandler {
                 if (finalShouldComputeAfterGenerate && pending && typeof pending === 'object' && 'account' in pending) {
                   const pendingAccount = (pending as { account?: unknown }).account;
                   
-                  globalThis.console.log('[TOKEN_DEBUG] generateIdentifier: pendingAccount details', {
+                  tokenDebug('[TOKEN_DEBUG] generateIdentifier: pendingAccount details', {
                     hasPendingAccount: !!pendingAccount,
                     pendingAccountType: typeof pendingAccount,
                     isAccountInstance: KeetaNet.lib.Account.isInstance?.(pendingAccount),
@@ -2918,7 +2923,7 @@ class WalletProviderHandler {
                         const accountInstance = pendingAccount as AccountInstance;
                         const publicKeyString = (accountInstance as { publicKeyString?: { get?: () => string } }).publicKeyString;
                         
-                        globalThis.console.log('[TOKEN_DEBUG] generateIdentifier: AccountInstance details', {
+                        tokenDebug('[TOKEN_DEBUG] generateIdentifier: AccountInstance details', {
                           hasPublicKeyString: !!publicKeyString,
                           publicKeyStringType: typeof publicKeyString,
                           hasGetMethod: publicKeyString && typeof publicKeyString === 'object' && typeof publicKeyString.get === 'function',
@@ -2926,22 +2931,22 @@ class WalletProviderHandler {
                         
                         if (publicKeyString && typeof publicKeyString.get === 'function') {
                           accountCandidate = publicKeyString.get();
-                          globalThis.console.log('[TOKEN_DEBUG] generateIdentifier: Extracted via publicKeyString.get()', {
+                          tokenDebug('[TOKEN_DEBUG] generateIdentifier: Extracted via publicKeyString.get()', {
                             account: accountCandidate,
                           });
                         } else if (typeof publicKeyString === 'string') {
                           accountCandidate = publicKeyString;
-                          globalThis.console.log('[TOKEN_DEBUG] generateIdentifier: Extracted via publicKeyString (string)', {
+                          tokenDebug('[TOKEN_DEBUG] generateIdentifier: Extracted via publicKeyString (string)', {
                             account: accountCandidate,
                           });
                         } else {
                           accountCandidate = toAccountString(accountInstance);
-                          globalThis.console.log('[TOKEN_DEBUG] generateIdentifier: Extracted via toAccountString', {
+                          tokenDebug('[TOKEN_DEBUG] generateIdentifier: Extracted via toAccountString', {
                             account: accountCandidate,
                           });
                         }
                       } catch (instanceError) {
-                        globalThis.console.warn('[TOKEN_DEBUG] generateIdentifier: Failed to extract from AccountInstance', {
+                        tokenDebug('[TOKEN_DEBUG] generateIdentifier: Failed to extract from AccountInstance', {
                           error: instanceError,
                           errorMessage: instanceError instanceof Error ? instanceError.message : String(instanceError),
                         });
@@ -2951,7 +2956,7 @@ class WalletProviderHandler {
                     } else {
                       // Try toAccountString for other types
                       accountCandidate = toAccountString(pendingAccount);
-                      globalThis.console.log('[TOKEN_DEBUG] generateIdentifier: Extracted via toAccountString (non-AccountInstance)', {
+                      tokenDebug('[TOKEN_DEBUG] generateIdentifier: Extracted via toAccountString (non-AccountInstance)', {
                         account: accountCandidate,
                       });
                     }
@@ -2960,16 +2965,16 @@ class WalletProviderHandler {
                 
                 // Approach 2: If pending itself has publicKeyString (maybe pending IS the account)
                 if (!accountCandidate && pending && typeof pending === 'object' && 'publicKeyString' in pending) {
-                  globalThis.console.log('[TOKEN_DEBUG] generateIdentifier: Trying pending.publicKeyString directly');
+                  tokenDebug('[TOKEN_DEBUG] generateIdentifier: Trying pending.publicKeyString directly');
                   const pendingPublicKey = (pending as { publicKeyString?: { get?: () => string } | string }).publicKeyString;
                   if (pendingPublicKey && typeof pendingPublicKey === 'object' && typeof pendingPublicKey.get === 'function') {
                     accountCandidate = pendingPublicKey.get();
-                    globalThis.console.log('[TOKEN_DEBUG] generateIdentifier: Extracted via pending.publicKeyString.get()', {
+                    tokenDebug('[TOKEN_DEBUG] generateIdentifier: Extracted via pending.publicKeyString.get()', {
                       account: accountCandidate,
                     });
                   } else if (typeof pendingPublicKey === 'string') {
                     accountCandidate = pendingPublicKey;
-                    globalThis.console.log('[TOKEN_DEBUG] generateIdentifier: Extracted via pending.publicKeyString (string)', {
+                    tokenDebug('[TOKEN_DEBUG] generateIdentifier: Extracted via pending.publicKeyString (string)', {
                       account: accountCandidate,
                     });
                   }
@@ -2979,21 +2984,21 @@ class WalletProviderHandler {
                 if (!accountCandidate && pending) {
                   accountCandidate = toAccountString(pending);
                   if (accountCandidate) {
-                    globalThis.console.log('[TOKEN_DEBUG] generateIdentifier: Extracted via toAccountString(pending)', {
+                    tokenDebug('[TOKEN_DEBUG] generateIdentifier: Extracted via toAccountString(pending)', {
                       account: accountCandidate,
                     });
                   }
                 }
                 
                 if (accountCandidate) {
-                  globalThis.console.log('[TOKEN_DEBUG] generateIdentifier: ✅ Successfully extracted account after computing blocks', {
+                  tokenDebug('[TOKEN_DEBUG] generateIdentifier: ✅ Successfully extracted account after computing blocks', {
                     account: accountCandidate,
                   });
                 } else {
-                  globalThis.console.warn('[TOKEN_DEBUG] generateIdentifier: All extraction methods failed - account not available');
+                  tokenDebug('[TOKEN_DEBUG] generateIdentifier: All extraction methods failed - account not available');
                 }
               } catch (extractError) {
-                globalThis.console.error('[TOKEN_DEBUG] generateIdentifier: Error extracting account after computing blocks', {
+                tokenDebug('[TOKEN_DEBUG] generateIdentifier: Error extracting account after computing blocks', {
                   error: extractError,
                   errorMessage: extractError instanceof Error ? extractError.message : String(extractError),
                   errorStack: extractError instanceof Error ? extractError.stack : undefined,
@@ -3024,14 +3029,14 @@ class WalletProviderHandler {
                       }
                       
                       if (accountCandidate) {
-                        globalThis.console.log('[TOKEN_DEBUG] generateIdentifier: Extracted account from pending object (retry)', {
+                        tokenDebug('[TOKEN_DEBUG] generateIdentifier: Extracted account from pending object (retry)', {
                           account: accountCandidate,
                         });
                       }
                     }
                   }
                 } catch (retryError) {
-                  globalThis.console.warn('[TOKEN_DEBUG] generateIdentifier: Retry extraction failed', {
+                  tokenDebug('[TOKEN_DEBUG] generateIdentifier: Retry extraction failed', {
                     error: retryError,
                   });
                 }
@@ -3040,7 +3045,7 @@ class WalletProviderHandler {
               if (accountCandidate) {
                 generatedAccount = { publicKeyString: accountCandidate, _serialized: true };
                 tokenGenerationDetected = true;
-                globalThis.console.log('[TOKEN_DEBUG] generateIdentifier: ✅ TOKEN account generated', {
+                tokenDebug('[TOKEN_DEBUG] generateIdentifier: ✅ TOKEN account generated', {
                   tokenAccount: accountCandidate,
                   userAccount: userAccountStr,
                   accountsMatch: accountCandidate === userAccountStr,
@@ -3055,7 +3060,7 @@ class WalletProviderHandler {
                   _serialized: true,
                 };
                 tokenGenerationDetected = true;
-                globalThis.console.log('[TOKEN_DEBUG] generateIdentifier: ✅ TOKEN account generation initiated (account will be available after blocks computed)', {
+                tokenDebug('[TOKEN_DEBUG] generateIdentifier: ✅ TOKEN account generation initiated (account will be available after blocks computed)', {
                   hasPending: !!pending,
                   userAccount: userAccountStr,
                   blocksComputed: finalShouldComputeAfterGenerate,
@@ -3063,7 +3068,7 @@ class WalletProviderHandler {
                 secureLogger.debug('[BUILDER_PUBLISH] Token account generation initiated');
               }
             } catch (error) {
-              globalThis.console.error('[TOKEN_DEBUG] generateIdentifier: TOKEN generation failed', {
+              tokenDebug('[TOKEN_DEBUG] generateIdentifier: TOKEN generation failed', {
                 error,
                 errorMessage: error instanceof Error ? error.message : String(error),
                 errorStack: error instanceof Error ? error.stack : undefined,
@@ -3078,7 +3083,7 @@ class WalletProviderHandler {
         }
 
         case 'setInfo': {
-          globalThis.console.log('[TOKEN_DEBUG] setInfo: Processing setInfo operation', {
+          tokenDebug('[TOKEN_DEBUG] setInfo: Processing setInfo operation', {
             hasOptions: !!operation.options,
             optionsType: typeof operation.options,
             optionsAccount: (operation.options as { account?: unknown })?.account,
@@ -3092,7 +3097,7 @@ class WalletProviderHandler {
             ? toBuilderBlockOptions(operation.options as Record<string, unknown>, generatedAccount)
             : undefined;
           
-          globalThis.console.log('[TOKEN_DEBUG] setInfo: After toBuilderBlockOptions', {
+          tokenDebug('[TOKEN_DEBUG] setInfo: After toBuilderBlockOptions', {
             hasOptions: !!options,
             optionsAccount: options?.account ? toAccountString(options.account) : null,
             hasGeneratedAccount: !!generatedAccount,
@@ -3110,12 +3115,12 @@ class WalletProviderHandler {
               if (generatedAccountInstance) {
                 targetAccount = generatedAccountInstance;
                 const targetAccountStr = toAccountString(targetAccount);
-                globalThis.console.log('[TOKEN_DEBUG] setInfo: ✅ Using generated token account (priority)', {
+                tokenDebug('[TOKEN_DEBUG] setInfo: ✅ Using generated token account (priority)', {
                   targetAccount: targetAccountStr,
                 });
                 secureLogger.debug('[BUILDER_PUBLISH] Using generated token account for setInfo');
               } else {
-                globalThis.console.warn('[TOKEN_DEBUG] setInfo: Failed to convert generatedAccount to AccountInstance', {
+                tokenDebug('[TOKEN_DEBUG] setInfo: Failed to convert generatedAccount to AccountInstance', {
                   generatedAccount,
                 });
               }
@@ -3123,11 +3128,11 @@ class WalletProviderHandler {
             
             // Fall back to options.account if no generated account available
             if (!targetAccount) {
-              globalThis.console.log('[TOKEN_DEBUG] setInfo: Falling back to options.account or generatedAccount');
+              tokenDebug('[TOKEN_DEBUG] setInfo: Falling back to options.account or generatedAccount');
               targetAccount = options?.account ?? toAccountInstance(generatedAccount);
               if (targetAccount) {
                 const targetAccountStr = toAccountString(targetAccount);
-                globalThis.console.log('[TOKEN_DEBUG] setInfo: Using fallback account', {
+                tokenDebug('[TOKEN_DEBUG] setInfo: Using fallback account', {
                   targetAccount: targetAccountStr,
                   source: options?.account ? 'options.account' : 'generatedAccount',
                 });
@@ -3135,7 +3140,7 @@ class WalletProviderHandler {
             }
             
             if (!targetAccount) {
-              globalThis.console.error('[TOKEN_DEBUG] setInfo: ❌ No target account resolved', {
+              tokenDebug('[TOKEN_DEBUG] setInfo: ❌ No target account resolved', {
                 tokenGenerationDetected,
                 hasGeneratedAccount: !!generatedAccount,
                 hasOptionsAccount: !!options?.account,
@@ -3147,7 +3152,7 @@ class WalletProviderHandler {
             }
             
             const targetAccountStr = toAccountString(targetAccount);
-            globalThis.console.log('[TOKEN_DEBUG] setInfo: Target account resolved', {
+            tokenDebug('[TOKEN_DEBUG] setInfo: Target account resolved', {
               targetAccount: targetAccountStr,
               userAccount: userAccountStr,
             });
@@ -3157,7 +3162,7 @@ class WalletProviderHandler {
               const userAccountInstance = client.account;
               const isUserAccount = isKeyedAccount(targetAccount, userAccountInstance);
               
-              globalThis.console.log('[TOKEN_DEBUG] setInfo: Validation check', {
+              tokenDebug('[TOKEN_DEBUG] setInfo: Validation check', {
                 tokenGenerationDetected,
                 targetAccount: targetAccountStr,
                 userAccount: userAccountStr,
@@ -3169,7 +3174,7 @@ class WalletProviderHandler {
                 const generatedAccountInstance = toAccountInstance(generatedAccount);
                 if (generatedAccountInstance) {
                   const generatedAccountStr = toAccountString(generatedAccountInstance);
-                  globalThis.console.warn('[TOKEN_DEBUG] setInfo: ⚠️ REDIRECTING - setInfo was called on user account during token creation', {
+                  tokenDebug('[TOKEN_DEBUG] setInfo: ⚠️ REDIRECTING - setInfo was called on user account during token creation', {
                     originalTarget: targetAccountStr,
                     redirectingTo: generatedAccountStr,
                   });
@@ -3178,7 +3183,7 @@ class WalletProviderHandler {
                   );
                   targetAccount = generatedAccountInstance;
                 } else {
-                  globalThis.console.error('[TOKEN_DEBUG] setInfo: ❌ Cannot redirect - generatedAccount conversion failed', {
+                  tokenDebug('[TOKEN_DEBUG] setInfo: ❌ Cannot redirect - generatedAccount conversion failed', {
                     generatedAccount,
                   });
                   throw makeSerializedError(
@@ -3187,12 +3192,12 @@ class WalletProviderHandler {
                   );
                 }
               } else {
-                globalThis.console.log('[TOKEN_DEBUG] setInfo: ✅ Validation passed - target account is not user account');
+                tokenDebug('[TOKEN_DEBUG] setInfo: ✅ Validation passed - target account is not user account');
               }
             }
             
             const finalTargetAccountStr = toAccountString(targetAccount);
-            globalThis.console.log('[TOKEN_DEBUG] setInfo: ✅ Final target account for setInfo', {
+            tokenDebug('[TOKEN_DEBUG] setInfo: ✅ Final target account for setInfo', {
               finalTargetAccount: finalTargetAccountStr,
               userAccount: userAccountStr,
               accountsMatch: finalTargetAccountStr === userAccountStr,
@@ -3280,7 +3285,7 @@ class WalletProviderHandler {
         }
 
         case 'modifyTokenSupply': {
-          globalThis.console.log('[TOKEN_DEBUG] modifyTokenSupply: Processing modifyTokenSupply operation', {
+          tokenDebug('[TOKEN_DEBUG] modifyTokenSupply: Processing modifyTokenSupply operation', {
             amount: (operation as { amount?: unknown }).amount,
             hasOptions: !!operation.options,
             optionsAccount: (operation.options as { account?: unknown })?.account,
@@ -3294,7 +3299,7 @@ class WalletProviderHandler {
             ? toBuilderBlockOptions(operation.options as Record<string, unknown>, generatedAccount)
             : undefined;
 
-          globalThis.console.log('[TOKEN_DEBUG] modifyTokenSupply: After toBuilderBlockOptions', {
+          tokenDebug('[TOKEN_DEBUG] modifyTokenSupply: After toBuilderBlockOptions', {
             amountValue,
             hasOptions: !!options,
             optionsAccount: options?.account ? toAccountString(options.account) : null,
@@ -3303,7 +3308,7 @@ class WalletProviderHandler {
           });
 
           if (!amountValue) {
-            globalThis.console.warn('[TOKEN_DEBUG] modifyTokenSupply: No amount value, skipping');
+            tokenDebug('[TOKEN_DEBUG] modifyTokenSupply: No amount value, skipping');
             break;
           }
 
@@ -3311,7 +3316,7 @@ class WalletProviderHandler {
           // Do not default to user's account
           let tokenAccount = options?.account ?? toAccountInstance(generatedAccount);
           
-          globalThis.console.log('[TOKEN_DEBUG] modifyTokenSupply: Initial tokenAccount resolution', {
+          tokenDebug('[TOKEN_DEBUG] modifyTokenSupply: Initial tokenAccount resolution', {
             tokenAccount: tokenAccount ? toAccountString(tokenAccount) : null,
             source: options?.account ? 'options.account' : 'generatedAccount',
             generatedAccountValue: generatedAccount ? generatedAccount.publicKeyString : null,
@@ -3321,7 +3326,7 @@ class WalletProviderHandler {
           // If generatedAccount is a placeholder, we need to extract it from the builder's pending accounts
           // This happens when generateIdentifier was processed but blocks weren't computed yet
           if (!tokenAccount && generatedAccount?.publicKeyString === '_PENDING_TOKEN_') {
-            globalThis.console.log('[TOKEN_DEBUG] modifyTokenSupply: Generated account is placeholder, checking if generateIdentifier is in operations');
+            tokenDebug('[TOKEN_DEBUG] modifyTokenSupply: Generated account is placeholder, checking if generateIdentifier is in operations');
             // Check if generateIdentifier operation is in the current operations array
             // If so, it should have been processed already and account extracted
             // If not, we need to look for it in a previous call (not possible) or require explicit account
@@ -3329,12 +3334,12 @@ class WalletProviderHandler {
               op && typeof op === 'object' && 'type' in op && op.type === 'generateIdentifier'
             );
             if (hasGenerateIdentifier) {
-              globalThis.console.log('[TOKEN_DEBUG] modifyTokenSupply: generateIdentifier found in operations, account should be extracted');
+              tokenDebug('[TOKEN_DEBUG] modifyTokenSupply: generateIdentifier found in operations, account should be extracted');
               // The account should have been extracted when generateIdentifier was processed
               // But if it's still a placeholder, blocks might not have been computed yet
               // In this case, we need to wait for blocks to be computed first
             } else {
-              globalThis.console.error('[TOKEN_DEBUG] modifyTokenSupply: generateIdentifier not in operations, cannot resolve account');
+              tokenDebug('[TOKEN_DEBUG] modifyTokenSupply: generateIdentifier not in operations, cannot resolve account');
             }
           }
           
@@ -3342,15 +3347,15 @@ class WalletProviderHandler {
           if (tokenGenerationDetected && generatedAccount && !tokenAccount) {
             // Check if generatedAccount is a valid account string (not placeholder)
             if (generatedAccount.publicKeyString && generatedAccount.publicKeyString !== '_PENDING_TOKEN_') {
-              globalThis.console.log('[TOKEN_DEBUG] modifyTokenSupply: Retrying with generatedAccount (priority)');
+              tokenDebug('[TOKEN_DEBUG] modifyTokenSupply: Retrying with generatedAccount (priority)');
               tokenAccount = toAccountInstance(generatedAccount);
               if (tokenAccount) {
-                globalThis.console.log('[TOKEN_DEBUG] modifyTokenSupply: ✅ Resolved tokenAccount from generatedAccount', {
+                tokenDebug('[TOKEN_DEBUG] modifyTokenSupply: ✅ Resolved tokenAccount from generatedAccount', {
                   tokenAccount: toAccountString(tokenAccount),
                 });
               }
             } else {
-              globalThis.console.warn('[TOKEN_DEBUG] modifyTokenSupply: Generated account is placeholder, cannot use it');
+              tokenDebug('[TOKEN_DEBUG] modifyTokenSupply: Generated account is placeholder, cannot use it');
             }
           }
           
@@ -3359,13 +3364,13 @@ class WalletProviderHandler {
             // we can use the user's account as a temporary fallback since the network handles fees automatically
             // and quoteBuilderFee will compute blocks which will resolve the actual token account
             if (!finalShouldComputeAfterGenerate && generatedAccount?.publicKeyString === '_PENDING_TOKEN_') {
-              globalThis.console.warn('[TOKEN_DEBUG] modifyTokenSupply: Using user account as temporary fallback for fee estimation', {
+              tokenDebug('[TOKEN_DEBUG] modifyTokenSupply: Using user account as temporary fallback for fee estimation', {
                 userAccount: userAccountStr,
                 reason: 'Token account not available yet, but fee estimation doesn\'t require actual account',
               });
               tokenAccount = client.account;
             } else {
-              globalThis.console.error('[TOKEN_DEBUG] modifyTokenSupply: ❌ No tokenAccount resolved', {
+              tokenDebug('[TOKEN_DEBUG] modifyTokenSupply: ❌ No tokenAccount resolved', {
                 tokenGenerationDetected,
                 hasGeneratedAccount: !!generatedAccount,
                 hasOptionsAccount: !!options?.account,
@@ -3379,7 +3384,7 @@ class WalletProviderHandler {
           }
           
           const tokenAccountStr = toAccountString(tokenAccount);
-          globalThis.console.log('[TOKEN_DEBUG] modifyTokenSupply: Token account resolved', {
+          tokenDebug('[TOKEN_DEBUG] modifyTokenSupply: Token account resolved', {
             tokenAccount: tokenAccountStr,
             userAccount: userAccountStr,
           });
@@ -3391,7 +3396,7 @@ class WalletProviderHandler {
             const userAccountInstance = client.account;
             const isUserAccount = isKeyedAccount(tokenAccount, userAccountInstance);
             
-            globalThis.console.log('[TOKEN_DEBUG] modifyTokenSupply: Validation check', {
+            tokenDebug('[TOKEN_DEBUG] modifyTokenSupply: Validation check', {
               tokenGenerationDetected,
               tokenAccount: tokenAccountStr,
               userAccount: userAccountStr,
@@ -3403,7 +3408,7 @@ class WalletProviderHandler {
               const generatedAccountInstance = toAccountInstance(generatedAccount);
               if (generatedAccountInstance) {
                 const generatedAccountStr = toAccountString(generatedAccountInstance);
-                globalThis.console.warn('[TOKEN_DEBUG] modifyTokenSupply: ⚠️ REDIRECTING - modifyTokenSupply was called on user account', {
+                tokenDebug('[TOKEN_DEBUG] modifyTokenSupply: ⚠️ REDIRECTING - modifyTokenSupply was called on user account', {
                   originalTokenAccount: tokenAccountStr,
                   redirectingTo: generatedAccountStr,
                 });
@@ -3412,7 +3417,7 @@ class WalletProviderHandler {
                 );
                 tokenAccount = generatedAccountInstance;
               } else {
-                globalThis.console.error('[TOKEN_DEBUG] modifyTokenSupply: ❌ Cannot redirect - generatedAccount conversion failed', {
+                tokenDebug('[TOKEN_DEBUG] modifyTokenSupply: ❌ Cannot redirect - generatedAccount conversion failed', {
                   generatedAccount,
                 });
                 throw makeSerializedError(
@@ -3421,12 +3426,12 @@ class WalletProviderHandler {
                 );
               }
             } else {
-              globalThis.console.log('[TOKEN_DEBUG] modifyTokenSupply: ✅ Validation passed - token account is not user account');
+              tokenDebug('[TOKEN_DEBUG] modifyTokenSupply: ✅ Validation passed - token account is not user account');
             }
           }
 
           const finalTokenAccountStr = toAccountString(tokenAccount);
-          globalThis.console.log('[TOKEN_DEBUG] modifyTokenSupply: ✅ Final token account for modifyTokenSupply', {
+          tokenDebug('[TOKEN_DEBUG] modifyTokenSupply: ✅ Final token account for modifyTokenSupply', {
             finalTokenAccount: finalTokenAccountStr,
             userAccount: userAccountStr,
             accountsMatch: finalTokenAccountStr === userAccountStr,
@@ -3442,7 +3447,7 @@ class WalletProviderHandler {
       }
     }
 
-    globalThis.console.log('[TOKEN_DEBUG] prepareBuilderExecution: Completed', {
+    tokenDebug('[TOKEN_DEBUG] prepareBuilderExecution: Completed', {
       hasGeneratedAccount: !!generatedAccount,
       generatedAccount: generatedAccount ? generatedAccount.publicKeyString : null,
       tokenGenerationDetected,
@@ -3907,7 +3912,7 @@ class WalletProviderHandler {
           throw makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Operations must be an array');
         }
 
-        globalThis.console.log('[TOKEN_DEBUG] keeta_builder_computeBlocks: Starting', {
+        tokenDebug('[TOKEN_DEBUG] keeta_builder_computeBlocks: Starting', {
           operationCount: operations.length,
           operations: operations.map((op) => ({
             type: (op as { type?: unknown }).type,
@@ -3916,10 +3921,10 @@ class WalletProviderHandler {
         });
 
         try {
-          globalThis.console.log('[TOKEN_DEBUG] keeta_builder_computeBlocks: Preparing builder execution');
+          tokenDebug('[TOKEN_DEBUG] keeta_builder_computeBlocks: Preparing builder execution');
           const { client, builder } = await this.prepareBuilderExecution(operations, { computeBlocksAfterGenerateIdentifier: true });
           
-          globalThis.console.log('[TOKEN_DEBUG] keeta_builder_computeBlocks: Builder prepared, checking builder state', {
+          tokenDebug('[TOKEN_DEBUG] keeta_builder_computeBlocks: Builder prepared, checking builder state', {
             hasBuilder: !!builder,
             builderType: typeof builder,
             hasClient: !!client,
@@ -3928,7 +3933,7 @@ class WalletProviderHandler {
           
           // Validate that we have operations to compute blocks for
           if (operations.length === 0) {
-            globalThis.console.warn('[TOKEN_DEBUG] keeta_builder_computeBlocks: No operations to compute blocks for');
+            tokenDebug('[TOKEN_DEBUG] keeta_builder_computeBlocks: No operations to compute blocks for');
             throw makeSerializedError(
               KETA_ERROR_CODES.UNKNOWN_ERROR,
               'Cannot compute blocks: no operations provided',
@@ -3937,14 +3942,14 @@ class WalletProviderHandler {
           
           // Check if builder has required methods
           if (!builder || typeof (builder as { generateIdentifier?: unknown }).generateIdentifier !== 'function') {
-            globalThis.console.error('[TOKEN_DEBUG] keeta_builder_computeBlocks: Builder is invalid or missing methods');
+            tokenDebug('[TOKEN_DEBUG] keeta_builder_computeBlocks: Builder is invalid or missing methods');
             throw makeSerializedError(
               KETA_ERROR_CODES.UNKNOWN_ERROR,
               'Builder is invalid or not properly initialized',
             );
           }
           
-          globalThis.console.log('[TOKEN_DEBUG] keeta_builder_computeBlocks: Calling client.computeBuilderBlocks');
+          tokenDebug('[TOKEN_DEBUG] keeta_builder_computeBlocks: Calling client.computeBuilderBlocks');
           try {
             const result = await client.computeBuilderBlocks(builder);
             
@@ -3952,7 +3957,7 @@ class WalletProviderHandler {
             // The account should have been extracted there
             
             if (!result || !result.blocks || !Array.isArray(result.blocks)) {
-              globalThis.console.error('[TOKEN_DEBUG] keeta_builder_computeBlocks: Invalid result from computeBuilderBlocks', {
+              tokenDebug('[TOKEN_DEBUG] keeta_builder_computeBlocks: Invalid result from computeBuilderBlocks', {
                 result,
                 hasBlocks: !!result?.blocks,
                 blocksIsArray: Array.isArray(result?.blocks),
@@ -3963,7 +3968,7 @@ class WalletProviderHandler {
               );
             }
             
-            globalThis.console.log('[TOKEN_DEBUG] keeta_builder_computeBlocks: ✅ Success', {
+            tokenDebug('[TOKEN_DEBUG] keeta_builder_computeBlocks: ✅ Success', {
               blockCount: result.blocks.length,
               hasBlocks: true,
             });
@@ -3979,7 +3984,7 @@ class WalletProviderHandler {
                       ? block.hash
                       : null;
 
-                globalThis.console.log(`[TOKEN_DEBUG] keeta_builder_computeBlocks: Serializing block ${index + 1}/${result.blocks.length}`, {
+                tokenDebug(`[TOKEN_DEBUG] keeta_builder_computeBlocks: Serializing block ${index + 1}/${result.blocks.length}`, {
                   hash: hashValue,
                   bytesLength: byteArray.length,
                 });
@@ -3990,7 +3995,7 @@ class WalletProviderHandler {
                   hash: hashValue,
                 };
               } catch (blockError) {
-                globalThis.console.error(`[TOKEN_DEBUG] keeta_builder_computeBlocks: Error serializing block ${index}`, {
+                tokenDebug(`[TOKEN_DEBUG] keeta_builder_computeBlocks: Error serializing block ${index}`, {
                   error: blockError,
                   block,
                 });
@@ -4010,7 +4015,7 @@ class WalletProviderHandler {
               },
             };
           } catch (computeError) {
-            globalThis.console.error('[TOKEN_DEBUG] keeta_builder_computeBlocks: ❌ Error in client.computeBuilderBlocks', {
+            tokenDebug('[TOKEN_DEBUG] keeta_builder_computeBlocks: ❌ Error in client.computeBuilderBlocks', {
               error: computeError,
               errorMessage: computeError instanceof Error ? computeError.message : String(computeError),
               errorStack: computeError instanceof Error ? computeError.stack : undefined,
@@ -4032,7 +4037,7 @@ class WalletProviderHandler {
             throw computeError;
           }
         } catch (error) {
-          globalThis.console.error('[TOKEN_DEBUG] keeta_builder_computeBlocks: ❌ Error computing blocks', {
+          tokenDebug('[TOKEN_DEBUG] keeta_builder_computeBlocks: ❌ Error computing blocks', {
             error,
             errorMessage: error instanceof Error ? error.message : String(error),
             errorStack: error instanceof Error ? error.stack : undefined,
@@ -4124,7 +4129,7 @@ class WalletProviderHandler {
           // This matches the pattern in token-creation.ts where pendingToken.account is used after computeBlocks()
           let finalGeneratedAccount = initialGeneratedAccount;
           if (hasTokenGeneration && initialGeneratedAccount?.publicKeyString === '_PENDING_TOKEN_') {
-            globalThis.console.log('[TOKEN_DEBUG] keeta_builder_publish: Account still pending, extracting from builder after computeBlocks');
+            tokenDebug('[TOKEN_DEBUG] keeta_builder_publish: Account still pending, extracting from builder after computeBlocks');
             try {
               // After computeBlocks(), the pending account should be available
               // We need to extract it from the builder's internal state
@@ -4140,7 +4145,7 @@ class WalletProviderHandler {
                 const extractedAccount = toAccountString(pendingAccount);
                 if (extractedAccount) {
                   finalGeneratedAccount = { publicKeyString: extractedAccount, _serialized: true };
-                  globalThis.console.log('[TOKEN_DEBUG] keeta_builder_publish: ✅ Extracted account from builder pendingAccounts', {
+                  tokenDebug('[TOKEN_DEBUG] keeta_builder_publish: ✅ Extracted account from builder pendingAccounts', {
                     account: extractedAccount,
                   });
                 }
@@ -4148,20 +4153,20 @@ class WalletProviderHandler {
               
               // If that didn't work, try to re-process operations to extract the account
               if (!finalGeneratedAccount || finalGeneratedAccount.publicKeyString === '_PENDING_TOKEN_') {
-                globalThis.console.log('[TOKEN_DEBUG] keeta_builder_publish: Re-processing operations to extract account');
+                tokenDebug('[TOKEN_DEBUG] keeta_builder_publish: Re-processing operations to extract account');
                 const { generatedAccount: reprocessedAccount } = await this.prepareBuilderExecution(
                   operations,
                   { computeBlocksAfterGenerateIdentifier: true },
                 );
                 if (reprocessedAccount && reprocessedAccount.publicKeyString !== '_PENDING_TOKEN_') {
                   finalGeneratedAccount = reprocessedAccount;
-                  globalThis.console.log('[TOKEN_DEBUG] keeta_builder_publish: ✅ Extracted account from re-processing', {
+                  tokenDebug('[TOKEN_DEBUG] keeta_builder_publish: ✅ Extracted account from re-processing', {
                     account: reprocessedAccount.publicKeyString,
                   });
                 }
               }
             } catch (extractError) {
-              globalThis.console.error('[TOKEN_DEBUG] keeta_builder_publish: Failed to extract account from builder', {
+              tokenDebug('[TOKEN_DEBUG] keeta_builder_publish: Failed to extract account from builder', {
                 error: extractError,
               });
             }
@@ -4174,12 +4179,12 @@ class WalletProviderHandler {
           // If we computed blocks, we need to call computeBuilderBlocks again before publishing
           // because publishBuilder expects blocks to already be computed
           if (hasTokenGeneration) {
-            globalThis.console.log('[TOKEN_DEBUG] keeta_builder_publish: Computing blocks before publishing (token creation flow)', {
+            tokenDebug('[TOKEN_DEBUG] keeta_builder_publish: Computing blocks before publishing (token creation flow)', {
               hasGeneratedAccount: !!generatedAccount,
               generatedAccountValue: generatedAccount?.publicKeyString,
             });
             await client.computeBuilderBlocks(builder);
-            globalThis.console.log('[TOKEN_DEBUG] keeta_builder_publish: ✅ Blocks computed, ready to publish');
+            tokenDebug('[TOKEN_DEBUG] keeta_builder_publish: ✅ Blocks computed, ready to publish');
           }
           
           const publishResult = await client.publishBuilder(builder);

@@ -454,7 +454,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                               <ShieldCheck
                                 size={16}
-                                style={{ color: cert.isValid ? '#22c55e' : 'var(--danger)' }}
+                                className={cert.isValid ? 'status-icon--success' : 'status-icon--danger'}
                               />
                               <span style={{ fontSize: '14px', fontWeight: 600 }}>
                                 {subjectInfo.name || 'Identity Certificate'}
@@ -473,17 +473,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                           <div style={{ textAlign: 'right' }}>
                             {cert.isValid ? (
                               <span
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  padding: '2px 8px',
-                                  borderRadius: 999,
-                                  background: expiringSoon ? '#f59e0b1a' : '#22c55e1a',
-                                  color: expiringSoon ? '#f59e0b' : '#22c55e',
-                                  fontSize: '11px',
-                                  fontWeight: 500,
-                                }}
+                                className={`status-badge ${expiringSoon ? 'status-badge--warning' : 'status-badge--success'}`}
                               >
                                 {expiringSoon ? (
                                   <>
@@ -498,19 +488,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                                 )}
                               </span>
                             ) : (
-                              <span
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  padding: '2px 8px',
-                                  borderRadius: 999,
-                                  background: '#ef44441a',
-                                  color: '#ef4444',
-                                  fontSize: '11px',
-                                  fontWeight: 500,
-                                }}
-                              >
+                              <span className="status-badge status-badge--danger">
                                 <AlertCircle size={12} />
                                 Expired
                               </span>
@@ -731,7 +709,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                       <div style={{ flex: 1 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <ShieldCheck size={16} style={{ color: 'var(--accent)' }} />
-                          <span style={{ fontSize: '14px', fontWeight: 600 }}>{provider.name}</span>
+                          <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--foreground)' }}>{provider.name}</span>
                         </div>
                       </div>
                       <ChevronRight size={16} style={{ color: 'var(--muted)' }} />
@@ -768,18 +746,8 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
               {connecting ? (
                 <Loader2 size={32} className="animate-spin" style={{ color: 'var(--accent)' }} />
               ) : (
-                <div
-                  style={{
-                    width: 56,
-                    height: 56,
-                    borderRadius: '50%',
-                    background: '#22c55e1a',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Check size={28} color="#22c55e" />
+                <div className="success-circle">
+                  <Check size={28} />
                 </div>
               )}
               <div>

@@ -14,7 +14,7 @@ const FONT_FAMILY_STACKS: Record<WalletFontFamily, string> = {
 };
 
 const resolveTheme = (theme: WalletTheme): WalletTheme =>
-  theme === 'light' || theme === 'midnight' || theme === 'dawn' || theme === 'brutalist' ? theme : 'dark';
+  theme === 'light' || theme === 'midnight' || theme === 'dawn' ? theme : 'dark';
 
 export const applyWalletPreferencesToDom = (
   container: HTMLElement | null,

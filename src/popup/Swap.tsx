@@ -224,7 +224,7 @@ export default function Swap({ onBack, tokens, baseTokenAddress, onNavigateToAdd
     }
 
     return (
-      <div className="send-token-fallback" aria-hidden="true" style={{ width: '100%', height: '100%', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#48484A', fontSize: '10px', color: '#fff' }}>
+      <div className="token-fallback-icon" aria-hidden="true">
         {fallbackLabel}
       </div>
     );
