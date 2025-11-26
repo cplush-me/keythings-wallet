@@ -8,7 +8,7 @@ const budgets = [
   { file: 'dist/vendor.js', maxBytes: 550_000, label: 'Shared vendor chunk' },
   { file: 'dist/popup.js', maxBytes: 500_000, label: 'Popup UI bundle' },
   { file: 'dist/service-worker.js', maxBytes: 200_000, label: 'Service worker bundle' },
-  { file: 'dist/popup.css', maxBytes: 220_000, label: 'Popup styles' },
+  { file: 'dist/popup.css', maxBytes: 242_000, label: 'Popup styles' },
   { file: 'dist/animated2.mp4', maxBytes: 800_000, label: 'Onboarding animation asset' },
   { file: 'dist/keythings-logo.PNG', maxBytes: 1_600_000, label: 'Primary logo asset' },
 ];

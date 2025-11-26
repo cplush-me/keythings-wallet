@@ -20,7 +20,7 @@ import {
 import { secureLogger } from '~/lib/secure-logger';
 import { Button } from '~/components/ui';
 import { applyWalletPreferencesToDom } from './applyWalletPreferences';
-import './settings.css';
+import './pages/settings.css';
 
 type PreferencesProps = {
   onClose: () => void;

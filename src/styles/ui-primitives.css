@@ -12,13 +12,13 @@ button.keeta-button.back-chip {
   gap: 6px;
   cursor: pointer;
   padding: 6px 0;
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 0.875rem;
+  font-weight: 500;
   transition: color var(--anim-short) ease, transform var(--anim-short) ease;
   margin: 0;
   line-height: 1;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .back-chip:hover,

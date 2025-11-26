@@ -59,22 +59,21 @@ const serviceWorkerSingleFilePlugin = (): Plugin => ({
   },
 });
 
-export default defineConfig(({ command, mode }) => {
-  const isBuild = command === 'build';
+export default defineConfig(({ mode }) => {
   const isDevelopment = mode === 'development';
 
   return {
     base: './',
     plugins: [react(), crx({ manifest: manifest as any })],
     build: {
-      sourcemap: !isBuild,
+      sourcemap: true,
       chunkSizeWarningLimit: 3000,
       // Memory optimization settings
       minify: 'terser',
       terserOptions: {
         compress: {
           drop_console: false, // Enable console logs for debugging
-          drop_debugger: isBuild,
+          drop_debugger: true,
         },
         mangle: {
           keep_fnames: false,
@@ -156,15 +155,6 @@ export default defineConfig(({ command, mode }) => {
       // Add window polyfill for service worker context
       'window': 'globalThis'
     },
-    optimizeDeps: {
-      // Include browser-compatible polyfills
-      include: [
-        'buffer',
-        'process'
-      ],
-      // Force pre-bundling to avoid initialization issues
-      force: true
-    },
     esbuild: {
       // Ensure proper module handling
       target: 'es2020',
@@ -184,12 +174,6 @@ export default defineConfig(({ command, mode }) => {
       transformMixedEsModules: true,
       // Ensure proper module resolution
       strictRequires: true
-    },
-    // Memory optimization settings
-    server: {
-      fs: {
-        strict: false
-      }
     }
   };
 });

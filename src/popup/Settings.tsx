@@ -26,7 +26,7 @@ import { getActiveId, loadWallets, saveWallets, setActiveId } from '~/lib/wallet
 import type { WalletMeta } from '~/lib/wallet-store';
 import { secureLogger } from '~/lib/secure-logger';
 import { Button, Checkbox, Input, Toggle } from '~/components/ui';
-import './settings.css';
+import './pages/settings.css';
 
 const AUTO_LOCK_OPTIONS = [1, 5, 10, 30, 60];
 const MESSAGE_TIMEOUT = 4000;
