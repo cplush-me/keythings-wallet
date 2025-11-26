@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   Loader2,
   ChevronDown,
+  PanelLeft,
 } from 'lucide-react';
 
 import {
@@ -16,6 +17,7 @@ import {
   type WalletLanguage,
   type WalletSettings,
   type WalletTheme,
+  type WalletDefaultLayout,
 } from '~/lib/settings';
 import { secureLogger } from '~/lib/secure-logger';
 import { Button } from '~/components/ui';
@@ -32,11 +34,10 @@ type FeedbackState =
 
 const initialFeedback: FeedbackState = { type: 'info', message: '' };
 
-type PreferenceDropdown = 'theme' | 'language' | 'fontFamily';
+type PreferenceDropdown = 'theme' | 'language' | 'fontFamily' | 'layout';
 type PreferenceOption<T extends string> = { value: T; label: string; description?: string };
 
 const THEME_OPTIONS: PreferenceOption<WalletTheme>[] = [
-  { value: 'dark', label: 'Dark' },
   { value: 'light', label: 'Light' },
   { value: 'midnight', label: 'Midnight Neon' },
   { value: 'dawn', label: 'Solarized Dawn' },
@@ -50,9 +51,13 @@ const LANGUAGE_OPTIONS: PreferenceOption<WalletLanguage>[] = [
 ];
 
 const FONT_FAMILY_OPTIONS: PreferenceOption<WalletFontFamily>[] = [
-  { value: 'inter', label: 'Inter (Modern)' },
   { value: 'roboto', label: 'Roboto (Clean)' },
   { value: 'mono', label: 'Mono (Developer)' },
+];
+
+const LAYOUT_OPTIONS: PreferenceOption<WalletDefaultLayout>[] = [
+  { value: 'popup', label: 'Popup' },
+  { value: 'sidepanel', label: 'Side Panel' },
 ];
 
 const getOptionLabel = <T extends string>(
@@ -61,14 +66,15 @@ const getOptionLabel = <T extends string>(
   fallback: string,
 ): string => options.find((option) => option.value === value)?.label ?? fallback;
 
-const getThemeLabel = (value: WalletTheme): string => getOptionLabel(THEME_OPTIONS, value, 'Dark');
+const getThemeLabel = (value: WalletTheme): string => getOptionLabel(THEME_OPTIONS, value, 'Solarized Dawn');
 const getLanguageLabel = (value: WalletLanguage): string => getOptionLabel(LANGUAGE_OPTIONS, value, 'English');
 const getFontFamilyLabel = (value: WalletFontFamily): string => {
   if (value === 'rounded') {
     return 'Roboto (Clean)';
   }
-  return getOptionLabel(FONT_FAMILY_OPTIONS, value, 'Inter');
+  return getOptionLabel(FONT_FAMILY_OPTIONS, value, 'Roboto (Clean)');
 };
+const getLayoutLabel = (value: WalletDefaultLayout): string => getOptionLabel(LAYOUT_OPTIONS, value, 'Popup');
 
 function useFeedback() {
   const [feedback, setFeedback] = React.useState<FeedbackState>(initialFeedback);
@@ -204,6 +210,37 @@ export default function Preferences({ onClose }: PreferencesProps) {
     })();
   };
 
+  const handleLayoutSelect = (value: WalletDefaultLayout) => {
+    (async () => {
+      try {
+        const updated = await saveWalletSettings({
+          defaultLayout: value,
+        });
+        setSettings(updated);
+        showFeedback('success', `Layout set to ${getLayoutLabel(value)}.`);
+
+        if (
+          value === 'sidepanel' &&
+          typeof chrome !== 'undefined' &&
+          chrome.windows?.getCurrent &&
+          chrome.sidePanel?.open
+        ) {
+          try {
+            const window = await chrome.windows.getCurrent();
+            if (window.id) {
+              await chrome.sidePanel.open({ windowId: window.id });
+            }
+          } catch (error) {
+            secureLogger.warn('Failed to open side panel immediately:', error);
+          }
+        }
+      } catch (error) {
+        secureLogger.warn('Failed to update layout preference:', error);
+        showFeedback('error', 'Could not update layout preference.');
+      }
+    })();
+  };
+
   const handleDropdownToggle = (dropdown: PreferenceDropdown) => {
     setOpenDropdown((current) => (current === dropdown ? null : dropdown));
   };
@@ -266,6 +303,70 @@ export default function Preferences({ onClose }: PreferencesProps) {
                     aria-selected={settings.theme === option.value}
                   >
                     <Settings size={16} className="settings-dropdown-option-icon" />
+                    <div className="settings-dropdown-option-text">
+                      <span className="settings-dropdown-option-name">{option.label}</span>
+                    </div>
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="wallet-settings-item">
+        <header>
+          <PanelLeft size={16} />
+          <h3>Layout</h3>
+        </header>
+        <div className="settings-toggle">
+          <div className="settings-toggle-text">
+            <p>Choose how the wallet opens by default.</p>
+          </div>
+          <div className="settings-dropdown">
+            <Button
+              type="button"
+              className="settings-dropdown-trigger"
+              onClick={() => handleDropdownToggle('layout')}
+              variant="surface"
+              size="compact"
+              aria-label="Select wallet layout"
+              aria-haspopup="listbox"
+              aria-expanded={openDropdown === 'layout'}
+              disabled={loading}
+            >
+              <div className="settings-dropdown-content">
+                <PanelLeft size={16} className="settings-dropdown-icon" />
+                <span>{getLayoutLabel(settings.defaultLayout)}</span>
+                <ChevronDown
+                  size={16}
+                  className={`settings-dropdown-chevron ${
+                    openDropdown === 'layout' ? 'settings-dropdown-chevron--open' : ''
+                  }`}
+                />
+              </div>
+            </Button>
+            {openDropdown === 'layout' && (
+              <div className="settings-dropdown-menu" role="listbox" aria-label="Wallet layout options">
+                {LAYOUT_OPTIONS.map((option) => (
+                  <Button
+                    key={option.value}
+                    type="button"
+                    className={`settings-dropdown-option ${
+                      settings.defaultLayout === option.value ? 'settings-dropdown-option--selected' : ''
+                    }`}
+                    onClick={() => {
+                      if (settings.defaultLayout !== option.value) {
+                        handleLayoutSelect(option.value);
+                      }
+                      setOpenDropdown(null);
+                    }}
+                    variant="surface"
+                    size="compact"
+                    role="option"
+                    aria-selected={settings.defaultLayout === option.value}
+                  >
+                    <PanelLeft size={16} className="settings-dropdown-option-icon" />
                     <div className="settings-dropdown-option-text">
                       <span className="settings-dropdown-option-name">{option.label}</span>
                     </div>
