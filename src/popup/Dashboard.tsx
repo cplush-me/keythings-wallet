@@ -165,6 +165,7 @@ export default function Dashboard() {
   const [showNetworkSelector, setShowNetworkSelector] = useState(false);
   const [addContactSource, setAddContactSource] = useState<DashboardView | null>(null);
 
+  const networkSelectorRef = useRef<HTMLDivElement | null>(null);
   const clearAddContactSourceTimeoutRef = useRef<number | null>(null);
   const recoveryResetTimeoutRef = useRef<number | null>(null);
   const receiveCopyTimeoutRef = useRef<number | null>(null);
@@ -1251,6 +1252,35 @@ export default function Dashboard() {
     }
   }, [network, setNetwork]);
 
+  useEffect(() => {
+    if (!showNetworkSelector) {
+      return;
+    }
+
+    const handleClickOutside = (event: Event) => {
+      if (!networkSelectorRef.current) {
+        return;
+      }
+
+      const target = event.target as Node | null;
+      if (!target) {
+        return;
+      }
+
+      if (!networkSelectorRef.current.contains(target)) {
+        setShowNetworkSelector(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
+  }, [showNetworkSelector, setShowNetworkSelector]);
+
   const handleDeveloperBack = useCallback(() => {
     // If we came from Manage Tokens (via token detail), go back to Manage Tokens
     if (selectedToken) {
@@ -1787,7 +1817,7 @@ export default function Dashboard() {
               recoveryCompleted={recoveryCompleted}
             />
             <div className="dashboard-navbar-right">
-              <div style={{ position: 'relative' }}>
+              <div ref={networkSelectorRef} style={{ position: 'relative' }}>
                 <div className="network-selector-compact" onClick={() => setShowNetworkSelector(!showNetworkSelector)}>
                   <div className={`network-status-dot ${isConnected ? 'connected' : 'disconnected'}`} />
                   <div className="network-content">{NETWORK_LABELS[network]}</div>

@@ -1040,7 +1040,7 @@
   position: absolute;
   top: 100%;
   right: 0;
-  background: var(--surface-alt);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
   box-shadow: var(--shadow-card-xl);
@@ -1058,7 +1058,7 @@
 }
 
 .network-option:hover {
-  background: var(--surface-alt-strong);
+  background: var(--glass-highlight);
 }
 
 .network-option.selected {
