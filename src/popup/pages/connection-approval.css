@@ -1,0 +1,184 @@
+/* Connection Approval / Transaction Review Page */
+
+.connection-approval-section {
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) 12px;
+}
+
+.connection-approval-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 360px;
+  min-height: 100%;
+  gap: var(--spacing-md);
+}
+
+.connection-approval-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-md);
+  width: 100%;
+  padding-bottom: 80px;
+}
+
+.connection-approval-content .journey-header {
+  padding-top: var(--spacing-md) !important;
+}
+
+.connection-approval-footer {
+  margin-top: auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  align-items: center;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--background);
+  z-index: 10;
+  padding: var(--spacing-md) 12px var(--spacing-md) 12px;
+}
+
+.connection-approval-footer .journey-validation-message {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+}
+
+.connection-approval-footer .action-btn {
+  width: 100%;
+}
+
+.transaction-actions-row {
+  display: flex;
+  gap: var(--spacing-sm);
+  width: 100%;
+}
+
+.transaction-actions-row .action-btn {
+  flex: 1;
+  min-width: 0;
+}
+
+.transaction-actions-row .action-btn:first-child {
+  color: var(--error) !important;
+}
+
+.transaction-actions-row .action-btn:first-child:hover,
+.transaction-actions-row .action-btn:first-child:focus-visible {
+  color: var(--error) !important;
+}
+
+.connection-approval-card {
+  width: 100%;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+  border-radius: var(--radius);
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(180deg, var(--glass-surface), rgba(10, 10, 10, 0.78));
+  box-shadow: var(--shadow-card-lg);
+}
+
+.connection-approval-heading {
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  color: var(--muted-light);
+  margin: 0 0 4px;
+}
+
+.connection-approval-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+}
+
+.connection-approval-row-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: var(--muted-light);
+}
+
+.connection-approval-row-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+  max-width: 60%;
+  word-break: break-word;
+}
+
+.connection-approval-row--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--spacing-xs);
+}
+
+.connection-approval-row-value--message {
+  align-items: stretch;
+  text-align: left;
+  max-width: 100%;
+}
+
+.signature-message {
+  margin: 0;
+  padding: var(--spacing-sm);
+  border-radius: 6px;
+  background: var(--surface-veil);
+  color: var(--muted-light);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  max-height: 200px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.connection-approval-primary {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text);
+  word-break: break-all;
+}
+
+.connection-approval-secondary {
+  font-size: 0.75rem;
+  color: var(--muted);
+  word-break: break-all;
+}
+
+.connection-approval-footnote {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin: 0;
+  text-align: center;
+  max-width: 320px;
+}
+
+.connection-approval-site {
+  font-weight: 600;
+}
+
+.connection-approval-queue {
+  padding: 6px 12px;
+  border-radius: 9999px;
+  border: 1px solid var(--glass-highlight);
+  font-size: 0.7rem;
+  color: var(--muted-light);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--glass-surface);
+}

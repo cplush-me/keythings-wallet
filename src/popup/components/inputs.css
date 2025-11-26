@@ -1,0 +1,373 @@
+﻿/* Input Components */
+
+/* Inputs */
+.glass-input {
+  width: 100%;
+  background: var(--glass-overlay);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  color: var(--text);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  height: var(--control-height);
+  min-height: var(--control-height);
+  padding: 0 var(--control-padding-inline);
+  line-height: 1.4;
+  display: block;
+  box-sizing: border-box;
+}
+
+.glass-input:focus {
+  outline: none;
+  box-shadow: var(--focus);
+  border-color: var(--accent);
+  background: var(--glass-surface);
+}
+
+textarea.glass-input {
+  height: auto;
+  min-height: calc(var(--control-height) * 2.4);
+  padding: var(--spacing-sm);
+  line-height: 1.5;
+}
+
+/* Inputs theme: white text on dark background, inputs themselves slightly gray */
+.glass-input,
+textarea.glass-input {
+  color: var(--white);
+  background: var(--glass-overlay);
+  border: 1px solid var(--glass-border);
+}
+
+.glass-input::placeholder {
+  color: var(--muted);
+}
+
+/* Password input container */
+.password-input-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-container .glass-input {
+  padding-right: calc(var(--control-padding-inline) + var(--spacing-md) * 2);
+  /* Space for toggle button */
+}
+
+/* Disable browser's default password visibility toggle */
+.password-input-container input[type="password"]::-ms-reveal,
+.password-input-container input[type="password"]::-ms-clear {
+  display: none;
+}
+
+.password-input-container input[type="password"]::-webkit-credentials-auto-fill-button {
+  display: none;
+}
+
+/* Hide any browser-generated password visibility icons */
+.password-input-container input::-webkit-outer-spin-button,
+.password-input-container input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.password-input-container input[type="password"]::-webkit-textfield-decoration-container {
+  display: none;
+}
+
+/* Password input group with reserved space for strength indicator */
+.journey-input-group--password {
+  margin-bottom: 20px;
+  /* Reserved space for strength indicator */
+}
+
+/* Confirm password field - pull up to compensate for password gutter */
+.journey-input-group--confirm-password {
+  margin-top: -16px;
+  /* Pull up to compensate for password strength gutter */
+}
+
+/* Unlock password field - no need for extra space since error is inline */
+.journey-input-group--unlock-password {
+  margin-bottom: 0;
+  /* No extra space needed since error is inline */
+}
+
+/* Challenge button container - add spacing from input fields */
+.challenge-button-container {
+  margin-top: 2px;
+  /* Add 2px to the existing 6px gap = 8px total spacing */
+}
+
+/* Create button container - add spacing from input fields */
+.create-button-container {
+  margin-top: 2px;
+  /* Add 2px to the existing 6px gap = 8px total spacing */
+}
+
+/* Import button container - add spacing from input fields */
+.import-button-container {
+  margin-top: 2px;
+  /* Add 2px to the existing 6px gap = 8px total spacing */
+}
+
+/* Wallet selector dropdown */
+.wallet-selector {
+  position: relative;
+  width: 100%;
+}
+
+.wallet-selector-trigger {
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  transition: border-color var(--anim-short) ease, box-shadow var(--anim-short) ease;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  width: 100%;
+  text-align: left;
+}
+
+.wallet-selector-trigger:hover {
+  border-color: var(--accent-muted);
+  background: var(--border-hairline);
+  box-shadow: var(--shadow-card-slim);
+}
+
+.wallet-dropdown-icon {
+  color: var(--muted);
+  flex-shrink: 0;
+  transition: transform var(--anim-short) ease;
+}
+
+.wallet-dropdown-icon--open {
+  transform: rotate(180deg);
+}
+
+.wallet-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-top: 4px;
+  z-index: 20;
+  box-shadow: 0 8px 32px var(--overlay-scrim-soft);
+  transition: all var(--anim-short) ease;
+  animation: dropdownSlideIn 0.2s ease-out;
+  max-height: 180px;
+  /* Approximately 3 items * 60px per item */
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* Custom scrollbar for wallet dropdown */
+.wallet-dropdown::-webkit-scrollbar {
+  display: none;
+}
+
+.wallet-dropdown::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 3px;
+}
+
+.wallet-dropdown::-webkit-scrollbar-thumb {
+  background: var(--muted);
+  border-radius: 3px;
+  opacity: 0.6;
+}
+
+.wallet-dropdown::-webkit-scrollbar-thumb:hover {
+  background: var(--text);
+  opacity: 0.8;
+}
+
+@keyframes dropdownSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.wallet-dropdown-item {
+  background: none;
+  border: none;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  transition: background-color var(--anim-short) ease;
+  width: 100%;
+  text-align: left;
+  border-radius: 0;
+}
+
+.wallet-dropdown-item:first-child {
+  border-radius: 12px 12px 0 0;
+}
+
+.wallet-dropdown-item:last-child {
+  border-radius: 0 0 12px 12px;
+}
+
+.wallet-dropdown-item:hover {
+  background: var(--glass-bg);
+}
+
+.wallet-dropdown-item--selected {
+  background: var(--glass-bg);
+  border-left: 3px solid var(--accent);
+  font-weight: 500;
+}
+
+.journey-input-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.journey-validation-message {
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.journey-validation-message--success {
+  color: var(--success);
+}
+
+.journey-validation-message--error {
+  color: var(--error);
+}
+
+/* Reserve space for error messages to prevent layout shifts */
+.journey-inputs-section {
+  position: relative;
+}
+
+.journey-inputs-section::after {
+  content: '';
+  display: block;
+  min-height: 32px;
+  /* Reserve space for error message */
+  margin-top: 8px;
+}
+
+.journey-inputs-section--compact::after {
+  min-height: 0;
+  margin-top: 0;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 8px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  transition: color var(--anim-short) ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.password-toggle-btn:hover {
+  color: var(--text);
+}
+
+.password-toggle-btn:active {
+  transform: scale(0.9);
+  transition: transform 0.1s ease;
+}
+
+/* Password strength indicator */
+.password-strength {
+  margin-top: 2px;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 16px;
+  /* Reserve space to prevent layout shift */
+  white-space: nowrap;
+  /* Prevent text wrapping */
+  overflow: hidden;
+  /* Hide overflow */
+  text-overflow: ellipsis;
+  /* Show ellipsis if text is too long */
+}
+
+.password-strength-weak {
+  color: var(--error);
+  /* Red-500 */
+}
+
+.password-strength-medium {
+  color: var(--warning);
+  /* Yellow-500 */
+}
+
+.password-strength-strong {
+  color: var(--success);
+  /* Green-500 */
+}
+
+.password-strength-bar {
+  height: 3px;
+  background: var(--surface-overlay);
+  /* Gray-700 */
+  border-radius: 2px;
+  overflow: hidden;
+  flex: 1;
+  box-shadow: var(--shadow-panel-inset);
+}
+
+.password-strength-fill {
+  height: 100%;
+  transition: width var(--anim-short) ease, background-color var(--anim-short) ease;
+  border-radius: 2px;
+}
+
+.password-strength-fill--weak {
+  width: 33%;
+  background: linear-gradient(90deg, var(--error), var(--critical));
+  /* Red gradient */
+}
+
+.password-strength-fill--medium {
+  width: 66%;
+  background: linear-gradient(90deg, var(--warning), var(--warning));
+  /* Yellow gradient */
+}
+
+.password-strength-fill--strong {
+  width: 100%;
+  background: linear-gradient(90deg, var(--success), var(--success));
+  /* Green gradient */
+}
+
+/* Micro-interactions */
+.hover-elevate {
+  transition: transform var(--anim-short) ease, box-shadow var(--anim-short) ease;
+}
+
+.hover-elevate:hover {
+  transform: translateY(-2px);
+}

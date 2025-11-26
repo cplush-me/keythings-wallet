@@ -1,0 +1,147 @@
+﻿/* Table Components */
+
+.virtual-table {
+  width: 100%;
+  border-radius: 16px;
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(180deg, rgba(26, 26, 26, 0.94), rgba(10, 10, 10, 0.92));
+  overflow: hidden;
+}
+
+.virtual-table-header {
+  display: grid;
+  align-items: center;
+  padding: 12px 16px;
+  background: var(--surface-veil);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  gap: 12px;
+}
+
+.virtual-table-header--tokens,
+.virtual-table-row--tokens {
+  grid-template-columns: minmax(0, 1fr) minmax(96px, auto);
+}
+
+.virtual-table-header--storage,
+.virtual-table-row--storage {
+  grid-template-columns: minmax(120px, 1.1fr) minmax(140px, 1fr) minmax(140px, 1fr) minmax(140px, 1fr) minmax(96px, 0.9fr);
+}
+
+.virtual-table-header-cell {
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+}
+
+.virtual-table-header-cell--amount,
+.virtual-table-header-cell--right {
+  justify-content: flex-end;
+}
+
+.virtual-table-body {
+  position: relative;
+}
+
+.virtual-table-body--tokens {
+  max-height: 240px;
+}
+
+.virtual-table-body--storage {
+  max-height: 260px;
+}
+
+.virtualized-list {
+  position: relative;
+  overflow-y: auto;
+}
+
+.virtualized-list::-webkit-scrollbar {
+  display: none;
+}
+
+.virtualized-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.virtualized-list::-webkit-scrollbar-thumb {
+  background: var(--surface-veil-bright);
+  border-radius: 3px;
+}
+
+.virtualized-list::-webkit-scrollbar-thumb:hover {
+  background: var(--surface-veil-bright);
+}
+
+.virtual-table-row {
+  display: grid;
+  align-items: center;
+  padding: 12px 16px;
+  border-top: 1px solid var(--glass-highlight);
+  transition: background-color var(--anim-short) ease;
+}
+
+.virtual-table-row:first-of-type {
+  border-top: none;
+}
+
+.virtual-table-row:hover {
+  background: var(--glass-surface);
+}
+
+.virtual-table-row--skeleton {
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.virtual-table-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.virtual-table-cell--amount {
+  justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+.virtual-table-empty {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.token-chip {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-veil-strong);
+}
+
+.token-chip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.token-chip-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 600;
+  border-radius: 50%;
+}

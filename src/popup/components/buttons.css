@@ -1,0 +1,103 @@
+﻿/* Button Components */
+
+
+.action-btn--full {
+  width: 100%;
+  max-width: none;
+  /* Removed width constraint to allow full extension */
+  margin: 0;
+  /* Removed side margins */
+}
+
+.action-btn--align-start {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.action-btn__stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+}
+
+.action-btn__row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.action-btn--stacked .action-btn__stack {
+  gap: 6px;
+}
+
+.action-btn--stacked .action-btn__row {
+  flex-direction: column;
+  gap: 4px;
+}
+
+.action-btn__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+}
+
+.action-btn__content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+}
+
+.action-btn--align-start .action-btn__content,
+.action-btn--with-description .action-btn__content {
+  align-items: flex-start;
+}
+
+.action-btn__label {
+  font-weight: 400;
+  /* Changed from 600 to 400 for not bold */
+}
+
+.action-btn__description {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Glass buttons */
+.glass-btn {
+  background: linear-gradient(180deg, var(--glass-bg), var(--glass-overlay));
+  border: 1px solid var(--glass-border);
+  color: var(--text);
+  padding: 10px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform var(--anim-short) ease, box-shadow var(--anim-short) ease, background var(--anim-short) ease;
+  box-shadow: var(--shadow-card);
+  font-size: 14px;
+  font-weight: 500;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.glass-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-md);
+  background: linear-gradient(180deg, var(--glass-highlight), var(--glass-bg));
+}
+
+.glass-btn:active {
+  transform: scale(0.98);
+}
+
+.glass-btn:focus {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+/* Inputs */

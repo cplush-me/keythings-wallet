@@ -26,7 +26,6 @@
   ],
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
-    "dev": "vite",
     "build:wallet-core": "cd packages/wallet-core && bun run build",
     "build": "bun run build:wallet-core && bun run vite build",
     "build:debug": "cross-env CSS_TRANSFORMER_WASM=1 bun run vite build --debug",

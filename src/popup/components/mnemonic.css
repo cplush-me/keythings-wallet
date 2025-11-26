@@ -1,0 +1,161 @@
+/* Mnemonic & Wallet Components */
+
+/* Wallet list */
+.wallet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 calc(-1 * var(--spacing-sm));
+  padding: 0 var(--spacing-sm);
+}
+
+.wallet-pill {
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  padding: 12px 16px;
+  width: 100%;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: left;
+  justify-content: flex-start !important;
+  height: auto !important;
+  min-height: 64px;
+}
+
+.wallet-pill-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.wallet-pill-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.wallet-pill-address {
+  font-size: 12px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+
+.wallet-pill:hover {
+  background: var(--glass-highlight);
+  border-color: var(--accent-muted);
+}
+
+.wallet-pill.selected {
+  background: var(--accent-muted);
+  border-color: var(--accent);
+}
+
+/* Mnemonic table */
+.mnemonic-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.mnemonic-row {
+  display: table-row;
+}
+
+.mnemonic-cell {
+  padding: 8px 12px;
+  vertical-align: middle;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  height: 32px;
+  font-family: inherit;
+  white-space: nowrap;
+  overflow: visible;
+  min-width: 0;
+  width: 33.33%;
+}
+
+.mnemonic-cell:last-child {
+  border-right: none;
+}
+
+.mnemonic-cell .mnemonic-index {
+  margin-right: 8px;
+  display: inline-block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  user-select: none;
+}
+
+.mnemonic-cell .mnemonic-word {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text);
+  user-select: text;
+}
+
+/* Copy section */
+.copy-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: var(--spacing-sm);
+  position: relative;
+}
+
+.copy-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--text);
+  cursor: pointer;
+  transition: color var(--anim-short) ease;
+}
+
+.copy-button:hover:not(:disabled) {
+  color: var(--muted);
+}
+
+.copy-button:active:not(:disabled) {
+  transform: scale(0.95);
+  transition: transform 0.1s ease;
+}
+
+.copy-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.copy-success {
+  color: var(--success);
+  font-size: 12px;
+  font-weight: 500;
+  animation: fadeInOut 2s ease-in-out;
+}
+
+.table-copy-notification {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--success);
+  font-size: 12px;
+  font-weight: 500;
+  animation: fadeInOut 2s ease-in-out;
+  white-space: nowrap;
+  z-index: 20;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}

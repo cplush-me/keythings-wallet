@@ -46,11 +46,7 @@ Ensure the following tools are installed locally before working with the project
    ```bash
    bun install
    ```
-2. Start the Vite development server. This serves the popup UI and rebuilds background/content scripts on file changes:
-   ```bash
-   bun run dev
-   ```
-3. Build the extension when you are ready to test or ship:
+2. Build the extension:
    ```bash
    bun run build
    ```
@@ -65,7 +61,7 @@ Ensure the following tools are installed locally before working with the project
    location that Tailwind expects, so the WASM transformer is always available.
    Running the provided script ensures compatibility across Node and Bun
    versions without requiring manual environment tweaks.
-4. Load the generated `dist/` directory as described in [Loading the Extension](#loading-the-extension).
+3. Load the generated `dist/` directory as described in [Loading the Extension](#loading-the-extension).
 
 ## Cross-Platform Build Configuration
 
@@ -161,7 +157,6 @@ A consistent workflow keeps the extension stable and secure:
 
 | Command | Description |
 | --- | --- |
-| `bun run dev` | Launches Vite in development mode for the popup UI and rebuilds MV3 assets on change. |
 | `bun run lint` | Runs ESLint across the `src` directory. |
 | `bun run build` | Produces a production build of the extension. Run once after completing changes. |
 | `bun run check:bundle` | Checks key bundle and asset size budgets in `dist/` after a build. |
@@ -285,7 +280,7 @@ RUN bun run build \
 ### Build is slow
 - First build can take 10-15 seconds due to Keeta SDK bundling
 - Subsequent builds are faster (~5-7 seconds)
-- Use `bun run dev` for faster development iteration
+- After building, reload the extension in Chrome to test changes
 
 ### Out of memory during build
 ```bash

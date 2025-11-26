@@ -1,0 +1,30 @@
+/* Token Details Page */
+
+/* Reduce spacing for Token Details page */
+.token-detail-container .token-field-section {
+  margin-bottom: var(--spacing-sm);
+}
+
+.token-detail-container .token-actions {
+  margin-top: var(--spacing-sm);
+}
+
+/* Remove padding from Operation Fee row in Token Details page */
+.token-detail-container .operation-fee-row {
+  padding: 0 !important;
+}
+
+/* Additional spacing reduction for Token Details page */
+.token-detail-container .token-field-section {
+  margin-bottom: 0 !important;
+}
+
+.token-detail-container .token-actions {
+  margin-top: 0 !important;
+}
+
+/* Remove any padding from ActionButton in Token Details page */
+.token-detail-container .action-btn {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}

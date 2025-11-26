@@ -1,0 +1,334 @@
+/* Navigation: Account & Network Selectors */
+
+/* Account selector - entire component clickable */
+.account-selector {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 4px;
+  background: rgba(26, 26, 26, 0.5);
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all var(--anim-short) ease;
+  box-sizing: border-box;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  max-width: 180px;
+  height: 32px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 10;
+}
+
+.account-selector:hover {
+  color: var(--text);
+}
+
+.account-selector:active {
+  box-shadow: var(--shadow-card-tiny);
+}
+
+.account-selector--open {
+  background: rgba(26, 26, 26, 0.8);
+  box-shadow: var(--shadow-card-12-strong);
+  transition: background var(--anim-short) ease, box-shadow var(--anim-short) ease;
+}
+
+.account-selector-burger {
+  color: var(--muted);
+  transition: color var(--anim-short) ease;
+}
+
+.account-selector-burger.open {
+  color: var(--text);
+}
+
+.account-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 0;
+  line-height: 1.2;
+}
+
+.account-name {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-address {
+  font-size: 0.65rem;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Network selector */
+.network-selector-compact {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: 4px 8px;
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background var(--anim-short) ease;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.network-selector-compact:hover {
+  background: var(--surface-veil);
+}
+
+.network-name {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.network-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 500;
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.network-icon-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+}
+
+.network-selector-compact .network-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+}
+
+/* Yellow Account Selector Styles */
+.account-selector-yellow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background var(--anim-short) ease;
+  margin-left: var(--spacing-md);
+}
+
+.account-selector-yellow:hover {
+  background: var(--warning-strong-bg);
+}
+
+.account-selector-yellow .account-info .account-name {
+  color: var(--warning-strong);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.account-selector-yellow .account-info .account-address {
+  color: var(--warning);
+  font-size: 0.8rem;
+}
+
+/* Account Selector Button - Remove pill shape and background */
+.account-selector {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+.account-selector:hover,
+.account-selector:active,
+.account-selector:focus {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Nav tabs */
+.nav-tabs {
+  display: flex;
+  gap: 0;
+  margin: 16px 0;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.nav-tab {
+  padding: 12px 16px;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s ease;
+  background: none;
+  font-weight: 500;
+}
+
+.nav-tab.active {
+  color: var(--text);
+  border-bottom-color: var(--text);
+}
+
+.nav-tab--disabled {
+  color: var(--muted-dark);
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.nav-tab--disabled:hover {
+  color: var(--muted-dark);
+  border-bottom-color: transparent;
+}
+
+/* Wallet selector dropdown */
+.wallet-selector {
+  position: relative;
+  width: 100%;
+}
+
+.wallet-selector-trigger {
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  transition: border-color var(--anim-short) ease, box-shadow var(--anim-short) ease;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  width: 100%;
+  text-align: left;
+}
+
+.wallet-selector-trigger:hover {
+  border-color: var(--accent-muted);
+  background: var(--border-hairline);
+  box-shadow: var(--shadow-card-slim);
+}
+
+.wallet-dropdown-icon {
+  color: var(--muted);
+  flex-shrink: 0;
+  transition: transform var(--anim-short) ease;
+}
+
+.wallet-dropdown-icon--open {
+  transform: rotate(180deg);
+}
+
+.wallet-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-top: 4px;
+  z-index: 20;
+  box-shadow: 0 8px 32px var(--overlay-scrim-soft);
+  transition: all var(--anim-short) ease;
+  animation: dropdownSlideIn 0.2s ease-out;
+  max-height: 180px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* Custom scrollbar for wallet dropdown */
+.wallet-dropdown::-webkit-scrollbar {
+  display: none;
+}
+
+.wallet-dropdown::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 3px;
+}
+
+.wallet-dropdown::-webkit-scrollbar-thumb {
+  background: var(--muted);
+  border-radius: 3px;
+  opacity: 0.6;
+}
+
+.wallet-dropdown::-webkit-scrollbar-thumb:hover {
+  background: var(--text);
+  opacity: 0.8;
+}
+
+@keyframes dropdownSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.wallet-dropdown-item {
+  background: none;
+  border: none;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  transition: background-color var(--anim-short) ease;
+  width: 100%;
+  text-align: left;
+  border-radius: 0;
+}
+
+.wallet-dropdown-item:first-child {
+  border-radius: 12px 12px 0 0;
+}
+
+.wallet-dropdown-item:last-child {
+  border-radius: 0 0 12px 12px;
+}
+
+.wallet-dropdown-item:hover {
+  background: var(--glass-bg);
+}
+
+.wallet-dropdown-item--selected {
+  background: var(--glass-bg);
+  border-left: 3px solid var(--accent);
+  font-weight: 500;
+}
