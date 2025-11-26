@@ -31,13 +31,13 @@
 }
 
 .wallet-pill-name {
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   color: var(--text);
 }
 
 .wallet-pill-address {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--muted);
   font-family: var(--font-mono);
 }
@@ -88,13 +88,13 @@
   margin-right: 8px;
   display: inline-block;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   user-select: none;
 }
 
 .mnemonic-cell .mnemonic-word {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 400;
   color: var(--text);
   user-select: text;
@@ -138,7 +138,7 @@
 
 .copy-success {
   color: var(--success);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   animation: fadeInOut 2s ease-in-out;
 }
@@ -149,7 +149,7 @@
   left: 50%;
   transform: translate(-50%, -50%);
   color: var(--success);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   animation: fadeInOut 2s ease-in-out;
   white-space: nowrap;

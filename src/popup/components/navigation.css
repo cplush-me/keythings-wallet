@@ -53,7 +53,7 @@
 
 .account-name {
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -90,7 +90,7 @@
 
 .network-name {
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--text);
   white-space: nowrap;
 }
@@ -104,7 +104,7 @@
   border: 1px solid var(--glass-border);
   border-radius: 4px;
   font-size: 0.65rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--text);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -153,7 +153,7 @@
 .account-selector-yellow .account-info .account-name {
   color: var(--warning-strong);
   font-size: 0.9rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .account-selector-yellow .account-info .account-address {
@@ -176,7 +176,7 @@
   border-bottom: 2px solid transparent;
   transition: all 0.2s ease;
   background: none;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .nav-tab.active {
@@ -311,7 +311,7 @@
 .wallet-dropdown-item--selected {
   background: var(--glass-bg);
   border-left: 3px solid var(--accent);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .account-menu-backdrop {
@@ -395,7 +395,7 @@
   z-index: 10;
   /* Override button typography */
   font-size: 0.875rem !important;
-  font-weight: 500 !important;
+  font-weight: var(--font-weight-medium) !important;
   letter-spacing: normal !important;
 }
 
@@ -480,7 +480,7 @@
 
 .balance-display {
   font-size: 28px;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--text);
   margin: 4px 0;
 }
@@ -510,7 +510,7 @@
   justify-content: center;
   gap: var(--spacing-md);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   flex: 1;
   min-height: var(--control-height);
   height: var(--control-height);
@@ -540,7 +540,7 @@
   border-bottom: 2px solid transparent;
   transition: all var(--anim-short) ease;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .nav-tab.active {

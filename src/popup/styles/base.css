@@ -1,4 +1,4 @@
-﻿@import '../../styles/tokens.css';
+@import '../../styles/tokens.css';
 @import './typography.css';
 
 .keeta-theme-shell {
@@ -171,7 +171,7 @@
 .keeta-theme h1,
 .keeta-theme .h1 {
   margin: 0;
-  font-size: var(--font-size-2xl);
+  font-size: var(--font-size-lg);
   font-weight: var(--font-weight-bold);
   color: var(--text);
   line-height: var(--line-height-tight);
@@ -180,7 +180,7 @@
 .keeta-theme h2,
 .keeta-theme .h2 {
   margin: 0;
-  font-size: var(--font-size-xl);
+  font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
   color: var(--text);
   line-height: 1.3;

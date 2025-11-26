@@ -38,7 +38,7 @@
   background: linear-gradient(135deg, var(--accent-muted), var(--accent));
   color: white;
   font-weight: 600;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   text-transform: uppercase;
 }
 

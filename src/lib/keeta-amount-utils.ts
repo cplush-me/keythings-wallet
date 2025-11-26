@@ -696,7 +696,7 @@ export function formatKtaWithUsdValue(
       amount: formattedAmount,
       usdValue: '—',
       change24h: '—',
-      changeColor: 'text-gray-400'
+      changeColor: 'price-change-neutral'
     };
   }
   
@@ -704,10 +704,15 @@ export function formatKtaWithUsdValue(
   const formattedUsdValue = usdValue.toFixed(2);
   
   const change24h = ktaPriceData.change24h;
-  const changeSign = change24h >= 0 ? '+' : '';
+  const changeSign = change24h > 0 ? '+' : '';
   const formattedChange = `${changeSign}${change24h.toFixed(2)}%`;
   
-  const changeColor = change24h >= 0 ? 'text-green-400' : 'text-red-400';
+  // Green for positive, red for negative, muted for zero/no change
+  const changeColor = change24h > 0 
+    ? 'price-change-positive' 
+    : change24h < 0 
+      ? 'price-change-negative' 
+      : 'price-change-neutral';
   
   return {
     amount: formattedAmount,

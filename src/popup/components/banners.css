@@ -80,7 +80,7 @@
   border: 1px solid var(--surface-veil-ultra);
   border-radius: 50%;
   color: white;
-  font-size: 16px;
+  font-size: var(--font-size-md);
   cursor: pointer;
   transition: all 0.2s ease;
 }

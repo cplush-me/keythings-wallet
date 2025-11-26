@@ -1,5 +1,13 @@
 module.exports = {
   content: ['./src/**/*.{html,js,ts,jsx,tsx}'],
+  safelist: [
+    'text-danger',
+    'text-success',
+    'text-warning',
+    'text-accent',
+    'text-muted',
+    'text-text',
+  ],
   theme: {
     extend: {
       colors: {

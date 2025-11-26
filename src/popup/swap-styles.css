@@ -23,8 +23,8 @@
 }
 
 .swap-label {
-  font-size: 14px;
-  color: var(--muted);
+  font-size: var(--font-size-sm);
+  color: var(--text);
   font-weight: 500;
 }
 
@@ -62,7 +62,7 @@
 }
 
 .swap-token-symbol {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 600;
   color: var(--text);
 }
@@ -85,7 +85,7 @@
   background: transparent;
   border: none;
   outline: none;
-  font-size: 28px;
+  font-size: var(--font-size-lg);
   font-weight: 500;
   color: var(--text);
   font-family: inherit;
@@ -97,7 +97,7 @@
 }
 
 .swap-amount-display {
-  font-size: 28px;
+  font-size: var(--font-size-lg);
   font-weight: 500;
   color: var(--text);
 }
@@ -111,7 +111,7 @@
 }
 
 .swap-balance {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--muted);
   font-weight: 400;
 }
@@ -126,7 +126,7 @@
   padding: 0;
   background: transparent;
   border: none;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   color: var(--info, #6aa8ff);
   cursor: pointer;

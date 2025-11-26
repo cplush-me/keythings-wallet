@@ -1,4 +1,4 @@
-﻿/* Token & Developer Styles
+/* Token & Developer Styles
  * Token creation, Token detail, Developer review, Admin, Dialogs
  */
 
@@ -19,10 +19,9 @@
 }
 
 .token-icon-label {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--text);
-  letter-spacing: 0.01em;
 }
 
 .icon-mode-toggle {
@@ -59,8 +58,8 @@
   z-index: 10;
   padding: 6px 12px;
   border-radius: 50px;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   transition: color 200ms ease;
   background: transparent;
   border: none;
@@ -107,8 +106,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
-  font-weight: bold;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
   background: var(--surface);
   color: var(--text);
 }
@@ -170,9 +169,9 @@
 }
 
 .letter-label {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text);
   padding: var(--spacing-sm) var(--spacing-md);
   flex-shrink: 0;
 }
@@ -184,7 +183,7 @@
   border: none;
   outline: none;
   text-align: right;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   padding: 8px 0 0 0;
 }
 
@@ -218,7 +217,7 @@
 }
 
 .upload-info {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--muted-light);
   line-height: 1.4;
 }
@@ -226,7 +225,7 @@
 .upload-controls .settings-actions-button {
   min-height: 36px;
   height: 36px;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .hidden-file-input {
@@ -244,8 +243,8 @@
   color: var(--text);
   border: none;
   border-radius: 8px;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   transition: background-color 150ms ease;
 }
@@ -275,8 +274,8 @@
   color: white;
   border: none;
   border-radius: 8px;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   transition: background-color 150ms ease;
 }
@@ -327,16 +326,16 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-sm);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .token-kis-label {
-  color: var(--muted);
+  color: var(--text);
 }
 
 .token-kis-value {
-  font-weight: 600;
-  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-xs);
 }
 
 .token-kis-value--error {
@@ -373,7 +372,7 @@
   display: flex;
   align-items: flex-start;
   gap: var(--spacing-xs);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.4;
   border-radius: 8px;
   padding: var(--spacing-xs) var(--spacing-sm);
@@ -426,9 +425,9 @@
 }
 
 .token-field-label {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text);
   padding: 0;
   flex-shrink: 0;
 }
@@ -450,7 +449,7 @@
   outline: none;
   padding: var(--spacing-sm) 0;
   text-align: right;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   min-width: 0;
   max-width: 100%;
 }
@@ -461,9 +460,9 @@
 
 .token-input-unit {
   flex-shrink: 0;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--muted);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   padding-left: var(--spacing-xs);
 }
 
@@ -472,7 +471,7 @@
 }
 
 .token-input-hint {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: var(--muted);
   flex-shrink: 0;
   font-style: italic;
@@ -487,9 +486,9 @@
 }
 
 .token-input-max-hint {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--muted-light);
-  font-weight: 400;
+  font-weight: var(--font-weight-normal);
 }
 
 .token-input-max-hint.clickable-max {
@@ -507,7 +506,7 @@
 }
 
 .field-error {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--error);
   margin-top: var(--spacing-sm);
 }
@@ -522,8 +521,8 @@
 }
 
 .access-mode-label {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--text);
 }
 
@@ -539,16 +538,16 @@
 
 .developer-form-header h1 {
   margin: 0 0 4px 0;
-  font-size: 20px;
-  font-weight: 600;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
   color: var(--text);
   line-height: 1.3;
 }
 
 .developer-form-header p {
   margin: 0;
-  font-size: 14px;
-  font-weight: 400;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
   color: var(--muted);
   line-height: 1.5;
 }
@@ -571,15 +570,15 @@
 }
 
 .review-field label {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--muted);
   letter-spacing: 0.01em;
 }
 
 .review-value {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--text);
   text-align: right;
 }
@@ -598,8 +597,8 @@
   gap: var(--spacing-xs);
   padding: var(--spacing-sm) var(--spacing-md);
   border-radius: var(--radius);
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   border: 1px solid transparent;
   cursor: pointer;
   transition: all var(--anim-short) ease-out;
@@ -673,14 +672,14 @@
 
 .developer-section-header h2 {
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
   color: var(--text);
 }
 
 .developer-section-header p {
   margin: 4px 0 0;
-  font-size: 0.85rem;
+  font-size: var(--font-size-sm);
   color: var(--muted);
 }
 
@@ -702,7 +701,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-sm);
-  font-size: 0.85rem;
+  font-size: var(--font-size-sm);
   color: var(--muted);
   margin: 0;
 }
@@ -714,7 +713,7 @@
   border: 0.5px solid var(--border);
   background: var(--bg);
   color: var(--text);
-  font-size: 0.9rem;
+  font-size: var(--font-size-sm);
   padding: 0 var(--control-padding-inline);
   min-height: var(--control-height);
   box-sizing: border-box;
@@ -736,7 +735,7 @@
 }
 
 .developer-field small {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--muted);
 }
 
@@ -746,7 +745,7 @@
   border: 1px solid var(--border);
   background: var(--error-bg);
   color: var(--error);
-  font-size: 0.85rem;
+  font-size: var(--font-size-sm);
 }
 
 .developer-result {
@@ -761,8 +760,8 @@
 }
 
 .developer-result-value {
-  font-family: var(--font-mono, 'JetBrains Mono', monospace);
-  font-size: 0.85rem;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
   color: var(--text);
   word-break: break-all;
 }
@@ -771,7 +770,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   border: 1px solid var(--glass-border);
   background: transparent;
   color: var(--muted);
@@ -798,8 +797,8 @@
   border: none;
   background: var(--accent);
   color: var(--black);
-  font-weight: 600;
-  font-size: 0.95rem;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-md);
   cursor: pointer;
   transition: transform var(--anim-short) ease, opacity var(--anim-short) ease;
 }
@@ -831,8 +830,8 @@
 }
 
 .activity-title {
-  font-size: 20px;
-  font-weight: 600;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
   color: var(--text);
   margin: 0;
 }
@@ -856,7 +855,7 @@
 
 .activity-table {
   width: 100%;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   min-width: 100%;
   table-layout: fixed;
 }
@@ -868,10 +867,10 @@
 
 .activity-th {
   padding: 8px 4px;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--text);
   border-bottom: 1px solid var(--border-hairline);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .activity-th:nth-child(1) {
@@ -916,7 +915,7 @@
 .activity-td {
   padding: 6px 4px;
   color: var(--text);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1117,8 +1116,8 @@
 .developer-empty h3 {
   color: var(--text);
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
 }
 
 /* Manage tokens specific styling */
@@ -1170,29 +1169,29 @@
   justify-content: space-between;
   align-items: center;
   padding: 2px 0;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .token-detail-label {
-  color: var(--muted);
-  font-weight: 500;
+  color: var(--text);
+  font-weight: var(--font-weight-medium);
 }
 
 .token-detail-value {
   color: var(--text);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .token-detail-access-status {
   color: var(--text);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
 }
 
 .token-detail-admins {
   color: var(--text);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
 }
 
 .token-detail-section {
@@ -1276,14 +1275,14 @@
 
 .token-operation-header-text h1 {
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
   color: var(--text);
 }
 
 .token-operation-header-text p {
   margin: 4px 0 0;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   color: var(--muted);
 }
 
@@ -1317,7 +1316,7 @@
   border: 1px solid var(--danger-veil-strong);
   border-radius: 8px;
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 1.5;
 }
 
@@ -1340,8 +1339,8 @@
   border-radius: 8px;
   color: var(--text);
   cursor: pointer;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   padding: var(--spacing-xs) var(--spacing-md);
   transition: all 150ms ease;
   min-height: 36px;
@@ -1358,7 +1357,7 @@
 
 /* Token field hint */
 .token-field-hint {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--muted-light);
   margin-top: var(--spacing-sm);
   line-height: 1.5;
@@ -1370,8 +1369,8 @@
 .token-field-hint-icon {
   color: var(--muted);
   flex-shrink: 0;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   line-height: 1;
   display: inline-flex;
   align-items: center;
@@ -1381,7 +1380,7 @@
   border-radius: 50%;
   background: var(--muted-light);
   color: var(--bg);
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
 }
 
 .token-detail-section-header {
@@ -1393,8 +1392,8 @@
 
 .token-detail-section-header h3 {
   color: var(--text);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   margin: 0;
   letter-spacing: 0.01em;
 }
@@ -1405,8 +1404,8 @@
   border: none;
   border-radius: 4px;
   padding: 2px;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   transition: all 0.2s ease;
   display: flex;
@@ -1534,10 +1533,8 @@
 }
 
 .token-detail-form-label {
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  text-transform: none;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--text);
   display: flex;
   justify-content: space-between;
@@ -1553,7 +1550,7 @@
   background: var(--glass-bg);
   color: var(--text);
   padding: 0 var(--spacing-md);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
 }
 
@@ -1577,15 +1574,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--muted-light);
   background: var(--glass-overlay);
   cursor: not-allowed;
 }
 
 .token-detail-input-hint {
-  font-size: 12px;
-  font-weight: 400;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
   color: var(--muted-light);
 }
 
@@ -1596,8 +1593,8 @@
 }
 
 .token-detail-name {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
   color: var(--text);
   margin: 0;
 }
@@ -1606,18 +1603,18 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-xs);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--muted);
-  font-family: monospace;
+  font-family: var(--font-mono);
   word-break: break-all;
 }
 
 .token-detail-address-icon {
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 .token-detail-access {
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   color: var(--text);
   margin: 0;
 }
@@ -1632,20 +1629,20 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 1.5;
 }
 
 .token-detail-supply-label {
   color: var(--muted-light);
-  font-weight: 500;
-  font-size: 13px;
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-sm);
 }
 
 .token-detail-supply-value {
   color: var(--text);
-  font-weight: 500;
-  font-size: 13px;
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-sm);
 }
 
 .token-supply-container {
@@ -1691,38 +1688,38 @@
 }
 
 .token-supply-summary-row {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   color: var(--text);
 }
 
 .token-supply-summary-label {
   color: var(--muted-light);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
 }
 
 .token-supply-summary-value {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   color: var(--text);
 }
 
 .token-supply-summary-subrow {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--muted);
 }
 
 .token-supply-summary-sub-label {
   color: var(--muted-light);
-  font-weight: 500;
-  font-size: 13px;
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-sm);
 }
 
 .token-supply-summary-sub-value {
   color: var(--text);
-  font-weight: 500;
-  font-size: 13px;
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-sm);
 }
 
 .token-supply-summary-divider {
@@ -1750,8 +1747,8 @@
 
 .token-supply-history h2 {
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
 }
 
 .token-supply-history-empty {
@@ -1760,11 +1757,11 @@
   padding: var(--spacing-md);
   text-align: center;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 .token-detail-admins {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--muted-light);
   margin: 0;
   line-height: 1.5;
@@ -1807,8 +1804,8 @@
 }
 
 .token-detail-access-title {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--text);
   letter-spacing: 0.01em;
 }
@@ -1819,9 +1816,9 @@
 }
 
 .token-detail-access-status {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--muted-light);
-  font-weight: 400;
+  font-weight: var(--font-weight-normal);
 }
 
 
@@ -1835,9 +1832,9 @@
 }
 
 .token-detail-address-text {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--muted);
-  font-family: monospace;
+  font-family: var(--font-mono);
   word-break: break-all;
   flex: 1;
   line-height: 1.4;
@@ -1899,8 +1896,8 @@
 }
 
 .token-detail-address-text {
-  font-family: 'Courier New', monospace;
-  font-size: 0.8rem;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
   color: var(--text);
   white-space: nowrap;
   flex: 1;
@@ -1914,20 +1911,20 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 1.5;
 }
 
 .token-detail-label {
   color: var(--muted-light);
-  font-weight: 500;
-  font-size: 13px;
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-sm);
 }
 
 .token-detail-value {
   color: var(--text);
-  font-weight: 500;
-  font-size: 13px;
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-sm);
 }
 
 .contacts-content.developer-content .token-card-list-empty {
@@ -1937,8 +1934,8 @@
   padding: 48px 16px;
   width: 100%;
   color: var(--muted);
-  font-size: 0.9rem;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   letter-spacing: 0.01em;
   text-align: center;
 }
@@ -1998,8 +1995,8 @@
 
 .account-selector-yellow .account-info .account-name {
   color: var(--warning-strong);
-  font-size: 0.9rem;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
 }
 
 /* Wallet Access Styles */
@@ -2054,13 +2051,13 @@
 }
 
 .wallet-access-option-title {
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
   color: var(--text);
 }
 
 .wallet-access-option-description {
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
   color: var(--muted);
 }
 
@@ -2116,15 +2113,15 @@
 }
 
 .wallet-access-fee-label {
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--text);
-  font-weight: 500;
 }
 
 .wallet-access-fee-value {
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
   color: var(--muted);
-  font-family: 'Courier New', monospace;
+  font-family: var(--font-mono);
 }
 
 .wallet-access-actions {
@@ -2140,8 +2137,8 @@
 .wallet-access-btn {
   padding: var(--spacing-sm) var(--spacing-lg);
   border-radius: 8px;
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   transition: all 0.2s ease;
   border: none;
@@ -2203,8 +2200,8 @@
 
 .token-supply-history-header h2 {
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
 }
 
 .token-supply-refresh {
@@ -2216,8 +2213,8 @@
   background: transparent;
   color: var(--muted);
   padding: 4px 10px;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -2238,7 +2235,7 @@
   padding: var(--spacing-md);
   text-align: center;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 .token-supply-history-list {
@@ -2261,17 +2258,17 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--muted);
 }
 
 .token-supply-history-item-type {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--text);
 }
 
 .token-supply-history-item-date {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .token-supply-history-item-body {
@@ -2279,12 +2276,12 @@
   flex-wrap: wrap;
   gap: var(--spacing-sm);
   align-items: baseline;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 .token-supply-history-amount {
-  font-family: var(--font-monospace);
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-weight: var(--font-weight-semibold);
 }
 
 .token-supply-history-amount.positive {
@@ -2297,7 +2294,7 @@
 
 .token-supply-history-target {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 /* Token Operation Dialogs */
@@ -2362,8 +2359,8 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
-  font-size: 1.125rem;
-  font-weight: 600;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
 }
 
@@ -2432,8 +2429,8 @@
 .mint-dialog-label,
 .distribute-dialog-label {
   display: block;
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
   margin-bottom: var(--spacing-xs);
 }
@@ -2455,7 +2452,7 @@
   border-radius: var(--border-radius);
   background: var(--surface-alt);
   color: var(--color-text-primary);
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
   font-family: var(--font-mono);
   transition: all 0.2s ease;
 }
@@ -2473,9 +2470,9 @@
 .distribute-dialog-unit {
   position: absolute;
   right: var(--spacing-sm);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-tertiary);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   pointer-events: none;
 }
 
@@ -2483,16 +2480,16 @@
 .mint-dialog-error,
 .distribute-dialog-error {
   margin-top: var(--spacing-xs);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-danger);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .burn-dialog-hint,
 .mint-dialog-hint,
 .distribute-dialog-hint {
   margin-top: var(--spacing-xs);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-tertiary);
 }
 
@@ -2515,8 +2512,8 @@
   border-radius: var(--border-radius);
   background: var(--surface-alt);
   color: var(--color-text-primary);
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -2537,8 +2534,8 @@
   border-radius: var(--border-radius);
   background: var(--color-primary);
   color: white;
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -2559,7 +2556,7 @@
 }
 
 .permission-badge {
-  font-size: 10px;
+  font-size: var(--font-size-2xs);
   padding: 2px 6px;
   border-radius: 4px;
   background-color: var(--info-bg);
@@ -2626,7 +2623,7 @@
 .mint-dialog-label,
 .distribute-dialog-label {
   display: block;
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   color: var(--color-text-primary);
   margin-bottom: var(--spacing-xs);
@@ -2649,7 +2646,7 @@
   border-radius: var(--border-radius);
   background: var(--surface-alt);
   color: var(--color-text-primary);
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
   font-family: var(--font-mono);
   transition: all 0.2s ease;
 }
@@ -2667,7 +2664,7 @@
 .distribute-dialog-unit {
   position: absolute;
   right: var(--spacing-sm);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-tertiary);
   font-weight: 500;
   pointer-events: none;
@@ -2677,7 +2674,7 @@
 .mint-dialog-error,
 .distribute-dialog-error {
   margin-top: var(--spacing-xs);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-danger);
   font-weight: 500;
 }
@@ -2686,7 +2683,7 @@
 .mint-dialog-hint,
 .distribute-dialog-hint {
   margin-top: var(--spacing-xs);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-tertiary);
 }
 
@@ -2709,7 +2706,7 @@
   border-radius: var(--border-radius);
   background: var(--surface-alt);
   color: var(--color-text-primary);
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -2731,7 +2728,7 @@
   border-radius: var(--border-radius);
   background: var(--color-primary);
   color: white;
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   cursor: pointer;
   display: flex;
@@ -2753,7 +2750,7 @@
 }
 
 .permission-badge {
-  font-size: 10px;
+  font-size: var(--font-size-2xs);
   padding: 2px 6px;
   border-radius: 4px;
   background-color: var(--info-bg);
@@ -2825,7 +2822,7 @@
   gap: 4px;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
 }
 
@@ -2866,7 +2863,7 @@
   align-items: center;
   justify-content: center;
   background: var(--surface-overlay);
-  font-size: 10px;
+  font-size: var(--font-size-2xs);
   color: var(--text);
   font-weight: 600;
 }

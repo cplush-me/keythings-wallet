@@ -1,4 +1,17 @@
-﻿/* Dashboard Page Styles */
+/* Dashboard Page Styles */
+
+/* Price change colors for 24h delta */
+.price-change-positive {
+  color: var(--success);
+}
+
+.price-change-negative {
+  color: var(--danger);
+}
+
+.price-change-neutral {
+  color: var(--muted);
+}
 
 /* Dashboard specific styles */
 .dashboard {
@@ -161,7 +174,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-size: var(--font-size-sm);
   color: var(--text);
 }
@@ -261,8 +274,8 @@
 }
 
 .recent-activity-title {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
   margin: 0;
 }
 
@@ -270,8 +283,8 @@
   border: none;
   background: none;
   color: var(--link);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   cursor: pointer;
@@ -341,8 +354,8 @@
 }
 
 .recent-activity-type {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -350,7 +363,7 @@
 }
 
 .recent-activity-detail {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -358,8 +371,8 @@
 }
 
 .recent-activity-amount {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   text-align: right;
   color: var(--text);
 }
@@ -373,7 +386,7 @@
 }
 
 .recent-activity-time {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--muted);
   text-align: right;
   white-space: nowrap;
@@ -386,7 +399,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--spacing-sm);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .recent-activity-empty {
@@ -395,7 +408,7 @@
 
 .recent-activity-error {
   color: var(--error);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .recent-activity-spinner {
@@ -452,7 +465,7 @@
   align-items: center;
   padding: 12px 16px;
   background: var(--surface-veil);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -472,7 +485,7 @@
 .virtual-table-header-cell {
   display: flex;
   align-items: center;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .virtual-table-header-cell--amount,
@@ -551,7 +564,7 @@
   padding: 24px 16px;
   text-align: center;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .token-chip {
@@ -581,8 +594,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   color: var(--text);
 }
 
@@ -594,8 +607,8 @@
 }
 
 .token-name {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
@@ -603,9 +616,9 @@
 }
 
 .token-symbol {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--muted);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   letter-spacing: 0.01em;
   text-transform: none;
 }
@@ -684,8 +697,8 @@
   margin-bottom: calc(var(--spacing-lg) * 2);
   /* Extra bottom margin for full scrollability */
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
   text-align: center;
 }
 
@@ -701,8 +714,8 @@
 
 .activity-header h3 {
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
   color: var(--text);
 }
 
@@ -774,7 +787,7 @@
 }
 
 .token-card-description {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: var(--muted);
   margin-top: 2px;
   white-space: nowrap;
@@ -792,7 +805,7 @@
 }
 
 .token-card-permission-tag {
-  font-size: 10px;
+  font-size: var(--font-size-2xs);
   padding: 2px 6px;
   border-radius: 4px;
   background-color: var(--info-bg);
@@ -891,7 +904,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   color: var(--black);
 }
@@ -924,7 +937,7 @@
   color: var(--muted) !important;
   padding: 8px 0 !important;
   border-radius: 0 !important;
-  font-size: 14px !important;
+  font-size: var(--font-size-sm) !important;
   font-weight: 500 !important;
   cursor: pointer !important;
   transition: color var(--anim-short) ease !important;
@@ -999,7 +1012,7 @@
   align-items: center;
   gap: 4px;
   transition: all var(--anim-short) ease;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   white-space: nowrap;
   flex-shrink: 0;
@@ -1013,7 +1026,7 @@
   border-radius: 6px;
   cursor: pointer;
   transition: all var(--anim-short) ease;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   white-space: nowrap;
   flex-shrink: 0;
@@ -1060,7 +1073,7 @@
 }
 
 .network-option-label {
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   color: var(--text);
   font-weight: 500;
 }
@@ -1127,14 +1140,14 @@
 }
 
 .activity-title {
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   color: var(--text);
   margin-bottom: 4px;
 }
 
 .activity-status {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--success);
   display: flex;
   align-items: center;
@@ -1143,13 +1156,13 @@
 
 .activity-amount {
   text-align: right;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   color: var(--text);
 }
 
 .activity-amount-full {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--muted);
   margin-top: 2px;
 }

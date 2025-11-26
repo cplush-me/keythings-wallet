@@ -609,25 +609,25 @@ const timeAgo = (ts: number): string => {
 const getOperationIcon = (operationType: string, incoming: boolean) => {
   switch (operationType) {
     case 'CREATE_IDENTIFIER':
-      return <Plus className="w-4 h-4 text-success" />;
+      return <Plus size={12} className="text-success" />;
     case 'TOKEN_ADMIN_MODIFY_BALANCE':
-      return incoming ? <Plus className="w-4 h-4 text-success" /> : <Minus className="w-4 h-4 text-danger" />;
+      return incoming ? <Plus size={12} className="text-success" /> : <Minus size={12} className="text-danger" />;
     case 'TOKEN_ADMIN_SUPPLY':
-      return incoming ? <Plus className="w-4 h-4 text-success" /> : <Minus className="w-4 h-4 text-danger" />;
+      return incoming ? <Plus size={12} className="text-success" /> : <Minus size={12} className="text-danger" />;
     case 'SET_REP':
-      return <Edit className="w-4 h-4 text-accent" />;
+      return <Edit size={12} className="text-accent" />;
     case 'UPDATE_PERMISSIONS':
-      return <Shield className="w-4 h-4 text-accent" />;
+      return <Shield size={12} className="text-accent" />;
     case 'Network Fees':
-      return <Minus className="w-4 h-4 text-warning" />;
+      return <Minus size={12} className="text-warning" />;
     case 'Token Creation Fee':
-      return <Minus className="w-4 h-4 text-accent" />;
+      return <Minus size={12} className="text-accent" />;
     case 'SEND':
-      return incoming ? <ArrowDownLeft className="w-4 h-4 text-success" /> : <ArrowUpRight className="w-4 h-4 text-danger" />;
+      return incoming ? <ArrowDownLeft size={12} className="text-success" /> : <ArrowUpRight size={12} className="text-danger" />;
     case 'RECEIVE':
-      return <ArrowDownLeft className="w-4 h-4 text-success" />;
+      return <ArrowDownLeft size={12} className="text-success" />;
     default:
-      return incoming ? <ArrowDownLeft className="w-4 h-4 text-success" /> : <ArrowUpRight className="w-4 h-4 text-danger" />;
+      return incoming ? <ArrowDownLeft size={12} className="text-success" /> : <ArrowUpRight size={12} className="text-danger" />;
   }
 };
 
