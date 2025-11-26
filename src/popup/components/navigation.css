@@ -5,20 +5,18 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 8px 4px 4px;
-  background: rgba(26, 26, 26, 0.5);
-  border: 1px solid var(--glass-border);
-  border-radius: 999px;
+  padding: 4px 0;
+  background: transparent;
+  border: none;
   cursor: pointer;
-  transition: all var(--anim-short) ease;
+  transition: color var(--anim-short) ease;
   box-sizing: border-box;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
   max-width: 180px;
   height: 32px;
   flex-shrink: 0;
   position: relative;
   z-index: 10;
+  color: var(--muted);
 }
 
 .account-selector:hover {
@@ -26,7 +24,7 @@
 }
 
 .account-selector:active {
-  box-shadow: var(--shadow-card-tiny);
+  transform: scale(0.98);
 }
 
 .account-selector--open {
@@ -161,23 +159,6 @@
 .account-selector-yellow .account-info .account-address {
   color: var(--warning);
   font-size: 0.8rem;
-}
-
-/* Account Selector Button - Remove pill shape and background */
-.account-selector {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  padding-left: 0 !important;
-  padding-right: 0 !important;
-}
-
-.account-selector:hover,
-.account-selector:active,
-.account-selector:focus {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
 }
 
 /* Nav tabs */
@@ -332,53 +313,6 @@
   border-left: 3px solid var(--accent);
   font-weight: 500;
 }
-
-
-/* Account selector - entire component clickable */
-.account-selector {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 0 6px 0;
-  /* Match back button vertical padding, no horizontal padding */
-  margin-left: 0;
-  /* No left margin since navbar already has padding */
-  border-radius: 0;
-  /* Remove rounded corners to match back button */
-  cursor: pointer;
-  transition: color var(--anim-short) ease, background var(--anim-short) ease, box-shadow var(--anim-short) ease;
-  background: transparent;
-  border: none;
-  min-height: 32px;
-  /* Ensure consistent height */
-  box-sizing: border-box;
-  position: relative;
-  z-index: 10;
-}
-
-.account-selector:hover {
-  color: var(--text);
-}
-
-.account-selector:active {
-  box-shadow: var(--shadow-card-tiny);
-}
-
-.account-selector--open {
-  background: rgba(26, 26, 26, 0.8);
-  box-shadow: var(--shadow-card-12-strong);
-  transition: background var(--anim-short) ease, box-shadow var(--anim-short) ease;
-}
-
-.account-selector-burger {
-  color: var(--muted);
-  transition: color var(--anim-short) ease;
-}
-
-.account-selector-burger.open {
-  color: var(--text);
-}
-
 
 .account-menu-backdrop {
   position: fixed;

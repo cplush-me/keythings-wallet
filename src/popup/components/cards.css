@@ -423,11 +423,10 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: var(--glass-overlay);
+  padding: 0;
+  background: transparent;
   color: var(--text);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -492,13 +491,13 @@
 .activity-card-operation[data-type='Minted'],
 .activity-card-operation[data-type='Supply Increased'],
 .activity-card-operation[data-type='Storage Created'] {
-  background: rgba(74, 222, 128, 0.16);
+  background: transparent;
   color: var(--success);
 }
 
 .activity-card-operation[data-type='Burned'],
 .activity-card-operation[data-type='Supply Decreased'] {
-  background: rgba(248, 113, 113, 0.14);
+  background: transparent;
   color: var(--danger);
 }
 
@@ -508,7 +507,7 @@
 .activity-card-operation[data-type='Token Permissions Updated'],
 .activity-card-operation[data-type='Storage Updated'],
 .activity-card-operation[data-type='Storage Permissions Updated'] {
-  background: rgba(255, 255, 255, 0.08);
+  background: transparent;
   color: var(--text);
 }
 
@@ -550,7 +549,6 @@
   gap: 4px;
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--text);
 }
 
 .activity-card-amount-number {

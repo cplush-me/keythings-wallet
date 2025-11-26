@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { z } from 'zod';
 import {
+
   SquareArrowOutUpRight,
   ArrowDownLeft,
   ArrowUpRight,
@@ -10,6 +11,7 @@ import {
   Edit,
   Shield,
   ArrowLeftRight,
+  Wallet,
 } from 'lucide-react';
 import { numericToCanonicalOperationType } from '~/lib/keeta-sdk-service';
 
@@ -605,27 +607,31 @@ const timeAgo = (ts: number): string => {
 
 
 const getOperationIcon = (operationType: string, incoming: boolean) => {
+  const successColor = 'var(--success)'; // Green
+  const dangerColor = 'var(--danger)';   // Red
+  const neutralColor = 'var(--text)';
+
   switch (operationType) {
     case 'CREATE_IDENTIFIER':
-      return <Plus className="w-4 h-4 text-green-400" />;
+      return <Plus className="w-4 h-4" style={{ color: successColor }} />;
     case 'TOKEN_ADMIN_MODIFY_BALANCE':
-      return incoming ? <Plus className="w-4 h-4 text-green-400" /> : <Minus className="w-4 h-4 text-red-400" />;
+      return incoming ? <Plus className="w-4 h-4" style={{ color: successColor }} /> : <Minus className="w-4 h-4" style={{ color: dangerColor }} />;
     case 'TOKEN_ADMIN_SUPPLY':
-      return incoming ? <Plus className="w-4 h-4 text-green-400" /> : <Minus className="w-4 h-4 text-red-400" />;
+      return incoming ? <Plus className="w-4 h-4" style={{ color: successColor }} /> : <Minus className="w-4 h-4" style={{ color: dangerColor }} />;
     case 'SET_REP':
-      return <Edit className="w-4 h-4 text-blue-400" />;
+      return <Edit className="w-4 h-4" style={{ color: 'var(--accent)' }} />;
     case 'UPDATE_PERMISSIONS':
-      return <Shield className="w-4 h-4 text-purple-400" />;
+      return <Shield className="w-4 h-4" style={{ color: 'var(--accent)' }} />;
     case 'Network Fees':
-      return <Minus className="w-4 h-4 text-orange-400" />;
+      return <Minus className="w-4 h-4" style={{ color: 'var(--warning)' }} />;
     case 'Token Creation Fee':
-      return <Minus className="w-4 h-4 text-blue-400" />;
+      return <Minus className="w-4 h-4" style={{ color: 'var(--accent)' }} />;
     case 'SEND':
-      return incoming ? <ArrowDownLeft className="w-4 h-4 text-green-400" /> : <ArrowUpRight className="w-4 h-4 text-red-400" />;
+      return incoming ? <ArrowDownLeft className="w-4 h-4" style={{ color: successColor }} /> : <ArrowUpRight className="w-4 h-4" style={{ color: dangerColor }} />;
     case 'RECEIVE':
-      return <ArrowDownLeft className="w-4 h-4 text-green-400" />;
+      return <ArrowDownLeft className="w-4 h-4" style={{ color: successColor }} />;
     default:
-      return incoming ? <ArrowDownLeft className="w-4 h-4 text-green-400" /> : <ArrowUpRight className="w-4 h-4 text-red-400" />;
+      return incoming ? <ArrowDownLeft className="w-4 h-4" style={{ color: successColor }} /> : <ArrowUpRight className="w-4 h-4" style={{ color: dangerColor }} />;
   }
 };
 
@@ -1446,19 +1452,22 @@ const History: React.FC = () => {
     const hasIdentifier = Boolean(row.identifierAddress);
 
     const shorten = (value: string): string => {
+      if (value.startsWith('keeta_')) {
+        return `keeta...${value.slice(-5)}`;
+      }
       if (value.length <= 8) {
         return value;
       }
       return `${value.slice(0, 4)}...${value.slice(-4)}`;
     };
 
-    const amountClassName = !row.amountText
-      ? 'text-gray-400'
+    const amountStyle = !row.amountText
+      ? { color: 'var(--muted)' }
       : row.direction === 'in'
-        ? 'text-green-400'
+        ? { color: 'var(--success)' }
         : row.direction === 'out'
-          ? 'text-red-400'
-          : 'text-gray-300';
+          ? { color: 'var(--danger)' }
+          : { color: 'var(--text)' };
 
     const explorerHref = row.block ? `${blockBase}${row.block}` : undefined;
     const counterpartyHref = hasCounterparty && counterparty.startsWith('keeta_') ? `${accountBase}${counterparty}` : undefined;
@@ -1516,12 +1525,12 @@ const History: React.FC = () => {
               <span className="activity-card-age">{row.age}</span>
             </div>
             <div className="activity-card-amount">
-              <div className={`activity-card-amount-value ${amountClassName}`}>
+              <div className="activity-card-amount-value" style={amountStyle}>
                 {row.amountText ? (
                   <>
                     <span className="activity-card-amount-number">{row.amountText}</span>
                     {row.tokenTicker && (
-                      <span className="activity-card-token">{row.tokenTicker}</span>
+                      <span className="activity-card-token" style={{ color: 'var(--muted)' }}>{row.tokenTicker}</span>
                     )}
                   </>
                 ) : null}
@@ -1563,11 +1572,14 @@ const History: React.FC = () => {
                     rel="noopener noreferrer"
                     className="activity-card-link"
                     title={counterparty}
+                    style={{ display: 'flex', alignItems: 'center', gap: 4 }}
                   >
+                    {counterparty.startsWith('keeta_') && <Wallet size={12} className="text-muted" />}
                     {shorten(counterparty)}
                   </a>
                 ) : (
-                  <span className="activity-card-text" title={counterparty}>
+                  <span className="activity-card-text" title={counterparty} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                    {counterparty.startsWith('keeta_') && <Wallet size={12} className="text-muted" />}
                     {shorten(counterparty)}
                   </span>
                 )}
@@ -1583,11 +1595,14 @@ const History: React.FC = () => {
                     rel="noopener noreferrer"
                     className="activity-card-link"
                     title={row.identifierAddress ?? undefined}
+                    style={{ display: 'flex', alignItems: 'center', gap: 4 }}
                   >
+                    {!row.identifierLabel && row.identifierAddress?.startsWith('keeta_') && <Wallet size={12} className="text-muted" />}
                     {identifierDisplay}
                   </a>
                 ) : (
-                  <span className="activity-card-text" title={row.identifierAddress ?? undefined}>
+                  <span className="activity-card-text" title={row.identifierAddress ?? undefined} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                    {!row.identifierLabel && row.identifierAddress?.startsWith('keeta_') && <Wallet size={12} className="text-muted" />}
                     {identifierDisplay}
                   </span>
                 )}
