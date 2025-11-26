@@ -63,7 +63,7 @@
 }
 
 .send-flow.token-form-page {
-  /* Match Swap card backfill: gray overlay on dark background */
+  /* Use overlay inputs for Send Token while keeping full-page layout */
   --input-bg: var(--surface-overlay);
   --input-border: var(--border-hairline);
 }
@@ -77,7 +77,7 @@
   flex-shrink: 0;
   border-bottom: 1px solid var(--glass-border);
   box-sizing: border-box;
-  width: 360px;
+  width: 100%;
 }
 
 .send-flow-navbar--processing {
@@ -770,7 +770,7 @@
 
 .send-contacts-menu-close {
   background: transparent;
-  border: 1px solid var(--glass-border);
+  border: none;
   color: var(--text);
   cursor: pointer;
   padding: 0;
@@ -780,12 +780,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background var(--anim-short) ease, border-color var(--anim-short) ease;
+  transition: background var(--anim-short) ease;
 }
 
 .send-contacts-menu-close:hover {
   background: var(--glass-surface);
-  border-color: var(--border-heavy);
 }
 
 .send-contacts-menu-content {
@@ -796,16 +795,15 @@
 
 /* Send token menu backdrop */
 .send-token-menu-backdrop {
+  /* Match contacts dialog backdrop */
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: var(--overlay-scrim-mid);
-  z-index: 99;
+  inset: 0;
+  background: rgba(10, 10, 10, 0.85);
+  z-index: 60;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: var(--spacing-md);
   overflow: hidden;
   animation: fadeIn 0.2s ease-out;
 }
@@ -832,6 +830,7 @@
 
 /* Send token menu as popup dialog */
 .send-token-menu {
+  /* Match contacts dialog card shell */
   position: relative;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -900,7 +899,7 @@
 
 .send-token-menu-close {
   background: transparent;
-  border: 1px solid var(--glass-border);
+  border: none;
   color: var(--text);
   cursor: pointer;
   padding: 0;
@@ -910,12 +909,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background var(--anim-short) ease, border-color var(--anim-short) ease;
+  transition: background var(--anim-short) ease;
 }
 
 .send-token-menu-close:hover {
   background: var(--glass-surface);
-  border-color: var(--border-heavy);
 }
 
 .send-token-menu-title {
@@ -1002,7 +1000,8 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  /* Match contacts menu vertical spacing between rows */
+  gap: var(--spacing-sm);
 }
 
 .send-contacts-empty {
@@ -1026,7 +1025,7 @@
   gap: var(--spacing-sm);
   padding: 20px 20px;
   min-height: 56px;
-  border: none;
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--text);
@@ -1094,14 +1093,17 @@
 }
 
 .send-token-menu li {
+  /* Match row layout from contacts dialog */
   width: 100%;
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: var(--spacing-sm);
-  padding: 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
+  padding: 20px 20px;
+  min-height: 56px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: transparent;
   color: var(--text);
   cursor: pointer;
   text-align: left;
