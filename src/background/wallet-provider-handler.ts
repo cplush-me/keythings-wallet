@@ -85,6 +85,13 @@ import {
 } from '../lib/secure-store';
 import { quoteBuilderFee, type PermissionFlagNames } from '@keetanetwork/wallet-core';
 import { getCachedNetworkFee, setCachedNetworkFee, invalidateCachedNetworkFee } from '../lib/network-fee-cache';
+import {
+  DEV_ORIGINS,
+  DEFAULT_ORIGIN_ALLOWLIST,
+  parseOriginRules,
+  isOriginAllowlisted as checkOriginAllowlisted,
+  type OriginRule,
+} from '../lib/origin-policy';
 
 declare const process: { env?: Record<string, string | undefined> };
 declare const chrome: typeof globalThis extends { chrome: infer Chrome } ? Chrome : never;
@@ -1763,24 +1770,9 @@ function normalisePermissionsFlags(value: unknown): string[] | undefined {
   return undefined;
 }
 
-// Development origins whitelist (for http:// validation)
-const DEV_ORIGINS = new Set([
-  'http://localhost:3000',
-  'http://127.0.0.1:3000',
-  'http://localhost:3001',
-  'http://127.0.0.1:3001',
-  'http://localhost:3002',
-  'http://127.0.0.1:3002',
-  'http://localhost:5173',
-  'http://127.0.0.1:5173',
-]);
-
 const ORIGIN_APPROVAL_MAX_INACTIVITY_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
-type OriginRule =
-  | { type: 'exact'; origin: string }
-  | { type: 'wildcard'; protocol: string; hostnameSuffix: string };
-
+// Get origin allowlist from environment or use default
 const getEnvCandidates = (keys: string[]): (string | undefined)[] => {
   const candidates: (string | undefined)[] = [];
   const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
@@ -1803,59 +1795,12 @@ const getEnvCandidates = (keys: string[]): (string | undefined)[] => {
   return candidates;
 };
 
-const parseOriginRules = (raw: string | undefined): OriginRule[] => {
-  if (!raw || raw.trim().length === 0) {
-    return [];
-  }
-
-  const rules: OriginRule[] = [];
-
-  for (const entry of raw.split(',').map((value) => value.trim()).filter((value) => value.length > 0)) {
-    try {
-      const url = new URL(entry);
-      rules.push({ type: 'exact', origin: url.origin });
-      continue;
-    } catch {
-      // Ignore and try wildcard handling below.
-    }
-
-    const wildcardMatch = entry.match(/^(https?:)\/\/\*\.([\w.-]+)$/i);
-    if (wildcardMatch) {
-      const protocol = wildcardMatch[1].toLowerCase();
-      const hostnameSuffix = wildcardMatch[2].toLowerCase();
-      if (hostnameSuffix.length > 0) {
-        rules.push({ type: 'wildcard', protocol, hostnameSuffix });
-        continue;
-      }
-    }
-
-    secureLogger.warn('[KeetaWallet] Ignoring invalid origin allowlist entry:', entry);
-  }
-
-  return rules;
-};
-
 const originAllowlistValue = getEnvCandidates(['VITE_APP_ORIGIN_ALLOWLIST', 'APP_ORIGIN_ALLOWLIST']).find(
   (value): value is string => typeof value === 'string' && value.trim().length > 0,
 );
 
-// Default allowlist for development and production environments
-// NOTE: keeta.network has been removed; official domains are keeta.com subdomains.
-const DEFAULT_ORIGIN_ALLOWLIST = [
-  // Development origins
-  'http://localhost:3000',
-  'http://127.0.0.1:3000',
-  'http://localhost:3001',
-  'http://127.0.0.1:3001',
-  'http://localhost:5173',
-  'http://127.0.0.1:5173',
-  // Production wildcards
-  'https://*.keeta.com',
-].join(',');
-
-// Advanced origin rules are reserved for stricter builds. In standard builds they are
-// additive-only and must not be treated as a blocking allowlist for HTTPS origins.
-const ORIGIN_RULES = parseOriginRules(originAllowlistValue || DEFAULT_ORIGIN_ALLOWLIST);
+// Parse origin rules from env or use defaults from origin-policy module
+const ORIGIN_RULES: OriginRule[] = parseOriginRules(originAllowlistValue || DEFAULT_ORIGIN_ALLOWLIST);
 
 class WalletProviderHandler {
   private readonly approvalsInFlight = new Map<string, Promise<void>>();
@@ -4932,47 +4877,7 @@ class WalletProviderHandler {
   }
 
   private isOriginAllowlisted(origin: string): boolean {
-    let parsed: URL;
-    try {
-      parsed = new URL(origin);
-    } catch {
-      return false;
-    }
-
-    const protocol = parsed.protocol.toLowerCase();
-    const hostname = parsed.hostname.toLowerCase();
-
-    // Development HTTP origins: explicitly allow localhost/127.0.0.1
-    if (protocol === 'http:' && DEV_ORIGINS.has(origin)) {
-      return true;
-    }
-
-    // If we have explicit rules, enforce them for both HTTP and HTTPS origins
-    if (ORIGIN_RULES.length > 0) {
-      const matched = ORIGIN_RULES.some((rule) => {
-        if (rule.type === 'exact') {
-          return parsed.origin === rule.origin;
-        }
-
-        if (rule.protocol !== protocol) {
-          return false;
-        }
-
-        return hostname === rule.hostnameSuffix || hostname.endsWith(`.${rule.hostnameSuffix}`);
-      });
-
-      if (matched) {
-        return true;
-      }
-    }
-
-    // Fallback: allow any HTTPS origin, but continue to reject non-dev HTTP and other schemes
-    if (protocol === 'https:') {
-      return true;
-    }
-
-    // Reject non-allowlisted HTTP origins and other protocols (file://, chrome-extension://, etc.)
-    return false;
+    return checkOriginAllowlisted(origin, ORIGIN_RULES);
   }
 
   private ensureOriginIsAllowlisted(origin: string): void {

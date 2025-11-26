@@ -10,6 +10,7 @@ import { sendRuntimeMessage } from '../lib/runtime-messaging';
 import type { ContentToInpageMessage, KeetaProviderState, SerializedKeetaError } from '../lib/wallet-provider';
 import { secureLogger } from '../lib/secure-logger';
 import { safeSerialize } from '../lib/safe-json';
+import { isSupportedOrigin, isBlockedExecutionContext } from '../lib/origin-policy';
 
 type RpcResponsePayload = {
   id: number;
@@ -55,38 +56,13 @@ const INJECTED_SCRIPT_FLAG = KEYTHINGS_INPAGE_PROVIDER_ID;
 const INPAGE_PROVIDER_BUNDLE_PATH = 'inpage-provider.js';
 const INPAGE_PROVIDER_FALLBACK_PATH = `assets/${INPAGE_PROVIDER_BUNDLE_PATH}`;
 
-const HTTPS_PROTOCOL = 'https:' as const;
-const DEV_ORIGINS = new Set([
-  'http://localhost:3000',
-  'http://127.0.0.1:3000',
-  'http://localhost:3001',
-  'http://127.0.0.1:3001',
-  'http://localhost:3002',
-  'http://127.0.0.1:3002',
-  'http://localhost:5173',
-  'http://127.0.0.1:5173',
-]);
-
 const isSupportedExecutionContext = (): boolean => {
-  // Don't inject into extension pages
-  if (window.location.protocol === 'chrome-extension:' || window.location.protocol === 'moz-extension:') {
+  // Don't inject into extension pages or popup
+  if (isBlockedExecutionContext(window.location.href, window.location.protocol)) {
     return false;
   }
 
-  // Don't inject into extension popup pages
-  if (window.location.href.includes('extension://') || window.location.href.includes('src/popup/')) {
-    return false;
-  }
-
-  if (window.location.protocol === HTTPS_PROTOCOL) {
-    return true;
-  }
-
-  if (window.location.protocol === 'http:') {
-    return DEV_ORIGINS.has(window.location.origin);
-  }
-
-  return false;
+  return isSupportedOrigin(window.location.origin, window.location.protocol);
 };
 
 function createInjectionScript(): HTMLScriptElement {

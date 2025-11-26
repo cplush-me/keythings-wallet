@@ -21,28 +21,15 @@ import { isValidCapability, normaliseCapabilityTokens } from './capability-token
 import { secureLogger } from '../lib/secure-logger';
 import { safeParseJsonSimple } from '../lib/safe-json';
 import { RPCCache, CACHEABLE_METHODS } from '../lib/cache/RPCCache';
+import { isSupportedOrigin } from '../lib/origin-policy';
 
 interface KeetaProviderError extends Error {
   code: number;
   data?: unknown;
 }
 
-const HTTPS_PROTOCOL = 'https:' as const;
-const DEV_ORIGINS = new Set([
-  'http://localhost:3000',
-  'http://127.0.0.1:3000',
-]);
-
 const isSupportedExecutionContext = (): boolean => {
-  if (window.location.protocol === HTTPS_PROTOCOL) {
-    return true;
-  }
-
-  if (window.location.protocol === 'http:') {
-    return DEV_ORIGINS.has(window.location.origin);
-  }
-
-  return false;
+  return isSupportedOrigin(window.location.origin, window.location.protocol);
 };
 
 type PendingRequestEntry = {
