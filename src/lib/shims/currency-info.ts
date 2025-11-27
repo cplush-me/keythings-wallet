@@ -155,7 +155,9 @@ export class Country {
     if (!this.isISOCountryNumber(input)) {
       throw new Error(`Invalid ISO country number: ${String(input)}`);
     }
-    return typeof input === 'number' ? input.toString().padStart(3, '0') : (input as ISOCountryNumber);
+    return typeof input === 'number'
+      ? (String(input).padStart(3, '0') as ISOCountryNumber)
+      : (input as ISOCountryNumber);
   }
 
   static findByCurrencyCode(code: ISOCurrencyCode): Country[] {
@@ -264,7 +266,7 @@ export class Currency {
     if (!this.isISOCurrencyNumber(input)) {
       throw new Error(`Invalid ISO number: ${String(input)}`);
     }
-    return typeof input === 'number' ? input.toString() : (input as ISOCurrencyNumber);
+    return typeof input === 'number' ? (String(input) as ISOCurrencyNumber) : (input as ISOCurrencyNumber);
   }
 
   constructor(input: ISOCurrencyCode | ISOCurrencyNumber, bypassWhitelist = false) {
