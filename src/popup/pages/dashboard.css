@@ -1219,3 +1219,18 @@
   display: flex;
   gap: 8px;
 }
+
+.receive-modal .receive-amount-input {
+  text-align: right;
+}
+
+.receive-payment-qr-frame {
+  width: 196px;
+  height: 196px;
+  border-radius: 12px;
+  border: 1px dashed var(--glass-border);
+  background: var(--glass-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

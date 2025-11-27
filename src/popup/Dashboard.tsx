@@ -27,6 +27,8 @@ import {
   ArrowLeftRight,
   CreditCard,
   Copy,
+  Download,
+  Share2,
 } from 'lucide-react';
 import QRCode from 'react-qr-code';
 import {
@@ -72,6 +74,12 @@ const TOKEN_REFRESH_DEBOUNCE_MS = 5000;
 
 const ASSET_MOVEMENT_KEETA_NETWORK_ID = 21378n;
 const ASSET_MOVEMENT_BASE_CHAIN_ID = 8453n;
+
+type WebShareData = {
+  title?: string;
+  text?: string;
+  url?: string;
+};
 
 
 type DashboardView =
@@ -1021,6 +1029,102 @@ export default function Dashboard() {
     }
   }, [address]);
 
+  const handleDownloadReceiveQr = useCallback(() => {
+    const targetId =
+      receiveTab === 'address'
+        ? 'receive-address-qr'
+        : receiveTab === 'payment' && showPaymentQr
+          ? 'receive-payment-qr'
+          : null;
+
+    if (!targetId) {
+      secureLogger.warn('Receive QR download requested with no active QR');
+      return;
+    }
+
+    if (typeof document === 'undefined') {
+      secureLogger.warn('Receive QR download attempted without document available');
+      return;
+    }
+
+    const svgElement = document.getElementById(targetId) as SVGSVGElement | null;
+
+    if (!svgElement) {
+      secureLogger.warn('Receive QR download: SVG element not found', { targetId });
+      return;
+    }
+
+    try {
+      const serializer = new XMLSerializer();
+      const source = serializer.serializeToString(svgElement);
+
+      const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      link.href = url;
+      link.download =
+        receiveTab === 'payment' && showPaymentQr ? 'keeta-payment-request-qr.svg' : 'keeta-address-qr.svg';
+
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      secureLogger.error('Failed to download receive QR code', error);
+    }
+  }, [receiveTab, showPaymentQr]);
+
+  const handleShareReceive = useCallback(async () => {
+    try {
+      let shareTitle: string;
+      let shareText: string;
+
+      if (receiveTab === 'address') {
+        if (!address) {
+          secureLogger.error('No account address available when sharing from receive modal');
+          return;
+        }
+        shareTitle = 'Keeta address';
+        shareText = address;
+      } else if (receiveTab === 'payment' && showPaymentQr) {
+        const payload = generatePaymentRequestValue();
+        if (!payload) {
+          secureLogger.warn('No payment request payload available for sharing');
+          return;
+        }
+        shareTitle = 'Keeta payment request';
+        shareText = payload;
+      } else {
+        secureLogger.warn('Receive share pressed without a sharable QR');
+        return;
+      }
+
+      if (typeof navigator !== 'undefined') {
+        const nav = navigator as Navigator & { share?: (data: WebShareData) => Promise<void> };
+        if (typeof nav.share === 'function') {
+          await nav.share({ title: shareTitle, text: shareText });
+          return;
+        }
+      }
+
+      await copyTextToClipboardSecure(shareText);
+      setReceiveCopied(true);
+      if (receiveCopyTimeoutRef.current) {
+        clearTimeout(receiveCopyTimeoutRef.current);
+      }
+      receiveCopyTimeoutRef.current = window.setTimeout(() => {
+        setReceiveCopied(false);
+        receiveCopyTimeoutRef.current = null;
+      }, 2000);
+      secureLogger.debug('Receive share content copied to clipboard as fallback', {
+        type: receiveTab,
+      });
+    } catch (error) {
+      secureLogger.error('Failed to share from receive modal', error);
+    }
+  }, [address, receiveTab, showPaymentQr, generatePaymentRequestValue]);
+
   const handleCopyAnchorAddress = useCallback(async () => {
     if (!anchorDepositAddress) {
       return;
@@ -1581,12 +1685,55 @@ export default function Dashboard() {
                 aria-labelledby="receive-tab-address"
                 hidden={receiveTab !== 'address'}
               >
-                <div className="token-tab-container" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', paddingTop: '24px', paddingBottom: '24px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                    <QRCode
-                      value={address || ' '}
-                      size={180}
-                    />
+                <div
+                  className="token-tab-container"
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    paddingTop: '24px',
+                    paddingBottom: '24px',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 12,
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                      <QRCode
+                        value={address || ' '}
+                        size={180}
+                        id="receive-address-qr"
+                      />
+                    </div>
+                    <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+                      <Button
+                        type="button"
+                        variant="surface"
+                        size="compact"
+                        onClick={handleDownloadReceiveQr}
+                        style={{ padding: '8px 12px', height: '36px' }}
+                        disabled={!address}
+                      >
+                        <Download size={16} />
+                        <span style={{ marginLeft: 4 }}>Download</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="surface"
+                        size="compact"
+                        onClick={handleShareReceive}
+                        style={{ padding: '8px 12px', height: '36px' }}
+                        disabled={!address}
+                      >
+                        <Share2 size={16} />
+                        <span style={{ marginLeft: 4 }}>Share</span>
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </section>
@@ -1598,24 +1745,57 @@ export default function Dashboard() {
                 hidden={receiveTab !== 'payment'}
               >
                 <div className="token-tab-container" style={{ paddingTop: 12 }}>
-                  {!showPaymentQr ? (
-                    <div className="token-form-fields" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                      <div className="send-section-header">
-                        <span className="token-field-label">Amount (optional)</span>
-                      </div>
+                  <div className="token-form-fields" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <div className="send-section-header">
+                      <span className="token-field-label">{showPaymentQr ? 'Payment Request' : 'Amount (optional)'}</span>
+                      {showPaymentQr ? (
+                        <Button
+                          type="button"
+                          variant="surface"
+                          size="compact"
+                          onClick={() => setShowPaymentQr(false)}
+                        >
+                          Change amount
+                        </Button>
+                      ) : null}
+                    </div>
+                    {!showPaymentQr ? (
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <div className="send-amount-input-container" style={{ flex: 1 }}>
                           <Input
                             type="text"
                             value={receiveAmount}
                             onChange={handleReceiveAmountChange}
-                            className="send-amount-input"
+                            className="send-amount-input receive-amount-input"
                             placeholder="0.00"
                             autoComplete="off"
                             inputMode="decimal"
                           />
                           <div className="send-token-selector">
-                            <span className="send-token-symbol">{getBaseTokenInfo().symbol}</span>
+                            {(() => {
+                              const baseInfo = getBaseTokenInfo();
+                              const baseIcon = getBaseTokenIcon();
+                              const iconSrc = baseIcon ? getTokenIconDataUrl(baseIcon) : null;
+                              const fallbackLabel =
+                                typeof baseInfo.symbol === 'string' && baseInfo.symbol.length > 0
+                                  ? baseInfo.symbol.slice(0, 2).toUpperCase()
+                                  : 'K';
+
+                              return (
+                                <>
+                                  <div className="send-token-icon">
+                                    {iconSrc ? (
+                                      <img src={iconSrc} alt={`${baseInfo.symbol} icon`} />
+                                    ) : (
+                                      <div className="send-token-fallback" aria-hidden="true">
+                                        {fallbackLabel}
+                                      </div>
+                                    )}
+                                  </div>
+                                  <span className="send-token-symbol">{baseInfo.symbol}</span>
+                                </>
+                              );
+                            })()}
                           </div>
                         </div>
                         <Button
@@ -1630,42 +1810,79 @@ export default function Dashboard() {
                           <QrCode size={20} />
                         </Button>
                       </div>
-                    </div>
-                  ) : (
-                    <div className="token-form-fields" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                      <div className="send-section-header">
-                        <span className="token-field-label">Payment Request</span>
-                        <Button
-                          type="button"
-                          variant="surface"
-                          size="compact"
-                          onClick={() => setShowPaymentQr(false)}
-                        >
-                          Change amount
-                        </Button>
-                      </div>
-                      <div className="journey-wallet-summary" style={{ marginBottom: 0 }}>
-                        <div className="journey-wallet-address">
-                          {(() => {
-                            const baseInfo = getBaseTokenInfo();
-                            const trimmed = receiveAmount.trim();
-                            if (trimmed) {
-                              return `Request ${trimmed} ${baseInfo.symbol}`;
-                            }
-                            return `Request ${baseInfo.symbol}`;
-                          })()}
+                    ) : null}
+                    {showPaymentQr ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <div className="send-amount-input-container" style={{ flex: 1 }}>
+                          <div className="journey-wallet-summary" style={{ marginBottom: 0 }}>
+                            <div className="journey-wallet-address">
+                              {(() => {
+                                const baseInfo = getBaseTokenInfo();
+                                const trimmed = receiveAmount.trim();
+                                if (trimmed) {
+                                  return `Request ${trimmed} ${baseInfo.symbol}`;
+                                }
+                                return `Request ${baseInfo.symbol}`;
+                              })()}
+                            </div>
+                          </div>
                         </div>
                       </div>
-                      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', marginTop: '12px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                          <QRCode
-                            value={generatePaymentRequestValue() || address}
-                            size={180}
-                          />
+                    ) : null}
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        marginTop: '12px',
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          gap: 12,
+                        }}
+                      >
+                        <div className="receive-payment-qr-frame">
+                          {showPaymentQr ? (
+                            <QRCode
+                              value={generatePaymentRequestValue() || address}
+                              size={180}
+                              id="receive-payment-qr"
+                            />
+                          ) : (
+                            <div style={{ width: 180, height: 180 }} />
+                          )}
+                        </div>
+                        <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+                          <Button
+                            type="button"
+                            variant="surface"
+                            size="compact"
+                            onClick={handleDownloadReceiveQr}
+                            style={{ padding: '8px 12px', height: '36px' }}
+                            disabled={!address || !showPaymentQr}
+                          >
+                            <Download size={16} />
+                            <span style={{ marginLeft: 4 }}>Download</span>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="surface"
+                            size="compact"
+                            onClick={handleShareReceive}
+                            style={{ padding: '8px 12px', height: '36px' }}
+                            disabled={!address || !showPaymentQr}
+                          >
+                            <Share2 size={16} />
+                            <span style={{ marginLeft: 4 }}>Share</span>
+                          </Button>
                         </div>
                       </div>
                     </div>
-                  )}
+                  </div>
                 </div>
               </section>
               <section

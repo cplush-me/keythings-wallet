@@ -45,7 +45,10 @@ import type {
   PendingTransactionRequest,
   PendingUpdatePermissionsRequest,
 } from '../types/dapp-requests';
-import { SESSION_STORAGE_KEY } from '../lib/session-keys';
+import {
+  SESSION_STORAGE_KEY
+} from '../lib/session-keys';
+import { getWalletSettings } from '../lib/settings';
 import { userClientRegistry } from './user-client-registry';
 import type { UserClientContext } from './user-client-registry';
 import {
@@ -4580,6 +4583,27 @@ class WalletProviderHandler {
     secureLogger.debug('[KeetaWallet] Opening wallet window for', reason);
 
     const popupUrl = chrome.runtime.getURL('src/popup/index.html');
+
+    try {
+      const settings = await getWalletSettings();
+      if (settings.defaultLayout === 'sidepanel' && chrome.sidePanel && chrome.windows) {
+        try {
+          const browserWindow = await chrome.windows.getLastFocused({ windowTypes: ['normal'] });
+          if (browserWindow.id !== undefined) {
+            // Open or focus the existing side panel instead of creating a popup
+            await chrome.sidePanel.open({ windowId: browserWindow.id });
+            secureLogger.debug('[KeetaWallet] Opened side panel for', reason);
+            return;
+          }
+        } catch (error) {
+          secureLogger.warn('[KeetaWallet] Failed to open side panel for', reason, error);
+          // Fall through to popup logic below as a safe fallback
+        }
+      }
+    } catch (error) {
+      secureLogger.warn('[KeetaWallet] Failed to read wallet settings when choosing layout for', reason, error);
+      // Fall back to existing popup behavior
+    }
 
     const popupAlreadyOpen = await this.hasActiveWalletPopup();
     if (popupAlreadyOpen) {
