@@ -84,7 +84,7 @@
   padding: var(--spacing-md);
   border-radius: var(--radius);
   border: 1px solid var(--glass-border);
-  background: linear-gradient(180deg, var(--glass-surface), rgba(10, 10, 10, 0.78));
+  background: var(--surface-veil-bold);
   box-shadow: var(--shadow-card-lg);
 }
 
@@ -108,7 +108,7 @@
   gap: var(--spacing-xs);
   font-size: var(--font-size-xs);
   letter-spacing: 0.08em;
-  color: var(--muted-light);
+  color: var(--text-muted);
 }
 
 .connection-approval-row-value {

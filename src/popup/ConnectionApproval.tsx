@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect, type FC } from 'react';
-import { Globe, Loader2, ShieldCheck, Wallet, XCircle, Link } from 'lucide-react';
+import { Globe, Loader2, ShieldCheck, Wallet, XCircle, Link, User } from 'lucide-react';
 import ActionButton from './components/ActionButton';
 import type { PendingOriginApproval, ApprovalDecision } from '~/types/approvals';
 import { getActiveWalletName } from '~/lib/wallet-info';
@@ -20,7 +20,7 @@ const formatAddress = (address: string | null | undefined): { display: string; f
   }
 
   return {
-    display: `${address.slice(0, 6)}…${address.slice(-4)}`,
+    display: `keeta…${address.slice(-5)}`,
     full: address,
   };
 };
@@ -236,6 +236,7 @@ const ConnectionApproval: FC<ConnectionApprovalProps> = ({
                   </div>
                   <div className="connection-approval-row">
                     <div className="connection-approval-row-label">
+                      <User size={16} aria-hidden="true" />
                       <span>Wallet Name</span>
                     </div>
                     <div className="connection-approval-row-value">
@@ -243,7 +244,7 @@ const ConnectionApproval: FC<ConnectionApprovalProps> = ({
                     </div>
                   </div>
                 </div>
-                 <p className="connection-approval-footnote">{approvalFootnote}</p>
+                <p className="connection-approval-footnote">{approvalFootnote}</p>
               </div>
               <div className="connection-approval-footer">
                 {errorMessage ? (
