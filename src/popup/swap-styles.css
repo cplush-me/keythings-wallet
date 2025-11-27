@@ -33,15 +33,16 @@
   align-items: center;
   gap: 5px;
   padding: 4px 8px 4px 4px;
-  background: var(--surface-strong, rgba(60, 60, 70, 0.8));
-  border: none;
+  background: var(--pill-bg);
+  border: 1px solid var(--pill-border);
   border-radius: 16px;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .swap-token-pill:hover {
-  background: var(--surface-hover, rgba(80, 80, 90, 0.9));
+  background: var(--pill-bg-hover);
+  border-color: var(--border-mid);
 }
 
 .swap-token-icon {

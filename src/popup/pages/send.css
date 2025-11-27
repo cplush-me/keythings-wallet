@@ -1093,25 +1093,17 @@
 }
 
 .send-token-menu li {
-  /* Match row layout from contacts dialog */
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--spacing-sm);
-  padding: 20px 20px;
-  min-height: 56px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-  text-align: left;
-  transition: background var(--anim-short) ease, color var(--anim-short) ease;
+  /* Reset list item styles - actual styling comes from .token-card class */
+  list-style: none;
 }
 
-.send-token-menu li:hover {
-  background: var(--glass-highlight);
+/* Token cards in the selector dialog should not have the dashboard margins */
+.send-token-menu .token-card:first-child {
+  margin-top: 0;
+}
+
+.send-token-menu .token-card:last-child {
+  margin-bottom: 0;
 }
 
 .send-contact-name {
@@ -1182,7 +1174,8 @@
 .keeta-theme .send-max-button:hover,
 .keeta-theme .send-max-button:focus-visible,
 .keeta-theme .send-max-button:active {
-  color: var(--text) !important; /* text-only highlight */
+  color: var(--text) !important;
+  /* text-only highlight */
   background: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
