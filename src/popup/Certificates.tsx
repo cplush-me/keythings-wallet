@@ -293,6 +293,15 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
     void loadCertificates();
   };
 
+  const handleNavbarBack = () => {
+    if (step === 'list') {
+      onBack();
+      return;
+    }
+
+    handleClose();
+  };
+
   const handleRefresh = () => {
     void loadCertificates();
   };
@@ -301,7 +310,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
     <div className="contacts-page">
       <div className="contacts-navbar">
         <div className="contacts-navbar-left">
-          <Button type="button" className="back-chip" onClick={onBack} variant="ghost" size="compact">
+          <Button type="button" className="back-chip" onClick={handleNavbarBack} variant="ghost" size="compact">
             <ArrowLeft size={14} />
             <span>Back</span>
           </Button>
@@ -376,27 +385,14 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                   gap: 12,
                 }}
               >
-                <div
-                  style={{
-                    width: 64,
-                    height: 64,
-                    borderRadius: '50%',
-                    background: 'var(--surface-weak)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginBottom: 8,
-                  }}
-                >
-                  <ShieldCheck size={28} style={{ color: 'var(--muted)' }} />
-                </div>
-                <h2 style={{ fontSize: '16px', fontWeight: 600 }}>No Certificates Yet</h2>
+                <h2 style={{ fontSize: '16px', fontWeight: 600 }}>Verify your identity</h2>
                 <p style={{ fontSize: '13px', color: 'var(--muted)', maxWidth: 280 }}>
-                  Identity certificates verify who you are on the Keeta network. Get verified by a trusted provider.
+                  Connect an identity certificate so dapps and services can trust that this Keeta account really
+                  belongs to you.
                 </p>
                 <Button type="button" variant="primary" onClick={handleStartAddCertificate}>
                   <Plus size={16} style={{ marginRight: 6 }} />
-                  Add Certificate
+                  Get Verified
                 </Button>
               </div>
             )}
@@ -620,12 +616,6 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                 </Card>
               </>
             )}
-
-            <div style={{ marginTop: 16 }}>
-              <Button type="button" variant="surface" size="compact" onClick={handleClose}>
-                Cancel
-              </Button>
-            </div>
           </div>
         )}
 
