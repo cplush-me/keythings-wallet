@@ -138,6 +138,16 @@
   padding-bottom: calc(var(--spacing-sm) + var(--spacing-md));
 }
 
+.dashboard-tab-content .virtualized-card-list.storage-container .token-card-name {
+  display: -webkit-box;
+  line-clamp: 2;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* Tokens tab specific scrolling fix */
 .dashboard-tab-content .virtualized-card-list.token-tab-container {
   overflow-y: scroll !important;
@@ -892,6 +902,17 @@
   padding-bottom: 120px;
   /* Ensure last cards are reachable and scrolling is obvious */
   min-height: min-content;
+}
+
+/* Clamp token names in Dashboard Tokens tab cards so long names don't overflow */
+.dashboard-tab-content .virtualized-card-list.token-tab-container .token-card-name {
+  display: -webkit-box;
+  line-clamp: 2;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 
