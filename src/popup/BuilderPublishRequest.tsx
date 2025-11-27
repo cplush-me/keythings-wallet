@@ -59,7 +59,7 @@ const truncateAddress = (address: string): { display: string; full: string } => 
 
   const prefix = address.startsWith('keeta_') ? 'keeta_' : '';
   const addressPart = address.startsWith('keeta_') ? address.slice(6) : address;
-  
+
   if (addressPart.length <= 10) {
     return { display: address, full: address };
   }
@@ -73,7 +73,7 @@ const truncateAddress = (address: string): { display: string; full: string } => 
 const formatAmount = (amount: string, decimals: number, fieldType: 'decimalPlaces' | 'decimals' = 'decimals'): string => {
   try {
     const rawAmount = BigInt(amount);
-    
+
     if (decimals === 0) {
       return rawAmount.toString();
     }
@@ -448,7 +448,7 @@ const BuilderPublishRequest: FC<BuilderPublishRequestProps> = ({
                     onClick={handleReject}
                   />
                   <ActionButton
-                    label={approvePending ? 'Approving…' : 'Approve Transaction'}
+                    label={approvePending ? 'Signing…' : 'Sign tx'}
                     icon={approvePending ? <Loader2 size={18} className="animate-spin" /> : <ShieldAlert size={18} />}
                     variant="primary"
                     disabled={isProcessing}

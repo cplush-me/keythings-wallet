@@ -223,7 +223,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
         }
 
         const decimalsNumber = parseInt(tokenDecimals);
-        
+
         if (isNaN(decimalsNumber) || decimalsNumber < 0 || decimalsNumber > 18) {
           setErrors({ decimals: "Token decimal places must be between 0 and 18." });
           return;
@@ -231,7 +231,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
 
         // Convert the user-entered supply to base units by applying the decimals
         const actualSupply = BigInt(tokenSupply) * (BigInt(10) ** BigInt(decimalsNumber));
-        
+
         // Create metadata object with symbol and icon data
         const metadata: TokenCreationMetadataDraft = {
           symbol: tokenSymbol,
@@ -240,7 +240,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
           access: tokenAccess,
           name: tokenName
         };
-        
+
         // Attach icon metadata when available
         if (uploadedImage) {
           try {
@@ -259,7 +259,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
 
               const kisJson = JSON.stringify(kisData);
               const kisBase64Length = btoa(kisJson).length;
-              
+
               if (kisBase64Length > 5464) {
                 setTokenImageError('Image exceeds the metadata limit even after compression. Try a smaller image.');
                 return;
@@ -290,20 +290,20 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
           accessMode: tokenAccess,
           icon: uploadedImage
             ? {
-                type: 'image',
-                imageData: uploadedImage,
-              }
+              type: 'image',
+              imageData: uploadedImage,
+            }
             : undefined,
           kisMetadata: metadata.icon
             ? {
-                version: '1.0',
-                icon: {
-                  type: 'image',
-                  imageData: metadata.icon.imageData,
-                  format: 'base64',
-                  mimeType: metadata.icon.mimeType,
-                },
-              }
+              version: '1.0',
+              icon: {
+                type: 'image',
+                imageData: metadata.icon.imageData,
+                format: 'base64',
+                mimeType: metadata.icon.mimeType,
+              },
+            }
             : undefined,
         });
 
@@ -381,93 +381,78 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
                 ref={formRef}
               >
                 <div className="token-form-fields">
-                  {/* Upload Preview Row - Outside Container */}
+                  {/* Upload Preview Row - Integrated Design */}
                   <div className="upload-preview-row">
-                    <div className="icon-preview">
-                      <div className="icon-circle">
+                    <div className="upload-preview-container">
+                      {/* Clickable Icon Circle */}
+                      <button
+                        type="button"
+                        className="icon-circle icon-circle--clickable"
+                        onClick={handleImageButtonClick}
+                        disabled={tokenLoading}
+                        aria-label={uploadedImage ? "Delete token icon" : "Upload token icon"}
+                      >
                         {uploadedImage ? (
-                          <img
-                            src={uploadedImage}
-                            alt="Token icon preview"
-                            className="uploaded-image"
-                          />
-                        ) : (
-                          <Upload size={20} className="upload-placeholder" />
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="upload-controls">
-                      <div className="upload-info">
-                        <span>Upload square image</span>
-                      </div>
-
-                      <div>
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          accept="image/*"
-                          onChange={handleImageUpload}
-                          disabled={tokenLoading}
-                          className="hidden-file-input"
-                          aria-label="Token icon image upload"
-                        />
-                        <Button
-                          type="button"
-                          className="settings-actions-button"
-                          onClick={handleImageButtonClick}
-                          disabled={tokenLoading}
-                          variant="surface"
-                          size="compact"
-                        >
-                          {uploadedImage ? <Trash2 size={16} /> : <Upload size={16} />}
-                          <span>{uploadedImage ? "Delete Image" : "Choose Image"}</span>
-                        </Button>
-                      </div>
-
-                      {/* KIS Data Size Indicator - Below the choose image button */}
-                      {(() => {
-                        // Calculate the serialized KIS payload size
-                        let kisBase64Length = 0;
-                        let isOverLimit = false;
-                        let percentage = 0;
-
-                        if (uploadedImage) {
-                          const rawBase64Data = uploadedImage.split(',')[1];
-                          const kisData = {
-                            version: '1.0',
-                            icon: {
-                              type: 'image',
-                              imageData: rawBase64Data,
-                              format: 'base64',
-                              mimeType: uploadedImage.split(';')[0].split(':')[1]
-                            }
-                          };
-                          const kisJson = JSON.stringify(kisData);
-                          kisBase64Length = btoa(kisJson).length;
-                          isOverLimit = kisBase64Length > 5464;
-                          percentage = Math.round((kisBase64Length / 5464) * 100);
-                        }
-
-                        return (
-                          <div className="token-kis-stack" role="status" aria-live="polite">
-                            <div className="token-kis-row">
-                              <span className="token-kis-label">Metadata Size</span>
-                              <span className={`token-kis-value ${isOverLimit ? 'token-kis-value--error' : 'token-kis-value--success'}`}>
-                                {uploadedImage ? `${kisBase64Length.toLocaleString()} / 5,464 chars (${percentage}%)` : 'No image uploaded'}
-                              </span>
+                          <>
+                            <img
+                              src={uploadedImage}
+                              alt="Token icon preview"
+                              className="uploaded-image"
+                            />
+                            <div className="icon-circle-overlay">
+                              <Trash2 size={24} />
                             </div>
-
-                            {isOverLimit && (
-                              <div className="token-kis-helper token-kis-helper--error">
-                                <span>
-                                  Image exceeds metadata limit. Use a smaller image or higher compression.
-                                </span>
-                              </div>
-                            )}
+                          </>
+                        ) : (
+                          <div className="upload-placeholder-wrapper">
+                            <Upload size={24} className="upload-placeholder" />
                           </div>
-                        );
-                      })()}
+                        )}
+                      </button>
+
+                      {/* Hidden file input */}
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleImageUpload}
+                        disabled={tokenLoading}
+                        className="hidden-file-input"
+                        aria-label="Token icon image upload"
+                      />
+
+                      {/* Upload info and metadata size below circle */}
+                      <div className="upload-info-container">
+                        <span className="upload-info-text">Upload square image</span>
+
+                        {/* KIS Data Size Indicator */}
+                        {(() => {
+                          let kisBase64Length = 0;
+                          let isOverLimit = false;
+
+                          if (uploadedImage) {
+                            const rawBase64Data = uploadedImage.split(',')[1];
+                            const kisData = {
+                              version: '1.0',
+                              icon: {
+                                type: 'image',
+                                imageData: rawBase64Data,
+                                format: 'base64',
+                                mimeType: uploadedImage.split(';')[0].split(':')[1]
+                              }
+                            };
+                            const kisJson = JSON.stringify(kisData);
+                            kisBase64Length = btoa(kisJson).length;
+                            isOverLimit = kisBase64Length > 5464;
+                          }
+
+                          return (
+                            <span className={`upload-metadata-size ${isOverLimit ? 'upload-metadata-size--error' : uploadedImage ? 'upload-metadata-size--success' : ''}`}>
+                              {uploadedImage ? (isOverLimit ? 'Image exceeds limit' : 'Image uploaded') : 'No image uploaded'}
+                            </span>
+                          );
+                        })()}
+                      </div>
                     </div>
                   </div>
 

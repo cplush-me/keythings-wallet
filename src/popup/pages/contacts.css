@@ -250,7 +250,7 @@
   width: 100%;
   background: var(--bg);
   border: 1px solid var(--glass-border);
-  border-radius: var(--radius);
+  border-radius: 10px;
   color: var(--text);
   font-size: var(--font-size-md);
   min-height: var(--control-height);
