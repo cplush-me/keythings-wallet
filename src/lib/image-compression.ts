@@ -48,7 +48,7 @@ export function compressImageForMetadata(
       try {
         // Calculate optimal dimensions to fit within size limit
         const maxImageSize = calculateMaxImageSize();
-        const { width, height, quality } = calculateOptimalDimensions(img, maxImageSize, options);
+        const { width, height } = calculateOptimalDimensions(img, maxImageSize, options);
 
         // Set canvas dimensions
         canvas.width = width;
