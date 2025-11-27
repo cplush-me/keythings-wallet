@@ -103,6 +103,7 @@
 .popup-root.side-panel-mode .history-list {
   flex: 1;
   overflow-y: auto;
+  padding-bottom: 72px;
 }
 
 /* Adjust Storage tab in side panel */
@@ -110,4 +111,8 @@
   height: 100%;
   display: flex;
   flex-direction: column;
+}
+
+.popup-root.side-panel-mode .dashboard-tab-content .virtualized-card-list.activity-tab-container {
+  padding-bottom: 72px;
 }

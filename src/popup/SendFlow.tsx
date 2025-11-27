@@ -1526,14 +1526,25 @@ const SendFlow: React.FC<SendFlowProps> = ({
                 <div className="send-token-menu-list">
                   <ul role="listbox" aria-label="Available tokens">
                     {combinedTokens.map((token) => (
-                      <li key={token.token} role="option" tabIndex={0} onClick={() => handleSelectToken(token)}>
-                        <div className="send-token-option-icon">{renderTokenIcon(token)}</div>
-                        <div className="send-token-option-meta">
-                          <span className="send-token-option-name">{token.name || 'Unknown token'}</span>
-                          <span className="send-token-option-symbol">{token.ticker || '—'}</span>
+                      <li
+                        key={token.token}
+                        role="option"
+                        tabIndex={0}
+                        onClick={() => handleSelectToken(token)}
+                        className="token-card token-card--clickable"
+                      >
+                        <div className="token-card-icon">{renderTokenIcon(token)}</div>
+                        <div className="token-card-meta">
+                          <span className="token-card-name">{token.name || 'Unknown token'}</span>
+                          {token.ticker ? <span className="token-card-symbol">{token.ticker}</span> : null}
                         </div>
-                        <div className="send-token-option-amount">
-                          {formatTokenAmountWithCommas(token.amount ?? 0n, token.decimals, token.fieldType)}
+                        <div className="token-card-amount">
+                          <span className="token-card-amount-value">
+                            {formatTokenAmountWithCommas(token.amount ?? 0n, token.decimals, token.fieldType)}
+                          </span>
+                          {token.ticker ? (
+                            <span className="token-card-amount-ticker">{token.ticker}</span>
+                          ) : null}
                         </div>
                       </li>
                     ))}
