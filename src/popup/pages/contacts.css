@@ -799,6 +799,13 @@
   animation: spin 1s linear infinite !important;
 }
 
+/* Fix for side-panel mode: remove extra side padding and background shading */
+.popup-root.side-panel-mode .token-form-page .pinned-actions {
+  padding-left: 0;
+  padding-right: 0;
+  background: var(--bg);
+}
+
 .contacts-list {
   display: flex;
   flex-direction: column;
