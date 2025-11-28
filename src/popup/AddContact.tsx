@@ -20,6 +20,17 @@ type AddContactProps = {
 
 type ContactNetwork = 'keeta' | 'base' | 'ethereum';
 
+const KEETA_NETWORK_ICON_URL = new URL('../../icons/TLEOfKos_400x400.jpg', import.meta.url).href;
+const BASE_NETWORK_ICON_URL = new URL('../../icons/baseNetworkLogo.png', import.meta.url).href;
+const ETHEREUM_NETWORK_ICON_URL = new URL('../../icons/ethLogo.png', import.meta.url).href;
+
+const getNetworkIconUrl = (network: ContactNetwork): string | undefined => {
+  if (network === 'keeta') return KEETA_NETWORK_ICON_URL;
+  if (network === 'base') return BASE_NETWORK_ICON_URL;
+  if (network === 'ethereum') return ETHEREUM_NETWORK_ICON_URL;
+  return undefined;
+};
+
 type ContactFormState = {
   name: string;
   network: ContactNetwork;
@@ -221,23 +232,38 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
 
           <div className="add-contact-label">
             <label htmlFor="contact-network">Network</label>
-            <select
-              id="contact-network"
-              className="add-contact-input"
-              value={form.network}
-              onChange={(event) => {
-                const value = event.target.value as ContactNetwork;
-                setForm((prev) => ({ ...prev, network: value }));
-                if (errors.network) {
-                  setErrors((prev) => ({ ...prev, network: undefined }));
-                }
-              }}
-              disabled={isSubmitting}
-            >
-              <option value="keeta">Keeta</option>
-              <option value="base">Base</option>
-              <option value="ethereum">Ethereum</option>
-            </select>
+            <div className="add-contact-network-control">
+              <div className="add-contact-network-icon" aria-hidden="true">
+                {(() => {
+                  const iconUrl = getNetworkIconUrl(form.network);
+                  if (!iconUrl) {
+                    return (
+                      <span className="add-contact-network-fallback">
+                        {form.network === 'ethereum' ? 'ETH' : '??'}
+                      </span>
+                    );
+                  }
+                  return <img src={iconUrl} alt="" className="add-contact-network-icon-image" />;
+                })()}
+              </div>
+              <select
+                id="contact-network"
+                className="add-contact-input add-contact-network-select"
+                value={form.network}
+                onChange={(event) => {
+                  const value = event.target.value as ContactNetwork;
+                  setForm((prev) => ({ ...prev, network: value }));
+                  if (errors.network) {
+                    setErrors((prev) => ({ ...prev, network: undefined }));
+                  }
+                }}
+                disabled={isSubmitting}
+              >
+                <option value="keeta">Keeta</option>
+                <option value="base">Base</option>
+                <option value="ethereum">Ethereum</option>
+              </select>
+            </div>
             {errors.network ? (
               <span className="add-contact-field-error" role="alert">
                 {errors.network}

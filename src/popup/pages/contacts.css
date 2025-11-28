@@ -1069,6 +1069,42 @@
   transform: none;
 }
 
+.add-contact-network-control {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.add-contact-network-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.add-contact-network-icon-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.add-contact-network-select {
+  flex: 1;
+}
+
+.add-contact-network-fallback {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--muted);
+}
+
 /* Developer tools */
 .developer-page {
   display: flex;

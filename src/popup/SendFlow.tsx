@@ -58,6 +58,9 @@ const shortAddress = (value: string): string =>
   value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
 
 const PROCESSING_AVATAR_URL = new URL('../../icons/animated2.mp4', import.meta.url).href;
+const KEETA_NETWORK_ICON_URL = new URL('../../icons/TLEOfKos_400x400.jpg', import.meta.url).href;
+const BASE_NETWORK_ICON_URL = new URL('../../icons/baseNetworkLogo.png', import.meta.url).href;
+const ETHEREUM_NETWORK_ICON_URL = new URL('../../icons/ethLogo.png', import.meta.url).href;
 
 const TOKEN_SELECTION_ERROR = 'Select a token to send.';
 
@@ -71,6 +74,7 @@ type PayoutMethod = {
   label: string;
   group: 'network';
   subtitle?: string;
+  iconUrl?: string;
 };
 
 const PAYOUT_METHODS: readonly PayoutMethod[] = [
@@ -79,6 +83,7 @@ const PAYOUT_METHODS: readonly PayoutMethod[] = [
     type: 'internal-keeta',
     label: 'Keeta Network',
     group: 'network',
+    iconUrl: KEETA_NETWORK_ICON_URL,
   },
   {
     id: 'base-anchor',
@@ -86,6 +91,7 @@ const PAYOUT_METHODS: readonly PayoutMethod[] = [
     label: 'Base Network',
     group: 'network',
     subtitle: 'via Anchor',
+    iconUrl: BASE_NETWORK_ICON_URL,
   },
 ];
 
@@ -513,6 +519,12 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
     return merged;
   }, [tokens, malformedTokens, baseTokenAddress, baseTokenRow]);
+
+  const getContactNetworkIconUrl = (network?: ContactRecord['network']): string => {
+    if (network === 'base') return BASE_NETWORK_ICON_URL;
+    if (network === 'ethereum') return ETHEREUM_NETWORK_ICON_URL;
+    return KEETA_NETWORK_ICON_URL;
+  };
 
   const selectedToken = useMemo(() => {
     if (!form.tokenAddress) {
@@ -1371,7 +1383,15 @@ const SendFlow: React.FC<SendFlowProps> = ({
                     >
                       <div className="send-payout-selector-main">
                         <div className="send-payout-selector-icon" aria-hidden="true">
-                          <Wallet size={16} />
+                          {selectedPayoutMethod.iconUrl ? (
+                            <img
+                              src={selectedPayoutMethod.iconUrl}
+                              alt=""
+                              className="send-payout-selector-icon-image"
+                            />
+                          ) : (
+                            <Wallet size={16} />
+                          )}
                         </div>
                         <div className="send-payout-selector-text">
                           <span className="send-payout-selector-title">{selectedPayoutMethod.label}</span>
@@ -1742,20 +1762,20 @@ const SendFlow: React.FC<SendFlowProps> = ({
                   <ul className="send-contacts-menu-list">
                     {/* Add Contact Row */}
                     <li>
-                    <Button
-                      type="button"
-                      className="send-contacts-menu-item send-contacts-menu-item--add"
-                      onClick={() => onNavigateToAddContact()}
-                      variant="surface"
-                    >
-                      <div className="send-contacts-menu-avatar">
-                        <Plus size={16} />
-                      </div>
-                      <div className="send-contacts-menu-info">
-                        <span className="send-contacts-menu-name">Add a new contact</span>
-                      </div>
-                    </Button>
-                  </li>
+                      <Button
+                        type="button"
+                        className="send-contacts-menu-item send-contacts-menu-item--add"
+                        onClick={() => onNavigateToAddContact()}
+                        variant="surface"
+                      >
+                        <div className="send-contacts-menu-avatar" aria-hidden="true">
+                          <Plus size={16} />
+                        </div>
+                        <div className="send-contacts-menu-info">
+                          <span className="send-contacts-menu-name">Add a new contact</span>
+                        </div>
+                      </Button>
+                    </li>
                     {/* Existing Contacts */}
                     {contacts.map((contact) => (
                       <li key={contact.address}>
@@ -1765,8 +1785,15 @@ const SendFlow: React.FC<SendFlowProps> = ({
                           onClick={() => handleSelectContact(contact)}
                           variant="surface"
                         >
-                          <div className="send-contacts-menu-avatar">
+                          <div className="send-contacts-menu-avatar" aria-hidden="true">
                             <UserRoundPlus size={16} />
+                            <div className="send-contacts-menu-avatar-indicator">
+                              <img
+                                src={getContactNetworkIconUrl(contact.network)}
+                                alt=""
+                                className="send-contacts-menu-avatar-indicator-image"
+                              />
+                            </div>
                           </div>
                           <div className="send-contacts-menu-info">
                             <span className="send-contacts-menu-name">{contact.name}</span>
@@ -1851,7 +1878,11 @@ const SendFlow: React.FC<SendFlowProps> = ({
                             onClick={() => handleSelectPayoutMethod(method)}
                           >
                             <div className="send-payout-item-icon" aria-hidden="true">
-                              <Wallet size={20} />
+                              {method.iconUrl ? (
+                                <img src={method.iconUrl} alt="" className="send-payout-item-icon-image" />
+                              ) : (
+                                <Wallet size={20} />
+                              )}
                             </div>
                             <div className="send-payout-item-text">
                               <span className="send-payout-item-title">{method.label}</span>
