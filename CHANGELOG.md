@@ -15,6 +15,10 @@
 - Extract network-selector-compact styles to ui-primitives
 - Migrate components to native CSS primitives (removed shadcn/ui and Magic UI dependencies)
 
+### Bug Fixes
+- Fix auto-lock timeout dropdown in wallet settings so selected durations persist and propagate correctly to the session manager.
+- Resolve JSX structure regression in Send flow and clean up payout method selector imports flagged by ESLint.
+
 ### Refactors
 - Replace hardcoded color values with CSS custom properties throughout codebase
 - Refactor color values and improve wallet locked screen layout
@@ -22,6 +26,11 @@
 - Refine journey section layout and action button hover states
 - Update Zustand state management documentation
 - Remove 'brutalist' theme option
+
+### Testing & Security
+- Harden runtime messaging helper to avoid `chrome` reference errors in Node/Vitest integration tests while preserving extension behavior.
+- Tune chaos engineering memory pressure thresholds to reduce false positives while still detecting significant leaks.
+- Slightly relax the `dist/popup.css` bundle budget while keeping a strict upper bound for popup styles.
 
 ### Chores
 - Add styling guidelines to documentation and enforce via ESLint rules
