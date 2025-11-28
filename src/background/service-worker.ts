@@ -26,6 +26,13 @@ import { normalizeAccountPublicKey } from '../lib/public-key-utils';
 import Dexie from 'dexie';
 import { z } from 'zod';
 import { getWalletSettings, SETTINGS_STORAGE_KEY, type WalletSettings } from '../lib/settings';
+import { AssetMovement } from '@keetanetwork/anchor';
+import type {
+  MovableAsset,
+  AssetLocationLike,
+  KeetaAssetMovementTransaction,
+  KeetaAssetMovementAnchorGetTransferStatusResponse,
+} from '@keetanetwork/anchor/services/asset-movement/common.js';
 
 const isDevelopmentBuild = import.meta.env.DEV;
 
@@ -131,6 +138,18 @@ const RuntimeLoadMoreHistorySchema = z.object({
   type: z.literal('LOAD_MORE_HISTORY'),
 });
 
+const RuntimeAnchorTrackOutboundSchema = z.object({
+  type: z.literal('ANCHOR_TRACK_OUTBOUND_TRANSFER'),
+  transferId: z.string().min(1),
+  asset: z.string().min(1),
+  fromLocation: z.string().min(1),
+  toLocation: z.string().min(1),
+  network: z.enum(['test', 'main']).optional(),
+  displayAmount: z.string().min(1).optional(),
+  ticker: z.string().min(1).optional(),
+  recipient: z.string().min(1).optional(),
+});
+
 const RuntimeMessageSchema = z.union([
   RuntimePingMessageSchema,
   RuntimeTokenCreatedMessageSchema,
@@ -139,6 +158,7 @@ const RuntimeMessageSchema = z.union([
   RuntimeSecureStoreDirectSchema,
   RuntimeSyncHistoryMessageSchema,
   RuntimeLoadMoreHistorySchema,
+  RuntimeAnchorTrackOutboundSchema,
 ]);
 
 type RuntimeMessage = z.infer<typeof RuntimeMessageSchema>;
@@ -297,6 +317,219 @@ const runHistorySyncTransaction = async (
   });
 };
 
+const createAssetMovementClientForSession = async () => {
+  try {
+    const state = await sessionController.getState();
+    if (!state.session || state.session.isLocked) {
+      secureLogger.debug('Anchor tracking: skipping client creation because session is locked or missing');
+      return null;
+    }
+
+    const secrets = sessionController.getSecretsForInternalUse();
+    let account;
+
+    if (secrets.mnemonic) {
+      account = await accountFromSeed(secrets.mnemonic, 0);
+    } else if (secrets.unlockedSeed) {
+      account = await accountFromSeed(new Uint8Array(secrets.unlockedSeed), 0);
+    }
+
+    if (!account) {
+      secureLogger.warn('Anchor tracking: could not derive account from session secrets');
+      return null;
+    }
+
+    const network = state.session.network;
+    if (network !== 'main' && network !== 'test') {
+      secureLogger.debug('Anchor tracking: unsupported network for AssetMovement client', { network });
+      return null;
+    }
+
+    const client = UserClient.fromNetwork(mapNetworkToSDK(network), account);
+
+    try {
+      return new AssetMovement.Client(client);
+    } catch (error) {
+      secureLogger.warn('Anchor tracking: failed to initialize AssetMovement client', error);
+      return null;
+    }
+  } catch (error) {
+    secureLogger.error('Anchor tracking: unexpected error while creating AssetMovement client', error);
+    return null;
+  }
+};
+
+const isAnchorTransferFinal = (transaction: KeetaAssetMovementTransaction): boolean => {
+  const status = (transaction.status || '').toLowerCase();
+  if (!status) {
+    return false;
+  }
+
+  if (
+    status.includes('failed') ||
+    status.includes('error') ||
+    status.includes('cancelled') ||
+    status.includes('canceled') ||
+    status.includes('completed') ||
+    status.includes('final')
+  ) {
+    return true;
+  }
+
+  const withdrawTx = transaction.to?.transactions?.withdraw;
+  if (withdrawTx && typeof withdrawTx.id === 'string' && withdrawTx.id.length > 0) {
+    return true;
+  }
+
+  return false;
+};
+
+const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTrackOutboundSchema>): Promise<void> => {
+  const client = await createAssetMovementClientForSession();
+  if (!client) {
+    return;
+  }
+
+  const fromLocation = payload.fromLocation as AssetLocationLike;
+  const toLocation = payload.toLocation as AssetLocationLike;
+  const asset = payload.asset as MovableAsset;
+
+  try {
+    const providers = await client.getProvidersForTransfer({
+      asset,
+      from: fromLocation,
+      to: toLocation,
+    });
+
+    if (!providers || providers.length === 0) {
+      secureLogger.warn('Anchor tracking: no providers available for outbound status polling', {
+        asset,
+        fromLocation,
+        toLocation,
+      });
+      return;
+    }
+
+    const provider = providers[0];
+
+    const maxAttempts = 6;
+    const baseDelayMs = 15000;
+    let lastStatus: string | null = null;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      let response: KeetaAssetMovementAnchorGetTransferStatusResponse;
+      try {
+        response = await provider.getTransferStatus({ id: payload.transferId });
+      } catch (error) {
+        secureLogger.warn('Anchor tracking: getTransferStatus request failed', {
+          transferId: payload.transferId,
+          attempt,
+          error,
+        });
+        break;
+      }
+
+      if (!response.ok || !response.transaction) {
+        secureLogger.warn('Anchor tracking: getTransferStatus returned non-ok response', {
+          transferId: payload.transferId,
+          response,
+        });
+        break;
+      }
+
+      const transaction = response.transaction;
+      const status = transaction.status;
+
+      if (status !== lastStatus) {
+        lastStatus = status;
+        const timestamp = Date.now();
+
+        const toDetails = transaction.to as
+          | {
+              value?: unknown;
+              recipient?: unknown;
+              userAddress?: unknown;
+              transactions?: { withdraw?: { id?: unknown } };
+            }
+          | undefined;
+
+        const withdrawTx = toDetails?.transactions?.withdraw;
+        const evmTxHash =
+          withdrawTx && typeof withdrawTx.id === 'string' && withdrawTx.id.trim().length > 0
+            ? withdrawTx.id.trim()
+            : undefined;
+
+        const payloadRecipient =
+          typeof payload.recipient === 'string' && payload.recipient.trim().length > 0
+            ? payload.recipient.trim()
+            : undefined;
+
+        const toRecipient =
+          typeof toDetails?.recipient === 'string' && toDetails.recipient.trim().length > 0
+            ? toDetails.recipient.trim()
+            : typeof toDetails?.userAddress === 'string' && toDetails.userAddress.trim().length > 0
+              ? toDetails.userAddress.trim()
+              : undefined;
+
+        const recipient = payloadRecipient ?? toRecipient;
+
+        const toValue = typeof toDetails?.value === 'string' && toDetails.value.trim().length > 0
+          ? toDetails.value.trim()
+          : undefined;
+
+        const displayAmount =
+          typeof payload.displayAmount === 'string' && payload.displayAmount.trim().length > 0
+            ? payload.displayAmount.trim()
+            : toValue;
+
+        const eventPayload = {
+          kind: 'anchor-outbound-status',
+          transferId: transaction.id,
+          status: transaction.status,
+          asset: payload.asset,
+          displayAmount,
+          ticker:
+            typeof payload.ticker === 'string' && payload.ticker.trim().length > 0
+              ? payload.ticker.trim()
+              : undefined,
+          recipient,
+          evmTxHash,
+          from: transaction.from,
+          to: transaction.to,
+          fee: transaction.fee,
+          updatedAt: timestamp,
+        };
+
+        chrome.storage.local.set({
+          lastAnchorOutboundStatus: eventPayload,
+          lastActivityEvent: eventPayload,
+        });
+
+        secureLogger.debug('SERVICE_WORKER anchor outbound status stored', eventPayload);
+        void broadcastDebugLogToAllTabs('SERVICE_WORKER', 'ANCHOR_OUTBOUND_STATUS', eventPayload);
+      }
+
+      if (isAnchorTransferFinal(transaction)) {
+        secureLogger.debug('Anchor tracking: transfer reached final status, stopping polling', {
+          transferId: payload.transferId,
+          status: transaction.status,
+        });
+        break;
+      }
+
+      if (attempt < maxAttempts - 1) {
+        const delayMs = baseDelayMs * (attempt + 1);
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
+    }
+  } catch (error) {
+    secureLogger.error('Anchor tracking: unexpected error during status polling', {
+      transferId: payload.transferId,
+      error,
+    });
+  }
+};
+
 const syncHistory = async (loadMore: boolean = false): Promise<void> => {
   try {
     const state = await sessionController.getState();
@@ -412,6 +645,12 @@ chrome.runtime.onMessage.addListener(
 
       // Run sync with loadMore flag
       void syncHistory(true);
+
+      return true;
+    } else if (runtimeMessage.type === 'ANCHOR_TRACK_OUTBOUND_TRANSFER') {
+      sendResponse({ ok: true });
+
+      void pollAnchorOutboundStatus(runtimeMessage);
 
       return true;
     }

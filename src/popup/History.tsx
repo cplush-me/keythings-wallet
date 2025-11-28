@@ -77,6 +77,9 @@ const serializeForLog = (value: unknown, depth = 0): unknown => {
   return '[Unsupported]';
 };
 
+const shorten = (value: string): string =>
+  value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
+
 const logHistoryRow = (payload: Record<string, unknown>): void => {
   console.debug('[HistoryTab.rowSource]', serializeForLog(payload));
 };
@@ -566,7 +569,25 @@ const HistoryEntryDbSchema: z.ZodType<HistoryEntryDB> = z
   })
   .strip();
 
+const AnchorOutboundStatusSchema = z
+  .object({
+    kind: z.literal('anchor-outbound-status'),
+    transferId: z.string(),
+    status: z.string(),
+    asset: z.string().optional(),
+    displayAmount: z.string().optional(),
+    ticker: z.string().optional(),
+    recipient: z.string().optional(),
+    evmTxHash: z.string().optional(),
+    from: z.unknown().optional(),
+    to: z.unknown().optional(),
+    fee: z.unknown().optional(),
+    updatedAt: z.number(),
+  })
+  .strip();
+
 type HistoryRecordData = z.infer<typeof HistoryRecordSchema>;
+type AnchorOutboundStatus = z.infer<typeof AnchorOutboundStatusSchema>;
 
 interface ValidatedHistoryEntry extends HistoryEntryDB {
   data: HistoryRecordData;
@@ -603,6 +624,40 @@ const timeAgo = (ts: number): string => {
   if (hr < 24) return `${hr}h`;
   const day = Math.floor(hr / 24);
   return `${day}d`;
+};
+
+const normaliseAnchorStatus = (
+  status: string | undefined,
+): { label: string; tone: 'pending' | 'in_progress' | 'success' | 'error' | 'unknown' } => {
+  if (!status) {
+    return { label: 'Pending', tone: 'pending' };
+  }
+
+  const raw = status.trim();
+  const lower = raw.toLowerCase();
+
+  if (lower.includes('failed') || lower.includes('error') || lower.includes('cancelled') || lower.includes('canceled')) {
+    return { label: 'Failed', tone: 'error' };
+  }
+
+  if (lower.includes('completed') || lower.includes('final') || lower.includes('success')) {
+    return { label: 'Completed', tone: 'success' };
+  }
+
+  if (
+    lower.includes('in_progress') ||
+    lower.includes('in progress') ||
+    lower.includes('processing') ||
+    lower.includes('transferring')
+  ) {
+    return { label: 'In Progress', tone: 'in_progress' };
+  }
+
+  if (lower.includes('pending') || lower.includes('created') || lower.includes('initiated')) {
+    return { label: 'Pending', tone: 'pending' };
+  }
+
+  return { label: raw, tone: 'unknown' };
 };
 
 
@@ -918,12 +973,62 @@ const History: React.FC = () => {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const previousRowCountRef = React.useRef<number>(0);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
-
-
+  const [anchorStatus, setAnchorStatus] = useState<AnchorOutboundStatus | null>(null);
+  const anchorStatusMeta = React.useMemo(
+    () => (anchorStatus ? normaliseAnchorStatus(anchorStatus.status) : null),
+    [anchorStatus],
+  );
 
   useEffect(() => {
     setTokenInfoMap(hydrateTokenInfoFromCache(tokenCacheKey));
   }, [tokenCacheKey]);
+
+  useEffect(() => {
+    if (typeof chrome === 'undefined' || !chrome.storage?.local) {
+      return;
+    }
+
+    const readInitial = () => {
+      try {
+        chrome.storage.local.get(['lastAnchorOutboundStatus'], (result) => {
+          const candidate = (result as { lastAnchorOutboundStatus?: unknown })?.lastAnchorOutboundStatus;
+          const parsed = AnchorOutboundStatusSchema.safeParse(candidate);
+          if (parsed.success) {
+            setAnchorStatus(parsed.data);
+          } else {
+            setAnchorStatus(null);
+          }
+        });
+      } catch (error) {
+        secureLogger.warn('[History] Failed to read lastAnchorOutboundStatus', error);
+      }
+    };
+
+    void readInitial();
+
+    const handleStorageChange = (
+      changes: { [key: string]: chrome.storage.StorageChange },
+      areaName: chrome.storage.AreaName,
+    ) => {
+      if (areaName !== 'local' || !changes.lastAnchorOutboundStatus) {
+        return;
+      }
+
+      const candidate = changes.lastAnchorOutboundStatus.newValue as unknown;
+      const parsed = AnchorOutboundStatusSchema.safeParse(candidate);
+      if (parsed.success) {
+        setAnchorStatus(parsed.data);
+      } else {
+        setAnchorStatus(null);
+      }
+    };
+
+    chrome.storage.onChanged.addListener(handleStorageChange);
+
+    return () => {
+      chrome.storage.onChanged.removeListener(handleStorageChange);
+    };
+  }, []);
 
   // Trigger background sync on mount
   useEffect(() => {
@@ -1653,6 +1758,72 @@ const History: React.FC = () => {
   return (
     <div className="virtualized-card-list activity-tab-container">
       <div className="activity-card-list" aria-live="polite">
+        {anchorStatus && anchorStatusMeta && !loading && !isInitialLoad && (
+          <div className="activity-card" data-activity-id={anchorStatus.transferId}>
+            <div className="activity-card-meta">
+              <div className="activity-card-header">
+                <div className="activity-card-type">
+                  <div className="activity-card-icon-wrapper">
+                    {getOperationIcon('SEND', false)}
+                  </div>
+                  <span className="activity-card-operation">Anchor payout</span>
+                  <span className="activity-card-age">{timeAgo(anchorStatus.updatedAt)}</span>
+                </div>
+                <div className="activity-card-amount">
+                  <div className="activity-card-amount-value text-text">
+                    <span
+                      className={`activity-card-amount-number${
+                        anchorStatusMeta.tone === 'success'
+                          ? ' text-success'
+                          : anchorStatusMeta.tone === 'error'
+                            ? ' text-error'
+                            : anchorStatusMeta.tone === 'pending' || anchorStatusMeta.tone === 'in_progress'
+                              ? ' text-muted'
+                              : ''
+                      }`}
+                    >
+                      {anchorStatusMeta.label}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {anchorStatus.displayAmount && (
+                <div className="activity-card-address">
+                  <span className="activity-card-label">Amount</span>
+                  <span className="activity-card-text">
+                    {anchorStatus.displayAmount}
+                    {anchorStatus.ticker ? ` ${anchorStatus.ticker}` : ''}
+                  </span>
+                </div>
+              )}
+
+              {anchorStatus.recipient && (
+                <div className="activity-card-address">
+                  <span className="activity-card-label">To (Base)</span>
+                  <span className="activity-card-text" title={anchorStatus.recipient}>
+                    {shorten(anchorStatus.recipient)}
+                  </span>
+                </div>
+              )}
+
+              {anchorStatus.evmTxHash && (
+                <div className="activity-card-address">
+                  <span className="activity-card-label">Base tx</span>
+                  <a
+                    href={`https://basescan.org/tx/${anchorStatus.evmTxHash}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="activity-card-block"
+                    title={anchorStatus.evmTxHash}
+                  >
+                    <SquareArrowOutUpRight className="w-4 h-4" />
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
         {loading || isInitialLoad ? (
           skeletonItems
         ) : rows.length === 0 ? (
