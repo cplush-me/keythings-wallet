@@ -1555,6 +1555,7 @@ export default function Dashboard() {
           tokens={tokens}
           baseTokenAddress={baseTokenAddress}
           onNavigateToAddResolver={() => goToView('add-resolver')}
+          onNavigateToSettings={() => goToView('settings')}
         />
       );
     }

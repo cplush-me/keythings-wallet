@@ -586,8 +586,24 @@ const AnchorOutboundStatusSchema = z
   })
   .strip();
 
+const AnchorFxSwapStatusSchema = z
+  .object({
+    kind: z.literal('anchor-fx-swap-status'),
+    exchangeId: z.string(),
+    status: z.string(),
+    fromToken: z.string(),
+    toToken: z.string(),
+    sendAmount: z.string(),
+    sendTicker: z.string().optional(),
+    receiveAmount: z.string(),
+    receiveTicker: z.string().optional(),
+    updatedAt: z.number(),
+  })
+  .strip();
+
 type HistoryRecordData = z.infer<typeof HistoryRecordSchema>;
 type AnchorOutboundStatus = z.infer<typeof AnchorOutboundStatusSchema>;
+type AnchorFxSwapStatus = z.infer<typeof AnchorFxSwapStatusSchema>;
 
 interface ValidatedHistoryEntry extends HistoryEntryDB {
   data: HistoryRecordData;
@@ -978,6 +994,11 @@ const History: React.FC = () => {
     () => (anchorStatus ? normaliseAnchorStatus(anchorStatus.status) : null),
     [anchorStatus],
   );
+  const [anchorFxStatus, setAnchorFxStatus] = useState<AnchorFxSwapStatus | null>(null);
+  const anchorFxStatusMeta = React.useMemo(
+    () => (anchorFxStatus ? normaliseAnchorStatus(anchorFxStatus.status) : null),
+    [anchorFxStatus],
+  );
 
   useEffect(() => {
     setTokenInfoMap(hydrateTokenInfoFromCache(tokenCacheKey));
@@ -990,13 +1011,21 @@ const History: React.FC = () => {
 
     const readInitial = () => {
       try {
-        chrome.storage.local.get(['lastAnchorOutboundStatus'], (result) => {
-          const candidate = (result as { lastAnchorOutboundStatus?: unknown })?.lastAnchorOutboundStatus;
-          const parsed = AnchorOutboundStatusSchema.safeParse(candidate);
-          if (parsed.success) {
-            setAnchorStatus(parsed.data);
+        chrome.storage.local.get(['lastAnchorOutboundStatus', 'lastAnchorFxSwapStatus'], (result) => {
+          const outboundCandidate = (result as { lastAnchorOutboundStatus?: unknown })?.lastAnchorOutboundStatus;
+          const outboundParsed = AnchorOutboundStatusSchema.safeParse(outboundCandidate);
+          if (outboundParsed.success) {
+            setAnchorStatus(outboundParsed.data);
           } else {
             setAnchorStatus(null);
+          }
+
+          const fxCandidate = (result as { lastAnchorFxSwapStatus?: unknown })?.lastAnchorFxSwapStatus;
+          const fxParsed = AnchorFxSwapStatusSchema.safeParse(fxCandidate);
+          if (fxParsed.success) {
+            setAnchorFxStatus(fxParsed.data);
+          } else {
+            setAnchorFxStatus(null);
           }
         });
       } catch (error) {
@@ -1010,16 +1039,28 @@ const History: React.FC = () => {
       changes: { [key: string]: chrome.storage.StorageChange },
       areaName: chrome.storage.AreaName,
     ) => {
-      if (areaName !== 'local' || !changes.lastAnchorOutboundStatus) {
+      if (areaName !== 'local') {
         return;
       }
 
-      const candidate = changes.lastAnchorOutboundStatus.newValue as unknown;
-      const parsed = AnchorOutboundStatusSchema.safeParse(candidate);
-      if (parsed.success) {
-        setAnchorStatus(parsed.data);
-      } else {
-        setAnchorStatus(null);
+      if (changes.lastAnchorOutboundStatus) {
+        const candidate = changes.lastAnchorOutboundStatus.newValue as unknown;
+        const parsed = AnchorOutboundStatusSchema.safeParse(candidate);
+        if (parsed.success) {
+          setAnchorStatus(parsed.data);
+        } else {
+          setAnchorStatus(null);
+        }
+      }
+
+      if (changes.lastAnchorFxSwapStatus) {
+        const fxCandidate = changes.lastAnchorFxSwapStatus.newValue as unknown;
+        const fxParsed = AnchorFxSwapStatusSchema.safeParse(fxCandidate);
+        if (fxParsed.success) {
+          setAnchorFxStatus(fxParsed.data);
+        } else {
+          setAnchorFxStatus(null);
+        }
       }
     };
 
@@ -1821,6 +1862,55 @@ const History: React.FC = () => {
                   </a>
                 </div>
               )}
+            </div>
+          </div>
+        )}
+        {anchorFxStatus && anchorFxStatusMeta && !loading && !isInitialLoad && (
+          <div className="activity-card" data-activity-id={anchorFxStatus.exchangeId}>
+            <div className="activity-card-meta">
+              <div className="activity-card-header">
+                <div className="activity-card-type">
+                  <div className="activity-card-icon-wrapper">
+                    {getOperationIcon('SEND', false)}
+                  </div>
+                  <span className="activity-card-operation">FX swap</span>
+                  <span className="activity-card-age">{timeAgo(anchorFxStatus.updatedAt)}</span>
+                </div>
+                <div className="activity-card-amount">
+                  <div className="activity-card-amount-value text-text">
+                    <span
+                      className={`activity-card-amount-number${
+                        anchorFxStatusMeta.tone === 'success'
+                          ? ' text-success'
+                          : anchorFxStatusMeta.tone === 'error'
+                            ? ' text-error'
+                            : anchorFxStatusMeta.tone === 'pending' || anchorFxStatusMeta.tone === 'in_progress'
+                              ? ' text-muted'
+                              : ''
+                      }`}
+                    >
+                      {anchorFxStatusMeta.label}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="activity-card-address">
+                <span className="activity-card-label">Pair</span>
+                <span className="activity-card-text">
+                  {anchorFxStatus.sendTicker ?? 'Token'} → {anchorFxStatus.receiveTicker ?? 'Token'}
+                </span>
+              </div>
+
+              <div className="activity-card-address">
+                <span className="activity-card-label">Amount</span>
+                <span className="activity-card-text">
+                  {anchorFxStatus.sendAmount}
+                  {anchorFxStatus.sendTicker ? ` ${anchorFxStatus.sendTicker}` : ''} →{' '}
+                  {anchorFxStatus.receiveAmount}
+                  {anchorFxStatus.receiveTicker ? ` ${anchorFxStatus.receiveTicker}` : ''}
+                </span>
+              </div>
             </div>
           </div>
         )}

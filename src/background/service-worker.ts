@@ -150,6 +150,19 @@ const RuntimeAnchorTrackOutboundSchema = z.object({
   recipient: z.string().min(1).optional(),
 });
 
+const RuntimeAnchorFxSwapStatusSchema = z.object({
+  type: z.literal('ANCHOR_FX_SWAP_STATUS'),
+  exchangeId: z.string().min(1),
+  status: z.string().min(1),
+  fromToken: z.string().min(1),
+  toToken: z.string().min(1),
+  sendAmount: z.string().min(1),
+  sendTicker: z.string().min(1).optional(),
+  receiveAmount: z.string().min(1),
+  receiveTicker: z.string().min(1).optional(),
+  updatedAt: z.number().int(),
+});
+
 const RuntimeMessageSchema = z.union([
   RuntimePingMessageSchema,
   RuntimeTokenCreatedMessageSchema,
@@ -159,6 +172,7 @@ const RuntimeMessageSchema = z.union([
   RuntimeSyncHistoryMessageSchema,
   RuntimeLoadMoreHistorySchema,
   RuntimeAnchorTrackOutboundSchema,
+  RuntimeAnchorFxSwapStatusSchema,
 ]);
 
 type RuntimeMessage = z.infer<typeof RuntimeMessageSchema>;
@@ -652,6 +666,30 @@ chrome.runtime.onMessage.addListener(
 
       void pollAnchorOutboundStatus(runtimeMessage);
 
+      return true;
+    } else if (runtimeMessage.type === 'ANCHOR_FX_SWAP_STATUS') {
+      const eventPayload = {
+        kind: 'anchor-fx-swap-status',
+        exchangeId: runtimeMessage.exchangeId,
+        status: runtimeMessage.status,
+        fromToken: runtimeMessage.fromToken,
+        toToken: runtimeMessage.toToken,
+        sendAmount: runtimeMessage.sendAmount,
+        sendTicker: runtimeMessage.sendTicker,
+        receiveAmount: runtimeMessage.receiveAmount,
+        receiveTicker: runtimeMessage.receiveTicker,
+        updatedAt: runtimeMessage.updatedAt,
+      };
+
+      chrome.storage.local.set({
+        lastAnchorFxSwapStatus: eventPayload,
+        lastActivityEvent: eventPayload,
+      });
+
+      secureLogger.debug('SERVICE_WORKER anchor FX swap status stored', eventPayload);
+      void broadcastDebugLogToAllTabs('SERVICE_WORKER', 'ANCHOR_FX_SWAP_STATUS', eventPayload);
+
+      sendResponse({ ok: true });
       return true;
     }
 

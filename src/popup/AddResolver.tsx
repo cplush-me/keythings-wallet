@@ -2,11 +2,13 @@ import React, { useCallback, useState } from 'react';
 import { ArrowLeft, Loader2, Plus, Server } from 'lucide-react';
 import { Button, Input, Textarea } from '~/components/ui';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
+import { z } from 'zod';
 import { secureLogger } from '~/lib/secure-logger';
+import { addResolver, type ResolverRecord } from '~/lib/resolvers';
 import {
-    detectAndReportFormTampering,
-    sanitizeAndReportInput,
-    sanitizeUserInput,
+  detectAndReportFormTampering,
+  sanitizeAndReportInput,
+  sanitizeUserInput,
 } from '~/lib/ui-security';
 
 
@@ -25,21 +27,58 @@ type ResolverFormState = {
 type ResolverFormErrors = Partial<Record<keyof ResolverFormState | 'form', string>>;
 
 const defaultFormState = (initialAddress?: string | null): ResolverFormState => ({
-    name: '',
-    address: initialAddress?.trim() ?? '',
-    note: '',
+  name: '',
+  address: initialAddress?.trim() ?? '',
+  note: '',
 });
 
-const validateAddress = (address: string): string | null => {
-    if (!address.trim()) {
-        return 'Address is required.';
-    }
+const KeetaAddressSchema = z
+  .string()
+  .trim()
+  .min(1, 'Address is required.')
+  .superRefine((value, ctx) => {
     try {
-        KeetaNet.lib.Account.fromPublicKeyString(address.trim());
-        return null;
+      KeetaNet.lib.Account.fromPublicKeyString(value);
     } catch {
-        return 'Enter a valid Keeta public address.';
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Enter a valid Keeta public address.',
+      });
     }
+  });
+
+const ResolverFormSchema = z.object({
+  name: z.string().trim().min(1, 'Name is required.'),
+  address: z.string().trim().min(1, 'Address is required.'),
+  note: z.string().optional(),
+});
+
+type ResolverFormInput = z.infer<typeof ResolverFormSchema>;
+
+const validateResolverForm = (state: ResolverFormState): ResolverFormErrors => {
+  const result = ResolverFormSchema.safeParse(state as ResolverFormInput);
+  const newErrors: ResolverFormErrors = {};
+
+  if (!result.success) {
+    for (const issue of result.error.issues) {
+      const field = issue.path[0];
+      if (field === 'name' || field === 'address' || field === 'note') {
+        if (!newErrors[field]) {
+          newErrors[field] = issue.message;
+        }
+      }
+    }
+    return newErrors;
+  }
+
+  const { address } = result.data;
+  const addressResult = KeetaAddressSchema.safeParse(address);
+  if (!addressResult.success) {
+    newErrors.address =
+      addressResult.error.issues[0]?.message ?? 'Enter a valid Keeta public address.';
+  }
+
+  return newErrors;
 };
 
 const AddResolver: React.FC<AddResolverProps> = ({ onBack, onComplete, initialAddress }) => {
@@ -47,90 +86,73 @@ const AddResolver: React.FC<AddResolverProps> = ({ onBack, onComplete, initialAd
     const [errors, setErrors] = useState<ResolverFormErrors>({});
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const handleInputChange = useCallback((field: keyof ResolverFormState) => {
-        return (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-            const sanitized = sanitizeAndReportInput(event.target.value, `add-resolver.${field}`, {
-                preserveNewLines: field === 'note',
-                mode: field === 'address' ? 'address' : field === 'note' ? 'note' : 'default',
-            });
+  const handleInputChange = useCallback((field: keyof ResolverFormState) => {
+    return (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      const sanitized = sanitizeAndReportInput(event.target.value, `add-resolver.${field}`, {
+        preserveNewLines: field === 'note',
+        mode: field === 'address' ? 'address' : field === 'note' ? 'note' : 'default',
+      });
 
-            if (sanitized !== event.target.value) {
-                event.target.value = sanitized;
-            }
+      if (sanitized !== event.target.value) {
+        event.target.value = sanitized;
+      }
 
-            setForm((prev) => ({ ...prev, [field]: sanitized }));
+      setForm((prev) => ({ ...prev, [field]: sanitized }));
 
-            if (errors[field]) {
-                setErrors((prev) => ({ ...prev, [field]: undefined }));
-            }
-        };
-    }, [errors]);
+      if (errors[field]) {
+        setErrors((prev) => ({ ...prev, [field]: undefined }));
+      }
+    };
+  }, [errors]);
 
-    const sanitizeForm = useCallback(
-        (state: ResolverFormState): ResolverFormState => ({
-            name: sanitizeUserInput(state.name, { mode: 'default' }),
-            address: sanitizeUserInput(state.address, { mode: 'address' }),
-            note: sanitizeUserInput(state.note, { preserveNewLines: true, mode: 'note' }),
-        }),
-        [],
-    );
+  const sanitizeForm = useCallback(
+    (state: ResolverFormState): ResolverFormState => ({
+      name: sanitizeUserInput(state.name, { mode: 'default' }),
+      address: sanitizeUserInput(state.address, { mode: 'address' }),
+      note: sanitizeUserInput(state.note, { preserveNewLines: true, mode: 'note' }),
+    }),
+    [],
+  );
 
-    const validateForm = useCallback((state: ResolverFormState): ResolverFormErrors => {
-        const newErrors: ResolverFormErrors = {};
+  const validateForm = useCallback((state: ResolverFormState): ResolverFormErrors => {
+    return validateResolverForm(state);
+  }, []);
 
-        if (!state.name.trim()) {
-            newErrors.name = 'Name is required.';
-        }
+  const handleSubmit = useCallback(async (e: React.FormEvent) => {
+    e.preventDefault();
 
-        const addressError = validateAddress(state.address);
-        if (addressError) {
-            newErrors.address = addressError;
-        }
+    const sanitizedForm = sanitizeForm(form);
+    const tampered = detectAndReportFormTampering(form, sanitizedForm, 'add-resolver.form');
 
-        return newErrors;
-    }, []);
+    if (tampered) {
+      setForm(sanitizedForm);
+    }
 
-    const handleSubmit = useCallback(async (e: React.FormEvent) => {
-        e.preventDefault();
+    const validationErrors = validateForm(sanitizedForm);
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
 
-        const sanitizedForm = sanitizeForm(form);
-        const tampered = detectAndReportFormTampering(form, sanitizedForm, 'add-resolver.form');
+    setIsSubmitting(true);
+    setErrors({});
 
-        if (tampered) {
-            setForm(sanitizedForm);
-        }
+    try {
+      const resolver: Omit<ResolverRecord, 'id' | 'createdAt'> = {
+        name: sanitizedForm.name.trim(),
+        address: sanitizedForm.address.trim(),
+        note: sanitizedForm.note.trim() || undefined,
+      };
 
-        const validationErrors = validateForm(sanitizedForm);
-        if (Object.keys(validationErrors).length > 0) {
-            setErrors(validationErrors);
-            return;
-        }
-
-        setIsSubmitting(true);
-        setErrors({});
-
-        try {
-            // TODO: Implement resolver storage similar to contacts
-            // const resolver: Omit<ResolverRecord, 'id' | 'createdAt'> = {
-            //   name: sanitizedForm.name.trim(),
-            //   address: sanitizedForm.address.trim(),
-            //   note: sanitizedForm.note.trim(),
-            // };
-            // await addResolver(resolver);
-
-            secureLogger.debug('Resolver would be added:', {
-                name: sanitizedForm.name.trim(),
-                address: sanitizedForm.address.trim(),
-            });
-
-            onComplete();
-        } catch (error) {
-            secureLogger.error('Failed to add resolver:', error);
-            setErrors({ form: 'Failed to add resolver. Please try again.' });
-        } finally {
-            setIsSubmitting(false);
-        }
-    }, [form, onComplete, sanitizeForm, validateForm]);
+      await addResolver(resolver);
+      onComplete();
+    } catch (error) {
+      secureLogger.error('Failed to add resolver:', error);
+      setErrors({ form: 'Failed to add resolver. Please try again.' });
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [form, onComplete, sanitizeForm, validateForm]);
 
     return (
         <div className="add-contact-page">
