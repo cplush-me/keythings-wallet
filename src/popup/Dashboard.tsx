@@ -878,13 +878,6 @@ export default function Dashboard() {
       setAnchorDepositAddress(null);
       return;
     }
-
-    if (network !== 'main') {
-      setAnchorError('Anchor receive is only available on Keeta Mainnet.');
-      setAnchorDepositAddress(null);
-      return;
-    }
-
     setAnchorLoading(true);
     setAnchorError(null);
 
@@ -928,7 +921,7 @@ export default function Dashboard() {
     } finally {
       setAnchorLoading(false);
     }
-  }, [address, assetMovementClient, baseTokenAddress, network]);
+  }, [address, assetMovementClient, baseTokenAddress]);
 
   const loadAnchorTransactions = useCallback(async () => {
     if (!assetMovementClient || !baseTokenAddress || !address || !anchorDepositAddress) {
@@ -937,14 +930,6 @@ export default function Dashboard() {
       setAnchorTransactionsLoading(false);
       return;
     }
-
-    if (network !== 'main') {
-      setAnchorTransactions(null);
-      setAnchorTransactionsError(null);
-      setAnchorTransactionsLoading(false);
-      return;
-    }
-
     setAnchorTransactionsLoading(true);
     setAnchorTransactionsError(null);
 
@@ -999,7 +984,7 @@ export default function Dashboard() {
       setAnchorTransactionsError('Unable to load anchor transfers.');
       setAnchorTransactionsLoading(false);
     }
-  }, [address, anchorDepositAddress, assetMovementClient, baseTokenAddress, network]);
+  }, [address, anchorDepositAddress, assetMovementClient, baseTokenAddress]);
 
   const handleRefreshAnchorTransactions = useCallback(() => {
     void loadAnchorTransactions();
