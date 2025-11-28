@@ -88,7 +88,12 @@ export function sendRuntimeMessage<Response = unknown>(
 
     try {
       chrome.runtime.sendMessage(message, (response) => {
-        const { lastError } = chrome.runtime;
+        const runtime = typeof chrome !== 'undefined' ? chrome.runtime : undefined;
+        if (!runtime) {
+          rejectOnce(new RuntimeMessagingUnavailableError());
+          return;
+        }
+        const { lastError } = runtime;
         if (lastError) {
           rejectOnce(new Error(lastError.message));
           return;
