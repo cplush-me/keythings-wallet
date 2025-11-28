@@ -8,6 +8,16 @@ import { secureLogger } from '~/lib/secure-logger';
 
 const short = (value: string): string => (value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value);
 
+const KEETA_NETWORK_ICON_URL = new URL('../../icons/TLEOfKos_400x400.jpg', import.meta.url).href;
+const BASE_NETWORK_ICON_URL = new URL('../../icons/baseNetworkLogo.png', import.meta.url).href;
+const ETHEREUM_NETWORK_ICON_URL = new URL('../../icons/ethLogo.png', import.meta.url).href;
+
+const getContactNetworkIconUrl = (network?: ContactRecord['network']): string => {
+  if (network === 'base') return BASE_NETWORK_ICON_URL;
+  if (network === 'ethereum') return ETHEREUM_NETWORK_ICON_URL;
+  return KEETA_NETWORK_ICON_URL;
+};
+
 type ContactsProps = {
   onBack: () => void;
   initialAddress?: string | null;
@@ -38,6 +48,13 @@ const ContactRow: React.FC<{
     <div className="contacts-row">
       <div className="contacts-row-avatar" aria-hidden="true">
         <UserRoundPlus size={18} />
+        <div className="contacts-row-avatar-indicator">
+          <img
+            src={getContactNetworkIconUrl(contact.network)}
+            alt=""
+            className="contacts-row-avatar-indicator-image"
+          />
+        </div>
       </div>
       <div className="contacts-row-info">
         <div className="contacts-row-name">{contact.name}</div>

@@ -547,14 +547,38 @@ const SendFlow: React.FC<SendFlowProps> = ({
     }
   }, [client]);
 
+  const normalizedNetwork: 'test' | 'main' | null =
+    network === 'test' || network === 'main' ? network : null;
+
+  const payoutMethodsForNetwork = useMemo(() => {
+    return PAYOUT_METHODS.map((method) => {
+      if (method.id !== 'keeta-internal') {
+        return method;
+      }
+
+      if (normalizedNetwork === 'test') {
+        return { ...method, subtitle: 'Testnet' } as PayoutMethod;
+      }
+
+      return { ...method, subtitle: undefined } as PayoutMethod;
+    });
+  }, [normalizedNetwork]);
+
   const selectedPayoutMethod = useMemo(
-    () => PAYOUT_METHODS.find((method) => method.id === form.payoutMethodId) ?? PAYOUT_METHODS[0],
-    [form.payoutMethodId],
+    () => {
+      const byId = payoutMethodsForNetwork.find((method) => method.id === form.payoutMethodId);
+      if (byId) {
+        return byId;
+      }
+      const fallback = payoutMethodsForNetwork[0] ?? PAYOUT_METHODS[0];
+      return fallback;
+    },
+    [form.payoutMethodId, payoutMethodsForNetwork],
   );
 
   const filteredPayoutMethods = useMemo(() => {
     const search = payoutSearch.trim().toLowerCase();
-    return PAYOUT_METHODS.filter((method) => {
+    return payoutMethodsForNetwork.filter((method) => {
       if (payoutFilter !== 'all' && method.group !== payoutFilter) {
         return false;
       }
@@ -563,7 +587,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
       }
       return method.label.toLowerCase().includes(search);
     });
-  }, [payoutFilter, payoutSearch]);
+  }, [payoutFilter, payoutSearch, payoutMethodsForNetwork]);
 
   // Calculate operation fee for send operation
   const amountBigInt = useMemo(() => {
@@ -582,7 +606,9 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
       return parsed;
     } catch (error) {
-      secureLogger.warn('[SendFlow] Failed to parse amount for fee calculation:', error);
+      secureLogger.warn('[SendFlow] Failed to parse amount for fee calculation:', {
+        message: error instanceof Error ? error.message : String(error),
+      });
       return undefined;
     }
   }, [form.amount, selectedToken]);
@@ -599,7 +625,9 @@ const SendFlow: React.FC<SendFlowProps> = ({
       KeetaNet.lib.Account.fromPublicKeyString(trimmed);
       return true;
     } catch (error) {
-      secureLogger.warn('[SendFlow] Recipient validation failed for fee calculation:', error);
+      secureLogger.warn('[SendFlow] Recipient validation failed for fee calculation:', {
+        message: error instanceof Error ? error.message : String(error),
+      });
       return false;
     }
   }, [form.to, selectedPayoutMethod]);
