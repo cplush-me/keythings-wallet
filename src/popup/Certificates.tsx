@@ -14,6 +14,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { Button, Input, Card } from '~/components/ui';
+import { z } from 'zod';
 import { useUserClient } from '~/lib/use-user-client';
 import {
   fetchAccountCertificates,
@@ -43,6 +44,19 @@ type Provider = {
   name: string;
   webURL: string;
 };
+
+type KYCProviderInstance = Awaited<
+  ReturnType<InstanceType<typeof KYC.Client>['createVerification']>
+>[number];
+
+type KYCVerificationInstance = Awaited<ReturnType<KYCProviderInstance['startVerification']>>;
+
+const KYCProviderCertificateSchema = z
+  .object({
+    issuerDN: z.string().optional(),
+    subjectDN: z.string().optional(),
+  })
+  .passthrough();
 
 /**
  * Flag component that renders country flag SVG from @keetanetwork/currency-info
@@ -198,7 +212,57 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
   }, []);
 
   // Store raw KYC providers from SDK for verification flow
-  const kycProvidersRef = React.useRef<Awaited<ReturnType<InstanceType<typeof KYC.Client>['createVerification']>>>([]);
+  const kycProvidersRef = React.useRef<KYCProviderInstance[]>([]);
+  const activeVerificationRef = React.useRef<KYCVerificationInstance | null>(null);
+  const verificationPollTimeoutRef = React.useRef<number | null>(null);
+
+  function stopVerificationPolling() {
+    if (verificationPollTimeoutRef.current !== null) {
+      window.clearTimeout(verificationPollTimeoutRef.current);
+      verificationPollTimeoutRef.current = null;
+    }
+    activeVerificationRef.current = null;
+  }
+
+  function startVerificationPolling() {
+    const verification = activeVerificationRef.current;
+    if (!verification) {
+      return;
+    }
+
+    const poll = async () => {
+      const currentVerification = activeVerificationRef.current;
+      if (!currentVerification) {
+        return;
+      }
+
+      try {
+        const response = await currentVerification.getCertificates();
+
+        if ((response as { ok?: boolean }).ok) {
+          // Certificates issued: refresh and return to list
+          handleClose();
+          return;
+        }
+
+        const retryAfterRaw = (response as { retryAfter?: number }).retryAfter;
+        const retryAfter = typeof retryAfterRaw === 'number' && retryAfterRaw > 0 ? retryAfterRaw : 1000;
+
+        verificationPollTimeoutRef.current = window.setTimeout(poll, retryAfter);
+      } catch (error) {
+        secureLogger.error('[Certificates] Failed to poll KYC certificates:', error);
+        stopVerificationPolling();
+      }
+    };
+
+    verificationPollTimeoutRef.current = window.setTimeout(poll, 1000);
+  }
+
+  React.useEffect(() => {
+    return () => {
+      stopVerificationPolling();
+    };
+  }, []);
 
   /**
    * Fetch providers for a specific region from the SDK
@@ -222,11 +286,34 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 
       kycProvidersRef.current = kycProviders;
 
-      const providerList: Provider[] = kycProviders.map((p) => ({
-        id: p.id,
-        name: p.id, // Provider ID serves as the name
-        webURL: '', // Will be set when verification starts
-      }));
+      const providerList: Provider[] = await Promise.all(
+        kycProviders.map(async (p) => {
+          let displayName = String(p.id);
+          let webURL = '';
+
+          try {
+            const caCertificate = await p.ca();
+            const parsed = KYCProviderCertificateSchema.safeParse(caCertificate);
+
+            if (parsed.success) {
+              const dn = parsed.data.issuerDN ?? parsed.data.subjectDN;
+              if (dn) {
+                displayName = parseIssuerName(dn);
+              }
+            } else {
+              secureLogger.debug('[Certificates] Unexpected KYC provider CA format', parsed.error);
+            }
+          } catch (error) {
+            secureLogger.debug('[Certificates] Failed to resolve KYC provider CA for display name', error);
+          }
+
+          return {
+            id: String(p.id),
+            name: displayName,
+            webURL,
+          };
+        }),
+      );
 
       setProviders(providerList);
     } catch (error) {
@@ -238,6 +325,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
   }, [client?.account]);
 
   const handleStartAddCertificate = () => {
+    stopVerificationPolling();
     setStep('region');
     setSelectedRegion(null);
     setSelectedProvider(null);
@@ -256,23 +344,52 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
     void loadProviders(region);
   };
 
-  const handleProviderSelect = (provider: Provider) => {
+  const handleProviderSelect = async (provider: Provider) => {
     setSelectedProvider(provider);
     setConnecting(true);
-    window.setTimeout(() => {
+    setProvidersError(null);
+
+    const kycProvider = kycProvidersRef.current.find((p) => String(p.id) === provider.id);
+
+    if (!kycProvider) {
+      secureLogger.error('[Certificates] Selected KYC provider not found in reference list');
+      setProvidersError('Unable to start verification for this provider. Please try again.');
+      setConnecting(false);
+      return;
+    }
+
+    try {
+      const verification = await kycProvider.startVerification();
+      activeVerificationRef.current = verification;
+
+      const webURL = verification.webURL.toString();
+
+      setSelectedProvider({
+        ...provider,
+        webURL,
+      });
+
       setConnecting(false);
       setStep('connected');
-    }, 700);
+    } catch (error) {
+      secureLogger.error('[Certificates] Failed to start KYC verification:', error);
+      setProvidersError('Failed to start verification. Please try again.');
+      setConnecting(false);
+    }
   };
 
   const handleConnectedContinue = () => {
-    if (selectedProvider?.webURL) {
-      try {
-        window.open(selectedProvider.webURL, '_blank', 'noopener,noreferrer');
-      } catch {
-        // ignore open failures
-      }
+    if (!selectedProvider?.webURL) {
+      return;
     }
+
+    try {
+      window.open(selectedProvider.webURL, '_blank', 'noopener,noreferrer');
+    } catch {
+      // ignore open failures
+    }
+
+    startVerificationPolling();
   };
 
   const filteredRegions = React.useMemo(() => {
@@ -284,6 +401,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
   }, [searchQuery, regions]);
 
   const handleClose = () => {
+    stopVerificationPolling();
     setStep('list');
     setSelectedRegion(null);
     setSelectedProvider(null);
@@ -299,7 +417,26 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
       return;
     }
 
-    handleClose();
+    if (step === 'region') {
+      // Cancel the add-certificate flow and return to the list
+      handleClose();
+      return;
+    }
+
+    if (step === 'provider') {
+      // Go back to region selection, preserve loaded regions
+      setStep('region');
+      setSelectedProvider(null);
+      setConnecting(false);
+      return;
+    }
+
+    if (step === 'connected') {
+      // Go back to provider selection for the current region
+      setStep('provider');
+      setConnecting(false);
+      return;
+    }
   };
 
   const handleRefresh = () => {
@@ -385,7 +522,6 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                   gap: 12,
                 }}
               >
-                <h2 style={{ fontSize: '16px', fontWeight: 600 }}>Verify your identity</h2>
                 <p style={{ fontSize: '13px', color: 'var(--muted)', maxWidth: 280 }}>
                   Connect an identity certificate so dapps and services can trust that this Keeta account really
                   belongs to you.
@@ -423,7 +559,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                     </Button>
                     <Button type="button" variant="primary" size="compact" onClick={handleStartAddCertificate}>
                       <Plus size={14} style={{ marginRight: 4 }} />
-                      Add
+                      Add certificate
                     </Button>
                   </div>
                 </div>
@@ -621,22 +757,12 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 
         {step === 'provider' && (
           <div style={{ padding: '0 12px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-              <Button
-                type="button"
-                onClick={() => setStep('region')}
-                variant="ghost"
-                size="compact"
-              >
-                <ArrowLeft size={14} />
-              </Button>
-              {selectedRegion && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <CountryFlag code={selectedRegion.code} size={20} />
-                  <span style={{ fontSize: '14px', color: 'var(--foreground)' }}>{selectedRegion.name}</span>
-                </div>
-              )}
-            </div>
+            {selectedRegion && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+                <CountryFlag code={selectedRegion.code} size={20} />
+                <span style={{ fontSize: '14px', color: 'var(--foreground)' }}>{selectedRegion.name}</span>
+              </div>
+            )}
 
             {/* Loading state */}
             {loadingProviders && (
@@ -673,47 +799,43 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
             {/* Provider list */}
             {!loadingProviders && !providersError && providers.length > 0 && (
               <Card padded={false}>
-                {providers.map((provider, idx) => (
-                  <button
-                    key={provider.id}
-                    type="button"
-                    onClick={() => handleProviderSelect(provider)}
-                    style={{
-                      width: '100%',
-                      textAlign: 'left',
-                      padding: '14px 16px',
-                      border: 'none',
-                      background: 'transparent',
-                      borderBottom: idx < providers.length - 1 ? '1px solid var(--border-weak)' : 'none',
-                      cursor: 'pointer',
-                      transition: 'background 0.15s ease',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.background = 'var(--surface-strong)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.background = 'transparent';
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <ShieldCheck size={16} style={{ color: 'var(--accent)' }} />
-                          <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--foreground)' }}>{provider.name}</span>
+                <div className="token-card-list">
+                  {providers.map((provider) => {
+                    const isActive = connecting && selectedProvider?.id === provider.id;
+
+                    return (
+                      <button
+                        key={provider.id}
+                        type="button"
+                        className="token-card token-card--clickable"
+                        onClick={() => {
+                          if (!connecting) {
+                            void handleProviderSelect(provider);
+                          }
+                        }}
+                      >
+                        <div className="token-card-icon">
+                          <ShieldCheck size={16} />
                         </div>
-                      </div>
-                      <ChevronRight size={16} style={{ color: 'var(--muted)' }} />
-                    </div>
-                  </button>
-                ))}
+                        <div className="token-card-meta">
+                          <span className="token-card-name">{provider.name}</span>
+                          <span className="token-card-symbol">
+                            {isActive ? 'Connecting…' : 'Identity provider'}
+                          </span>
+                        </div>
+                        <div className="token-card-amount">
+                          {isActive ? (
+                            <Loader2 size={16} className="animate-spin" />
+                          ) : (
+                            <ChevronRight size={16} style={{ color: 'var(--muted)' }} />
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </Card>
             )}
-
-            <div style={{ marginTop: 16 }}>
-              <Button type="button" variant="surface" size="compact" onClick={handleClose}>
-                Cancel
-              </Button>
-            </div>
           </div>
         )}
 
@@ -730,31 +852,14 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                 gap: 16,
               }}
             >
-              <h2 style={{ fontSize: '16px', fontWeight: 600 }}>
-                {selectedProvider?.name ?? 'Certificate Provider'}
-              </h2>
-              {connecting ? (
-                <Loader2 size={32} className="animate-spin" style={{ color: 'var(--accent)' }} />
-              ) : (
-                <div className="success-circle">
-                  <Check size={28} />
-                </div>
-              )}
-              <div>
-                <div style={{ fontSize: '15px', fontWeight: 600, marginBottom: 4 }}>Ready to Verify</div>
-                <p style={{ fontSize: '13px', color: 'var(--muted)', maxWidth: 280, lineHeight: 1.5 }}>
-                  We&apos;ll open the provider&apos;s verification page in a new tab. Complete their process to receive your identity certificate.
-                </p>
-              </div>
+              <p style={{ fontSize: '13px', color: 'var(--muted)', maxWidth: 280, lineHeight: 1.5 }}>
+                We&apos;ll open the provider&apos;s verification page in a new tab. Complete their process to receive your
+                identity certificate.
+              </p>
               <Button type="button" variant="primary" onClick={handleConnectedContinue}>
                 <ExternalLink size={16} style={{ marginRight: 6 }} />
                 Continue to Provider
               </Button>
-              <div style={{ marginTop: 8 }}>
-                <Button type="button" variant="surface" size="compact" onClick={handleClose}>
-                  Close
-                </Button>
-              </div>
             </div>
           </div>
         )}
