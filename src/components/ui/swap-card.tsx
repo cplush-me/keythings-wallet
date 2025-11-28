@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { TokenRow } from '~/types/token';
+import { Spinner } from './spinner';
 
 export interface SwapCardProps {
     label: string;
@@ -8,6 +9,7 @@ export interface SwapCardProps {
     balance: string;
     isInput?: boolean;
     amount?: string;
+    amountLoading?: boolean;
     placeholder?: string;
     onTokenClick: () => void;
     onAmountChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -22,6 +24,7 @@ export function SwapCard({
     balance,
     isInput = false,
     amount = '',
+    amountLoading = false,
     placeholder = '0',
     onTokenClick,
     onAmountChange,
@@ -58,7 +61,9 @@ export function SwapCard({
                         onChange={onAmountChange}
                     />
                 ) : (
-                    <span className="swap-amount-display">{amount || '0'}</span>
+                    <span className="swap-amount-display">
+                        {amountLoading ? <Spinner size="sm" aria-label="Fetching swap rate" /> : amount || '0'}
+                    </span>
                 )}
             </div>
 
