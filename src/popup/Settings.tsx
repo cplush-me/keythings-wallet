@@ -258,7 +258,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
   React.useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Element;
-      if (!target.closest('.wallet-selector')) {
+      if (!target.closest('.settings-dropdown')) {
         setShowAutoLockDropdown(false);
       }
     };
