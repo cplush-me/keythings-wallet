@@ -388,13 +388,27 @@ async function chaosEngineering() {
     
     // Check for memory leaks
     const memoryGrowth = afterCleanup.heapUsed - baseline.heapUsed;
-    if (memoryGrowth > baseline.heapUsed * 0.1) { // 10% growth threshold
+    if (memoryGrowth <= 0) {
+      return;
+    }
+    const growthPercentage = (memoryGrowth / baseline.heapUsed) * 100;
+
+    // Treat modest GC-related growth as a lower severity signal and only
+    // escalate to medium severity for more significant sustained growth.
+    let severity: SecurityFinding['severity'] | null = null;
+    if (growthPercentage > 30) {
+      severity = 'medium';
+    } else if (growthPercentage > 10) {
+      severity = 'low';
+    }
+
+    if (severity) {
       findings.push({
         testType: 'chaos',
         target: 'MemoryManagement',
-        input: { snapshots },
-        observation: `Potential memory leak detected: ${memoryGrowth} bytes growth after cleanup`,
-        severity: 'medium',
+        input: { snapshots, growthBytes: memoryGrowth, growthPercentage },
+        observation: `Memory grew by ${growthPercentage.toFixed(2)}% (${memoryGrowth} bytes) after cleanup`,
+        severity,
         recommendation: 'Investigate memory management and ensure proper cleanup'
       });
     }
