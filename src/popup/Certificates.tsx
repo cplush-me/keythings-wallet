@@ -471,177 +471,121 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
           <>
             {/* Loading State */}
             {loadingCertificates && (
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: '40px 16px',
-                  textAlign: 'center',
-                  gap: 12,
-                }}
-              >
-                <Loader2 size={32} className="animate-spin" style={{ color: 'var(--accent)' }} />
-                <p style={{ fontSize: '13px', color: 'var(--muted)' }}>Loading certificates...</p>
+              <div className="contacts-empty">
+                <Loader2 size={18} className="animate-spin" />
+                <span>Loading certificates </span>
               </div>
             )}
 
             {/* Error State */}
             {!loadingCertificates && certificateError && (
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: '40px 16px',
-                  textAlign: 'center',
-                  gap: 12,
-                }}
-              >
-                <AlertCircle size={32} style={{ color: 'var(--danger)' }} />
-                <p style={{ fontSize: '13px', color: 'var(--danger)' }}>{certificateError}</p>
+              <div className="contacts-empty">
+                <AlertCircle size={18} />
+                <p>{certificateError}</p>
                 <Button type="button" variant="surface" size="compact" onClick={handleRefresh}>
-                  <RefreshCw size={14} style={{ marginRight: 6 }} />
-                  Retry
+                  <RefreshCw size={14} />
+                  <span>Retry</span>
                 </Button>
               </div>
             )}
 
             {/* Empty State */}
             {!loadingCertificates && !certificateError && certificates.length === 0 && (
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: '40px 16px',
-                  textAlign: 'center',
-                  gap: 12,
-                }}
-              >
-                <p style={{ fontSize: '13px', color: 'var(--muted)', maxWidth: 280 }}>
+              <div className="contacts-empty">
+                <p>
                   Connect an identity certificate so dapps and services can trust that this Keeta account really
                   belongs to you.
                 </p>
                 <Button type="button" variant="primary" onClick={handleStartAddCertificate}>
-                  <Plus size={16} style={{ marginRight: 6 }} />
-                  Get Verified
+                  <Plus size={16} />
+                  <span>Get verified</span>
                 </Button>
               </div>
             )}
 
             {/* Certificate List */}
             {!loadingCertificates && !certificateError && certificates.length > 0 && (
-              <div style={{ padding: '16px 12px' }}>
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: 16,
-                  }}
-                >
-                  <span style={{ fontSize: '13px', color: 'var(--muted)' }}>
-                    {certificates.length} certificate{certificates.length !== 1 ? 's' : ''}
-                  </span>
-                  <div style={{ display: 'flex', gap: 8 }}>
+              <div className="certificates-section">
+                <div className="unified-section-header certificates-section-header">
+                  <h3>Linked certificates</h3>
+                  <div className="certificates-section-actions">
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="surface"
                       size="compact"
                       onClick={handleRefresh}
-                      title="Refresh certificates"
+                      aria-label="Refresh certificates"
                     >
                       <RefreshCw size={14} />
                     </Button>
                     <Button type="button" variant="primary" size="compact" onClick={handleStartAddCertificate}>
-                      <Plus size={14} style={{ marginRight: 4 }} />
-                      Add certificate
+                      <Plus size={14} />
+                      <span>Add certificate</span>
                     </Button>
                   </div>
                 </div>
+                <div className="certificates-section-meta">
+                  <span>
+                    {certificates.length} certificate{certificates.length !== 1 ? 's' : ''}
+                  </span>
+                </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  {certificates.map((cert, index) => {
-                    const issuerName = parseIssuerName(cert.issuerDN);
-                    const subjectInfo = parseSubjectInfo(cert.subjectDN);
-                    const validity = formatCertificateValidity(cert.notBefore, cert.notAfter);
-                    const expiringSoon = cert.isValid && isCertificateExpiringSoon(cert.notAfter);
+                <div className="virtualized-card-list certificates-list-container">
+                  <div className="token-card-list">
+                    {certificates.map((cert, index) => {
+                      const issuerName = parseIssuerName(cert.issuerDN);
+                      const subjectInfo = parseSubjectInfo(cert.subjectDN);
+                      const validity = formatCertificateValidity(cert.notBefore, cert.notAfter);
+                      const expiringSoon = cert.isValid && isCertificateExpiringSoon(cert.notAfter);
 
-                    return (
-                      <div
-                        key={`${cert.issuerDN}-${index}`}
-                        style={{
-                          padding: '14px 16px',
-                          borderRadius: 10,
-                          background: 'var(--surface)',
-                          border: '1px solid var(--border-weak)',
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                              <ShieldCheck
-                                size={16}
-                                className={cert.isValid ? 'status-icon--success' : 'status-icon--danger'}
-                              />
-                              <span style={{ fontSize: '14px', fontWeight: 600 }}>
-                                {subjectInfo.name || 'Identity Certificate'}
-                              </span>
-                            </div>
-                            <div style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: 4 }}>
-                              Issued by: {issuerName}
-                            </div>
-                            {subjectInfo.email && (
-                              <div style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: 4 }}>
-                                {subjectInfo.email}
-                              </div>
-                            )}
+                      return (
+                        <div key={`${cert.issuerDN}-${index}`} className="token-card certificates-card">
+                          <div className="token-card-icon certificates-card-icon">
+                            <ShieldCheck
+                              size={16}
+                              className={cert.isValid ? 'status-icon--success' : 'status-icon--danger'}
+                            />
                           </div>
-
-                          <div style={{ textAlign: 'right' }}>
+                          <div className="token-card-meta certificates-card-meta">
+                            <span className="token-card-name">
+                              {subjectInfo.name || 'Identity certificate'}
+                            </span>
+                            <span className="certificates-card-issuer">Issued by {issuerName}</span>
+                            {subjectInfo.email && (
+                              <span className="certificates-card-email">{subjectInfo.email}</span>
+                            )}
+                            <span className="certificates-card-validity">{validity}</span>
+                          </div>
+                          <div className="certificates-card-status">
                             {cert.isValid ? (
                               <span
-                                className={`status-badge ${expiringSoon ? 'status-badge--warning' : 'status-badge--success'}`}
+                                className={`status-badge ${
+                                  expiringSoon ? 'status-badge--warning' : 'status-badge--success'
+                                }`}
                               >
                                 {expiringSoon ? (
                                   <>
                                     <Clock size={12} />
-                                    Expiring Soon
+                                    <span>Expiring soon</span>
                                   </>
                                 ) : (
                                   <>
                                     <Check size={12} />
-                                    Valid
+                                    <span>Valid</span>
                                   </>
                                 )}
                               </span>
                             ) : (
                               <span className="status-badge status-badge--danger">
                                 <AlertCircle size={12} />
-                                Expired
+                                <span>Expired</span>
                               </span>
                             )}
                           </div>
                         </div>
-
-                        <div
-                          style={{
-                            marginTop: 10,
-                            paddingTop: 10,
-                            borderTop: '1px solid var(--border-weak)',
-                            fontSize: '11px',
-                            color: 'var(--muted)',
-                          }}
-                        >
-                          {validity}
-                        </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             )}
@@ -756,85 +700,78 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
         )}
 
         {step === 'provider' && (
-          <div style={{ padding: '0 12px' }}>
+          <div className="certificates-provider-step">
             {selectedRegion && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+              <div className="certificates-region-summary">
                 <CountryFlag code={selectedRegion.code} size={20} />
-                <span style={{ fontSize: '14px', color: 'var(--foreground)' }}>{selectedRegion.name}</span>
+                <span>{selectedRegion.name}</span>
               </div>
             )}
 
             {/* Loading state */}
             {loadingProviders && (
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  padding: '40px 16px',
-                  gap: 12,
-                }}
-              >
-                <Loader2 size={24} className="animate-spin" style={{ color: 'var(--accent)' }} />
-                <p style={{ fontSize: '13px', color: 'var(--muted)' }}>Loading providers...</p>
+              <div className="contacts-empty">
+                <Loader2 size={18} className="animate-spin" />
+                <span>Loading providers…</span>
               </div>
             )}
 
             {/* Error state */}
             {!loadingProviders && providersError && (
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  padding: '40px 16px',
-                  gap: 12,
-                }}
-              >
-                <AlertCircle size={24} style={{ color: 'var(--muted)' }} />
-                <p style={{ fontSize: '13px', color: 'var(--muted)' }}>{providersError}</p>
+              <div className="contacts-empty">
+                <AlertCircle size={18} />
+                <p>{providersError}</p>
               </div>
             )}
 
             {/* Provider list */}
             {!loadingProviders && !providersError && providers.length > 0 && (
-              <Card padded={false}>
-                <div className="token-card-list">
-                  {providers.map((provider) => {
-                    const isActive = connecting && selectedProvider?.id === provider.id;
-
-                    return (
-                      <button
-                        key={provider.id}
-                        type="button"
-                        className="token-card token-card--clickable"
-                        onClick={() => {
-                          if (!connecting) {
-                            void handleProviderSelect(provider);
-                          }
-                        }}
-                      >
-                        <div className="token-card-icon">
-                          <ShieldCheck size={16} />
-                        </div>
-                        <div className="token-card-meta">
-                          <span className="token-card-name">{provider.name}</span>
-                          <span className="token-card-symbol">
-                            {isActive ? 'Connecting…' : 'Identity provider'}
-                          </span>
-                        </div>
-                        <div className="token-card-amount">
-                          {isActive ? (
-                            <Loader2 size={16} className="animate-spin" />
-                          ) : (
-                            <ChevronRight size={16} style={{ color: 'var(--muted)' }} />
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })}
+              <div className="certificates-section">
+                <div className="unified-section-header certificates-section-header">
+                  <h3>Select provider</h3>
                 </div>
-              </Card>
+                <p className="certificates-section-subtitle">Choose an identity provider for this region.</p>
+                <div className="virtualized-card-list certificates-list-container">
+                  <div className="token-card-list">
+                    {providers.map((provider) => {
+                      const isActive = connecting && selectedProvider?.id === provider.id;
+
+                      return (
+                        <button
+                          key={provider.id}
+                          type="button"
+                          className="token-card token-card--clickable certificates-provider-card"
+                          onClick={() => {
+                            if (!connecting) {
+                              void handleProviderSelect(provider);
+                            }
+                          }}
+                        >
+                          <div className="token-card-icon certificates-card-icon">
+                            <ShieldCheck size={16} />
+                          </div>
+                          <div className="token-card-meta">
+                            <span className="token-card-name">{provider.name}</span>
+                            <span className="token-card-symbol">
+                              {isActive ? 'Connecting…' : 'Identity provider'}
+                            </span>
+                          </div>
+                          <div className="token-card-amount">
+                            {isActive ? (
+                              <Loader2 size={16} className="animate-spin" />
+                            ) : (
+                              <ChevronRight size={16} />
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                {providers.length === 1 && (
+                  <p className="certificates-section-note">Only one provider available in this region.</p>
+                )}
+              </div>
             )}
           </div>
         )}

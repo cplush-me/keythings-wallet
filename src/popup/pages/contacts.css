@@ -1205,6 +1205,101 @@
   line-height: var(--line-height-tight);
 }
 
+/* Certificates list layout */
+.certificates-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-md) 0;
+}
+
+.certificates-section-header {
+  margin-bottom: 0;
+}
+
+.certificates-section-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  flex-shrink: 0;
+}
+
+.certificates-section-meta {
+  font-size: var(--font-size-xs);
+  color: var(--muted);
+  margin-bottom: var(--spacing-xs);
+}
+
+.certificates-list-container {
+  min-height: 0;
+  max-height: calc(100vh - 260px);
+}
+
+.certificates-card {
+  align-items: flex-start;
+  height: auto;
+}
+
+.certificates-card-meta {
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.certificates-card-issuer,
+.certificates-card-email,
+.certificates-card-validity {
+  font-size: var(--font-size-xs);
+  color: var(--muted);
+}
+
+.certificates-card-validity {
+  margin-top: 2px;
+}
+
+.certificates-card-status {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  margin-left: var(--spacing-sm);
+}
+
+.certificates-card-status .status-badge {
+  font-size: var(--font-size-2xs);
+}
+
+.certificates-section-subtitle,
+.certificates-section-note {
+  font-size: var(--font-size-xs);
+  color: var(--muted);
+}
+
+.certificates-section-subtitle {
+  margin-bottom: var(--spacing-xs);
+}
+
+.certificates-section-note {
+  margin-top: var(--spacing-xs);
+}
+
+.certificates-provider-step {
+  padding: 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.certificates-region-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  font-size: var(--font-size-sm);
+  color: var(--text);
+}
+
+.certificates-region-summary span {
+  font-weight: var(--font-weight-medium);
+}
+
 /* Strengthen specificity so global h3 styles cannot override section labels */
 .keeta-theme .unified-section-header h2,
 .keeta-theme .unified-section-header h3 {
