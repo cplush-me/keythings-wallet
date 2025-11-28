@@ -1118,8 +1118,9 @@ const SendFlow: React.FC<SendFlowProps> = ({
             return;
           }
 
-          if (network !== 'main') {
-            setErrors({ form: 'Anchor payout is only available on Keeta Mainnet.' });
+          const anchorNetwork = normalizedNetwork;
+          if (!anchorNetwork) {
+            setErrors({ form: 'Anchor payout is not available on this network.' });
             setSending(false);
             goToStep('review');
             return;
@@ -1169,7 +1170,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
                   asset: tokenAddress,
                   fromLocation,
                   toLocation,
-                  network: 'main',
+                  network: anchorNetwork,
                   displayAmount: reviewData.displayAmount,
                   ticker: reviewData.token.ticker || undefined,
                   recipient: sanitizedSnapshot.to.trim(),
@@ -1258,7 +1259,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
       setForm,
       invalidateReviewIntegrity,
       assetMovementClient,
-      network,
+      normalizedNetwork,
     ],
   );
 
