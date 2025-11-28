@@ -1,10 +1,13 @@
 import { secureLogger } from './secure-logger';
 import { generateSecureIdentifier } from './secure-random';
+export type ContactNetwork = 'keeta' | 'base' | 'ethereum';
+
 export type ContactRecord = {
   id: string;
   name: string;
   address: string;
   note?: string;
+  network?: ContactNetwork;
   createdAt: string;
   updatedAt?: string;
 };
@@ -37,12 +40,16 @@ const normaliseContact = (candidate: unknown): ContactRecord | null => {
   const note = typeof record.note === 'string' && record.note.trim().length > 0 ? record.note.trim() : undefined;
   const createdAt = typeof record.createdAt === 'string' ? record.createdAt : new Date().toISOString();
   const updatedAt = typeof record.updatedAt === 'string' ? record.updatedAt : undefined;
+  const rawNetwork = record.network;
+  const network: ContactNetwork | undefined =
+    rawNetwork === 'keeta' || rawNetwork === 'base' || rawNetwork === 'ethereum' ? rawNetwork : 'keeta';
 
   return {
     id: record.id,
     name: record.name.trim(),
     address: record.address.trim(),
     note,
+    network,
     createdAt,
     updatedAt,
   };
@@ -98,6 +105,7 @@ export const addContact = async (input: {
   name: string;
   address: string;
   note?: string;
+  network?: ContactNetwork;
 }): Promise<ContactRecord> => {
   const contacts = await readContactsRaw();
   const now = new Date().toISOString();
@@ -106,6 +114,7 @@ export const addContact = async (input: {
     name: input.name.trim(),
     address: input.address.trim(),
     note: input.note?.trim() || undefined,
+    network: input.network ?? 'keeta',
     createdAt: now,
     updatedAt: now,
   };
@@ -116,7 +125,7 @@ export const addContact = async (input: {
 
 export const updateContact = async (
   id: string,
-  updates: Partial<Pick<ContactRecord, 'name' | 'address' | 'note'>>,
+  updates: Partial<Pick<ContactRecord, 'name' | 'address' | 'note' | 'network'>>,
 ): Promise<ContactRecord | null> => {
   const contacts = await readContactsRaw();
   const index = contacts.findIndex((contact) => contact.id === id);
@@ -129,6 +138,9 @@ export const updateContact = async (
     ...('name' in updates && updates.name ? { name: updates.name.trim() } : {}),
     ...('address' in updates && updates.address ? { address: updates.address.trim() } : {}),
     ...('note' in updates ? { note: updates.note?.trim() || undefined } : {}),
+    ...('network' in updates && updates.network
+      ? { network: updates.network }
+      : {}),
     updatedAt: new Date().toISOString(),
   };
   contacts[index] = next;

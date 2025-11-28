@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { ArrowLeft, Loader2, Plus, UserRoundPlus } from 'lucide-react';
 import { Button, Input, Textarea } from '~/components/ui';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
+import { z } from 'zod';
 import { addContact, type ContactRecord } from '~/lib/contacts';
 import { secureLogger } from '~/lib/secure-logger';
 import {
@@ -17,30 +18,82 @@ type AddContactProps = {
   initialAddress?: string | null;
 };
 
+type ContactNetwork = 'keeta' | 'base' | 'ethereum';
+
 type ContactFormState = {
   name: string;
+  network: ContactNetwork;
   address: string;
-  note: string;
 };
 
 type ContactFormErrors = Partial<Record<keyof ContactFormState | 'form', string>>;
 
 const defaultFormState = (initialAddress?: string | null): ContactFormState => ({
   name: '',
+  network: 'keeta',
   address: initialAddress?.trim() ?? '',
-  note: '',
 });
 
-const validateAddress = (address: string): string | null => {
-  if (!address.trim()) {
-    return 'Address is required.';
+const BaseEvmAddressSchema = z
+  .string()
+  .trim()
+  .regex(/^0x[0-9a-fA-F]{40}$/, 'Enter a valid EVM address.');
+
+const KeetaAddressSchema = z
+  .string()
+  .trim()
+  .min(1, 'Address is required.')
+  .superRefine((value, ctx) => {
+    try {
+      KeetaNet.lib.Account.fromPublicKeyString(value);
+    } catch {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Enter a valid Keeta public address.',
+      });
+    }
+  });
+
+const ContactFormSchema = z.object({
+  name: z.string().trim().min(1, 'Name is required.'),
+  network: z.enum(['keeta', 'base', 'ethereum']),
+  address: z.string().trim().min(1, 'Address is required.'),
+});
+
+type ContactFormInput = z.infer<typeof ContactFormSchema>;
+
+const validateContactForm = (state: ContactFormState): ContactFormErrors => {
+  const result = ContactFormSchema.safeParse(state as ContactFormInput);
+  const newErrors: ContactFormErrors = {};
+
+  if (!result.success) {
+    for (const issue of result.error.issues) {
+      const field = issue.path[0];
+      if (field === 'name' || field === 'network' || field === 'address') {
+        if (!newErrors[field]) {
+          newErrors[field] = issue.message;
+        }
+      }
+    }
+    return newErrors;
   }
-  try {
-    KeetaNet.lib.Account.fromPublicKeyString(address.trim());
-    return null;
-  } catch {
-    return 'Enter a valid Keeta public address.';
+
+  const { network, address } = result.data;
+
+  if (network === 'keeta') {
+    const addrResult = KeetaAddressSchema.safeParse(address);
+    if (!addrResult.success) {
+      newErrors.address = addrResult.error.issues[0]?.message ?? 'Enter a valid Keeta public address.';
+    }
+  } else {
+    const addrResult = BaseEvmAddressSchema.safeParse(address);
+    if (!addrResult.success) {
+      newErrors.address =
+        network === 'base' ? 'Enter a valid Base address.' : 'Enter a valid Ethereum address.';
+    }
   }
+
+  return newErrors;
 };
 
 const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddress }) => {
@@ -51,8 +104,8 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
   const handleInputChange = useCallback((field: keyof ContactFormState) => {
     return (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       const sanitized = sanitizeAndReportInput(event.target.value, `add-contact.${field}`, {
-        preserveNewLines: field === 'note',
-        mode: field === 'address' ? 'address' : field === 'note' ? 'note' : 'default',
+        preserveNewLines: false,
+        mode: field === 'address' ? 'address' : 'default',
       });
 
       if (sanitized !== event.target.value) {
@@ -70,25 +123,14 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
   const sanitizeForm = useCallback(
     (state: ContactFormState): ContactFormState => ({
       name: sanitizeUserInput(state.name, { mode: 'default' }),
+      network: state.network,
       address: sanitizeUserInput(state.address, { mode: 'address' }),
-      note: sanitizeUserInput(state.note, { preserveNewLines: true, mode: 'note' }),
     }),
     [],
   );
 
   const validateForm = useCallback((state: ContactFormState): ContactFormErrors => {
-    const newErrors: ContactFormErrors = {};
-
-    if (!state.name.trim()) {
-      newErrors.name = 'Name is required.';
-    }
-
-    const addressError = validateAddress(state.address);
-    if (addressError) {
-      newErrors.address = addressError;
-    }
-
-    return newErrors;
+    return validateContactForm(state);
   }, []);
 
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
@@ -114,7 +156,7 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
       const contact: Omit<ContactRecord, 'id' | 'createdAt'> = {
         name: sanitizedForm.name.trim(),
         address: sanitizedForm.address.trim(),
-        note: sanitizedForm.note.trim(),
+        network: sanitizedForm.network,
       };
 
       await addContact(contact);
@@ -178,11 +220,49 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
           </div>
 
           <div className="add-contact-label">
-            <label htmlFor="contact-address">Keeta address</label>
+            <label htmlFor="contact-network">Network</label>
+            <select
+              id="contact-network"
+              className="add-contact-input"
+              value={form.network}
+              onChange={(event) => {
+                const value = event.target.value as ContactNetwork;
+                setForm((prev) => ({ ...prev, network: value }));
+                if (errors.network) {
+                  setErrors((prev) => ({ ...prev, network: undefined }));
+                }
+              }}
+              disabled={isSubmitting}
+            >
+              <option value="keeta">Keeta</option>
+              <option value="base">Base</option>
+              <option value="ethereum">Ethereum</option>
+            </select>
+            {errors.network ? (
+              <span className="add-contact-field-error" role="alert">
+                {errors.network}
+              </span>
+            ) : null}
+          </div>
+
+          <div className="add-contact-label">
+            <label htmlFor="contact-address">
+              {form.network === 'keeta'
+                ? 'Keeta address'
+                : form.network === 'base'
+                  ? 'Base address'
+                  : 'Ethereum address'}
+            </label>
             <Textarea
               id="contact-address"
               className="add-contact-textarea"
-              placeholder="Paste a Keeta public key"
+              placeholder={
+                form.network === 'keeta'
+                  ? 'Paste a Keeta public key'
+                  : form.network === 'base'
+                    ? 'Paste a Base address (0x...)'
+                    : 'Paste an Ethereum address (0x...)'
+              }
               value={form.address}
               onChange={handleInputChange('address')}
               disabled={isSubmitting}
@@ -193,19 +273,6 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
                 {errors.address}
               </span>
             ) : null}
-          </div>
-
-          <div className="add-contact-label">
-            <label htmlFor="contact-note">Notes (optional)</label>
-            <Textarea
-              id="contact-note"
-              className="add-contact-textarea"
-              placeholder="Usage, context, or reminders"
-              value={form.note}
-              onChange={handleInputChange('note')}
-              disabled={isSubmitting}
-              rows={3}
-            />
           </div>
 
           <Button

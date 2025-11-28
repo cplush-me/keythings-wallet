@@ -15,6 +15,8 @@ import {
   Wallet,
 } from 'lucide-react';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
+import { AssetMovement } from '@keetanetwork/anchor';
+import { z } from 'zod';
 import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
 import { getWalletSettings } from '~/lib/settings';
@@ -45,6 +47,12 @@ import { BackButton, Button, Input } from '~/components/ui';
 import ActionButton from './components/ActionButton';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/useSlidingPanels';
 import { secureLogger } from '~/lib/secure-logger';
+import type {
+  MovableAsset,
+  AssetLocationLike,
+  KeetaAssetMovementAnchorInitiateTransferRequest,
+  AssetTransferInstructions,
+} from '@keetanetwork/anchor/services/asset-movement/common.js';
 
 const shortAddress = (value: string): string =>
   value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
@@ -52,6 +60,42 @@ const shortAddress = (value: string): string =>
 const PROCESSING_AVATAR_URL = new URL('../../icons/animated2.mp4', import.meta.url).href;
 
 const TOKEN_SELECTION_ERROR = 'Select a token to send.';
+
+type PayoutMethodType = 'internal-keeta' | 'anchor-network';
+
+type PayoutMethodId = 'keeta-internal' | 'base-anchor';
+
+type PayoutMethod = {
+  id: PayoutMethodId;
+  type: PayoutMethodType;
+  label: string;
+  group: 'network';
+  subtitle?: string;
+};
+
+const PAYOUT_METHODS: readonly PayoutMethod[] = [
+  {
+    id: 'keeta-internal',
+    type: 'internal-keeta',
+    label: 'Keeta Network',
+    group: 'network',
+  },
+  {
+    id: 'base-anchor',
+    type: 'anchor-network',
+    label: 'Base Network',
+    group: 'network',
+    subtitle: 'via Anchor',
+  },
+];
+
+const DEFAULT_PAYOUT_METHOD_ID: PayoutMethodId = 'keeta-internal';
+
+type PayoutFilter = 'all' | 'network' | 'bank';
+
+const EvmAddressSchema = z
+  .string()
+  .regex(/^0x[0-9a-fA-F]{40}$/, 'Enter a valid EVM address.');
 
 type SendStep = 'form' | 'review' | 'password' | 'processing' | 'result';
 
@@ -80,6 +124,7 @@ type SendFormState = {
   toName?: string; // Contact name for display
   amount: string;
   tokenAddress: string | null;
+   payoutMethodId: PayoutMethodId;
 };
 
 type SendFormErrors = Partial<Record<keyof SendFormState | 'form' | 'password', string>>;
@@ -239,9 +284,15 @@ const SendFlow: React.FC<SendFlowProps> = ({
   const {
     sendTokens,
     client,
+    network,
     unlockSession,
   } = useKeeta(
-    state => ({ sendTokens: state.sendTokens, client: state.client, unlockSession: state.unlockSession }),
+    state => ({
+      sendTokens: state.sendTokens,
+      client: state.client,
+      network: state.network,
+      unlockSession: state.unlockSession,
+    }),
     shallow,
   );
   const [walletName, setWalletName] = useState('Account 1');
@@ -251,6 +302,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
     toName: initialToName ?? undefined,
     amount: initialAmount ?? '',
     tokenAddress: selectedTokenAddress || baseTokenAddress || null,
+    payoutMethodId: DEFAULT_PAYOUT_METHOD_ID,
   });
   const [errors, setErrors] = useState<SendFormErrors>({});
   const { getTokenMetadata } = useTokenService();
@@ -261,6 +313,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
       toName: typeof state.toName === 'string' ? sanitizeUserInput(state.toName) : undefined,
       amount: sanitizeUserInput(state.amount, { mode: 'numeric' }),
       tokenAddress: state.tokenAddress,
+      payoutMethodId: state.payoutMethodId,
     }),
     [],
   );
@@ -280,6 +333,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
   const [contacts, setContacts] = useState<ContactRecord[]>([]);
   const [isContactMenuOpen, setContactMenuOpen] = useState(false);
   const [isTokenMenuOpen, setTokenMenuOpen] = useState(false);
+  const [isPayoutMenuOpen, setPayoutMenuOpen] = useState(false);
   const [isLoadingContacts, setIsLoadingContacts] = useState(false);
   const [sending, setSending] = useState(false);
   const [resultMessage, setResultMessage] = useState<string | null>(null);
@@ -287,11 +341,14 @@ const SendFlow: React.FC<SendFlowProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const contactMenuRef = useRef<HTMLDivElement | null>(null);
   const tokenMenuRef = useRef<HTMLDivElement | null>(null);
+  const payoutMenuRef = useRef<HTMLDivElement | null>(null);
   const handleCloseRef = useRef<() => void>(() => {});
   const isMountedRef = useRef(true);
   const lastAppliedInitialDataRef = useRef<string | null>(null);
   const lastValidatedFormRef = useRef<SendFormState | null>(null);
   const reviewIntegrityRef = useRef<string | null>(null);
+  const [payoutSearch, setPayoutSearch] = useState('');
+  const [payoutFilter, setPayoutFilter] = useState<PayoutFilter>('all');
 
   const invalidateReviewIntegrity = useCallback(() => {
     lastValidatedFormRef.current = null;
@@ -300,6 +357,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
   useFocusTrap(contactMenuRef, isContactMenuOpen, 'send-flow.contact-menu');
   useFocusTrap(tokenMenuRef, isTokenMenuOpen, 'send-flow.token-menu');
+  useFocusTrap(payoutMenuRef, isPayoutMenuOpen, 'send-flow.payout-menu');
 
   useEffect(() => () => {
     isMountedRef.current = false;
@@ -375,6 +433,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
       toName: initialReviewData.toName,
       amount: initialReviewData.displayAmount,
       tokenAddress: initialReviewData.token.token,
+      payoutMethodId: DEFAULT_PAYOUT_METHOD_ID,
     };
 
     // Initialize the validation refs that submitTransaction expects
@@ -463,6 +522,37 @@ const SendFlow: React.FC<SendFlowProps> = ({
     return token;
   }, [combinedTokens, form.tokenAddress]);
 
+  const assetMovementClient = useMemo(() => {
+    if (!client) {
+      return null;
+    }
+
+    try {
+      return new AssetMovement.Client(client);
+    } catch (error) {
+      secureLogger.warn('Failed to initialize asset movement client in SendFlow', error);
+      return null;
+    }
+  }, [client]);
+
+  const selectedPayoutMethod = useMemo(
+    () => PAYOUT_METHODS.find((method) => method.id === form.payoutMethodId) ?? PAYOUT_METHODS[0],
+    [form.payoutMethodId],
+  );
+
+  const filteredPayoutMethods = useMemo(() => {
+    const search = payoutSearch.trim().toLowerCase();
+    return PAYOUT_METHODS.filter((method) => {
+      if (payoutFilter !== 'all' && method.group !== payoutFilter) {
+        return false;
+      }
+      if (!search) {
+        return true;
+      }
+      return method.label.toLowerCase().includes(search);
+    });
+  }, [payoutFilter, payoutSearch]);
+
   // Calculate operation fee for send operation
   const amountBigInt = useMemo(() => {
     if (!form.amount.trim() || !selectedToken) {
@@ -490,7 +580,9 @@ const SendFlow: React.FC<SendFlowProps> = ({
     if (!trimmed) {
       return false;
     }
-
+    if (selectedPayoutMethod.type !== 'internal-keeta') {
+      return false;
+    }
     try {
       KeetaNet.lib.Account.fromPublicKeyString(trimmed);
       return true;
@@ -498,7 +590,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
       secureLogger.warn('[SendFlow] Recipient validation failed for fee calculation:', error);
       return false;
     }
-  }, [form.to]);
+  }, [form.to, selectedPayoutMethod]);
 
   const trimmedRecipient = form.to.trim();
   const operationForFee: 'send' | 'distribute' =
@@ -541,6 +633,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
   const closeMenus = useCallback(() => {
     setContactMenuOpen(false);
     setTokenMenuOpen(false);
+    setPayoutMenuOpen(false);
   }, []);
 
   useEffect(() => {
@@ -553,14 +646,14 @@ const SendFlow: React.FC<SendFlowProps> = ({
       }
     };
 
-    if (isContactMenuOpen || isTokenMenuOpen) {
+    if (isContactMenuOpen || isTokenMenuOpen || isPayoutMenuOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
 
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [isContactMenuOpen, isTokenMenuOpen, closeMenus]);
+  }, [isContactMenuOpen, isTokenMenuOpen, isPayoutMenuOpen, closeMenus]);
 
   const loadContacts = useCallback(async () => {
     setIsLoadingContacts(true);
@@ -638,8 +731,24 @@ const SendFlow: React.FC<SendFlowProps> = ({
   const handleSelectContact = (contact: ContactRecord) => {
     const sanitizedAddress = sanitizeUserInput(contact.address, { mode: 'address' }).trim();
     const sanitizedName = sanitizeUserInput(contact.name);
+
+    const contactNetwork = contact.network;
+    const nextPayoutMethodId: PayoutMethodId | undefined =
+      contactNetwork === 'keeta'
+        ? 'keeta-internal'
+        : contactNetwork === 'base'
+          ? 'base-anchor'
+          : undefined;
+
     invalidateReviewIntegrity();
-    setForm((prev) => sanitizeFormState({ ...prev, to: sanitizedAddress, toName: sanitizedName }));
+    setForm((prev) =>
+      sanitizeFormState({
+        ...prev,
+        to: sanitizedAddress,
+        toName: sanitizedName,
+        payoutMethodId: nextPayoutMethodId ?? prev.payoutMethodId,
+      }),
+    );
     setErrors((prev) => {
       if (!prev.to) {
         return prev;
@@ -667,6 +776,18 @@ const SendFlow: React.FC<SendFlowProps> = ({
       const next = !open;
       if (next) {
         setContactMenuOpen(false);
+        setPayoutMenuOpen(false);
+      }
+      return next;
+    });
+  };
+
+  const togglePayoutMenu = () => {
+    setPayoutMenuOpen((open) => {
+      const next = !open;
+      if (next) {
+        setContactMenuOpen(false);
+        setTokenMenuOpen(false);
       }
       return next;
     });
@@ -684,6 +805,12 @@ const SendFlow: React.FC<SendFlowProps> = ({
       return next;
     });
     setTokenMenuOpen(false);
+  };
+
+  const handleSelectPayoutMethod = (method: PayoutMethod) => {
+    invalidateReviewIntegrity();
+    setForm((prev) => sanitizeFormState({ ...prev, payoutMethodId: method.id }));
+    setPayoutMenuOpen(false);
   };
 
   const handleUseMaxAmount = () => {
@@ -712,14 +839,22 @@ const SendFlow: React.FC<SendFlowProps> = ({
   } => {
     const nextErrors: SendFormErrors = {};
 
+    const payoutMethod = PAYOUT_METHODS.find((method) => method.id === state.payoutMethodId) ?? PAYOUT_METHODS[0];
+
     const recipient = state.to.trim();
     if (!recipient) {
       nextErrors.to = 'Recipient is required.';
-    } else {
+    } else if (payoutMethod.type === 'internal-keeta') {
       try {
         KeetaNet.lib.Account.fromPublicKeyString(recipient);
       } catch {
         nextErrors.to = 'Enter a valid Keeta address.';
+      }
+    } else if (payoutMethod.id === 'base-anchor') {
+      const result = EvmAddressSchema.safeParse(recipient);
+      if (!result.success) {
+        const issue = result.error.issues[0];
+        nextErrors.to = issue?.message ?? 'Enter a valid EVM address.';
       }
     }
 
@@ -908,26 +1043,142 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
       goToStep('processing');
       setSending(true);
-      setResultMessage(null);
 
       try {
-        const tokenAddress = reviewData.token.token;
-        const isBaseToken = tokenAddress === baseTokenAddress;
-        const publishResult = await sendTokens(
-          reviewData.to,
-          reviewData.amount,
-          isBaseToken ? undefined : tokenAddress,
-          undefined,
-        );
         let transactionHash: string | null = null;
-        if (publishResult && typeof publishResult === 'object') {
-          const candidate = publishResult as Record<string, unknown>;
-          const possibleKeys = ['hash', 'txHash', 'transactionHash', 'id'];
-          for (const key of possibleKeys) {
-            const value = candidate[key];
-            if (typeof value === 'string' && value.length > 0) {
-              transactionHash = value;
-              break;
+
+        const payoutMethod = PAYOUT_METHODS.find((method) => method.id === sanitizedSnapshot.payoutMethodId) ?? PAYOUT_METHODS[0];
+
+        if (payoutMethod.type === 'internal-keeta') {
+          const tokenAddress = reviewData.token.token;
+          const isBaseToken = tokenAddress === baseTokenAddress;
+          const publishResult = await sendTokens(
+            reviewData.to,
+            reviewData.amount,
+            isBaseToken ? undefined : tokenAddress,
+            undefined,
+          );
+
+          if (publishResult && typeof publishResult === 'object') {
+            const candidate = publishResult as Record<string, unknown>;
+            const possibleKeys = ['hash', 'txHash', 'transactionHash', 'id'];
+            for (const key of possibleKeys) {
+              const value = candidate[key];
+              if (typeof value === 'string' && value.length > 0) {
+                transactionHash = value;
+                break;
+              }
+            }
+          }
+        } else {
+          if (!assetMovementClient) {
+            setErrors({ form: 'Anchor payout is not available at the moment.' });
+            setSending(false);
+            goToStep('review');
+            return;
+          }
+
+          if (network !== 'main') {
+            setErrors({ form: 'Anchor payout is only available on Keeta Mainnet.' });
+            setSending(false);
+            goToStep('review');
+            return;
+          }
+
+          const keetaNetworkId = 21378n;
+          const baseChainId = 8453n;
+
+          const fromLocation: AssetLocationLike = `chain:keeta:${keetaNetworkId}` as AssetLocationLike;
+          const toLocation: AssetLocationLike = `chain:evm:${baseChainId}` as AssetLocationLike;
+
+          const tokenAddress = reviewData.token.token;
+
+          const providers = await assetMovementClient.getProvidersForTransfer({
+            asset: tokenAddress as MovableAsset,
+            from: fromLocation,
+            to: toLocation,
+          });
+
+          if (!providers || providers.length === 0) {
+            setErrors({ form: 'No Anchor providers available for this payout method.' });
+            setSending(false);
+            goToStep('review');
+            return;
+          }
+
+          const provider = providers[0];
+
+          const initiateRequest: KeetaAssetMovementAnchorInitiateTransferRequest = {
+            asset: tokenAddress as MovableAsset,
+            from: { location: fromLocation },
+            to: {
+              location: toLocation,
+              recipient: sanitizedSnapshot.to.trim(),
+            },
+            value: parsedAmount.toString(),
+          };
+
+          const transfer = await provider.initiateTransfer(initiateRequest);
+
+          if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+            try {
+              chrome.runtime.sendMessage(
+                {
+                  type: 'ANCHOR_TRACK_OUTBOUND_TRANSFER',
+                  transferId: transfer.transferId,
+                  asset: tokenAddress,
+                  fromLocation,
+                  toLocation,
+                  network: 'main',
+                  displayAmount: reviewData.displayAmount,
+                  ticker: reviewData.token.ticker || undefined,
+                  recipient: sanitizedSnapshot.to.trim(),
+                },
+                () => {
+                  const runtimeError = chrome.runtime.lastError;
+                  if (runtimeError && import.meta.env.DEV) {
+                    secureLogger.warn('SendFlow: ANCHOR_TRACK_OUTBOUND_TRANSFER message failed', runtimeError);
+                  }
+                },
+              );
+            } catch (error) {
+              if (import.meta.env.DEV) {
+                secureLogger.warn('SendFlow: failed to trigger ANCHOR_TRACK_OUTBOUND_TRANSFER', error);
+              }
+            }
+          }
+
+          const keetaInstructions = transfer.instructions.filter(
+            (instruction: AssetTransferInstructions) => instruction.type === 'KEETA_SEND',
+          );
+
+          if (!keetaInstructions.length) {
+            setErrors({ form: 'Anchor payout instructions are not supported by this wallet.' });
+            setSending(false);
+            goToStep('review');
+            return;
+          }
+
+          const instruction = keetaInstructions[0];
+
+          const keetaAmount = BigInt(instruction.value);
+
+          const publishResult = await sendTokens(
+            instruction.sendToAddress,
+            keetaAmount,
+            instruction.tokenAddress,
+            undefined,
+          );
+
+          if (publishResult && typeof publishResult === 'object') {
+            const candidate = publishResult as Record<string, unknown>;
+            const possibleKeys = ['hash', 'txHash', 'transactionHash', 'id'];
+            for (const key of possibleKeys) {
+              const value = candidate[key];
+              if (typeof value === 'string' && value.length > 0) {
+                transactionHash = value;
+                break;
+              }
             }
           }
         }
@@ -966,6 +1217,8 @@ const SendFlow: React.FC<SendFlowProps> = ({
       notifyActivityOfTransaction,
       setForm,
       invalidateReviewIntegrity,
+      assetMovementClient,
+      network,
     ],
   );
 
@@ -1007,7 +1260,15 @@ const SendFlow: React.FC<SendFlowProps> = ({
   };
 
   const resetFlow = useCallback(() => {
-    setForm(sanitizeFormState({ to: '', toName: undefined, amount: '', tokenAddress: baseTokenAddress || null }));
+    setForm(
+      sanitizeFormState({
+        to: '',
+        toName: undefined,
+        amount: '',
+        tokenAddress: baseTokenAddress || null,
+        payoutMethodId: DEFAULT_PAYOUT_METHOD_ID,
+      }),
+    );
     setErrors({});
     setReviewData(null);
     setPassword('');
@@ -1100,6 +1361,27 @@ const SendFlow: React.FC<SendFlowProps> = ({
                         <span className="send-from-address">{shortAddress(accountAddress)}</span>
                       </div>
                     </div>
+                  </div>
+                  <div className="send-payout-method">
+                    <span className="send-payout-label">Payout Method</span>
+                    <button
+                      type="button"
+                      className="send-payout-selector"
+                      onClick={togglePayoutMenu}
+                    >
+                      <div className="send-payout-selector-main">
+                        <div className="send-payout-selector-icon" aria-hidden="true">
+                          <Wallet size={16} />
+                        </div>
+                        <div className="send-payout-selector-text">
+                          <span className="send-payout-selector-title">{selectedPayoutMethod.label}</span>
+                          {selectedPayoutMethod.subtitle ? (
+                            <span className="send-payout-selector-subtitle">{selectedPayoutMethod.subtitle}</span>
+                          ) : null}
+                        </div>
+                      </div>
+                      <ChevronDown size={14} />
+                    </button>
                   </div>
                 </div>
 
@@ -1437,7 +1719,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
             </div>
           ) : null}
         </div>
-        {/* Contact and Token menus */}
+        {/* Contact, Payout, and Token menus */}
         {isContactMenuOpen && (
           <div className="send-contacts-menu-backdrop" onClick={toggleContactMenu}>
             <div
@@ -1495,6 +1777,93 @@ const SendFlow: React.FC<SendFlowProps> = ({
                     ))}
                   </ul>
                 )}
+              </div>
+            </div>
+          </div>
+        )}
+        {isPayoutMenuOpen && (
+          <div className="send-payout-menu-backdrop" onClick={togglePayoutMenu}>
+            <div
+              className="send-payout-menu"
+              role="dialog"
+              aria-labelledby="payout-menu-title"
+              aria-modal="true"
+              onClick={(e) => e.stopPropagation()}
+              ref={payoutMenuRef}
+            >
+              <div className="send-payout-menu-header">
+                <h3 id="payout-menu-title" className="send-payout-menu-title">Select Payout Method</h3>
+                <Button
+                  type="button"
+                  className="send-payout-menu-close"
+                  onClick={togglePayoutMenu}
+                  aria-label="Close payout method menu"
+                  variant="ghost"
+                  size="compact"
+                >
+                  <ArrowLeft size={16} />
+                </Button>
+              </div>
+              <div className="send-payout-menu-content">
+                <div className="send-payout-search">
+                  <Search size={16} className="send-payout-search-icon" />
+                  <Input
+                    type="text"
+                    className="send-payout-search-input"
+                    placeholder="Search network or bank transfers"
+                    value={payoutSearch}
+                    onChange={(event) => setPayoutSearch(event.target.value)}
+                  />
+                </div>
+                <div className="send-payout-filter-row">
+                  <button
+                    type="button"
+                    className={`send-payout-filter-chip${payoutFilter === 'all' ? ' send-payout-filter-chip--active' : ''}`}
+                    onClick={() => setPayoutFilter('all')}
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
+                    className={`send-payout-filter-chip${payoutFilter === 'network' ? ' send-payout-filter-chip--active' : ''}`}
+                    onClick={() => setPayoutFilter('network')}
+                  >
+                    Network
+                  </button>
+                  <button
+                    type="button"
+                    className={`send-payout-filter-chip${payoutFilter === 'bank' ? ' send-payout-filter-chip--active' : ''}`}
+                    onClick={() => setPayoutFilter('bank')}
+                  >
+                    Bank
+                  </button>
+                </div>
+                <div className="send-payout-section">
+                  <div className="send-payout-section-label">Network</div>
+                  <ul className="send-payout-list">
+                    {filteredPayoutMethods
+                      .filter((method) => method.group === 'network')
+                      .map((method) => (
+                        <li key={method.id}>
+                          <button
+                            type="button"
+                            className="send-payout-item"
+                            onClick={() => handleSelectPayoutMethod(method)}
+                          >
+                            <div className="send-payout-item-icon" aria-hidden="true">
+                              <Wallet size={20} />
+                            </div>
+                            <div className="send-payout-item-text">
+                              <span className="send-payout-item-title">{method.label}</span>
+                              {method.subtitle ? (
+                                <span className="send-payout-item-subtitle">{method.subtitle}</span>
+                              ) : null}
+                            </div>
+                          </button>
+                        </li>
+                      ))}
+                  </ul>
+                </div>
               </div>
             </div>
           </div>
