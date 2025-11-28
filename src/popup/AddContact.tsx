@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { ArrowLeft, Loader2, Plus, UserRoundPlus } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Loader2, Plus, UserRoundPlus } from 'lucide-react';
 import { Button, Input, Textarea } from '~/components/ui';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { z } from 'zod';
@@ -30,6 +30,12 @@ const getNetworkIconUrl = (network: ContactNetwork): string | undefined => {
   if (network === 'ethereum') return ETHEREUM_NETWORK_ICON_URL;
   return undefined;
 };
+
+const NETWORK_OPTIONS: readonly { value: ContactNetwork; label: string }[] = [
+  { value: 'keeta', label: 'Keeta' },
+  { value: 'base', label: 'Base' },
+  { value: 'ethereum', label: 'Ethereum' },
+];
 
 type ContactFormState = {
   name: string;
@@ -111,6 +117,7 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
   const [form, setForm] = useState<ContactFormState>(defaultFormState(initialAddress));
   const [errors, setErrors] = useState<ContactFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isNetworkMenuOpen, setIsNetworkMenuOpen] = useState(false);
 
   const handleInputChange = useCallback((field: keyof ContactFormState) => {
     return (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -246,24 +253,58 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
                   return <img src={iconUrl} alt="" className="add-contact-network-icon-image" />;
                 })()}
               </div>
-              <select
+              <button
                 id="contact-network"
-                className="add-contact-input add-contact-network-select"
-                value={form.network}
-                onChange={(event) => {
-                  const value = event.target.value as ContactNetwork;
-                  setForm((prev) => ({ ...prev, network: value }));
-                  if (errors.network) {
-                    setErrors((prev) => ({ ...prev, network: undefined }));
-                  }
-                }}
+                type="button"
+                className="add-contact-network-select"
+                onClick={() => setIsNetworkMenuOpen((open) => !open)}
+                aria-haspopup="listbox"
+                aria-expanded={isNetworkMenuOpen}
                 disabled={isSubmitting}
               >
-                <option value="keeta">Keeta</option>
-                <option value="base">Base</option>
-                <option value="ethereum">Ethereum</option>
-              </select>
+                <span className="add-contact-network-select-label">
+                  {NETWORK_OPTIONS.find((option) => option.value === form.network)?.label ?? 'Select network'}
+                </span>
+                <ChevronDown size={14} className="add-contact-network-select-chevron" />
+              </button>
             </div>
+            {isNetworkMenuOpen ? (
+              <div className="add-contact-network-menu" role="listbox" aria-label="Network">
+                {NETWORK_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className={`add-contact-network-menu-item${
+                      form.network === option.value ? ' add-contact-network-menu-item--active' : ''
+                    }`}
+                    role="option"
+                    aria-selected={form.network === option.value}
+                    onClick={() => {
+                      setForm((prev) => ({ ...prev, network: option.value }));
+                      if (errors.network) {
+                        setErrors((prev) => ({ ...prev, network: undefined }));
+                      }
+                      setIsNetworkMenuOpen(false);
+                    }}
+                  >
+                    <div className="add-contact-network-menu-item-icon" aria-hidden="true">
+                      {(() => {
+                        const iconUrl = getNetworkIconUrl(option.value);
+                        if (!iconUrl) {
+                          return (
+                            <span className="add-contact-network-fallback">
+                              {option.value === 'ethereum' ? 'ETH' : '??'}
+                            </span>
+                          );
+                        }
+                        return <img src={iconUrl} alt="" className="add-contact-network-icon-image" />;
+                      })()}
+                    </div>
+                    <span className="add-contact-network-menu-item-label">{option.label}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
             {errors.network ? (
               <span className="add-contact-field-error" role="alert">
                 {errors.network}
