@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-const finiteNumberSchema = z.number().finite();
+// z.number() already disallows infinite values in Zod v4+
+const finiteNumberSchema = z.number();
 
 export const CoinGeckoSimplePriceResponseSchema = z
   .object({
