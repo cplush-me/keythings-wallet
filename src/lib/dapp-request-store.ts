@@ -73,7 +73,7 @@ class DAppRequestStore {
 
     const request = await new Promise<PendingDappRequest | null>((resolve, reject) => {
       const request_get = store.get(id);
-      request_get.onsuccess = () => resolve(request_get.result || null);
+      request_get.onsuccess = () => resolve((request_get.result as PendingDappRequest | undefined) ?? null);
       request_get.onerror = () => reject(request_get.error ?? new Error('IndexedDB get failed'));
     });
 

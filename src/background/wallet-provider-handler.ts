@@ -101,8 +101,7 @@ declare const chrome: typeof globalThis extends { chrome: infer Chrome } ? Chrom
 
 // Token operation debug logging - disabled in production builds
 const TOKEN_DEBUG_ENABLED = false;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const tokenDebug: (...args: any[]) => void = TOKEN_DEBUG_ENABLED ? (...args) => globalThis.console.log(...args) : () => {};
+const tokenDebug: (...args: unknown[]) => void = TOKEN_DEBUG_ENABLED ? (...args) => globalThis.console.log(...args) : () => {};
 
 type BlockInstance = InstanceType<typeof KeetaNet.lib.Block>;
 
@@ -5049,7 +5048,8 @@ class WalletProviderHandler {
   }
 
   private buildNetworkInfo(network: KeetaNetworkName): KeetaNetwork {
-    const map: { [key: KeetaNetworkName]: KeetaNetwork } = {
+    // eslint-disable-next-line @typescript-eslint/consistent-indexed-object-style -- Union type cannot be used as index signature
+    const map: Record<KeetaNetworkName, KeetaNetwork> = {
       test: {
         chainId: NETWORK_CHAIN_IDS.test,
         name: 'Keeta Test Network',
@@ -6573,7 +6573,7 @@ class WalletProviderHandler {
       let resolvedToken: string | null = null;
 
       if (typeof grant.token === 'string' && grant.token.trim().length > 0 && !grant.tokenHash) {
-        const legacyToken = grant.token;
+        const legacyToken = grant.token as string;
         try {
           const secretKey = await this.getCapabilitySecretKey(origin, capability);
           await this.storeCapabilityTokenSecret(secretKey, legacyToken);

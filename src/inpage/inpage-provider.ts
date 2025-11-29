@@ -402,12 +402,12 @@ function setupInpageProvider(): void {
     async getAllBalances() {
       const capability = await ensureCapabilityToken('read');
       const result = await provider.request({ method: 'keeta_getAllBalances', params: [{ capabilityToken: capability.token }] });
-      return(Array.isArray(result) ? result : []);
+      return(Array.isArray(result) ? result as unknown[] : []);
     },
     async getNormalizedBalances() {
       const capability = await ensureCapabilityToken('read');
       const result = await provider.request({ method: 'keeta_getNormalizedBalances', params: [{ capabilityToken: capability.token }] });
-      return(Array.isArray(result) ? result : []);
+      return(Array.isArray(result) ? result as unknown[] : []);
     },
     async getAccountState(account: string) {
       if (typeof account !== 'string' || account.trim().length === 0) {
@@ -634,7 +634,7 @@ function setupInpageProvider(): void {
     },
     async listStorageAccountsByOwner(owner: string) {
       const result = await provider.request({ method: 'keeta_listStorageAccountsByOwner', params: [owner] });
-      return(Array.isArray(result) ? result : []);
+      return(Array.isArray(result) ? result as unknown[] : []);
     },
     async getAccountInfo(address: string) {
       const result = await provider.request({ method: 'keeta_getAccountInfo', params: [address] });
