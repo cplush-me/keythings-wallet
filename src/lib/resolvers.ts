@@ -29,10 +29,11 @@ const ResolverRecordSchema = z.object({
 });
 
 const isChromeStorageAvailable = (): chrome.storage.LocalStorageArea | null => {
-  if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) {
+  const storageObj = typeof chrome !== 'undefined' ? chrome.storage : undefined;
+  if (!storageObj?.local) {
     return(null);
   }
-  return(chrome.storage.local);
+  return(storageObj.local);
 };
 
 const readResolversRaw = async (): Promise<ResolverRecord[]> => {
@@ -62,11 +63,14 @@ const readResolversRaw = async (): Promise<ResolverRecord[]> => {
             .filter((value) => value.length > 0)
         : undefined;
 
+      const noteRaw = parsed.data.note?.trim();
+      const note = noteRaw && noteRaw.length > 0 ? noteRaw : undefined;
+
       const normalised: ResolverRecord = {
         ...parsed.data,
         name: parsed.data.name.trim(),
         address: parsed.data.address.trim(),
-        note: parsed.data.note?.trim() || undefined,
+        note,
         tradeableTokens
       };
 
@@ -94,7 +98,7 @@ const saveResolvers = async (resolvers: ResolverRecord[]): Promise<void> => {
   }
 };
 
-export const getResolvers = async (): Promise<ResolverRecord[]> => readResolversRaw();
+export const getResolvers = async (): Promise<ResolverRecord[]> => await readResolversRaw();
 
 export const addResolver = async (input: {
   name: string;
@@ -111,11 +115,14 @@ export const addResolver = async (input: {
         .filter((value) => value.length > 0)
     : undefined;
 
+  const noteRaw = input.note?.trim();
+  const note = noteRaw && noteRaw.length > 0 ? noteRaw : undefined;
+
   const resolver: ResolverRecord = {
     id: generateSecureIdentifier('resolver', 12),
     name: input.name.trim(),
     address: input.address.trim(),
-    note: input.note?.trim() || undefined,
+    note,
     tradeableTokens,
     createdAt: now,
     updatedAt: now
@@ -141,7 +148,16 @@ export const updateResolver = async (
     ...existing,
     ...('name' in updates && updates.name ? { name: updates.name.trim() } : {}),
     ...('address' in updates && updates.address ? { address: updates.address.trim() } : {}),
-    ...('note' in updates ? { note: updates.note?.trim() || undefined } : {}),
+    ...('note' in updates
+      ? {
+          note: (() => {
+            const raw = updates.note;
+            if (typeof raw !== 'string') {return(undefined);}
+            const trimmed = raw.trim();
+            return(trimmed.length > 0 ? trimmed : undefined);
+          })()
+        }
+      : {}),
     ...('tradeableTokens' in updates
       ? {
           tradeableTokens: Array.isArray(updates.tradeableTokens)

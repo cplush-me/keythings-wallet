@@ -89,7 +89,7 @@ export function useTokenOperationFeeQuote({
   const hasAccessMode = !needsAccessMode || feeParams.accessMode !== undefined;
   const hasSigner =
     !needsSigner ||
-    Boolean(client?.signer || (clientAccount && isSignerAccount(clientAccount)));
+    Boolean(client?.signer ?? (clientAccount && isSignerAccount(clientAccount)));
 
   const cachedNetworkFee = useNetworkFeeSummary();
 

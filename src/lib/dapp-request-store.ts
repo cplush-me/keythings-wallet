@@ -14,7 +14,7 @@ class DAppRequestStore {
   private readonly EXPIRATION_MS = 60 * 60 * 1000; // 1 hour
 
   async initialize(): Promise<void> {
-    return(new Promise((resolve, reject) => {
+    return(await new Promise((resolve, reject) => {
       const request = indexedDB.open(this.DB_NAME, this.DB_VERSION);
 
       request.onerror = () => {

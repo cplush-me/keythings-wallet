@@ -331,7 +331,7 @@ export class SlidingWindowLimiter {
     const windowStart = now - this.config.windowMs;
 
     // Get existing request log
-    let log = this.requestLog.get(origin) || [];
+    let log = this.requestLog.get(origin) ?? [];
 
     // Remove requests outside the window
     log = log.filter(timestamp => timestamp > windowStart);
@@ -357,7 +357,7 @@ export class SlidingWindowLimiter {
   getRequestCount(origin: string): number {
     const now = Date.now();
     const windowStart = now - this.config.windowMs;
-    const log = this.requestLog.get(origin) || [];
+    const log = this.requestLog.get(origin) ?? [];
 
     return(log.filter(timestamp => timestamp > windowStart).length);
   }

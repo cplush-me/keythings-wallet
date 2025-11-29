@@ -131,7 +131,7 @@ export class RequestThrottler {
    * Execute a request with throttling
    */
   async execute<T>(request: () => Promise<T>): Promise<T> {
-    return(new Promise((resolve, reject) => {
+    return(await new Promise((resolve, reject) => {
       const executeRequest = async () => {
         this.activeCount++;
         try {

@@ -58,7 +58,12 @@ export async function listCreatedTokens(client: KeetaNet.UserClient, accountAddr
       const metadata = row.info.metadata;
       const { decimals, fieldType } = extractDecimalsAndFieldTypeFromMetadata(metadata);
 
-      let displayName = getTokenDisplayName(metadata) || row.info.name || '';
+      const rawDisplayName = getTokenDisplayName(metadata);
+      const fallbackName = row.info.name;
+      let displayName =
+        typeof rawDisplayName === 'string' && rawDisplayName.length > 0
+          ? rawDisplayName
+          : (typeof fallbackName === 'string' && fallbackName.length > 0 ? fallbackName : '');
       let symbol = getTokenTicker(metadata) || displayName || '';
 
       if (!displayName) {

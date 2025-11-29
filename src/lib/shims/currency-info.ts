@@ -192,7 +192,7 @@ export class Country {
   }
 
   async getFlag(): Promise<string> {
-    return(getFlagSvg(this.code));
+    return(await getFlagSvg(this.code));
   }
 
   toJSON(): { [key: string]: unknown } {

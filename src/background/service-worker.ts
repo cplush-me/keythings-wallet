@@ -269,7 +269,10 @@ const runHistorySyncTransaction = async (
 
     const entries: HistoryEntryDB[] = historyPage.records.map((record: HistoryRecord) => {
       // Create a stable fingerprint for deduplication
-      const fingerprint = record.id || `${record.timestamp}-${record.type}-${record.amount}`;
+      const fingerprint =
+        typeof record.id === 'string' && record.id.length > 0
+          ? record.id
+          : `${record.timestamp}-${record.type}-${record.amount}`;
 
       return({
         network,

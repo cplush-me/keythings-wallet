@@ -13,10 +13,11 @@ type WalletStorageShape = {
 };
 
 const isChromeStorageAvailable = (): chrome.storage.LocalStorageArea | null => {
-  if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) {
+  const storageObj = typeof chrome !== 'undefined' ? chrome.storage : undefined;
+  if (!storageObj?.local) {
     return(null);
   }
-  return(chrome.storage.local);
+  return(storageObj.local);
 };
 
 const normaliseWalletRecord = (candidate: unknown): { id: string; name: string } | null => {

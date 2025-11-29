@@ -209,7 +209,7 @@ const readEnvelopeFromStorage = async (): Promise<SeedEnvelope | null> => {
     }
   }
 
-  return(readEnvelopeFromArea(getFallbackStorageArea(), 'local'));
+  return(await readEnvelopeFromArea(getFallbackStorageArea(), 'local'));
 };
 
 export const persistUnlockedSeedCache = async (

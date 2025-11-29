@@ -22,10 +22,11 @@ const isNonEmptyString = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0;
 
 const isChromeStorageAvailable = (): chrome.storage.LocalStorageArea | null => {
-  if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) {
+  const storageObj = typeof chrome !== 'undefined' ? chrome.storage : undefined;
+  if (!storageObj?.local) {
     return(null);
   }
-  return(chrome.storage.local);
+  return(storageObj.local);
 };
 
 const normaliseContact = (candidate: unknown): ContactRecord | null => {
@@ -99,7 +100,7 @@ const saveContacts = async (contacts: ContactRecord[]): Promise<void> => {
   }
 };
 
-export const getContacts = async (): Promise<ContactRecord[]> => readContactsRaw();
+export const getContacts = async (): Promise<ContactRecord[]> => await readContactsRaw();
 
 export const addContact = async (input: {
   name: string;
@@ -109,11 +110,13 @@ export const addContact = async (input: {
 }): Promise<ContactRecord> => {
   const contacts = await readContactsRaw();
   const now = new Date().toISOString();
+  const rawNote = input.note?.trim();
+  const normalisedNote = rawNote && rawNote.length > 0 ? rawNote : undefined;
   const contact: ContactRecord = {
     id: generateContactId(),
     name: input.name.trim(),
     address: input.address.trim(),
-    note: input.note?.trim() || undefined,
+    note: normalisedNote,
     network: input.network ?? 'keeta',
     createdAt: now,
     updatedAt: now
@@ -137,7 +140,16 @@ export const updateContact = async (
     ...existing,
     ...('name' in updates && updates.name ? { name: updates.name.trim() } : {}),
     ...('address' in updates && updates.address ? { address: updates.address.trim() } : {}),
-    ...('note' in updates ? { note: updates.note?.trim() || undefined } : {}),
+    ...('note' in updates
+      ? {
+          note: (() => {
+            const raw = updates.note;
+            if (typeof raw !== 'string') {return(undefined);}
+            const trimmed = raw.trim();
+            return(trimmed.length > 0 ? trimmed : undefined);
+          })()
+        }
+      : {}),
     ...('network' in updates && updates.network
       ? { network: updates.network }
       : {}),

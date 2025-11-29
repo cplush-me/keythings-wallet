@@ -1799,7 +1799,7 @@ const originAllowlistValue = getEnvCandidates(['VITE_APP_ORIGIN_ALLOWLIST', 'APP
 );
 
 // Parse origin rules from env or use defaults from origin-policy module
-const ORIGIN_RULES: OriginRule[] = parseOriginRules(originAllowlistValue || DEFAULT_ORIGIN_ALLOWLIST);
+const ORIGIN_RULES: OriginRule[] = parseOriginRules(originAllowlistValue ?? DEFAULT_ORIGIN_ALLOWLIST);
 
 class WalletProviderHandler {
   private readonly approvalsInFlight = new Map<string, Promise<void>>();
@@ -2342,7 +2342,7 @@ class WalletProviderHandler {
       throw(makeSerializedError(KETA_ERROR_CODES.USER_REJECTED_REQUEST, 'User rejected the request'));
     }
 
-    return(new Promise<string>((resolve, reject) => {
+    return(await new Promise<string>((resolve, reject) => {
       const timeoutId = setTimeout(() => {
         this.requestResultResolvers.delete(requestId);
         this.pendingRequestDecisions.delete(requestId);
@@ -3617,7 +3617,8 @@ class WalletProviderHandler {
   }
 
   private async notifyPendingApprovalsUpdated(): Promise<void> {
-    if (typeof chrome === 'undefined' || !chrome.runtime?.id) {
+    const runtimeId = typeof chrome !== 'undefined' ? chrome.runtime?.id : undefined;
+    if (!runtimeId) {
       return;
     }
 
@@ -3629,7 +3630,8 @@ class WalletProviderHandler {
   }
 
   private async notifyPendingRequestsUpdated(): Promise<void> {
-    if (typeof chrome === 'undefined' || !chrome.runtime?.id) {
+    const runtimeId = typeof chrome !== 'undefined' ? chrome.runtime?.id : undefined;
+    if (!runtimeId) {
       return;
     }
 
@@ -3915,15 +3917,15 @@ class WalletProviderHandler {
           tokenDebug('[TOKEN_DEBUG] keeta_builder_computeBlocks: Calling client.computeBuilderBlocks');
           try {
             const result = await client.computeBuilderBlocks(builder);
-
             // Note: Blocks were already computed in prepareBuilderExecution if generateIdentifier was present
             // The account should have been extracted there
 
-            if (!result || !result.blocks || !Array.isArray(result.blocks)) {
+            const blocks = result?.blocks;
+            if (!Array.isArray(blocks)) {
               tokenDebug('[TOKEN_DEBUG] keeta_builder_computeBlocks: Invalid result from computeBuilderBlocks', {
                 result,
-                hasBlocks: !!result?.blocks,
-                blocksIsArray: Array.isArray(result?.blocks)
+                hasBlocks: !!blocks,
+                blocksIsArray: Array.isArray(blocks)
               });
               throw(makeSerializedError(
                 KETA_ERROR_CODES.UNKNOWN_ERROR,
@@ -3932,11 +3934,11 @@ class WalletProviderHandler {
             }
 
             tokenDebug('[TOKEN_DEBUG] keeta_builder_computeBlocks: ✅ Success', {
-              blockCount: result.blocks.length,
+              blockCount: blocks.length,
               hasBlocks: true
             });
 
-            const serializedBlocks = result.blocks.map((block, index) => {
+            const serializedBlocks = blocks.map((block, index) => {
               try {
                 const bytes = block.toBytes();
                 const byteArray = Array.from(new Uint8Array(bytes));
@@ -5014,7 +5016,7 @@ class WalletProviderHandler {
       this.getWalletLockedState()
     ]);
 
-    const locked = isLocked !== null ? isLocked : true;
+    const locked = isLocked ?? true;
     return({
       isConnected: approved && accounts.length > 0,
       selectedAddress: approved && accounts.length > 0 ? accounts[0] : null,
@@ -5115,7 +5117,7 @@ class WalletProviderHandler {
   private async getBalance(address: string): Promise<string> {
     try {
       const { client } = await this.getUserClient();
-      const _baseTokenAddress = toTokenAddressString(client.baseToken) || '';
+      const _baseTokenAddress = toTokenAddressString(client.baseToken) ?? '';
       const token = toTokenAddressString(address) ?? toTokenAddressString(client.baseToken);
       if (!token) {
         return('0x0');
@@ -5259,7 +5261,7 @@ class WalletProviderHandler {
       }
     }
 
-    if (origin && origin.startsWith('http://')) {
+    if (origin?.startsWith('http://')) {
       if (level === 'low') {
         level = 'medium';
       }
@@ -5474,7 +5476,7 @@ class WalletProviderHandler {
           const { client } = await this.getUserClient();
           const balances = await client.allBalances();
 
-          return(Promise.all(
+          return(await Promise.all(
             balances.map(async (entry) => {
               const tokenAddress = toTokenAddressString(entry.token);
               let metadata: string | undefined;
@@ -5527,7 +5529,7 @@ class WalletProviderHandler {
 
       const entries = await Promise.all(
         raw.map(async (entry) => {
-          const tokenAddress = toTokenAddressString(entry.token) || '';
+          const tokenAddress = toTokenAddressString(entry.token) ?? '';
           const balanceStr = normaliseBigIntString(entry.balance);
           let metadata: string | undefined;
 
@@ -5558,8 +5560,23 @@ class WalletProviderHandler {
           } catch {
             // ignore info fallback failures
           }
-          let name = getTokenDisplayName(metadata) || infoName || '';
-          let ticker = getTokenTicker(metadata) || infoTicker || '';
+          const displayNameCandidate = getTokenDisplayName(metadata);
+          const infoNameCandidate = infoName;
+          let name =
+            typeof displayNameCandidate === 'string' && displayNameCandidate.length > 0
+              ? displayNameCandidate
+              : (typeof infoNameCandidate === 'string' && infoNameCandidate.length > 0
+                ? infoNameCandidate
+                : '');
+
+          const displayTickerCandidate = getTokenTicker(metadata);
+          const infoTickerCandidate = infoTicker;
+          let ticker =
+            typeof displayTickerCandidate === 'string' && displayTickerCandidate.length > 0
+              ? displayTickerCandidate
+              : (typeof infoTickerCandidate === 'string' && infoTickerCandidate.length > 0
+                ? infoTickerCandidate
+                : '');
 
           const isBase = baseTokenAddress && tokenAddress === baseTokenAddress;
           let finalDecimals = decimals;
@@ -6409,7 +6426,7 @@ class WalletProviderHandler {
 
     const permissions = await this.getOriginPermissions();
     const record = permissions[origin];
-    if (!record || !record.approved) {
+    if (!record?.approved) {
       throw(makeSerializedError(KETA_ERROR_CODES.UNAUTHORIZED, 'Origin must be approved before granting capabilities'));
     }
 
@@ -6445,7 +6462,7 @@ class WalletProviderHandler {
 
     const permissions = await this.getOriginPermissions();
     const record = permissions[origin];
-    if (!record || !record.capabilities) {
+    if (!record?.capabilities) {
       return(Array.from(new Set(capabilities)));
     }
 
@@ -6664,7 +6681,7 @@ class WalletProviderHandler {
     const record = permissions[origin];
     if (!record?.capabilities) {
       await this.ensureCapabilities(origin, pageUrl, targets);
-      return(this.getCapabilityTokensForOrigin(origin, targets));
+      return(await this.getCapabilityTokensForOrigin(origin, targets));
     }
 
     const now = Date.now();
@@ -6697,7 +6714,7 @@ class WalletProviderHandler {
       await this.grantCapabilities(origin, refreshable);
     }
 
-    return(this.getCapabilityTokensForOrigin(origin, targets));
+    return(await this.getCapabilityTokensForOrigin(origin, targets));
   }
 
   private async requireCapabilityToken(

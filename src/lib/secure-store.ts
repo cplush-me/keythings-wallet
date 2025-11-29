@@ -235,7 +235,7 @@ const getLegacySecret = async (key: string): Promise<StoredSecret | null> => {
     return(null);
   }
 
-  return(new Promise((resolve) => {
+  return(await new Promise((resolve) => {
     chrome.storage.local.get(key, (items) => {
       const candidate = normaliseStoredSecret(items?.[key]);
       if (!candidate) {
@@ -275,7 +275,7 @@ const storeSecretRecord = async (record: SecretRecord): Promise<void> => {
 
 const getSecretRecord = async (keyId: string): Promise<SecretRecord | undefined> => {
   const db = await openDatabase();
-  return(runRequest<SecretRecord | undefined>(
+  return(await runRequest<SecretRecord | undefined>(
     db.transaction(SECRETS_STORE, 'readonly').objectStore(SECRETS_STORE).get(keyId)
   ));
 };

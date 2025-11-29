@@ -103,7 +103,7 @@ class SecurityMonitor {
 
     // Only log actual security threats, not user actions
     if (severity === 'critical' || severity === 'high') {
-      secureLogger.error(`CRITICAL SECURITY EVENT [${type}]: ${description}`, event.data || {});
+      secureLogger.error(`CRITICAL SECURITY EVENT [${type}]: ${description}`, event.data ?? {});
     }
 
     // Check for immediate response actions
