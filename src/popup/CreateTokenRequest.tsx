@@ -163,7 +163,7 @@ const CreateTokenRequest: FC<CreateTokenRequestProps> = ({
                       <span>Decimals</span>
                     </div>
                     <div className="connection-approval-row-value">
-                      <span className="connection-approval-primary">{request.decimals}</span>
+                      <span className="connection-approval-primary">{request.decimalPlaces}</span>
                     </div>
                   </div>
                   <div className="connection-approval-row">

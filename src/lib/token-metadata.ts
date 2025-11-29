@@ -12,7 +12,6 @@ export type ParsedTokenMetadata = {
   displayName?: string;
   symbol?: string;
   decimalPlaces?: number;
-  decimals?: number;
   accessMode?: 'private' | 'public';
   [key: string]: unknown;
 };
@@ -21,7 +20,6 @@ const ParsedTokenMetadataSchema: z.ZodType<ParsedTokenMetadata> = z.object({
   displayName: z.string().optional(),
   symbol: z.string().optional(),
   decimalPlaces: z.number().int().optional(),
-  decimals: z.number().int().optional(),
   accessMode: z.enum(['private', 'public']).optional()
 }).catchall(z.unknown());
 

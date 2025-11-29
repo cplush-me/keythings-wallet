@@ -56,7 +56,7 @@ export async function listCreatedTokens(client: KeetaNet.UserClient, accountAddr
 
 
       const metadata = row.info.metadata;
-      const { decimals, fieldType } = extractDecimalsAndFieldTypeFromMetadata(metadata);
+      const { decimalPlaces, fieldType } = extractDecimalsAndFieldTypeFromMetadata(metadata);
 
       const rawDisplayName = getTokenDisplayName(metadata);
       const fallbackName = row.info.name;
@@ -86,7 +86,7 @@ export async function listCreatedTokens(client: KeetaNet.UserClient, accountAddr
         distributed: supply - held,
         ticker: symbol,
         admins: adminCount,
-        decimals,
+        decimalPlaces,
         fieldType,
         accessMode,
         metadata: row.info.metadata

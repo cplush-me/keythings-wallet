@@ -58,78 +58,63 @@ export function parseMetadata(metadata?: string | null): MetadataRecord | null {
 }
 
 /**
- * Extract decimals and field type from token metadata
- * Handles both 'decimalPlaces' and 'decimals' field types
+ * Extract decimal places from token metadata
+ * Uses 'decimalPlaces' field to match Keeta SDK's BaseTokenInfo interface
  */
 export function extractDecimalsAndFieldTypeFromMetadata(metadata?: string): {
-  decimals: number;
-  fieldType: 'decimalPlaces' | 'decimals';
+  decimalPlaces: number;
+  fieldType: 'decimalPlaces';
 } {
   const metadataObj = parseMetadata(metadata);
-  if (!metadataObj) {return({ decimals: 0, fieldType: 'decimals' });}
+  if (!metadataObj) {return({ decimalPlaces: 0, fieldType: 'decimalPlaces' });}
 
-  // Check decimalPlaces first (higher priority)
   const decimalPlaces = 'decimalPlaces' in metadataObj
     ? coerceNumber(metadataObj.decimalPlaces)
     : null;
   if (decimalPlaces !== null && decimalPlaces >= 0) {
-    return({ decimals: decimalPlaces, fieldType: 'decimalPlaces' });
+    return({ decimalPlaces, fieldType: 'decimalPlaces' });
   }
 
-  // Fallback to decimals
-  const decimals = 'decimals' in metadataObj ? coerceNumber(metadataObj.decimals) : null;
-  if (decimals !== null && decimals >= 0) {
-    return({ decimals, fieldType: 'decimals' });
-  }
-
-  return({ decimals: 0, fieldType: 'decimals' });
+  return({ decimalPlaces: 0, fieldType: 'decimalPlaces' });
 }
 
 /**
  * Format token amount for display with proper decimal handling
- * Different field types require different formatting approaches
+ * Divides by 10^decimalPlaces to convert from raw blockchain amount to display value
  * @param rawAmount - Raw BigInt amount from blockchain
- * @param decimals - Decimal places from token metadata (0 if not available)
- * @param fieldType - 'decimalPlaces' or 'decimals' to determine formatting method
+ * @param decimalPlaces - Decimal places from token metadata (0 if not available)
+ * @param _fieldType - Deprecated parameter, kept for API compatibility
  */
 export function formatTokenAmount(
   rawAmount: bigint,
-  decimals: number = 0,
-  fieldType: 'decimalPlaces' | 'decimals' = 'decimals'
+  decimalPlaces: number = 0,
+  _fieldType: 'decimalPlaces' = 'decimalPlaces'
 ): string {
   const amount = BigInt(rawAmount);
 
-  if (decimals === 0) {
+  if (decimalPlaces === 0) {
     return(amount.toString());
   }
 
-  if (fieldType === 'decimalPlaces') {
-    // decimalPlaces: divide by 10^decimalPlaces
-    // Example: 14896999999 with decimalPlaces=9 → 14.896999999
-    const divisor = 10n ** BigInt(decimals);
-    const quotient = amount / divisor;
-    const remainder = amount % divisor;
+  // Divide by 10^decimalPlaces
+  // Example: 14896999999 with decimalPlaces=9 → 14.896999999
+  const divisor = 10n ** BigInt(decimalPlaces);
+  const quotient = amount / divisor;
+  const remainder = amount % divisor;
 
-    if (remainder === 0n) {
-      return(quotient.toString());
-    }
-
-    // Format with proper decimal places
-    const remainderStr = remainder.toString().padStart(decimals, '0');
-    const displayFractional = remainderStr.replace(/0+$/, '');
-
-    if (displayFractional === '') {
-      return(quotient.toString());
-    }
-
-    return(`${quotient}.${displayFractional}`);
-
-  } else {
-    // decimals: add decimal padding (no division)
-    // Example: 14896999999 with decimals=9 → 14896999999.000000000
-    const amountStr = amount.toString();
-    return(`${amountStr}.${'0'.repeat(decimals)}`);
+  if (remainder === 0n) {
+    return(quotient.toString());
   }
+
+  // Format with proper decimal places
+  const remainderStr = remainder.toString().padStart(decimalPlaces, '0');
+  const displayFractional = remainderStr.replace(/0+$/, '');
+
+  if (displayFractional === '') {
+    return(quotient.toString());
+  }
+
+  return(`${quotient}.${displayFractional}`);
 }
 
 /**
@@ -178,14 +163,14 @@ function trimImmaterialDecimalZeros(value: string): string {
 
 /**
  * Simplified version for most UI display cases
- * Supports both decimalPlaces and decimals field types
+ * Uses decimalPlaces field type (matches Keeta SDK)
  */
 export function formatTokenAmountForDisplay(
   rawAmount: bigint,
-  decimals: number = 0,
-  fieldType: 'decimalPlaces' | 'decimals' = 'decimals'
+  decimalPlaces: number = 0,
+  _fieldType: 'decimalPlaces' = 'decimalPlaces'
 ): string {
-  return(formatTokenAmount(rawAmount, decimals, fieldType));
+  return(formatTokenAmount(rawAmount, decimalPlaces));
 }
 
 /**
@@ -193,10 +178,10 @@ export function formatTokenAmountForDisplay(
  */
 export function formatTokenAmountWithCommas(
   rawAmount: bigint,
-  decimals: number = 0,
-  fieldType: 'decimalPlaces' | 'decimals' = 'decimals'
+  decimalPlaces: number = 0,
+  _fieldType: 'decimalPlaces' = 'decimalPlaces'
 ): string {
-  const formatted = formatTokenAmount(rawAmount, decimals, fieldType);
+  const formatted = formatTokenAmount(rawAmount, decimalPlaces);
   const withCommas = formatNumberWithCommas(formatted);
   return(trimImmaterialDecimalZeros(withCommas));
 }
@@ -253,10 +238,14 @@ const normaliseDecimalInput = (
   });
 };
 
+/**
+ * Parse decimal string to BigInt using proper token decimal places
+ * Multiplies by 10^decimalPlaces to convert from display value to raw blockchain amount
+ */
 export function parseDecimalStringToBigInt(
   decimalString: string,
-  decimals: number = 0,
-  fieldType: 'decimalPlaces' | 'decimals' = 'decimals'
+  decimalPlaces: number = 0,
+  _fieldType: 'decimalPlaces' = 'decimalPlaces'
 ): bigint {
   const normalised = normaliseDecimalInput(decimalString);
 
@@ -266,30 +255,18 @@ export function parseDecimalStringToBigInt(
 
   const { sign, integerPart, fractionalPart } = normalised;
 
-  if (decimals >= 0) {
-    const overflow = fractionalPart.slice(decimals);
+  if (decimalPlaces >= 0) {
+    const overflow = fractionalPart.slice(decimalPlaces);
     const hasPrecisionOverflow = overflow.replace(/0+$/u, '').length > 0;
     if (hasPrecisionOverflow) {
       throw(new Error('Input exceeds token precision'));
     }
   }
 
-  if (fieldType === 'decimals') {
-    const truncatedFraction = fractionalPart.slice(0, decimals);
-    const paddedFraction = truncatedFraction.padEnd(decimals, '0');
-    const combined = `${integerPart}${paddedFraction}`;
-
-    if (!DECIMAL_SEGMENT_PATTERN.test(combined)) {
-      throw(new Error('Invalid decimal amount'));
-    }
-
-    return(sign * BigInt(combined || '0'));
-  }
-
-  const multiplier = 10n ** BigInt(decimals);
-  const truncatedFraction = fractionalPart.slice(0, decimals);
-  const paddedFraction = truncatedFraction.padEnd(decimals, '0');
-  const fractionalValue = decimals === 0 || paddedFraction === '' ? 0n : BigInt(paddedFraction);
+  const multiplier = 10n ** BigInt(decimalPlaces);
+  const truncatedFraction = fractionalPart.slice(0, decimalPlaces);
+  const paddedFraction = truncatedFraction.padEnd(decimalPlaces, '0');
+  const fractionalValue = decimalPlaces === 0 || paddedFraction === '' ? 0n : BigInt(paddedFraction);
   return(sign * (BigInt(integerPart) * multiplier + fractionalValue));
 }
 
@@ -659,25 +636,16 @@ export async function fetchKtaPriceData(): Promise<KtaPriceData | null> {
 export function calculateKtaUsdValue(
   ktaAmount: bigint,
   ktaPrice: number,
-  decimals: number = 9,
-  fieldType: TokenFieldType = 'decimalPlaces'
+  decimalPlaces: number = 9,
+  _fieldType: TokenFieldType = 'decimalPlaces'
 ): number {
-  if (fieldType === 'decimalPlaces') {
-    // Convert KTA amount to decimal representation
-    const divisor = 10n ** BigInt(decimals);
-    const quotient = Number(ktaAmount / divisor);
-    const remainder = Number(ktaAmount % divisor);
-    const decimalAmount = quotient + (remainder / Math.pow(10, decimals));
+  // Convert KTA amount to decimal representation
+  const divisor = 10n ** BigInt(decimalPlaces);
+  const quotient = Number(ktaAmount / divisor);
+  const remainder = Number(ktaAmount % divisor);
+  const decimalAmount = quotient + (remainder / Math.pow(10, decimalPlaces));
 
-    return(decimalAmount * ktaPrice);
-  }
-
-  const integerAmount = Number(ktaAmount);
-  if (!Number.isFinite(integerAmount)) {
-    return(0);
-  }
-
-  return(integerAmount * ktaPrice);
+  return(decimalAmount * ktaPrice);
 }
 
 /**
@@ -686,10 +654,10 @@ export function calculateKtaUsdValue(
 export function formatKtaWithUsdValue(
   ktaAmount: bigint,
   ktaPriceData: KtaPriceData | null,
-  decimals: number = 9,
-  fieldType: TokenFieldType = 'decimalPlaces'
+  decimalPlaces: number = 9,
+  _fieldType: TokenFieldType = 'decimalPlaces'
 ): { amount: string; usdValue: string; change24h: string; changeColor: string } {
-  const formattedAmount = formatTokenAmountWithCommas(ktaAmount, decimals, fieldType);
+  const formattedAmount = formatTokenAmountWithCommas(ktaAmount, decimalPlaces);
 
   if (!ktaPriceData) {
     return({
@@ -700,7 +668,7 @@ export function formatKtaWithUsdValue(
     });
   }
 
-  const usdValue = calculateKtaUsdValue(ktaAmount, ktaPriceData.price, decimals, fieldType);
+  const usdValue = calculateKtaUsdValue(ktaAmount, ktaPriceData.price, decimalPlaces);
   const formattedUsdValue = usdValue.toFixed(2);
 
   const change24h = ktaPriceData.change24h;

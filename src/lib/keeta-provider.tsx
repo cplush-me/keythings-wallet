@@ -30,8 +30,8 @@ import { createKeetaStore, type KeetaStore } from './keeta-store';
 import type { KeetaStoreState } from './keeta-store';
 
 export type TokenMetadata = {
-  decimals: number;
-  fieldType: 'decimalPlaces' | 'decimals';
+  decimalPlaces: number;
+  fieldType: 'decimalPlaces';
   name: string;
   ticker: string;
   fullMetadata?: string;
@@ -595,7 +595,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         const enrichedMetadata = {
           ticker: tokenInfo.ticker ?? '',
           name: tokenInfo.name ?? '',
-          decimals: tokenInfo.decimals ?? undefined,
+          decimalPlaces: tokenInfo.decimalPlaces ?? undefined,
           fieldType: tokenInfo.fieldType ?? undefined,
           metadata: tokenInfo.fullMetadata ?? undefined
         } satisfies Record<string, unknown>;
@@ -604,7 +604,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
           ...record,
           tokenMetadata: {
             ticker: enrichedMetadata.ticker,
-            decimals: enrichedMetadata.decimals,
+            decimalPlaces: enrichedMetadata.decimalPlaces,
             name: enrichedMetadata.name,
             fieldType: enrichedMetadata.fieldType,
             metadata: enrichedMetadata.metadata
@@ -718,7 +718,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         if (import.meta.env.DEV) {
           secureLogger.warn('Token metadata parsed:', {
             address: tokenAddress,
-            decimals: metadataResult.decimals,
+            decimalPlaces: metadataResult.decimalPlaces,
             fieldType: metadataResult.fieldType,
             name: finalName,
             ticker: finalTicker,
@@ -730,7 +730,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         }
         
         return{
-          decimals: metadataResult.decimals,
+          decimalPlaces: metadataResult.decimalPlaces,
           fieldType: metadataResult.fieldType,
           name: finalName,
           ticker: finalTicker,
@@ -740,8 +740,8 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         // If no metadata but we have info fields, use those
         // Note: info.name is typically the ticker/symbol, info.description is the full name
         return{
-          decimals: 0,
-          fieldType: 'decimals',
+          decimalPlaces: 0,
+          fieldType: 'decimalPlaces',
           name: infoDescription,
           ticker: infoName,
           fullMetadata: ''

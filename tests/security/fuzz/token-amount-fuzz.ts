@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import fc from 'fast-check';
 import { parseDecimalStringToBigInt } from '../../../src/lib/keeta-amount-utils';
 
-type FieldType = 'decimals' | 'decimalPlaces';
+type FieldType = 'decimalPlaces';
 
 type Technique = 'property-based' | 'strategic' | 'dumb';
 
@@ -145,7 +145,7 @@ const computeExpectedValue = (
   const signValue = sign === '-' ? -1n : 1n;
   const safeInteger = integerPart === '' ? '0' : integerPart;
 
-  if (fieldType === 'decimals') {
+  if (fieldType === 'decimalPlaces') {
     const truncated = fractionalPart.slice(0, decimals);
     const padded = truncated.padEnd(decimals, '0');
     const combined = `${safeInteger}${padded}`;
@@ -163,7 +163,7 @@ const runPropertyBased = () => {
   const sampleCount = 750;
   const decimalRecord = fc
     .record({
-      fieldType: fc.constantFrom<FieldType>('decimals', 'decimalPlaces'),
+      fieldType: fc.constantFrom<FieldType>('decimalPlaces', 'decimalPlaces'),
       decimals: fc.integer({ min: 0, max: MAX_DECIMALS }),
       leadingWhitespace: fc.constantFrom('', ' ', '\t'),
       trailingWhitespace: fc.constantFrom('', ' ', '\t'),
@@ -225,7 +225,7 @@ const strategicCases: ParseTestCase[] = [
     technique: 'strategic',
     input: '',
     decimals: 0,
-    fieldType: 'decimals',
+    fieldType: 'decimalPlaces',
     note: 'Empty string should normalise to zero',
     expectation: 'ok',
     validator: (value) => ({ ok: value === 0n, message: `Expected 0n but received ${value.toString()}` }),
@@ -251,7 +251,7 @@ const strategicCases: ParseTestCase[] = [
     technique: 'strategic',
     input: '0.',
     decimals: 0,
-    fieldType: 'decimals',
+    fieldType: 'decimalPlaces',
     note: 'Decimal separator without fractional digits should be treated as zero',
     expectation: 'ok',
     validator: (value) => ({ ok: value === 0n, message: `Expected 0n but received ${value.toString()}` }),
@@ -260,7 +260,7 @@ const strategicCases: ParseTestCase[] = [
     technique: 'strategic',
     input: '.25',
     decimals: 4,
-    fieldType: 'decimals',
+    fieldType: 'decimalPlaces',
     note: 'No integer digits should still parse as fractional amount',
     expectation: 'ok',
     validator: (value) => ({ ok: value === 2500n, message: `Expected 2500n but received ${value.toString()}` }),
@@ -269,7 +269,7 @@ const strategicCases: ParseTestCase[] = [
     technique: 'strategic',
     input: '1 234',
     decimals: 0,
-    fieldType: 'decimals',
+    fieldType: 'decimalPlaces',
     note: 'Embedded whitespace is not allowed',
     expectation: 'error',
   },
@@ -285,7 +285,7 @@ const strategicCases: ParseTestCase[] = [
     technique: 'strategic',
     input: '０１',
     decimals: 0,
-    fieldType: 'decimals',
+    fieldType: 'decimalPlaces',
     note: 'Full-width unicode numerals must be rejected',
     expectation: 'error',
   },
@@ -293,7 +293,7 @@ const strategicCases: ParseTestCase[] = [
     technique: 'strategic',
     input: '1e5',
     decimals: 0,
-    fieldType: 'decimals',
+    fieldType: 'decimalPlaces',
     note: 'Scientific notation is unsupported',
     expectation: 'error',
   },
@@ -301,7 +301,7 @@ const strategicCases: ParseTestCase[] = [
     technique: 'strategic',
     input: '0x10',
     decimals: 0,
-    fieldType: 'decimals',
+    fieldType: 'decimalPlaces',
     note: 'Hexadecimal prefix is invalid',
     expectation: 'error',
   },
@@ -330,7 +330,7 @@ const strategicCases: ParseTestCase[] = [
     technique: 'strategic',
     input: '-.5',
     decimals: 4,
-    fieldType: 'decimals',
+    fieldType: 'decimalPlaces',
     note: 'Negative fractional number without leading zero should parse correctly',
     expectation: 'ok',
     validator: (value) => ({ ok: value === -5000n, message: `Expected -5000n but received ${value.toString()}` }),
@@ -392,7 +392,7 @@ const classifyRandomExpectation = (
     return { expectation: 'error' };
   }
 
-  if (fieldType === 'decimals') {
+  if (fieldType === 'decimalPlaces') {
     const truncated = fractionalPart.slice(0, decimals);
     const padded = truncated.padEnd(decimals, '0');
     const combined = `${integerPart}${padded}`;
@@ -418,7 +418,7 @@ const runDumb = () => {
     const length = 1 + (randomBytes(1)[0] % 40);
     const input = randomAscii(length);
     const decimals = randomBytes(1)[0] % (MAX_DECIMALS + 1);
-    const fieldType: FieldType = randomBytes(1)[0] % 2 === 0 ? 'decimals' : 'decimalPlaces';
+    const fieldType: FieldType = randomBytes(1)[0] % 2 === 0 ? 'decimalPlaces' : 'decimalPlaces';
     const classification = classifyRandomExpectation(input, decimals, fieldType);
 
     safeParse(dumbSummary, {

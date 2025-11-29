@@ -134,8 +134,8 @@ export default function ManageTokens({ onTokenSelect, onBack, onNavigateToTokenD
       // Use the same formatting as Dashboard
       return formatBalance(
         token.supply || BigInt(0),
-        token.decimals ?? 0,
-        token.fieldType ?? 'decimals',
+        token.decimalPlaces ?? 0,
+        token.fieldType ?? 'decimalPlaces',
         token.ticker
       );
     } catch (err) {

@@ -318,7 +318,7 @@ const AppContent: React.FC = () => {
         } else {
           // For decimal amounts, prefer actual base token metadata when available.
           // Fall back to a sensible default if metadata cannot be resolved.
-          const tokenDecimals = baseTokenInfo?.decimals ?? 9;
+          const tokenDecimals = baseTokenInfo?.decimalPlaces ?? 9;
           const fieldType = baseTokenInfo?.fieldType ?? 'decimalPlaces';
 
           amount = parseDecimalStringToBigInt(transactionData.amount, tokenDecimals, fieldType);
@@ -496,7 +496,7 @@ const AppContent: React.FC = () => {
           symbol: pendingRequest.symbol && pendingRequest.symbol.trim().length > 0
             ? pendingRequest.symbol
             : pendingRequest.name,
-          decimals: pendingRequest.decimals,
+          decimalPlaces: pendingRequest.decimalPlaces,
           initialSupply: supply,
           accessMode: pendingRequest.accessMode === 'private' ? 'private' : 'public'
         });

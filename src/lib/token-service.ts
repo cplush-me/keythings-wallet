@@ -25,11 +25,11 @@ function short(s: string): string {
   return(s.length <= 10 ? s : `${s.slice(0, 6)}...${s.slice(-6)}`);
 }
 
-export type TokenFieldType = 'decimalPlaces' | 'decimals';
+export type TokenFieldType = 'decimalPlaces';
 
 export interface TokenInfo {
   ticker: string;
-  decimals: number;
+  decimalPlaces: number;
   fieldType: TokenFieldType;
   name?: string;
   metadata?: string;
@@ -37,7 +37,7 @@ export interface TokenInfo {
 
 export interface ProcessedTokenData {
   ticker: string;
-  decimals: number;
+  decimalPlaces: number;
   fieldType: TokenFieldType;
   name: string;
   metadata: string;
@@ -62,15 +62,15 @@ export function createDefaultTokenInfo(tokenAddress?: string): TokenInfo {
     // Generic placeholder – no hardcoded assumptions
     return({
       ticker: '',
-      decimals: 0,
-      fieldType: 'decimals'
+      decimalPlaces: 0,
+      fieldType: 'decimalPlaces'
     });
   }
 
   return({
     ticker: short(tokenAddress),
-    decimals: 0,
-    fieldType: 'decimals'
+    decimalPlaces: 0,
+    fieldType: 'decimalPlaces'
   });
 }
 
@@ -84,8 +84,8 @@ export function createDefaultTokenInfo(tokenAddress?: string): TokenInfo {
  */
 const TokenMetadataSchema = z
   .object({
-    decimals: z.number().optional(),
-    fieldType: z.enum(['decimalPlaces', 'decimals']).optional(),
+    decimalPlaces: z.number().optional(),
+    fieldType: z.literal('decimalPlaces').optional(),
     name: z.string().optional(),
     ticker: z.string().optional(),
     fullMetadata: z.string().optional()
@@ -121,8 +121,8 @@ export async function processTokenMetadata(
   getTokenMetadata?: (address: string) => Promise<TokenMetadata | null>
 ): Promise<ProcessedTokenData> {
   let tokenData = {
-    decimals: 0,
-    fieldType: 'decimals' as TokenFieldType,
+    decimalPlaces: 0,
+    fieldType: 'decimalPlaces' as TokenFieldType,
     name: '',
     ticker: ''
   };
@@ -133,7 +133,7 @@ export async function processTokenMetadata(
   if (fullMetadata) {
     const metadataFromBalance = extractDecimalsAndFieldTypeFromMetadata(fullMetadata);
     tokenData = {
-      decimals: metadataFromBalance.decimals,
+      decimalPlaces: metadataFromBalance.decimalPlaces,
       fieldType: metadataFromBalance.fieldType,
       name: getTokenDisplayName(fullMetadata) || '',
       ticker: getTokenTicker(fullMetadata) || ''
@@ -154,7 +154,7 @@ export async function processTokenMetadata(
   if (fetchedMetadata) {
     const parsedFetched = extractTokenMetadata(fetchedMetadata);
     tokenData = {
-      decimals: parsedFetched.decimals ?? tokenData.decimals,
+      decimalPlaces: parsedFetched.decimalPlaces ?? tokenData.decimalPlaces,
       fieldType: parsedFetched.fieldType ?? tokenData.fieldType,
       name: parsedFetched.name ?? tokenData.name,
       ticker: parsedFetched.ticker ?? tokenData.ticker
@@ -163,8 +163,8 @@ export async function processTokenMetadata(
   }
 
   const parsedLocal = extractTokenMetadata(fullMetadata);
-  if (parsedLocal.decimals !== undefined) {
-    tokenData.decimals = parsedLocal.decimals;
+  if (parsedLocal.decimalPlaces !== undefined) {
+    tokenData.decimalPlaces = parsedLocal.decimalPlaces;
   }
   if (parsedLocal.fieldType) {
     tokenData.fieldType = parsedLocal.fieldType;
@@ -190,7 +190,7 @@ export async function processTokenMetadata(
 
   const result = {
     ticker: tokenData.ticker || (isBaseToken ? '' : fallbackTicker),
-    decimals: tokenData.decimals,
+    decimalPlaces: tokenData.decimalPlaces,
     fieldType: tokenData.fieldType,
     name: tokenData.name || (isBaseToken ? '' : fallbackName),
     metadata: fullMetadata,
@@ -201,8 +201,8 @@ export async function processTokenMetadata(
   // Provide sensible defaults for base token when metadata is incomplete
   if (result.isBaseToken) {
     // Default KTA formatting: 9 decimalPlaces
-    if (!result.decimals || result.decimals < 0) {
-      result.decimals = 9;
+    if (!result.decimalPlaces || result.decimalPlaces < 0) {
+      result.decimalPlaces = 9;
       result.fieldType = 'decimalPlaces';
     }
     // Ensure ticker is present for display (e.g., operation fee rows)
@@ -219,7 +219,7 @@ export async function processTokenMetadata(
  * This is the single source of truth for amount formatting
  */
 export function formatTokenAmount(amount: bigint, tokenInfo: TokenInfo): string {
-  return(formatTokenAmountWithCommas(amount, tokenInfo.decimals, tokenInfo.fieldType));
+  return(formatTokenAmountWithCommas(amount, tokenInfo.decimalPlaces, tokenInfo.fieldType));
 }
 
 /**
@@ -234,8 +234,8 @@ export function buildTokenCacheKey(accountPublicKey: string, network: string): s
  */
 const TokenInfoSchema = z.object({
   ticker: z.string(),
-  decimals: z.number(),
-  fieldType: z.enum(['decimalPlaces', 'decimals']),
+  decimalPlaces: z.number(),
+  fieldType: z.literal('decimalPlaces'),
   name: z.string().optional(),
   metadata: z.string().optional()
 });
@@ -310,12 +310,12 @@ export function useTokenService() {
 }
 
 /**
- * React hook: returns base token metadata (decimals/fieldType/ticker) when available.
+ * React hook: returns base token metadata (decimalPlaces/fieldType/ticker) when available.
  * No hardcoded fallbacks; returns null if metadata cannot be resolved.
  */
-export function useBaseTokenInfo(): { decimals: number; fieldType: TokenFieldType; ticker: string } | null {
+export function useBaseTokenInfo(): { decimalPlaces: number; fieldType: TokenFieldType; ticker: string } | null {
   const { baseTokenAddress, getTokenMetadata } = useTokenService();
-  const [info, setInfo] = useState<{ decimals: number; fieldType: TokenFieldType; ticker: string } | null>(null);
+  const [info, setInfo] = useState<{ decimalPlaces: number; fieldType: TokenFieldType; ticker: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -333,7 +333,7 @@ export function useBaseTokenInfo(): { decimals: number; fieldType: TokenFieldTyp
           getTokenMetadata
         );
         if (!cancelled) {
-          setInfo({ decimals: processed.decimals, fieldType: processed.fieldType, ticker: processed.ticker });
+          setInfo({ decimalPlaces: processed.decimalPlaces, fieldType: processed.fieldType, ticker: processed.ticker });
         }
       } catch {
         if (!cancelled) {setInfo(null);}

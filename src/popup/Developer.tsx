@@ -191,7 +191,7 @@ const DEVELOPER_VIEW_ORDER: readonly DeveloperView[] = [
   'past-distribution'
 ];
 
-const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', selectedToken: propSelectedToken, onNavigateToAddContact }) => {
+const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', selectedToken: propselectedToken, onNavigateToAddContact }) => {
   const { account, client, network } = useUserClient();
   const { unlockSession } = useKeeta(state => ({ unlockSession: state.unlockSession }), shallow);
   const mountedRef = useMountedRef();
@@ -217,14 +217,14 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   const navigationStackRef = React.useRef<DeveloperView[]>([]);
   const [pendingTokenCreation, setPendingTokenCreation] = React.useState<PendingTokenCreation | null>(null);
   const [tokenCreationError, setTokenCreationError] = React.useState<string | null>(null);
-  const [selectedToken, setSelectedToken] = React.useState<TokenInfo | null>(propSelectedToken || null);
+  const [selectedToken, setselectedToken] = React.useState<TokenInfo | null>(propselectedToken || null);
 
   // Sync prop with internal state
   React.useEffect(() => {
-    if (propSelectedToken) {
-      setSelectedToken(propSelectedToken);
+    if (propselectedToken) {
+      setselectedToken(propselectedToken);
     }
-  }, [propSelectedToken]);
+  }, [propselectedToken]);
   const [tokenState, setTokenState] = React.useState<{
     accessMode: 'public' | 'private';
     blockedAccounts: Array<{ account: string, permissions: string[] }>;
@@ -287,8 +287,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
       // Get the token's current state with retry protection for transient errors
       const tokenInfo = await retryNetworkOperation(() => client.state({ account: tokenAccount }));
 
-      const decimals = token.decimals ?? 0;
-      const fieldType = token.fieldType ?? 'decimals';
+      const decimalPlaces = token.decimalPlaces ?? 0;
+      const fieldType = token.fieldType ?? 'decimalPlaces';
       const totalSupply = tokenInfo.info?.supply ?? token.supply ?? 0n;
       const balances = tokenInfo.balances ?? [];
 
@@ -306,7 +306,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
         total: totalSupply,
         distributed,
         unallocated,
-        decimals,
+        decimalPlaces,
         fieldType,
         history: []
       };
@@ -379,13 +379,13 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
       // Fallback to local state if blockchain fetch fails
       const fallbackTotal = token.supply ?? 0n;
       const fallbackDistributed = token.distributed ?? 0n;
-      const fallbackDecimals = token.decimals ?? 0;
-      const fallbackFieldType = token.fieldType ?? 'decimals';
+      const fallbackDecimals = token.decimalPlaces ?? 0;
+      const fallbackFieldType = token.fieldType ?? 'decimalPlaces';
       const fallbackSupply: TokenSupplyState = {
         total: fallbackTotal,
         distributed: fallbackDistributed,
         unallocated: fallbackTotal - fallbackDistributed,
-        decimals: fallbackDecimals,
+        decimalPlaces: fallbackDecimals,
         fieldType: fallbackFieldType,
         history: []
       };
@@ -434,7 +434,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
         previous.total !== supply.total ||
         previous.distributed !== supply.distributed ||
         previous.unallocated !== supply.unallocated ||
-        previous.decimals !== supply.decimals ||
+        previous.decimalPlaces !== supply.decimalPlaces ||
         previous.fieldType !== supply.fieldType;
 
       return hasChanged ? supply : previous;
@@ -683,8 +683,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
     try {
       // Use the same formatting as Dashboard
       return formatTokenAmount(token.supply || BigInt(0), {
-        decimals: token.decimals || 8,
-        fieldType: token.fieldType || 'decimals',
+        decimalPlaces: token.decimalPlaces || 8,
+        fieldType: token.fieldType || 'decimalPlaces',
         ticker: token.ticker || ''
       });
     } catch (err) {
@@ -755,7 +755,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
     name?: string;
     symbol?: string;
     supply?: string;
-    decimals?: string;
+    decimalPlaces?: string;
   }>({});
 
 
@@ -817,14 +817,14 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
         }
 
         if (!tokenDecimals.trim()) {
-          setErrors({ decimals: "Token decimal places is required." });
+          setErrors({ decimalPlaces: "Token decimal places is required." });
           return;
         }
 
         const decimalsNumber = parseInt(tokenDecimals);
         
         if (isNaN(decimalsNumber) || decimalsNumber < 0 || decimalsNumber > 18) {
-          setErrors({ decimals: "Token decimal places must be between 0 and 18." });
+          setErrors({ decimalPlaces: "Token decimal places must be between 0 and 18." });
           return;
         }
 
@@ -1356,22 +1356,22 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 
                 {/* Decimals */}
                 <div className="token-field-section">
-                  <div className={`token-input-wrapper ${errors.decimals ? 'input-error' : ''}`}>
+                  <div className={`token-input-wrapper ${errors.decimalPlaces ? 'input-error' : ''}`}>
                     <span className="token-field-label">Decimal Places:</span>
                     <input
                       type="number"
                       value={tokenDecimals}
                       onChange={(e) => {
                         setTokenDecimals(e.target.value);
-                        clearFieldError('decimals');
+                        clearFieldError('decimalPlaces');
                       }}
                       disabled={tokenLoading}
                       placeholder="Number of decimal places (e.g., 8 for 0.00000001)"
-                      className={`token-input ${errors.decimals ? 'input-error-text' : ''}`}
+                      className={`token-input ${errors.decimalPlaces ? 'input-error-text' : ''}`}
                     />
                   </div>
-                  {errors.decimals && (
-                    <p className="field-error">{errors.decimals}</p>
+                  {errors.decimalPlaces && (
+                    <p className="field-error">{errors.decimalPlaces}</p>
                   )}
                 </div>
 
@@ -1552,7 +1552,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                 const supplySnapshot = tokenState?.supply ?? supplyState;
                 if (!supplySnapshot) {
                   const supplyValue = selectedToken.supply ?? 0n;
-                  const decimals = selectedToken.decimals ?? 0;
+                  const decimals = selectedToken.decimalPlaces ?? 0;
                   const distributedValue = selectedToken.distributed ?? 0n;
                   const unallocatedValue = supplyValue - distributedValue;
                   
@@ -1587,17 +1587,17 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 
                 const formattedTotal = formatSupplyAmount(
                   supplySnapshot.total,
-                  supplySnapshot.decimals,
+                  supplySnapshot.decimalPlaces,
                   supplySnapshot.fieldType
                 );
                 const formattedDistributed = formatSupplyAmount(
                   supplySnapshot.distributed,
-                  supplySnapshot.decimals,
+                  supplySnapshot.decimalPlaces,
                   supplySnapshot.fieldType
                 );
                 const formattedUnallocated = formatSupplyAmount(
                   supplySnapshot.unallocated,
-                  supplySnapshot.decimals,
+                  supplySnapshot.decimalPlaces,
                   supplySnapshot.fieldType
                 );
                 
@@ -1675,8 +1675,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
       try {
         setIsRefreshingSupply(true);
         const tokenAccount = toTokenAccount(selectedToken.address);
-        const decimals = selectedToken.decimals ?? 0;
-        const fieldType = selectedToken.fieldType ?? 'decimals';
+        const decimalPlaces = selectedToken.decimalPlaces ?? 0;
+        const fieldType = selectedToken.fieldType ?? 'decimalPlaces';
 
         if (!withHistory) {
           const state = await client.state({ account: tokenAccount });
@@ -1699,7 +1699,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
             total: totalSupply,
             distributed,
             unallocated,
-            decimals,
+            decimalPlaces,
             fieldType,
             history: previousHistory
           };
@@ -1707,7 +1707,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
           setSupplyState(quickState);
           setTokenState((prev) => (prev ? { ...prev, supply: quickState } : prev));
         } else {
-          const state = await fetchTokenSupplyState(client, tokenAccount, decimals, fieldType);
+          const state = await fetchTokenSupplyState(client, tokenAccount, decimalPlaces, fieldType);
           secureLogger.debug('Refreshed supply state after operation', {
             total: state.total.toString(),
             distributed: state.distributed.toString(),
@@ -1876,8 +1876,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
     if (!client || !selectedToken) return;
 
     const supplyState = supplyStateRef.current;
-    const decimals = supplyState?.decimals ?? selectedToken.decimals ?? 8;
-    const fieldType = supplyState?.fieldType ?? 'decimals';
+    const decimalPlaces = supplyState?.decimalPlaces ?? selectedToken.decimalPlaces ?? 8;
+    const fieldType = supplyState?.fieldType ?? 'decimalPlaces';
     const maxAmount = supplyState?.unallocated;
     const sanitizedRecipient = sanitizeUserInput(recipient, { mode: 'address', maxLength: 128 }).trim();
 
@@ -1889,7 +1889,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 
     const submissionSchema = createDistributionSubmissionSchema({
       maxAmount,
-      formatMaxAmount: (value) => formatSupplyAmount(value, decimals, fieldType),
+      formatMaxAmount: (value) => formatSupplyAmount(value, decimalPlaces, fieldType),
       maxAmountMessage: (formatted) => `Amount cannot exceed ${formatted} ${selectedToken.ticker ?? 'tokens'}`,
       addressValidator: (value) => {
         KeetaNet.lib.Account.fromPublicKeyString(value);
@@ -2007,7 +2007,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                 <span className="token-supply-summary-label">Total Supply</span>
                 <span className="token-supply-summary-value">
                   {viewSupply
-                    ? formatSupplyAmount(viewSupply.total, viewSupply.decimals, viewSupply.fieldType)
+                    ? formatSupplyAmount(viewSupply.total, viewSupply.decimalPlaces, viewSupply.fieldType)
                     : '—'}
                 </span>
               </div>
@@ -2017,7 +2017,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                 <span className="token-supply-summary-sub-value">
                   {viewSupply
                     ? (() => {
-                        const formattedDistributed = formatSupplyAmount(viewSupply.distributed, viewSupply.decimals, viewSupply.fieldType);
+                        const formattedDistributed = formatSupplyAmount(viewSupply.distributed, viewSupply.decimalPlaces, viewSupply.fieldType);
                         const distributedPercent = viewSupply.total > 0n
                           ? `${Number((viewSupply.distributed * 10000n) / viewSupply.total) / 100}%`
                           : '0%';
@@ -2031,7 +2031,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                 <span className="token-supply-summary-sub-value">
                   {viewSupply
                     ? (() => {
-                        const formattedUnallocated = formatSupplyAmount(viewSupply.unallocated, viewSupply.decimals, viewSupply.fieldType);
+                        const formattedUnallocated = formatSupplyAmount(viewSupply.unallocated, viewSupply.decimalPlaces, viewSupply.fieldType);
                         const unallocatedPercent = viewSupply.total > 0n
                           ? `${Number((viewSupply.unallocated * 10000n) / viewSupply.total) / 100}%`
                           : '0%';
@@ -2216,7 +2216,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                   });
 
                   // Reflect in local UI state after successful publish
-                  setSelectedToken({
+                  setselectedToken({
                     ...selectedToken,
                     name: trimmedName || selectedToken.name,
                     ticker: trimmedSymbol || selectedToken.ticker
@@ -2542,7 +2542,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                 secureLogger.info('Wallet access saved successfully', { transactionHash });
                 
                 // Update the selected token's access mode in local state
-                setSelectedToken({
+                setselectedToken({
                   ...selectedToken,
                   accessMode: walletAccessMode
                 });
@@ -2953,7 +2953,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
         name: pendingTokenCreation.tokenInfo.name,
         initialSupply: supply,
         symbol: metadata.symbol,
-        decimals: validDecimals,
+        decimalPlaces: validDecimals,
         accessMode: metadata.access,
         icon: iconData,
         kisMetadata: metadata.kis
