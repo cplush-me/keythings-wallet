@@ -66,13 +66,13 @@ export default defineConfig(({ mode }) => {
     base: './',
     plugins: [react(), crx({ manifest: manifest as any })],
     build: {
-      sourcemap: true,
+      sourcemap: isDevelopment,
       chunkSizeWarningLimit: 5000,
       // Memory optimization settings
       minify: 'terser',
       terserOptions: {
         compress: {
-          drop_console: false, // Enable console logs for debugging
+          drop_console: !isDevelopment,
           drop_debugger: true,
         },
         mangle: {
@@ -113,6 +113,12 @@ export default defineConfig(({ mode }) => {
               }
               if (id.includes('@keetanetwork/currency-info')) {
                 return 'currency-info';
+              }
+              if (id.includes('zod')) {
+                return 'validation';
+              }
+              if (id.includes('dexie')) {
+                return 'indexeddb';
               }
               // Keep React and related modules in vendor to avoid circular dependencies
               if (id.includes('@crxjs') || id.includes('vite')) {
