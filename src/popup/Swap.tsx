@@ -233,14 +233,6 @@ export default function Swap({
     }
   }, [resolverAddress, resolvers]);
 
-  const resolverSupportedTokens = useMemo(
-    () =>
-      activeResolver?.tradeableTokens
-        ?.map((value) => value.trim())
-        .filter((value) => value.length > 0) ?? [],
-    [activeResolver],
-  );
-
   useEffect(() => {
     let mounted = true;
     const loadSettings = async () => {
