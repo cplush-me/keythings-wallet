@@ -158,7 +158,6 @@ export default function Swap({
   const [isResolverMenuOpen, setResolverMenuOpen] = useState(false);
   const resolverMenuRef = useRef<HTMLDivElement | null>(null);
   const [resolvers, setResolvers] = useState<ResolverRecord[]>([]);
-  const [activeResolver, setActiveResolver] = useState<ResolverRecord | null>(null);
 
   // Token selector modal state
   const [isTokenMenuOpen, setTokenMenuOpen] = useState(false);
@@ -248,21 +247,6 @@ export default function Swap({
       cancelled = true;
     };
   }, []);
-
-  useEffect(() => {
-    const trimmed = resolverAddress.trim();
-    if (!trimmed) {
-      setActiveResolver(null);
-      return;
-    }
-
-    const match = resolvers.find((resolver) => resolver.address === trimmed);
-    if (match) {
-      setActiveResolver(match);
-    } else {
-      setActiveResolver(null);
-    }
-  }, [resolverAddress, resolvers]);
 
   useEffect(() => {
     let mounted = true;
@@ -1145,18 +1129,13 @@ export default function Swap({
 
   const handleSelectResolver = (resolver: ResolverRecord) => {
     setResolverAddress(resolver.address);
-    setActiveResolver(resolver);
     setResolverMenuOpen(false);
   };
 
   const handleSelectDefaultResolver = () => {
     setResolverAddress('');
-    setActiveResolver(null);
     setResolverMenuOpen(false);
   };
-
-  // Display name for the current resolver
-  const currentResolverDisplay = activeResolver?.name || (resolverAddress ? 'Custom Resolver' : 'Keeta Default');
 
   const stageClasses = ['send-flow-stage', 'sliding-stage'];
   if (isStepAnimating) stageClasses.push('send-flow-stage--animating', 'sliding-stage--animating');
@@ -1217,7 +1196,7 @@ export default function Swap({
           <div className="token-form-body" style={{ flex: 1, overflowY: 'auto', paddingBottom: '80px' }}>
             <form id={formId} className="token-form" onSubmit={handleReviewSubmit}>
               {/* Resolver Section - First Step */}
-              <div className="token-field-section" style={{ marginBottom: '16px' }}>
+              <div className="token-field-section swap-resolver-section">
                 <div className="send-section-header">
                   <h3 className="send-section-title">Resolver</h3>
                   <Button

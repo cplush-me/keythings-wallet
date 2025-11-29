@@ -458,6 +458,11 @@
   margin-bottom: var(--spacing-md);
 }
 
+/* Tighter spacing for resolver section on Swap form */
+.swap-resolver-section {
+  margin-bottom: var(--spacing-xs);
+}
+
 
 .token-input-wrapper {
   display: flex;
