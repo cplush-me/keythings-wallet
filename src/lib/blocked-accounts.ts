@@ -1,11 +1,11 @@
 import * as KeetaNet from '@keetanetwork/keetanet-client';
+import type { PermissionsInstance } from '@keetanetwork/wallet-core';
 import { z } from 'zod';
 
 import { NetworkErrorHandler, retryNetworkOperation } from './network-error-handler';
 import { secureLogger } from './secure-logger';
 
 type KeetaAccount = InstanceType<typeof KeetaNet.lib.Account>;
-type KeetaPermissions = InstanceType<typeof KeetaNet.lib.Permissions>;
 type PublishBuilderResult = Awaited<ReturnType<KeetaNet.UserClient['publishBuilder']>>;
 
 export interface BlockedAccountRecord {
@@ -57,7 +57,7 @@ export async function blockAccount(
     // Remove ACCESS permission from the target account for this token
     builder.updatePermissions(
       targetAccount,
-      new KeetaNet.lib.Permissions(['ACCESS']) satisfies KeetaPermissions, // Permissions to remove
+      new KeetaNet.lib.Permissions(['ACCESS']) satisfies PermissionsInstance, // Permissions to remove
       tokenAccount, // Target token
       KeetaNet.lib.Block.AdjustMethod.SUBTRACT, // Remove permissions
       { account: tokenAccount } // Token account context
@@ -70,11 +70,11 @@ export async function blockAccount(
     const publishResult = await userClient.publishBuilder(builder);
 
     secureLogger.info('Account blocked successfully', { publishResult });
-    return(publishResult);
+    return (publishResult);
   } catch (error) {
     secureLogger.error('Failed to block account via SDK', error);
     const reason = error instanceof Error ? error.message : String(error);
-    throw(new Error(`Failed to block account: ${reason}`));
+    throw (new Error(`Failed to block account: ${reason}`));
   }
 }
 
@@ -109,7 +109,7 @@ export async function unblockAccount(
     // Grant ACCESS permission back to the target account for this token
     builder.updatePermissions(
       targetAccount,
-      new KeetaNet.lib.Permissions(['ACCESS']) satisfies KeetaPermissions, // Permissions to add
+      new KeetaNet.lib.Permissions(['ACCESS']) satisfies PermissionsInstance, // Permissions to add
       tokenAccount, // Target token
       KeetaNet.lib.Block.AdjustMethod.ADD, // Add permissions
       { account: tokenAccount } // Token account context
@@ -122,11 +122,11 @@ export async function unblockAccount(
     const publishResult = await userClient.publishBuilder(builder);
 
     secureLogger.info('Account unblocked successfully', { publishResult });
-    return(publishResult);
+    return (publishResult);
   } catch (error) {
     secureLogger.error('Failed to unblock account via SDK', error);
     const reason = error instanceof Error ? error.message : String(error);
-    throw(new Error(`Failed to unblock account: ${reason}`));
+    throw (new Error(`Failed to unblock account: ${reason}`));
   }
 }
 
@@ -136,19 +136,19 @@ export async function getBlockedAccounts(): Promise<BlockedAccountRecord[]> {
     const rawValue = (result as { [key: string]: unknown })[STORAGE_KEY];
 
     if (rawValue === undefined) {
-      return([]);
+      return ([]);
     }
 
     const parsed = BlockedAccountListSchema.safeParse(rawValue);
     if (!parsed.success) {
       secureLogger.error('Failed to parse blocked accounts from storage', parsed.error);
-      return([]);
+      return ([]);
     }
 
-    return(parsed.data);
+    return (parsed.data);
   } catch (error) {
     secureLogger.error('Failed to load blocked accounts', error);
-    return([]);
+    return ([]);
   }
 }
 
@@ -177,10 +177,10 @@ export async function addBlockedAccount(
     const updatedAccounts = [...existingAccounts, newAccount];
 
     await chrome.storage.local.set({ [STORAGE_KEY]: updatedAccounts });
-    return(newAccount);
+    return (newAccount);
   } catch (error) {
     secureLogger.error('Failed to add blocked account', error);
-    throw(error);
+    throw (error);
   }
 }
 
@@ -194,7 +194,7 @@ export async function removeBlockedAccount(
     const accountToRemove = existingAccounts.find(account => account.id === id);
 
     if (!accountToRemove) {
-      throw(new Error('Blocked account not found'));
+      throw (new Error('Blocked account not found'));
     }
 
     // If SDK parameters are provided, unblock the account on-chain
@@ -210,7 +210,7 @@ export async function removeBlockedAccount(
     await chrome.storage.local.set({ [STORAGE_KEY]: updatedAccounts });
   } catch (error) {
     secureLogger.error('Failed to remove blocked account', error);
-    throw(error);
+    throw (error);
   }
 }
 
@@ -220,7 +220,7 @@ export async function updateBlockedAccount(id: string, updates: Partial<Omit<Blo
     const accountIndex = existingAccounts.findIndex(account => account.id === id);
 
     if (accountIndex === -1) {
-      throw(new Error('Blocked account not found'));
+      throw (new Error('Blocked account not found'));
     }
 
     const updatedAccount = { ...existingAccounts[accountIndex], ...updates };
@@ -228,10 +228,10 @@ export async function updateBlockedAccount(id: string, updates: Partial<Omit<Blo
     updatedAccounts[accountIndex] = updatedAccount;
 
     await chrome.storage.local.set({ [STORAGE_KEY]: updatedAccounts });
-    return(updatedAccount);
+    return (updatedAccount);
   } catch (error) {
     secureLogger.error('Failed to update blocked account', error);
-    throw(error);
+    throw (error);
   }
 }
 
@@ -281,11 +281,11 @@ export async function isAccountBlocked(
     const isBlocked = !hasAccess;
 
     secureLogger.debug('Checked block status for account', { isBlocked });
-    return(isBlocked);
+    return (isBlocked);
   } catch (error) {
     secureLogger.error('Failed to check if account is blocked', error);
     const reason = error instanceof Error ? error.message : String(error);
-    throw(new Error(`Failed to check if account is blocked: ${reason}`));
+    throw (new Error(`Failed to check if account is blocked: ${reason}`));
   }
 }
 
@@ -319,12 +319,12 @@ export async function getBlockedAccountsFromSDK(
       }));
 
     secureLogger.debug('Listed blocked accounts', { count: blockedAccounts.length });
-    return(blockedAccounts);
+    return (blockedAccounts);
   } catch (error) {
     NetworkErrorHandler.logNetworkError(error, 'blocked-accounts:getBlockedAccountsFromSDK');
     const reason = NetworkErrorHandler.getUserFriendlyMessage(error);
     secureLogger.error('Failed to list blocked accounts from SDK', { reason });
-    throw(new Error(reason));
+    throw (new Error(reason));
   }
 }
 
@@ -360,11 +360,11 @@ export async function getAccountsWithAccess(
     secureLogger.debug('Listed accounts with access for token', {
       count: accountsWithAccess.length
     });
-    return(accountsWithAccess);
+    return (accountsWithAccess);
   } catch (error) {
     NetworkErrorHandler.logNetworkError(error, 'blocked-accounts:getAccountsWithAccess');
     const reason = NetworkErrorHandler.getUserFriendlyMessage(error);
     secureLogger.error('Failed to get accounts with token access', { reason });
-    throw(new Error(reason));
+    throw (new Error(reason));
   }
 }
