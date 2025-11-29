@@ -10,7 +10,7 @@
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  padding: 0 12px;
+  padding: 0 var(--page-padding-inline);
   height: var(--journey-navbar-height);
   flex-shrink: 0;
   border-bottom: 1px solid var(--glass-border);
@@ -137,7 +137,7 @@
 .popup-root.side-panel-mode .wallet-settings-navbar {
   width: 100%;
   max-width: none;
-  padding: 0 12px;
+  padding: 0 var(--page-padding-inline);
   justify-content: space-between;
 }
 
@@ -202,11 +202,11 @@
   width: 48px;
   height: 48px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-veil-bold);
   display: grid;
   place-items: center;
   color: var(--text);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 var(--glass-border);
 }
 
 .wallet-settings-hero h1 {
@@ -288,8 +288,8 @@
 .settings-section {
   padding: 16px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--surface-veil-weak);
+  border: 1px solid var(--surface-veil-bold);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -314,8 +314,8 @@
 }
 
 .settings-section select {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: var(--surface-veil-strong);
+  border: 1px solid var(--toggle-track-off-border);
   border-radius: 12px;
   padding: 10px 12px;
   color: var(--text);
@@ -326,7 +326,7 @@
 }
 
 .settings-section select:focus {
-  border-color: rgba(255, 255, 255, 0.4);
+  border-color: var(--input-border-focus);
 }
 
 .settings-toggle {
@@ -364,8 +364,8 @@
   gap: var(--spacing-sm);
   padding: 0 var(--control-padding-inline);
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--glass-border);
+  background: var(--surface-veil);
   color: var(--text);
   font-size: var(--font-size-sm);
   min-height: var(--control-height);
@@ -376,8 +376,8 @@
 }
 
 .settings-actions button:not(.action-btn):hover {
-  border-color: rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.09);
+  border-color: var(--surface-veil-ultra);
+  background: var(--surface-veil-bold);
 }
 
 .settings-actions .action-btn {
@@ -393,8 +393,8 @@
   gap: var(--spacing-sm);
   padding: 0 var(--control-padding-inline);
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--glass-border);
+  background: var(--surface-veil);
   color: var(--text);
   font-size: var(--font-size-sm);
   min-height: var(--control-height);
@@ -405,8 +405,8 @@
 }
 
 .settings-actions-button:hover:not(:disabled) {
-  border-color: rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.09);
+  border-color: var(--surface-veil-ultra);
+  background: var(--surface-veil-bold);
 }
 
 .settings-actions-button:disabled {
@@ -468,7 +468,7 @@
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-veil-bold);
   display: grid;
   place-items: center;
   color: var(--text);
@@ -573,7 +573,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: rgba(12, 12, 12, 0.6);
+  background: var(--overlay-scrim-strong);
   color: var(--muted);
   font-size: var(--font-size-xs);
   text-align: center;
@@ -600,8 +600,8 @@
 }
 
 .settings-section--danger {
-  border-color: rgba(248, 113, 113, 0.25);
-  background: rgba(248, 113, 113, 0.06);
+  border-color: var(--danger-border-soft);
+  background: var(--danger-veil);
 }
 
 .settings-delete {
@@ -653,7 +653,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(10, 10, 10, 0.75);
+  background: var(--overlay-scrim);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   z-index: 1000;
@@ -666,9 +666,9 @@
   gap: 16px;
   padding: 20px;
   border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--border-stronger);
   background: linear-gradient(180deg, rgba(26, 26, 26, 0.96), rgba(17, 17, 17, 0.94));
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--shadow-hero);
   color: var(--text);
 }
 
@@ -710,8 +710,8 @@
   width: 100%;
   padding: 0 var(--control-padding-inline);
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-stronger);
+  background: var(--surface-veil);
   color: var(--text);
   font-size: var(--font-size-sm);
   min-height: var(--control-height);
@@ -722,9 +722,9 @@
 
 .settings-input:focus {
   outline: none;
-  border-color: rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
+  border-color: var(--input-border-hover);
+  background: var(--surface-veil-bold);
+  box-shadow: var(--focus-ring);
 }
 
 .settings-input:disabled {
@@ -759,8 +759,8 @@
   min-height: var(--control-height);
   height: var(--control-height);
   border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--surface-veil-dim);
+  background: var(--glass-surface);
   color: var(--text);
   font-size: var(--font-size-sm);
   padding: 0 var(--control-padding-inline);
@@ -770,8 +770,8 @@
 }
 
 .settings-modal-button:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.28);
+  background: var(--surface-veil-bold);
+  border-color: var(--focus-ring-strong);
 }
 
 .settings-modal-button:disabled {
@@ -780,13 +780,13 @@
 }
 
 .settings-modal-button--primary {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.32);
+  background: var(--surface-veil-dim);
+  border-color: var(--checkbox-checked-border);
   color: var(--black);
 }
 
 .settings-modal-button--primary:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.24);
+  background: var(--surface-veil-ultra);
 }
 
 .settings-modal-button--danger {
@@ -796,7 +796,7 @@
 }
 
 .settings-modal-button--danger:hover:not(:disabled) {
-  background: rgba(248, 113, 113, 0.28);
+  background: var(--danger-veil-strong);
 }
 
 .settings-modal-button--icon {
@@ -812,8 +812,8 @@
   width: 100%;
   min-height: 110px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-surface);
   color: var(--text);
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
@@ -824,8 +824,8 @@
 
 .settings-export-output:focus {
   outline: none;
-  border-color: rgba(255, 255, 255, 0.35);
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
+  border-color: var(--input-border-hover);
+  box-shadow: var(--focus-ring);
 }
 
 /* Compact settings dropdown styles */
@@ -843,8 +843,8 @@
   min-width: 140px;
   max-width: 200px;
   padding: 6px 10px !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid var(--glass-border) !important;
+  background: var(--surface-veil) !important;
   border-radius: 8px !important;
   font-size: var(--font-size-sm) !important;
   height: auto !important;
@@ -855,8 +855,8 @@
 }
 
 .settings-dropdown-trigger:hover {
-  border-color: rgba(255, 255, 255, 0.25) !important;
-  background: rgba(255, 255, 255, 0.09) !important;
+  border-color: var(--surface-veil-ultra) !important;
+  background: var(--surface-veil-bold) !important;
 }
 
 .settings-dropdown-content {
@@ -897,9 +897,9 @@
   min-width: 160px;
   max-width: 240px;
   background: var(--surface);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--border-stronger);
   border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-card-xl);
   overflow: hidden;
   margin-top: 4px;
 }
@@ -923,11 +923,11 @@
 }
 
 .settings-dropdown-option:hover {
-  background: rgba(255, 255, 255, 0.08) !important;
+  background: var(--surface-veil-bold) !important;
 }
 
 .settings-dropdown-option--selected {
-  background: rgba(106, 168, 255, 0.15) !important;
+  background: var(--info-bg) !important;
   color: var(--accent) !important;
 }
 

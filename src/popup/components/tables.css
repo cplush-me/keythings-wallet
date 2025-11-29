@@ -4,7 +4,7 @@
   width: 100%;
   border-radius: 16px;
   border: 1px solid var(--glass-border);
-  background: linear-gradient(180deg, rgba(26, 26, 26, 0.94), rgba(10, 10, 10, 0.92));
+  background: linear-gradient(180deg, rgba(26, 26, 26, 0.94), var(--bg));
   overflow: hidden;
 }
 

@@ -9,10 +9,7 @@
   margin-top: var(--spacing-sm);
 }
 
-/* Remove padding from Operation Fee row in Token Details page */
-.token-detail-container .operation-fee-row {
-  padding: 0 !important;
-}
+/* Operation fee styling handled by forms.css */
 
 /* Additional spacing reduction for Token Details page */
 .token-detail-container .token-field-section {

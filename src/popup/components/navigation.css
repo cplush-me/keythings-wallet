@@ -28,7 +28,7 @@
 }
 
 .account-selector--open {
-  background: rgba(26, 26, 26, 0.8);
+  background: var(--overlay-scrim);
   box-shadow: var(--shadow-card-12-strong);
   transition: background var(--anim-short) ease, box-shadow var(--anim-short) ease;
 }
@@ -432,7 +432,7 @@
 }
 
 .account-menu-item--developer:hover {
-  background: rgba(250, 204, 21, 0.1);
+  background: var(--warning-bg);
   color: var(--warning);
 }
 
@@ -470,7 +470,7 @@
 
 /* Light mode divider visibility fix */
 .keeta-theme[data-theme='light'] .account-menu-divider {
-  background: rgba(15, 23, 42, 0.12);
+  background: var(--border-mid);
 }
 
 .account-info {

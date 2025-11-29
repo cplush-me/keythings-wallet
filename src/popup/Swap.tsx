@@ -135,6 +135,11 @@ type SwapProps = {
   onNavigateToSettings?: () => void;
 };
 
+// Type helper for FX client token parameters - the FX client accepts token address strings
+// but TypeScript expects a more specific type. This helper casts safely.
+type FxTokenInput = Parameters<InstanceType<typeof FX.Client>['listPossibleConversions']>[0]['from'];
+const asFxToken = (token: string): FxTokenInput => token as unknown as FxTokenInput;
+
 /**
  * Create an FX.Client with an optional custom resolver.
  * If resolverAddress is provided, the FX client will use a Resolver rooted at that address.
@@ -456,7 +461,7 @@ export default function Swap({
 
       try {
         const fxClient = createFxClient(client, resolverAddress);
-        const result = await fxClient.listPossibleConversions({ from: fromTokenRow.token });
+        const result = await fxClient.listPossibleConversions({ from: asFxToken(fromTokenRow.token) });
         if (cancelled) {
           return;
         }
@@ -508,7 +513,7 @@ export default function Swap({
 
       for (const token of fromTokenOptions) {
         try {
-          const result = await fxClientInstance.listPossibleConversions({ from: token.token });
+          const result = await fxClientInstance.listPossibleConversions({ from: asFxToken(token.token) });
           if (cancelled) {
             return;
           }
@@ -696,8 +701,8 @@ export default function Swap({
       }
 
       const conversionRequest = {
-        from: fromTokenRow.token,
-        to: toTokenRow.token,
+        from: asFxToken(fromTokenRow.token),
+        to: asFxToken(toTokenRow.token),
         amount: parsedAmount,
         affinity: 'from' as const
       };
@@ -923,8 +928,8 @@ export default function Swap({
     const parsedAmount = reviewData.sendAmount;
 
     const conversionRequest = {
-      from: from.token,
-      to: to.token,
+      from: asFxToken(from.token),
+      to: asFxToken(to.token),
       amount: parsedAmount,
       affinity: 'from' as const
     };

@@ -149,9 +149,11 @@
   --control-padding-inline: var(--spacing-sm);
   --popup-width: 360px;
   --journey-navbar-height: 60px;
-  --page-max-width: calc(var(--popup-width) - var(--spacing-md) * 2);
-  --dashboard-content-max-width: calc(var(--popup-width) - (var(--spacing-md) * 2));
+  --page-padding-inline: 12px;
+  --page-max-width: calc(var(--popup-width) - var(--page-padding-inline) * 2);
+  --dashboard-content-max-width: calc(var(--popup-width) - (var(--page-padding-inline) * 2));
   --journey-section-top-offset: 0px;
+  --action-footer-gap: 8px;
 
   /* Motion */
   --anim-short: 120ms;

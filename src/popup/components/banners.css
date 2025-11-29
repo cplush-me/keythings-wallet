@@ -67,7 +67,7 @@
 
 .network-status-retry-btn:hover {
   background: var(--surface-veil-ultra);
-  border-color: rgba(255, 255, 255, 0.5);
+  border-color: var(--checkbox-checked-border);
 }
 
 .network-status-dismiss-btn {
@@ -87,7 +87,7 @@
 
 .network-status-dismiss-btn:hover {
   background: var(--surface-veil-ultra);
-  border-color: rgba(255, 255, 255, 0.5);
+  border-color: var(--checkbox-checked-border);
 }
 
 @keyframes slideDown {

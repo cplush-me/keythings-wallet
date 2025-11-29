@@ -1,0 +1,224 @@
+/* ============================================
+   ACTION FOOTER COMPONENT SYSTEM
+   Unified styles for page footers with operation fees and action buttons
+   
+   Usage:
+   <div class="action-footer action-footer--fixed">
+     <div class="action-footer-inner">
+       <div class="operation-fee-row">
+         <span class="operation-fee-label">Operation Fee</span>
+         <span class="operation-fee-value">0.001 KIS</span>
+       </div>
+       <button class="action-btn">Submit</button>
+     </div>
+   </div>
+   ============================================ */
+
+/* Action Footer - Base container */
+.action-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  padding: var(--spacing-md) var(--page-padding-inline);
+  padding-bottom: calc(var(--spacing-md) + env(safe-area-inset-bottom, 0px));
+  margin-top: auto;
+  flex-shrink: 0;
+}
+
+/* Fixed position variant - sticks to bottom of viewport */
+.action-footer--fixed {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background: linear-gradient(180deg, transparent, var(--bg) 20%);
+}
+
+/* Sticky position variant - sticks to bottom of scroll container */
+.action-footer--sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  background: var(--bg);
+}
+
+/* Inner container - constrains width and centers content */
+.action-footer-inner {
+  width: 100%;
+  max-width: var(--popup-width);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* Operation Fee Row */
+.operation-fee-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-lg);
+  padding: 0;
+  margin-bottom: var(--action-footer-gap);
+}
+
+.operation-fee-label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text);
+  line-height: var(--line-height-tight);
+}
+
+.operation-fee-value {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text);
+  line-height: var(--line-height-tight);
+  text-align: right;
+}
+
+/* Loading state for fee value */
+.operation-fee-value--loading {
+  color: var(--muted);
+}
+
+/* Error state for fee value */
+.operation-fee-value--error {
+  color: var(--danger);
+}
+
+/* Action Footer Button Row */
+.action-footer-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.action-footer-buttons--row {
+  flex-direction: row;
+  gap: var(--spacing-sm);
+}
+
+.action-footer-buttons--row > * {
+  flex: 1;
+}
+
+/* Full width button in footer */
+.action-footer .action-btn,
+.action-footer button[class*="action-btn"] {
+  width: 100%;
+  max-width: none;
+}
+
+/* ============================================
+   LEGACY ALIASES
+   These maintain backwards compatibility with existing code
+   ============================================ */
+
+/* Pinned Actions - Alias for action-footer */
+.pinned-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  padding: var(--spacing-md) var(--page-padding-inline);
+  padding-bottom: calc(var(--spacing-md) + env(safe-area-inset-bottom, 0px));
+  margin: 0 auto;
+  margin-top: auto;
+  flex-shrink: 0;
+  max-width: var(--popup-width);
+}
+
+.pinned-actions--fixed {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background: linear-gradient(180deg, transparent, var(--bg) 20%);
+  padding: var(--spacing-md) var(--page-padding-inline);
+  padding-bottom: calc(var(--spacing-md) + env(safe-area-inset-bottom, 0px));
+}
+
+.pinned-actions--fixed .pinned-actions-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  max-width: var(--popup-width);
+  margin: 0 auto;
+}
+
+.pinned-actions--footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  background: var(--bg);
+  padding: var(--spacing-md) var(--page-padding-inline);
+  padding-bottom: calc(var(--spacing-md) + env(safe-area-inset-bottom, 0px));
+}
+
+.pinned-actions--footer .pinned-actions-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  max-width: var(--popup-width);
+  margin: 0 auto;
+}
+
+.pinned-actions-inner {
+  width: 100%;
+  max-width: var(--popup-width);
+  margin: 0 auto;
+}
+
+/* Token Form Actions - Alias for action-footer in token pages */
+.token-form-actions {
+  width: 100%;
+  max-width: var(--popup-width);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: var(--spacing-md) var(--page-padding-inline);
+  padding-bottom: calc(var(--spacing-md) + env(safe-area-inset-bottom, 0px));
+}
+
+.token-form-actions .operation-fee-row {
+  margin-bottom: var(--action-footer-gap);
+  padding: 0;
+  border-bottom: none;
+}
+
+/* Page Action Footer - Alias with pointer events handling */
+.page-action-footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: var(--spacing-md) var(--page-padding-inline);
+  padding-bottom: calc(var(--spacing-md) + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, transparent, var(--bg) 20%);
+  pointer-events: none;
+}
+
+.page-action-footer > * {
+  pointer-events: auto;
+}
+
+.page-action-footer-inner {
+  width: 100%;
+  max-width: var(--popup-width);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+

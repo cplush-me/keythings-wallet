@@ -47,7 +47,7 @@
   min-height: 100%;
   overflow: hidden;
   /* Prevent content overflow from causing page shifts */
-  padding: 0 12px;
+  padding: 0 var(--page-padding-inline);
   /* 12px side padding for all journey sections */
   padding-top: calc(var(--journey-navbar-height) + var(--spacing-lg) + var(--journey-section-top-offset));
   /* Space for fixed navbar */

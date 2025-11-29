@@ -1,0 +1,180 @@
+/* ============================================
+   DROPDOWN COMPONENT SYSTEM
+   Unified styles for dropdown menus and selectors
+   ============================================ */
+
+/* Dropdown Container */
+.dropdown {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Dropdown Trigger Button */
+.dropdown-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 1px solid var(--glass-border);
+  background: var(--surface-veil);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  color: var(--text);
+  cursor: pointer;
+  transition: all var(--anim-short) ease;
+  width: 100%;
+  text-align: left;
+}
+
+.dropdown-trigger:hover {
+  border-color: var(--surface-veil-ultra);
+  background: var(--surface-veil-bold);
+}
+
+.dropdown-trigger--compact {
+  min-width: 140px;
+  max-width: 200px;
+  padding: 6px 10px;
+  min-height: 32px;
+}
+
+/* Dropdown Content (icon + text) */
+.dropdown-content {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.dropdown-content span {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Dropdown Icon */
+.dropdown-icon {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+/* Dropdown Chevron */
+.dropdown-chevron {
+  flex-shrink: 0;
+  color: var(--muted);
+  transition: transform var(--anim-short) ease;
+}
+
+.dropdown-chevron--open {
+  transform: rotate(180deg);
+}
+
+/* Dropdown Menu */
+.dropdown-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  min-width: 160px;
+  max-width: 240px;
+  background: var(--surface);
+  border: 1px solid var(--border-stronger);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card-xl);
+  overflow: hidden;
+  margin-top: 4px;
+  animation: dropdown-slide-in 0.2s ease-out;
+}
+
+.dropdown-menu--right {
+  left: auto;
+  right: 0;
+}
+
+/* Dropdown Option */
+.dropdown-option {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: none;
+  background: transparent;
+  font-size: var(--font-size-sm);
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color var(--anim-short) ease;
+  text-align: left;
+}
+
+.dropdown-option:hover {
+  background: var(--surface-veil-bold);
+}
+
+.dropdown-option--selected {
+  background: var(--info-bg);
+  color: var(--accent);
+}
+
+.dropdown-option:first-child {
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.dropdown-option:last-child {
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+}
+
+/* Dropdown Option Icon */
+.dropdown-option-icon {
+  flex-shrink: 0;
+  color: var(--muted);
+  margin-right: 8px;
+}
+
+.dropdown-option--selected .dropdown-option-icon {
+  color: var(--accent);
+}
+
+/* Dropdown Option Text */
+.dropdown-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.dropdown-option-name {
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dropdown-option-label {
+  font-size: var(--font-size-xs);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dropdown-option--selected .dropdown-option-label {
+  color: var(--accent);
+}
+
+/* Dropdown Animation */
+@keyframes dropdown-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+

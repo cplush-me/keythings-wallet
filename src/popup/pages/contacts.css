@@ -95,7 +95,7 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  padding: 0 12px;
+  padding: 0 var(--page-padding-inline);
   /* 12px side padding for all contacts content */
   overflow-y: auto;
   /* Allow content scrolling */
@@ -329,40 +329,7 @@
   will-change: transform;
 }
 
-/* Style operation fee in tip actions to match create token page */
-.tip-actions .operation-fee-row {
-  margin-bottom: 8px;
-  padding: 0;
-  border-bottom: none;
-}
-
-/* Style operation fee in send form actions to match create token page */
-.send-form-actions .operation-fee-row {
-  margin-bottom: 8px;
-  padding: 0;
-  border-bottom: none;
-}
-
-.pinned-actions {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-sm);
-  width: 100%;
-  padding-top: var(--spacing-md);
-  flex-shrink: 0;
-}
-
-.pinned-actions--footer {
-  position: sticky;
-  bottom: 0;
-  margin-top: auto;
-  width: 100%;
-  padding: var(--spacing-md) 0 calc(var(--spacing-xs) + env(safe-area-inset-bottom, 0px));
-  z-index: 5;
-  will-change: transform;
-  background: var(--background);
-}
+/* Action footer styles in components/action-footer.css */
 
 .tip-submit {
   min-height: var(--control-height);
@@ -390,7 +357,7 @@
 
 .tip-submit:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.35);
+  box-shadow: var(--focus-ring-strong);
 }
 
 .tip-submit:disabled {
@@ -402,7 +369,7 @@
 
 /* Standard padding for all developer content pages */
 .contacts-content.developer-content {
-  padding: 0 12px;
+  padding: 0 var(--page-padding-inline);
   /* 12px side padding for all developer content */
   min-height: 0;
   /* Prevent flex item from growing beyond container during transitions */
@@ -620,7 +587,7 @@
   min-height: 100%;
   align-items: stretch;
   width: 100%;
-  padding: 0 12px;
+  padding: 0 var(--page-padding-inline);
 }
 
 /* Remove padding from token-form-layout when inside contacts-content (which already has 12px padding) */
@@ -685,20 +652,7 @@
   /* Optimize for position changes */
 }
 
-.token-form-actions {
-  width: 100%;
-  max-width: 360px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  padding-bottom: calc(var(--spacing-md) + env(safe-area-inset-bottom, 0px));
-}
-
-.token-form-actions .operation-fee-row {
-  margin-bottom: 8px;
-  padding: 0;
-  border-bottom: none;
-}
+/* .token-form-actions base styles now in forms.css */
 
 /* Add top padding directly to the actions grid */
 .contacts-content.developer-content .developer-actions-grid {
@@ -1402,7 +1356,7 @@
 }
 
 .certificates-provider-step {
-  padding: 0 12px;
+  padding: 0 var(--page-padding-inline);
   display: flex;
   flex-direction: column;
   gap: var(--spacing-md);
@@ -1753,7 +1707,7 @@
 
 .developer-action-section button:hover {
   border-color: var(--surface-veil-ultra);
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--surface-veil-bold);
 }
 
 .developer-action-section button:disabled {
