@@ -17,6 +17,8 @@ const countryByCode = new Map<ISOCountryCode, CountryRecord>();
 const countryByLong = new Map<string, ISOCountryCode>();
 const countryByNumeric = new Map<string, ISOCountryCode>();
 const countriesByCurrency = new Map<ISOCurrencyCode, ISOCountryCode[]>();
+const currencyByCode = new Map<ISOCurrencyCode, CurrencyRecord>();
+const currencyByIsoNumber = new Map<string, ISOCurrencyCode>();
 
 for (const entry of dataset.countries) {
   const code = entry.code;
@@ -34,8 +36,6 @@ for (const entry of dataset.countries) {
   countriesByCurrency.get(currencyCode)?.push(code);
 }
 
-const currencyByCode = new Map<ISOCurrencyCode, CurrencyRecord>();
-const currencyByIsoNumber = new Map<string, ISOCurrencyCode>();
 for (const entry of dataset.currencies) {
   const code = entry.code;
   currencyByCode.set(code, entry);
@@ -77,6 +77,122 @@ const buildTextFlag = (code: ISOCountryCode): string => {
   const gradient = `${color}e0`;
   return(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="20" viewBox="0 0 28 20" role="img" aria-label="${code} flag"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0%" stop-color="${color}"/><stop offset="100%" stop-color="${gradient}"/></linearGradient></defs><rect width="28" height="20" rx="3" fill="url(#g)"/><text x="14" y="13" text-anchor="middle" fill="#ffffff" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="700">${code}</text></svg>`);
 };
+
+export async function getFlagSvg(code: ISOCountryCode): Promise<string> {
+  const normalized = normalizeCountryCode(code);
+  if (!normalized) {
+    throw(new Error(`Invalid country code: ${String(code)}`));
+  }
+  return(buildTextFlag(normalized));
+}
+
+export class Currency {
+  code: ISOCurrencyCode;
+  name: string;
+  precision: ISOCurrencyPrecision;
+  isoNumber: ISOCurrencyNumber;
+
+  private static allowed?: ISOCurrencyCode[];
+
+  private static ensureAllowed(code: ISOCurrencyCode): void {
+    const allowed = this.allowed ?? CURRENCY_CODES;
+    if (!allowed.includes(code)) {
+      throw(new Error(`Currency code not allowed: ${code}`));
+    }
+  }
+
+  private static resolve(input: unknown): ISOCurrencyCode | null {
+    if (typeof input === 'string' || typeof input === 'number') {
+      return(normalizeCurrencyCode(input));
+    }
+    return(null);
+  }
+
+  static allowCurrencies(codes: ISOCurrencyCode[]): void {
+    const validated = codes.map((code) => this.assertCurrencyCode(code));
+    this.allowed = validated;
+  }
+
+  static get allowedCurrencies(): ISOCurrencyCode[] {
+    return(this.allowed ?? CURRENCY_CODES);
+  }
+
+  static get allCurrencyCodes(): ISOCurrencyCode[] {
+    return(CURRENCY_CODES);
+  }
+
+  static isCurrencyCode(input: unknown): input is ISOCurrencyCode {
+    return(typeof input === 'string' && normalizeCurrencyCode(input) !== null);
+  }
+
+  static assertCurrencyCode(input: unknown): ISOCurrencyCode {
+    const normalized = this.resolve(input);
+    if (!normalized) {
+      throw(new Error(`Invalid currency code: ${String(input)}`));
+    }
+    return(normalized);
+  }
+
+  static isISOCurrencyNumber(input: unknown): input is ISOCurrencyNumber {
+    if (typeof input !== 'string' && typeof input !== 'number') {
+      return(false);
+    }
+    const normalized = typeof input === 'number' ? input.toString() : input.trim();
+    return(currencyByIsoNumber.has(normalized));
+  }
+
+  static assertISOCurrencyNumber(input: unknown): ISOCurrencyNumber {
+    if (!this.isISOCurrencyNumber(input)) {
+      throw(new Error(`Invalid ISO number: ${String(input)}`));
+    }
+    return(typeof input === 'number' ? (String(input)) : (input));
+  }
+
+  constructor(input: ISOCurrencyCode  , bypassWhitelist = false) {
+    const normalized = Currency.assertCurrencyCode(input);
+    if (!bypassWhitelist) {
+      Currency.ensureAllowed(normalized);
+    }
+    const entry = currencyByCode.get(normalized);
+    if (!entry) {
+      throw(new Error(`Invalid currency code: ${normalized}`));
+    }
+    this.code = entry.code;
+    this.name = entry.name;
+    this.precision = entry.precision;
+    this.isoNumber = entry.isoNumber;
+  }
+
+  get country(): Country[] {
+    const normalized = normalizeCurrencyCode(this.code);
+    if (!normalized) {
+      throw(new Error(`Invalid currency code: ${String(this.code)}`));
+    }
+    const matches = countriesByCurrency.get(normalized);
+    if (!matches || matches.length === 0) {
+      throw(new Error(`No countries found for currency code: ${normalized}`));
+    }
+    // Return array of country data without creating Country instances to avoid circular reference
+    return(matches.map((entry) => {
+      // Create a simple object with the Country interface
+      const countryData = {
+        code: entry,
+        name: countryByCode.get(entry)?.name || '',
+        toJSON: () => ({ name: countryData.name, code: countryData.code })
+      };
+      return countryData as Country;
+    }));
+  }
+
+  toJSON(): { [key: string]: unknown } {
+    return({
+      code: this.code,
+      isoNumber: this.isoNumber,
+      precision: this.precision,
+      name: this.name
+    });
+  }
+}
 
 export class Country {
   #currencyCode: ISOCurrencyCode;
@@ -161,7 +277,10 @@ export class Country {
   }
 
   static findByCurrencyCode(code: ISOCurrencyCode): Country[] {
-    const normalized = Currency.assertCurrencyCode(code);
+    const normalized = normalizeCurrencyCode(code);
+    if (!normalized) {
+      throw(new Error(`Invalid currency code: ${String(code)}`));
+    }
     const matches = countriesByCurrency.get(normalized);
     if (!matches || matches.length === 0) {
       throw(new Error(`No countries found for currency code: ${normalized}`));
@@ -207,98 +326,5 @@ export class Country {
   }
 }
 
-export class Currency {
-  code: ISOCurrencyCode;
-  name: string;
-  precision: ISOCurrencyPrecision;
-  isoNumber: ISOCurrencyNumber;
 
-  private static allowed?: ISOCurrencyCode[];
 
-  private static ensureAllowed(code: ISOCurrencyCode): void {
-    const allowed = this.allowed ?? CURRENCY_CODES;
-    if (!allowed.includes(code)) {
-      throw(new Error(`Currency code not allowed: ${code}`));
-    }
-  }
-
-  private static resolve(input: unknown): ISOCurrencyCode | null {
-    if (typeof input === 'string' || typeof input === 'number') {
-      return(normalizeCurrencyCode(input));
-    }
-    return(null);
-  }
-
-  static allowCurrencies(codes: ISOCurrencyCode[]): void {
-    const validated = codes.map((code) => this.assertCurrencyCode(code));
-    this.allowed = validated;
-  }
-
-  static get allowedCurrencies(): ISOCurrencyCode[] {
-    return(this.allowed ?? CURRENCY_CODES);
-  }
-
-  static get allCurrencyCodes(): ISOCurrencyCode[] {
-    return(CURRENCY_CODES);
-  }
-
-  static isCurrencyCode(input: unknown): input is ISOCurrencyCode {
-    return(typeof input === 'string' && normalizeCurrencyCode(input) !== null);
-  }
-
-  static assertCurrencyCode(input: unknown): ISOCurrencyCode {
-    const normalized = this.resolve(input);
-    if (!normalized) {
-      throw(new Error(`Invalid currency code: ${String(input)}`));
-    }
-    return(normalized);
-  }
-
-  static isISOCurrencyNumber(input: unknown): input is ISOCurrencyNumber {
-    if (typeof input !== 'string' && typeof input !== 'number') {
-      return(false);
-    }
-    const normalized = typeof input === 'number' ? input.toString() : input.trim();
-    return(currencyByIsoNumber.has(normalized));
-  }
-
-  static assertISOCurrencyNumber(input: unknown): ISOCurrencyNumber {
-    if (!this.isISOCurrencyNumber(input)) {
-      throw(new Error(`Invalid ISO number: ${String(input)}`));
-    }
-    return(typeof input === 'number' ? (String(input)) : (input));
-  }
-
-  constructor(input: ISOCurrencyCode  , bypassWhitelist = false) {
-    const normalized = Currency.assertCurrencyCode(input);
-    if (!bypassWhitelist) {
-      Currency.ensureAllowed(normalized);
-    }
-    const entry = currencyByCode.get(normalized);
-    if (!entry) {
-      throw(new Error(`Invalid currency code: ${normalized}`));
-    }
-    this.code = entry.code;
-    this.name = entry.name;
-    this.precision = entry.precision;
-    this.isoNumber = entry.isoNumber;
-  }
-
-  get country(): Country[] {
-    return(Country.findByCurrencyCode(this.code));
-  }
-
-  toJSON(): { [key: string]: unknown } {
-    return({
-      code: this.code,
-      isoNumber: this.isoNumber,
-      precision: this.precision,
-      name: this.name
-    });
-  }
-}
-
-export async function getFlagSvg(code: ISOCountryCode): Promise<string> {
-  const normalized = Country.assertCountryCode(code);
-  return(buildTextFlag(normalized));
-}

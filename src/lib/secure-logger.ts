@@ -27,6 +27,19 @@ const BASE58_REGEX = /^[123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwx
 const BASE64_REGEX = /^[A-Za-z0-9+/=]+$/;
 
 /**
+ * Detect the encoding type of a string value
+ *
+ * @param value - String to analyze
+ * @returns Encoding type string
+ */
+const getEncodingType = (value: string): string => {
+  if (HEX_REGEX.test(value)) {return('hex');}
+  if (BASE58_REGEX.test(value)) {return('base58');}
+  if (BASE64_REGEX.test(value)) {return('base64');}
+  return('encoded');
+};
+
+/**
  * Detect production environment to suppress debug logs
  * In production builds, only warn and error levels are emitted
  * Allow debug logs in development mode for debugging
@@ -142,12 +155,6 @@ const redactString = (value: string, key?: string): string => {
 /**
  * Determine encoding type for better redaction messages
  */
-const getEncodingType = (value: string): string => {
-  if (HEX_REGEX.test(value)) {return('hex');}
-  if (BASE58_REGEX.test(value)) {return('base58');}
-  if (BASE64_REGEX.test(value)) {return('base64');}
-  return('encoded');
-};
 
 /**
  * Recursively sanitize values to remove sensitive data

@@ -68,6 +68,70 @@ export const formatSupplyAmount = (value: bigint, decimals: number, fieldType: T
   }
 };
 
+export const fetchTokenSupplyHistory = async (
+  client: KeetaNet.UserClient,
+  tokenAccount: TokenAccount,
+  decimals: number,
+  fieldType: TokenFieldType,
+  depth = 50
+): Promise<SupplyHistoryEntry[]> => {
+  const entries = await client.history({ depth }, { account: tokenAccount });
+  const voteStaples = entries.map((entry) => entry.voteStaple);
+  const filtered = client.filterStapleOperations(voteStaples, { account: tokenAccount });
+  const records: SupplyHistoryEntry[] = [];
+
+  const tokenAccountKey = tokenAccount.publicKeyString.get();
+  const entriesByHash = new Map<string, HistoryEntry>();
+
+  for (const entry of entries) {
+    const hash = entry.voteStaple.blocksHash?.toString();
+    if (hash) {
+      entriesByHash.set(hash, entry);
+    }
+  }
+
+  for (const [hash, blocks] of Object.entries(filtered)) {
+    const stapleEntry = entriesByHash.get(hash);
+
+    for (const { block, filteredOperations } of blocks) {
+      const blockTimestamp = block.date instanceof Date ? block.date.getTime() : Date.now();
+
+      for (const operation of filteredOperations) {
+        if (isSupplyOperation(operation)) {
+          const amount = operation.amount;
+          const type = operation.type === 'TokenSupplyIncrease' ? 'mint' : 'burn';
+          const formattedAmount = formatSupplyAmount(amount, decimals, fieldType);
+
+          records.push({
+            id: `${hash}-supply`,
+            timestamp: blockTimestamp,
+            type,
+            amount,
+            formattedAmount,
+            counterparty: undefined
+          });
+        } else if (isModifyBalanceOperation(operation)) {
+          const amount = operation.amount;
+          const type = operation.type === 'TokenModifyBalanceIncrease' ? 'mint' : 'burn';
+          const formattedAmount = formatSupplyAmount(amount, decimals, fieldType);
+
+          records.push({
+            id: `${hash}-modify`,
+            timestamp: blockTimestamp,
+            type,
+            amount,
+            formattedAmount,
+            counterparty: undefined // account property doesn't exist on this type
+          });
+        }
+      }
+    }
+  }
+
+  return(records.sort((a, b) => b.timestamp - a.timestamp));
+};
+
+
 export const executeSupplyOperation = async (
   client: KeetaNet.UserClient,
   tokenAccount: TokenAccount,
@@ -129,110 +193,4 @@ export const fetchTokenSupplyState = async (
     fieldType,
     history
   });
-};
-
-export const fetchTokenSupplyHistory = async (
-  client: KeetaNet.UserClient,
-  tokenAccount: TokenAccount,
-  decimals: number,
-  fieldType: TokenFieldType,
-  depth = 50
-): Promise<SupplyHistoryEntry[]> => {
-  const entries = await client.history({ depth }, { account: tokenAccount });
-  const voteStaples = entries.map((entry) => entry.voteStaple);
-  const filtered = client.filterStapleOperations(voteStaples, { account: tokenAccount });
-  const records: SupplyHistoryEntry[] = [];
-
-  const tokenAccountKey = tokenAccount.publicKeyString.get();
-  const entriesByHash = new Map<string, HistoryEntry>();
-
-  for (const entry of entries) {
-    const hash = entry.voteStaple.blocksHash?.toString();
-    if (hash) {
-      entriesByHash.set(hash, entry);
-    }
-  }
-
-  for (const [hash, blocks] of Object.entries(filtered)) {
-    const stapleEntry = entriesByHash.get(hash);
-
-    for (const { block, filteredOperations } of blocks) {
-      const blockTimestamp = block.date instanceof Date ? block.date.getTime() : Date.now();
-
-      for (const operation of filteredOperations) {
-        if (isSupplyOperation(operation)) {
-          const signedAmount = getSignedAmount(operation.amount, operation.method);
-          if (signedAmount === 0n) {continue;}
-
-          records.push({
-            id: block.hash?.toString() ?? `${hash}-${Date.now()}`,
-            timestamp: blockTimestamp,
-            type: signedAmount >= 0n ? 'mint' : 'burn',
-            amount: signedAmount,
-            formattedAmount: formatSupplyAmount(signedAmount, decimals, fieldType)
-          });
-          continue;
-        }
-
-        if (isModifyBalanceOperation(operation)) {
-          if (operation.token.publicKeyString.get() !== tokenAccountKey) {
-            continue;
-          }
-
-          const signedAmount = getSignedAmount(operation.amount, operation.method);
-          if (signedAmount === 0n) {continue;}
-
-          records.push({
-            id: `${block.hash?.toString() ?? hash}-balance`,
-            timestamp: blockTimestamp,
-            type: signedAmount >= 0n ? 'mint' : 'burn',
-            amount: signedAmount,
-            formattedAmount: formatSupplyAmount(signedAmount, decimals, fieldType),
-            counterparty: block.account.publicKeyString.get()
-          });
-          continue;
-        }
-
-        if (isSendOperation(operation)) {
-          if (operation.token.publicKeyString.get() !== tokenAccountKey) {
-            continue;
-          }
-
-          const amount = operation.amount;
-          if (amount === 0n) {continue;}
-
-          records.push({
-            id: `${block.hash?.toString() ?? hash}-send`,
-            timestamp: blockTimestamp,
-            type: 'distribute',
-            amount,
-            formattedAmount: formatSupplyAmount(amount, decimals, fieldType),
-            counterparty: operation.to.publicKeyString.get()
-          });
-        }
-      }
-    }
-
-    const supplyEffects = stapleEntry?.effects.accounts[tokenAccountKey]?.fields.supply;
-
-    if (supplyEffects) {
-      supplyEffects.forEach((effect, index) => {
-        const effectAmount = effect.value;
-        if (effectAmount === 0n) {return;}
-
-        const stapleTimestamp = stapleEntry?.voteStaple.timestamp();
-        const timestamp = stapleTimestamp instanceof Date ? stapleTimestamp.getTime() : Date.now();
-
-        records.push({
-          id: `${hash}-effect-${index}`,
-          timestamp,
-          type: effectAmount >= 0n ? 'mint' : 'burn',
-          amount: effectAmount,
-          formattedAmount: formatSupplyAmount(effectAmount, decimals, fieldType)
-        });
-      });
-    }
-  }
-
-  return(records.sort((a, b) => b.timestamp - a.timestamp));
 };

@@ -79,6 +79,63 @@ export const MAX_ADDRESS_LENGTH = 100;
  * validateKeetaAddress('invalid_address')
  * // Throws: Invalid address format
  */
+
+/**
+ * Detects potential phishing patterns in messages
+ *
+ * @param message - The message to analyze
+ * @returns Warning message if phishing patterns detected, null otherwise
+ */
+export function detectPhishingPatterns(message: string): string | null {
+  const phishingPatterns: { pattern: RegExp; warning: string }[] = [
+    {
+      pattern: /sign\s+in|login|authenticate/i,
+      warning: 'Message appears to request login or authentication'
+    },
+    {
+      pattern: /transfer\s+all|send\s+all/i,
+      warning: 'Message requests transfer of all funds'
+    },
+    {
+      pattern: /claim\s+reward|claim\s+prize|claim\s+airdrop/i,
+      warning: 'Message mentions claiming rewards (common phishing)'
+    },
+    {
+      pattern: /verify\s+account|verify\s+wallet/i,
+      warning: 'Message requests account verification'
+    },
+    {
+      pattern: /urgent|expire|expiring|limited\s+time/i,
+      warning: 'Message uses urgency language'
+    },
+    {
+      pattern: /approve\s+unlimited|approve\s+max/i,
+      warning: 'Message requests unlimited approval'
+    }
+  ];
+
+  for (const { pattern, warning } of phishingPatterns) {
+    if (pattern.test(message)) {
+      return(`⚠️ WARNING: ${warning}`);
+    }
+  }
+
+  // Detect any non-ASCII characters without regex to satisfy no-control-regex
+  for (let i = 0; i < message.length; i += 1) {
+    const code = message.charCodeAt(i);
+    if (code > 0x7f) {
+      return('⚠️ WARNING: Message contains non-ASCII characters (possible homograph attack)');
+    }
+  }
+
+  // Check for excessive length (might be trying to hide content)
+  if (message.length > 1000) {
+    return('⚠️ WARNING: Message is unusually long');
+  }
+
+  return(null);
+}
+
 export function validateKeetaAddress(address: string): void {
   if (!address || typeof address !== 'string') {
     throw(makeSerializedError(
@@ -339,55 +396,6 @@ export function validateSignMessage(message: string, checkPhishing = true): stri
  * @param message - The message to check
  * @returns Warning message if suspicious pattern found, null otherwise
  */
-export function detectPhishingPatterns(message: string): string | null {
-  const phishingPatterns: { pattern: RegExp; warning: string }[] = [
-    {
-      pattern: /sign\s+in|login|authenticate/i,
-      warning: 'Message appears to request login or authentication'
-    },
-    {
-      pattern: /transfer\s+all|send\s+all/i,
-      warning: 'Message requests transfer of all funds'
-    },
-    {
-      pattern: /claim\s+reward|claim\s+prize|claim\s+airdrop/i,
-      warning: 'Message mentions claiming rewards (common phishing)'
-    },
-    {
-      pattern: /verify\s+account|verify\s+wallet/i,
-      warning: 'Message requests account verification'
-    },
-    {
-      pattern: /urgent|expire|expiring|limited\s+time/i,
-      warning: 'Message uses urgency language'
-    },
-    {
-      pattern: /approve\s+unlimited|approve\s+max/i,
-      warning: 'Message requests unlimited approval'
-    }
-  ];
-
-  for (const { pattern, warning } of phishingPatterns) {
-    if (pattern.test(message)) {
-      return(`⚠️ WARNING: ${warning}`);
-    }
-  }
-
-  // Detect any non-ASCII characters without regex to satisfy no-control-regex
-  for (let i = 0; i < message.length; i += 1) {
-    const code = message.charCodeAt(i);
-    if (code > 0x7f) {
-      return('⚠️ WARNING: Message contains non-ASCII characters (possible homograph attack)');
-    }
-  }
-
-  // Check for excessive length (might be trying to hide content)
-  if (message.length > 1000) {
-    return('⚠️ WARNING: Message is unusually long');
-  }
-
-  return(null);
-}
 
 // ============================================================================
 // Transaction Data Validation

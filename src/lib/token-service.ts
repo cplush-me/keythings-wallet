@@ -17,6 +17,14 @@ import { safeParseJson } from './safe-json';
 import { z } from 'zod';
 import { LRUCache } from './cache/LRUCache';
 
+/**
+ * Shorten a string for display
+ */
+function short(s: string): string {
+  if (!s) {return('');}
+  return(s.length <= 10 ? s : `${s.slice(0, 6)}...${s.slice(-6)}`);
+}
+
 export type TokenFieldType = 'decimalPlaces' | 'decimals';
 
 export interface TokenInfo {
@@ -69,10 +77,6 @@ export function createDefaultTokenInfo(tokenAddress?: string): TokenInfo {
 /**
  * Shorten long addresses for display
  */
-function short(s: string): string {
-  if (!s) {return('');}
-  return(s.length <= 10 ? s : `${s.slice(0, 6)}...${s.slice(-6)}`);
-}
 
 /**
  * Process token metadata from balance entry and fetched metadata

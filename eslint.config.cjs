@@ -64,7 +64,7 @@ async function getConfig() {
         '@typescript-eslint/no-unsafe-call': 'off',
         '@typescript-eslint/no-unsafe-member-access': 'off',
         // '@typescript-eslint/no-unsafe-return': 'off',
-        '@typescript-eslint/no-use-before-define': 'off',
+        // '@typescript-eslint/no-use-before-define': 'off',
         // '@typescript-eslint/no-unnecessary-type-assertion': 'off',
         // '@typescript-eslint/no-deprecated': 'off',
         // '@typescript-eslint/array-type': 'off',
