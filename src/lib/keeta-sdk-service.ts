@@ -42,9 +42,6 @@ export const {
   quoteBuilderFee
 } = CoreSDK;
 
-// Helper types that were locally defined
-export type TokenAddress = CoreSDK.TokenAccount;
-
 // Wrappers
 
 export async function fetchAccountDefaultPermissions(
@@ -52,10 +49,10 @@ export async function fetchAccountDefaultPermissions(
   account: CoreSDK.GenericAccount | string
 ): Promise<CoreSDK.PermissionsInstance> {
   try {
-    return(await CoreSDK.fetchAccountDefaultPermissions(client, account));
+    return (await CoreSDK.fetchAccountDefaultPermissions(client, account));
   } catch (error) {
     secureLogger.warn('[KeetaSDKService] Failed to fetch account default permissions', error);
-    return(CoreSDK.ensurePermissions(undefined));
+    return (CoreSDK.ensurePermissions(undefined));
   }
 }
 
@@ -67,7 +64,7 @@ export async function fetchHistoryPage(
     depth: options.depth,
     cursor: options.cursor
   });
-  return(await CoreSDK.fetchHistoryPage(client, options));
+  return (await CoreSDK.fetchHistoryPage(client, options));
 }
 
 export async function createUserClientForSeed(
@@ -76,5 +73,5 @@ export async function createUserClientForSeed(
   options: CoreSDK.CreateUserClientOptions = {}
 ): Promise<CoreSDK.UserClientBootstrapResult> {
   const sdkNetwork = mapNetworkToSDK(network);
-  return(await CoreSDK.createUserClientForSeed(sdkNetwork, seed, options));
+  return (await CoreSDK.createUserClientForSeed(sdkNetwork, seed, options));
 }
