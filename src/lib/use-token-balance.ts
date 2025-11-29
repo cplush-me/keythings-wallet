@@ -36,13 +36,13 @@ export function useTokenBalance() {
     ticker?: string
   ): string => {
     try {
-      return formatTokenAmountWithCommas(amount, decimals, fieldType);
+      return(formatTokenAmountWithCommas(amount, decimals, fieldType));
     } catch (error) {
       secureLogger.warn(
         `Failed to format token balance${ticker ? ` for ${ticker}` : ''}`,
-        error,
+        error
       );
-      return '0';
+      return('0');
     }
   }, []);
 
@@ -52,12 +52,12 @@ export function useTokenBalance() {
    * @returns Formatted string with commas and proper decimal handling
    */
   const formatBalanceFromInfo = useCallback((info: TokenBalanceInfo): string => {
-    return formatBalance(info.amount, info.decimals, info.fieldType, info.ticker);
+    return(formatBalance(info.amount, info.decimals, info.fieldType, info.ticker));
   }, [formatBalance]);
 
-  return {
+  return({
     formatBalance,
-    formatBalanceFromInfo,
-  };
+    formatBalanceFromInfo
+  });
 }
 

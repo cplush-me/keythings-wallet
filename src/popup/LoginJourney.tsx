@@ -10,7 +10,7 @@ import {
   encryptSeed,
   migrateStoredSecret,
   secureStoreGet,
-  secureStoreSet,
+  secureStoreSet
 } from '~/lib/secure-store';
 import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
@@ -40,7 +40,7 @@ import {
   KeySquare,
   ListChecks,
   WandSparkles,
-  CheckCircle2,
+  CheckCircle2
 } from 'lucide-react';
 import { secureLogger } from '~/lib/secure-logger';
 
@@ -102,16 +102,16 @@ const PASSWORD_REQUIREMENTS: readonly PasswordRequirement[] = [
   { label: 'lowercase', test: (value) => /[a-z]/.test(value) },
   { label: 'uppercase', test: (value) => /[A-Z]/.test(value) },
   { label: 'number', test: (value) => /[0-9]/.test(value) },
-  { label: 'symbol', test: (value) => /[^A-Za-z0-9]/.test(value) },
+  { label: 'symbol', test: (value) => /[^A-Za-z0-9]/.test(value) }
 ];
 
 const PASSWORD_REQUIREMENTS_SCHEMA = PASSWORD_REQUIREMENTS.reduce<z.ZodString>(
   (schema, requirement) => schema.refine(requirement.test, { message: requirement.label }),
-  z.string(),
+  z.string()
 );
 
 const PASSWORD_BONUS_REQUIREMENTS: readonly PasswordRequirement[] = [
-  { label: '16+ chars', test: (value) => value.length >= 16 },
+  { label: '16+ chars', test: (value) => value.length >= 16 }
 ];
 
 /**
@@ -138,22 +138,22 @@ const PASSWORD_BONUS_REQUIREMENTS: readonly PasswordRequirement[] = [
 const getPasswordStrength = (password: string): { score: number; feedback: string; valid: boolean } => {
   const baseScore = PASSWORD_REQUIREMENTS.reduce(
     (total, requirement) => total + (requirement.test(password) ? 1 : 0),
-    0,
+    0
   );
   const bonusScore = PASSWORD_BONUS_REQUIREMENTS.reduce(
     (total, requirement) => total + (requirement.test(password) ? 1 : 0),
-    0,
+    0
   );
   const score = baseScore + bonusScore;
   const validation = PASSWORD_REQUIREMENTS_SCHEMA.safeParse(password);
   if (validation.success) {
     const strongFeedback = bonusScore > 0 ? 'Strong (16+ chars)' : 'Strong';
-    return { score, feedback: strongFeedback, valid: true };
+    return{ score, feedback: strongFeedback, valid: true };
   }
 
   const missing = validation.error.issues.map((issue) => issue.message);
   const uniqueMissing = Array.from(new Set(missing));
-  return { score, feedback: uniqueMissing.join(', '), valid: false };
+  return{ score, feedback: uniqueMissing.join(', '), valid: false };
 };
 
 /**
@@ -191,7 +191,7 @@ const PasswordInput: React.FC<{
         : 'password-strength-weak'
     : '';
 
-  return (
+  return(
     <div>
       <div className="password-input-container">
         <Input
@@ -231,7 +231,7 @@ const PasswordInput: React.FC<{
 };
 
 const shortIdentifier = (value: string) => {
-  if (!value) return '';
+  if (!value) return'';
   return value.length > 12 ? `${value.slice(0, 4)}…${value.slice(-4)}` : value;
 };
 
@@ -258,12 +258,12 @@ const buildWalletMeta = async (
   id: string,
   name: string,
   seedInput: string,
-  network: WalletMeta['network'] = DEFAULT_NETWORK,
+  network: WalletMeta['network'] = DEFAULT_NETWORK
 ): Promise<WalletMeta> => ({
   id,
   name,
   address: (await deriveAddressFromSeed(seedInput)) || '',
-  network,
+  network
 });
 
 export default function LoginJourney({ onDone }: { onDone?: () => void }) {
@@ -272,9 +272,9 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
       connect: state.connect,
       account: state.account,
       loading: state.loading,
-      network: state.network,
+      network: state.network
     }),
-    shallow,
+    shallow
   );
 
   const {
@@ -283,11 +283,11 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
     direction,
     animating,
     goTo: goToStepInternal,
-    scheduleAfterTransition,
+    scheduleAfterTransition
   } = useSlidingPanels<Step>({
     initial: 'landing',
     order: STEP_FLOW,
-    duration: SLIDING_PANEL_TRANSITION_DURATION,
+    duration: SLIDING_PANEL_TRANSITION_DURATION
   });
   const [wallets, setWallets] = React.useState<WalletMeta[]>([]);
   const [selectedWalletId, setSelectedWalletId] = React.useState<string | null>(null);
@@ -408,7 +408,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
         setImportName(nextAvailableName(list));
       }
     })();
-    return () => {
+    return() => {
       ignore = true;
     };
   }, [applyWallets, createNameTouched, importNameTouched]);
@@ -488,7 +488,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 
   // Cleanup timeout on unmount
   React.useEffect(() => {
-    return () => {
+    return() => {
       if (copyTimeoutRef.current) {
         clearTimeout(copyTimeoutRef.current);
       }
@@ -616,7 +616,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
         setBanner({
           type: 'error',
           message:
-            'Wallet created and stored, but we could not connect automatically. Use "Unlock saved wallet" with your password.',
+            'Wallet created and stored, but we could not connect automatically. Use "Unlock saved wallet" with your password.'
         });
         goHome();
       }
@@ -690,7 +690,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
         id,
         trimmedName,
         connectInput,
-        activeNetwork ?? DEFAULT_NETWORK,
+        activeNetwork ?? DEFAULT_NETWORK
       );
       const updated = [...wallets, walletMeta];
       await saveWallets(updated);
@@ -712,7 +712,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
         setBanner({
           type: 'error',
           message:
-            'Wallet imported and stored, but we could not connect automatically. Use "Unlock saved wallet" with your password.',
+            'Wallet imported and stored, but we could not connect automatically. Use "Unlock saved wallet" with your password.'
         });
         goHome();
       }
@@ -775,7 +775,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
         const next: WalletMeta = {
           ...wallet,
           address: address || '',
-          network: activeNetwork ?? DEFAULT_NETWORK,
+          network: activeNetwork ?? DEFAULT_NETWORK
         };
         return next;
       });
@@ -791,7 +791,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
       setError(
         decrypted
           ? 'We unlocked your wallet but could not connect. Please try again.'
-          : 'Incorrect password. Please try again.',
+          : 'Incorrect password. Please try again.'
       );
     } finally {
       if (decrypted?.seed) decrypted.seed.fill(0);
@@ -817,7 +817,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
         onClearFailure: (error) => {
           secureLogger.warn('Failed to clear clipboard automatically during onboarding:', error);
           setError('We could not clear your clipboard automatically. Please clear it manually.');
-        },
+        }
       });
       setShowCopyNotification(true);
       
@@ -920,7 +920,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 
   const renderNavbar = (view: Step) => {
     if (view === 'landing') {
-      return (
+      return(
         <div className="journey-navbar journey-navbar--landing">
           <div className="journey-navbar-left">
             {/* Empty for landing page */}
@@ -935,27 +935,27 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 
     const getViewTitle = (view: Step) => {
       switch (view) {
-        case 'create': return 'Create Wallet';
-        case 'backup': return 'Backup Wallet';
-        case 'challenge': return 'Verify Backup';
-        case 'import': return 'Import Wallet';
-        case 'unlock': return 'Unlock Wallet';
-        default: return 'Wallet';
+        case 'create': return'Create Wallet';
+        case 'backup': return'Backup Wallet';
+        case 'challenge': return'Verify Backup';
+        case 'import': return'Import Wallet';
+        case 'unlock': return'Unlock Wallet';
+        default: return'Wallet';
       }
     };
 
     const getViewIcon = (view: Step) => {
       switch (view) {
-        case 'create': return <Plus size={16} />;
-        case 'backup': return <ShieldCheck size={16} />;
-        case 'challenge': return <CheckCircle2 size={16} />;
-        case 'import': return <Download size={16} />;
-        case 'unlock': return <Unlock size={16} />;
-        default: return <Wallet size={16} />;
+        case 'create': return<Plus size={16} />;
+        case 'backup': return<ShieldCheck size={16} />;
+        case 'challenge': return<CheckCircle2 size={16} />;
+        case 'import': return<Download size={16} />;
+        case 'unlock': return<Unlock size={16} />;
+        default: return<Wallet size={16} />;
       }
     };
 
-    return (
+    return(
       <div className="journey-navbar">
         <div className="journey-navbar-left">
           <BackButton onClick={goBack} icon={<ArrowLeft size={14} />}>
@@ -976,7 +976,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
   const renderStepContent = (view: Step): React.ReactNode => {
     switch (view) {
       case 'landing':
-        return (
+        return(
           <section className="journey-section journey-section--landing" aria-label="Welcome to Keeta Wallet">
             <div className="journey-avatar">
               <div className="journey-avatar-ring">
@@ -1067,7 +1067,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
           </section>
         );
       case 'create':
-        return (
+        return(
           <section className="journey-section" aria-label="Create a wallet">
             <div className="journey-header">
               <h2 className="journey-title">Set up your wallet</h2>
@@ -1156,7 +1156,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
         );
       case 'backup':
         if (!mnemonic) {
-          return (
+          return(
             <section className="journey-section" aria-label="Backup unavailable">
               <div className="journey-feedback journey-feedback--error">
                 We could not load your recovery phrase. Start over to generate a new wallet.
@@ -1172,7 +1172,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
             </section>
           );
         }
-        return (
+        return(
           <section className="journey-section" aria-label="Back up your recovery phrase">
             <div className="journey-header">
               <h2 className="journey-title">Secure your recovery phrase</h2>
@@ -1190,7 +1190,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
                       {Array.from({ length: 3 }, (_, colIndex) => {
                         const wordIndex = rowIndex * 3 + colIndex;
                         const word = mnemonicWords[wordIndex];
-                        return (
+                        return(
                           <td key={colIndex} className="mnemonic-cell">
                             <span className="mnemonic-index">{String(wordIndex + 1).padStart(2, '0')}</span>
                             <span className="mnemonic-word">{word}</span>
@@ -1221,7 +1221,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
           </section>
         );
       case 'challenge':
-        return (
+        return(
           <section className="journey-section" aria-label="Verify your recovery phrase">
             <div className="journey-header">
               <h2 className="journey-title">Verify your recovery phrase</h2>
@@ -1271,7 +1271,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
           </section>
         );
       case 'import':
-        return (
+        return(
           <section className="journey-section journey-section--import" aria-label="Import a wallet">
             <div className="journey-header">
               <h2 className="journey-title">Import an existing wallet</h2>
@@ -1384,7 +1384,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
           </section>
         );
       case 'unlock':
-        return (
+        return(
           <section className="journey-section" aria-label="Unlock a saved wallet">
             <div className="journey-header">
               <h2 className="journey-title">Unlock a saved wallet</h2>
@@ -1466,7 +1466,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
   if (account) {
     return null;
   }
-  return (
+  return(
     <div className="journey card card--full">
       {renderNavbar(currentStep)}
       {banner ? (

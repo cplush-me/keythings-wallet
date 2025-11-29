@@ -39,7 +39,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
   client,
   onBack,
   onConfirm,
-  onNavigateToAddContact,
+  onNavigateToAddContact
 }) => {
   const [recipient, setRecipient] = useState('');
   const [recipientName, setRecipientName] = useState<string | undefined>();
@@ -98,9 +98,9 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
         maxAmountMessage: (formatted) => `Amount cannot exceed ${formatted} ${tokenSymbol}`,
         addressValidator: (value) => {
           KeetaNet.lib.Account.fromPublicKeyString(value);
-        },
+        }
       }),
-    [decimals, supplyFieldType, maxAmount, tokenSymbol],
+    [decimals, supplyFieldType, maxAmount, tokenSymbol]
   );
 
   const { fee, feeKta, loading: feeLoading, error: feeError, isEnabled: isFeeEnabled } = useTokenOperationFeeQuote({
@@ -108,7 +108,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
     operation: 'distribute',
     tokenAddress: selectedTokenAddress,
     amount: amountBigInt,
-    recipient: sanitizedRecipient || undefined,
+    recipient: sanitizedRecipient || undefined
   });
 
   // Load base token metadata for proper fee formatting
@@ -134,7 +134,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
       }
     };
     void load();
-    return () => { cancelled = true; };
+    return() => { cancelled = true; };
   }, [client, baseTokenAddress, getTokenMetadata]);
 
   const displayFee = useMemo(() => {
@@ -144,7 +144,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
       if (!baseTokenInfo) return feeKta;
       const raw = BigInt(fee);
       const formatted = formatTokenAmountWithCommas(raw, baseTokenInfo.decimals, baseTokenInfo.fieldType);
-      return `${formatted} ${baseTokenInfo.ticker}`.trim();
+      return`${formatted} ${baseTokenInfo.ticker}`.trim();
     } catch {
       return feeKta;
     }
@@ -214,7 +214,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
 
     const sanitizedForm = {
       recipient: sanitizeRecipientValue(recipient),
-      amount: sanitizeAmountValue(amount),
+      amount: sanitizeAmountValue(amount)
     };
 
     const tampered = detectAndReportFormTampering({ recipient, amount }, sanitizedForm, 'distribute-tokens.form');
@@ -279,12 +279,12 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
     const expected = pendingSubmissionRef.current;
     if (recipient !== expected.recipient || amount !== expected.amount) {
       securityMonitor.logEvent('unauthorized_access', 'high', 'Distribute form mutated during submission', {
-        context: 'distribute-tokens',
+        context: 'distribute-tokens'
       });
       pendingSubmissionRef.current = null;
       setIsLoading(false);
       setFormErrors({
-        general: 'Form data changed during submission. Please review and try again.',
+        general: 'Form data changed during submission. Please review and try again.'
       });
     }
   }, [amount, isLoading, recipient]);
@@ -297,7 +297,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
 
   const formId = 'distributeTokensForm';
 
-  return (
+  return(
     <div className="developer-container">
       <div className="contacts-content developer-content developer-content--token-form developer-content--distribute-tokens token-form-page">
         <div className="token-form-layout">
@@ -327,7 +327,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
                       const distributedPercent = total > 0n
                         ? `${Number((distributed * 10000n) / total) / 100}%`
                         : '0%';
-                      return `${formattedDistributed} (${distributedPercent})`;
+                      return`${formattedDistributed} (${distributedPercent})`;
                     })()}
                   </span>
                 </div>
@@ -340,7 +340,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
                       const unallocatedPercent = total > 0n
                         ? `${Number((supplyState.unallocated * 10000n) / total) / 100}%`
                         : '0%';
-                      return `${formattedUnallocated} (${unallocatedPercent})`;
+                      return`${formattedUnallocated} (${unallocatedPercent})`;
                     })()}
                   </span>
                 </div>
@@ -379,7 +379,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
                       onChange={(e) => {
                         const sanitizedValue = sanitizeAndReportInput(e.target.value, 'distribute-tokens.recipient', {
                           mode: 'address',
-                          maxLength: 128,
+                          maxLength: 128
                         }).trim();
                         setRecipient(sanitizedValue);
                         setRecipientName(undefined); // Clear contact name when manually typing
@@ -424,7 +424,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
                       onChange={(e) => {
                         const sanitizedValue = sanitizeAndReportInput(e.target.value, 'distribute-tokens.amount', {
                           mode: 'numeric',
-                          maxLength: 64,
+                          maxLength: 64
                         })
                           .replace(/,/g, '')
                           .trim();

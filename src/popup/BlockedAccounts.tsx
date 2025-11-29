@@ -25,8 +25,8 @@ type RemoveState = {
 };
 
 const BlockedAccountRow: React.FC<{
-  account: {account: string, permissions: string[]};
-  onRemove: (account: {account: string, permissions: string[]}) => void;
+  account: { account: string, permissions: string[] };
+  onRemove: (account: { account: string, permissions: string[] }) => void;
   removing: boolean;
 }> = ({ account, onRemove, removing }) => {
   const [accountName, setAccountName] = useState<string | null>(null);
@@ -43,10 +43,10 @@ const BlockedAccountRow: React.FC<{
       return;
     }
     const timeout = window.setTimeout(() => setCopied(false), 1200);
-    return () => window.clearTimeout(timeout);
+    return() => window.clearTimeout(timeout);
   }, [copied]);
 
-  return (
+  return(
     <div className="contacts-row">
       <div className="contacts-row-avatar" aria-hidden="true">
         <UserX size={18} />
@@ -93,11 +93,11 @@ const BlockedAccountRow: React.FC<{
 };
 
 const BlockedAccounts: React.FC<BlockedAccountsProps> = ({ onAddBlockedAccount, userClient, tokenAccount, onAccountChange }) => {
-  const [accounts, setAccounts] = useState<Array<{account: string, permissions: string[]}>>([]);
+  const [accounts, setAccounts] = useState<Array<{ account: string, permissions: string[] }>>([]);
   const [loading, setLoading] = useState(true);
   const [removeState, setRemoveState] = useState<RemoveState>({
     accountId: null,
-    processing: false,
+    processing: false
   });
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -117,7 +117,7 @@ const BlockedAccounts: React.FC<BlockedAccountsProps> = ({ onAddBlockedAccount, 
       const blockedAccounts = await getBlockedAccountsFromSDK(userClient, tokenAccount);
       setAccounts(blockedAccounts);
       secureLogger.info('Loaded blocked accounts from blockchain', {
-        count: blockedAccounts.length,
+        count: blockedAccounts.length
       });
     } catch (error) {
       const reason = error instanceof Error
@@ -135,7 +135,7 @@ const BlockedAccounts: React.FC<BlockedAccountsProps> = ({ onAddBlockedAccount, 
     void loadAccounts();
   }, [loadAccounts]);
 
-  const handleRemoveAccount = async (account: {account: string, permissions: string[]}) => {
+  const handleRemoveAccount = async (account: { account: string, permissions: string[] }) => {
     if (removeState.processing) {
       return;
     }
@@ -181,10 +181,10 @@ const BlockedAccounts: React.FC<BlockedAccountsProps> = ({ onAddBlockedAccount, 
   };
 
   const sortedAccounts = useMemo(() => {
-    return [...accounts].sort((a, b) => a.account.localeCompare(b.account));
+    return[...accounts].sort((a, b) => a.account.localeCompare(b.account));
   }, [accounts]);
 
-  return (
+  return(
     <div className="contacts-content developer-content">
       <div className="unified-page-header">
         <h1>Blocked Accounts</h1>

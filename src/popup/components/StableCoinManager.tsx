@@ -86,20 +86,20 @@ class DemoStableCoinService implements StableCoinService {
     stableCoinBalance: 0n,
     collateralBalance: 0n,
     collateralRatio: 1,
-    maxMintable: 0n,
+    maxMintable: 0n
   };
 
   private stats: StableCoinReserveStats = {
     totalCollateral: 0n,
     totalStableCoins: 0n,
     collateralRatio: 1,
-    reserveHealth: 'healthy',
+    reserveHealth: 'healthy'
   };
 
   constructor(
     _client: unknown,
     _reserveAddress: string,
-    ownerAddress: string,
+    ownerAddress: string
   ) {
     this.ownerAddress = ownerAddress;
   }
@@ -111,17 +111,17 @@ class DemoStableCoinService implements StableCoinService {
       stableCoinBalance: 0n,
       collateralBalance: 0n,
       collateralRatio: params.collateral.minCollateralRatio,
-      maxMintable: 0n,
+      maxMintable: 0n
     };
     this.stats = {
       totalCollateral: 0n,
       totalStableCoins: 0n,
       collateralRatio: params.collateral.minCollateralRatio,
-      reserveHealth: 'healthy',
+      reserveHealth: 'healthy'
     };
 
     const identifier = generateSecureUppercaseString(8);
-    return `demo-${identifier}`;
+    return`demo-${identifier}`;
   }
 
   async depositCollateral(params: DepositCollateralParams): Promise<DepositCollateralResult> {
@@ -132,13 +132,13 @@ class DemoStableCoinService implements StableCoinService {
     this.position = {
       ...this.position,
       stableCoinBalance: this.position.stableCoinBalance + mintedAmount,
-      collateralBalance: this.position.collateralBalance + params.collateralAmount,
+      collateralBalance: this.position.collateralBalance + params.collateralAmount
     };
     this.updateMetrics();
 
-    return {
+    return{
       mintedAmount,
-      position: { ...this.position },
+      position: { ...this.position }
     };
   }
 
@@ -157,23 +157,23 @@ class DemoStableCoinService implements StableCoinService {
     this.position = {
       ...this.position,
       stableCoinBalance: this.position.stableCoinBalance - safeStableAmount,
-      collateralBalance: remainingCollateral,
+      collateralBalance: remainingCollateral
     };
     this.updateMetrics();
 
-    return {
+    return{
       withdrawnAmount: collateralValue,
-      position: { ...this.position },
+      position: { ...this.position }
     };
   }
 
   async getUserPosition(userAddress: string): Promise<StableCoinPosition> {
     this.ensureUser(userAddress);
-    return { ...this.position };
+    return{ ...this.position };
   }
 
   async getReserveStats(): Promise<StableCoinReserveStats> {
-    return { ...this.stats };
+    return{ ...this.stats };
   }
 
   private ensureConfigured(): void {
@@ -221,14 +221,14 @@ class DemoStableCoinService implements StableCoinService {
     this.position = {
       ...this.position,
       collateralRatio: safeRatio,
-      maxMintable,
+      maxMintable
     };
 
     this.stats = {
       totalCollateral: this.position.collateralBalance,
       totalStableCoins: this.position.stableCoinBalance,
       collateralRatio: safeRatio,
-      reserveHealth: this.getReserveHealth(safeRatio),
+      reserveHealth: this.getReserveHealth(safeRatio)
     };
   }
 
@@ -236,12 +236,12 @@ class DemoStableCoinService implements StableCoinService {
     const warningThreshold = this.collateralConfig?.minCollateralRatio ?? 1.5;
     const criticalThreshold = this.collateralConfig?.liquidationRatio ?? 1.1;
     if (ratio < criticalThreshold) {
-      return 'critical';
+      return'critical';
     }
     if (ratio < warningThreshold) {
-      return 'warning';
+      return'warning';
     }
-    return 'healthy';
+    return'healthy';
   }
 }
 
@@ -252,7 +252,7 @@ interface StableCoinManagerProps {
 export const StableCoinManager: React.FC<StableCoinManagerProps> = ({ onClose }) => {
   const { client, account } = useKeeta(
     state => ({ client: state.client, account: state.account }),
-    shallow,
+    shallow
   );
   const [activeTab, setActiveTab] = useState<'create' | 'manage' | 'positions'>('create');
   const [isLoading, setIsLoading] = useState(false);
@@ -270,7 +270,7 @@ export const StableCoinManager: React.FC<StableCoinManagerProps> = ({ onClose })
     liquidationPenalty: 0.05,
     targetPrice: 1.0,
     priceTolerance: 0.05,
-    rebalanceFrequency: 100,
+    rebalanceFrequency: 100
   });
 
   const handleCreateStableCoin = async () => {
@@ -281,13 +281,13 @@ export const StableCoinManager: React.FC<StableCoinManagerProps> = ({ onClose })
       const collateral: CollateralConfig = {
         minCollateralRatio: formData.minCollateralRatio,
         liquidationRatio: formData.liquidationRatio,
-        liquidationPenalty: formData.liquidationPenalty,
+        liquidationPenalty: formData.liquidationPenalty
       };
 
       const stability: StabilityConfig = {
         targetPrice: formData.targetPrice,
         priceTolerance: formData.priceTolerance,
-        rebalanceFrequency: formData.rebalanceFrequency,
+        rebalanceFrequency: formData.rebalanceFrequency
       };
 
       // For demo purposes, using a placeholder reserve address
@@ -300,13 +300,13 @@ export const StableCoinManager: React.FC<StableCoinManagerProps> = ({ onClose })
         symbol: formData.symbol,
         referenceAsset: formData.referenceAsset,
         collateral,
-        stability,
+        stability
       });
 
       setStableCoinService(service);
       const [position, stats] = await Promise.all([
         service.getUserPosition(account.publicKeyString.toString()),
-        service.getReserveStats(),
+        service.getReserveStats()
       ]);
       setUserPosition(position);
       setReserveStats(stats);
@@ -328,7 +328,7 @@ export const StableCoinManager: React.FC<StableCoinManagerProps> = ({ onClose })
       const result = await stableCoinService.depositCollateral({
         userAddress: account.publicKeyString.toString(),
         collateralAmount,
-        keetaTokenAddress,
+        keetaTokenAddress
       });
 
       setUserPosition(result.position);
@@ -350,7 +350,7 @@ export const StableCoinManager: React.FC<StableCoinManagerProps> = ({ onClose })
       const result = await stableCoinService.withdrawCollateral({
         userAddress: account.publicKeyString.toString(),
         stableCoinAmount,
-        keetaTokenAddress,
+        keetaTokenAddress
       });
 
       setUserPosition(result.position);
@@ -670,14 +670,14 @@ export const StableCoinManager: React.FC<StableCoinManagerProps> = ({ onClose })
   );
 
   if (!client || !account) {
-    return (
+    return(
       <div className="flex items-center justify-center h-64">
         <div className="text-gray-500">Please connect your wallet to use stable coins</div>
       </div>
     );
   }
 
-  return (
+  return(
     <div className="max-w-4xl mx-auto p-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold">Stable Coin Manager</h2>

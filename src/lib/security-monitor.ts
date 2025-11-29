@@ -16,7 +16,7 @@ export interface SecurityEvent {
   type: SecurityEventType;
   severity: 'low' | 'medium' | 'high' | 'critical';
   description: string;
-  data?: Record<string, unknown>;
+  data?: { [key: string]: unknown };
   userId?: string;
   sessionId?: string;
 }
@@ -32,8 +32,8 @@ export type SecurityEventType =
 
 export interface SecurityMetrics {
   totalEvents: number;
-  eventsByType: Record<SecurityEventType, number>;
-  eventsBySeverity: Record<string, number>;
+  eventsByType: { [key: SecurityEventType]: number };
+  eventsBySeverity: { [key: string]: number };
   averageEventsPerHour: number;
   lastEventTimestamp: number;
 }
@@ -50,7 +50,7 @@ class SecurityMonitor {
     /onerror/i,
     /eval\(/i,
     /setTimeout.*function/i,
-    /setInterval.*function/i,
+    /setInterval.*function/i
   ];
 
   /**
@@ -60,7 +60,7 @@ class SecurityMonitor {
     type: SecurityEventType,
     severity: SecurityEvent['severity'],
     description: string,
-    data?: Record<string, unknown>
+    data?: { [key: string]: unknown }
   ): SecurityEvent {
     // CRITICAL: Only log actual security threats, never user activity
     // Filter out any events that could reveal user behavior patterns
@@ -75,14 +75,14 @@ class SecurityMonitor {
     const isUserActivity = userActivityPatterns.some(pattern => pattern.test(description));
     if (isUserActivity) {
       // Never log user activity patterns
-      return {
+      return({
         id: 'filtered',
         timestamp: Date.now(),
         type: 'suspicious_activity',
         severity: 'low',
         description: 'Filtered user activity logging attempt',
         data: { originalDescription: description }
-      };
+      });
     }
 
     const event: SecurityEvent = {
@@ -91,7 +91,7 @@ class SecurityMonitor {
       type,
       severity,
       description,
-      data,
+      data
     };
 
     this.events.push(event);
@@ -109,14 +109,14 @@ class SecurityMonitor {
     // Check for immediate response actions
     this.handleSecurityEvent(event);
 
-    return event;
+    return(event);
   }
 
   /**
    * Check if input contains suspicious patterns
    */
   checkSuspiciousInput(input: string): boolean {
-    return this.suspiciousPatterns.some(pattern => pattern.test(input));
+    return(this.suspiciousPatterns.some(pattern => pattern.test(input)));
   }
 
   /**
@@ -128,7 +128,7 @@ class SecurityMonitor {
 
     if (!rateLimit || now - rateLimit.windowStart > windowMs) {
       this.rateLimits.set(key, { count: 1, windowStart: now, limit });
-      return true;
+      return(true);
     }
 
     if (rateLimit.count >= limit) {
@@ -138,11 +138,11 @@ class SecurityMonitor {
         `Rate limit exceeded for operation: ${key}`,
         { key, limit, windowMs }
       );
-      return false;
+      return(false);
     }
 
     rateLimit.count++;
-    return true;
+    return(true);
   }
 
   /**
@@ -161,21 +161,21 @@ class SecurityMonitor {
 
     const recentThreats = securityThreats.filter(e => e.timestamp > oneHourAgo);
 
-    const eventsByType = {} as Record<SecurityEventType, number>;
-    const eventsBySeverity = {} as Record<string, number>;
+    const eventsByType = {} as { [key: SecurityEventType]: number };
+    const eventsBySeverity = {} as { [key: string]: number };
 
     securityThreats.forEach(event => {
       eventsByType[event.type] = (eventsByType[event.type] || 0) + 1;
       eventsBySeverity[event.severity] = (eventsBySeverity[event.severity] || 0) + 1;
     });
 
-    return {
+    return({
       totalEvents: securityThreats.length,
       eventsByType,
       eventsBySeverity,
       averageEventsPerHour: recentThreats.length,
-      lastEventTimestamp: securityThreats.length > 0 ? Math.max(...securityThreats.map(e => e.timestamp)) : 0,
-    };
+      lastEventTimestamp: securityThreats.length > 0 ? Math.max(...securityThreats.map(e => e.timestamp)) : 0
+    });
   }
 
   /**
@@ -189,7 +189,7 @@ class SecurityMonitor {
       event.severity !== 'low'
     );
 
-    return securityThreats.slice(-limit);
+    return(securityThreats.slice(-limit));
   }
 
   /**
@@ -201,7 +201,7 @@ class SecurityMonitor {
   }
 
   private generateEventId(): string {
-    return generateSecureIdentifier('sec', 12);
+    return(generateSecureIdentifier('sec', 12));
   }
 
   private handleSecurityEvent(event: SecurityEvent): void {

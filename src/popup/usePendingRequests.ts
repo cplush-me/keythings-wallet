@@ -15,12 +15,12 @@ import type {
   PendingSendTokensRequest,
   PendingSetInfoRequest,
   PendingSwitchNetworkRequest,
-  PendingUpdatePermissionsRequest,
+  PendingUpdatePermissionsRequest
 } from '~/types/dapp-requests';
 import type {
   KeetaTransaction,
   KeetaTransactionOperation,
-  TransactionRiskAssessment,
+  TransactionRiskAssessment
 } from '~/lib/wallet-provider';
 import type { SerializedKeetaError } from '~/lib/wallet-provider';
 import type { ApprovalDecision } from '~/types/approvals';
@@ -49,15 +49,15 @@ type RuntimeMessageListener = (
   sendResponse: (response?: unknown) => void,
 ) => void;
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
+const isObject = (value: unknown): value is { [key: string]: unknown } =>
   typeof value === 'object' && value !== null;
 
 const isPendingRequestsResponse = (value: unknown): value is PendingRequestsResponse => {
   if (!isObject(value) || value.type !== 'keeta:pending-requests') {
-    return false;
+    return(false);
   }
 
-  return Array.isArray(value.requests);
+  return(Array.isArray(value.requests));
 };
 
 const isRequestProcessedResponse = (value: unknown): value is RequestProcessedResponse =>
@@ -73,12 +73,12 @@ const BUILDER_WARNING_CODES: BuilderSummaryWarning['code'][] = [
   'TOKEN_METADATA_MISSING',
   'TOKEN_METADATA_MALFORMED',
   'UNSUPPORTED_OPERATION',
-  'FEE_ESTIMATION_FAILED',
+  'FEE_ESTIMATION_FAILED'
 ];
 
 const parseBuilderTransfer = (value: unknown): BuilderTransferSummary | null => {
   if (!isObject(value)) {
-    return null;
+    return(null);
   }
 
   const id = typeof value.id === 'number' ? value.id : null;
@@ -86,13 +86,13 @@ const parseBuilderTransfer = (value: unknown): BuilderTransferSummary | null => 
   const amount = typeof value.amount === 'string' ? value.amount : null;
 
   if (id === null || type === null || !amount) {
-    return null;
+    return(null);
   }
 
   const transfer: BuilderTransferSummary = {
     id,
     type,
-    amount,
+    amount
   };
 
   if (typeof value.token === 'string') {
@@ -114,28 +114,28 @@ const parseBuilderTransfer = (value: unknown): BuilderTransferSummary | null => 
     transfer.tokenMetadata = null;
   }
 
-  return transfer;
+  return(transfer);
 };
 
 const parseBuilderTransfers = (value: unknown): BuilderTransferSummary[] => {
   if (!Array.isArray(value)) {
-    return [];
+    return([]);
   }
 
-  return value
+  return(value
     .map(parseBuilderTransfer)
     .filter((entry): entry is BuilderTransferSummary => entry !== null)
-    .sort((a, b) => a.id - b.id);
+    .sort((a, b) => a.id - b.id));
 };
 
 const parseBuilderNetworkFee = (value: unknown): BuilderNetworkFeeSummary | null => {
   if (!isObject(value)) {
-    return null;
+    return(null);
   }
 
   const amount = typeof value.amount === 'string' ? value.amount : null;
   if (!amount) {
-    return null;
+    return(null);
   }
 
   const formatted = typeof value.formatted === 'string' ? value.formatted : amount;
@@ -144,25 +144,25 @@ const parseBuilderNetworkFee = (value: unknown): BuilderNetworkFeeSummary | null
   const fieldType = value.fieldType === 'decimalPlaces' || value.fieldType === 'decimals' ? value.fieldType : 'decimals';
   const ticker = typeof value.ticker === 'string' ? value.ticker : '';
 
-  return {
+  return({
     amount,
     formatted,
     token,
     decimals,
     fieldType,
-    ticker,
-  } satisfies BuilderNetworkFeeSummary;
+    ticker
+  } satisfies BuilderNetworkFeeSummary);
 };
 
 const parseBuilderWarnings = (value: unknown): BuilderSummaryWarning[] => {
   if (!Array.isArray(value)) {
-    return [];
+    return([]);
   }
 
-  return value
+  return(value
     .map((entry) => {
       if (!isObject(entry)) {
-        return null;
+        return(null);
       }
 
       const code = typeof entry.code === 'string' && BUILDER_WARNING_CODES.includes(entry.code as BuilderSummaryWarning['code'])
@@ -171,24 +171,24 @@ const parseBuilderWarnings = (value: unknown): BuilderSummaryWarning[] => {
       const message = typeof entry.message === 'string' ? entry.message : null;
 
       if (!code || !message) {
-        return null;
+        return(null);
       }
 
       const warning: BuilderSummaryWarning = { code, message };
       if (typeof entry.token === 'string') {
         warning.token = entry.token;
       }
-      return warning;
+      return(warning);
     })
-    .filter((entry): entry is BuilderSummaryWarning => entry !== null);
+    .filter((entry): entry is BuilderSummaryWarning => entry !== null));
 };
 
 const parseTransactionOperation = (value: unknown): KeetaTransactionOperation | null => {
   if (!isObject(value) || typeof (value as { type?: unknown }).type !== 'string') {
-    return null;
+    return(null);
   }
 
-  const record = value as Record<string, unknown>;
+  const record = value;
   const operation: KeetaTransactionOperation = { type: record.type as string };
 
   if (typeof record.tokenAccount === 'string') {
@@ -200,18 +200,18 @@ const parseTransactionOperation = (value: unknown): KeetaTransactionOperation | 
   }
 
   if (isObject(record.info) && !Array.isArray(record.info)) {
-    operation.info = record.info as Record<string, unknown>;
+    operation.info = record.info;
   }
 
-  return operation;
+  return(operation);
 };
 
 const parseTransactionRisk = (value: unknown): TransactionRiskAssessment | null => {
   if (!isObject(value)) {
-    return null;
+    return(null);
   }
 
-  const record = value as Record<string, unknown>;
+  const record = value;
   const level = record.level;
   const message = record.message;
 
@@ -219,22 +219,22 @@ const parseTransactionRisk = (value: unknown): TransactionRiskAssessment | null 
     (level === 'low' || level === 'medium' || level === 'high') &&
     typeof message === 'string'
   ) {
-    return { level, message } satisfies TransactionRiskAssessment;
+    return({ level, message } satisfies TransactionRiskAssessment);
   }
 
-  return null;
+  return(null);
 };
 
 const parseTransaction = (value: unknown): KeetaTransaction | null => {
   if (!isObject(value)) {
-    return null;
+    return(null);
   }
 
   const to = typeof value.to === 'string' ? value.to : null;
   const amount = typeof value.amount === 'string' ? value.amount : null;
 
   if (!to || !amount) {
-    return null;
+    return(null);
   }
 
   const transaction: KeetaTransaction = { to, amount };
@@ -266,17 +266,17 @@ const parseTransaction = (value: unknown): KeetaTransaction | null => {
     }
   }
 
-  return transaction;
+  return(transaction);
 };
 
 const parseCreateTokenRequest = (
-  value: Record<string, unknown>,
+  value: { [key: string]: unknown },
   common: {
     id: string;
     origin: string;
     createdAt: number;
     pageUrl: string | null;
-  },
+  }
 ): PendingCreateTokenRequest | null => {
   const name = typeof value.name === 'string' && value.name.trim().length > 0 ? value.name : null;
   const symbol = typeof value.symbol === 'string' ? value.symbol : '';
@@ -297,28 +297,28 @@ const parseCreateTokenRequest = (
   const accessMode = typeof value.accessMode === 'string' ? value.accessMode : 'public';
 
   if (!name || decimals === null || !initialSupply) {
-    return null;
+    return(null);
   }
 
-  return {
+  return({
     ...common,
     requestType: 'createToken',
     name,
     symbol,
     decimals,
     initialSupply,
-    accessMode,
-  } satisfies PendingCreateTokenRequest;
+    accessMode
+  } satisfies PendingCreateTokenRequest);
 };
 
 const parseSendTokensRequest = (
-  value: Record<string, unknown>,
+  value: { [key: string]: unknown },
   common: {
     id: string;
     origin: string;
     createdAt: number;
     pageUrl: string | null;
-  },
+  }
 ): PendingSendTokensRequest | null => {
   const recipient = typeof value.recipient === 'string' && value.recipient.trim().length > 0
     ? value.recipient
@@ -331,26 +331,26 @@ const parseSendTokensRequest = (
     : null;
 
   if (!recipient || !amount || !token) {
-    return null;
+    return(null);
   }
 
-  return {
+  return({
     ...common,
     requestType: 'sendTokens',
     recipient,
     amount,
-    token,
-  } satisfies PendingSendTokensRequest;
+    token
+  } satisfies PendingSendTokensRequest);
 };
 
 const parseReceiveTokensRequest = (
-  value: Record<string, unknown>,
+  value: { [key: string]: unknown },
   common: {
     id: string;
     origin: string;
     createdAt: number;
     pageUrl: string | null;
-  },
+  }
 ): PendingReceiveTokensRequest | null => {
   const sender = typeof value.sender === 'string' && value.sender.trim().length > 0
     ? value.sender
@@ -363,26 +363,26 @@ const parseReceiveTokensRequest = (
     : null;
 
   if (!sender || !amount || !token) {
-    return null;
+    return(null);
   }
 
-  return {
+  return({
     ...common,
     requestType: 'receiveTokens',
     sender,
     amount,
-    token,
-  } satisfies PendingReceiveTokensRequest;
+    token
+  } satisfies PendingReceiveTokensRequest);
 };
 
 const parseModifyTokenSupplyRequest = (
-  value: Record<string, unknown>,
+  value: { [key: string]: unknown },
   common: {
     id: string;
     origin: string;
     createdAt: number;
     pageUrl: string | null;
-  },
+  }
 ): PendingModifyTokenSupplyRequest | null => {
   const tokenAddress = typeof value.tokenAddress === 'string' && value.tokenAddress.trim().length > 0
     ? value.tokenAddress
@@ -395,26 +395,26 @@ const parseModifyTokenSupplyRequest = (
     : null;
 
   if (!tokenAddress || !amount || !operation) {
-    return null;
+    return(null);
   }
 
-  return {
+  return({
     ...common,
     requestType: 'modifyTokenSupply',
     tokenAddress,
     amount,
-    operation,
-  } satisfies PendingModifyTokenSupplyRequest;
+    operation
+  } satisfies PendingModifyTokenSupplyRequest);
 };
 
 const parseModifyTokenBalanceRequest = (
-  value: Record<string, unknown>,
+  value: { [key: string]: unknown },
   common: {
     id: string;
     origin: string;
     createdAt: number;
     pageUrl: string | null;
-  },
+  }
 ): PendingModifyTokenBalanceRequest | null => {
   const account = typeof value.account === 'string' && value.account.trim().length > 0
     ? value.account
@@ -427,26 +427,26 @@ const parseModifyTokenBalanceRequest = (
     : null;
 
   if (!account || !amount || !tokenAddress) {
-    return null;
+    return(null);
   }
 
-  return {
+  return({
     ...common,
     requestType: 'modifyTokenBalance',
     account,
     amount,
-    tokenAddress,
-  } satisfies PendingModifyTokenBalanceRequest;
+    tokenAddress
+  } satisfies PendingModifyTokenBalanceRequest);
 };
 
 const parseUpdatePermissionsRequest = (
-  value: Record<string, unknown>,
+  value: { [key: string]: unknown },
   common: {
     id: string;
     origin: string;
     createdAt: number;
     pageUrl: string | null;
-  },
+  }
 ): PendingUpdatePermissionsRequest | null => {
   const account = typeof value.account === 'string' && value.account.trim().length > 0
     ? value.account
@@ -459,26 +459,26 @@ const parseUpdatePermissionsRequest = (
     : undefined;
 
   if (!account || !permissions) {
-    return null;
+    return(null);
   }
 
-  return {
+  return({
     ...common,
     requestType: 'updatePermissions',
     account,
     permissions,
-    ...(target ? { target } : {}),
-  } satisfies PendingUpdatePermissionsRequest;
+    ...(target ? { target } : {})
+  } satisfies PendingUpdatePermissionsRequest);
 };
 
 const parseSetInfoRequest = (
-  value: Record<string, unknown>,
+  value: { [key: string]: unknown },
   common: {
     id: string;
     origin: string;
     createdAt: number;
     pageUrl: string | null;
-  },
+  }
 ): PendingSetInfoRequest | null => {
   const infoValue = value.info;
   const account = typeof value.account === 'string' && value.account.trim().length > 0
@@ -486,25 +486,25 @@ const parseSetInfoRequest = (
     : null;
 
   if (!account || !isObject(infoValue)) {
-    return null;
+    return(null);
   }
 
-  return {
+  return({
     ...common,
     requestType: 'setInfo',
-    info: infoValue as Record<string, unknown>,
-    account,
-  } satisfies PendingSetInfoRequest;
+    info: infoValue,
+    account
+  } satisfies PendingSetInfoRequest);
 };
 
 const parseCreateStorageAccountRequest = (
-  value: Record<string, unknown>,
+  value: { [key: string]: unknown },
   common: {
     id: string;
     origin: string;
     createdAt: number;
     pageUrl: string | null;
-  },
+  }
 ): PendingCreateStorageAccountRequest | null => {
   const name = typeof value.name === 'string' && value.name.trim().length > 0
     ? value.name
@@ -520,101 +520,101 @@ const parseCreateStorageAccountRequest = (
     : null;
 
   if (!name || !permissions) {
-    return null;
+    return(null);
   }
 
-  return {
+  return({
     ...common,
     requestType: 'createStorageAccount',
     name,
     description,
     metadata,
-    permissions,
-  } satisfies PendingCreateStorageAccountRequest;
+    permissions
+  } satisfies PendingCreateStorageAccountRequest);
 };
 
 const parseSwitchNetworkRequest = (
-  value: Record<string, unknown>,
+  value: { [key: string]: unknown },
   common: {
     id: string;
     origin: string;
     createdAt: number;
     pageUrl: string | null;
-  },
+  }
 ): PendingSwitchNetworkRequest | null => {
   const network = value.network;
   const chainId = typeof value.chainId === 'string' ? value.chainId : null;
 
   if ((network === 'test' || network === 'main') && chainId) {
-    return {
+    return({
       ...common,
       requestType: 'switchNetwork',
       network,
-      chainId,
-    } satisfies PendingSwitchNetworkRequest;
+      chainId
+    } satisfies PendingSwitchNetworkRequest);
   }
 
-  return null;
+  return(null);
 };
 
 const parseBuilderPublishRequest = (
-  value: Record<string, unknown>,
+  value: { [key: string]: unknown },
   common: {
     id: string;
     origin: string;
     createdAt: number;
     pageUrl: string | null;
-  },
+  }
 ): PendingBuilderPublishRequest | null => {
   const operations = Array.isArray(value.operations) ? value.operations : [];
   const summary = isObject(value.summary) ? value.summary : null;
-  
+
   if (!summary) {
-    return null;
+    return(null);
   }
 
-  return {
+  return({
     ...common,
     requestType: 'builderPublish',
-    operations: operations as Array<{
+    operations: operations as {
       type: string;
       to?: string;
       amount?: string;
       token?: string;
       [key: string]: unknown;
-    }>,
+    }[],
     summary: {
       hasSendOperations: Boolean(summary.hasSendOperations),
       hasReceiveOperations: Boolean(summary.hasReceiveOperations),
       totalOperations: typeof summary.totalOperations === 'number' ? summary.totalOperations : 0,
-      sendOperations: Array.isArray(summary.sendOperations) ? summary.sendOperations as Array<{
+      sendOperations: Array.isArray(summary.sendOperations) ? summary.sendOperations as {
         to: string;
         amount: string;
         token?: string;
         tokenMetadata?: BuilderTokenMetadata | null;
-      }> : [],
-      receiveOperations: Array.isArray(summary.receiveOperations) ? summary.receiveOperations as Array<{
+      }[] : [],
+      receiveOperations: Array.isArray(summary.receiveOperations) ? summary.receiveOperations as {
         from: string;
         amount: string;
         token?: string;
         tokenMetadata?: BuilderTokenMetadata | null;
         to?: string;
-      }> : [],
-      otherOperations: Array.isArray(summary.otherOperations) ? summary.otherOperations as Array<{
+      }[] : [],
+      otherOperations: Array.isArray(summary.otherOperations) ? summary.otherOperations as {
         type: string;
         description: string;
         [key: string]: unknown;
-      }> : [],
+      }[] : [],
       transfers: parseBuilderTransfers(summary.transfers),
       networkFee: parseBuilderNetworkFee(summary.networkFee),
-      warnings: parseBuilderWarnings(summary.warnings),
-    },
-  } satisfies PendingBuilderPublishRequest;
+      warnings: parseBuilderWarnings(summary.warnings)
+    }
+  } satisfies PendingBuilderPublishRequest);
 };
 
 const parsePendingRequest = (value: unknown): PendingDappRequest | null => {
   if (!isObject(value)) {
-    return null;
+    return(null);
   }
 
   const id = typeof value.id === 'string' ? value.id : null;
@@ -624,93 +624,93 @@ const parsePendingRequest = (value: unknown): PendingDappRequest | null => {
   const type = value.requestType;
 
   if (!id || !origin || createdAt === null) {
-    return null;
+    return(null);
   }
 
   const common = { id, origin, createdAt, pageUrl } as const;
 
   if (type === 'transaction') {
-    const transaction = parseTransaction((value as Record<string, unknown>).transaction);
+    const transaction = parseTransaction((value).transaction);
     if (!transaction) {
-      return null;
+      return(null);
     }
-    const risk = parseTransactionRisk((value as Record<string, unknown>).risk);
-    return {
+    const risk = parseTransactionRisk((value).risk);
+    return({
       ...common,
       requestType: 'transaction',
       transaction,
-      ...(risk ? { risk } : {}),
-    };
+      ...(risk ? { risk } : {})
+    });
   }
 
   if (type === 'signMessage') {
     const message = typeof value.message === 'string' ? value.message : null;
     if (!message) {
-      return null;
+      return(null);
     }
 
-    return {
+    return({
       ...common,
       requestType: 'signMessage',
-      message,
-    };
+      message
+    });
   }
 
   if (type === 'createToken') {
-    return parseCreateTokenRequest(value as Record<string, unknown>, common);
+    return(parseCreateTokenRequest(value, common));
   }
 
   if (type === 'sendTokens') {
-    return parseSendTokensRequest(value as Record<string, unknown>, common);
+    return(parseSendTokensRequest(value, common));
   }
 
   if (type === 'receiveTokens') {
-    return parseReceiveTokensRequest(value as Record<string, unknown>, common);
+    return(parseReceiveTokensRequest(value, common));
   }
 
   if (type === 'modifyTokenSupply') {
-    return parseModifyTokenSupplyRequest(value as Record<string, unknown>, common);
+    return(parseModifyTokenSupplyRequest(value, common));
   }
 
   if (type === 'modifyTokenBalance') {
-    return parseModifyTokenBalanceRequest(value as Record<string, unknown>, common);
+    return(parseModifyTokenBalanceRequest(value, common));
   }
 
   if (type === 'updatePermissions') {
-    return parseUpdatePermissionsRequest(value as Record<string, unknown>, common);
+    return(parseUpdatePermissionsRequest(value, common));
   }
 
   if (type === 'setInfo') {
-    return parseSetInfoRequest(value as Record<string, unknown>, common);
+    return(parseSetInfoRequest(value, common));
   }
 
   if (type === 'createStorageAccount') {
-    return parseCreateStorageAccountRequest(value as Record<string, unknown>, common);
+    return(parseCreateStorageAccountRequest(value, common));
   }
 
   if (type === 'switchNetwork') {
-    return parseSwitchNetworkRequest(value as Record<string, unknown>, common);
+    return(parseSwitchNetworkRequest(value, common));
   }
 
   if (type === 'builderPublish') {
     secureLogger.debug('[PARSE_REQUEST] Parsing builderPublish request:', value);
-    secureLogger.debug('[PARSE_REQUEST] Raw summary from storage:', (value as Record<string, unknown>)?.summary);
-    const summaryRaw = (value as Record<string, unknown>)?.summary;
-    const summary = summaryRaw && typeof summaryRaw === 'object' ? summaryRaw as Record<string, unknown> : null;
+    secureLogger.debug('[PARSE_REQUEST] Raw summary from storage:', (value)?.summary);
+    const summaryRaw = (value)?.summary;
+    const summary = summaryRaw && typeof summaryRaw === 'object' ? summaryRaw as { [key: string]: unknown } : null;
     secureLogger.debug('[PARSE_REQUEST] Raw sendOperations from storage:', summary && Array.isArray(summary.sendOperations) ? summary.sendOperations : null);
     secureLogger.debug('[PARSE_REQUEST] Raw receiveOperations from storage:', summary && Array.isArray(summary.receiveOperations) ? summary.receiveOperations : null);
     secureLogger.debug('[PARSE_REQUEST] Raw otherOperations from storage:', summary && Array.isArray(summary.otherOperations) ? summary.otherOperations : null);
-    const result = parseBuilderPublishRequest(value as Record<string, unknown>, common);
+    const result = parseBuilderPublishRequest(value, common);
     secureLogger.debug('[PARSE_REQUEST] builderPublish parse result:', result);
     secureLogger.debug('[PARSE_REQUEST] Parsed summary:', result?.summary);
     secureLogger.debug('[PARSE_REQUEST] Parsed sendOperations:', result?.summary?.sendOperations);
     secureLogger.debug('[PARSE_REQUEST] Parsed receiveOperations:', result?.summary?.receiveOperations);
     secureLogger.debug('[PARSE_REQUEST] Parsed otherOperations:', result?.summary?.otherOperations);
-    return result;
+    return(result);
   }
 
   secureLogger.debug('[PARSE_REQUEST] Unknown request type:', type);
-  return null;
+  return(null);
 };
 
 const normaliseRequests = (requests: unknown[]): PendingDappRequest[] =>
@@ -767,7 +767,7 @@ export const usePendingRequests = () => {
   const respond = useCallback(
     async (requestId: string, decision: ApprovalDecision, payload?: unknown): Promise<void> => {
       if (!requestId) {
-        throw new Error('Invalid request identifier');
+        throw(new Error('Invalid request identifier'));
       }
 
       try {
@@ -777,11 +777,11 @@ export const usePendingRequests = () => {
           type: 'keeta:respondPendingRequest',
           requestId,
           decision,
-          payload,
+          payload
         });
 
         if (isErrorResponse(response)) {
-          throw new Error(response.error.message);
+          throw(new Error(response.error.message));
         }
 
         if (response !== undefined && !isRequestProcessedResponse(response)) {
@@ -789,17 +789,17 @@ export const usePendingRequests = () => {
         }
       } catch (error) {
         if (error instanceof RuntimeMessagingUnavailableError) {
-          throw new Error('Wallet runtime is unavailable');
+          throw(new Error('Wallet runtime is unavailable'));
         }
         if (error instanceof Error) {
-          throw error;
+          throw(error);
         }
-        throw new Error('Failed to update request');
+        throw(new Error('Failed to update request'));
       } finally {
         void refresh();
       }
     },
-    [refresh],
+    [refresh]
   );
 
   useEffect(() => {
@@ -819,10 +819,10 @@ export const usePendingRequests = () => {
 
     chrome.runtime.onMessage.addListener(listener);
 
-    return () => {
+    return(() => {
       chrome.runtime.onMessage.removeListener(listener);
-    };
+    });
   }, [refresh]);
 
-  return { requests, isLoading, refresh, respond };
+  return({ requests, isLoading, refresh, respond });
 };

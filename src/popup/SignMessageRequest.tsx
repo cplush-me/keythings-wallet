@@ -6,7 +6,7 @@ import type { PendingSignMessageRequest } from '~/types/dapp-requests';
 
 const NETWORK_LABELS: Record<'test' | 'main', string> = {
   test: 'Keeta Test Network',
-  main: 'Keeta Main Network',
+  main: 'Keeta Main Network'
 };
 
 const extractHost = (origin: string): string => {
@@ -33,16 +33,16 @@ const extractPath = (pageUrl: string | null): string | null => {
 
 const summariseAddress = (address: string | null | undefined): { display: string; full?: string } => {
   if (!address) {
-    return { display: 'Not connected' };
+    return{ display: 'Not connected' };
   }
 
   if (address.length <= 12) {
-    return { display: address, full: address };
+    return{ display: address, full: address };
   }
 
-  return {
+  return{
     display: `${address.slice(0, 6)}…${address.slice(-4)}`,
-    full: address,
+    full: address
   };
 };
 
@@ -67,7 +67,7 @@ const SignMessageRequest: FC<SignMessageRequestProps> = ({
   isProcessing,
   errorMessage,
   queueSize,
-  queueIndex,
+  queueIndex
 }) => {
   const originHost = extractHost(request.origin);
   const pagePath = extractPath(request.pageUrl);
@@ -80,7 +80,7 @@ const SignMessageRequest: FC<SignMessageRequestProps> = ({
   const handleApprove = () => onDecision('approve');
   const handleReject = () => onDecision('reject');
 
-  return (
+  return(
     <div className="journey card card--full connection-approval">
       <div className="journey-navbar">
         <div className="journey-navbar-left" />

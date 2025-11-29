@@ -10,12 +10,12 @@ import { AssetMovement } from '@keetanetwork/anchor';
 import type {
   KeetaAssetMovementTransaction,
   MovableAsset,
-  AssetLocationLike,
+  AssetLocationLike
 } from '@keetanetwork/anchor/services/asset-movement/common.js';
 
 const NETWORK_LABELS: Record<'test' | 'main', string> = {
   test: 'Keeta Testnet',
-  main: 'Keeta Mainnet',
+  main: 'Keeta Mainnet'
 };
 import {
   Send,
@@ -28,7 +28,7 @@ import {
   CreditCard,
   Copy,
   Download,
-  Share2,
+  Share2
 } from 'lucide-react';
 import QRCode from 'react-qr-code';
 import {
@@ -114,7 +114,7 @@ const VIEW_HIERARCHY: readonly DashboardView[] = [
   'swap',
   'add-resolver',
   'preferences',
-  'settings',
+  'settings'
 ];
 const ADD_CONTACT_SOURCE_RESET_DELAY = VIEW_TRANSITION_DURATION + 50;
 
@@ -138,7 +138,7 @@ export default function Dashboard() {
     allBalances,
     lockSession,
     isConnected,
-    recoverFromVotingConflict,
+    recoverFromVotingConflict
   } = useKeeta(
     state => ({
       client: state.client,
@@ -150,9 +150,9 @@ export default function Dashboard() {
       allBalances: state.allBalances,
       lockSession: state.lockSession,
       isConnected: state.isConnected,
-      recoverFromVotingConflict: state.recoverFromVotingConflict,
+      recoverFromVotingConflict: state.recoverFromVotingConflict
     }),
-    shallow,
+    shallow
   );
 
   const { baseTokenAddress, getTokenMetadata } = useTokenService();
@@ -164,11 +164,11 @@ export default function Dashboard() {
     previous: previousView,
     direction: viewDirection,
     animating: isViewAnimating,
-    goTo: goToViewInternal,
+    goTo: goToViewInternal
   } = useSlidingPanels<DashboardView>({
     initial: 'overview',
     order: VIEW_HIERARCHY,
-    duration: VIEW_TRANSITION_DURATION,
+    duration: VIEW_TRANSITION_DURATION
   });
   const [showNetworkSelector, setShowNetworkSelector] = useState(false);
   const [addContactSource, setAddContactSource] = useState<DashboardView | null>(null);
@@ -179,7 +179,7 @@ export default function Dashboard() {
   const receiveCopyTimeoutRef = useRef<number | null>(null);
   const anchorCopyTimeoutRef = useRef<number | null>(null);
   const baseTokenMetadataCacheRef = useRef<Map<string, { decimals: number; fieldType: TokenFieldType; ticker: string }>>(
-    new Map(),
+    new Map()
   );
   const tokenLoadStateRef = useRef<{
     key: string | null;
@@ -235,7 +235,7 @@ export default function Dashboard() {
 
   const activeAccountKey = React.useMemo(() => {
     const accountKey = account?.publicKeyString?.toString?.() ?? 'anonymous';
-    return `${accountKey}:${network ?? 'unknown'}`;
+    return`${accountKey}:${network ?? 'unknown'}`;
   }, [account?.publicKeyString, network]);
 
   const handleRecoverFromVotingConflict = useCallback(async () => {
@@ -270,7 +270,7 @@ export default function Dashboard() {
       Array.from({ length: TOKEN_SKELETON_COUNT }, (_, index) => (
         <TokenCardSkeleton key={`token-skeleton-${index}`} />
       )),
-    [],
+    []
   );
 
   // Get address early to avoid hoisting issues
@@ -320,10 +320,10 @@ export default function Dashboard() {
   // Load token data with proper metadata handling
   const resolveBaseTokenBalance = useCallback(
     async (
-      balances?: NormalizedBalance[],
+      balances?: NormalizedBalance[]
     ): Promise<{ formatted: string; info: { amount: bigint; decimals: number; fieldType: TokenFieldType; ticker: string } | null }> => {
       if (!account) {
-        return { formatted: '—', info: null };
+        return{ formatted: '—', info: null };
       }
 
       const metadataKey = `${network ?? 'unknown'}:${baseTokenAddress ?? 'base-token'}`;
@@ -349,14 +349,14 @@ export default function Dashboard() {
             const cachedMetadata = baseTokenMetadataCacheRef.current.get(metadataKey);
 
             if (cachedMetadata) {
-              return {
+              return{
                 formatted: formatBalance(balanceValue, cachedMetadata.decimals, cachedMetadata.fieldType, cachedMetadata.ticker),
                 info: {
                   amount: balanceValue,
                   decimals: cachedMetadata.decimals,
                   fieldType: cachedMetadata.fieldType,
-                  ticker: cachedMetadata.ticker,
-                },
+                  ticker: cachedMetadata.ticker
+                }
               };
             }
 
@@ -365,7 +365,7 @@ export default function Dashboard() {
               baseEntry.metadata,
               undefined,
               baseTokenAddress,
-              fetchTokenMetadata,
+              fetchTokenMetadata
             );
 
             const decimals =
@@ -377,14 +377,14 @@ export default function Dashboard() {
 
             baseTokenMetadataCacheRef.current.set(metadataKey, { decimals, fieldType, ticker });
 
-            return {
+            return{
               formatted: formatBalance(balanceValue, decimals, fieldType, ticker),
               info: {
                 amount: balanceValue,
                 decimals,
                 fieldType,
-                ticker,
-              },
+                ticker
+              }
             };
           }
         }
@@ -394,25 +394,25 @@ export default function Dashboard() {
           if (baseBalance !== null && baseBalance !== undefined) {
             const cachedMetadata = baseTokenMetadataCacheRef.current.get(metadataKey);
             if (cachedMetadata) {
-              return {
+              return{
                 formatted: formatBalance(baseBalance, cachedMetadata.decimals, cachedMetadata.fieldType, cachedMetadata.ticker),
                 info: {
                   amount: baseBalance,
                   decimals: cachedMetadata.decimals,
                   fieldType: cachedMetadata.fieldType,
-                  ticker: cachedMetadata.ticker,
-                },
+                  ticker: cachedMetadata.ticker
+                }
               };
             }
 
-            return {
+            return{
               formatted: formatBalance(baseBalance, 0, 'decimals', ''),
               info: {
                 amount: baseBalance,
                 decimals: 0,
                 fieldType: 'decimals',
-                ticker: '',
-              },
+                ticker: ''
+              }
             };
           }
         }
@@ -420,9 +420,9 @@ export default function Dashboard() {
         secureLogger.warn('Balance fetch error', error);
       }
 
-      return { formatted: '—', info: null };
+      return{ formatted: '—', info: null };
     },
-    [account, allBalances, baseTokenAddress, client, fetchTokenMetadata, formatBalance, getBalance, network],
+    [account, allBalances, baseTokenAddress, client, fetchTokenMetadata, formatBalance, getBalance, network]
   );
 
   const loadTokenData = useCallback(
@@ -469,7 +469,7 @@ export default function Dashboard() {
         key: requestKey,
         inFlight: true,
         lastUpdated: tokenLoadStateRef.current.lastUpdated,
-        balances: tokenLoadStateRef.current.key === requestKey ? tokenLoadStateRef.current.balances : null,
+        balances: tokenLoadStateRef.current.key === requestKey ? tokenLoadStateRef.current.balances : null
       };
 
       setLoading(true);
@@ -481,7 +481,7 @@ export default function Dashboard() {
           key: requestKey,
           inFlight: true,
           lastUpdated: tokenLoadStateRef.current.lastUpdated,
-          balances,
+          balances
         };
 
         if (latestTokenRequestRef.current !== requestId || activeAccountKey !== requestKey) {
@@ -502,7 +502,7 @@ export default function Dashboard() {
             balance: baseBalanceResult.formatted,
             baseInfo: baseBalanceResult.info,
             tokens: [] as TokenRow[],
-            malformed: [] as TokenRow[],
+            malformed: [] as TokenRow[]
           };
 
           lastTokenSnapshotRef.current = snapshot;
@@ -522,7 +522,7 @@ export default function Dashboard() {
                 balanceEntry.metadata,
                 undefined,
                 baseTokenAddress,
-                fetchTokenMetadata,
+                fetchTokenMetadata
               );
 
               const tokenRow: TokenRow = {
@@ -532,10 +532,10 @@ export default function Dashboard() {
                 ticker: processedData.ticker,
                 decimals: typeof processedData.decimals === 'number' ? processedData.decimals : 0,
                 fieldType: processedData.fieldType || 'decimals',
-                metadata: processedData.metadata,
+                metadata: processedData.metadata
               };
 
-              return { tokenRow, malformed: false } as const;
+              return{ tokenRow, malformed: false } as const;
             } catch (error) {
               secureLogger.warn('Failed to process token metadata', { token: balanceEntry.token, error });
               const fallback: TokenRow = {
@@ -544,11 +544,11 @@ export default function Dashboard() {
                 name: balanceEntry.token,
                 ticker: balanceEntry.token.slice(0, 4).toUpperCase(),
                 decimals: 0,
-                fieldType: 'decimals',
+                fieldType: 'decimals'
               };
-              return { tokenRow: fallback, malformed: true } as const;
+              return{ tokenRow: fallback, malformed: true } as const;
             }
-          }),
+          })
         );
 
         if (latestTokenRequestRef.current !== requestId || activeAccountKey !== requestKey) {
@@ -570,7 +570,7 @@ export default function Dashboard() {
           balance: baseBalanceResult.formatted,
           baseInfo: baseBalanceResult.info,
           tokens: [...validTokens],
-          malformed: [...malformed],
+          malformed: [...malformed]
         };
 
         lastTokenSnapshotRef.current = snapshot;
@@ -587,7 +587,7 @@ export default function Dashboard() {
             key: activeAccountKey,
             inFlight: false,
             lastUpdated: Date.now(),
-            balances: tokenLoadStateRef.current.balances,
+            balances: tokenLoadStateRef.current.balances
           };
         } else {
           tokenLoadStateRef.current.inFlight = false;
@@ -605,8 +605,8 @@ export default function Dashboard() {
       baseTokenAddress,
       client,
       fetchTokenMetadata,
-      resolveBaseTokenBalance,
-    ],
+      resolveBaseTokenBalance
+    ]
   );
 
   useEffect(() => {
@@ -633,14 +633,14 @@ export default function Dashboard() {
 
     const handleStorageChange = (
       changes: { [key: string]: chrome.storage.StorageChange },
-      areaName: chrome.storage.AreaName,
+      areaName: chrome.storage.AreaName
     ) => {
       if (areaName !== 'local') {
         return;
       }
 
       const relevantKey = (['lastActivityEvent', 'lastTransaction', 'lastTokenCreation'] as const).find(
-        (key) => changes[key],
+        (key) => changes[key]
       );
 
       if (!relevantKey) {
@@ -666,7 +666,7 @@ export default function Dashboard() {
               if (runtimeError && import.meta.env.DEV) {
                 secureLogger.warn('Dashboard: SYNC_HISTORY message failed', runtimeError);
               }
-            },
+            }
           );
         } catch (error) {
           if (import.meta.env.DEV) {
@@ -678,7 +678,7 @@ export default function Dashboard() {
 
     chrome.storage.onChanged.addListener(handleStorageChange);
 
-    return () => {
+    return() => {
       chrome.storage.onChanged.removeListener(handleStorageChange);
     };
   }, []);
@@ -702,7 +702,7 @@ export default function Dashboard() {
         anchorCopyTimeoutRef.current = null;
       }
     },
-    [],
+    []
   );
 
 
@@ -721,16 +721,16 @@ export default function Dashboard() {
           const isFromSendFlow = current === 'send';
 
           if (isSendToAddContact) {
-            return 'forward';
+            return'forward';
           }
           if (isAddContactBack) {
-            return 'backward';
+            return'backward';
           }
           if (isToSendFlow) {
-            return 'forward';
+            return'forward';
           }
           if (isFromSendFlow) {
-            return 'backward';
+            return'backward';
           }
 
           return defaultDirection;
@@ -743,9 +743,9 @@ export default function Dashboard() {
               clearAddContactSourceTimeoutRef.current = null;
             }
           }
-        },
+        }
       }),
-    [addContactSource, goToViewInternal],
+    [addContactSource, goToViewInternal]
   );
 
   const handleOpenSendFlow = useCallback(() => {
@@ -805,48 +805,48 @@ export default function Dashboard() {
     (event) => {
       const sanitized = sanitizeAndReportInput(event.target.value, 'receive.amount', {
         mode: 'numeric',
-        maxLength: 64,
+        maxLength: 64
       })
         .replace(/,/g, '.')
         .trim();
       setReceiveAmount(sanitized);
     },
-    [],
+    []
   );
 
   const getBaseTokenInfo = useCallback((): { symbol: string } => {
     if (!baseTokenAddress) {
-      return { symbol: 'KTA' };
+      return{ symbol: 'KTA' };
     }
 
     const baseToken = tokens.find((token) => token.token === baseTokenAddress);
     if (!baseToken) {
-      return { symbol: 'KTA' };
+      return{ symbol: 'KTA' };
     }
 
     if (baseToken.ticker && typeof baseToken.ticker === 'string') {
-      return { symbol: baseToken.ticker };
+      return{ symbol: baseToken.ticker };
     }
 
     if (baseToken.name && typeof baseToken.name === 'string') {
-      return { symbol: baseToken.name };
+      return{ symbol: baseToken.name };
     }
 
-    return { symbol: 'KTA' };
+    return{ symbol: 'KTA' };
   }, [baseTokenAddress, tokens]);
 
   const formatAnchorLocation = (location: string): string => {
     if (location.startsWith('chain:keeta:')) {
-      return 'Keeta';
+      return'Keeta';
     }
 
     const baseChainIdString = ASSET_MOVEMENT_BASE_CHAIN_ID.toString();
     if (location === `chain:evm:${baseChainIdString}`) {
-      return 'Base';
+      return'Base';
     }
 
     if (location.startsWith('chain:evm:')) {
-      return 'EVM';
+      return'EVM';
     }
 
     return location;
@@ -854,7 +854,7 @@ export default function Dashboard() {
 
   const generatePaymentRequestValue = useCallback((): string => {
     if (!address) {
-      return '';
+      return'';
     }
 
     const networkValue: 'test' | 'main' = network === 'test' || network === 'main' ? network : 'test';
@@ -862,7 +862,7 @@ export default function Dashboard() {
 
     const payload: { address: string; network: 'test' | 'main'; amount?: string } = {
       address,
-      network: networkValue,
+      network: networkValue
     };
 
     if (trimmedAmount) {
@@ -889,7 +889,7 @@ export default function Dashboard() {
       const providers = await assetMovementClient.getProvidersForTransfer({
         asset: baseTokenAddress as MovableAsset,
         from: baseLocation,
-        to: keetaLocation,
+        to: keetaLocation
       });
 
       if (!providers || providers.length === 0) {
@@ -904,7 +904,7 @@ export default function Dashboard() {
         asset: baseTokenAddress as MovableAsset,
         destinationLocation: keetaLocation,
         destinationAddress: address,
-        sourceLocation: baseLocation,
+        sourceLocation: baseLocation
       });
 
       if (!response || !response.ok) {
@@ -941,7 +941,7 @@ export default function Dashboard() {
       const providers = await assetMovementClient.getProvidersForTransfer({
         asset: baseTokenAddress as MovableAsset,
         from: baseLocation,
-        to: keetaLocation,
+        to: keetaLocation
       });
 
       if (!providers || providers.length === 0) {
@@ -956,17 +956,17 @@ export default function Dashboard() {
         persistentAddresses: [
           {
             location: baseLocation,
-            persistentAddress: anchorDepositAddress,
-          },
+            persistentAddress: anchorDepositAddress
+          }
         ],
         to: {
           location: keetaLocation,
           userAddress: address,
-          asset: baseTokenAddress as MovableAsset,
+          asset: baseTokenAddress as MovableAsset
         },
         pagination: {
-          limit: 5,
-        },
+          limit: 5
+        }
       });
 
       if (!response || !response.ok) {
@@ -1007,7 +1007,7 @@ export default function Dashboard() {
         receiveCopyTimeoutRef.current = null;
       }, 2000);
       secureLogger.debug('Address copied to clipboard from receive modal', {
-        address,
+        address
       });
     } catch (error) {
       secureLogger.error('Failed to copy address to clipboard from receive modal', error);
@@ -1103,7 +1103,7 @@ export default function Dashboard() {
         receiveCopyTimeoutRef.current = null;
       }, 2000);
       secureLogger.debug('Receive share content copied to clipboard as fallback', {
-        type: receiveTab,
+        type: receiveTab
       });
     } catch (error) {
       secureLogger.error('Failed to share from receive modal', error);
@@ -1126,7 +1126,7 @@ export default function Dashboard() {
         anchorCopyTimeoutRef.current = null;
       }, 2000);
       secureLogger.debug('Anchor deposit address copied to clipboard from receive modal', {
-        address: anchorDepositAddress,
+        address: anchorDepositAddress
       });
     } catch (error) {
       secureLogger.error('Failed to copy anchor deposit address from receive modal', error);
@@ -1152,7 +1152,7 @@ export default function Dashboard() {
       setContactPrefillAddress(prefillAddress && typeof prefillAddress === 'string' ? prefillAddress.trim() : null);
       goToView('add-contact');
     },
-    [goToView],
+    [goToView]
   );
 
   const handleAddContactBack = useCallback(() => {
@@ -1236,7 +1236,7 @@ export default function Dashboard() {
       setSelectedTokenForSend(baseTokenAddress || null);
       goToView('send');
     },
-    [baseTokenAddress, goToView, tokens],
+    [baseTokenAddress, goToView, tokens]
   );
 
   const handleBuyFiatBack = useCallback(() => {
@@ -1364,7 +1364,7 @@ export default function Dashboard() {
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('touchstart', handleClickOutside);
 
-    return () => {
+    return() => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('touchstart', handleClickOutside);
     };
@@ -1399,7 +1399,7 @@ export default function Dashboard() {
         void loadTokenData();
       }
     },
-    [loadTokenData],
+    [loadTokenData]
   );
 
   // Calculate total wallet value
@@ -1435,7 +1435,7 @@ export default function Dashboard() {
         goToView('send');
       };
 
-      return (
+      return(
         <div
           className="token-card token-card--clickable"
           key={token.token}
@@ -1469,7 +1469,7 @@ export default function Dashboard() {
         </div>
       );
     },
-    [goToView, setSelectedTokenForSend, setSendPrefill, formatBalance],
+    [goToView, setSelectedTokenForSend, setSendPrefill, formatBalance]
   );
 
 
@@ -1477,11 +1477,11 @@ export default function Dashboard() {
 
   const renderView = (view: DashboardView, options?: { isPrevious?: boolean }) => {
     if (view === 'preferences') {
-      return <Preferences onClose={() => goToView('overview')} />;
+      return<Preferences onClose={() => goToView('overview')} />;
     }
 
     if (view === 'settings') {
-      return (
+      return(
         <SettingsPanel
           onClose={() => goToView('overview')}
           onWalletDeleted={() => {
@@ -1493,20 +1493,20 @@ export default function Dashboard() {
     }
 
     if (view === 'contacts') {
-      return <ContactsPage onBack={handleContactsBack} onAddContact={() => goToView('add-contact')} />;
+      return<ContactsPage onBack={handleContactsBack} onAddContact={() => goToView('add-contact')} />;
     }
 
     if (view === 'certificates') {
-      return <Certificates onBack={handleContactsBack} />;
+      return<Certificates onBack={handleContactsBack} />;
     }
 
     if (view === 'connected-dapps') {
-      return <ConnectedDapps onBack={handleConnectedDappsBack} />;
+      return<ConnectedDapps onBack={handleConnectedDappsBack} />;
     }
 
 
     if (view === 'add-contact') {
-      return (
+      return(
         <AddContact
           onBack={handleAddContactBack}
           onComplete={handleAddContactComplete}
@@ -1516,15 +1516,15 @@ export default function Dashboard() {
     }
 
     if (view === 'buy-fiat') {
-      return <BuyOnRamp onBack={handleBuyFiatBack} />;
+      return<BuyOnRamp onBack={handleBuyFiatBack} />;
     }
 
     if (view === 'buy-coffee') {
-      return <BuyCoffee onBack={handleBuyCoffeeBack} onSubmitTip={handleSubmitTip} client={client || undefined} baseTokenAddress={baseTokenAddress} />;
+      return<BuyCoffee onBack={handleBuyCoffeeBack} onSubmitTip={handleSubmitTip} client={client || undefined} baseTokenAddress={baseTokenAddress} />;
     }
 
     if (view === 'send') {
-      return (
+      return(
         <SendFlow
           accountAddress={address}
           tokens={tokens}
@@ -1549,7 +1549,7 @@ export default function Dashboard() {
     }
 
     if (view === 'swap') {
-      return (
+      return(
         <Swap
           onBack={() => goToView('overview', { direction: 'backward' })}
           tokens={tokens}
@@ -1561,7 +1561,7 @@ export default function Dashboard() {
     }
 
     if (view === 'add-resolver') {
-      return (
+      return(
         <AddResolver
           onBack={() => goToView('swap', { direction: 'backward' })}
           onComplete={() => goToView('swap', { direction: 'backward' })}
@@ -1571,7 +1571,7 @@ export default function Dashboard() {
     }
 
     if (view === 'manage-tokens') {
-      return (
+      return(
         <ManageTokens
           onBack={handleManageTokensBack}
           onNavigateToTokenDetail={handleNavigateToTokenDetail}
@@ -1581,12 +1581,12 @@ export default function Dashboard() {
     }
 
     if (view === 'create-token') {
-      return <CreateToken onBack={handleCreateTokenBack} />;
+      return<CreateToken onBack={handleCreateTokenBack} />;
     }
 
     if (view === 'developer') {
       const isPrevious = options?.isPrevious ?? false;
-      return (
+      return(
         <DeveloperTools
           key={`developer-${isPrevious ? 'previous' : 'current'}`}
           onBack={handleDeveloperBack}
@@ -1597,7 +1597,7 @@ export default function Dashboard() {
       );
     }
 
-    return (
+    return(
       <>
         <Modal
           open={showReceiveModal}
@@ -1678,7 +1678,7 @@ export default function Dashboard() {
                     justifyContent: 'center',
                     alignItems: 'center',
                     paddingTop: '24px',
-                    paddingBottom: '24px',
+                    paddingBottom: '24px'
                   }}
                 >
                   <div
@@ -1686,7 +1686,7 @@ export default function Dashboard() {
                       display: 'flex',
                       flexDirection: 'column',
                       alignItems: 'center',
-                      gap: 12,
+                      gap: 12
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
@@ -1767,7 +1767,7 @@ export default function Dashboard() {
                                   ? baseInfo.symbol.slice(0, 2).toUpperCase()
                                   : 'K';
 
-                              return (
+                              return(
                                 <>
                                   <div className="send-token-icon">
                                     {iconSrc ? (
@@ -1806,9 +1806,9 @@ export default function Dashboard() {
                                 const baseInfo = getBaseTokenInfo();
                                 const trimmed = receiveAmount.trim();
                                 if (trimmed) {
-                                  return `Request ${trimmed} ${baseInfo.symbol}`;
+                                  return`Request ${trimmed} ${baseInfo.symbol}`;
                                 }
-                                return `Request ${baseInfo.symbol}`;
+                                return`Request ${baseInfo.symbol}`;
                               })()}
                             </div>
                           </div>
@@ -1820,7 +1820,7 @@ export default function Dashboard() {
                         display: 'flex',
                         justifyContent: 'center',
                         alignItems: 'center',
-                        marginTop: '12px',
+                        marginTop: '12px'
                       }}
                     >
                       <div
@@ -1828,7 +1828,7 @@ export default function Dashboard() {
                           display: 'flex',
                           flexDirection: 'column',
                           alignItems: 'center',
-                          gap: 12,
+                          gap: 12
                         }}
                       >
                         <div className="receive-payment-qr-frame">
@@ -2056,7 +2056,7 @@ export default function Dashboard() {
               <div className="balance-subtitle">
                 {(() => {
                   if (!baseTokenBalanceInfo || !ktaPriceData) {
-                    return (
+                    return(
                       <>
                         <span className="text-gray-300">$0.00</span>
                         <span className="ml-2 text-gray-400">(+0.00% 24h)</span>
@@ -2068,10 +2068,10 @@ export default function Dashboard() {
                     baseTokenBalanceInfo.amount,
                     ktaPriceData,
                     baseTokenBalanceInfo.decimals,
-                    baseTokenBalanceInfo.fieldType,
+                    baseTokenBalanceInfo.fieldType
                   );
 
-                  return (
+                  return(
                     <>
                       <span className="text-gray-300">{ktaData.usdValue}</span>
                       <span className={`ml-2 ${ktaData.changeColor}`}>{ktaData.change24h}</span>
@@ -2220,7 +2220,7 @@ export default function Dashboard() {
   const stageClasses = ['dashboard-stage', 'sliding-stage'];
   if (isViewAnimating) stageClasses.push('dashboard-stage--animating', 'sliding-stage--animating');
 
-  return (
+  return(
     <>
       <div className="dashboard card card--full">
         <div className={stageClasses.join(' ')} data-direction={viewDirection}>

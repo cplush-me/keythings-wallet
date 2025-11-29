@@ -4,7 +4,7 @@ import {
   KEYTHINGS_CONTENT_BRIDGE_TARGET,
   KEYTHINGS_INPAGE_BRIDGE_TARGET,
   KEYTHINGS_INPAGE_PROVIDER_ID,
-  NETWORK_CHAIN_IDS,
+  NETWORK_CHAIN_IDS
 } from '../lib/wallet-provider';
 import type {
   CapabilityToken,
@@ -15,7 +15,7 @@ import type {
   KeetaProvider,
   KeetaProviderState,
   KeetaUserClient,
-  SerializedKeetaError,
+  SerializedKeetaError
 } from '../lib/wallet-provider';
 import { isValidCapability, normaliseCapabilityTokens } from './capability-token-utils';
 import { secureLogger } from '../lib/secure-logger';
@@ -29,7 +29,7 @@ interface KeetaProviderError extends Error {
 }
 
 const isSupportedExecutionContext = (): boolean => {
-  return isSupportedOrigin(window.location.origin, window.location.protocol);
+  return(isSupportedOrigin(window.location.origin, window.location.protocol));
 };
 
 type PendingRequestEntry = {
@@ -61,7 +61,7 @@ function setupInpageProvider(): void {
     selectedAddress: null,
     network: 'test',
     chainId: NETWORK_CHAIN_IDS.test,
-    isLocked: true, // Default to locked for security
+    isLocked: true // Default to locked for security
   };
 
   const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
@@ -70,7 +70,7 @@ function setupInpageProvider(): void {
   const capabilityCache = new Map<KeetaCapability, CapabilityToken>();
   const isDev =
     typeof import.meta !== 'undefined' &&
-    Boolean((import.meta as { env?: { DEV?: boolean } }).env?.DEV);
+    Boolean((import.meta as { env?: { DEV?: boolean }}).env?.DEV);
   let sendDeprecationWarned = false;
   const SEND_TRANSACTION_DEPRECATION_MESSAGE =
     'keeta.sendTransaction is deprecated. Use userClient.initBuilder() + publishBuilder() instead.';
@@ -134,7 +134,7 @@ function setupInpageProvider(): void {
 
   const preventLegacySend = (method: string): void => {
     if (method === 'keeta_sendTransaction') {
-      throw new Error(SEND_TRANSACTION_DEPRECATION_MESSAGE);
+      throw(new Error(SEND_TRANSACTION_DEPRECATION_MESSAGE));
     }
   };
 
@@ -187,7 +187,7 @@ function setupInpageProvider(): void {
     const cachedResult = rpcCache.get(method, params);
     if (cachedResult !== undefined) {
       secureLogger.debug('RPC cache HIT', { method, params });
-      return Promise.resolve(cachedResult);
+      return(Promise.resolve(cachedResult));
     }
 
     const id = ++requestIdCounter;
@@ -199,12 +199,12 @@ function setupInpageProvider(): void {
       }
       pendingRequests.delete(id);
       const timeoutError = Object.assign(new Error(`Keeta provider request timed out: ${method}`), {
-        code: 408,
+        code: 408
       });
       entry.reject(timeoutError);
     }, BRIDGE_REQUEST_TIMEOUT_MS);
 
-    return new Promise((resolve, reject) => {
+    return(new Promise((resolve, reject) => {
       // Wrap resolve to cache successful responses
       const wrappedResolve = (value: unknown) => {
         // Cache successful responses for cacheable methods
@@ -217,30 +217,30 @@ function setupInpageProvider(): void {
 
       pendingRequests.set(id, { resolve: wrappedResolve, reject, timeout: timeoutHandle, method });
       postToContentScript({ target: KEYTHINGS_CONTENT_BRIDGE_TARGET, type: 'request', id, method, params });
-    });
+    }));
   };
 
   const cacheCapabilityTokens = (tokens: CapabilityToken[]): CapabilityToken[] => {
     for (const token of tokens) {
       capabilityCache.set(token.capability, token);
     }
-    return tokens;
+    return(tokens);
   };
 
 
   const requestCapabilityTokens = async (capabilities: KeetaCapability[]): Promise<CapabilityToken[]> => {
     const unique = Array.from(new Set(capabilities));
     if (unique.length === 0) {
-      return [];
+      return([]);
     }
 
     const response = await sendRequest('keeta_requestCapabilities', [unique]);
     const tokens = normaliseCapabilityTokens(response);
-    return cacheCapabilityTokens(tokens);
+    return(cacheCapabilityTokens(tokens));
   };
 
   const refreshCapabilityTokens = async (
-    capabilities?: KeetaCapability[],
+    capabilities?: KeetaCapability[]
   ): Promise<CapabilityToken[]> => {
     const filtered = Array.isArray(capabilities)
       ? Array.from(new Set(capabilities.filter((entry) => isValidCapability(entry))))
@@ -248,33 +248,33 @@ function setupInpageProvider(): void {
 
     const response = await sendRequest(
       'keeta_refreshCapabilities',
-      filtered && filtered.length > 0 ? [filtered] : undefined,
+      filtered && filtered.length > 0 ? [filtered] : undefined
     );
     const tokens = normaliseCapabilityTokens(response);
-    return cacheCapabilityTokens(tokens);
+    return(cacheCapabilityTokens(tokens));
   };
 
   const ensureCapabilityToken = async (capability: KeetaCapability): Promise<CapabilityToken> => {
     const cached = capabilityCache.get(capability);
     if (cached) {
       if (cached.expiresAt === null) {
-        return cached;
+        return(cached);
       }
 
       const now = Date.now();
       if (cached.expiresAt > now) {
         if (cached.expiresAt - now > CAPABILITY_TOKEN_REFRESH_WINDOW_MS) {
-          return cached;
+          return(cached);
         }
 
         const refreshed = await refreshCapabilityTokens([capability]);
         const updated = refreshed.find((entry) => entry.capability === capability);
         if (updated) {
-          return updated;
+          return(updated);
         }
 
         if (cached.expiresAt > Date.now()) {
-          return cached;
+          return(cached);
         }
       }
     }
@@ -282,43 +282,43 @@ function setupInpageProvider(): void {
     const tokens = await requestCapabilityTokens([capability]);
     const match = tokens.find((entry) => entry.capability === capability);
     if (!match) {
-      throw new Error(`Capability ${capability} was not granted`);
+      throw(new Error(`Capability ${capability} was not granted`));
     }
-    return match;
+    return(match);
   };
 
   const deprecatedSendTransaction = (): never => {
-    throw new Error(SEND_TRANSACTION_DEPRECATION_MESSAGE);
+    throw(new Error(SEND_TRANSACTION_DEPRECATION_MESSAGE));
   };
 
   const provider: KeetaProvider = {
     get isKeeta() {
-      return true as const;
+      return(true as const);
     },
     get isAvailable() {
-      return true as const;
+      return(true as const);
     },
     get isConnected() {
-      return state.isConnected;
+      return(state.isConnected);
     },
     get selectedAddress() {
-      return state.selectedAddress;
+      return(state.selectedAddress);
     },
     get network() {
-      return state.network;
+      return(state.network);
     },
     get chainId() {
-      return state.chainId;
+      return(state.chainId);
     },
     request(args) {
       if (!args || typeof args !== 'object') {
-        return Promise.reject(new Error('Invalid request arguments'));
+        return(Promise.reject(new Error('Invalid request arguments')));
       }
       const { method, params } = args as { method?: unknown; params?: unknown[] };
       if (typeof method !== 'string') {
-        return Promise.reject(new Error('Invalid method'));
+        return(Promise.reject(new Error('Invalid method')));
       }
-      return sendRequest(method, Array.isArray(params) ? params : params !== undefined ? [params] : undefined);
+      return(sendRequest(method, Array.isArray(params) ? params : params !== undefined ? [params] : undefined));
     },
     send(method, params) {
       if (isDev && !sendDeprecationWarned) {
@@ -329,11 +329,11 @@ function setupInpageProvider(): void {
         }
         sendDeprecationWarned = true;
       }
-      return provider.request({ method, params });
+      return(provider.request({ method, params }));
     },
     on(event, listener) {
       if (typeof listener !== 'function') {
-        throw new Error('Listener must be a function');
+        throw(new Error('Listener must be a function'));
       }
       if (!listeners.has(event)) {
         listeners.set(event, new Set());
@@ -356,100 +356,100 @@ function setupInpageProvider(): void {
     async getAccounts() {
       const result = await provider.request({ method: 'keeta_getAccounts' });
       if (!Array.isArray(result)) {
-        return [];
+        return([]);
       }
       if (result.length === 0) {
         updateState({ isConnected: false, selectedAddress: null });
       } else {
         updateState({ isConnected: true, selectedAddress: String(result[0]) });
       }
-      return result.map((item) => String(item));
+      return(result.map((item) => String(item)));
     },
     async requestAccounts() {
       const result = await provider.request({ method: 'keeta_requestAccounts' });
       if (!Array.isArray(result)) {
-        return [];
+        return([]);
       }
       if (result.length === 0) {
         updateState({ isConnected: false, selectedAddress: null });
       } else {
         updateState({ isConnected: true, selectedAddress: String(result[0]) });
       }
-      return result.map((item) => String(item));
+      return(result.map((item) => String(item)));
     },
     async getBalance(address?: string) {
       const capability = await ensureCapabilityToken('read');
       const result = await provider.request({ method: 'keeta_getBalance', params: address ? [address, { capabilityToken: capability.token }] : undefined });
-      return typeof result === 'string' ? result : String(result ?? '0');
+      return(typeof result === 'string' ? result : String(result ?? '0'));
     },
     async getAllBalances() {
       const capability = await ensureCapabilityToken('read');
       const result = await provider.request({ method: 'keeta_getAllBalances', params: [{ capabilityToken: capability.token }] });
-      return Array.isArray(result) ? result : [];
+      return(Array.isArray(result) ? result : []);
     },
     async getNormalizedBalances() {
       const capability = await ensureCapabilityToken('read');
       const result = await provider.request({ method: 'keeta_getNormalizedBalances', params: [{ capabilityToken: capability.token }] });
-      return Array.isArray(result) ? result : [];
+      return(Array.isArray(result) ? result : []);
     },
     async getAccountState(account: string) {
       if (typeof account !== 'string' || account.trim().length === 0) {
-        throw new Error('Account address must be provided as a non-empty string');
+        throw(new Error('Account address must be provided as a non-empty string'));
       }
 
       const result = await provider.request({ method: 'keeta_getAccountState', params: [account] });
-      return result || null;
+      return(result || null);
     },
     async getBaseToken() {
       const result = await provider.request({ method: 'keeta_getBaseToken' });
-      return result || null;
+      return(result || null);
     },
     async isLocked() {
       const result = await provider.request({ method: 'keeta_isLocked' });
-      return typeof result === 'boolean' ? result : null;
+      return(typeof result === 'boolean' ? result : null);
     },
     async getKtaPrice() {
       const result = await provider.request({ method: 'keeta_getKtaPrice' });
-      return result || null;
+      return(result || null);
     },
     async signMessage(message: string) {
       const capability = await ensureCapabilityToken('sign');
       const result = await provider.request({
         method: 'keeta_signMessage',
-        params: [message, { capabilityToken: capability.token }],
+        params: [message, { capabilityToken: capability.token }]
       });
-      return typeof result === 'string' ? result : String(result ?? '');
+      return(typeof result === 'string' ? result : String(result ?? ''));
     },
     async requestCapabilities(capabilities) {
       if (!Array.isArray(capabilities) || capabilities.some((entry) => !isValidCapability(entry))) {
-        throw new Error('Invalid capabilities requested');
+        throw(new Error('Invalid capabilities requested'));
       }
-      return requestCapabilityTokens(capabilities);
+      return(requestCapabilityTokens(capabilities));
     },
     async refreshCapabilities(capabilities) {
       if (capabilities === undefined) {
-        return refreshCapabilityTokens();
+        return(refreshCapabilityTokens());
       }
       if (!Array.isArray(capabilities) || capabilities.some((entry) => !isValidCapability(entry))) {
-        throw new Error('Invalid capabilities requested');
+        throw(new Error('Invalid capabilities requested'));
       }
-      return refreshCapabilityTokens(capabilities);
+      return(refreshCapabilityTokens(capabilities));
     },
     async getNetwork() {
       const capability = await ensureCapabilityToken('read');
       const result = await provider.request({ method: 'keeta_getNetwork', params: [{ capabilityToken: capability.token }] });
       if (!result || typeof result !== 'object') {
-        throw new Error('Invalid network response');
+        throw(new Error('Invalid network response'));
       }
       const network = result as KeetaNetwork;
       updateState({ network: network.name as KeetaProviderState['network'], chainId: network.chainId });
-      return network;
+      return(network);
     },
     async switchNetwork(network) {
       const capability = await ensureCapabilityToken('network');
       await provider.request({
         method: 'keeta_switchNetwork',
-        params: [network, { capabilityToken: capability.token }],
+        params: [network, { capabilityToken: capability.token }]
       });
     },
     async getUserClient() {
@@ -459,67 +459,67 @@ function setupInpageProvider(): void {
       const resolveBaseToken = (address: string | null) => ({
         publicKeyString: address ?? 'keeta_base_token_placeholder',
         toString: () => address ?? 'keeta_base_token_placeholder',
-        get: () => address ?? 'keeta_base_token_placeholder',
+        get: () => address ?? 'keeta_base_token_placeholder'
       });
       const baseTokenValue = resolveBaseToken(
         baseTokenResult && typeof baseTokenResult === 'object' && 'address' in baseTokenResult
-          ? String((baseTokenResult as Record<string, unknown>).address)
-          : null,
+          ? String((baseTokenResult as { [key: string]: unknown }).address)
+          : null
       );
 
       const serializeAccountRef = (value: unknown): unknown => {
         if (value === null || value === undefined) {
-          return value;
+          return(value);
         }
         if (typeof value === 'string') {
-          return { publicKeyString: value };
+          return({ publicKeyString: value });
         }
         if (typeof value === 'object') {
-          const obj = value as Record<string, unknown>;
+          const obj = value as { [key: string]: unknown };
           if ('publicKeyString' in obj) {
-            return { publicKeyString: String(obj.publicKeyString) };
+            return({ publicKeyString: String(obj.publicKeyString) });
           }
           if ('account' in obj || 'token' in obj) {
-            return safeParseJsonSimple(
+            return(safeParseJsonSimple(
               JSON.stringify({
                 ...(obj.account ? { account: serializeAccountRef(obj.account) } : {}),
-                ...(obj.token ? { token: serializeAccountRef(obj.token) } : {}),
-              }),
-            ) ?? value;
+                ...(obj.token ? { token: serializeAccountRef(obj.token) } : {})
+              })
+            ) ?? value);
           }
         }
         const serialized = JSON.stringify(value);
-        return safeParseJsonSimple(serialized) ?? value;
+        return(safeParseJsonSimple(serialized) ?? value);
       };
 
       const builderFactory = () => {
         const operations: unknown[] = [];
-        let generatedAccount: Record<string, unknown> | null = null;
+        let generatedAccount: { [key: string]: unknown } | null = null;
 
-        return {
+        return({
           _operations: operations,
           generateIdentifier(algorithm: string) {
             generatedAccount = {
               _placeholder: true,
               algorithm,
-              publicKeyString: '_PLACEHOLDER_',
+              publicKeyString: '_PLACEHOLDER_'
             };
             operations.push({ type: 'generateIdentifier', algorithm });
-            return { account: generatedAccount };
+            return({ account: generatedAccount });
           },
           async computeBuilderBlocks() {
-            return provider.request({ method: 'keeta_builder_computeBlocks', params: [operations] });
+            return(provider.request({ method: 'keeta_builder_computeBlocks', params: [operations] }));
           },
           async computeBlocks() {
-            return this.computeBuilderBlocks();
+            return(this.computeBuilderBlocks());
           },
-          setInfo(info: Record<string, unknown>, options?: Record<string, unknown>) {
+          setInfo(info: { [key: string]: unknown }, options?: { [key: string]: unknown }) {
             operations.push({
               type: 'setInfo',
               info: safeParseJsonSimple(JSON.stringify(info)) ?? info,
-              options: options ? safeParseJsonSimple(JSON.stringify(options)) ?? options : undefined,
+              options: options ? safeParseJsonSimple(JSON.stringify(options)) ?? options : undefined
             });
-            return this;
+            return(this);
           },
           updatePermissions(account: unknown, permissions: unknown, token?: unknown, expiry?: unknown, options?: unknown) {
             operations.push({
@@ -528,9 +528,9 @@ function setupInpageProvider(): void {
               permissions: safeParseJsonSimple(JSON.stringify(permissions)) ?? permissions,
               token: serializeAccountRef(token),
               expiry,
-              options: options ? safeParseJsonSimple(JSON.stringify(options)) ?? options : undefined,
+              options: options ? safeParseJsonSimple(JSON.stringify(options)) ?? options : undefined
             });
-            return this;
+            return(this);
           },
           send(to: unknown, amount: unknown, token?: unknown, data?: unknown, options?: unknown) {
             operations.push({
@@ -539,9 +539,9 @@ function setupInpageProvider(): void {
               amount: typeof amount === 'bigint' ? amount.toString() : amount,
               token: serializeAccountRef(token),
               data,
-              options: options ? safeParseJsonSimple(JSON.stringify(options)) ?? options : undefined,
+              options: options ? safeParseJsonSimple(JSON.stringify(options)) ?? options : undefined
             });
-            return this;
+            return(this);
           },
           receive(from: unknown, amount: unknown, token?: unknown, conditional?: boolean, data?: unknown, options?: unknown) {
             operations.push({
@@ -551,31 +551,31 @@ function setupInpageProvider(): void {
               token: serializeAccountRef(token),
               conditional,
               data,
-              options: options ? safeParseJsonSimple(JSON.stringify(options)) ?? options : undefined,
+              options: options ? safeParseJsonSimple(JSON.stringify(options)) ?? options : undefined
             });
-            return this;
+            return(this);
           },
-          modifyTokenSupply(amount: unknown, options?: Record<string, unknown>) {
+          modifyTokenSupply(amount: unknown, options?: { [key: string]: unknown }) {
             const serializedOptions = options
               ? {
                 ...(options.account ? { account: serializeAccountRef(options.account) } : {}),
-                ...(options.signer ? { signer: serializeAccountRef(options.signer) } : {}),
+                ...(options.signer ? { signer: serializeAccountRef(options.signer) } : {})
               }
               : undefined;
             operations.push({
               type: 'modifyTokenSupply',
               amount: typeof amount === 'bigint' ? amount.toString() : amount,
-              options: serializedOptions,
+              options: serializedOptions
             });
-            return this;
-          },
-        };
+            return(this);
+          }
+        });
       };
 
       const userClient = {
         baseToken: baseTokenValue,
         initBuilder() {
-          return builderFactory();
+          return(builderFactory());
         },
         async publishBuilder(builder: { _operations?: unknown[] }) {
           const operations = builder._operations ?? [];
@@ -583,40 +583,40 @@ function setupInpageProvider(): void {
             try {
               console.debug('[INPAGE_PROVIDER] Publishing builder with operations:', operations.length);
               operations.forEach((op, index) => {
-                if (op && typeof op === 'object' && 'type' in (op as Record<string, unknown>)) {
-                  console.debug(`[INPAGE_PROVIDER] Operation ${index}:`, (op as Record<string, unknown>).type);
+                if (op && typeof op === 'object' && 'type' in (op as { [key: string]: unknown })) {
+                  console.debug(`[INPAGE_PROVIDER] Operation ${index}:`, (op as { [key: string]: unknown }).type);
                 }
               });
             } catch {
               // ignore dev logging errors
             }
           }
-          return provider.request({ method: 'keeta_builder_publish', params: [operations] });
-        },
+          return(provider.request({ method: 'keeta_builder_publish', params: [operations] }));
+        }
       } satisfies KeetaUserClient;
 
-      return userClient;
+      return(userClient);
     },
     async createUserClient() {
-      return this.getUserClient();
+      return(this.getUserClient());
     },
     async listStorageAccountsByOwner(owner: string) {
       const result = await provider.request({ method: 'keeta_listStorageAccountsByOwner', params: [owner] });
-      return Array.isArray(result) ? result : [];
+      return(Array.isArray(result) ? result : []);
     },
     async getAccountInfo(address: string) {
       const result = await provider.request({ method: 'keeta_getAccountInfo', params: [address] });
-      return result || null;
-    },
+      return(result || null);
+    }
   } as KeetaProvider;
 
   Object.freeze(deprecatedSendTransaction);
 
-  Object.defineProperty(provider as unknown as Record<string, unknown>, 'sendTransaction', {
+  Object.defineProperty(provider as unknown as { [key: string]: unknown }, 'sendTransaction', {
     configurable: false,
     enumerable: false,
     value: deprecatedSendTransaction,
-    writable: false,
+    writable: false
   });
 
   const handleContentMessage = (event: MessageEvent<ContentToInpageMessage>): void => {
@@ -639,7 +639,7 @@ function setupInpageProvider(): void {
             if (Array.isArray(message.payload)) {
               updateState({
                 isConnected: message.payload.length > 0,
-                selectedAddress: message.payload[0] ?? null,
+                selectedAddress: message.payload[0] ?? null
               });
             }
             emit('accountsChanged', message.payload);
@@ -687,7 +687,7 @@ function setupInpageProvider(): void {
     configurable: false,
     enumerable: false,
     writable: false,
-    value: provider,
+    value: provider
   };
 
   Object.defineProperty(globalObject, 'keeta', providerDescriptor);

@@ -9,7 +9,7 @@ import type { PendingTransactionRequest } from '~/types/dapp-requests';
 
 const NETWORK_LABELS: Record<'test' | 'main', string> = {
   test: 'Keeta Test Network',
-  main: 'Keeta Main Network',
+  main: 'Keeta Main Network'
 };
 
 const extractHost = (origin: string): string => {
@@ -36,22 +36,22 @@ const extractPath = (pageUrl: string | null): string | null => {
 
 const summariseAddress = (address: string | null | undefined): { display: string; full?: string } => {
   if (!address) {
-    return { display: 'Not connected' };
+    return{ display: 'Not connected' };
   }
 
   if (address.length <= 12) {
-    return { display: address, full: address };
+    return{ display: address, full: address };
   }
 
-  return {
+  return{
     display: `${address.slice(0, 6)}…${address.slice(-4)}`,
-    full: address,
+    full: address
   };
 };
 
 const truncateSendToAddress = (address: string): { display: string; full: string } => {
   if (address.length <= 20) {
-    return { display: address, full: address };
+    return{ display: address, full: address };
   }
 
   // Format: keeta_(first5 chars)...(last5 chars)
@@ -59,12 +59,12 @@ const truncateSendToAddress = (address: string): { display: string; full: string
   const addressPart = address.startsWith('keeta_') ? address.slice(6) : address;
   
   if (addressPart.length <= 10) {
-    return { display: address, full: address };
+    return{ display: address, full: address };
   }
 
-  return {
+  return{
     display: `${prefix}${addressPart.slice(0, 5)}...${addressPart.slice(-5)}`,
-    full: address,
+    full: address
   };
 };
 
@@ -108,7 +108,7 @@ const TransactionRequest: FC<TransactionRequestProps> = ({
   isProcessing,
   errorMessage,
   queueSize,
-  queueIndex,
+  queueIndex
 }) => {
   const { transaction } = request;
   const { baseTokenAddress, getTokenMetadata } = useTokenService();
@@ -131,7 +131,7 @@ const TransactionRequest: FC<TransactionRequestProps> = ({
       }
     };
     void load();
-    return () => {
+    return() => {
       cancelled = true;
     };
   }, [baseTokenAddress, getTokenMetadata]);
@@ -157,13 +157,13 @@ const TransactionRequest: FC<TransactionRequestProps> = ({
       const fieldType: TokenFieldType = baseTokenInfo?.fieldType ?? 'decimals';
       const ticker = baseTokenInfo?.ticker ?? '';
       const formatted = formatTokenAmountWithCommas(raw, decimals, fieldType);
-      return `${formatted} ${ticker}`.trim();
+      return`${formatted} ${ticker}`.trim();
     } catch {
       return String(gas);
     }
   }, [transaction.gasLimit, baseTokenInfo]);
 
-  return (
+  return(
     <div className="journey card card--full connection-approval">
       <div className="journey-navbar">
         <div className="journey-navbar-left">

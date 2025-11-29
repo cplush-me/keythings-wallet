@@ -1,7 +1,7 @@
 import { createStore } from 'zustand/vanilla';
 import type { StoreApi } from 'zustand/vanilla';
 
-type PopupStoreState = Record<string, never>;
+type PopupStoreState = { [key: string]: never };
 
 const store: StoreApi<PopupStoreState> = createStore<PopupStoreState>(() => ({}));
 

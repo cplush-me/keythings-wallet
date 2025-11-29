@@ -5,15 +5,15 @@ export const manifestJson = {
   version: '0.5.0',
   action: {
     default_popup: 'src/popup/index.html',
-    default_title: 'Keythings Wallet',
+    default_title: 'Keythings Wallet'
   },
   background: {
     service_worker: 'service-worker-loader.js',
-    type: 'module' as const,
+    type: 'module' as const
   },
   permissions: ['storage', 'tabs', 'sidePanel'],
   side_panel: {
-    default_path: 'src/popup/index.html?view=sidepanel',
+    default_path: 'src/popup/index.html?view=sidepanel'
   },
   // Permissive host permissions to allow any resolver/anchor endpoint
   host_permissions: ['https://*/*', 'wss://*/*'],
@@ -32,12 +32,12 @@ export const manifestJson = {
         // dapp compatibility checks see the wallet as a drop-in replacement. Restricting the allowlist
         // would break parity with the MetaMask integration pattern and is therefore a deliberate choice.
         'https://*/*',
-        'http://*/*',
+        'http://*/*'
       ],
       js: ['inject-provider.js'],
       run_at: 'document_start' as const,
-      all_frames: true,
-    },
+      all_frames: true
+    }
   ],
   web_accessible_resources: [
     {
@@ -59,21 +59,21 @@ export const manifestJson = {
         // NOTE: Wildcard access is intentional to stay compatible with MetaMask-style provider loading.
         // When we negotiate a tighter allowlist we must coordinate with ecosystem integrations first.
         'https://*/*',
-        'http://*/*',
-      ],
-    },
+        'http://*/*'
+      ]
+    }
   ],
   icons: {
     16: 'icons/kethingslogopng.png',
     48: 'icons/kethingslogopng.png',
-    128: 'icons/kethingslogopng.png',
+    128: 'icons/kethingslogopng.png'
   },
   content_security_policy: {
     // connect-src allows https://* and wss://* so users can add arbitrary resolver/anchor endpoints
     // without requiring CSP updates from the extension team
     extension_pages:
-      "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; img-src 'self' data:; connect-src 'self' https://* wss://*; font-src 'self'; frame-src 'none'",
-  },
+      "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; img-src 'self' data:; connect-src 'self' https://* wss://*; font-src 'self'; frame-src 'none'"
+  }
 } as const;
 
 export type ManifestJson = typeof manifestJson;

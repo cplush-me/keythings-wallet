@@ -30,7 +30,7 @@ export const Radio: React.FC<RadioProps> = ({
   const describedBy = [ariaDescribedBy, descriptionId, error ? errorId : null].filter(Boolean).join(' ') || undefined;
   const labelId = label ? `${controlId}-label` : undefined;
 
-  return (
+  return(
     <label
       className={cn('keeta-radio', disabled ? 'keeta-radio--disabled' : null, className)}
       htmlFor={controlId}

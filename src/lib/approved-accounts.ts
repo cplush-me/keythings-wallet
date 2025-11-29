@@ -1,6 +1,6 @@
 /**
  * Approved Accounts Management
- * 
+ *
  * Provides functionality to manage approved accounts for tokens
  * using the Keeta SDK directly.
  */
@@ -29,7 +29,7 @@ const ApprovedAccountRecordSchema: z.ZodType<ApprovedAccountRecord> = z.object({
   id: z.string().min(1),
   name: z.string(),
   address: z.string().min(1),
-  createdAt: z.number().int(),
+  createdAt: z.number().int()
 });
 
 const ApprovedAccountListSchema = z.array(ApprovedAccountRecordSchema);
@@ -40,29 +40,29 @@ const ApprovedAccountInputSchema = z.object({
     .string()
     .trim()
     .min(1, 'Account address is required')
-    .transform(value => value.trim()),
+    .transform(value => value.trim())
 });
 
 function readApprovedAccountsFromStorage(): ApprovedAccountRecord[] {
   if (typeof window === 'undefined') {
-    return [];
+    return([]);
   }
 
   const stored = window.localStorage.getItem(STORAGE_KEY);
   if (!stored) {
-    return [];
+    return([]);
   }
 
   const result = safeParseJson(stored, ApprovedAccountListSchema, 'ApprovedAccounts.readStorage');
   if (!result.success) {
-    return [];
+    return([]);
   }
 
-  return result.data.map(record => ({
+  return(result.data.map(record => ({
     ...record,
     name: record.name.trim(),
-    address: record.address.trim(),
-  }));
+    address: record.address.trim()
+  })));
 }
 
 function writeApprovedAccountsToStorage(records: ApprovedAccountRecord[]): void {
@@ -77,7 +77,7 @@ function writeApprovedAccountsToStorage(records: ApprovedAccountRecord[]): void 
  * Get all approved accounts
  */
 export async function getApprovedAccounts(): Promise<ApprovedAccountRecord[]> {
-  return readApprovedAccountsFromStorage();
+  return(readApprovedAccountsFromStorage());
 }
 
 /**
@@ -92,14 +92,14 @@ export async function addApprovedAccount(
 
   const validation = ApprovedAccountInputSchema.safeParse(account);
   if (!validation.success) {
-    throw new Error(validation.error.issues[0]?.message ?? 'Invalid approved account input');
+    throw(new Error(validation.error.issues[0]?.message ?? 'Invalid approved account input'));
   }
 
   const normalizedAccount = validation.data;
 
   const duplicate = existing.find(a => a.address === normalizedAccount.address);
   if (duplicate) {
-    throw new Error('Account is already approved');
+    throw(new Error('Account is already approved'));
   }
 
   let normalizedTargetAccount: KeetaAccount | null = null;
@@ -107,9 +107,9 @@ export async function addApprovedAccount(
     normalizedTargetAccount = KeetaNet.lib.Account.fromPublicKeyString(normalizedAccount.address);
   } catch {
     secureLogger.warn('Attempted to add approved account with invalid address', {
-      address: normalizedAccount.address,
+      address: normalizedAccount.address
     });
-    throw new Error('Invalid Keeta address format');
+    throw(new Error('Invalid Keeta address format'));
   }
 
   if (userClient && tokenAccount && normalizedTargetAccount) {
@@ -122,7 +122,7 @@ export async function addApprovedAccount(
     id: generateSecureIdentifier('approved', 12),
     name: normalizedAccount.name,
     address: normalizedAccount.address,
-    createdAt: Date.now(),
+    createdAt: Date.now()
   };
 
   const updated = [...existing, newAccount];
@@ -141,7 +141,7 @@ export async function removeApprovedAccount(
   const accountToRemove = existing.find(account => account.id === accountId);
 
   if (!accountToRemove) {
-    throw new Error('Approved account not found');
+    throw(new Error('Approved account not found'));
   }
 
   if (userClient && tokenAccount) {
@@ -160,7 +160,7 @@ export async function removeApprovedAccount(
  */
 export async function isAccountApproved(address: string): Promise<boolean> {
   const approved = await getApprovedAccounts();
-  return approved.some(account => account.address === address);
+  return(approved.some(account => account.address === address));
 }
 
 /**
@@ -168,7 +168,7 @@ export async function isAccountApproved(address: string): Promise<boolean> {
  */
 export async function getApprovedAccountByAddress(address: string): Promise<ApprovedAccountRecord | null> {
   const approved = await getApprovedAccounts();
-  return approved.find(account => account.address === address) ?? null;
+  return(approved.find(account => account.address === address) ?? null);
 }
 
 /**
@@ -179,14 +179,14 @@ export async function updateApprovedAccount(accountId: string, updates: Partial<
   const accountIndex = existing.findIndex(account => account.id === accountId);
 
   if (accountIndex === -1) {
-    throw new Error('Approved account not found');
+    throw(new Error('Approved account not found'));
   }
 
   const updated = [...existing];
   updated[accountIndex] = {
     ...updated[accountIndex],
     ...updates,
-    name: updates.name?.trim() ?? updated[accountIndex].name,
+    name: updates.name?.trim() ?? updated[accountIndex].name
   };
 
   writeApprovedAccountsToStorage(updated);
@@ -198,7 +198,7 @@ export async function updateApprovedAccount(accountId: string, updates: Partial<
 
 /**
  * Approve an account to use a token by granting ACCESS permissions
- * 
+ *
  * @param userClient - The Keeta UserClient instance
  * @param tokenAccount - The token account to approve access to
  * @param targetAccount - The account to approve
@@ -212,16 +212,16 @@ export async function approveAccount(
   try {
     secureLogger.info('Granting ACCESS permission to account', {
       tokenAccount: tokenAccount.publicKeyString.get(),
-      targetAccount: targetAccount.publicKeyString.get(),
+      targetAccount: targetAccount.publicKeyString.get()
     });
-    
+
     const builder = userClient.initBuilder();
 
     // CRITICAL: Update accounts context to establish proper permission checks
     const signerAccount = userClient.signer ?? undefined;
     builder.updateAccounts({
       account: userClient.account,
-      ...(signerAccount ? { signer: signerAccount } : {}),
+      ...(signerAccount ? { signer: signerAccount } : {})
     });
 
     // Grant ACCESS permission to the target account for this token
@@ -232,25 +232,25 @@ export async function approveAccount(
       KeetaNet.lib.Block.AdjustMethod.ADD, // Add permissions
       { account: tokenAccount } // Token account context
     );
-    
+
     secureLogger.debug('Computing approval transaction blocks');
     await builder.computeBlocks();
-    
+
     secureLogger.debug('Publishing approval transaction');
     const publishResult = await userClient.publishBuilder(builder);
 
     secureLogger.info('Account approved successfully', { publishResult });
-    return publishResult;
+    return(publishResult);
   } catch (error) {
     secureLogger.error('Failed to approve account via SDK', error);
     const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`Failed to approve account: ${reason}`);
+    throw(new Error(`Failed to approve account: ${reason}`));
   }
 }
 
 /**
  * Unapprove an account by removing ACCESS permissions
- * 
+ *
  * @param userClient - The Keeta UserClient instance
  * @param tokenAccount - The token account to unapprove access to
  * @param targetAccount - The account to unapprove
@@ -264,16 +264,16 @@ export async function unapproveAccount(
   try {
     secureLogger.info('Revoking ACCESS permission from account', {
       tokenAccount: tokenAccount.publicKeyString.get(),
-      targetAccount: targetAccount.publicKeyString.get(),
+      targetAccount: targetAccount.publicKeyString.get()
     });
-    
+
     const builder = userClient.initBuilder();
 
     // CRITICAL: Update accounts context to establish proper permission checks
     const signerAccount = userClient.signer ?? undefined;
     builder.updateAccounts({
       account: userClient.account,
-      ...(signerAccount ? { signer: signerAccount } : {}),
+      ...(signerAccount ? { signer: signerAccount } : {})
     });
 
     // Remove ACCESS permission from the target account for this token
@@ -284,18 +284,18 @@ export async function unapproveAccount(
       KeetaNet.lib.Block.AdjustMethod.SUBTRACT, // Remove permissions
       { account: tokenAccount } // Token account context
     );
-    
+
     secureLogger.debug('Computing revoke transaction blocks');
     await builder.computeBlocks();
-    
+
     secureLogger.debug('Publishing revoke transaction');
     const publishResult = await userClient.publishBuilder(builder);
 
     secureLogger.info('Account unapproved successfully', { publishResult });
-    return publishResult;
+    return(publishResult);
   } catch (error) {
     secureLogger.error('Failed to unapprove account via SDK', error);
     const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`Failed to unapprove account: ${reason}`);
+    throw(new Error(`Failed to unapprove account: ${reason}`));
   }
 }

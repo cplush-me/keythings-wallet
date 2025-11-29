@@ -46,18 +46,18 @@ export class KeetaDatabase extends Dexie {
     super('keeta-wallet-db');
     this.version(1).stores({
       history: '++id, [network+accountAddress], timestamp, fingerprint',
-      tokens: 'address, [network+address]',
+      tokens: 'address, [network+address]'
     });
     this.version(2).stores({
       history: '++id, [network+accountAddress], timestamp, fingerprint',
       tokens: 'address, [network+address]',
-      syncState: '++id, [network+accountAddress]',
+      syncState: '++id, [network+accountAddress]'
     });
     this.version(3).stores({
       history: '++id, [network+accountAddress], timestamp, fingerprint',
       tokens: 'address, [network+address]',
       syncState: '++id, [network+accountAddress]',
-      networkFees: '&network',
+      networkFees: '&network'
     });
   }
 }

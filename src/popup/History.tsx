@@ -11,7 +11,7 @@ import {
   Edit,
   Shield,
   ArrowLeftRight,
-  Wallet,
+  Wallet
 } from 'lucide-react';
 import { numericToCanonicalOperationType } from '~/lib/keeta-sdk-service';
 
@@ -26,13 +26,13 @@ import {
   getTokenIconFromMetadata,
   getTokenIconDataUrl,
   createFallbackTokenIcon,
-  getBaseTokenIcon,
+  getBaseTokenIcon
 } from '~/lib/keeta-amount-utils';
 import SkeletonCard from './components/SkeletonCard';
 
 const serializeForLog = (value: unknown, depth = 0): unknown => {
   if (depth > 3) {
-    return '[MaxDepth]';
+    return'[MaxDepth]';
   }
 
   if (value === null || value === undefined) {
@@ -52,7 +52,7 @@ const serializeForLog = (value: unknown, depth = 0): unknown => {
   }
 
   if (typeof value === 'function') {
-    return `[Function ${value.name || 'anonymous'}]`;
+    return`[Function ${value.name || 'anonymous'}]`;
   }
 
   if (typeof value === 'object') {
@@ -74,7 +74,7 @@ const serializeForLog = (value: unknown, depth = 0): unknown => {
     return result;
   }
 
-  return '[Unsupported]';
+  return'[Unsupported]';
 };
 
 const shorten = (value: string): string =>
@@ -249,7 +249,7 @@ const deriveTokenAdminDeltaFromEffects = (effects: unknown, tokenAddress: string
 const resolveIdentifierAddressFromRecord = (
   record: HistoryRecordData,
   accountAddress?: string,
-  baseTokenAddress?: string | null,
+  baseTokenAddress?: string | null
 ): string | null => {
   const direct = resolveAddressLike((record as { identifier?: unknown }).identifier);
   if (direct) {
@@ -381,7 +381,7 @@ const resolveIdentifierAddressFromRecord = (
 const resolveCounterpartyAddress = (
   record: HistoryRecordData,
   accountAddress: string,
-  tokenAddress?: string | null,
+  tokenAddress?: string | null
 ): string | null => {
   if (!accountAddress) {
     return null;
@@ -404,12 +404,12 @@ const resolveCounterpartyAddress = (
   const tokenBalanceEntries = (): Array<{ account: string; delta: bigint }> => {
     const effectsValue = record.effects;
     if (!effectsValue || typeof effectsValue !== 'object') {
-      return [];
+      return[];
     }
 
     const accounts = (effectsValue as { accounts?: unknown }).accounts;
     if (!accounts || typeof accounts !== 'object') {
-      return [];
+      return[];
     }
 
     const result: Array<{ account: string; delta: bigint }> = [];
@@ -476,7 +476,7 @@ const resolvePermissionsTargetFromRecord = (record: HistoryRecordData): string |
     (record as { account?: unknown }).account,
     (record as { identifier?: unknown }).identifier,
     (record as { token?: unknown }).token,
-    (record as { tokenAddress?: unknown }).tokenAddress,
+    (record as { tokenAddress?: unknown }).tokenAddress
   ];
 
   for (const candidate of directCandidates) {
@@ -553,7 +553,7 @@ const HistoryRecordSchema = z
     operationType: z.string().optional(),
     type: z.unknown().optional(),
     voteStaple: z.unknown().optional(),
-    effects: z.unknown().optional(),
+    effects: z.unknown().optional()
   })
   .strip();
 
@@ -565,7 +565,7 @@ const HistoryEntryDbSchema: z.ZodType<HistoryEntryDB> = z
     tokenAddress: z.string().optional(),
     timestamp: z.number().int(),
     data: z.unknown(),
-    fingerprint: z.string().min(1),
+    fingerprint: z.string().min(1)
   })
   .strip();
 
@@ -582,7 +582,7 @@ const AnchorOutboundStatusSchema = z
     from: z.unknown().optional(),
     to: z.unknown().optional(),
     fee: z.unknown().optional(),
-    updatedAt: z.number(),
+    updatedAt: z.number()
   })
   .strip();
 
@@ -597,7 +597,7 @@ const AnchorFxSwapStatusSchema = z
     sendTicker: z.string().optional(),
     receiveAmount: z.string(),
     receiveTicker: z.string().optional(),
-    updatedAt: z.number(),
+    updatedAt: z.number()
   })
   .strip();
 
@@ -633,31 +633,31 @@ interface HistoryRow {
 const timeAgo = (ts: number): string => {
   const diff = Date.now() - ts;
   const sec = Math.floor(diff / 1000);
-  if (sec < 60) return `${sec}s`;
+  if (sec < 60) return`${sec}s`;
   const min = Math.floor(sec / 60);
-  if (min < 60) return `${min}m`;
+  if (min < 60) return`${min}m`;
   const hr = Math.floor(min / 60);
-  if (hr < 24) return `${hr}h`;
+  if (hr < 24) return`${hr}h`;
   const day = Math.floor(hr / 24);
-  return `${day}d`;
+  return`${day}d`;
 };
 
 const normaliseAnchorStatus = (
-  status: string | undefined,
+  status: string | undefined
 ): { label: string; tone: 'pending' | 'in_progress' | 'success' | 'error' | 'unknown' } => {
   if (!status) {
-    return { label: 'Pending', tone: 'pending' };
+    return{ label: 'Pending', tone: 'pending' };
   }
 
   const raw = status.trim();
   const lower = raw.toLowerCase();
 
   if (lower.includes('failed') || lower.includes('error') || lower.includes('cancelled') || lower.includes('canceled')) {
-    return { label: 'Failed', tone: 'error' };
+    return{ label: 'Failed', tone: 'error' };
   }
 
   if (lower.includes('completed') || lower.includes('final') || lower.includes('success')) {
-    return { label: 'Completed', tone: 'success' };
+    return{ label: 'Completed', tone: 'success' };
   }
 
   if (
@@ -666,37 +666,37 @@ const normaliseAnchorStatus = (
     lower.includes('processing') ||
     lower.includes('transferring')
   ) {
-    return { label: 'In Progress', tone: 'in_progress' };
+    return{ label: 'In Progress', tone: 'in_progress' };
   }
 
   if (lower.includes('pending') || lower.includes('created') || lower.includes('initiated')) {
-    return { label: 'Pending', tone: 'pending' };
+    return{ label: 'Pending', tone: 'pending' };
   }
 
-  return { label: raw, tone: 'unknown' };
+  return{ label: raw, tone: 'unknown' };
 };
 
 
 const getOperationIcon = (operationType: string, incoming: boolean) => {
   switch (operationType) {
     case 'CREATE_IDENTIFIER':
-      return <Plus size={12} className="text-success" />;
+      return<Plus size={12} className="text-success" />;
     case 'TOKEN_ADMIN_MODIFY_BALANCE':
       return incoming ? <Plus size={12} className="text-success" /> : <Minus size={12} className="text-danger" />;
     case 'TOKEN_ADMIN_SUPPLY':
       return incoming ? <Plus size={12} className="text-success" /> : <Minus size={12} className="text-danger" />;
     case 'SET_REP':
-      return <Edit size={12} className="text-accent" />;
+      return<Edit size={12} className="text-accent" />;
     case 'UPDATE_PERMISSIONS':
-      return <Shield size={12} className="text-accent" />;
+      return<Shield size={12} className="text-accent" />;
     case 'Network Fees':
-      return <Minus size={12} className="text-warning" />;
+      return<Minus size={12} className="text-warning" />;
     case 'Token Creation Fee':
-      return <Minus size={12} className="text-accent" />;
+      return<Minus size={12} className="text-accent" />;
     case 'SEND':
       return incoming ? <ArrowDownLeft size={12} className="text-success" /> : <ArrowUpRight size={12} className="text-danger" />;
     case 'RECEIVE':
-      return <ArrowDownLeft size={12} className="text-success" />;
+      return<ArrowDownLeft size={12} className="text-success" />;
     default:
       return incoming ? <ArrowDownLeft size={12} className="text-success" /> : <ArrowUpRight size={12} className="text-danger" />;
   }
@@ -706,7 +706,7 @@ const resolveOperationType = (record: HistoryRecordData, _accountAddress?: strin
   if (typeof record.operationType === 'string') {
     const trimmed = record.operationType.trim();
     if (!trimmed) {
-      return 'UNKNOWN';
+      return'UNKNOWN';
     }
     if (/^\d+$/.test(trimmed)) {
       return numericToCanonicalOperationType(Number.parseInt(trimmed, 10));
@@ -722,7 +722,7 @@ const resolveOperationType = (record: HistoryRecordData, _accountAddress?: strin
     return numericToCanonicalOperationType(Number.parseInt(record.type, 10));
   }
 
-  return 'UNKNOWN';
+  return'UNKNOWN';
 };
 
 const resolveTokenAddressFromRecord = (record: HistoryRecordData, baseTokenAddress?: string, accountAddress?: string): string | null => {
@@ -901,8 +901,8 @@ const resolveTokenAddressFromRecord = (record: HistoryRecordData, baseTokenAddre
         effectsTarget: effects?.target,
         effectsIdentifier: effects?.identifier,
         firstBlockToken,
-        firstOpToken,
-      }),
+        firstOpToken
+      })
     );
   }
 
@@ -924,43 +924,43 @@ const resolveTokenAddressFromRecord = (record: HistoryRecordData, baseTokenAddre
 const normaliseAmount = (
   candidate: unknown,
   decimals: number,
-  fieldType: 'decimalPlaces' | 'decimals',
+  fieldType: 'decimalPlaces' | 'decimals'
 ): { raw: string; value?: bigint } => {
   if (typeof candidate === 'bigint') {
-    return { raw: candidate.toString(), value: candidate };
+    return{ raw: candidate.toString(), value: candidate };
   }
 
   if (typeof candidate === 'number' && Number.isFinite(candidate)) {
     const intVal = BigInt(Math.trunc(candidate));
-    return { raw: intVal.toString(), value: intVal };
+    return{ raw: intVal.toString(), value: intVal };
   }
 
   if (typeof candidate === 'string') {
     const trimmed = candidate.trim();
     if (!trimmed) {
-      return { raw: '0' };
+      return{ raw: '0' };
     }
 
     // If this is an integer-like string, treat it as an atomic amount and avoid rescaling by decimals.
     if (/^[-+]?\d+$/.test(trimmed)) {
       try {
         const intVal = BigInt(trimmed);
-        return { raw: trimmed, value: intVal };
+        return{ raw: trimmed, value: intVal };
       } catch {
-        return { raw: trimmed };
+        return{ raw: trimmed };
       }
     }
 
     // Fractional/decimal string – fall back to full decimal parsing using metadata
     try {
       const parsed = parseDecimalStringToBigInt(trimmed, decimals, fieldType);
-      return { raw: trimmed, value: parsed };
+      return{ raw: trimmed, value: parsed };
     } catch {
-      return { raw: trimmed };
+      return{ raw: trimmed };
     }
   }
 
-  return { raw: '0' };
+  return{ raw: '0' };
 };
 
 const HistoryCardSkeleton: React.FC = () => (
@@ -992,12 +992,12 @@ const History: React.FC = () => {
   const [anchorStatus, setAnchorStatus] = useState<AnchorOutboundStatus | null>(null);
   const anchorStatusMeta = React.useMemo(
     () => (anchorStatus ? normaliseAnchorStatus(anchorStatus.status) : null),
-    [anchorStatus],
+    [anchorStatus]
   );
   const [anchorFxStatus, setAnchorFxStatus] = useState<AnchorFxSwapStatus | null>(null);
   const anchorFxStatusMeta = React.useMemo(
     () => (anchorFxStatus ? normaliseAnchorStatus(anchorFxStatus.status) : null),
-    [anchorFxStatus],
+    [anchorFxStatus]
   );
 
   useEffect(() => {
@@ -1037,7 +1037,7 @@ const History: React.FC = () => {
 
     const handleStorageChange = (
       changes: { [key: string]: chrome.storage.StorageChange },
-      areaName: chrome.storage.AreaName,
+      areaName: chrome.storage.AreaName
     ) => {
       if (areaName !== 'local') {
         return;
@@ -1066,7 +1066,7 @@ const History: React.FC = () => {
 
     chrome.storage.onChanged.addListener(handleStorageChange);
 
-    return () => {
+    return() => {
       chrome.storage.onChanged.removeListener(handleStorageChange);
     };
   }, []);
@@ -1081,7 +1081,7 @@ const History: React.FC = () => {
   const rawData = useLiveQuery(
     async () => {
       if (!normalizedNetwork || !accountAddress) {
-        return { history: [] as HistoryEntryDB[], syncState: undefined };
+        return{ history: [] as HistoryEntryDB[], syncState: undefined };
       }
 
       const [history, syncStates] = await Promise.all([
@@ -1093,7 +1093,7 @@ const History: React.FC = () => {
         db.syncState
           .where('[network+accountAddress]')
           .equals([normalizedNetwork, accountAddress])
-          .toArray(),
+          .toArray()
       ]);
 
       secureLogger.debug('[History] useLiveQuery fetched', {
@@ -1103,9 +1103,9 @@ const History: React.FC = () => {
         syncState: syncStates[0]
       });
 
-      return { history, syncState: syncStates[0] };
+      return{ history, syncState: syncStates[0] };
     },
-    [normalizedNetwork, accountAddress],
+    [normalizedNetwork, accountAddress]
   );
 
   const rawHistory = rawData?.history;
@@ -1127,7 +1127,7 @@ const History: React.FC = () => {
 
   const validatedEntries: ValidatedHistoryEntry[] = useMemo(() => {
     if (!rawHistory || !rawHistory.length) {
-      return [];
+      return[];
     }
 
     const entries: ValidatedHistoryEntry[] = [];
@@ -1214,7 +1214,7 @@ const History: React.FC = () => {
               undefined,
               undefined,
               baseTokenAddress,
-              getTokenMetadata,
+              getTokenMetadata
             );
 
             newInfoMap[address] = {
@@ -1222,13 +1222,13 @@ const History: React.FC = () => {
               decimals: processed.decimals,
               fieldType: processed.fieldType,
               name: processed.name,
-              metadata: processed.metadata,
+              metadata: processed.metadata
             };
             changed = true;
           } catch (error) {
             secureLogger.warn('HistoryTab.tokenMetadataError', { address, error });
           }
-        }),
+        })
       );
 
       if (changed) {
@@ -1242,14 +1242,14 @@ const History: React.FC = () => {
 
   const rows: HistoryRow[] = useMemo(() => {
     if (!validatedEntries.length) {
-      return [];
+      return[];
     }
 
     const accountLower = accountAddress.toLowerCase();
     const resolveDirectionFromEffects = (
       record: HistoryRecordData,
       tokenAddress: string | null,
-      canonicalType: string,
+      canonicalType: string
     ): { direction: Direction; canonicalType: string } | null => {
       const isTransferLike = canonicalType === 'SEND' || canonicalType === 'RECEIVE' || canonicalType === 'TRANSFER';
       if (!isTransferLike || !accountAddress || !record.effects) {
@@ -1306,27 +1306,27 @@ const History: React.FC = () => {
       }
 
       const direction: Direction = totalDelta > 0n ? 'in' : 'out';
-      return { direction, canonicalType };
+      return{ direction, canonicalType };
     };
 
     const buildLabel = (type: string, direction: Direction): string => {
       if (type === 'SEND' || type === 'RECEIVE') {
         if (direction === 'in') {
-          return 'Received';
+          return'Received';
         }
         if (direction === 'out') {
-          return 'Sent';
+          return'Sent';
         }
         return type === 'SEND' ? 'Sent' : 'Received';
       }
       if (type === 'MODIFY_PERMISSIONS') {
-        return 'Modified Permissions';
+        return'Modified Permissions';
       }
       if (type === 'TOKEN_ADMIN_MODIFY_BALANCE') {
-        return 'Distribute';
+        return'Distribute';
       }
       if (type === 'TOKEN_ADMIN_SUPPLY') {
-        return 'Mint/Burn';
+        return'Mint/Burn';
       }
       return type || 'UNKNOWN';
     };
@@ -1403,10 +1403,10 @@ const History: React.FC = () => {
 
       if (canonicalType === 'SEND' || canonicalType === 'RECEIVE') {
         const finalFromMatches = Boolean(
-          accountLower && fromAddress && fromAddress.toLowerCase() === accountLower,
+          accountLower && fromAddress && fromAddress.toLowerCase() === accountLower
         );
         const finalToMatches = Boolean(
-          accountLower && toAddress && toAddress.toLowerCase() === accountLower,
+          accountLower && toAddress && toAddress.toLowerCase() === accountLower
         );
 
         if (finalFromMatches && finalToMatches) {
@@ -1494,7 +1494,7 @@ const History: React.FC = () => {
         identifierAddress,
         identifierLabel,
         permissionsTarget,
-        isSelfSend,
+        isSelfSend
       };
 
       logHistoryRow({
@@ -1516,7 +1516,7 @@ const History: React.FC = () => {
         rawFrom: serializeForLog((record as { from?: unknown }).from),
         rawTo: serializeForLog((record as { to?: unknown }).to),
         effects: record.effects,
-        voteStaple: record.voteStaple,
+        voteStaple: record.voteStaple
       });
 
       rowsAccum.push(rowPayload);
@@ -1528,21 +1528,21 @@ const History: React.FC = () => {
 
   const accountBase = useMemo(() => {
     if (normalizedNetwork === 'main') {
-      return 'https://explorer.keeta.com/account/';
+      return'https://explorer.keeta.com/account/';
     }
-    return 'https://explorer.test.keeta.com/account/';
+    return'https://explorer.test.keeta.com/account/';
   }, [normalizedNetwork]);
 
   const blockBase = useMemo(() => {
     if (normalizedNetwork === 'main') {
-      return 'https://explorer.keeta.com/block/';
+      return'https://explorer.keeta.com/block/';
     }
-    return 'https://explorer.test.keeta.com/block/';
+    return'https://explorer.test.keeta.com/block/';
   }, [normalizedNetwork]);
 
   const skeletonItems = useMemo(
     () => Array.from({ length: 6 }, (_, index) => <HistoryCardSkeleton key={`history-skeleton-${index}`} />),
-    [],
+    []
   );
 
   const loading = rawHistory === undefined;
@@ -1595,12 +1595,12 @@ const History: React.FC = () => {
 
     const shorten = (value: string): string => {
       if (value.startsWith('keeta_')) {
-        return `keeta...${value.slice(-5)}`;
+        return`keeta...${value.slice(-5)}`;
       }
       if (value.length <= 8) {
         return value;
       }
-      return `${value.slice(0, 4)}...${value.slice(-4)}`;
+      return`${value.slice(0, 4)}...${value.slice(-4)}`;
     };
 
     const amountColorClass = !row.amountText
@@ -1648,7 +1648,7 @@ const History: React.FC = () => {
       }
     }
 
-    return (
+    return(
       <div
         className="activity-card activity-card--clickable"
         key={row.id || `history-${index}`}
@@ -1796,7 +1796,7 @@ const History: React.FC = () => {
     );
   };
 
-  return (
+  return(
     <div className="virtualized-card-list activity-tab-container">
       <div className="activity-card-list" aria-live="polite">
         {anchorStatus && anchorStatusMeta && !loading && !isInitialLoad && (

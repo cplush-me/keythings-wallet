@@ -32,13 +32,13 @@ export type BuilderSummaryWarning = {
   token?: string;
 };
 
-export type DappRequestType = 
-  | 'transaction' 
-  | 'signMessage' 
-  | 'sendTokens' 
-  | 'receiveTokens' 
-  | 'createToken' 
-  | 'modifyTokenSupply' 
+export type DappRequestType =
+  | 'transaction'
+  | 'signMessage'
+  | 'sendTokens'
+  | 'receiveTokens'
+  | 'createToken'
+  | 'modifyTokenSupply'
   | 'modifyTokenBalance'
   | 'updatePermissions'
   | 'setInfo'
@@ -139,7 +139,7 @@ export type PendingSetInfoRequest = {
   pageUrl: string | null;
   createdAt: number;
   requestType: 'setInfo';
-  info: Record<string, unknown>;
+  info: { [key: string]: unknown };
   account: string;
 };
 
@@ -171,49 +171,49 @@ export type PendingBuilderPublishRequest = {
   pageUrl: string | null;
   createdAt: number;
   requestType: 'builderPublish';
-  operations: Array<{
+  operations: {
     type: string;
     to?: string;
     amount?: string;
     token?: string;
     [key: string]: unknown;
-  }>;
+  }[];
   summary: {
     hasSendOperations: boolean;
     hasReceiveOperations: boolean;
     totalOperations: number;
-    sendOperations: Array<{
+    sendOperations: {
       to: string;
       amount: string;
       token?: string;
       tokenMetadata?: BuilderTokenMetadata | null;
-    }>;
-    receiveOperations: Array<{
+    }[];
+    receiveOperations: {
       from: string;
       amount: string;
       token?: string;
       tokenMetadata?: BuilderTokenMetadata | null;
       to?: string; // For deposits to storage accounts
-    }>;
-    otherOperations: Array<{
+    }[];
+    otherOperations: {
       type: string;
       description: string;
       [key: string]: unknown;
-    }>;
+    }[];
     transfers: BuilderTransferSummary[];
     networkFee: BuilderNetworkFeeSummary | null;
     warnings: BuilderSummaryWarning[];
   };
 };
 
-export type PendingDappRequest = 
-  | PendingTransactionRequest 
-  | PendingSignMessageRequest 
-  | PendingSendTokensRequest 
-  | PendingReceiveTokensRequest 
-  | PendingCreateTokenRequest 
-  | PendingModifyTokenSupplyRequest 
-  | PendingModifyTokenBalanceRequest 
+export type PendingDappRequest =
+  | PendingTransactionRequest
+  | PendingSignMessageRequest
+  | PendingSendTokensRequest
+  | PendingReceiveTokensRequest
+  | PendingCreateTokenRequest
+  | PendingModifyTokenSupplyRequest
+  | PendingModifyTokenBalanceRequest
   | PendingUpdatePermissionsRequest
   | PendingSetInfoRequest
   | PendingCreateStorageAccountRequest
@@ -221,7 +221,7 @@ export type PendingDappRequest =
   | PendingBuilderPublishRequest;
 
 // Activity API Types
-export type ActivityOperationType = 
+export type ActivityOperationType =
   | 'SEND'
   | 'RECEIVE'
   | 'CREATE_IDENTIFIER'

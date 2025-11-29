@@ -5,9 +5,9 @@ export type KeetaSdkNetwork = 'test' | 'main' | 'staging' | 'dev';
 export function mapNetworkToSDK(network: KeetaNetworkName): KeetaSdkNetwork {
   switch (network) {
     case 'main':
-      return 'main';
+      return('main');
     case 'test':
     default:
-      return 'test';
+      return('test');
   }
 }

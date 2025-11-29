@@ -9,9 +9,9 @@ export const CoinGeckoSimplePriceResponseSchema = z
         usd: finiteNumberSchema,
         usd_24h_change: finiteNumberSchema.optional(),
         usd_24h_vol: finiteNumberSchema.optional(),
-        usd_market_cap: finiteNumberSchema.optional(),
+        usd_market_cap: finiteNumberSchema.optional()
       })
-      .strict(),
+      .strict()
   })
   .strict();
 

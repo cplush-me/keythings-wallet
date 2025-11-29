@@ -19,16 +19,16 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
       children,
       ...rest
     },
-    ref,
+    ref
   ) => {
     const classes = cn(
       'keeta-icon-button',
       `keeta-icon-button--${variant}`,
       `keeta-icon-button--${size}`,
-      className,
+      className
     );
 
-    return (
+    return(
       <button
         ref={ref}
         type={type}
@@ -38,7 +38,7 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
         {children}
       </button>
     );
-  },
+  }
 );
 
 IconButton.displayName = 'IconButton';

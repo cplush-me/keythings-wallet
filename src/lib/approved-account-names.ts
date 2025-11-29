@@ -1,6 +1,6 @@
 /**
  * Local storage management for approved account names
- * 
+ *
  * Stores account names locally since they don't need to be on the blockchain.
  * Associates names with account addresses for display purposes.
  */
@@ -18,7 +18,7 @@ export interface ApprovedAccountName {
 const ApprovedAccountNameSchema = z.object({
   address: z.string(),
   name: z.string(),
-  createdAt: z.number(),
+  createdAt: z.number()
 });
 
 const ApprovedAccountNamesSchema = z.array(ApprovedAccountNameSchema);
@@ -31,23 +31,23 @@ const STORAGE_KEY = 'keeta-approved-account-names';
 export function getApprovedAccountNames(): ApprovedAccountName[] {
   try {
     if (typeof window === 'undefined') {
-      return [];
+      return([]);
     }
 
     const stored = window.localStorage.getItem(STORAGE_KEY);
     if (!stored) {
-      return [];
+      return([]);
     }
 
     const result = safeParseJson(stored, ApprovedAccountNamesSchema, 'ApprovedAccountNames.getApprovedAccountNames');
     if (!result.success) {
-      return [];
+      return([]);
     }
 
-    return result.data;
+    return(result.data);
   } catch (error) {
     secureLogger.error('Failed to load approved account names from storage', error);
-    return [];
+    return([]);
   }
 }
 
@@ -62,7 +62,7 @@ export function saveApprovedAccountName(address: string, name: string): void {
 
     const existing = getApprovedAccountNames();
     const existingIndex = existing.findIndex(item => item.address === address);
-    
+
     const newName: ApprovedAccountName = {
       address,
       name: name.trim(),
@@ -89,10 +89,10 @@ export function getApprovedAccountName(address: string): string | null {
   try {
     const names = getApprovedAccountNames();
     const found = names.find(item => item.address === address);
-    return found ? found.name : null;
+    return(found ? found.name : null);
   } catch (error) {
     secureLogger.error('Failed to get approved account name', error);
-    return null;
+    return(null);
   }
 }
 
@@ -107,7 +107,7 @@ export function removeApprovedAccountName(address: string): void {
 
     const existing = getApprovedAccountNames();
     const filtered = existing.filter(item => item.address !== address);
-    
+
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
     secureLogger.debug('Removed approved account name', { address });
   } catch (error) {

@@ -18,14 +18,14 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       children,
       ...rest
     },
-    ref,
+    ref
   ) => {
     const classes = cn('keeta-input keeta-select', invalid ? 'border-danger' : null, className);
     const describedBy = [ariaDescribedBy, descriptionId, invalid ? errorId : null]
       .filter(Boolean)
       .join(' ') || undefined;
 
-    return (
+    return(
       <select
         ref={ref}
         className={classes}
@@ -36,7 +36,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         {children}
       </select>
     );
-  },
+  }
 );
 
 Select.displayName = 'Select';

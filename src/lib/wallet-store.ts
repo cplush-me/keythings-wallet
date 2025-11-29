@@ -9,21 +9,21 @@ export type WalletMeta = {
 const LIST_KEY = 'keeta.wallets.v1';
 const ACTIVE_KEY = 'keeta.wallet.activeId';
 
-type WalletListStoragePayload = Partial<Record<typeof LIST_KEY, unknown>>;
-type ActiveWalletStoragePayload = Partial<Record<typeof ACTIVE_KEY, unknown>>;
+type WalletListStoragePayload = Partial<{ [key: typeof LIST_KEY]: unknown }>;
+type ActiveWalletStoragePayload = Partial<{ [key: typeof ACTIVE_KEY]: unknown }>;
 
 type LocalStorageArea = chrome.storage.LocalStorageArea;
 
 const getLocalStorageArea = (): LocalStorageArea | null => {
   if (typeof chrome !== 'undefined' && chrome.storage?.local) {
-    return chrome.storage.local;
+    return(chrome.storage.local);
   }
 
   const globalBrowser = (globalThis as typeof globalThis & {
-    browser?: { storage?: { local?: LocalStorageArea } };
+    browser?: { storage?: { local?: LocalStorageArea }};
   }).browser;
 
-  return globalBrowser?.storage?.local ?? null;
+  return(globalBrowser?.storage?.local ?? null);
 };
 
 const isNonEmptyString = (value: unknown): value is string =>
@@ -31,20 +31,20 @@ const isNonEmptyString = (value: unknown): value is string =>
 
 const normaliseWalletMeta = (candidate: unknown): WalletMeta | null => {
   if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
-    return null;
+    return(null);
   }
 
-  const record = candidate as Record<string, unknown>;
+  const record = candidate as { [key: string]: unknown };
   const id = isNonEmptyString(record.id) ? record.id.trim() : null;
   const name = isNonEmptyString(record.name) ? record.name.trim() : null;
 
   if (!id || !name) {
-    return null;
+    return(null);
   }
 
   const address = isNonEmptyString(record.address) ? record.address.trim() : null;
   if (!address) {
-    return null;
+    return(null);
   }
 
   const wallet: WalletMeta = { id, name, address };
@@ -53,14 +53,14 @@ const normaliseWalletMeta = (candidate: unknown): WalletMeta | null => {
     wallet.network = record.network.trim();
   }
 
-  return wallet;
+  return(wallet);
 };
 
 export async function loadWallets(): Promise<WalletMeta[]> {
   const storage = getLocalStorageArea();
   if (!storage) {
     secureLogger.warn('Wallet storage is unavailable; returning empty wallet list.');
-    return [];
+    return([]);
   }
 
   try {
@@ -68,22 +68,22 @@ export async function loadWallets(): Promise<WalletMeta[]> {
     const storedList = obj[LIST_KEY];
 
     if (!Array.isArray(storedList)) {
-      return [];
+      return([]);
     }
 
-    return storedList
+    return(storedList
       .map((entry) => normaliseWalletMeta(entry))
-      .filter((entry): entry is WalletMeta => entry !== null);
+      .filter((entry): entry is WalletMeta => entry !== null));
   } catch (error) {
     secureLogger.warn('Failed to load wallet metadata from storage:', error);
-    return [];
+    return([]);
   }
 }
 
 export async function saveWallets(list: WalletMeta[]): Promise<void> {
   const storage = getLocalStorageArea();
   if (!storage) {
-    throw new Error('Wallet storage is unavailable');
+    throw(new Error('Wallet storage is unavailable'));
   }
 
   await storage.set({ [LIST_KEY]: list });
@@ -93,23 +93,23 @@ export async function getActiveId(): Promise<string | null> {
   const storage = getLocalStorageArea();
   if (!storage) {
     secureLogger.warn('Wallet storage is unavailable; returning no active wallet id.');
-    return null;
+    return(null);
   }
 
   try {
     const obj = await storage.get<ActiveWalletStoragePayload>(ACTIVE_KEY);
     const value = obj[ACTIVE_KEY];
-    return isNonEmptyString(value) ? value.trim() : null;
+    return(isNonEmptyString(value) ? value.trim() : null);
   } catch (error) {
     secureLogger.warn('Failed to read active wallet id from storage:', error);
-    return null;
+    return(null);
   }
 }
 
 export async function setActiveId(id: string | null): Promise<void> {
   const storage = getLocalStorageArea();
   if (!storage) {
-    throw new Error('Wallet storage is unavailable');
+    throw(new Error('Wallet storage is unavailable'));
   }
 
   if (id === null) {

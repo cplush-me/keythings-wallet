@@ -17,7 +17,7 @@ const toSummary = (entry: NetworkFeeQuoteDB): BuilderNetworkFeeSummary => ({
   token: entry.token,
   decimals: entry.decimals,
   fieldType: entry.fieldType,
-  ticker: entry.ticker,
+  ticker: entry.ticker
 });
 
 const canBroadcast = (): boolean =>
@@ -28,51 +28,51 @@ const broadcast = (type: 'NETWORK_FEE_UPDATED' | 'NETWORK_FEE_INVALIDATED', netw
     return;
   }
   try {
-    chrome.runtime.sendMessage({ type, payload: { network } });
+    chrome.runtime.sendMessage({ type, payload: { network }});
   } catch (error) {
     secureLogger.debug('networkFeeCache.broadcastFailed', error);
   }
 };
 
 export async function getCachedNetworkFee(
-  network: NetworkKey,
+  network: NetworkKey
 ): Promise<BuilderNetworkFeeSummary | null> {
   const memoryEntry = memoryCache.get(network);
   if (memoryEntry) {
     if (isExpired(memoryEntry)) {
       memoryCache.delete(network);
     } else {
-      return toSummary(memoryEntry);
+      return(toSummary(memoryEntry));
     }
   }
 
   try {
     const entry = await db.networkFees.get(network);
     if (!entry) {
-      return null;
+      return(null);
     }
 
     if (isExpired(entry)) {
       await db.networkFees.delete(network);
-      return null;
+      return(null);
     }
 
     memoryCache.set(network, entry);
-    return toSummary(entry);
+    return(toSummary(entry));
   } catch (error) {
     secureLogger.warn('networkFeeCache.readFailed', error);
-    return null;
+    return(null);
   }
 }
 
 export async function setCachedNetworkFee(
   network: NetworkKey,
-  summary: BuilderNetworkFeeSummary,
+  summary: BuilderNetworkFeeSummary
 ): Promise<void> {
   const record: NetworkFeeQuoteDB = {
     ...summary,
     network,
-    updatedAt: Date.now(),
+    updatedAt: Date.now()
   };
 
   memoryCache.set(network, record);

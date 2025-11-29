@@ -1,6 +1,6 @@
 /**
  * React Hook for Token Access Control
- * 
+ *
  * Provides a React hook interface for managing token access permissions
  * using the Keeta SDK directly.
  */
@@ -34,26 +34,26 @@ export interface UseTokenAccessReturn {
   currentAccess: TokenAccessInfo | null;
   isLoading: boolean;
   error: string | null;
-  
+
   // Actions
   setAccess: (mode: TokenAccessMode) => Promise<string>;
   grantAccess: (targetAddress: string, permissions?: string[]) => Promise<string>;
   revokeAccess: (targetAddress: string, permissions?: string[]) => Promise<string>;
   refreshAccess: () => Promise<void>;
   checkAccess: (targetAddress: string) => Promise<boolean>;
-  listAccess: () => Promise<Array<{account: string, permissions: string[]}>>;
+  listAccess: () => Promise<{ account: string, permissions: string[] }[]>;
 }
 
 /**
  * Hook for managing token access permissions
- * 
+ *
  * @param options - Configuration options
  * @returns UseTokenAccessReturn - Hook interface
  */
 export function useTokenAccess(options: UseTokenAccessOptions = {}): UseTokenAccessReturn {
   const { client, account: _account } = useKeeta(
     state => ({ client: state.client, account: state.account }),
-    shallow,
+    shallow
   );
   const [currentAccess, setCurrentAccess] = useState<TokenAccessInfo | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -61,13 +61,13 @@ export function useTokenAccess(options: UseTokenAccessOptions = {}): UseTokenAcc
 
   const getTokenAccount = useCallback(async (tokenAddress: string): Promise<TokenAccount> => {
     if (!client) {
-      throw new Error('User client not available');
+      throw(new Error('User client not available'));
     }
     if (!isTokenPublicKeyString(tokenAddress)) {
-      throw new Error('Invalid token address');
+      throw(new Error('Invalid token address'));
     }
 
-    return assertTokenPublicKeyString(tokenAddress);
+    return(assertTokenPublicKeyString(tokenAddress));
   }, [client]);
 
   const refreshAccess = useCallback(async (): Promise<void> => {
@@ -92,12 +92,12 @@ export function useTokenAccess(options: UseTokenAccessOptions = {}): UseTokenAcc
 
   const setAccess = useCallback(async (mode: TokenAccessMode): Promise<string> => {
     if (!client || !options.tokenAddress) {
-      throw new Error('User client or token address not available');
+      throw(new Error('User client or token address not available'));
     }
 
     secureLogger.info('useTokenAccess: setting access', {
       mode,
-      tokenAddress: options.tokenAddress,
+      tokenAddress: options.tokenAddress
     });
     setIsLoading(true);
     setError(null);
@@ -112,12 +112,12 @@ export function useTokenAccess(options: UseTokenAccessOptions = {}): UseTokenAcc
       await refreshAccess();
       secureLogger.debug('useTokenAccess: access refreshed successfully');
 
-      return transactionHash;
+      return(transactionHash);
     } catch (err) {
       secureLogger.error('useTokenAccess: failed to set access', err);
       const errorMessage = err instanceof Error ? err.message : 'Failed to set token access';
       setError(errorMessage);
-      throw err;
+      throw(err);
     } finally {
       setIsLoading(false);
     }
@@ -125,7 +125,7 @@ export function useTokenAccess(options: UseTokenAccessOptions = {}): UseTokenAcc
 
   const grantAccess = useCallback(async (targetAddress: string, permissions: string[] = ['ACCESS']): Promise<string> => {
     if (!client || !options.tokenAddress) {
-      throw new Error('User client or token address not available');
+      throw(new Error('User client or token address not available'));
     }
 
     setIsLoading(true);
@@ -136,15 +136,15 @@ export function useTokenAccess(options: UseTokenAccessOptions = {}): UseTokenAcc
       const targetAccount: GenericAccount = KeetaNet.lib.Account.fromPublicKeyString(targetAddress);
       const normalizedPermissions: BaseFlagNames = toBaseFlagNames(permissions);
       const transactionHash = await grantTokenAccess(client, tokenAccount, targetAccount, normalizedPermissions);
-      
+
       // Refresh the access info after granting
       await refreshAccess();
-      
-      return transactionHash;
+
+      return(transactionHash);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to grant token access';
       setError(errorMessage);
-      throw err;
+      throw(err);
     } finally {
       setIsLoading(false);
     }
@@ -152,7 +152,7 @@ export function useTokenAccess(options: UseTokenAccessOptions = {}): UseTokenAcc
 
   const revokeAccess = useCallback(async (targetAddress: string, permissions: string[] = ['ACCESS']): Promise<string> => {
     if (!client || !options.tokenAddress) {
-      throw new Error('User client or token address not available');
+      throw(new Error('User client or token address not available'));
     }
 
     setIsLoading(true);
@@ -167,11 +167,11 @@ export function useTokenAccess(options: UseTokenAccessOptions = {}): UseTokenAcc
       // Refresh the access info after revoking
       await refreshAccess();
 
-      return transactionHash;
+      return(transactionHash);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to revoke token access';
       setError(errorMessage);
-      throw err;
+      throw(err);
     } finally {
       setIsLoading(false);
     }
@@ -179,36 +179,36 @@ export function useTokenAccess(options: UseTokenAccessOptions = {}): UseTokenAcc
 
   const checkAccess = useCallback(async (targetAddress: string): Promise<boolean> => {
     if (!client || !options.tokenAddress) {
-      throw new Error('User client or token address not available');
+      throw(new Error('User client or token address not available'));
     }
 
     try {
       const tokenAccount = await getTokenAccount(options.tokenAddress);
       const targetAccount: GenericAccount = KeetaNet.lib.Account.fromPublicKeyString(targetAddress);
-      return await hasTokenAccess(client, tokenAccount, targetAccount);
+      return(await hasTokenAccess(client, tokenAccount, targetAccount));
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to check token access';
       setError(errorMessage);
-      throw err;
+      throw(err);
     }
   }, [client, options.tokenAddress, getTokenAccount]);
 
-  const listAccess = useCallback(async (): Promise<Array<{account: string, permissions: string[]}>> => {
+  const listAccess = useCallback(async (): Promise<{ account: string, permissions: string[] }[]> => {
     if (!client || !options.tokenAddress) {
-      throw new Error('User client or token address not available');
+      throw(new Error('User client or token address not available'));
     }
 
     try {
       const tokenAccount = await getTokenAccount(options.tokenAddress);
-      return await listTokenAccess(client, tokenAccount);
+      return(await listTokenAccess(client, tokenAccount));
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to list token access';
       setError(errorMessage);
-      throw err;
+      throw(err);
     }
   }, [client, options.tokenAddress, getTokenAccount]);
 
-  return {
+  return({
     currentAccess,
     isLoading,
     error,
@@ -218,5 +218,5 @@ export function useTokenAccess(options: UseTokenAccessOptions = {}): UseTokenAcc
     refreshAccess,
     checkAccess,
     listAccess
-  };
+  });
 }

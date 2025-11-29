@@ -24,10 +24,10 @@ export const Toggle: React.FC<ToggleProps> = ({
   const switchClasses = cn(
     'settings-toggle-switch',
     checked ? 'settings-toggle-switch--on' : null,
-    disabled ? 'settings-toggle-switch--disabled' : null,
+    disabled ? 'settings-toggle-switch--disabled' : null
   );
 
-  return (
+  return(
     <label className={cn('settings-toggle-label', className)} htmlFor={id}>
       <input
         id={id}

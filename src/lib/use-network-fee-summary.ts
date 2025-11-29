@@ -40,7 +40,7 @@ export function useNetworkFeeSummary(networkOverride?: NetworkKey | null): Build
       if (!message || typeof message !== 'object') {
         return;
       }
-      const { type, payload } = message as { type?: string; payload?: { network?: string } };
+      const { type, payload } = message as { type?: string; payload?: { network?: string }};
       if (
         (type === 'NETWORK_FEE_UPDATED' || type === 'NETWORK_FEE_INVALIDATED') &&
         payload?.network === targetNetwork
@@ -50,10 +50,10 @@ export function useNetworkFeeSummary(networkOverride?: NetworkKey | null): Build
     };
 
     chrome.runtime.onMessage.addListener(listener);
-    return () => {
+    return(() => {
       chrome.runtime.onMessage.removeListener(listener);
-    };
+    });
   }, [targetNetwork, refresh]);
 
-  return summary;
+  return(summary);
 }

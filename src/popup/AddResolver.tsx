@@ -8,7 +8,7 @@ import { addResolver, type ResolverRecord } from '~/lib/resolvers';
 import {
   detectAndReportFormTampering,
   sanitizeAndReportInput,
-  sanitizeUserInput,
+  sanitizeUserInput
 } from '~/lib/ui-security';
 
 
@@ -29,7 +29,7 @@ type ResolverFormErrors = Partial<Record<keyof ResolverFormState | 'form', strin
 const defaultFormState = (initialAddress?: string | null): ResolverFormState => ({
   name: '',
   address: initialAddress?.trim() ?? '',
-  tokens: '',
+  tokens: ''
 });
 
 const KeetaAddressSchema = z
@@ -42,7 +42,7 @@ const KeetaAddressSchema = z
     } catch {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Enter a valid Keeta public address.',
+        message: 'Enter a valid Keeta public address.'
       });
     }
   });
@@ -50,7 +50,7 @@ const KeetaAddressSchema = z
 const ResolverFormSchema = z.object({
   name: z.string().trim().min(1, 'Name is required.'),
   address: z.string().trim().min(1, 'Address is required.'),
-  tokens: z.string().optional(),
+  tokens: z.string().optional()
 });
 
 type ResolverFormInput = z.infer<typeof ResolverFormSchema>;
@@ -106,10 +106,10 @@ const AddResolver: React.FC<AddResolverProps> = ({ onBack, onComplete, initialAd
     const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleInputChange = useCallback((field: keyof ResolverFormState) => {
-    return (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    return(event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       const sanitized = sanitizeAndReportInput(event.target.value, `add-resolver.${field}`, {
         preserveNewLines: field === 'tokens',
-        mode: field === 'address' ? 'address' : field === 'tokens' ? 'note' : 'default',
+        mode: field === 'address' ? 'address' : field === 'tokens' ? 'note' : 'default'
       });
 
       if (sanitized !== event.target.value) {
@@ -128,9 +128,9 @@ const AddResolver: React.FC<AddResolverProps> = ({ onBack, onComplete, initialAd
     (state: ResolverFormState): ResolverFormState => ({
       name: sanitizeUserInput(state.name, { mode: 'default' }),
       address: sanitizeUserInput(state.address, { mode: 'address' }),
-      tokens: sanitizeUserInput(state.tokens, { preserveNewLines: true, mode: 'note' }),
+      tokens: sanitizeUserInput(state.tokens, { preserveNewLines: true, mode: 'note' })
     }),
-    [],
+    []
   );
 
   const validateForm = useCallback((state: ResolverFormState): ResolverFormErrors => {
@@ -163,7 +163,7 @@ const AddResolver: React.FC<AddResolverProps> = ({ onBack, onComplete, initialAd
       const resolver: Omit<ResolverRecord, 'id' | 'createdAt'> = {
         name: sanitizedForm.name.trim(),
         address: sanitizedForm.address.trim(),
-        tradeableTokens: tradeableTokens.length > 0 ? tradeableTokens : undefined,
+        tradeableTokens: tradeableTokens.length > 0 ? tradeableTokens : undefined
       };
 
       await addResolver(resolver);
@@ -176,7 +176,7 @@ const AddResolver: React.FC<AddResolverProps> = ({ onBack, onComplete, initialAd
     }
   }, [form, onComplete, sanitizeForm, validateForm]);
 
-    return (
+    return(
         <div className="add-contact-page">
             <div className="add-contact-navbar">
                 <div className="add-contact-navbar-left">

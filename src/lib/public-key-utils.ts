@@ -1,5 +1,5 @@
 import * as KeetaNet from '@keetanetwork/keetanet-client';
-const isObject = (value: unknown): value is Record<string, unknown> =>
+const isObject = (value: unknown): value is { [key: string]: unknown } =>
   typeof value === 'object' && value !== null;
 
 /**
@@ -12,11 +12,11 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
  */
 export function normalizeAccountPublicKey(value: unknown): string | null {
   if (!value && value !== '') {
-    return null;
+    return(null);
   }
 
   if (value === undefined || value === null) {
-    return null;
+    return(null);
   }
 
   const { Account } = KeetaNet.lib;
@@ -24,47 +24,47 @@ export function normalizeAccountPublicKey(value: unknown): string | null {
 
   try {
     const resolved = Account.toPublicKeyString(
-      value as ToPublicKeyStringParameter,
+      value as ToPublicKeyStringParameter
     );
     if (typeof resolved === 'string') {
       const trimmed = resolved.trim();
-      return trimmed.length > 0 ? trimmed : null;
+      return(trimmed.length > 0 ? trimmed : null);
     }
     if (resolved === null || resolved === undefined) {
-      return null;
+      return(null);
     }
   } catch {
     // Ignore and fall through to structural checks below.
   }
 
   if (isObject(value) && 'publicKeyString' in value) {
-    return normalizeAccountPublicKey(value.publicKeyString);
+    return(normalizeAccountPublicKey(value.publicKeyString));
   }
 
   if (typeof value === 'string') {
     const trimmed = value.trim();
-    return trimmed.length > 0 ? trimmed : null;
+    return(trimmed.length > 0 ? trimmed : null);
   }
 
   if (typeof value === 'object' || typeof value === 'function') {
     const candidate = value?.toString?.();
     if (typeof candidate === 'string') {
       const trimmed = candidate.trim();
-      return trimmed.length > 0 ? trimmed : null;
+      return(trimmed.length > 0 ? trimmed : null);
     }
   }
 
-  return null;
+  return(null);
 }
 
 export function assertAccountPublicKey(value: unknown, errorMessage?: string): string {
   const normalised = normalizeAccountPublicKey(value);
   if (normalised) {
-    return normalised;
+    return(normalised);
   }
-  throw new Error(errorMessage ?? 'Unable to derive account public key string');
+  throw(new Error(errorMessage ?? 'Unable to derive account public key string'));
 }
 
 export function isAccountPublicKey(value: unknown): value is string {
-  return normalizeAccountPublicKey(value) !== null;
+  return(normalizeAccountPublicKey(value) !== null);
 }

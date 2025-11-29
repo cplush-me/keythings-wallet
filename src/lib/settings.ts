@@ -24,7 +24,7 @@ export const DEFAULT_WALLET_SETTINGS: WalletSettings = {
   theme: 'dawn',
   language: 'en',
   fontFamily: 'roboto',
-  defaultLayout: 'popup',
+  defaultLayout: 'popup'
 };
 
 type SettingsStoragePayload = {
@@ -38,28 +38,28 @@ const WalletSettingsSchema = z.object({
   theme: z.enum(['light', 'midnight', 'dawn']).default('dawn'),
   language: z.enum(['en', 'es', 'fr', 'de']).default('en'),
   fontFamily: z.enum(['roboto', 'rounded', 'mono']).default('roboto'),
-  defaultLayout: z.enum(['popup', 'sidepanel']).default('popup'),
+  defaultLayout: z.enum(['popup', 'sidepanel']).default('popup')
 });
 
 const normalizeSettings = (stored: unknown): WalletSettings => {
-  const merged = { ...DEFAULT_WALLET_SETTINGS, ...(stored as Record<string, unknown>) };
+  const merged = { ...DEFAULT_WALLET_SETTINGS, ...(stored as { [key: string]: unknown }) };
   const parsed = WalletSettingsSchema.safeParse(merged);
   if (!parsed.success) {
     secureLogger.warn('Invalid wallet settings detected, falling back to defaults.', parsed.error);
-    return { ...DEFAULT_WALLET_SETTINGS };
+    return({ ...DEFAULT_WALLET_SETTINGS });
   }
   const fontFamily = parsed.data.fontFamily === 'rounded' ? 'roboto' : parsed.data.fontFamily;
-  return { ...parsed.data, fontFamily };
+  return({ ...parsed.data, fontFamily });
 };
 
 export async function getWalletSettings(): Promise<WalletSettings> {
   try {
     const result = await chrome.storage.local.get<SettingsStoragePayload>([SETTINGS_STORAGE_KEY]);
     const stored = result[SETTINGS_STORAGE_KEY];
-    return normalizeSettings(stored);
+    return(normalizeSettings(stored));
   } catch (error) {
     secureLogger.warn('Failed to load wallet settings:', error);
-    return { ...DEFAULT_WALLET_SETTINGS };
+    return({ ...DEFAULT_WALLET_SETTINGS });
   }
 }
 
@@ -71,8 +71,8 @@ export async function saveWalletSettings(
   const next = normalizeSettings(merged);
 
   await chrome.storage.local.set({
-    [SETTINGS_STORAGE_KEY]: next,
+    [SETTINGS_STORAGE_KEY]: next
   });
 
-  return next;
+  return(next);
 }

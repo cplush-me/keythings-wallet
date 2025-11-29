@@ -10,17 +10,17 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
     const classes = cn(
       'rounded-md border border-glass-border bg-glass-surface shadow-sm backdrop-blur-md',
       padded ? 'p-md' : null,
-      className,
+      className
     );
 
-    return (
+    return(
       <div
         ref={ref}
         className={classes}
         {...rest}
       />
     );
-  },
+  }
 );
 
 Card.displayName = 'Card';

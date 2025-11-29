@@ -10,7 +10,7 @@ import type {
   SessionControlResponse,
   SessionData,
   SessionStateSnapshot,
-  SessionUnlockResult,
+  SessionUnlockResult
 } from './session-types';
 import type { SessionNetworkName } from './session-types';
 import { secureLogger } from './secure-logger';
@@ -54,7 +54,7 @@ const delay = (ms: number): Promise<void> =>
 const MAX_INITIAL_REFRESH_ATTEMPTS = 3;
 
 const sendSessionRequest = async <T extends SessionControlResponse>(
-  message: SessionControlRequest,
+  message: SessionControlRequest
 ): Promise<T> =>
   new Promise((resolve, reject) => {
     try {
@@ -125,7 +125,7 @@ class SessionManagerProxy implements SessionManager {
       const response = await sendSessionRequest({ type: 'keeta:session:get-state' });
       if (!response || !response.ok) {
         const errorMessage = response?.error || 'Invalid response from background script';
-        throw new Error(errorMessage);
+        throw(new Error(errorMessage));
       }
       this.applySnapshot(response.state);
       this.ensureSecretsConsistency(response.state);
@@ -147,7 +147,7 @@ class SessionManagerProxy implements SessionManager {
   }
 
   private async runCommand(
-    message: SessionControlRequest,
+    message: SessionControlRequest
   ): Promise<SessionControlResponse> {
     try {
       await this.waitForInitialLoad();
@@ -158,12 +158,12 @@ class SessionManagerProxy implements SessionManager {
     const response = await sendSessionRequest(message);
     if (!response || !response.ok) {
       const errorMessage = response?.error || 'Invalid response from background script';
-      throw new Error(errorMessage);
+      throw(new Error(errorMessage));
     }
 
     this.applySnapshot(response.state);
     this.ensureSecretsConsistency(response.state);
-    return response;
+    return(response);
   }
 
   async waitForInitialLoad(): Promise<void> {
@@ -177,22 +177,20 @@ class SessionManagerProxy implements SessionManager {
   }
 
   isSessionActive(): boolean {
-    return (
-      this.sessionData !== null &&
+    return(this.sessionData !== null &&
       !this.sessionData.isLocked &&
-      !this.checkTimeout()
-    );
+      !this.checkTimeout());
   }
 
   getSessionData(): SessionData | null {
-    return this.sessionData;
+    return(this.sessionData);
   }
 
   getState(): { hasMnemonic: boolean; hasUnlockedSeed: boolean } {
-    return {
+    return({
       hasMnemonic: this.remoteHasMnemonic,
-      hasUnlockedSeed: this.remoteHasUnlockedSeed,
-    };
+      hasUnlockedSeed: this.remoteHasUnlockedSeed
+    });
   }
 
   saveSession(
@@ -200,7 +198,7 @@ class SessionManagerProxy implements SessionManager {
     seedHex: string | null,
     network: SessionNetworkName,
     mnemonic?: string,
-    walletId?: string | null,
+    walletId?: string | null
   ): void {
     const publicKeyString = normalizeAccountPublicKey(account);
 
@@ -218,8 +216,8 @@ class SessionManagerProxy implements SessionManager {
         network,
         seedHex,
         mnemonic: mnemonic ?? null,
-        walletId: walletId ?? null,
-      },
+        walletId: walletId ?? null
+      }
     }).catch((error) => {
       secureLogger.warn('Failed to persist session via background controller:', error);
     });
@@ -236,7 +234,7 @@ class SessionManagerProxy implements SessionManager {
       this.sessionData = {
         ...this.sessionData,
         account: { ...this.sessionData.account },
-        isLocked: true,
+        isLocked: true
       };
     }
     void this.runCommand({ type: 'keeta:session:lock' }).catch((error) => {
@@ -248,12 +246,12 @@ class SessionManagerProxy implements SessionManager {
     try {
       const response = await this.runCommand({ type: 'keeta:session:unlock', password });
       if (response.ok && response.kind === 'unlock') {
-        return response.unlock;
+        return(response.unlock);
       }
-      return { success: false, error: 'Unexpected unlock response' };
+      return({ success: false, error: 'Unexpected unlock response' });
     } catch (error) {
       secureLogger.warn('Failed to unlock session via background controller:', error);
-      return { success: false, error: error instanceof Error ? error.message : 'Failed to unlock wallet' };
+      return({ success: false, error: error instanceof Error ? error.message : 'Failed to unlock wallet' });
     }
   }
 
@@ -278,33 +276,33 @@ class SessionManagerProxy implements SessionManager {
 
   checkTimeout(): boolean {
     if (!this.sessionData) {
-      return false;
+      return(false);
     }
 
     if (this.sessionData.isLocked) {
-      return true;
+      return(true);
     }
 
     if (!this.lastActivityAt || this.lockTimeoutMs <= 0) {
-      return false;
+      return(false);
     }
 
-    return Date.now() - this.lastActivityAt >= this.lockTimeoutMs;
+    return(Date.now() - this.lastActivityAt >= this.lockTimeoutMs);
   }
 
 
   isLockedOut(): boolean {
     if (!this.sessionData || !this.sessionData.lockoutUntil) {
-      return false;
+      return(false);
     }
-    return Date.now() < this.sessionData.lockoutUntil;
+    return(Date.now() < this.sessionData.lockoutUntil);
   }
 
   getRemainingLockoutTime(): number {
     if (!this.sessionData || !this.sessionData.lockoutUntil) {
-      return 0;
+      return(0);
     }
-    return Math.max(0, this.sessionData.lockoutUntil - Date.now());
+    return(Math.max(0, this.sessionData.lockoutUntil - Date.now()));
   }
 
   private ensureSecretsConsistency(state: SessionStateSnapshot): void {
@@ -318,14 +316,14 @@ class SessionManagerProxy implements SessionManager {
 
   private async fetchSecrets(): Promise<{ mnemonic: string | null; unlockedSeed: Uint8Array | null }> {
     if (!this.remoteHasMnemonic && !this.remoteHasUnlockedSeed) {
-      return { mnemonic: null, unlockedSeed: null };
+      return({ mnemonic: null, unlockedSeed: null });
     }
 
     try {
       const response = await sendSessionRequest({ type: 'keeta:session:get-secrets' });
       if (!response || !response.ok || response.kind !== 'secrets') {
         const errorMessage = !response.ok ? response.error : 'Failed to load session secrets';
-        throw new Error(errorMessage);
+        throw(new Error(errorMessage));
       }
 
       this.applySnapshot(response.state);
@@ -337,20 +335,20 @@ class SessionManagerProxy implements SessionManager {
         unlockedSeedSource.fill(0);
       }
 
-      return {
+      return({
         mnemonic: response.secrets.mnemonic,
-        unlockedSeed,
-      };
+        unlockedSeed
+      });
     } catch (error) {
       this.remoteHasMnemonic = false;
       this.remoteHasUnlockedSeed = false;
-      throw error;
+      throw(error);
     }
   }
 
   async getSessionSecrets(): Promise<{ mnemonic: string | null; unlockedSeed: Uint8Array | null }> {
     if (!this.remoteHasMnemonic && !this.remoteHasUnlockedSeed) {
-      return { mnemonic: null, unlockedSeed: null };
+      return({ mnemonic: null, unlockedSeed: null });
     }
 
     if (!this.secretsRequest) {
@@ -361,24 +359,24 @@ class SessionManagerProxy implements SessionManager {
       const result = await this.secretsRequest;
       // Invalidate cache immediately after serving to minimise exposure
       this.secretsRequest = null;
-      return result;
+      return(result);
     } catch (error) {
       this.secretsRequest = null;
-      throw error;
+      throw(error);
     }
   }
 
   async getUnlockedSeedBytes(): Promise<Uint8Array | null> {
     const { unlockedSeed } = await this.getSessionSecrets();
     if (!unlockedSeed) {
-      return null;
+      return(null);
     }
-    return unlockedSeed;
+    return(unlockedSeed);
   }
 
   async getMnemonic(): Promise<string | null> {
     const { mnemonic } = await this.getSessionSecrets();
-    return mnemonic;
+    return(mnemonic);
   }
 
   setLockTimeoutMinutes(minutes: number): void {
@@ -391,7 +389,7 @@ class SessionManagerProxy implements SessionManager {
     void this.runCommand({ type: 'keeta:session:set-lock-timeout', minutes: clampedMinutes }).catch(
       (error) => {
         secureLogger.warn('Failed to update lock timeout via background controller:', error);
-      },
+      }
     );
   }
 

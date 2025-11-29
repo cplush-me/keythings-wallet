@@ -3,7 +3,7 @@ import { RuntimeMessagingUnavailableError, sendRuntimeMessage } from '~/lib/runt
 import type {
   PendingOriginApproval,
   ApprovalDecision,
-  PendingOriginApprovalReason,
+  PendingOriginApprovalReason
 } from '~/types/approvals';
 import type { KeetaCapability } from '~/lib/wallet-provider';
 import type { SerializedKeetaError } from '~/lib/wallet-provider';
@@ -32,7 +32,7 @@ type RuntimeMessageListener = (
   sendResponse: (response?: unknown) => void,
 ) => void;
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
+const isObject = (value: unknown): value is { [key: string]: unknown } =>
   typeof value === 'object' && value !== null;
 
 const isCapability = (value: unknown): value is KeetaCapability =>
@@ -40,7 +40,7 @@ const isCapability = (value: unknown): value is KeetaCapability =>
 
 export const normaliseCapabilities = (value: unknown): KeetaCapability[] => {
   if (!Array.isArray(value)) {
-    return ['read'];
+    return(['read']);
   }
 
   const unique = new Set<KeetaCapability>();
@@ -51,7 +51,7 @@ export const normaliseCapabilities = (value: unknown): KeetaCapability[] => {
     }
   }
 
-  return unique.size > 0 ? Array.from(unique) : ['read'];
+  return(unique.size > 0 ? Array.from(unique) : ['read']);
 };
 
 const parseReason = (value: unknown): PendingOriginApprovalReason =>
@@ -59,7 +59,7 @@ const parseReason = (value: unknown): PendingOriginApprovalReason =>
 
 export const parsePendingApproval = (value: unknown): PendingOriginApproval | null => {
   if (!isObject(value)) {
-    return null;
+    return(null);
   }
 
   const idValue = value.id;
@@ -68,33 +68,33 @@ export const parsePendingApproval = (value: unknown): PendingOriginApproval | nu
   const pageUrlValue = value.pageUrl;
 
   if (typeof idValue !== 'string' || typeof originValue !== 'string' || typeof createdAtValue !== 'number') {
-    return null;
+    return(null);
   }
 
   const pageUrl = typeof pageUrlValue === 'string' ? pageUrlValue : null;
   const requestedCapabilities = normaliseCapabilities(value.requestedCapabilities);
   const reason = parseReason(value.reason);
 
-  return {
+  return({
     id: idValue,
     origin: originValue,
     pageUrl,
     createdAt: createdAtValue,
     requestedCapabilities,
-    reason,
-  };
+    reason
+  });
 };
 
 const isPendingApprovalsResponse = (value: unknown): value is PendingApprovalsResponse => {
   if (!isObject(value) || value.type !== 'keeta:pending-approvals') {
-    return false;
+    return(false);
   }
 
   if (!Array.isArray(value.approvals)) {
-    return false;
+    return(false);
   }
 
-  return value.approvals.every((entry) => parsePendingApproval(entry) !== null);
+  return(value.approvals.every((entry) => parsePendingApproval(entry) !== null));
 };
 
 const isApprovalProcessedResponse = (value: unknown): value is ApprovalProcessedResponse =>
@@ -121,7 +121,7 @@ export const normaliseApprovals = (approvals: unknown[]): PendingOriginApproval[
     }
   }
 
-  return Array.from(deduped.values()).sort((a, b) => a.createdAt - b.createdAt);
+  return(Array.from(deduped.values()).sort((a, b) => a.createdAt - b.createdAt));
 };
 
 export const usePendingApprovals = () => {
@@ -162,7 +162,7 @@ export const usePendingApprovals = () => {
   const respond = useCallback(
     async (approvalId: string, decision: ApprovalDecision): Promise<void> => {
       if (!approvalId) {
-        throw new Error('Invalid approval identifier');
+        throw(new Error('Invalid approval identifier'));
       }
 
       try {
@@ -171,11 +171,11 @@ export const usePendingApprovals = () => {
         >({
           type: 'keeta:respondPendingApproval',
           approvalId,
-          decision,
+          decision
         });
 
         if (isErrorResponse(response)) {
-          throw new Error(response.error.message);
+          throw(new Error(response.error.message));
         }
 
         if (response !== undefined && !isApprovalProcessedResponse(response)) {
@@ -184,17 +184,17 @@ export const usePendingApprovals = () => {
         }
       } catch (error) {
         if (error instanceof RuntimeMessagingUnavailableError) {
-          throw new Error('Wallet runtime is unavailable');
+          throw(new Error('Wallet runtime is unavailable'));
         }
         if (error instanceof Error) {
-          throw error;
+          throw(error);
         }
-        throw new Error('Failed to update approval request');
+        throw(new Error('Failed to update approval request'));
       } finally {
         void refresh();
       }
     },
-    [refresh],
+    [refresh]
   );
 
   useEffect(() => {
@@ -214,10 +214,10 @@ export const usePendingApprovals = () => {
 
     chrome.runtime.onMessage.addListener(listener);
 
-    return () => {
+    return(() => {
       chrome.runtime.onMessage.removeListener(listener);
-    };
+    });
   }, [refresh]);
 
-  return { approvals, isLoading, refresh, respond };
+  return({ approvals, isLoading, refresh, respond });
 };

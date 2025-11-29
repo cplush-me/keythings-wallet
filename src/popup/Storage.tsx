@@ -59,20 +59,20 @@ const Storage = React.memo(function Storage() {
           ? acl.permissions?.base?.flags
           : [];
 
-        return {
+        return{
           address: entityAddress,
           name:
             (typeof acl.entity === 'object' && acl.entity && 'info' in acl.entity
-              ? (acl.entity as { info?: { name?: string } }).info?.name
+              ? (acl.entity as { info?: { name?: string }}).info?.name
               : undefined) || 'DEX Storage Account',
           description:
             (typeof acl.entity === 'object' && acl.entity && 'info' in acl.entity
-              ? (acl.entity as { info?: { description?: string } }).info?.description
+              ? (acl.entity as { info?: { description?: string }}).info?.description
               : undefined) || 'Storage account for trading operations',
           permissions: {
             allowDeposits: permissionFlags.includes('STORAGE_DEPOSIT'),
-            allowHolding: permissionFlags.includes('STORAGE_CAN_HOLD'),
-          },
+            allowHolding: permissionFlags.includes('STORAGE_CAN_HOLD')
+          }
         } satisfies StorageRow;
       });
 
@@ -107,7 +107,7 @@ const Storage = React.memo(function Storage() {
   );
 
   const renderStorageCard = useCallback((storage: StorageRow) => {
-    return (
+    return(
       <div key={storage.address} className="token-card">
         <div className="token-card-icon">
           <Database className="h-4 w-4 token-card-icon--storage" />
@@ -157,7 +157,7 @@ const Storage = React.memo(function Storage() {
     ));
   }, []);
 
-  return (
+  return(
     <div className="virtualized-card-list storage-container">
       <div
         className="activity-card-list"

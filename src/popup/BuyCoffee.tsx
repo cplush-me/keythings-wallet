@@ -26,10 +26,10 @@ const formatAddress = (value: string): string =>
 
 const sanitizeAmount = (value: string): string => {
   const trimmed = value.trim();
-  if (!trimmed) return '';
+  if (!trimmed) return'';
 
   const normalized = trimmed.replace(/,/g, '.').replace(/[^0-9.]/g, '');
-  if (!normalized) return '';
+  if (!normalized) return'';
 
   const [whole, ...rest] = normalized.split('.');
   const combinedFractional = rest.join('');
@@ -39,7 +39,7 @@ const sanitizeAmount = (value: string): string => {
   }
 
   const safeFractional = combinedFractional.slice(0, 9);
-  return `${safeWhole}.${safeFractional}`.replace(/\.$/, '');
+  return`${safeWhole}.${safeFractional}`.replace(/\.$/, '');
 };
 
 export default function BuyCoffee({ onBack, onSubmitTip, client, baseTokenAddress: _baseTokenAddress }: BuyCoffeeProps) {
@@ -95,7 +95,7 @@ export default function BuyCoffee({ onBack, onSubmitTip, client, baseTokenAddres
 
     void prepareClient();
 
-    return () => {
+    return() => {
       cancelled = true;
     };
   }, [client]);
@@ -103,7 +103,7 @@ export default function BuyCoffee({ onBack, onSubmitTip, client, baseTokenAddres
   const canQuoteFee = Boolean(
     client &&
     client.account &&
-    amountBigInt !== undefined,
+    amountBigInt !== undefined
   );
 
   const { feeKta, loading: feeLoading, error: feeError, isEnabled: isFeeEnabled } = useTokenOperationFeeQuote({
@@ -113,7 +113,7 @@ export default function BuyCoffee({ onBack, onSubmitTip, client, baseTokenAddres
     recipient: KEYTHINGS_TIP_ADDRESS,
     enabled: canQuoteFee,
     requireTokenAccount: false,
-    requireSigner: false,
+    requireSigner: false
   });
 
   useEffect(() => {
@@ -148,7 +148,7 @@ export default function BuyCoffee({ onBack, onSubmitTip, client, baseTokenAddres
 
   const formId = 'tip-form';
 
-  return (
+  return(
     <div className="contacts-page tip-page token-form-page">
       <div className="contacts-navbar tip-navbar">
         <div className="contacts-navbar-left">
@@ -213,7 +213,7 @@ export default function BuyCoffee({ onBack, onSubmitTip, client, baseTokenAddres
                   <div className="tip-quick-amounts">
                     {QUICK_AMOUNTS.map((amount) => {
                       const isActive = selectedQuickAmount === amount && !customAmount;
-                      return (
+                      return(
                         <Button
                           key={amount}
                           type="button"

@@ -30,7 +30,7 @@ export const MintTokensPage: React.FC<MintTokensPageProps> = ({
   supplyState,
   client,
   onBack,
-  onConfirm,
+  onConfirm
 }) => {
   const [amount, setAmount] = useState('');
   const [error, setError] = useState('');
@@ -58,7 +58,7 @@ export const MintTokensPage: React.FC<MintTokensPageProps> = ({
     client,
     operation: 'mint',
     tokenAddress: selectedTokenAddress,
-    amount: amountBigInt,
+    amount: amountBigInt
   });
 
   const handlePercentageClick = (percentage: number) => {
@@ -119,7 +119,7 @@ export const MintTokensPage: React.FC<MintTokensPageProps> = ({
 
   const formId = 'mintTokensForm';
 
-  return (
+  return(
     <div className="developer-container">
       <div className="contacts-content developer-content developer-content--token-form developer-content--mint-tokens token-form-page">
         <div className="token-form-layout">
@@ -148,7 +148,7 @@ export const MintTokensPage: React.FC<MintTokensPageProps> = ({
                       const distributedPercent = supplyState.total > 0n
                         ? `${Number((distributed * 10000n) / supplyState.total) / 100}%`
                         : '0%';
-                      return `${formattedDistributed} (${distributedPercent})`;
+                      return`${formattedDistributed} (${distributedPercent})`;
                     })()}
                   </span>
                 </div>
@@ -161,7 +161,7 @@ export const MintTokensPage: React.FC<MintTokensPageProps> = ({
                       const unallocatedPercent = supplyState.total > 0n
                         ? `${Number((unallocated * 10000n) / supplyState.total) / 100}%`
                         : '0%';
-                      return `${formattedUnallocated} (${unallocatedPercent})`;
+                      return`${formattedUnallocated} (${unallocatedPercent})`;
                     })()}
                   </span>
                 </div>

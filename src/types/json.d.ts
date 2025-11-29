@@ -1,4 +1,4 @@
 declare module '*.json' {
-  const value: Record<string, unknown>;
+  const value: { [key: string]: unknown };
   export default value;
 }

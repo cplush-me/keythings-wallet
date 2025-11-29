@@ -3,7 +3,7 @@
 import { manifestJson, type ManifestJson } from './manifest-data';
 
 const manifest: ManifestJson = {
-  ...manifestJson,
+  ...manifestJson
 };
 
 export default manifest;

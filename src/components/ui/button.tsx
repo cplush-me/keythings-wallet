@@ -31,7 +31,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       disabled,
       ...rest
     },
-    ref,
+    ref
   ) => {
     const classes = cn(
       'keeta-button',
@@ -39,12 +39,12 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       size === 'compact' ? 'keeta-button--compact' : null,
       fullWidth ? 'w-full max-w-none' : null,
       loading ? 'keeta-button--loading' : null,
-      className,
+      className
     );
 
     const isDisabled = disabled || loading;
 
-    return (
+    return(
       <button
         ref={ref}
         type={type}
@@ -64,7 +64,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {!loading ? trailingIcon : null}
       </button>
     );
-  },
+  }
 );
 
 Button.displayName = 'Button';

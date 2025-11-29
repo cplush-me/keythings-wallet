@@ -3,7 +3,7 @@ import { safeParseJson } from '../lib/safe-json';
 import {
   secureStoreGet,
   secureStoreRemove,
-  secureStoreSet,
+  secureStoreSet
 } from '../lib/secure-store';
 import type { NormalisedStoredSecret, StoredSecret } from '../lib/secure-store';
 import { z } from 'zod';
@@ -36,13 +36,13 @@ export const SecurityEventInputSchema = z.object({
     .regex(/^[a-z0-9][a-z0-9:.-]*$/i),
   details: z
     .record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))
-    .optional(),
+    .optional()
 });
 
 const SanitizedDetailValueSchema = z.union([
   z.string().max(80),
   z.number(),
-  z.boolean(),
+  z.boolean()
 ]);
 const SanitizedDetailsSchema = z
   .record(z.string(), SanitizedDetailValueSchema)
@@ -51,14 +51,14 @@ const SanitizedDetailsSchema = z
 const SanitizedSecurityEventSchema = z.object({
   event: z.string().min(1),
   timestamp: z.number().int(),
-  details: SanitizedDetailsSchema,
+  details: SanitizedDetailsSchema
 });
 
 export type SanitizedSecurityEvent = z.infer<typeof SanitizedSecurityEventSchema>;
 
 const SecurityEventLogSchema = z.object({
   version: z.literal(SECURITY_EVENT_LOG_VERSION),
-  events: z.array(SanitizedSecurityEventSchema).max(MAX_SECURITY_EVENTS),
+  events: z.array(SanitizedSecurityEventSchema).max(MAX_SECURITY_EVENTS)
 });
 
 export type SecurityEventLog = z.infer<typeof SecurityEventLogSchema>;
@@ -68,34 +68,34 @@ const createSecurityEventSecret = (log: SecurityEventLog): StoredSecret => {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const payload = securityEventEncoder.encode(JSON.stringify(log));
 
-  return {
+  return({
     version: SECURITY_EVENT_SECRET_VERSION,
     saltB64: toBase64(salt),
     ivB64: toBase64(iv),
-    dataB64: toBase64(payload),
-  } satisfies StoredSecret;
+    dataB64: toBase64(payload)
+  } satisfies StoredSecret);
 };
 
 const parseSecurityEventSecret = (
-  secret: NormalisedStoredSecret,
+  secret: NormalisedStoredSecret
 ): SecurityEventLog | null => {
   const payloadBytes = fromBase64(secret.dataB64);
   const decoded = securityEventDecoder.decode(payloadBytes);
   const parsed = safeParseJson(
     decoded,
     SecurityEventLogSchema,
-    'SecurityEvents.parseSecurityEventLog',
+    'SecurityEvents.parseSecurityEventLog'
   );
   if (!parsed.success) {
-    return null;
+    return(null);
   }
-  return parsed.data;
+  return(parsed.data);
 };
 
 const normaliseDetailKey = (key: string): string | null => {
   const trimmed = key.trim().toLowerCase();
   if (trimmed.length === 0) {
-    return null;
+    return(null);
   }
 
   const sanitized = trimmed.replace(/[^a-z0-9:.-]/g, '-').replace(/-+/g, '-');
@@ -103,25 +103,25 @@ const normaliseDetailKey = (key: string): string | null => {
     .slice(0, SECURITY_EVENT_DETAIL_KEY_MAX_LENGTH)
     .replace(/^-+/, '')
     .replace(/-+$/, '');
-  return clipped.length > 0 ? clipped : null;
+  return(clipped.length > 0 ? clipped : null);
 };
 
 const hashDetailString = async (value: string): Promise<string> => {
   const digest = await crypto.subtle.digest(
     'SHA-256',
-    securityEventEncoder.encode(value),
+    securityEventEncoder.encode(value)
   );
-  return `${SECURITY_EVENT_HASH_PREFIX}${toHex(new Uint8Array(digest))}`;
+  return(`${SECURITY_EVENT_HASH_PREFIX}${toHex(new Uint8Array(digest))}`);
 };
 
 export const sanitizeEventDetails = async (
-  details?: Record<string, unknown>,
-): Promise<Record<string, string | number | boolean> | undefined> => {
+  details?: { [key: string]: unknown }
+): Promise<{ [key: string]: string | number | boolean } | undefined> => {
   if (!details) {
-    return undefined;
+    return(undefined);
   }
 
-  const sanitized: Record<string, string | number | boolean> = {};
+  const sanitized: { [key: string]: string | number | boolean } = {};
   let processed = 0;
 
   for (const [rawKey, rawValue] of Object.entries(details)) {
@@ -155,31 +155,31 @@ export const sanitizeEventDetails = async (
     processed += 1;
   }
 
-  return Object.keys(sanitized).length > 0 ? sanitized : undefined;
+  return(Object.keys(sanitized).length > 0 ? sanitized : undefined);
 };
 
 export const loadSecurityEventLog = async (): Promise<SecurityEventLog> => {
   const stored = await secureStoreGet(SECURITY_EVENTS_KEY);
   if (!stored) {
-    return { version: SECURITY_EVENT_LOG_VERSION, events: [] } satisfies SecurityEventLog;
+    return({ version: SECURITY_EVENT_LOG_VERSION, events: [] } satisfies SecurityEventLog);
   }
 
   const payload = parseSecurityEventSecret(stored);
   if (!payload) {
     await secureStoreRemove(SECURITY_EVENTS_KEY);
-    return { version: SECURITY_EVENT_LOG_VERSION, events: [] } satisfies SecurityEventLog;
+    return({ version: SECURITY_EVENT_LOG_VERSION, events: [] } satisfies SecurityEventLog);
   }
 
-  return payload;
+  return(payload);
 };
 
 export const saveSecurityEventLog = async (
-  log: SecurityEventLog,
+  log: SecurityEventLog
 ): Promise<void> => {
   const boundedEvents = log.events.slice(0, MAX_SECURITY_EVENTS);
   const payload: SecurityEventLog = {
     version: SECURITY_EVENT_LOG_VERSION,
-    events: boundedEvents,
+    events: boundedEvents
   };
   await secureStoreSet(SECURITY_EVENTS_KEY, createSecurityEventSecret(payload));
 };
@@ -194,12 +194,12 @@ export const removePlainSecurityEventLog = async (): Promise<void> => {
 
 export const recordSecurityEvent = async (
   event: string,
-  details?: Record<string, unknown>,
+  details?: { [key: string]: unknown }
 ): Promise<void> => {
   const validation = SecurityEventInputSchema.safeParse({ event, details });
   if (!validation.success) {
     secureLogger.warn('[KeetaWallet] Dropped invalid security event payload', {
-      issues: validation.error.issues,
+      issues: validation.error.issues
     });
     return;
   }
@@ -210,7 +210,7 @@ export const recordSecurityEvent = async (
     const entry: SanitizedSecurityEvent = {
       event: validation.data.event,
       timestamp: Date.now(),
-      details: sanitizedDetails,
+      details: sanitizedDetails
     };
 
     const events = [entry, ...log.events];

@@ -16,7 +16,7 @@ const TOKEN_PATTERN = /(?:(?:[A-Z0-9]{20,})|(?:[-a-z0-9]{30,}))/g;
 
 function scrubSensitiveText(input: string | undefined | null): string {
   if (!input) {
-    return '';
+    return('');
   }
   let sanitized = input.replace(ADDRESS_PATTERN, '[REDACTED]');
   sanitized = sanitized.replace(LARGE_NUMBER_PATTERN, '[REDACTED]');
@@ -24,19 +24,19 @@ function scrubSensitiveText(input: string | undefined | null): string {
   if (sanitized.length > 4000) {
     sanitized = `${sanitized.slice(0, 3997)}...`;
   }
-  return sanitized;
+  return(sanitized);
 }
 
 export function recordDiagnosticEvent(
   type: DiagnosticEventType,
   message: string,
-  stack?: string,
+  stack?: string
 ): void {
   const event: DiagnosticEvent = {
     type,
     message: scrubSensitiveText(message),
     stack: stack ? scrubSensitiveText(stack) : undefined,
-    timestamp: Date.now(),
+    timestamp: Date.now()
   };
 
   diagnosticsBuffer.push(event);
@@ -46,13 +46,13 @@ export function recordDiagnosticEvent(
 }
 
 export function getDiagnosticEventsSnapshot(): readonly DiagnosticEvent[] {
-  return diagnosticsBuffer.slice();
+  return(diagnosticsBuffer.slice());
 }
 
 export function drainDiagnosticEvents(): readonly DiagnosticEvent[] {
   const snapshot = diagnosticsBuffer.slice();
   diagnosticsBuffer.length = 0;
-  return snapshot;
+  return(snapshot);
 }
 
 if (import.meta.env.DEV) {
@@ -65,7 +65,7 @@ if (import.meta.env.DEV) {
 
   globalObject.__KEETA_DIAGNOSTICS__ = {
     peek: getDiagnosticEventsSnapshot,
-    drain: drainDiagnosticEvents,
+    drain: drainDiagnosticEvents
   };
 }
 

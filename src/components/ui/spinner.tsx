@@ -17,7 +17,7 @@ export const Spinner = React.forwardRef<HTMLSpanElement, SpinnerProps>(
     >
       <span className="keeta-spinner__circle" aria-hidden="true" />
     </span>
-  ),
+  )
 );
 
 Spinner.displayName = 'Spinner';

@@ -2,7 +2,7 @@ import type { SessionControlRequest, SessionControlResponse } from './session-ty
 
 export const recordSecurityEvent = async (
   event: string,
-  details?: Record<string, unknown>,
+  details?: { [key: string]: unknown }
 ): Promise<void> => {
   if (!event || typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
     return;
@@ -11,7 +11,7 @@ export const recordSecurityEvent = async (
   const message: SessionControlRequest = {
     type: 'keeta:session:record-event',
     event,
-    details,
+    details
   };
 
   await new Promise<void>((resolve) => {

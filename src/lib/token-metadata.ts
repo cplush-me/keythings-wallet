@@ -22,21 +22,21 @@ const ParsedTokenMetadataSchema: z.ZodType<ParsedTokenMetadata> = z.object({
   symbol: z.string().optional(),
   decimalPlaces: z.number().int().optional(),
   decimals: z.number().int().optional(),
-  accessMode: z.enum(['private', 'public']).optional(),
+  accessMode: z.enum(['private', 'public']).optional()
 }).catchall(z.unknown());
 
 export function parseTokenMetadata(metadataBase64?: string | null): ParsedTokenMetadata | null {
   const metadataRecord = parseMetadata(metadataBase64 ?? undefined);
   if (!metadataRecord) {
-    return null;
+    return(null);
   }
 
   const parsed = ParsedTokenMetadataSchema.safeParse(metadataRecord);
   if (!parsed.success) {
-    return null;
+    return(null);
   }
 
-  return parsed.data;
+  return(parsed.data);
 }
 
 export async function updateTokenInfo(params: {
@@ -75,7 +75,7 @@ export async function updateTokenInfo(params: {
   const mergedMetadata: ParsedTokenMetadata = {
     ...metadata,
     displayName: name,
-    symbol,
+    symbol
   };
 
   const metadataBase64 = encodeBase64(JSON.stringify(mergedMetadata));
@@ -83,7 +83,7 @@ export async function updateTokenInfo(params: {
   // Preserve existing default permissions (required by Keeta for identifier accounts)
   const flags: string[] | undefined = accountState?.info?.defaultPermission?.base?.flags;
   const defaultPerm = ensureDefaultPermission(
-    Array.isArray(flags) ? toOptionalBaseFlagNames(flags) : undefined,
+    Array.isArray(flags) ? toOptionalBaseFlagNames(flags) : undefined
   );
 
   // Use symbol for on-chain name (short identifier); description holds the long name
@@ -92,12 +92,12 @@ export async function updateTokenInfo(params: {
       name: symbol,
       description: name,
       metadata: metadataBase64,
-      defaultPermission: defaultPerm,
+      defaultPermission: defaultPerm
     },
-    { account: tokenAccount },
+    { account: tokenAccount }
   );
 
   await builder.computeBlocks();
   const publishResult = await client.publishBuilder(builder);
-  return extractPublishIdentifier(publishResult);
+  return(extractPublishIdentifier(publishResult));
 }

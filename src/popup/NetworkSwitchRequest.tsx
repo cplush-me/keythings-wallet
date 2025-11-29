@@ -7,7 +7,7 @@ import { secureLogger } from '~/lib/secure-logger';
 
 const NETWORK_LABELS: Record<'test' | 'main', string> = {
   test: 'Keeta Test Network',
-  main: 'Keeta Main Network',
+  main: 'Keeta Main Network'
 };
 
 const formatOriginHost = (origin: string): string => {
@@ -39,7 +39,7 @@ const NetworkSwitchRequest: FC<NetworkSwitchRequestProps> = ({
   isProcessing,
   errorMessage,
   queueSize,
-  queueIndex,
+  queueIndex
 }) => {
   const targetLabel = NETWORK_LABELS[request.network];
   const currentLabel = NETWORK_LABELS[network];
@@ -51,10 +51,10 @@ const NetworkSwitchRequest: FC<NetworkSwitchRequestProps> = ({
   secureLogger.debug('[NetworkSwitchRequest] Rendering network switch prompt', {
     origin: request.origin,
     targetNetwork: request.network,
-    chainId: request.chainId,
+    chainId: request.chainId
   });
 
-  return (
+  return(
     <div className="journey card card--full connection-approval">
       <div className="journey-navbar">
         <div className="journey-navbar-left">

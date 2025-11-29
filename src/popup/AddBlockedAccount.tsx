@@ -11,7 +11,7 @@ import type { TokenAccount } from '~/lib/keeta-account-types';
 import {
   detectAndReportFormTampering,
   sanitizeAndReportInput,
-  sanitizeUserInput,
+  sanitizeUserInput
 } from '~/lib/ui-security';
 
 type AddBlockedAccountProps = {
@@ -30,18 +30,18 @@ type BlockedAccountFormErrors = Partial<Record<keyof BlockedAccountFormState | '
 
 const defaultFormState = (initialAddress?: string | null): BlockedAccountFormState => ({
   name: '',
-  address: initialAddress?.trim() ?? '',
+  address: initialAddress?.trim() ?? ''
 });
 
 const validateAddress = (address: string): string | null => {
   if (!address.trim()) {
-    return 'Address is required.';
+    return'Address is required.';
   }
   try {
     KeetaNet.lib.Account.fromPublicKeyString(address.trim());
     return null;
   } catch {
-    return 'Enter a valid Keeta public address.';
+    return'Enter a valid Keeta public address.';
   }
 };
 
@@ -64,13 +64,13 @@ const AddBlockedAccount: React.FC<AddBlockedAccountProps> = ({ onComplete, initi
     targetAccount: isAddressValid ? trimmedAddress : undefined,
     permissions: ['ACCESS'],
     adjustMethod: KeetaNet.lib.Block.AdjustMethod.SUBTRACT,
-    enabled: canQuoteFee,
+    enabled: canQuoteFee
   });
 
   const handleInputChange = useCallback((field: keyof BlockedAccountFormState) => {
-    return (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    return(event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       const sanitized = sanitizeAndReportInput(event.target.value, `add-blocked-account.${field}`, {
-        mode: field === 'address' ? 'address' : 'default',
+        mode: field === 'address' ? 'address' : 'default'
       });
 
       if (sanitized !== event.target.value) {
@@ -88,9 +88,9 @@ const AddBlockedAccount: React.FC<AddBlockedAccountProps> = ({ onComplete, initi
   const sanitizeForm = useCallback(
     (state: BlockedAccountFormState): BlockedAccountFormState => ({
       name: sanitizeUserInput(state.name),
-      address: sanitizeUserInput(state.address, { mode: 'address' }),
+      address: sanitizeUserInput(state.address, { mode: 'address' })
     }),
-    [],
+    []
   );
 
   const validateForm = useCallback((state: BlockedAccountFormState): BlockedAccountFormErrors => {
@@ -130,7 +130,7 @@ const AddBlockedAccount: React.FC<AddBlockedAccountProps> = ({ onComplete, initi
       secureLogger.info('Adding blocked account via developer UI');
       await addBlockedAccount({
         name: sanitizedForm.name.trim(),
-        address: sanitizedForm.address.trim(),
+        address: sanitizedForm.address.trim()
       }, userClient, tokenAccount);
 
       // Save the account name locally for display purposes
@@ -152,7 +152,7 @@ const AddBlockedAccount: React.FC<AddBlockedAccountProps> = ({ onComplete, initi
 
   const formId = 'add-blocked-account-form';
 
-  return (
+  return(
     <div className="developer-container">
       <div className="contacts-content developer-content developer-content--add-blocked-account token-form-page">
         <div className="token-form-layout">

@@ -26,7 +26,7 @@ type ManageTokensProps = {
 export default function ManageTokens({ onTokenSelect, onBack, onNavigateToTokenDetail, onSendToken }: ManageTokensProps) {
   const { account, client } = useKeeta(
     state => ({ account: state.account, client: state.client }),
-    shallow,
+    shallow
   );
   const { formatBalance } = useTokenBalance();
   
@@ -102,7 +102,7 @@ export default function ManageTokens({ onTokenSelect, onBack, onNavigateToTokenD
 
   // Cleanup on unmount
   React.useEffect(() => {
-    return () => {
+    return() => {
       mountedRef.current = false;
     };
   }, []);
@@ -140,7 +140,7 @@ export default function ManageTokens({ onTokenSelect, onBack, onNavigateToTokenD
       );
     } catch (err) {
       secureLogger.warn('Failed to format token supply:', err);
-      return '0';
+      return'0';
     }
   }, [formatBalance]);
 
@@ -152,11 +152,11 @@ export default function ManageTokens({ onTokenSelect, onBack, onNavigateToTokenD
     visibleItems: visibleTokens,
     hasMore: hasMoreTokens,
     isLoadingMore: isLoadingMoreTokens,
-    loadMore: loadMoreTokens,
+    loadMore: loadMoreTokens
   } = useProgressiveList(createdTokens || [], {
     initialCount: 20,
     batchSize: 12,
-    disabled: false,
+    disabled: false
   });
 
   // Load tokens when component mounts
@@ -166,7 +166,7 @@ export default function ManageTokens({ onTokenSelect, onBack, onNavigateToTokenD
 
   // Reset list when component unmounts
   React.useEffect(() => {
-    return () => {
+    return() => {
       if (resetManageTokensList) {
         resetManageTokensList();
       }
@@ -196,7 +196,7 @@ export default function ManageTokens({ onTokenSelect, onBack, onNavigateToTokenD
     }
   };
 
-  return (
+  return(
     <div className="developer-page contacts-page sliding-panel sliding-panel--current">
       <div className="contacts-navbar developer-navbar">
         <div className="contacts-navbar-left">
@@ -258,7 +258,7 @@ export default function ManageTokens({ onTokenSelect, onBack, onNavigateToTokenD
                     const iconSrc = getTokenIconSrc(token);
                     const fallbackLabel = token.ticker?.substring(0, 2).toUpperCase() || 'T';
 
-                    return (
+                    return(
                       <div
                         key={token.address}
                         className="token-card token-card--clickable"

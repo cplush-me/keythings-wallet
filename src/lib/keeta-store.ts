@@ -25,15 +25,15 @@ const initialState: KeetaStoreState = {
   isSessionLocked: false,
   isConnected: false,
   activeWallet: null,
-  isSessionInitialized: false,
+  isSessionInitialized: false
 };
 
 export const createKeetaStore = (
-  state: Partial<KeetaStoreState> = {},
+  state: Partial<KeetaStoreState> = {}
 ): StoreApi<KeetaStoreState> =>
   createStore<KeetaStoreState>(() => ({
     ...initialState,
-    ...state,
+    ...state
   }));
 
 export type KeetaStore = ReturnType<typeof createKeetaStore>;

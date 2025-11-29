@@ -53,17 +53,17 @@ type UseSlidingPanelsResult<T> = {
 
 function resolveDirection<T>(
   context: TransitionContext<T>,
-  options?: GoToOptions<T>,
+  options?: GoToOptions<T>
 ): SlideDirection {
   if (!options?.direction) {
-    return context.defaultDirection;
+    return(context.defaultDirection);
   }
 
   if (typeof options.direction === 'function') {
-    return options.direction(context);
+    return(options.direction(context));
   }
 
-  return options.direction;
+  return(options.direction);
 }
 
 export function useSlidingPanels<T>(options: UseSlidingPanelsOptions<T>): UseSlidingPanelsResult<T> {
@@ -82,19 +82,19 @@ export function useSlidingPanels<T>(options: UseSlidingPanelsOptions<T>): UseSli
   const getDefaultDirection = useCallback(
     (current: T, next: T): SlideDirection => {
       if (orderedItems.length === 0) {
-        return 'forward';
+        return('forward');
       }
 
       const currentIndex = orderedItems.indexOf(current);
       const nextIndex = orderedItems.indexOf(next);
 
       if (currentIndex === -1 || nextIndex === -1) {
-        return 'forward';
+        return('forward');
       }
 
-      return nextIndex >= currentIndex ? 'forward' : 'backward';
+      return(nextIndex >= currentIndex ? 'forward' : 'backward');
     },
-    [orderedItems],
+    [orderedItems]
   );
 
   const clearTransitionTimeout = useCallback(() => {
@@ -119,7 +119,7 @@ export function useSlidingPanels<T>(options: UseSlidingPanelsOptions<T>): UseSli
 
       setActive((current) => {
         if (current === next) {
-          return current;
+          return(current);
         }
 
         changed = true;
@@ -127,7 +127,7 @@ export function useSlidingPanels<T>(options: UseSlidingPanelsOptions<T>): UseSli
         const context: TransitionContext<T> = {
           current,
           next,
-          defaultDirection: getDefaultDirection(current, next),
+          defaultDirection: getDefaultDirection(current, next)
         };
 
         const resolvedDirection = resolveDirection(context, goToOptions);
@@ -135,9 +135,9 @@ export function useSlidingPanels<T>(options: UseSlidingPanelsOptions<T>): UseSli
         goToOptions?.onTransitionStart?.({ ...context, direction: resolvedDirection });
 
         setDirection(resolvedDirection);
-        
+
         const transitionDuration = goToOptions?.duration ?? duration;
-        
+
         // Special case: duration 0 means instant transition with no animation
         if (transitionDuration === 0) {
           setPrevious(null);
@@ -157,12 +157,12 @@ export function useSlidingPanels<T>(options: UseSlidingPanelsOptions<T>): UseSli
           }, transitionDuration);
         }
 
-        return next;
+        return(next);
       });
 
-      return changed;
+      return(changed);
     },
-    [clearTransitionTimeout, duration, getDefaultDirection],
+    [clearTransitionTimeout, duration, getDefaultDirection]
   );
 
   const scheduleAfterTransition = useCallback(
@@ -174,12 +174,12 @@ export function useSlidingPanels<T>(options: UseSlidingPanelsOptions<T>): UseSli
 
       postTransitionTimeoutsRef.current.push(timer);
 
-      return () => {
+      return(() => {
         clearTimeout(timer);
         postTransitionTimeoutsRef.current = postTransitionTimeoutsRef.current.filter((ref) => ref !== timer);
-      };
+      });
     },
-    [duration],
+    [duration]
   );
 
   useEffect(
@@ -187,10 +187,10 @@ export function useSlidingPanels<T>(options: UseSlidingPanelsOptions<T>): UseSli
       clearTransitionTimeout();
       clearPostTransitionTimeouts();
     },
-    [clearPostTransitionTimeouts, clearTransitionTimeout],
+    [clearPostTransitionTimeouts, clearTransitionTimeout]
   );
 
-  return {
+  return({
     active,
     previous,
     direction,
@@ -198,7 +198,7 @@ export function useSlidingPanels<T>(options: UseSlidingPanelsOptions<T>): UseSli
     goTo,
     transitionDuration: duration,
     scheduleAfterTransition,
-    isInstant,
-  };
+    isInstant
+  });
 }
 

@@ -55,14 +55,14 @@ type ProgressiveListResult<T> = {
 
 const normaliseCount = (value: number | undefined, fallback: number, minimum: number): number => {
   if (typeof value !== 'number' || Number.isNaN(value)) {
-    return fallback;
+    return(fallback);
   }
-  return Math.max(minimum, Math.floor(value));
+  return(Math.max(minimum, Math.floor(value)));
 };
 
 export function useProgressiveList<T>(
   items: readonly T[],
-  options?: ProgressiveListOptions,
+  options?: ProgressiveListOptions
 ): ProgressiveListResult<T> {
   const initialCount = normaliseCount(options?.initialCount, 20, 0);
   const batchSize = normaliseCount(options?.batchSize, 12, 1);
@@ -74,9 +74,9 @@ export function useProgressiveList<T>(
 
   const [visibleCount, setVisibleCount] = useState(() => {
     if (disabled) {
-      return itemsLength;
+      return(itemsLength);
     }
-    return Math.min(itemsLength, initialCount);
+    return(Math.min(itemsLength, initialCount));
   });
 
   const lastResetKeyRef = useRef<typeof resetKey>(null);
@@ -98,15 +98,15 @@ export function useProgressiveList<T>(
 
     setVisibleCount((prev) => {
       if (itemsLength === 0) {
-        return 0;
+        return(0);
       }
       if (prev === 0) {
-        return Math.min(itemsLength, initialCount);
+        return(Math.min(itemsLength, initialCount));
       }
       if (prev > itemsLength) {
-        return itemsLength;
+        return(itemsLength);
       }
-      return prev;
+      return(prev);
     });
   }, [disabled, initialCount, itemsLength, resetKey]);
 
@@ -127,9 +127,9 @@ export function useProgressiveList<T>(
 
   const visibleItems = useMemo(() => {
     if (disabled) {
-      return items.slice();
+      return(items.slice());
     }
-    return items.slice(0, visibleCount);
+    return(items.slice(0, visibleCount));
   }, [disabled, items, visibleCount]);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -161,7 +161,7 @@ export function useProgressiveList<T>(
 
   useEffect(() => {
     if (disabled || !hasMore || !sentinelNode) {
-      return disconnectObserver;
+      return(disconnectObserver);
     }
 
     const observer = new IntersectionObserver(
@@ -176,25 +176,25 @@ export function useProgressiveList<T>(
       {
         root: containerNode ?? null,
         rootMargin: '25% 0px',
-        threshold: 0.1,
-      },
+        threshold: 0.1
+      }
     );
 
     observer.observe(sentinelNode);
     observerRef.current = observer;
 
-    return disconnectObserver;
+    return(disconnectObserver);
   }, [containerNode, disabled, disconnectObserver, hasMore, loadMore, sentinelNode]);
 
   useEffect(() => reset, [reset]);
 
-  return {
+  return({
     visibleItems,
     hasMore,
     loadMore,
     isLoadingMore,
     containerRef: setContainerRef,
     sentinelRef: setSentinelRef,
-    reset,
-  };
+    reset
+  });
 }

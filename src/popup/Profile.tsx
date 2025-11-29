@@ -14,7 +14,7 @@ import {
   Check,
   Database,
   HardDrive,
-  FileText,
+  FileText
 } from 'lucide-react';
 import { Button } from '~/components/ui';
 import { getActiveWalletName } from '~/lib/wallet-info';
@@ -50,7 +50,7 @@ export default function Profile({
   onSelectLogout,
   onRecoverFromVotingConflict,
   recoveryLoading = false,
-  recoveryCompleted = false,
+  recoveryCompleted = false
 }: ProfileProps) {
   const [walletName, setWalletName] = React.useState('Account 1');
   const [menuOpen, setMenuOpen] = React.useState(false);
@@ -72,7 +72,7 @@ export default function Profile({
     };
 
     void loadWalletName();
-    return () => {
+    return() => {
       mounted = false;
     };
   }, []);
@@ -93,7 +93,7 @@ export default function Profile({
     };
 
     document.addEventListener('mousedown', handleClickOutside);
-    return () => {
+    return() => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [menuOpen, isAnimating, handleCloseMenu]);
@@ -125,7 +125,7 @@ export default function Profile({
   };
 
 
-  return (
+  return(
     <div className="header-left" ref={menuRef}>
       <Button
         type="button"

@@ -10,7 +10,7 @@ import type { TokenAccount } from '~/lib/keeta-account-types';
 import {
   detectAndReportFormTampering,
   sanitizeAndReportInput,
-  sanitizeUserInput,
+  sanitizeUserInput
 } from '~/lib/ui-security';
 
 type AddApprovedAccountProps = {
@@ -29,30 +29,30 @@ type ApprovedAccountFormErrors = Partial<Record<keyof ApprovedAccountFormState |
 
 const defaultFormState = (initialAddress?: string | null): ApprovedAccountFormState => ({
   name: '',
-  address: initialAddress?.trim() ?? '',
+  address: initialAddress?.trim() ?? ''
 });
 
 const validateAddress = (address: string): string | null => {
   if (!address.trim()) {
-    return 'Address is required.';
+    return'Address is required.';
   }
   try {
     KeetaNet.lib.Account.fromPublicKeyString(address.trim());
     return null;
   } catch {
-    return 'Invalid Keeta address format.';
+    return'Invalid Keeta address format.';
   }
 };
 
 const _validateName = (name: string): string | null => {
   if (!name.trim()) {
-    return 'Name is required.';
+    return'Name is required.';
   }
   if (name.trim().length < 2) {
-    return 'Name must be at least 2 characters.';
+    return'Name must be at least 2 characters.';
   }
   if (name.trim().length > 50) {
-    return 'Name must be less than 50 characters.';
+    return'Name must be less than 50 characters.';
   }
   return null;
 };
@@ -76,13 +76,13 @@ const AddApprovedAccount: React.FC<AddApprovedAccountProps> = ({ onComplete, ini
     targetAccount: isAddressValid ? trimmedAddress : undefined,
     permissions: ['ACCESS'],
     adjustMethod: KeetaNet.lib.Block.AdjustMethod.ADD,
-    enabled: canQuoteFee,
+    enabled: canQuoteFee
   });
 
   const handleInputChange = useCallback((field: keyof ApprovedAccountFormState) => {
-    return (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    return(event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       const sanitized = sanitizeAndReportInput(event.target.value, `add-approved-account.${field}`, {
-        mode: field === 'address' ? 'address' : 'default',
+        mode: field === 'address' ? 'address' : 'default'
       });
 
       if (sanitized !== event.target.value) {
@@ -100,9 +100,9 @@ const AddApprovedAccount: React.FC<AddApprovedAccountProps> = ({ onComplete, ini
   const sanitizeForm = useCallback(
     (state: ApprovedAccountFormState): ApprovedAccountFormState => ({
       name: sanitizeUserInput(state.name),
-      address: sanitizeUserInput(state.address, { mode: 'address' }),
+      address: sanitizeUserInput(state.address, { mode: 'address' })
     }),
-    [],
+    []
   );
 
   const validateForm = useCallback((state: ApprovedAccountFormState): ApprovedAccountFormErrors => {
@@ -179,7 +179,7 @@ const AddApprovedAccount: React.FC<AddApprovedAccountProps> = ({ onComplete, ini
 
   const formId = 'add-approved-account-form';
 
-  return (
+  return(
     <div className="developer-container">
       <div className="contacts-content developer-content developer-content--add-approved-account token-form-page">
         <div className="token-form-layout">

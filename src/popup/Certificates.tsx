@@ -11,7 +11,7 @@ import {
   Clock,
   RefreshCw,
   Plus,
-  ChevronRight,
+  ChevronRight
 } from 'lucide-react';
 import { Button, Input, Card } from '~/components/ui';
 import { z } from 'zod';
@@ -22,7 +22,7 @@ import {
   parseSubjectInfo,
   formatCertificateValidity,
   isCertificateExpiringSoon,
-  type KeetaCertificate,
+  type KeetaCertificate
 } from '~/lib/certificate-service';
 import { secureLogger } from '~/lib/secure-logger';
 import { getFlagSvg, type ISOCountryCode } from '@keetanetwork/currency-info';
@@ -54,7 +54,7 @@ type KYCVerificationInstance = Awaited<ReturnType<KYCProviderInstance['startVeri
 const KYCProviderCertificateSchema = z
   .object({
     issuerDN: z.string().optional(),
-    subjectDN: z.string().optional(),
+    subjectDN: z.string().optional()
   })
   .passthrough();
 
@@ -74,14 +74,14 @@ const CountryFlag: React.FC<{ code: ISOCountryCode; size?: number }> = ({ code, 
         // Fallback: just show country code
         if (!cancelled) setSvgContent(null);
       });
-    return () => {
+    return() => {
       cancelled = true;
     };
   }, [code]);
 
   if (!svgContent) {
     // Fallback: show country code badge
-    return (
+    return(
       <span
         style={{
           display: 'inline-flex',
@@ -93,7 +93,7 @@ const CountryFlag: React.FC<{ code: ISOCountryCode; size?: number }> = ({ code, 
           fontWeight: 600,
           background: 'var(--surface-strong)',
           borderRadius: 3,
-          color: 'var(--foreground)',
+          color: 'var(--foreground)'
         }}
       >
         {code}
@@ -101,7 +101,7 @@ const CountryFlag: React.FC<{ code: ISOCountryCode; size?: number }> = ({ code, 
     );
   }
 
-  return (
+  return(
     <span
       style={{
         display: 'inline-flex',
@@ -110,7 +110,7 @@ const CountryFlag: React.FC<{ code: ISOCountryCode; size?: number }> = ({ code, 
         width: size,
         height: size * 0.75,
         borderRadius: 2,
-        overflow: 'hidden',
+        overflow: 'hidden'
       }}
       dangerouslySetInnerHTML={{ __html: svgContent }}
     />
@@ -198,7 +198,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
       const supportedCountries = await kycClientRef.current.getSupportedCountries();
       const regionList: Region[] = supportedCountries.map((country) => ({
         code: country.code as ISOCountryCode,
-        name: country.name,
+        name: country.name
       }));
       // Sort alphabetically by name
       regionList.sort((a, b) => a.name.localeCompare(b.name));
@@ -259,7 +259,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
   }
 
   React.useEffect(() => {
-    return () => {
+    return() => {
       stopVerificationPolling();
     };
   }, []);
@@ -281,7 +281,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
       // Create verification request to get providers for this region
       const kycProviders = await kycClientRef.current.createVerification({
         account: client.account,
-        countryCodes: [region.code],
+        countryCodes: [region.code]
       });
 
       kycProvidersRef.current = kycProviders;
@@ -307,12 +307,12 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
             secureLogger.debug('[Certificates] Failed to resolve KYC provider CA for display name', error);
           }
 
-          return {
+          return{
             id: String(p.id),
             name: displayName,
-            webURL,
+            webURL
           };
-        }),
+        })
       );
 
       setProviders(providerList);
@@ -366,7 +366,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 
       setSelectedProvider({
         ...provider,
-        webURL,
+        webURL
       });
 
       setConnecting(false);
@@ -396,7 +396,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
     const query = searchQuery.trim().toLowerCase();
     if (!query) return regions;
     return regions.filter((region: Region) =>
-      region.name.toLowerCase().includes(query) || region.code.toLowerCase().includes(query),
+      region.name.toLowerCase().includes(query) || region.code.toLowerCase().includes(query)
     );
   }, [searchQuery, regions]);
 
@@ -443,7 +443,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
     void loadCertificates();
   };
 
-  return (
+  return(
     <div className="contacts-page">
       <div className="contacts-navbar">
         <div className="contacts-navbar-left">
@@ -538,7 +538,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                       const validity = formatCertificateValidity(cert.notBefore, cert.notAfter);
                       const expiringSoon = cert.isValid && isCertificateExpiringSoon(cert.notAfter);
 
-                      return (
+                      return(
                         <div key={`${cert.issuerDN}-${index}`} className="token-card certificates-card">
                           <div className="token-card-icon certificates-card-icon">
                             <ShieldCheck
@@ -602,7 +602,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                   flexDirection: 'column',
                   alignItems: 'center',
                   padding: '40px 16px',
-                  gap: 12,
+                  gap: 12
                 }}
               >
                 <Loader2 size={24} className="animate-spin" style={{ color: 'var(--accent)' }} />
@@ -618,7 +618,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                   flexDirection: 'column',
                   alignItems: 'center',
                   padding: '40px 16px',
-                  gap: 12,
+                  gap: 12
                 }}
               >
                 <AlertCircle size={24} style={{ color: 'var(--danger)' }} />
@@ -648,7 +648,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                       left: 12,
                       top: '50%',
                       transform: 'translateY(-50%)',
-                      color: 'var(--muted)',
+                      color: 'var(--muted)'
                     }}
                   />
                 </div>
@@ -656,7 +656,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                   <div
                     style={{
                       maxHeight: 320,
-                      overflowY: 'auto',
+                      overflowY: 'auto'
                     }}
                   >
                     {filteredRegions.map((region) => (
@@ -674,7 +674,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                           background: 'transparent',
                           borderBottom: '1px solid var(--border-weak)',
                           cursor: 'pointer',
-                          transition: 'background 0.15s ease',
+                          transition: 'background 0.15s ease'
                         }}
                         onMouseEnter={(e) => {
                           e.currentTarget.style.background = 'var(--surface-strong)';
@@ -736,7 +736,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                     {providers.map((provider) => {
                       const isActive = connecting && selectedProvider?.id === provider.id;
 
-                      return (
+                      return(
                         <button
                           key={provider.id}
                           type="button"
@@ -786,7 +786,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                 justifyContent: 'center',
                 padding: '40px 16px',
                 textAlign: 'center',
-                gap: 16,
+                gap: 16
               }}
             >
               <p style={{ fontSize: '13px', color: 'var(--muted)', maxWidth: 280, lineHeight: 1.5 }}>
