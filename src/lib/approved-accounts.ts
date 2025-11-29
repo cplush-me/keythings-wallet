@@ -2,7 +2,7 @@
  * Approved Accounts Management
  *
  * Provides functionality to manage approved accounts for tokens
- * using the Keeta SDK directly.
+ * using the KeetaNet SDK directly.
  */
 
 import * as KeetaNet from '@keetanetwork/keetanet-client';

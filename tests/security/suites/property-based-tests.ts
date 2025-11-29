@@ -117,7 +117,7 @@ async function main() {
       const mnemonic = entropyToMnemonic(entropy, english);
       assert.ok(validateMnemonic(mnemonic, english), 'Generated mnemonic must be valid');
       
-      // Some edge case mnemonics may not meet Keeta SDK's internal passphrase requirements
+      // Some edge case mnemonics may not meet the KeetaNet SDK's internal passphrase requirements
       // This is expected behavior - we reject them with INVALID_MNEMONIC
       try {
         const parsed = await parseSecretInput(mnemonic);

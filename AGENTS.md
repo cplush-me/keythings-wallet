@@ -23,6 +23,41 @@ These rules apply to EVERY code change. AI agents must memorize and follow these
 **Have build errors?** → Fix them, then rerun `bun run build` once  
 **Changing security-critical code?** → Review security checklist at bottom
 
+## KeetaNet SDK Nomenclature (OSS-Ready)
+
+- **Canonical package**: Always use `@keetanetwork/keetanet-client` as the KeetaNet Client SDK package.
+- **Library naming in prose**:
+  - Use "KeetaNet Client SDK" on first mention, then "KeetaNet SDK".
+  - Avoid inventing alternate names such as "Keeta client shim", "keetaclient", or "Keeta JS SDK".
+- **Environment-specific builds**:
+  - `client/index.js` → refer to as the "KeetaNet SDK Node build".
+  - `client/index-browser.js` → refer to as the "KeetaNet SDK browser build".
+  - Do **not** call these "shims"; they are both official SDK builds.
+- **Code imports and aliases**:
+  - Prefer `import * as KeetaNet from '@keetanetwork/keetanet-client';`
+  - Prefer `import type { UserClient } from '@keetanetwork/keetanet-client';`
+  - If you need a namespace alias, use `KeetaNet` (not `KeetaSdk`, `keetaclient`, etc.).
+- **Field and type naming**:
+  - Match SDK field names exactly (e.g. `decimalPlaces`, `ticker`).
+  - When exposing higher-level helpers or types, keep SDK types visible in the surface API (e.g. `UserClient`, `TokenAddress`).
+
+## Anchor Nomenclature (OSS-Ready)
+
+- **Canonical package**: Always use `@keetanetwork/anchor` for Anchor services.
+- **Library naming in prose**:
+  - Use "Anchor" or "Anchor services" (e.g. "Anchor FX", "Anchor Asset Movement", "Anchor KYC").
+  - Avoid inventing alternate names such as "Anchor JS SDK", "Anchor shim", or similar.
+- **Code imports and aliases**:
+  - Prefer `import { FX, lib as AnchorLib } from '@keetanetwork/anchor';` for FX and resolver utilities.
+  - Prefer `import { AssetMovement } from '@keetanetwork/anchor';` for cross-network asset movement.
+  - Prefer `import { KYC } from '@keetanetwork/anchor';` for KYC-related flows.
+  - For low-level types, import from `@keetanetwork/anchor/services/asset-movement/common.js` (e.g. `MovableAsset`, `AssetLocationLike`, `KeetaAssetMovementAnchorInitiateTransferRequest`).
+- **Message and event naming**:
+  - Keep existing message types like `ANCHOR_FX_SWAP_STATUS` and `ANCHOR_TRACK_OUTBOUND_TRANSFER` unchanged; these are part of the extension protocol.
+- **Field and type naming**:
+  - Match Anchor-exported type and field names exactly (e.g. `AssetMovement`, `MovableAsset`, `AssetLocationLike`).
+  - When wrapping Anchor APIs, surface Anchor types where practical so downstream code can trace behavior back to the official Anchor package.
+
 ---
 
 ## ⚠️ CRITICAL: Build Command Usage - READ THIS FIRST

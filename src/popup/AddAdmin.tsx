@@ -136,7 +136,7 @@ const AddAdmin: React.FC<AddAdminProps> = ({
   const tokenAccountAddress = tokenAccount?.publicKeyString.get();
   
   // Get selected permissions for fee calculation
-  // Map UI permission IDs to Keeta SDK permission flags
+  // Map UI permission IDs to KeetaNet SDK permission flags
   const keetaPermissions = useMemo(() => {
     return permissions
       .filter(p => p.checked)

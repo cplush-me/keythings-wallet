@@ -59,7 +59,7 @@ const SENSITIVE_KEYS = new Set([
 /**
  * Aggressively sanitize error messages to prevent leaking sensitive data
  * This is more aggressive than redactString because error messages from external
- * libraries (like the Keeta SDK) may contain mnemonics or private keys
+ * libraries (like the KeetaNet SDK) may contain mnemonics or private keys
  *
  * @param message - Error message to sanitize
  * @returns Sanitized error message

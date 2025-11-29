@@ -1,12 +1,12 @@
 # @keetanetwork/wallet-core
 
-`@keetanetwork/wallet-core` is the reusable core library that powers the Keythings Wallet browser extension. It wraps common Keeta SDK patterns (account derivation, history normalisation, pagination, permissions, and client bootstrapping) so you can integrate Keeta wallet flows without pulling in private SDK internals.
+`@keetanetwork/wallet-core` is the reusable core library that powers the Keythings Wallet browser extension. It wraps common KeetaNet SDK patterns (account derivation, history normalisation, pagination, permissions, and client bootstrapping) so you can integrate Keeta wallet flows without pulling in private SDK internals.
 
 ## Features
 
 - Shared core used by the Keythings Wallet MV3 extension
 - Strongly-typed TypeScript APIs
-- Opinionated helpers around the official `@keetanetwork/keetanet-client` SDK
+- Opinionated helpers around the official `@keetanetwork/keetanet-client` (KeetaNet Client SDK)
 - Designed for security-sensitive environments (key management, signing, permissions)
 
 ## Installation

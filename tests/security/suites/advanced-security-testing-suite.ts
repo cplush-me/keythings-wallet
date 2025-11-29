@@ -86,7 +86,7 @@ async function differentialFuzzing() {
   await fc.assert(fc.asyncProperty(entropyArb, async (entropy) => {
     const mnemonic = entropyToMnemonic(entropy, english);
     
-    // Test multiple parsing approaches - some mnemonics may be rejected by Keeta SDK
+    // Test multiple parsing approaches - some mnemonics may be rejected by the KeetaNet SDK
     try {
       const parsed1 = await parseSecretInput(mnemonic);
       const parsed2 = await parseSecretInput(mnemonic.toLowerCase());
@@ -102,10 +102,10 @@ async function differentialFuzzing() {
         assert.deepEqual(Array.from(entropy), Array.from(recoveredEntropy), 'Entropy round-trip should be lossless');
       }
     } catch (error) {
-      // Some valid BIP39 mnemonics may not meet Keeta SDK's internal requirements
+      // Some valid BIP39 mnemonics may not meet the KeetaNet SDK's internal requirements
       // This is expected behavior - the wallet should reject mnemonics it can't process
       if (error instanceof Error && error.message === 'INVALID_MNEMONIC') {
-        // Expected: Keeta SDK has stricter requirements than BIP39
+        // Expected: KeetaNet SDK has stricter requirements than BIP39
         return true;
       }
       throw error; // Re-throw unexpected errors

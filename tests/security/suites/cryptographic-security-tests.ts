@@ -233,14 +233,14 @@ async function mnemonicSecurityTesting() {
       // Test validation
       assert.ok(validateMnemonic(mnemonic1, english), 'Generated mnemonic should be valid');
       
-      // Test parsing - some valid BIP39 mnemonics may not meet Keeta SDK requirements
+      // Test parsing - some valid BIP39 mnemonics may not meet KeetaNet SDK requirements
       try {
         const parsed = await parseSecretInput(mnemonic1);
         assert.ok(parsed.mnemonic, 'Parsed mnemonic should be present');
         assert.equal(parsed.mnemonic, mnemonic1, 'Parsed mnemonic should match original');
         validCases++;
       } catch (error) {
-        // Expected: Some valid BIP39 mnemonics don't meet Keeta SDK requirements
+        // Expected: Some valid BIP39 mnemonics don't meet KeetaNet SDK requirements
         if (error instanceof Error && error.message === 'INVALID_MNEMONIC') {
           invalidCases++;
           continue; // Skip this case - it's expected behavior
@@ -426,7 +426,7 @@ async function keyGenerationTesting() {
 async function cryptographicProtocolTesting() {
   console.log('[CRYPTO] Testing Cryptographic Protocols...');
   
-  // Test Keeta SDK cryptographic operations
+  // Test KeetaNet SDK cryptographic operations
   const keetaCryptoTests = async () => {
     try {
       // Test account creation with valid entropy
@@ -513,7 +513,7 @@ async function cryptographicProtocolTesting() {
           input: { error: message },
           observation: 'Keeta account creation failed',
           severity: 'high',
-          recommendation: 'Review Keeta SDK integration and account creation process'
+          recommendation: 'Review KeetaNet SDK integration and account creation process'
         });
       }
     }
