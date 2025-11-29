@@ -1792,8 +1792,8 @@
   text-align: center !important;
   width: 100% !important;
   margin-bottom: var(--spacing-md) !important;
-  padding: var(--spacing-lg) 0 0;
-  /* Add standard header top padding */
+  padding: var(--spacing-lg) var(--page-padding-inline) 0;
+  /* Add standard header top padding and horizontal page padding */
 }
 
 .send-review-title {
