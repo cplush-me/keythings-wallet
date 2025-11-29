@@ -55,7 +55,7 @@ export function scheduleChunks<T, R>(
           results.push(result);
           index += chunkSize;
         } catch (error) {
-          reject(error);
+          reject(error instanceof Error ? error : new Error(String(error)));
           return;
         }
       }
@@ -99,7 +99,7 @@ export function useIdleTasks() {
           const result = task();
           resolve(result);
         } catch (error) {
-          reject(error);
+          reject(error instanceof Error ? error : new Error(String(error)));
         }
       };
 

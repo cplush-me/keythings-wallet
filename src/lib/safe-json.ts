@@ -74,7 +74,7 @@ export function safeParseJson<T>(raw: string, schema: ZodType<T>, context: strin
  * @param raw - The JSON string to parse
  * @returns The parsed object or null if parsing fails
  */
-export function safeParseJsonSimple(raw: string): unknown | null {
+export function safeParseJsonSimple(raw: string): unknown {
   try {
     // eslint-disable-next-line no-restricted-syntax -- This is the safe wrapper function
     return(JSON.parse(raw));

@@ -338,7 +338,10 @@ function setupInpageProvider(): void {
       if (!listeners.has(event)) {
         listeners.set(event, new Set());
       }
-      listeners.get(event)!.add(listener);
+      const eventListeners = listeners.get(event);
+      if (eventListeners) {
+        eventListeners.add(listener);
+      }
     },
     removeListener(event, listener) {
       listeners.get(event)?.delete(listener);
@@ -721,21 +724,37 @@ function setupInpageProvider(): void {
 
   Object.defineProperty(globalObject, 'keeta', providerDescriptor);
   Object.freeze(provider);
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- Intentionally freezing method references for security
   Object.freeze(provider.request);
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- Intentionally freezing method references for security
   Object.freeze(provider.send);
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- Intentionally freezing method references for security
   Object.freeze(provider.on);
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- Intentionally freezing method references for security
   Object.freeze(provider.removeListener);
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- Intentionally freezing method references for security
   Object.freeze(provider.removeAllListeners);
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- Intentionally freezing method references for security
   Object.freeze(provider.getAccounts);
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- Intentionally freezing method references for security
   Object.freeze(provider.getBalance);
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- Intentionally freezing method references for security
   Object.freeze(provider.signMessage);
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- Intentionally freezing method references for security
   Object.freeze(provider.requestCapabilities);
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- Intentionally freezing method references for security
   Object.freeze(provider.refreshCapabilities);
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- Intentionally freezing method references for security
   Object.freeze(provider.getNetwork);
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- Intentionally freezing method references for security
   Object.freeze(provider.switchNetwork);
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- Intentionally freezing method references for security
   Object.freeze(provider.getUserClient);
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- Intentionally freezing method references for security
   Object.freeze(provider.createUserClient);
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- Intentionally freezing method references for security
   Object.freeze(provider.listStorageAccountsByOwner);
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- Intentionally freezing method references for security
   Object.freeze(provider.getAccountInfo);
 
 

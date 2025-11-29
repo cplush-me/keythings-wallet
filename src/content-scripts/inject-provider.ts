@@ -230,9 +230,9 @@ function setupBridge(): void {
         // Try .toString()
         if ('toString' in objWithKey) {
           try {
-            const toStringFn = objWithKey.toString;
+            const toStringFn = objWithKey.toString.bind(objWithKey);
             if (typeof toStringFn === 'function') {
-              const result = toStringFn.call(objWithKey);
+              const result = toStringFn();
               if (typeof result === 'string' && result !== '[object Object]') {
                 secureLogger.debug('[CONTENT SCRIPT] Extracted string via .toString():', result.slice(0, 8) + '...');
                 return(result);
@@ -368,7 +368,7 @@ function setupBridge(): void {
           const state = response.result as KeetaProviderState;
           forwardStateToInpage(state);
         })
-        .catch((error) => {
+        .catch((error: unknown) => {
           secureLogger.warn('Keeta provider failed to fetch site status:', error);
         });
       return;

@@ -138,7 +138,7 @@ export class RequestThrottler {
           const result = await request();
           resolve(result);
         } catch (error) {
-          reject(error);
+          reject(error instanceof Error ? error : new Error(String(error)));
         } finally {
           this.activeCount--;
           this.processQueue();
@@ -146,7 +146,7 @@ export class RequestThrottler {
       };
 
       if (this.activeCount < this.maxConcurrent) {
-        executeRequest();
+        void executeRequest();
       } else {
         this.queue.push(executeRequest);
       }

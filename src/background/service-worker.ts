@@ -250,8 +250,8 @@ const runHistorySyncTransaction = async (
     if (!historyPage.records || historyPage.records.length === 0) {
       // No records returned, update sync state to mark hasMore as false
       secureLogger.debug('[PAGINATION] No records returned, updating hasMore to false');
-      if (currentSyncState) {
-        await db.syncState.update(currentSyncState.id!, {
+      if (currentSyncState?.id !== undefined) {
+        await db.syncState.update(currentSyncState.id, {
           hasMore: false,
           lastSyncTimestamp: Date.now()
         });
@@ -324,8 +324,8 @@ const runHistorySyncTransaction = async (
 
     secureLogger.debug('[PAGINATION] Updating sync state:', syncStateUpdate);
 
-    if (currentSyncState) {
-      await db.syncState.update(currentSyncState.id!, syncStateUpdate);
+    if (currentSyncState?.id !== undefined) {
+      await db.syncState.update(currentSyncState.id, syncStateUpdate);
     } else {
       await db.syncState.add(syncStateUpdate);
     }
@@ -517,7 +517,7 @@ const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTra
           updatedAt: timestamp
         };
 
-        chrome.storage.local.set({
+        void chrome.storage.local.set({
           lastAnchorOutboundStatus: eventPayload,
           lastActivityEvent: eventPayload
         });
@@ -609,7 +609,7 @@ chrome.runtime.onMessage.addListener(
         timestamp
       };
 
-      chrome.storage.local.set({
+      void chrome.storage.local.set({
         lastTokenCreation: {
           tokenAddress: runtimeMessage.tokenAddress,
           timestamp
@@ -634,7 +634,7 @@ chrome.runtime.onMessage.addListener(
         timestamp
       };
 
-      chrome.storage.local.set({
+      void chrome.storage.local.set({
         lastTransaction: eventPayload,
         lastActivityEvent: eventPayload
       });
@@ -684,7 +684,7 @@ chrome.runtime.onMessage.addListener(
         updatedAt: runtimeMessage.updatedAt
       };
 
-      chrome.storage.local.set({
+      void chrome.storage.local.set({
         lastAnchorFxSwapStatus: eventPayload,
         lastActivityEvent: eventPayload
       });

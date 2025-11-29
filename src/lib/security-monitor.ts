@@ -32,7 +32,8 @@ export type SecurityEventType =
 
 export interface SecurityMetrics {
   totalEvents: number;
-  eventsByType: { [key: SecurityEventType]: number };
+  // eslint-disable-next-line @typescript-eslint/consistent-indexed-object-style -- Union type cannot be used as index signature
+  eventsByType: Partial<Record<SecurityEventType, number>>;
   eventsBySeverity: { [key: string]: number };
   averageEventsPerHour: number;
   lastEventTimestamp: number;
@@ -161,13 +162,16 @@ class SecurityMonitor {
 
     const recentThreats = securityThreats.filter(e => e.timestamp > oneHourAgo);
 
-    const eventsByType = {} as { [key: SecurityEventType]: number };
-    const eventsBySeverity = {} as { [key: string]: number };
+    // eslint-disable-next-line @typescript-eslint/consistent-indexed-object-style -- Union type cannot be used as index signature
+    const eventsByType: Partial<Record<SecurityEventType, number>> = {};
+    const eventsBySeverity: { [key: string]: number } = {};
 
-    securityThreats.forEach(event => {
-      eventsByType[event.type] = (eventsByType[event.type] || 0) + 1;
-      eventsBySeverity[event.severity] = (eventsBySeverity[event.severity] || 0) + 1;
-    });
+    for (const event of securityThreats) {
+      const currentTypeCount = eventsByType[event.type] ?? 0;
+      eventsByType[event.type] = currentTypeCount + 1;
+      const currentSeverityCount = eventsBySeverity[event.severity] ?? 0;
+      eventsBySeverity[event.severity] = currentSeverityCount + 1;
+    }
 
     return({
       totalEvents: securityThreats.length,

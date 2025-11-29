@@ -251,7 +251,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
     .then((result) => {
       sendResponse({ requestId: message.requestId, ok: true, result });
     })
-    .catch((error) => {
+    .catch((error: unknown) => {
       const errorMessage = error instanceof Error ? error.message : 'Secure store request failed';
       sendResponse({ requestId: message.requestId, ok: false, error: errorMessage });
     });
