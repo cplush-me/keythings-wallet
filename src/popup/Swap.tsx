@@ -145,7 +145,10 @@ export default function Swap({
   onNavigateToSettings,
 }: SwapProps) {
   const { client, accountAddress } = useUserClient();
-  const { unlockSession } = useKeeta((state) => ({ unlockSession: state.unlockSession }));
+  const { unlockSession, getTokenMetadata } = useKeeta((state) => ({
+    unlockSession: state.unlockSession,
+    getTokenMetadata: state.getTokenMetadata,
+  }));
   const [fromToken, setFromToken] = useState<string>('');
   const [toToken, setToToken] = useState<string>('');
   const [amount, setAmount] = useState('');
@@ -164,12 +167,12 @@ export default function Swap({
   const [swapError, setSwapError] = useState<string | null>(null);
   const [swapResultMessage, setSwapResultMessage] = useState<string | null>(null);
   const [estimatedReceive, setEstimatedReceive] = useState<string | null>(null);
-  const [estimatedRateText, setEstimatedRateText] = useState<string | null>(null);
-  const [estimatedFeeText, setEstimatedFeeText] = useState<string | null>(null);
   const [tradeableToTokens, setTradeableToTokens] = useState<string[]>([]);
   const [allTradeableToTokens, setAllTradeableToTokens] = useState<string[]>([]);
+  const [externalFxTokens, setExternalFxTokens] = useState<TokenRow[]>([]);
   const [receiveAmountPreview, setReceiveAmountPreview] = useState('0');
   const [isReceivePreviewLoading, setIsReceivePreviewLoading] = useState(false);
+  const [isTokensLoading, setIsTokensLoading] = useState(false);
   const [previewRateText, setPreviewRateText] = useState<string | null>(null);
   const [previewCostText, setPreviewCostText] = useState<string | null>(null);
   const [reviewData, setReviewData] = useState<SwapReviewData | null>(null);
@@ -344,8 +347,18 @@ export default function Swap({
       return [] as TokenRow[];
     }
     const allowed = new Set(allTradeableToTokens);
-    return sortedTokens.filter((token) => allowed.has(token.token));
-  }, [sortedTokens, allTradeableToTokens]);
+    // Include owned tokens that are FX-tradeable
+    const ownedTradeableTokens = sortedTokens.filter((token) => allowed.has(token.token));
+    // Also include external FX tokens (tokens user doesn't own but can receive)
+    const combined = [...ownedTradeableTokens, ...externalFxTokens];
+    // Dedupe by token address (prefer owned tokens if duplicates)
+    const seen = new Set<string>();
+    return combined.filter((token) => {
+      if (seen.has(token.token)) return false;
+      seen.add(token.token);
+      return true;
+    });
+  }, [sortedTokens, allTradeableToTokens, externalFxTokens]);
 
   const toTokenRow = useMemo(
     () => filteredToTokens.find((token) => token.token === toToken) ?? null,
@@ -468,8 +481,11 @@ export default function Swap({
     const refreshAllTradeableToTokens = async () => {
       if (!client || !fromTokenOptions.length) {
         setAllTradeableToTokens([]);
+        setIsTokensLoading(false);
         return;
       }
+
+      setIsTokensLoading(true);
 
       let fxClientInstance: InstanceType<typeof FX.Client>;
       try {
@@ -477,6 +493,7 @@ export default function Swap({
       } catch (error) {
         secureLogger.warn('Swap: failed to initialize FX client for global tradeable pairs', error);
         setAllTradeableToTokens([]);
+        setIsTokensLoading(false);
         return;
       }
 
@@ -506,6 +523,7 @@ export default function Swap({
 
       if (!cancelled) {
         setAllTradeableToTokens(Array.from(union));
+        setIsTokensLoading(false);
       }
     };
 
@@ -515,6 +533,69 @@ export default function Swap({
       cancelled = true;
     };
   }, [client, fromTokenOptions, resolverAddress]);
+
+  // Fetch metadata for FX tokens that aren't in the user's wallet
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchExternalTokenMetadata = async () => {
+      if (!allTradeableToTokens.length || !getTokenMetadata) {
+        setExternalFxTokens([]);
+        return;
+      }
+
+      // Find tokens from FX that aren't in sortedTokens
+      const ownedTokenAddresses = new Set(sortedTokens.map((t) => t.token));
+      const externalAddresses = allTradeableToTokens.filter((addr) => !ownedTokenAddresses.has(addr));
+
+      if (externalAddresses.length === 0) {
+        setExternalFxTokens([]);
+        return;
+      }
+
+      const externalTokens: TokenRow[] = [];
+
+      for (const address of externalAddresses) {
+        if (cancelled) return;
+
+        try {
+          const metadata = await getTokenMetadata(address);
+          if (cancelled) return;
+
+          externalTokens.push({
+            token: address,
+            name: metadata?.name || '',
+            ticker: metadata?.ticker || '',
+            amount: 0n,
+            decimals: metadata?.decimals ?? 0,
+            fieldType: metadata?.fieldType ?? 'decimals',
+            metadata: metadata?.fullMetadata,
+          });
+        } catch (error) {
+          secureLogger.warn('Swap: failed to fetch external token metadata', { address, error });
+          // Add with minimal info
+          externalTokens.push({
+            token: address,
+            name: '',
+            ticker: '',
+            amount: 0n,
+            decimals: 0,
+            fieldType: 'decimals',
+          });
+        }
+      }
+
+      if (!cancelled) {
+        setExternalFxTokens(externalTokens);
+      }
+    };
+
+    void fetchExternalTokenMetadata();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [allTradeableToTokens, sortedTokens, getTokenMetadata]);
 
   useEffect(() => {
     if (!filteredToTokens.length) {
@@ -820,8 +901,6 @@ export default function Swap({
     setSwapError(null);
     setSwapResultMessage(null);
     setEstimatedReceive(null);
-    setEstimatedRateText(null);
-    setEstimatedFeeText(null);
 
     let fxClient: InstanceType<typeof FX.Client>;
     try {
@@ -861,32 +940,8 @@ export default function Swap({
           toDecimals,
           toFieldType,
         );
-
-        const fromDecimals = from.decimals ?? 0;
-        const fromFieldType = from.fieldType ?? 'decimals';
-        const sendDisplay = formatTokenAmountWithCommas(parsedAmount, fromDecimals, fromFieldType);
-
-        const expectedCostMinDisplay = formatTokenAmountWithCommas(
-          estimate.expectedCost.min,
-          fromDecimals,
-          fromFieldType,
-        );
-        const expectedCostMaxDisplay = formatTokenAmountWithCommas(
-          estimate.expectedCost.max,
-          fromDecimals,
-          fromFieldType,
-        );
-
-        const sendTicker = from.ticker ?? 'Token';
         const receiveTicker = to.ticker ?? 'Token';
-
         setEstimatedReceive(`${receiveDisplay} ${receiveTicker}`.trim());
-        setEstimatedRateText(
-          `${sendDisplay} ${sendTicker} → ${receiveDisplay} ${receiveTicker}`.trim(),
-        );
-        setEstimatedFeeText(
-          `${expectedCostMinDisplay} – ${expectedCostMaxDisplay} ${sendTicker}`.trim(),
-        );
       } catch (formatError) {
         secureLogger.warn('Swap: failed to format estimate for display', formatError);
       }
@@ -1094,6 +1149,15 @@ export default function Swap({
     setResolverMenuOpen(false);
   };
 
+  const handleSelectDefaultResolver = () => {
+    setResolverAddress('');
+    setActiveResolver(null);
+    setResolverMenuOpen(false);
+  };
+
+  // Display name for the current resolver
+  const currentResolverDisplay = activeResolver?.name || (resolverAddress ? 'Custom Resolver' : 'Keeta Default');
+
   const stageClasses = ['send-flow-stage', 'sliding-stage'];
   if (isStepAnimating) stageClasses.push('send-flow-stage--animating', 'sliding-stage--animating');
 
@@ -1144,15 +1208,53 @@ export default function Swap({
   const renderStep = (stepToRender: SwapStep) => {
     if (stepToRender === 'form') {
       return (
-        <div className="token-form-layout">
+        <div className="token-form-layout" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
           <div className="unified-page-header token-form-header">
             <h1>Swap tokens</h1>
             <p>Exchange one token for another.</p>
           </div>
 
-          <div className="token-form-body">
+          <div className="token-form-body" style={{ flex: 1, overflowY: 'auto', paddingBottom: '80px' }}>
             <form id={formId} className="token-form" onSubmit={handleReviewSubmit}>
-              <div className="swap-module-container">
+              {/* Resolver Section - First Step */}
+              <div className="token-field-section" style={{ marginBottom: '16px' }}>
+                <div className="send-section-header">
+                  <h3 className="send-section-title">Resolver</h3>
+                  <Button
+                    type="button"
+                    className="send-contacts-button"
+                    onClick={toggleResolverMenu}
+                    variant="surface"
+                    size="compact"
+                  >
+                    <UserRoundPlus size={16} />
+                    <span>Resolvers</span>
+                    <ChevronDown size={14} />
+                  </Button>
+                </div>
+                <div className="send-input-wrapper">
+                  <Input
+                    type="text"
+                    className="send-input"
+                    placeholder="Enter resolver address"
+                    value={resolverAddress}
+                    onChange={(e) => setResolverAddress(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {/* Token Swap Module */}
+              <div className="swap-module-container" style={{ position: 'relative' }}>
+                {/* Loading overlay when tokens are loading */}
+                {isTokensLoading && (
+                  <div className="absolute inset-0 bg-surface/80 flex items-center justify-center z-10 rounded-lg">
+                    <div className="flex items-center gap-2 text-text-secondary">
+                      <Clock size={16} className="animate-spin" />
+                      <span className="text-sm">Loading tokens...</span>
+                    </div>
+                  </div>
+                )}
+
                 <SwapCard
                   label="You Pay"
                   token={fromTokenRow}
@@ -1185,16 +1287,16 @@ export default function Swap({
                   balance={toBalanceDisplay}
                   isInput={false}
                   amount={receiveAmountPreview}
-                  amountLoading={isReceivePreviewLoading}
+                  amountLoading={isReceivePreviewLoading || isTokensLoading}
                   onTokenClick={() => openTokenMenu('to')}
                   renderTokenIcon={renderTokenIcon}
                 />
 
-                {/* Rate and Cost Preview */}
+                {/* Rate and Cost Preview - Compact */}
                 {(previewRateText || previewCostText) && (
-                  <div className="swap-preview-info mt-3 px-4 py-3 bg-surface-secondary rounded-lg text-sm">
+                  <div className="swap-preview-info mt-2 px-3 py-2 bg-surface-secondary rounded-lg text-xs">
                     {previewRateText && (
-                      <div className={`flex justify-between items-center ${previewCostText ? 'mb-2' : ''}`}>
+                      <div className={`flex justify-between items-center ${previewCostText ? 'mb-1' : ''}`}>
                         <span className="text-text-secondary">Best Rate</span>
                         <span className="font-medium text-text-primary">{previewRateText}</span>
                       </div>
@@ -1209,35 +1311,22 @@ export default function Swap({
                 )}
               </div>
 
-              <div className="token-field-section" style={{ marginTop: '8px' }}>
-                <div className="send-section-header">
-                  <h3 className="send-section-title">Resolver</h3>
-                  <Button
-                    type="button"
-                    className="send-contacts-button"
-                    onClick={toggleResolverMenu}
-                    variant="surface"
-                    size="compact"
-                  >
-                    <UserRoundPlus size={16} />
-                    <span>Resolvers</span>
-                    <ChevronDown size={14} />
-                  </Button>
-                </div>
-                <div className="send-input-wrapper">
-                  <Input
-                    type="text"
-                    className="send-input"
-                    placeholder="Enter resolver address"
-                    value={resolverAddress}
-                    onChange={(e) => setResolverAddress(e.target.value)}
-                  />
-                </div>
-              </div>
             </form>
           </div>
 
-          <div className="pinned-actions token-form-actions">
+          {/* Pinned Action Button */}
+          <div className="pinned-actions token-form-actions sticky bottom-0 bg-surface px-4 py-3">
+            {/* Error messages inside pinned area */}
+            {client && fromTokenOptions.length > 0 && allTradeableToTokens.length === 0 && !isTokensLoading && (
+              <div className="text-xs text-text-secondary mb-2 text-center">
+                No tradeable pairs available for selected resolver.
+              </div>
+            )}
+            {swapError && (
+              <div className="text-xs text-red-500 mb-2 text-center">
+                {swapError}
+              </div>
+            )}
             <ActionButton
               type="submit"
               form={formId}
@@ -1245,46 +1334,9 @@ export default function Swap({
               icon={<ArrowUpDown size={18} />}
               variant="primary"
               fullWidth
-              disabled={!hasValidForm}
+              disabled={!hasValidForm || isTokensLoading}
             />
           </div>
-          {(estimatedReceive || estimatedFeeText || estimatedRateText) && (
-            <div className="swap-estimate-summary" aria-live="polite">
-              {estimatedReceive && (
-                <div className="swap-estimate-row">
-                  <span className="swap-estimate-label">Estimated receive</span>
-                  <span className="swap-estimate-value">{estimatedReceive}</span>
-                </div>
-              )}
-              {estimatedRateText && (
-                <div className="swap-estimate-row">
-                  <span className="swap-estimate-label">Rate</span>
-                  <span className="swap-estimate-value">{estimatedRateText}</span>
-                </div>
-              )}
-              {estimatedFeeText && (
-                <div className="swap-estimate-row">
-                  <span className="swap-estimate-label">Expected fee</span>
-                  <span className="swap-estimate-value">{estimatedFeeText}</span>
-                </div>
-              )}
-            </div>
-          )}
-          {client && fromTokenOptions.length > 0 && allTradeableToTokens.length === 0 && (
-            <div className="token-form-error" role="alert">
-              Swaps are not currently available for your tokens
-              {activeResolver ? ' and selected resolver' : ''}. The FX service did not return any
-              tradeable pairs.
-            </div>
-          )}
-          {swapError && (
-            <div className="token-form-error" role="alert">
-              {swapError}
-            </div>
-          )}
-          {swapResultMessage && !swapError && (
-            <div className="token-form-success">{swapResultMessage}</div>
-          )}
         </div>
       );
     }
@@ -1551,6 +1603,26 @@ export default function Swap({
             </div>
             <div className="send-contacts-menu-content">
               <ul className="send-contacts-menu-list">
+                {/* Keeta Default Resolver - Always First, Can't Delete */}
+                <li>
+                  <Button
+                    type="button"
+                    className={`send-contacts-menu-item ${!resolverAddress ? 'send-contacts-menu-item--selected' : ''}`}
+                    onClick={handleSelectDefaultResolver}
+                    variant="surface"
+                  >
+                    <div className="send-contacts-menu-avatar">
+                      <CheckCircle2 size={16} className={!resolverAddress ? 'text-primary' : ''} />
+                    </div>
+                    <div className="send-contacts-menu-info">
+                      <span className="send-contacts-menu-name">Keeta Default</span>
+                      <span className="send-contacts-menu-subtitle">Network default resolver</span>
+                    </div>
+                    {!resolverAddress && (
+                      <span className="text-xs text-primary ml-auto">Active</span>
+                    )}
+                  </Button>
+                </li>
                 {/* Add Resolver Row */}
                 <li>
                   <Button

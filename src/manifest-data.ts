@@ -15,19 +15,8 @@ export const manifestJson = {
   side_panel: {
     default_path: 'src/popup/index.html?view=sidepanel',
   },
-  host_permissions: [
-    'https://api.coingecko.com/*',
-    'https://static.network.keeta.com/*',
-    'https://static.test.keeta.com/*',
-    'https://*.api.keeta.com/*',
-    'https://*.network.api.keeta.com/*',
-    'https://*.test.keeta.com/*',
-    'https://evm-anchor.keeta.com/*',
-    'https://footprint-kyc-anchor.keeta.com/*',
-    'https://localhost/*',
-    'wss://*.api.keeta.com/*',
-    'wss://*.network.api.keeta.com/*',
-  ],
+  // Permissive host permissions to allow any resolver/anchor endpoint
+  host_permissions: ['https://*/*', 'wss://*/*'],
   content_scripts: [
     {
       matches: [
@@ -80,8 +69,10 @@ export const manifestJson = {
     128: 'icons/kethingslogopng.png',
   },
   content_security_policy: {
+    // connect-src allows https://* and wss://* so users can add arbitrary resolver/anchor endpoints
+    // without requiring CSP updates from the extension team
     extension_pages:
-      "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; img-src 'self' data:; connect-src 'self' https://api.coingecko.com https://static.network.keeta.com https://static.test.keeta.com https://*.api.keeta.com https://*.network.api.keeta.com https://*.test.keeta.com https://evm-anchor.keeta.com https://footprint-kyc-anchor.keeta.com wss://*.api.keeta.com wss://*.network.api.keeta.com; font-src 'self'; frame-src 'none'",
+      "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; img-src 'self' data:; connect-src 'self' https://* wss://*; font-src 'self'; frame-src 'none'",
   },
 } as const;
 
