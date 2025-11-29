@@ -1544,19 +1544,23 @@ const SendFlow: React.FC<SendFlowProps> = ({
           
           <div className="send-review-container">
             <section className="send-review-section">
-              <div className="send-review-grid">
-                {/* Row 1: From and To */}
-                <div className="send-review-grid-row">
-                  <div className="send-review-grid-item">
-                    <span className="send-review-label">From</span>
+              <div className="send-review-list">
+                {/* From */}
+                <div className="send-review-list-item">
+                  <span className="send-review-label">From</span>
+                  <div className="send-review-value-group">
                     <span className="send-review-value">{walletName}</span>
                     <div className="send-review-address">
                       <Wallet size={14} className="wallet-icon" />
                       <span className="send-review-subvalue">{shortAddress(accountAddress)}</span>
                     </div>
                   </div>
-                  <div className="send-review-grid-item">
-                    <span className="send-review-label">To</span>
+                </div>
+
+                {/* To */}
+                <div className="send-review-list-item">
+                  <span className="send-review-label">To</span>
+                  <div className="send-review-value-group">
                     <span className="send-review-value">{reviewData.toName || shortAddress(reviewData.to)}</span>
                     <div className="send-review-address">
                       <Wallet size={14} className="wallet-icon" />
@@ -1564,36 +1568,43 @@ const SendFlow: React.FC<SendFlowProps> = ({
                     </div>
                   </div>
                 </div>
-                {/* Row 2: Token and Amount */}
-                <div className="send-review-grid-row">
-                  <div className="send-review-grid-item">
-                    <span className="send-review-label">Token</span>
-                    <div className="send-review-token">
-                      <div className="send-review-token-icon">{renderTokenIcon(reviewData.token)}</div>
-                      <div className="send-review-token-info">
-                        <span className="send-review-value">{reviewData.token.name || 'Unknown token'}</span>
-                        <span className="send-review-subvalue">{reviewData.token.ticker || '—'}</span>
+
+                {/* Token */}
+                <div className="send-review-list-item">
+                  <span className="send-review-label">Token</span>
+                  <div className="send-review-value-group">
+                    <span className="send-review-value">{reviewData.token.name || 'Unknown token'}</span>
+                  </div>
+                </div>
+
+                {/* Amount */}
+                <div className="send-review-list-item">
+                  <span className="send-review-label">Amount</span>
+                  <div className="send-review-value-group">
+                    <div className="send-review-amount-with-token">
+                      <span className="send-review-value">{reviewData.displayAmount}</span>
+                      <div className="send-review-token-symbol">
+                        <span>{reviewData.token.ticker || '—'}</span>
+                        <div className="send-review-token-icon">{renderTokenIcon(reviewData.token)}</div>
                       </div>
                     </div>
-                  </div>
-                  <div className="send-review-grid-item">
-                    <span className="send-review-label">Amount</span>
-                    <span className="send-review-value">{reviewData.displayAmount}</span>
                     <span className="send-review-subvalue">Remaining: {reviewData.remainingDisplay}</span>
                   </div>
                 </div>
-              </div>
-            </section>
-            <section className="send-review-section">
-              <div className={`send-risk send-risk--${reviewData.riskLevel}`}>
-                <ShieldAlert size={20} />
-                <div>
-                  <div className="send-risk-level">Risk: {reviewData.riskLevel.charAt(0).toUpperCase() + reviewData.riskLevel.slice(1)}</div>
-                  <ul className="send-risk-messages">
-                    {reviewData.riskMessages.map((message, index) => (
-                      <li key={index}>{message}</li>
-                    ))}
-                  </ul>
+
+                {/* Risk */}
+                <div className="send-review-list-item">
+                  <span className="send-review-label">Risk</span>
+                  <div className="send-review-value-group">
+                    <div>
+                      <div className="send-risk-level">{reviewData.riskLevel.charAt(0).toUpperCase() + reviewData.riskLevel.slice(1)}</div>
+                      <ul className="send-risk-messages">
+                        {reviewData.riskMessages.map((message, index) => (
+                          <li key={index}>{message}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
                 </div>
               </div>
             </section>
