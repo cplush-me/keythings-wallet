@@ -80,7 +80,7 @@ const CreateTokenRequest: FC<CreateTokenRequestProps> = ({
   const handleApprove = () => onDecision('approve');
   const handleReject = () => onDecision('reject');
 
-  const displaySymbol = request.symbol && request.symbol.trim().length > 0 ? request.symbol : '—';
+  const displayTicker = request.ticker && request.ticker.trim().length > 0 ? request.ticker : '—';
   const displaySupply = formatSupply(request.initialSupply);
   const accessLabel = request.accessMode === 'private' ? 'Private (restricted)' : 'Public (anyone can hold)';
 
@@ -152,10 +152,10 @@ const CreateTokenRequest: FC<CreateTokenRequestProps> = ({
                   <div className="connection-approval-row">
                     <div className="connection-approval-row-label">
                       <Layers size={16} aria-hidden="true" />
-                      <span>Symbol</span>
+                      <span>Ticker</span>
                     </div>
                     <div className="connection-approval-row-value">
-                      <span className="connection-approval-primary">{displaySymbol}</span>
+                      <span className="connection-approval-primary">{displayTicker}</span>
                     </div>
                   </div>
                   <div className="connection-approval-row">

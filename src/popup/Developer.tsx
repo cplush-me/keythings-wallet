@@ -112,7 +112,7 @@ type TokenIconData = z.infer<typeof TokenIconDataSchema>;
 
 const TokenCreationMetadataSchema = z
   .object({
-    symbol: z.string(),
+    ticker: z.string(),
     decimalPlaces: z.string(),
     supply: z.string(),
     access: z.enum(['private', 'public']),
@@ -231,7 +231,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
     accountsWithAccess: Array<{ account: string, permissions: string[] }>;
     supply?: TokenSupplyState;
   } | null>(null);
-  const [tokenDetailDraft, setTokenDetailDraft] = React.useState<{ name: string; symbol: string }>({ name: '', symbol: '' });
+  const [tokenDetailDraft, setTokenDetailDraft] = React.useState<{ name: string; ticker: string }>({ name: '', ticker: '' });
   const [isSavingTokenDetails, setIsSavingTokenDetails] = React.useState(false);
   
   // Wallet access state
@@ -507,7 +507,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
       if (view === 'token-detail-edit' && selectedToken) {
         setTokenDetailDraft({
           name: selectedToken.name ?? '',
-          symbol: selectedToken.ticker ?? selectedToken.symbol ?? ''
+          ticker: selectedToken.ticker ?? ''
         });
       }
 
@@ -744,7 +744,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   const [processingVideoError, setProcessingVideoError] = React.useState(false);
 
   // New comprehensive token creation state
-  const [tokenSymbol, setTokenSymbol] = React.useState('');
+  const [tokenTicker, setTokenTicker] = React.useState('');
   const [tokenSupply, setTokenSupply] = React.useState('');
   const [tokenDecimals, setTokenDecimals] = React.useState('8');
   const [tokenAccess, setTokenAccess] = React.useState<'private' | 'public'>('public');
@@ -753,7 +753,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [errors, setErrors] = React.useState<{
     name?: string;
-    symbol?: string;
+    ticker?: string;
     supply?: string;
     decimalPlaces?: string;
   }>({});
@@ -799,8 +799,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
         }
 
 
-        if (!tokenSymbol.trim()) {
-          setErrors({ symbol: "Token symbol is required." });
+        if (!tokenTicker.trim()) {
+          setErrors({ ticker: "Token ticker is required." });
           return;
         }
 
@@ -836,9 +836,9 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
         // This means we need to mint 900000000 raw units (9 * 10^8)
         const actualSupply = BigInt(tokenSupply) * (BigInt(10) ** BigInt(decimalsNumber));
         
-        // Create metadata object with symbol and icon data
+        // Create metadata object with ticker and icon data
         const metadata: TokenCreationMetadata = {
-          symbol: tokenSymbol,
+          ticker: tokenTicker,
           decimalPlaces: decimalsNumber.toString(), // Use decimalPlaces for proper token formatting
           supply: actualSupply.toString(), // Store the calculated supply amount
           access: tokenAccess,
@@ -906,16 +906,16 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 
           const existingTokens = await listCreatedTokensHelper(client, adminAddress);
           const hasDuplicate = existingTokens.some((t) => {
-            const existingSymbol = (t.ticker || '').toString().toUpperCase();
+            const existingTicker = (t.ticker || '').toString().toUpperCase();
             const existingName = getTokenDisplayName(t.metadata || '') || '';
             return(
-              (tokenSymbol && existingSymbol === tokenSymbol.toUpperCase()) ||
+              (tokenTicker && existingTicker === tokenTicker.toUpperCase()) ||
               (tokenName && existingName === tokenName)
             );
           });
 
           if (hasDuplicate) {
-            setErrors({ name: 'A token with the same name or symbol already exists.' });
+            setErrors({ name: 'A token with the same name or ticker already exists.' });
             return;
           }
         } catch (err) {
@@ -958,7 +958,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
     [
       adminAddress,
       tokenName,
-      tokenSymbol,
+      tokenTicker,
       tokenSupply,
       tokenDecimals,
       tokenAccess,
@@ -1301,34 +1301,34 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                   )}
                 </div>
 
-                {/* Token Symbol */}
+                {/* Token Ticker */}
                 <div className="token-field-section">
-                  <div className={`token-input-wrapper ${errors.symbol ? 'input-error' : ''}`}>
-                    <span className="token-field-label">Token Symbol:</span>
+                  <div className={`token-input-wrapper ${errors.ticker ? 'input-error' : ''}`}>
+                    <span className="token-field-label">Token Ticker:</span>
                     <Input
-                      value={tokenSymbol}
+                      value={tokenTicker}
                       onChange={(e) => {
                         const upperValue = e.target.value.toUpperCase();
                         // Restrict input to uppercase alphanumeric characters for compatibility
                         const filteredValue = upperValue.replace(/[^A-Z0-9]/g, '');
-                        setTokenSymbol(filteredValue);
-                        clearFieldError('symbol');
+                        setTokenTicker(filteredValue);
+                        clearFieldError('ticker');
                       }}
                       onBlur={() => {
                         // Re-run sanitization on blur to catch pasted characters
-                        const filteredValue = tokenSymbol.replace(/[^A-Z0-9]/g, '');
-                        if (filteredValue !== tokenSymbol) {
-                          setTokenSymbol(filteredValue);
+                        const filteredValue = tokenTicker.replace(/[^A-Z0-9]/g, '');
+                        if (filteredValue !== tokenTicker) {
+                          setTokenTicker(filteredValue);
                         }
                       }}
                       maxLength={4}
                       disabled={tokenLoading}
                       placeholder="DEMO"
-                      className={`token-input ${errors.symbol ? 'input-error-text' : ''}`}
+                      className={`token-input ${errors.ticker ? 'input-error-text' : ''}`}
                     />
                   </div>
-                  {errors.symbol && (
-                    <p className="field-error">{errors.symbol}</p>
+                  {errors.ticker && (
+                    <p className="field-error">{errors.ticker}</p>
                   )}
                 </div>
 
@@ -1414,7 +1414,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
               icon={tokenLoading ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
               variant="primary"
               fullWidth
-              disabled={tokenLoading || !adminAddress || !tokenName || !tokenSymbol || !tokenSupply}
+              disabled={tokenLoading || !adminAddress || !tokenName || !tokenTicker || !tokenSupply}
             />
           </div>
 
@@ -2127,19 +2127,19 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                 </div>
 
                 <div className="token-detail-form-group">
-                  <label className="token-detail-form-label" htmlFor="tokenDetailSymbol">
-                    Token Symbol
+                  <label className="token-detail-form-label" htmlFor="tokenDetailTicker">
+                    Token Ticker
                     <span className="token-detail-input-hint">4 letters maximum</span>
                   </label>
                   <input
-                    id="tokenDetailSymbol"
+                    id="tokenDetailTicker"
                     className="token-detail-input"
                     type="text"
-                    placeholder={selectedToken.ticker || 'Enter symbol'}
-                    value={tokenDetailDraft.symbol}
+                    placeholder={selectedToken.ticker || 'Enter ticker'}
+                    value={tokenDetailDraft.ticker}
                     onChange={(event) => {
                       const value = event.target.value.toUpperCase();
-                      setTokenDetailDraft((prev) => ({ ...prev, symbol: value }));
+                      setTokenDetailDraft((prev) => ({ ...prev, ticker: value }));
                     }}
                     maxLength={4}
                   />
@@ -2176,7 +2176,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                 }
 
                 const trimmedName = tokenDetailDraft.name.trim();
-                const trimmedSymbol = tokenDetailDraft.symbol.trim().toUpperCase();
+                const trimmedTicker = tokenDetailDraft.ticker.trim().toUpperCase();
 
                 try {
                   setIsSavingTokenDetails(true);
@@ -2212,14 +2212,14 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                     token,
                     adminAddress,
                     name: trimmedName || selectedToken.name,
-                    symbol: trimmedSymbol || selectedToken.ticker || ''
+                    ticker: trimmedTicker || selectedToken.ticker || ''
                   });
 
                   // Reflect in local UI state after successful publish
                   setselectedToken({
                     ...selectedToken,
                     name: trimmedName || selectedToken.name,
-                    ticker: trimmedSymbol || selectedToken.ticker
+                    ticker: trimmedTicker || selectedToken.ticker
                   });
 
                   // Navigate back on success
@@ -2259,8 +2259,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                 <span className="send-review-value">{pendingTokenCreation?.tokenInfo.name}</span>
               </div>
               <div className="send-review-grid-item">
-                <span className="send-review-label">Symbol</span>
-                <span className="send-review-value">{pendingTokenMetadata?.symbol ?? ''}</span>
+                <span className="send-review-label">Ticker</span>
+                <span className="send-review-value">{pendingTokenMetadata?.ticker ?? ''}</span>
               </div>
             </div>
             {/* Row 2: Supply and Decimals */}
@@ -2820,7 +2820,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                          entry.type === 'distribute' ? 'Distributed' : entry.type}
                       </div>
                       <div className="contacts-row-address">
-                        {entry.formattedAmount} {selectedToken.symbol || selectedToken.ticker}
+                        {entry.formattedAmount} {selectedToken.ticker}
                         {entry.counterparty && ` → ${entry.counterparty}`}
                       </div>
                     </div>
@@ -2952,7 +2952,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
         adminAddress: currentAdminAddress, // Use current admin address with fallback
         name: pendingTokenCreation.tokenInfo.name,
         initialSupply: supply,
-        symbol: metadata.symbol,
+        ticker: metadata.ticker,
         decimalPlaces: validDecimals,
         accessMode: metadata.access,
         icon: iconData,

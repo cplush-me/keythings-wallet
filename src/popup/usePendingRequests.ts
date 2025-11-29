@@ -279,7 +279,7 @@ const parseCreateTokenRequest = (
   }
 ): PendingCreateTokenRequest | null => {
   const name = typeof value.name === 'string' && value.name.trim().length > 0 ? value.name : null;
-  const symbol = typeof value.symbol === 'string' ? value.symbol : '';
+  const ticker = typeof value.ticker === 'string' ? value.ticker : (typeof value.symbol === 'string' ? value.symbol : '');
 
   const decimalsValue = value.decimals ?? value.decimalPlaces;
   const decimalPlaces = typeof decimalsValue === 'number' && Number.isFinite(decimalsValue)
@@ -304,7 +304,7 @@ const parseCreateTokenRequest = (
     ...common,
     requestType: 'createToken',
     name,
-    symbol,
+    ticker,
     decimalPlaces,
     initialSupply,
     accessMode

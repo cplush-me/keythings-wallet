@@ -27,12 +27,17 @@ export interface TokenCreationKisMetadata {
   [key: string]: unknown;
 }
 
+/**
+ * Parameters for creating a new token.
+ * Uses 'ticker' to align with Keeta SDK naming convention.
+ */
 export interface CreateTokenParams {
   client: KeetaNet.UserClient;
   adminAddress?: string;
   name: string;
   initialSupply: bigint;
-  symbol?: string;
+  /** Token ticker - aligned with SDK naming (use this instead of 'symbol') */
+  ticker?: string;
   decimalPlaces?: number;
   accessMode?: TokenCreationAccessMode;
   icon?: TokenCreationIconData;
@@ -56,17 +61,17 @@ function ensureMetadataSize(metadata: { [key: string]: unknown }): string {
 
 function buildMetadata(params: {
   name: string;
-  symbol: string;
+  ticker: string;
   decimalPlaces: number;
   accessMode: TokenCreationAccessMode;
   icon?: TokenCreationIconData;
   kisMetadata?: TokenCreationKisMetadata;
 }): { metadataBase64: string; metadata: { [key: string]: unknown }} {
-  const { name, symbol, decimalPlaces, accessMode, icon, kisMetadata } = params;
+  const { name, ticker, decimalPlaces, accessMode, icon, kisMetadata } = params;
 
   const metadata: { [key: string]: unknown } = {
     displayName: name,
-    symbol,
+    ticker,
     decimalPlaces,
     accessMode,
     algorithm: 'TOKEN'
@@ -119,7 +124,7 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
     adminAddress,
     name,
     initialSupply,
-    symbol,
+    ticker,
     decimalPlaces = 8,
     accessMode = 'public',
     icon,
@@ -140,10 +145,10 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
 
   await builder.computeBlocks();
 
-  const tokenSymbol = symbol ?? name;
+  const tokenTicker = ticker ?? name;
   const { metadataBase64 } = buildMetadata({
     name,
-    symbol: tokenSymbol,
+    ticker: tokenTicker,
     decimalPlaces,
     accessMode,
     icon,
@@ -156,7 +161,7 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
 
   builder.setInfo(
     {
-      name: tokenSymbol || name,
+      name: tokenTicker || name,
       description: name,
       metadata: metadataBase64,
       defaultPermission: defaultPermissions

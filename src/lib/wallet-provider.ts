@@ -5,7 +5,17 @@
  * extension APIs.
  */
 
-export type KeetaNetworkName = 'test' | 'main';
+/**
+ * Wallet-supported network names.
+ * The wallet extension currently supports only 'test' and 'main' networks.
+ * This is a subset of the full KeetaSdkNetwork type from wallet-core.
+ */
+export type KeetaSdkNetwork = 'test' | 'main';
+
+/**
+ * @deprecated Use KeetaSdkNetwork directly for new code.
+ */
+export type KeetaNetworkName = KeetaSdkNetwork;
 
 export const defaultState: KeetaProviderState = {
   isConnected: false,

@@ -1480,7 +1480,7 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
 
     case 'createToken': {
       const name = typeof value.name === 'string' && value.name.trim().length > 0 ? value.name : null;
-      const symbol = typeof value.symbol === 'string' ? value.symbol : '';
+      const ticker = typeof value.ticker === 'string' ? value.ticker : (typeof value.symbol === 'string' ? value.symbol : '');
       const decimalsRaw = (value as { decimals?: unknown; decimalPlaces?: unknown }).decimals ?? (value as { decimalPlaces?: unknown }).decimalPlaces;
       let decimalPlaces: number | null = null;
 
@@ -1513,7 +1513,7 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
         createdAt,
         requestType: 'createToken',
         name,
-        symbol,
+        ticker,
         decimalPlaces,
         initialSupply,
         accessMode
@@ -2173,7 +2173,7 @@ class WalletProviderHandler {
           ...baseRequest,
           requestType: 'createToken',
           name: request.name,
-          symbol: request.symbol,
+          ticker: request.ticker,
           decimalPlaces: request.decimalPlaces,
           initialSupply: request.initialSupply,
           accessMode: request.accessMode
@@ -4258,14 +4258,14 @@ class WalletProviderHandler {
       case 'keeta_createToken': {
         await this.assertOriginApproved(origin);
         const name = ensureString(params[0], 'Token name is required');
-        const symbol = ensureString(params[1], 'Token symbol is required');
+        const ticker = ensureString(params[1], 'Token ticker is required');
         const decimals = ensureInteger(params[2], 'Token decimals must be an integer');
         const initialSupply = ensureString(params[3], 'Initial supply parameter is required');
         const accessMode = ensureString(params[4], 'Access mode parameter is required');
         await this.ensureCapabilities(origin, pageUrl, ['transact']);
         const capabilityToken = this.extractCapabilityToken(params[5]);
         await this.requireCapabilityToken(origin, 'transact', capabilityToken);
-        return({ id: message.id, result: await this.createKeetaToken(name, symbol, decimals, initialSupply, accessMode, origin, pageUrl) });
+        return({ id: message.id, result: await this.createKeetaToken(name, ticker, decimals, initialSupply, accessMode, origin, pageUrl) });
       }
 
       case 'keeta_modifyTokenSupply': {
@@ -5876,7 +5876,7 @@ class WalletProviderHandler {
 
   private async createKeetaToken(
     name: string,
-    symbol: string,
+    ticker: string,
     decimalPlaces: number,
     initialSupply: string,
     accessMode: string,
@@ -5886,7 +5886,7 @@ class WalletProviderHandler {
     const request = await this.addPendingDappRequest(origin, pageUrl, {
       requestType: 'createToken',
       name,
-      symbol,
+      ticker,
       decimalPlaces,
       initialSupply,
       accessMode
