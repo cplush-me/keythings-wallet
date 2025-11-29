@@ -1,5 +1,5 @@
 /**
- * Token decimal field type - aligned with Keeta SDK's BaseTokenInfo.decimalPlaces
+ * Token decimal field type - aligned with the KeetaNet SDK's BaseTokenInfo.decimalPlaces
  * The SDK uses 'decimalPlaces' exclusively for token decimal metadata.
  */
 export type TokenFieldType = 'decimalPlaces';
@@ -16,7 +16,7 @@ export type TokenRow = {
 };
 
 /**
- * Token information structure - aligned with Keeta SDK naming conventions.
+ * Token information structure - aligned with KeetaNet SDK naming conventions.
  * Uses 'ticker' for token symbol (not 'symbol') to match SDK.
  */
 export type TokenInfo = {
@@ -27,7 +27,7 @@ export type TokenInfo = {
   /** Token ticker - aligned with SDK naming (use this instead of 'symbol') */
   ticker?: string;
   admins?: number;
-  /** Number of decimal places - matches Keeta SDK's decimalPlaces */
+  /** Number of decimal places - matches the KeetaNet SDK's decimalPlaces */
   decimalPlaces?: number;
   fieldType?: TokenFieldType;
   accessMode?: "private" | "public";

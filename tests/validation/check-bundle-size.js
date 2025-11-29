@@ -4,7 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 
 const budgets = [
-  { file: 'dist/keeta-sdk.js', maxBytes: 1_900_000, label: 'Keeta SDK bundle' },
+  { file: 'dist/keeta-sdk.js', maxBytes: 1_900_000, label: 'KeetaNet SDK bundle' },
   { file: 'dist/vendor.js', maxBytes: 550_000, label: 'Shared vendor chunk' },
   { file: 'dist/popup.js', maxBytes: 500_000, label: 'Popup UI bundle' },
   { file: 'dist/service-worker.js', maxBytes: 200_000, label: 'Service worker bundle' },

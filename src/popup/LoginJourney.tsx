@@ -589,7 +589,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
     try {
       const trimmedName = createName.trim();
       const normalisedMnemonic = normaliseMnemonic(mnemonic);
-      // Use Keeta SDK's native seedFromPassphrase instead of BIP39 mnemonicToEntropy
+      // Use the KeetaNet SDK's native seedFromPassphrase instead of BIP39 mnemonicToEntropy
       const keetaSeed = await KeetaNet.lib.Account.seedFromPassphrase(normalisedMnemonic, { asString: true }) as string;
       seedBytes = hexStringToBytes(keetaSeed);
       const stored = await encryptSeed(seedBytes, createPassword, normalisedMnemonic);

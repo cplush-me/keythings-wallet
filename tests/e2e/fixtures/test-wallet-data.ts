@@ -12,7 +12,7 @@ export const TEST_WALLETS = {
   PRIMARY: {
     mnemonic:
       'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
-    // Expected address derived from this mnemonic using Keeta SDK
+    // Expected address derived from this mnemonic using the KeetaNet SDK
     // This is a well-known test mnemonic from BIP39 spec
     expectedAddress: 'keeta_aabzf5h6a4vnjtgzj3rhfh3jxxkiemps6ddcwccugcj6neg3a2shaevspx52vsi',
     password: 'TestPassword123!@#',

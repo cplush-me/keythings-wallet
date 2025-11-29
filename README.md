@@ -1,6 +1,6 @@
 # Keythings Wallet Monorepo (Manifest V3 + wallet-core)
 
-Keythings Wallet is a reference implementation for a Chrome Manifest V3 browser extension built with React, TypeScript, Vite, and Zustand. It provides a production-ready foundation for teams who want to integrate the Keeta SDK and ship secure wallet flows without rebuilding MV3 scaffolding from scratch.
+Keythings Wallet is a reference implementation for a Chrome Manifest V3 browser extension built with React, TypeScript, Vite, and Zustand. It provides a production-ready foundation for teams who want to integrate the KeetaNet Client SDK and ship secure wallet flows without rebuilding MV3 scaffolding from scratch.
 
 Official site: https://keythings.xyz
 
@@ -28,7 +28,7 @@ This repository is a Bun workspace/monorepo that contains:
 8. [CI/CD Configuration](#cicd-configuration)
 9. [Troubleshooting](#troubleshooting)
 10. [Project Structure](#project-structure)
-11. [Keeta SDK Integration](#keeta-sdk-integration)
+11. [KeetaNet SDK Integration](#keetanet-sdk-integration)
 12. [Security and Compliance](#security-and-compliance)
 13. [Contributing](#contributing)
 14. [License](#license)
@@ -278,7 +278,7 @@ RUN bun run build \
 ## Troubleshooting
 
 ### Build is slow
-- First build can take 10-15 seconds due to Keeta SDK bundling
+- First build can take 10-15 seconds due to KeetaNet SDK bundling
 - Subsequent builds are faster (~5-7 seconds)
 - After building, reload the extension in Chrome to test changes
 
@@ -322,7 +322,7 @@ src/
 --- background/              # MV3 service worker entry point and wallet provider handlers
 --- content-scripts/         # Scripts injected into web pages and communication helpers
 --- inpage/                  # In-page provider that injects window.keeta into web pages
---- lib/                     # Wallet state management, secure storage, and Keeta SDK helpers
+--- lib/                     # Wallet state management, secure storage, and KeetaNet SDK helpers
 --- popup/                   # React views, Zustand state, and popup entry points
 --- styles/                  # Shared Tailwind design tokens and utilities
 --- types/                   # Shared TypeScript types for the wallet
@@ -333,7 +333,7 @@ src/
 At the root, the repository is configured as a Bun workspace/monorepo via the `workspaces` field in `package.json`. Workspace packages live under `packages/*`:
 
 - `src/` contains the Keythings Wallet MV3 browser extension.
-- `packages/wallet-core/` contains the reusable `@keetanetwork/wallet-core` TypeScript library, which wraps common Keeta SDK patterns (account derivation, history normalisation, history pagination, permission handling, user client bootstrapping, and fee quoting) so other applications can integrate without depending directly on private `@keetanetwork/keetanet-client` internals.
+- `packages/wallet-core/` contains the reusable `@keetanetwork/wallet-core` TypeScript library, which wraps common KeetaNet SDK patterns (account derivation, history normalisation, history pagination, permission handling, user client bootstrapping, and fee quoting) so other applications can integrate without depending directly on private `@keetanetwork/keetanet-client` internals.
 
  Key top-level files and directories include:
 
@@ -353,9 +353,9 @@ At the root, the repository is configured as a Bun workspace/monorepo via the `w
  - `tests/validation/check-bundle-size.js` - Node.js validation script that enforces bundle size budgets on `dist/` artifacts during CI and local runs.
  - `tests/validation/validate-manifest.js` - Node.js validation script that checks the generated `manifest.json` for MV3 compatibility and disallowed configuration.
 
-## Keeta SDK Integration
+## KeetaNet SDK Integration
 
-The wallet talks directly to the official `@keetanetwork/keetanet-client` package. SDK interactions are consolidated in [`src/lib/keeta-sdk-service.ts`](./src/lib/keeta-sdk-service.ts), which wraps seed handling, account derivation, and history pagination using the public entry point (`@keetanetwork/keetanet-client`). The service also re-exports account and token types derived from the SDK so downstream modules can depend on a single integration surface instead of reaching into private `/lib` paths. Downstream modules import helpers from this service so we avoid scattering bespoke wrappers or deep `/lib` imports throughout the codebase.
+The wallet talks directly to the official `@keetanetwork/keetanet-client` package (the KeetaNet Client SDK). SDK interactions are consolidated in [`src/lib/keeta-sdk-service.ts`](./src/lib/keeta-sdk-service.ts), which wraps seed handling, account derivation, and history pagination using the public entry point (`@keetanetwork/keetanet-client`). The service also re-exports account and token types derived from the SDK so downstream modules can depend on a single integration surface instead of reaching into private `/lib` paths. Downstream modules import helpers from this service so we avoid scattering bespoke wrappers or deep `/lib` imports throughout the codebase.
 
 Recent clean-ups added normalised permission helpers, user-client bootstrap utilities, and fee quote wrappers to the shared service. Background code and fee calculators now call these helpers instead of instantiating SDK clients or builders manually, ensuring we lean on the official API surface everywhere.
 

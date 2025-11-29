@@ -22,11 +22,11 @@ import {
   parseSubjectInfo,
   formatCertificateValidity,
   isCertificateExpiringSoon,
-  type KeetaCertificate
+  type Certificate
 } from '~/lib/certificate-service';
 import { secureLogger } from '~/lib/secure-logger';
 import { getFlagSvg, type ISOCountryCode } from '@keetanetwork/currency-info';
-import { KYC } from '@keetanetwork/anchor/client';
+import { KYC } from '@keetanetwork/anchor';
 
 type CertificatesProps = {
   onBack: () => void;
@@ -74,14 +74,14 @@ const CountryFlag: React.FC<{ code: ISOCountryCode; size?: number }> = ({ code, 
         // Fallback: just show country code
         if (!cancelled) setSvgContent(null);
       });
-    return() => {
+    return () => {
       cancelled = true;
     };
   }, [code]);
 
   if (!svgContent) {
     // Fallback: show country code badge
-    return(
+    return (
       <span
         style={{
           display: 'inline-flex',
@@ -101,7 +101,7 @@ const CountryFlag: React.FC<{ code: ISOCountryCode; size?: number }> = ({ code, 
     );
   }
 
-  return(
+  return (
     <span
       style={{
         display: 'inline-flex',
@@ -121,7 +121,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
   const { client } = useUserClient();
 
   // Certificate state
-  const [certificates, setCertificates] = React.useState<KeetaCertificate[]>([]);
+  const [certificates, setCertificates] = React.useState<Certificate[]>([]);
   const [loadingCertificates, setLoadingCertificates] = React.useState(true);
   const [certificateError, setCertificateError] = React.useState<string | null>(null);
 
@@ -259,7 +259,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
   }
 
   React.useEffect(() => {
-    return() => {
+    return () => {
       stopVerificationPolling();
     };
   }, []);
@@ -307,7 +307,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
             secureLogger.debug('[Certificates] Failed to resolve KYC provider CA for display name', error);
           }
 
-          return{
+          return {
             id: String(p.id),
             name: displayName,
             webURL
@@ -443,7 +443,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
     void loadCertificates();
   };
 
-  return(
+  return (
     <div className="contacts-page">
       <div className="contacts-navbar">
         <div className="contacts-navbar-left">
@@ -473,7 +473,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
             {loadingCertificates && (
               <div className="contacts-empty">
                 <Loader2 size={18} className="animate-spin" />
-                <span>Loading certificates </span>
+                <span>Loading certificates </span>
               </div>
             )}
 
@@ -536,14 +536,15 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                       const issuerName = parseIssuerName(cert.issuerDN);
                       const subjectInfo = parseSubjectInfo(cert.subjectDN);
                       const validity = formatCertificateValidity(cert.notBefore, cert.notAfter);
-                      const expiringSoon = cert.isValid && isCertificateExpiringSoon(cert.notAfter);
+                      const isValid = typeof cert.isValid === 'function' ? cert.isValid() : (cert as any).isValid;
+                      const expiringSoon = isValid && isCertificateExpiringSoon(cert.notAfter);
 
-                      return(
+                      return (
                         <div key={`${cert.issuerDN}-${index}`} className="token-card certificates-card">
                           <div className="token-card-icon certificates-card-icon">
                             <ShieldCheck
                               size={16}
-                              className={cert.isValid ? 'status-icon--success' : 'status-icon--danger'}
+                              className={isValid ? 'status-icon--success' : 'status-icon--danger'}
                             />
                           </div>
                           <div className="token-card-meta certificates-card-meta">
@@ -557,11 +558,10 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                             <span className="certificates-card-validity">{validity}</span>
                           </div>
                           <div className="certificates-card-status">
-                            {cert.isValid ? (
+                            {isValid ? (
                               <span
-                                className={`status-badge ${
-                                  expiringSoon ? 'status-badge--warning' : 'status-badge--success'
-                                }`}
+                                className={`status-badge ${expiringSoon ? 'status-badge--warning' : 'status-badge--success'
+                                  }`}
                               >
                                 {expiringSoon ? (
                                   <>
@@ -736,7 +736,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                     {providers.map((provider) => {
                       const isActive = connecting && selectedProvider?.id === provider.id;
 
-                      return(
+                      return (
                         <button
                           key={provider.id}
                           type="button"

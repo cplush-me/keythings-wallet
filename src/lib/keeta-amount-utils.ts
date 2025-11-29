@@ -59,7 +59,7 @@ export function parseMetadata(metadata?: string | null): MetadataRecord | null {
 
 /**
  * Extract decimal places from token metadata
- * Uses 'decimalPlaces' field to match Keeta SDK's BaseTokenInfo interface
+ * Uses 'decimalPlaces' field to match the KeetaNet SDK's BaseTokenInfo interface
  */
 export function extractDecimalsAndFieldTypeFromMetadata(metadata?: string): {
   decimalPlaces: number;
@@ -163,7 +163,7 @@ function trimImmaterialDecimalZeros(value: string): string {
 
 /**
  * Simplified version for most UI display cases
- * Uses decimalPlaces field type (matches Keeta SDK)
+ * Uses decimalPlaces field type (matches the KeetaNet SDK)
  */
 export function formatTokenAmountForDisplay(
   rawAmount: bigint,

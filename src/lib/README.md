@@ -6,7 +6,7 @@ This directory contains shared utilities, hooks, services, and state management 
 
 Files are organized by domain/function. Key areas include:
 
-### Keeta SDK Integration
+### KeetaNet SDK Integration
 - `keeta-provider.tsx` — React context providing wallet state and SDK access
 - `keeta-sdk-service.ts` — Wrapper around `@keetanetwork/keetanet-client`
 - `keeta-amount-utils.ts` — Token amount parsing, formatting, and price display
