@@ -34,7 +34,7 @@ export function scheduleChunks<T, R>(
       while (index < items.length) {
         // Check if we have time left (idle callback) or timeout (setTimeout fallback)
         if (deadline) {
-          if (deadline.timeRemaining() <= 0 && deadline.didTimeout === false) {
+          if (deadline.timeRemaining() <= 0 && !deadline.didTimeout) {
             // No time left, schedule next chunk
             scheduleNext();
             return;
@@ -90,7 +90,7 @@ export function useIdleTasks() {
 
       const runTask = (deadline?: IdleDeadline) => {
         try {
-          if (deadline && deadline.timeRemaining() <= 0 && deadline.didTimeout === false) {
+          if (deadline && deadline.timeRemaining() <= 0 && !deadline.didTimeout) {
             // No time left, try again
             scheduleTask(task, options).then(resolve).catch(reject);
             return;

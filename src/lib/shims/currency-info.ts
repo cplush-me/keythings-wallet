@@ -169,7 +169,7 @@ export class Country {
     return(matches.map((entry) => new Country(entry, true)));
   }
 
-  constructor(input: ISOCountryCode | string | number, bypassWhitelist = false) {
+  constructor(input: ISOCountryCode   | number, bypassWhitelist = false) {
     const normalized = Country.assertCountryCode(input);
     if (!bypassWhitelist) {
       Country.ensureAllowed(normalized);
@@ -269,7 +269,7 @@ export class Currency {
     return(typeof input === 'number' ? (String(input)) : (input));
   }
 
-  constructor(input: ISOCurrencyCode | ISOCurrencyNumber, bypassWhitelist = false) {
+  constructor(input: ISOCurrencyCode  , bypassWhitelist = false) {
     const normalized = Currency.assertCurrencyCode(input);
     if (!bypassWhitelist) {
       Currency.ensureAllowed(normalized);
