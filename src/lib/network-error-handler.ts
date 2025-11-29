@@ -184,7 +184,7 @@ export async function retryNetworkOperation<T>(
 export class NetworkStatusChecker {
   private static readonly CHECK_INTERVAL = 30000; // 30 seconds
   private static isOnline = navigator.onLine;
-  private static listeners: Set<(isOnline: boolean) => void> = new Set();
+  private static listeners = new Set<(isOnline: boolean) => void>();
   private static initialized = false;
   private static readonly handleOnline = (): void => {
     NetworkStatusChecker.isOnline = true;
