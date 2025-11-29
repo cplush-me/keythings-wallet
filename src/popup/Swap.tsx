@@ -129,6 +129,7 @@ export default function Swap({
   const [isResolverMenuOpen, setResolverMenuOpen] = useState(false);
   const resolverMenuRef = useRef<HTMLDivElement | null>(null);
   const [resolvers, setResolvers] = useState<ResolverRecord[]>([]);
+  const [activeResolver, setActiveResolver] = useState<ResolverRecord | null>(null);
 
   // Token selector modal state
   const [isTokenMenuOpen, setTokenMenuOpen] = useState(false);
@@ -218,6 +219,34 @@ export default function Swap({
   }, []);
 
   useEffect(() => {
+    const trimmed = resolverAddress.trim();
+    if (!trimmed) {
+      setActiveResolver(null);
+      return;
+    }
+
+    const match = resolvers.find((resolver) => resolver.address === trimmed);
+    if (match) {
+      setActiveResolver(match);
+    } else {
+      setActiveResolver(null);
+    }
+  }, [resolverAddress, resolvers]);
+
+  const resolverSupportedTokens = useMemo(
+    () =>
+      activeResolver?.tradeableTokens
+        ?.map((value) => value.trim())
+        .filter((value) => value.length > 0) ?? [],
+    [activeResolver],
+  );
+
+  const resolverSupportedTokenSet = useMemo(
+    () => new Set(resolverSupportedTokens),
+    [resolverSupportedTokens],
+  );
+
+  useEffect(() => {
     let mounted = true;
     const loadSettings = async () => {
       try {
@@ -300,18 +329,29 @@ export default function Swap({
       return [] as TokenRow[];
     }
     const allowed = new Set(allTradeableToTokens);
-    return sortedTokens.filter((token) => allowed.has(token.token));
-  }, [sortedTokens, allTradeableToTokens]);
+    return sortedTokens.filter((token) => {
+      if (!allowed.has(token.token)) {
+        return false;
+      }
+      if (resolverSupportedTokenSet.size > 0 && !resolverSupportedTokenSet.has(token.token)) {
+        return false;
+      }
+      return true;
+    });
+  }, [sortedTokens, allTradeableToTokens, resolverSupportedTokenSet]);
 
   const toTokenRow = useMemo(
     () => filteredToTokens.find((token) => token.token === toToken) ?? null,
     [filteredToTokens, toToken],
   );
 
-  const fromTokenOptions = useMemo(
-    () => sortedTokens.filter((token) => (token.amount ?? 0n) > 0n),
-    [sortedTokens],
-  );
+  const fromTokenOptions = useMemo(() => {
+    const base = sortedTokens.filter((token) => (token.amount ?? 0n) > 0n);
+    if (resolverSupportedTokenSet.size === 0) {
+      return base;
+    }
+    return base.filter((token) => resolverSupportedTokenSet.has(token.token));
+  }, [sortedTokens, resolverSupportedTokenSet]);
 
   const fromBalanceDisplay = useMemo(() => {
     if (!fromTokenRow) {
@@ -1008,6 +1048,7 @@ export default function Swap({
 
   const handleSelectResolver = (resolver: ResolverRecord) => {
     setResolverAddress(resolver.address);
+    setActiveResolver(resolver);
     setResolverMenuOpen(false);
   };
 

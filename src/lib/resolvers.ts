@@ -6,6 +6,7 @@ export type ResolverRecord = {
   id: string;
   name: string;
   address: string;
+  tradeableTokens?: string[];
   note?: string;
   createdAt: string;
   updatedAt?: string;
@@ -21,6 +22,7 @@ const ResolverRecordSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   address: z.string().min(1),
+  tradeableTokens: z.array(z.string().min(1)).optional(),
   note: z.string().optional(),
   createdAt: z.string(),
   updatedAt: z.string().optional(),
@@ -54,11 +56,18 @@ const readResolversRaw = async (): Promise<ResolverRecord[]> => {
         continue;
       }
 
+      const tradeableTokens = Array.isArray(parsed.data.tradeableTokens)
+        ? parsed.data.tradeableTokens
+            .map((value) => (typeof value === 'string' ? value.trim() : ''))
+            .filter((value) => value.length > 0)
+        : undefined;
+
       const normalised: ResolverRecord = {
         ...parsed.data,
         name: parsed.data.name.trim(),
         address: parsed.data.address.trim(),
         note: parsed.data.note?.trim() || undefined,
+        tradeableTokens,
       };
 
       resolvers.push(normalised);
@@ -91,15 +100,23 @@ export const addResolver = async (input: {
   name: string;
   address: string;
   note?: string;
+  tradeableTokens?: string[];
 }): Promise<ResolverRecord> => {
   const resolvers = await readResolversRaw();
   const now = new Date().toISOString();
+
+  const tradeableTokens = Array.isArray(input.tradeableTokens)
+    ? input.tradeableTokens
+        .map((value) => (typeof value === 'string' ? value.trim() : ''))
+        .filter((value) => value.length > 0)
+    : undefined;
 
   const resolver: ResolverRecord = {
     id: generateSecureIdentifier('resolver', 12),
     name: input.name.trim(),
     address: input.address.trim(),
     note: input.note?.trim() || undefined,
+    tradeableTokens,
     createdAt: now,
     updatedAt: now,
   };
@@ -111,7 +128,7 @@ export const addResolver = async (input: {
 
 export const updateResolver = async (
   id: string,
-  updates: Partial<Pick<ResolverRecord, 'name' | 'address' | 'note'>>,
+  updates: Partial<Pick<ResolverRecord, 'name' | 'address' | 'note' | 'tradeableTokens'>>,
 ): Promise<ResolverRecord | null> => {
   const resolvers = await readResolversRaw();
   const index = resolvers.findIndex((resolver) => resolver.id === id);
@@ -125,6 +142,15 @@ export const updateResolver = async (
     ...('name' in updates && updates.name ? { name: updates.name.trim() } : {}),
     ...('address' in updates && updates.address ? { address: updates.address.trim() } : {}),
     ...('note' in updates ? { note: updates.note?.trim() || undefined } : {}),
+    ...('tradeableTokens' in updates
+      ? {
+          tradeableTokens: Array.isArray(updates.tradeableTokens)
+            ? updates.tradeableTokens
+                ?.map((value) => (typeof value === 'string' ? value.trim() : ''))
+                .filter((value) => value.length > 0)
+            : undefined,
+        }
+      : {}),
     updatedAt: new Date().toISOString(),
   };
 
