@@ -755,9 +755,28 @@
 
 /* Fix for side-panel mode: remove extra side padding and background shading */
 .popup-root.side-panel-mode .token-form-page .pinned-actions {
-  padding-left: 0;
-  padding-right: 0;
+  padding: 0;
   background: var(--bg);
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.popup-root.side-panel-mode .token-form-page .pinned-actions .pinned-actions-inner {
+  padding: var(--spacing-md) var(--page-padding-inline);
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.popup-root.side-panel-mode .token-form-page .send-review-container {
+  padding: var(--spacing-lg) var(--page-padding-inline);
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.popup-root.side-panel-mode .token-form-page .send-review {
+  padding: 0 var(--page-padding-inline);
 }
 
 .contacts-list {

@@ -96,7 +96,7 @@
   border: 1px solid var(--glass-border);
   border-radius: 12px;
   padding: var(--spacing-lg);
-  margin-bottom: var(--spacing-lg);
+  margin: 0 var(--page-padding-inline) var(--spacing-lg);
   display: flex;
   flex-direction: column;
   gap: var(--spacing-md);
@@ -186,7 +186,7 @@
 }
 
 .send-password .send-password-input-wrapper {
-  margin-bottom: var(--spacing-sm);
+  margin: 0 var(--page-padding-inline) var(--spacing-sm);
 }
 
 .send-password .send-password-input-wrapper .send-section-title {
@@ -428,12 +428,12 @@
   gap: var(--spacing-sm);
   padding: 0;
   position: relative;
-  margin-bottom: var(--spacing-md);
+  margin-bottom: 0;
 }
 
 .keeta-theme .send-section-title,
 .keeta-theme .contacts-section-title {
-  margin: 0 0 var(--spacing-xs) 0;
+  margin: 0;
   font-size: var(--font-size-sm) !important;
   font-weight: var(--font-weight-medium) !important;
   color: var(--text) !important;
@@ -466,7 +466,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-xs);
-  margin-bottom: var(--spacing-md);
+  margin-bottom: 0;
 }
 
 .send-payout-label {

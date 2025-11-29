@@ -1505,28 +1505,30 @@ const SendFlow: React.FC<SendFlowProps> = ({
           </div>
 
           <div className="pinned-actions token-form-actions">
-            <div className="operation-fee-row">
-              <span className="operation-fee-label">Operation Fee:</span>
-              <span className="operation-fee-value">
-                {!isFeeEnabled
-                  ? '-'
-                  : feeLoading
-                    ? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
-                    : feeError
-                      ? 'Error'
-                      : (displayFee ?? feeKta ?? '—')}
-              </span>
-            </div>
+            <div className="pinned-actions-inner">
+              <div className="operation-fee-row">
+                <span className="operation-fee-label">Operation Fee:</span>
+                <span className="operation-fee-value">
+                  {!isFeeEnabled
+                    ? '-'
+                    : feeLoading
+                      ? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
+                      : feeError
+                        ? 'Error'
+                        : (displayFee ?? feeKta ?? '—')}
+                </span>
+              </div>
 
-            <ActionButton
-              label="Review Transaction"
-              icon={<SendIcon size={18} />}
-              variant="primary"
-              fullWidth
-              type="submit"
-              form="send-form"
-              disabled={!canReview}
-            />
+              <ActionButton
+                label="Review Transaction"
+                icon={<SendIcon size={18} />}
+                variant="primary"
+                fullWidth
+                type="submit"
+                form="send-form"
+                disabled={!canReview}
+              />
+            </div>
           </div>
         </div>
       );
