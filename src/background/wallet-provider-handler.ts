@@ -5040,7 +5040,7 @@ class WalletProviderHandler {
   }
 
   private buildNetworkInfo(network: KeetaNetworkName): KeetaNetwork {
-    // eslint-disable-next-line @typescript-eslint/consistent-indexed-object-style -- Union type cannot be used as index signature
+     
     const map: Record<KeetaNetworkName, KeetaNetwork> = {
       test: {
         chainId: NETWORK_CHAIN_IDS.test,
