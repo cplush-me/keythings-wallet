@@ -67,7 +67,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), crx({ manifest: manifest as any })],
     build: {
       sourcemap: true,
-      chunkSizeWarningLimit: 3000,
+      chunkSizeWarningLimit: 5000,
       // Memory optimization settings
       minify: 'terser',
       terserOptions: {
@@ -111,6 +111,9 @@ export default defineConfig(({ mode }) => {
               if (id.includes('lucide-react')) {
                 return 'icons';
               }
+              if (id.includes('@keetanetwork/currency-info')) {
+                return 'currency-info';
+              }
               // Keep React and related modules in vendor to avoid circular dependencies
               if (id.includes('@crxjs') || id.includes('vite')) {
                 return 'crx-tools';
@@ -138,8 +141,6 @@ export default defineConfig(({ mode }) => {
         '@keetanetwork/keetanet-client': resolve(__dirname, 'node_modules/@keetanetwork/keetanet-client/client/index-browser.js'),
         // Use local workspace build for wallet-core
         '@keetanetwork/wallet-core': resolve(__dirname, 'packages/wallet-core/dist/index.js'),
-        // Lightweight currency info shim to avoid bundling heavy flag assets
-        '@keetanetwork/currency-info': resolve(__dirname, 'src/lib/shims/currency-info.ts'),
         // Polyfills for Node.js built-in modules
         'buffer': 'buffer',
         'process': 'process/browser'

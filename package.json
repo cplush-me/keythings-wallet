@@ -118,6 +118,7 @@
   },
   "dependencies": {
     "@keetanetwork/anchor": "^0.0.22",
+    "@keetanetwork/currency-info": "^1.2.5",
     "@keetanetwork/keetanet-client": "0.14.12",
     "@keetanetwork/wallet-core": "0.0.1",
     "@scure/bip39": "2.0.1",
