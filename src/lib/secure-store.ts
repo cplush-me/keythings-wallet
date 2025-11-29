@@ -177,7 +177,7 @@ const getMasterKey = async (): Promise<CryptoKey> => {
   const db = await openDatabase();
 
   const existing = await runRequest<MasterKeyRecord | undefined>(
-    db.transaction(KEYS_STORE, 'readonly').objectStore(KEYS_STORE).get(MASTER_KEY_ID)
+    db.transaction(KEYS_STORE, 'readonly').objectStore(KEYS_STORE).get(MASTER_KEY_ID) as IDBRequest<MasterKeyRecord | undefined>
   );
 
   if (existing?.key) {
@@ -276,7 +276,7 @@ const storeSecretRecord = async (record: SecretRecord): Promise<void> => {
 const getSecretRecord = async (keyId: string): Promise<SecretRecord | undefined> => {
   const db = await openDatabase();
   return(await runRequest<SecretRecord | undefined>(
-    db.transaction(SECRETS_STORE, 'readonly').objectStore(SECRETS_STORE).get(keyId)
+    db.transaction(SECRETS_STORE, 'readonly').objectStore(SECRETS_STORE).get(keyId) as IDBRequest<SecretRecord | undefined>
   ));
 };
 
