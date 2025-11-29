@@ -463,7 +463,7 @@ class SessionController {
 
     if (chrome.alarms?.create) {
       try {
-        chrome.alarms.create(LOCK_ALARM_NAME, { when: lockAt });
+        await chrome.alarms.create(LOCK_ALARM_NAME, { when: lockAt });
       } catch (error) {
         secureLogger.warn('[KeetaWallet] Failed to create lock alarm:', error);
       }
@@ -1031,7 +1031,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
   };
 
   // Execute the async handler and ensure response is sent
-  handle().catch((error) => {
+  handle().catch((error: unknown) => {
     secureLogger.error('Session controller async handler failed:', error);
     sendResponse({ ok: false, error: 'session-command-failed' });
   });
@@ -1047,7 +1047,7 @@ if (typeof chrome !== 'undefined' && chrome.alarms?.onAlarm) {
 
     sessionController
       .handleLockAlarm(alarm)
-      .catch((error) => {
+      .catch((error: unknown) => {
         secureLogger.warn('[KeetaWallet] Failed to handle lock alarm:', error);
       });
   });

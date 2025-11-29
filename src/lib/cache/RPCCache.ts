@@ -50,7 +50,7 @@ export class RPCCache {
      * Get cached result if available and not expired
      * @returns cached value or undefined if not found/expired
      */
-    get(method: string, params?: unknown[]): unknown | undefined {
+    get(method: string, params?: unknown[]): unknown {
         if (!CACHEABLE_METHODS.has(method)) {
             return(undefined);
         }

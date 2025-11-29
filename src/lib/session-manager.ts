@@ -218,7 +218,7 @@ class SessionManagerProxy implements SessionManager {
         mnemonic: mnemonic ?? null,
         walletId: walletId ?? null
       }
-    }).catch((error) => {
+    }).catch((error: unknown) => {
       secureLogger.warn('Failed to persist session via background controller:', error);
     });
   }
@@ -237,7 +237,7 @@ class SessionManagerProxy implements SessionManager {
         isLocked: true
       };
     }
-    void this.runCommand({ type: 'keeta:session:lock' }).catch((error) => {
+    void this.runCommand({ type: 'keeta:session:lock' }).catch((error: unknown) => {
       secureLogger.warn('Failed to lock session via background controller:', error);
     });
   }
@@ -257,7 +257,7 @@ class SessionManagerProxy implements SessionManager {
 
   clearSession(): void {
     this.applySnapshot(null);
-    void this.runCommand({ type: 'keeta:session:clear' }).catch((error) => {
+    void this.runCommand({ type: 'keeta:session:clear' }).catch((error: unknown) => {
       secureLogger.warn('Failed to clear session via background controller:', error);
     });
   }
@@ -269,7 +269,7 @@ class SessionManagerProxy implements SessionManager {
     }
 
     this.lastActivityAt = Date.now();
-    void this.runCommand({ type: 'keeta:session:touch' }).catch((error) => {
+    void this.runCommand({ type: 'keeta:session:touch' }).catch((error: unknown) => {
       secureLogger.warn('Failed to refresh session activity via background controller:', error);
     });
   }
@@ -389,14 +389,14 @@ class SessionManagerProxy implements SessionManager {
     this.lockTimeoutMs = clampedMinutes * 60 * 1000;
 
     void this.runCommand({ type: 'keeta:session:set-lock-timeout', minutes: clampedMinutes }).catch(
-      (error) => {
+      (error: unknown) => {
         secureLogger.warn('Failed to update lock timeout via background controller:', error);
       }
     );
   }
 
   setUnlockedSeedPersistence(enabled: boolean): void {
-    void this.runCommand({ type: 'keeta:session:set-unlocked-persistence', enabled }).catch((error) => {
+    void this.runCommand({ type: 'keeta:session:set-unlocked-persistence', enabled }).catch((error: unknown) => {
       secureLogger.warn('Failed to update unlocked seed persistence setting:', error);
     });
   }

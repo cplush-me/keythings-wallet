@@ -2305,7 +2305,7 @@ class WalletProviderHandler {
           KETA_ERROR_CODES.USER_REJECTED_REQUEST,
           'Approval timed out'
         );
-        reject(timeoutError);
+        reject(new Error(timeoutError.message));
         void this.removePendingOriginApproval(approvalId);
       }, APPROVAL_TIMEOUT_MS);
 
@@ -2320,7 +2320,7 @@ class WalletProviderHandler {
           clearTimeout(timeoutId);
           this.approvalResultResolvers.delete(approvalId);
           this.pendingApprovalDecisions.delete(approvalId);
-          reject(error);
+          reject(error instanceof Error ? error : new Error(typeof error === 'object' && error !== null && 'message' in error ? String((error as { message: unknown }).message) : 'Unknown error'));
         }
       };
 
@@ -2350,7 +2350,7 @@ class WalletProviderHandler {
           KETA_ERROR_CODES.USER_REJECTED_REQUEST,
           'Approval timed out'
         );
-        reject(timeoutError);
+        reject(new Error(timeoutError.message));
         void this.removePendingDappRequest(requestId);
       }, APPROVAL_TIMEOUT_MS);
 
@@ -2384,7 +2384,7 @@ class WalletProviderHandler {
           clearTimeout(timeoutId);
           this.requestResultResolvers.delete(requestId);
           this.pendingRequestDecisions.delete(requestId);
-          reject(error);
+          reject(error instanceof Error ? error : new Error(typeof error === 'object' && error !== null && 'message' in error ? String((error as { message: unknown }).message) : 'Unknown error'));
         }
       };
 
@@ -2574,7 +2574,7 @@ class WalletProviderHandler {
         void sendRuntimeMessage({
           type: 'NETWORK_FEE_UPDATED',
           payload: { network }
-        }).catch((error) => {
+        }).catch((error: unknown) => {
           secureLogger.debug('NETWORK_FEE_UPDATED broadcast failed', error);
         });
         return(summary);
@@ -2588,7 +2588,7 @@ class WalletProviderHandler {
         void sendRuntimeMessage({
           type: 'NETWORK_FEE_INVALIDATED',
           payload: { network }
-        }).catch((err) => {
+        }).catch((err: unknown) => {
           secureLogger.debug('NETWORK_FEE_INVALIDATED broadcast failed', err);
         });
         return(null);
@@ -2597,7 +2597,7 @@ class WalletProviderHandler {
 
     const cached = await getCachedNetworkFee(network);
     if (cached) {
-      void computeAndCache().catch((error) => {
+      void computeAndCache().catch((error: unknown) => {
         secureLogger.debug('[NetworkFeeCache] Failed to refresh cached fee', error);
       });
       return(cached);
@@ -6386,7 +6386,7 @@ class WalletProviderHandler {
 
     const token = this.parseCapabilityTokenSecret(stored);
     if (!token) {
-      await secureStoreRemove(secretKey).catch((error) => {
+      await secureStoreRemove(secretKey).catch((error: unknown) => {
         secureLogger.warn('Failed to remove corrupt capability token secret', { error, secretKey });
       });
       return(null);

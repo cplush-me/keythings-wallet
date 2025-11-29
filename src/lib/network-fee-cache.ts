@@ -28,7 +28,7 @@ const broadcast = (type: 'NETWORK_FEE_UPDATED' | 'NETWORK_FEE_INVALIDATED', netw
     return;
   }
   try {
-    chrome.runtime.sendMessage({ type, payload: { network }});
+    void chrome.runtime.sendMessage({ type, payload: { network }});
   } catch (error) {
     secureLogger.debug('networkFeeCache.broadcastFailed', error);
   }

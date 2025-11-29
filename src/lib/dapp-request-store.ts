@@ -19,7 +19,7 @@ class DAppRequestStore {
 
       request.onerror = () => {
         secureLogger.error('Failed to open IndexedDB for dapp requests:', request.error);
-        reject(request.error);
+        reject(request.error ?? new Error('IndexedDB open failed'));
       };
 
       request.onsuccess = () => {
@@ -53,7 +53,7 @@ class DAppRequestStore {
     await new Promise<void>((resolve, reject) => {
       const request_put = store.put(request);
       request_put.onsuccess = () => resolve();
-      request_put.onerror = () => reject(request_put.error);
+      request_put.onerror = () => reject(request_put.error ?? new Error('IndexedDB put failed'));
     });
 
     // Clean up expired requests in background
@@ -74,7 +74,7 @@ class DAppRequestStore {
     const request = await new Promise<PendingDappRequest | null>((resolve, reject) => {
       const request_get = store.get(id);
       request_get.onsuccess = () => resolve(request_get.result || null);
-      request_get.onerror = () => reject(request_get.error);
+      request_get.onerror = () => reject(request_get.error ?? new Error('IndexedDB get failed'));
     });
 
     // Check if request has expired
@@ -100,7 +100,7 @@ class DAppRequestStore {
     const requests = await new Promise<PendingDappRequest[]>((resolve, reject) => {
       const request_getAll = store.getAll();
       request_getAll.onsuccess = () => resolve(request_getAll.result || []);
-      request_getAll.onerror = () => reject(request_getAll.error);
+      request_getAll.onerror = () => reject(request_getAll.error ?? new Error('IndexedDB getAll failed'));
     });
 
     // Filter out expired requests and clean them up
@@ -137,7 +137,7 @@ class DAppRequestStore {
     await new Promise<void>((resolve, reject) => {
       const request_delete = store.delete(id);
       request_delete.onsuccess = () => resolve();
-      request_delete.onerror = () => reject(request_delete.error);
+      request_delete.onerror = () => reject(request_delete.error ?? new Error('IndexedDB delete failed'));
     });
   }
 
@@ -155,7 +155,7 @@ class DAppRequestStore {
     await new Promise<void>((resolve, reject) => {
       const request_clear = store.clear();
       request_clear.onsuccess = () => resolve();
-      request_clear.onerror = () => reject(request_clear.error);
+      request_clear.onerror = () => reject(request_clear.error ?? new Error('IndexedDB clear failed'));
     });
   }
 

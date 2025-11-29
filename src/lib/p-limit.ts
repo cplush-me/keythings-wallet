@@ -9,7 +9,7 @@ export function pLimit<T>(
   return(new Promise((resolve, reject) => {
     let running = 0;
     let index = 0;
-    const errors: Error[] = [];
+    const errors: unknown[] = [];
 
     const runNext = () => {
       while (running < concurrency && index < items.length) {
@@ -21,7 +21,7 @@ export function pLimit<T>(
             running--;
             runNext();
           })
-          .catch((error) => {
+          .catch((error: unknown) => {
             errors.push(error);
             running--;
             runNext();
