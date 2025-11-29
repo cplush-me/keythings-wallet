@@ -1,4 +1,4 @@
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import type * as KeetaNet from '@keetanetwork/keetanet-client';
 import {
   extractDecimalsAndFieldTypeFromMetadata,
   getTokenAccessModeFromMetadata,

@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import type { ZodType } from 'zod';
 import { secureLogger } from './secure-logger';
 
 type ParseSuccess<T> = {
@@ -44,7 +44,7 @@ const createJsonReplacer = () => {
   });
 };
 
-export function safeParseJson<T>(raw: string, schema: z.ZodType<T>, context: string): SafeJsonParseResult<T> {
+export function safeParseJson<T>(raw: string, schema: ZodType<T>, context: string): SafeJsonParseResult<T> {
   let parsed: unknown;
   try {
     // eslint-disable-next-line no-restricted-syntax -- This is the safe wrapper function that validates with Zod

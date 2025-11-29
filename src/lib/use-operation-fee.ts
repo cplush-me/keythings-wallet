@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef, type SetStateAction } from 'react';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import type * as KeetaNet from '@keetanetwork/keetanet-client';
 import { calculateOperationFee, getDefaultOperationFee, type OperationFeeResult } from './operation-fee-calculator';
 import { keetaApiCircuitBreaker } from './circuit-breaker';
 import type { TokenAccount } from './keeta-account-types';
