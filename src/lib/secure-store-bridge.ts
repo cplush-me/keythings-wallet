@@ -20,11 +20,11 @@ export type SecureStoreOperationMap = {
   };
   secureStoreSet: {
     payload: { key: string; secret: StoredSecret };
-    result: void;
+    result: null;
   };
   secureStoreRemove: {
     payload: { key: string };
-    result: void;
+    result: null;
   };
   encryptSeed: {
     payload: { seed: Uint8Array; password: string; mnemonic?: string };
@@ -36,7 +36,7 @@ export type SecureStoreOperationMap = {
   };
   migrateStoredSecret: {
     payload: { key: string; password: string; secret: DecryptedSecret };
-    result: void;
+    result: null;
   };
 };
 

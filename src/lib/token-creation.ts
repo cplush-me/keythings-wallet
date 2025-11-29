@@ -171,7 +171,7 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
 
   // Resolve creator/admin principal: prefer provided adminAddress, otherwise use ownerAccount
   const creatorAccount = adminAddress && adminAddress.length > 0
-    ? await KeetaNet.lib.Account.fromPublicKeyString(adminAddress)
+    ? KeetaNet.lib.Account.fromPublicKeyString(adminAddress)
     : ownerAccount;
 
   builder.updatePermissions(
