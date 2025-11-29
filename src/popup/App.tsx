@@ -493,8 +493,8 @@ const AppContent: React.FC = () => {
         const result = await createTokenWithMetadata({
           client: userClient,
           name: pendingRequest.name,
-          symbol: pendingRequest.symbol && pendingRequest.symbol.trim().length > 0
-            ? pendingRequest.symbol
+          ticker: pendingRequest.ticker && pendingRequest.ticker.trim().length > 0
+            ? pendingRequest.ticker
             : pendingRequest.name,
           decimalPlaces: pendingRequest.decimalPlaces,
           initialSupply: supply,

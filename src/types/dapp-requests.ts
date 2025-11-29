@@ -94,7 +94,8 @@ export type PendingCreateTokenRequest = {
   createdAt: number;
   requestType: 'createToken';
   name: string;
-  symbol: string;
+  /** Token ticker - aligned with SDK naming */
+  ticker: string;
   decimalPlaces: number;
   initialSupply: string;
   accessMode: string;

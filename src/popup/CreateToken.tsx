@@ -18,7 +18,7 @@ import ActionButton from './components/ActionButton';
 import { secureLogger } from '~/lib/secure-logger';
 
 type TokenCreationMetadataDraft = {
-  symbol: string;
+  ticker: string;
   decimalPlaces: string;
   supply: string;
   access: 'private' | 'public';
@@ -41,7 +41,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
 
   // Form state
   const [tokenName, setTokenName] = React.useState('');
-  const [tokenSymbol, setTokenSymbol] = React.useState('');
+  const [tokenTicker, setTokenTicker] = React.useState('');
   const [tokenSupply, setTokenSupply] = React.useState('');
   const [tokenDecimals, setTokenDecimals] = React.useState('8');
   const [tokenAccess, setTokenAccess] = React.useState<'private' | 'public'>('public');
@@ -58,7 +58,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
   // Form errors
   const [errors, setErrors] = React.useState<{
     name?: string;
-    symbol?: string;
+    ticker?: string;
     supply?: string;
     decimals?: string;
   }>({});
@@ -201,8 +201,8 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
           return;
         }
 
-        if (!tokenSymbol.trim()) {
-          setErrors({ symbol: "Token symbol is required." });
+        if (!tokenTicker.trim()) {
+          setErrors({ ticker: "Token ticker is required." });
           return;
         }
 
@@ -232,9 +232,9 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
         // Convert the user-entered supply to base units by applying the decimals
         const actualSupply = BigInt(tokenSupply) * (BigInt(10) ** BigInt(decimalsNumber));
 
-        // Create metadata object with symbol and icon data
+        // Create metadata object with ticker and icon data
         const metadata: TokenCreationMetadataDraft = {
-          symbol: tokenSymbol,
+          ticker: tokenTicker,
           decimalPlaces: decimalsNumber.toString(),
           supply: actualSupply.toString(),
           access: tokenAccess,
@@ -285,7 +285,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
           client,
           name: tokenName,
           initialSupply: actualSupply,
-          symbol: tokenSymbol,
+          ticker: tokenTicker,
           decimalPlaces: decimalsNumber,
           accessMode: tokenAccess,
           icon: uploadedImage
@@ -309,7 +309,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
 
         // Reset form on success
         setTokenName('');
-        setTokenSymbol('');
+        setTokenTicker('');
         setTokenSupply('');
         setTokenDecimals('8');
         setTokenAccess('public');
@@ -336,7 +336,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
     [
       client,
       tokenName,
-      tokenSymbol,
+      tokenTicker,
       tokenSupply,
       tokenDecimals,
       tokenAccess,
@@ -482,33 +482,33 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
                       )}
                     </div>
 
-                    <div className="create-token-field create-token-field--symbol">
-                      <h3 className="send-section-title">Token Symbol</h3>
-                      <div className={`tip-input-wrapper ${errors.symbol ? 'input-error' : ''}`}>
+                    <div className="create-token-field create-token-field--ticker">
+                      <h3 className="send-section-title">Token Ticker</h3>
+                      <div className={`tip-input-wrapper ${errors.ticker ? 'input-error' : ''}`}>
                         <input
-                          value={tokenSymbol}
+                          value={tokenTicker}
                           onChange={(e) => {
                             const upperValue = e.target.value.toUpperCase();
                             // Restrict input to uppercase alphanumeric characters for compatibility
                             const filteredValue = upperValue.replace(/[^A-Z0-9]/g, '');
-                            setTokenSymbol(filteredValue);
-                            clearFieldError('symbol');
+                            setTokenTicker(filteredValue);
+                            clearFieldError('ticker');
                           }}
                           onBlur={() => {
                             // Re-run sanitization on blur to catch pasted characters
-                            const filteredValue = tokenSymbol.replace(/[^A-Z0-9]/g, '');
-                            if (filteredValue !== tokenSymbol) {
-                              setTokenSymbol(filteredValue);
+                            const filteredValue = tokenTicker.replace(/[^A-Z0-9]/g, '');
+                            if (filteredValue !== tokenTicker) {
+                              setTokenTicker(filteredValue);
                             }
                           }}
                           maxLength={4}
                           disabled={tokenLoading}
                           placeholder="DEMO"
-                          className={`tip-input ${errors.symbol ? 'input-error-text' : ''}`}
+                          className={`tip-input ${errors.ticker ? 'input-error-text' : ''}`}
                         />
                       </div>
-                      {errors.symbol && (
-                        <p className="field-error">{errors.symbol}</p>
+                      {errors.ticker && (
+                        <p className="field-error">{errors.ticker}</p>
                       )}
                     </div>
                   </div>
@@ -615,7 +615,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
                 icon={tokenLoading ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
                 variant="primary"
                 fullWidth
-                disabled={tokenLoading || !tokenName || !tokenSymbol || !tokenSupply}
+                disabled={tokenLoading || !tokenName || !tokenTicker || !tokenSupply}
               />
             </div>
 

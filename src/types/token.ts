@@ -15,16 +15,22 @@ export type TokenRow = {
   isMalformed?: boolean;
 };
 
+/**
+ * Token information structure - aligned with Keeta SDK naming conventions.
+ * Uses 'ticker' for token symbol (not 'symbol') to match SDK.
+ */
 export type TokenInfo = {
   name: string;
   address: string;
   supply: bigint;
   distributed: bigint;
-  ticker?: string; // Optional short symbol; defaults to name
-  symbol?: string; // Alias for UI components expecting 'symbol'
-  admins?: number; // Optional count of admins if available
-  decimalPlaces?: number; // Number of decimal places (matches Keeta SDK)
-  fieldType?: TokenFieldType; // Field type for decimal formatting
-  accessMode?: "private" | "public"; // Access control mode
-  metadata?: string; // Base64 encoded metadata for icon support
+  /** Token ticker - aligned with SDK naming (use this instead of 'symbol') */
+  ticker?: string;
+  admins?: number;
+  /** Number of decimal places - matches Keeta SDK's decimalPlaces */
+  decimalPlaces?: number;
+  fieldType?: TokenFieldType;
+  accessMode?: "private" | "public";
+  /** Base64 encoded metadata for icon support */
+  metadata?: string;
 };

@@ -8,9 +8,14 @@ import { secureLogger } from './secure-logger';
 import { parseMetadata } from './keeta-amount-utils';
 import { z } from 'zod';
 
+/**
+ * Parsed token metadata structure.
+ * Uses 'ticker' to align with Keeta SDK naming convention.
+ */
 export type ParsedTokenMetadata = {
   displayName?: string;
-  symbol?: string;
+  /** Token ticker/symbol - aligned with SDK naming */
+  ticker?: string;
   decimalPlaces?: number;
   accessMode?: 'private' | 'public';
   [key: string]: unknown;
@@ -18,7 +23,7 @@ export type ParsedTokenMetadata = {
 
 const ParsedTokenMetadataSchema: z.ZodType<ParsedTokenMetadata> = z.object({
   displayName: z.string().optional(),
-  symbol: z.string().optional(),
+  ticker: z.string().optional(),
   decimalPlaces: z.number().int().optional(),
   accessMode: z.enum(['private', 'public']).optional()
 }).catchall(z.unknown());
@@ -37,14 +42,18 @@ export function parseTokenMetadata(metadataBase64?: string | null): ParsedTokenM
   return(parsed.data);
 }
 
+/**
+ * Update token display name and ticker.
+ * @param params.ticker - Token ticker/symbol (aligned with SDK naming)
+ */
 export async function updateTokenInfo(params: {
   client: KeetaNet.UserClient;
   token: TokenAddress;
   adminAddress: string;
   name: string;
-  symbol: string;
+  ticker: string;
 }): Promise<string> {
-  const { client, token, adminAddress, name, symbol } = params;
+  const { client, token, adminAddress, name, ticker } = params;
 
   await assertCanUpdateTokenInfo({ client, token, adminAddress });
 
@@ -73,7 +82,7 @@ export async function updateTokenInfo(params: {
   const mergedMetadata: ParsedTokenMetadata = {
     ...metadata,
     displayName: name,
-    symbol
+    ticker
   };
 
   const metadataBase64 = encodeBase64(JSON.stringify(mergedMetadata));
@@ -84,10 +93,10 @@ export async function updateTokenInfo(params: {
     Array.isArray(flags) ? toOptionalBaseFlagNames(flags) : undefined
   );
 
-  // Use symbol for on-chain name (short identifier); description holds the long name
+  // Use ticker for on-chain name (short identifier); description holds the long name
   builder.setInfo(
     {
-      name: symbol,
+      name: ticker,
       description: name,
       metadata: metadataBase64,
       defaultPermission: defaultPerm
