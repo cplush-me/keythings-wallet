@@ -6,7 +6,7 @@ import type {
 
 type AppearanceSettings = Pick<WalletSettings, 'theme' | 'language' | 'fontFamily'>;
 
-// eslint-disable-next-line @typescript-eslint/consistent-indexed-object-style -- Union type cannot be used as index signature
+ 
 const FONT_FAMILY_STACKS: Record<WalletFontFamily, string> = {
   roboto: "'Roboto', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
   rounded: "'Roboto', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif",

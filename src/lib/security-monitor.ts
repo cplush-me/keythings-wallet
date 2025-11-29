@@ -32,7 +32,7 @@ export type SecurityEventType =
 
 export interface SecurityMetrics {
   totalEvents: number;
-  // eslint-disable-next-line @typescript-eslint/consistent-indexed-object-style -- Union type cannot be used as index signature
+   
   eventsByType: Partial<Record<SecurityEventType, number>>;
   eventsBySeverity: { [key: string]: number };
   averageEventsPerHour: number;
@@ -162,7 +162,7 @@ class SecurityMonitor {
 
     const recentThreats = securityThreats.filter(e => e.timestamp > oneHourAgo);
 
-    // eslint-disable-next-line @typescript-eslint/consistent-indexed-object-style -- Union type cannot be used as index signature
+     
     const eventsByType: Partial<Record<SecurityEventType, number>> = {};
     const eventsBySeverity: { [key: string]: number } = {};
 
