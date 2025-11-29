@@ -41,13 +41,9 @@ const LEGACY_SESSION_SEED_KEY = 'keeta.session.seed';
 const LOCK_EXPIRY_STORAGE_KEY = 'keeta.session.lock-expiry';
 const LOCK_ALARM_NAME = 'keeta.session.auto-lock';
 
-type SessionStoragePayload = Partial<{ [key: typeof SESSION_STORAGE_KEY]: unknown }>;
-type WalletsStoragePayload = Partial<{ [key: typeof WALLETS_KEY]: unknown }>;
-
 type UnlockSuccessPayload = { seed: Uint8Array; mnemonic?: string | null };
 
 type SessionPersistenceShape = SessionData & { nextAttemptAllowedAt?: number | null };
-type SessionLockExpiryPayload = Partial<{ [key: typeof LOCK_EXPIRY_STORAGE_KEY]: unknown }>;
 
 const isRecord = (value: unknown): value is { [key: string]: unknown } =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -239,7 +235,7 @@ class SessionController {
 
   private async loadSession(): Promise<void> {
     try {
-      const result = await chrome.storage.local.get<SessionStoragePayload & SessionLockExpiryPayload>([
+      const result = await chrome.storage.local.get([
         SESSION_STORAGE_KEY,
         LOCK_EXPIRY_STORAGE_KEY
       ]);
@@ -552,7 +548,7 @@ class SessionController {
       return(null);
     }
 
-    const result = await chrome.storage.local.get<WalletsStoragePayload>([WALLETS_KEY]);
+    const result = await chrome.storage.local.get([WALLETS_KEY]);
     const rawWallets = result[WALLETS_KEY];
     const wallets: WalletMeta[] = Array.isArray(rawWallets) ? rawWallets.filter(isWalletMeta) : [];
 

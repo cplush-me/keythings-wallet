@@ -163,7 +163,7 @@ export class Currency {
     this.isoNumber = entry.isoNumber;
   }
 
-  get country(): Country[] {
+  get country(): { code: ISOCountryCode; name: string; toJSON: () => { name: string; code: string }}[] {
     const normalized = normalizeCurrencyCode(this.code);
     if (!normalized) {
       throw(new Error(`Invalid currency code: ${String(this.code)}`));
@@ -172,15 +172,16 @@ export class Currency {
     if (!matches || matches.length === 0) {
       throw(new Error(`No countries found for currency code: ${normalized}`));
     }
-    // Return array of country data without creating Country instances to avoid circular reference
+    // Return simple country data to avoid circular reference
     return(matches.map((entry) => {
-      // Create a simple object with the Country interface
-      const countryData = {
+      const countryInfo = countryByCode.get(entry);
+      return({
         code: entry,
-        name: countryByCode.get(entry)?.name || '',
-        toJSON: () => ({ name: countryData.name, code: countryData.code })
-      };
-      return countryData as Country;
+        name: countryInfo?.name ?? '',
+        toJSON: () => (
+          { name: countryInfo?.name ?? '', code: entry }
+        )
+      });
     }));
   }
 

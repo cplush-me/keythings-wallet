@@ -194,7 +194,7 @@ const toStringIfPossible = (value: unknown): string | null => {
   if (typeof value === 'string') {
     return(value);
   }
-  
+
   if (isObject(value) && typeof (value as { toString?: () => string }).toString === 'function') {
     try {
       const result = (value as { toString: () => string }).toString();
@@ -205,7 +205,7 @@ const toStringIfPossible = (value: unknown): string | null => {
       // ignore conversion errors
     }
   }
-  
+
   return(null);
 };
 
@@ -231,7 +231,7 @@ type KtaPriceSnapshot = {
   lastUpdated: number;
 };
 
-const isDevelopmentBuild = Boolean(import.meta.env?.DEV);
+const isDevelopmentBuild = Boolean((import.meta.env as { DEV?: string })?.DEV);
 const TOKEN_DEBUG_PREFIX = '[TOKEN_DEBUG]';
 const TOKEN_DEBUG_SENSITIVE_KEYS = ['seed', 'mnemonic', 'privatekey', 'secret', 'token', 'unlocked'];
 
@@ -6466,7 +6466,9 @@ class WalletProviderHandler {
         missing.add(capability);
         continue;
       }
-      if (grant.expiresAt !== null && grant.expiresAt <= now) {
+      // Type assertion is safe here because we checked for null/undefined above
+      const typedGrant = grant as OriginCapabilityGrant;
+      if (typedGrant.expiresAt !== null && typedGrant.expiresAt <= now) {
         missing.add(capability);
       }
     }
@@ -6555,7 +6557,7 @@ class WalletProviderHandler {
       if (!grant) {
         continue;
       }
-      if (grant.expiresAt !== null && grant.expiresAt <= now) {
+      if ((grant as OriginCapabilityGrant).expiresAt !== null && (grant as OriginCapabilityGrant).expiresAt <= now) {
         Reflect.deleteProperty(grants, capability);
         mutated = true;
         await this.deleteCapabilityTokenSecret(origin, capability);
@@ -6564,14 +6566,15 @@ class WalletProviderHandler {
 
       let resolvedToken: string | null = null;
 
-      if (typeof grant.token === 'string' && grant.token.trim().length > 0 && !grant.tokenHash) {
-        const legacyToken = grant.token as string;
+      const typedGrant = grant as OriginCapabilityGrant;
+      if (typeof typedGrant.token === 'string' && typedGrant.token.trim().length > 0 && !typedGrant.tokenHash) {
+        const legacyToken = typedGrant.token;
         try {
           const secretKey = await this.getCapabilitySecretKey(origin, capability);
           await this.storeCapabilityTokenSecret(secretKey, legacyToken);
           const tokenHash = await this.hashCapabilityToken(legacyToken);
-          grant.tokenHash = tokenHash;
-          delete grant.token;
+          typedGrant.tokenHash = tokenHash;
+          delete typedGrant.token;
           resolvedToken = legacyToken;
           mutated = true;
         } catch (error) {
@@ -6582,7 +6585,7 @@ class WalletProviderHandler {
           missingSecrets.add(capability);
           continue;
         }
-      } else if (typeof grant.tokenHash === 'string' && grant.tokenHash.trim().length > 0) {
+      } else if (typeof typedGrant.tokenHash === 'string' && typedGrant.tokenHash.trim().length > 0) {
         const secretKey = await this.getCapabilitySecretKey(origin, capability);
         const storedToken = await this.readCapabilityTokenSecret(secretKey);
         if (!storedToken) {
@@ -6594,7 +6597,7 @@ class WalletProviderHandler {
           continue;
         }
         const storedHash = await this.hashCapabilityToken(storedToken);
-        if (storedHash !== grant.tokenHash) {
+        if (storedHash !== typedGrant.tokenHash) {
           secureLogger.warn('Capability token hash mismatch; regenerating token', { origin, capability });
           Reflect.deleteProperty(grants, capability);
           mutated = true;
@@ -6619,8 +6622,8 @@ class WalletProviderHandler {
       tokens.push({
         capability,
         token: resolvedToken,
-        grantedAt: grant.grantedAt,
-        expiresAt: grant.expiresAt
+        grantedAt: typedGrant.grantedAt,
+        expiresAt: typedGrant.expiresAt
       });
     }
     if (mutated) {
@@ -6686,14 +6689,15 @@ class WalletProviderHandler {
         needsPrompt.push(capability);
         continue;
       }
-      if (grant.expiresAt === null) {
+      const typedGrant = grant as OriginCapabilityGrant;
+      if (typedGrant.expiresAt === null) {
         continue;
       }
-      if (grant.expiresAt <= now) {
+      if (typedGrant.expiresAt <= now) {
         needsPrompt.push(capability);
         continue;
       }
-      if (grant.expiresAt - now <= CAPABILITY_TOKEN_REFRESH_WINDOW_MS) {
+      if (typedGrant.expiresAt - now <= CAPABILITY_TOKEN_REFRESH_WINDOW_MS) {
         refreshable.push(capability);
       }
     }
@@ -6720,23 +6724,24 @@ class WalletProviderHandler {
     if (!grant) {
       throw(makeSerializedError(KETA_ERROR_CODES.UNAUTHORIZED, `Missing ${capability} capability`));
     }
-    if (grant.expiresAt !== null && grant.expiresAt <= Date.now()) {
+    const typedGrant = grant as OriginCapabilityGrant;
+    if (typedGrant.expiresAt !== null && typedGrant.expiresAt <= Date.now()) {
       throw(makeSerializedError(KETA_ERROR_CODES.UNAUTHORIZED, `${capability} capability expired`));
     }
     if (!providedToken || providedToken.trim().length === 0) {
       throw(makeSerializedError(KETA_ERROR_CODES.UNAUTHORIZED, `${capability} capability token is required`));
     }
 
-    if (typeof grant.tokenHash === 'string' && grant.tokenHash.trim().length > 0) {
+    if (typeof typedGrant.tokenHash === 'string' && typedGrant.tokenHash.trim().length > 0) {
       const providedHash = await this.hashCapabilityToken(providedToken);
-      if (providedHash !== grant.tokenHash) {
+      if (providedHash !== typedGrant.tokenHash) {
         throw(makeSerializedError(KETA_ERROR_CODES.UNAUTHORIZED, `${capability} capability token is invalid`));
       }
       return;
     }
 
-    if (typeof grant.token === 'string' && grant.token.trim().length > 0) {
-      if (providedToken !== grant.token) {
+    if (typeof typedGrant.token === 'string' && typedGrant.token.trim().length > 0) {
+      if (providedToken !== typedGrant.token) {
         throw(makeSerializedError(KETA_ERROR_CODES.UNAUTHORIZED, `${capability} capability token is invalid`));
       }
 
@@ -6744,8 +6749,8 @@ class WalletProviderHandler {
         const secretKey = await this.getCapabilitySecretKey(origin, capability);
         await this.storeCapabilityTokenSecret(secretKey, providedToken);
         const tokenHash = await this.hashCapabilityToken(providedToken);
-        grant.tokenHash = tokenHash;
-        delete grant.token;
+        typedGrant.tokenHash = tokenHash;
+        delete typedGrant.token;
         await chrome.storage.local.set({ [ORIGIN_PERMISSIONS_KEY]: permissions });
       } catch (error) {
         secureLogger.warn('Failed to migrate capability token after validation', { origin, capability, error });
