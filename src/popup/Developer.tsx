@@ -256,7 +256,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   const { feeKta, loading: feeLoading, error: feeError, isEnabled: isFeeEnabled } = useTokenOperationFeeQuote({
     client: client ?? undefined,
     operation: 'setInfo',
-    tokenAccount,
+    token: tokenAccount,
     accessMode: walletAccessMode,
     enabled: isWalletAccessFeeEnabled
   });
@@ -2190,10 +2190,10 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                     throw new Error('Admin address is required to update token information.');
                   }
 
-                  const tokenAccount = toTokenAddress(selectedToken.address);
+                  const token = toTokenAddress(selectedToken.address);
                   const permissionCheck = await getTokenPermissionSummary({
                     client,
-                    tokenAccount,
+                    token,
                     accountAddress: adminAddress
                   });
 
@@ -2209,7 +2209,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 
                   await updateTokenInfoHelper({
                     client,
-                    tokenAccount,
+                    token,
                     adminAddress,
                     name: trimmedName || selectedToken.name,
                     symbol: trimmedSymbol || selectedToken.ticker || ''

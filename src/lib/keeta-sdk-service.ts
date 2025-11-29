@@ -15,7 +15,6 @@ export type {
   StorageAddress,
   NetworkAddress,
   MultisigAddress,
-  TokenAccount,
   PermissionsInstance,
   PermissionsAcceptedInput,
   PermissionFlagNames,

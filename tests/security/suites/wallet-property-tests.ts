@@ -103,13 +103,13 @@ await runProperty(
       listACLsByEntity: async () => [...others, malformedAcl],
     } as const;
 
-    const tokenAccount = {
+    const token = {
       publicKeyString: { get: () => 'token-account' },
     } as const;
 
     const summary = await getTokenPermissionSummary({
       client: client as unknown as Parameters<typeof getTokenPermissionSummary>[0]['client'],
-      tokenAccount: tokenAccount as unknown as Parameters<typeof getTokenPermissionSummary>[0]['tokenAccount'],
+      token: token as unknown as Parameters<typeof getTokenPermissionSummary>[0]['token'],
       accountAddress,
     });
 
@@ -147,13 +147,13 @@ await runProperty(
       listACLsByEntity: async () => [...others, matchingAcl],
     } as const;
 
-    const tokenAccount = {
+    const token = {
       publicKeyString: { get: () => 'token-account' },
     } as const;
 
       const summary = await getTokenPermissionSummary({
         client: client as unknown as Parameters<typeof getTokenPermissionSummary>[0]['client'],
-        tokenAccount: tokenAccount as unknown as Parameters<typeof getTokenPermissionSummary>[0]['tokenAccount'],
+        token: token as unknown as Parameters<typeof getTokenPermissionSummary>[0]['token'],
         accountAddress,
       });
 

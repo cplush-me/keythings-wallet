@@ -8,9 +8,9 @@ import { useNetworkFeeSummary } from './use-network-fee-summary';
 import { useUserClient } from './use-user-client';
 
 export interface UseTokenOperationFeeQuoteOptions
-  extends Omit<UseOperationFeeProps, 'tokenAccount' | 'enabled'> {
+  extends Omit<UseOperationFeeProps, 'token' | 'enabled'> {
   client?: KeetaNet.UserClient;
-  tokenAccount?: TokenAddress;
+  token?: TokenAddress;
   tokenAddress?: string;
   enabled?: boolean;
   requireTokenAddress?: boolean;
@@ -23,14 +23,14 @@ export interface UseTokenOperationFeeQuoteOptions
 }
 
 export interface UseTokenOperationFeeQuoteResult extends OperationFeeResult {
-  tokenAccount?: TokenAddress;
+  token?: TokenAddress;
   isEnabled: boolean;
 }
 
 export function useTokenOperationFeeQuote({
   client,
   operation,
-  tokenAccount: providedTokenAddress,
+  token: providedToken,
   tokenAddress,
   enabled = true,
   requireTokenAddress,
@@ -45,9 +45,9 @@ export function useTokenOperationFeeQuote({
 }: UseTokenOperationFeeQuoteOptions): UseTokenOperationFeeQuoteResult {
   const { network: userNetwork } = useUserClient();
 
-  const tokenAccount = useMemo(() => {
-    if (providedTokenAddress) {
-      return(providedTokenAddress);
+  const token = useMemo(() => {
+    if (providedToken) {
+      return(providedToken);
     }
 
     if (!tokenAddress) {
@@ -66,7 +66,7 @@ export function useTokenOperationFeeQuote({
     } catch {
       return(undefined);
     }
-  }, [providedTokenAddress, tokenAddress]);
+  }, [providedToken, tokenAddress]);
 
   const needsTokenAddress = requireTokenAddress ?? (operation !== 'send' && operation !== 'createToken');
   const needsAmount = requireAmount ?? ['mint', 'burn', 'distribute', 'send', 'createToken'].includes(operation);
@@ -81,7 +81,7 @@ export function useTokenOperationFeeQuote({
   const hasClient = !!client;
   const clientAccount = client?.account;
   const hasClientAccount = !needsClientAccount || !!clientAccount;
-  const hasTokenAddress = !needsTokenAddress || !!tokenAccount;
+  const hasTokenAddress = !needsTokenAddress || !!token;
   const hasAmount =
     !needsAmount || (feeParams.amount !== undefined && (typeof feeParams.amount === 'bigint' ? feeParams.amount > 0n : true));
   const hasRecipient = !needsRecipient || (typeof feeParams.recipient === 'string' && feeParams.recipient.trim().length > 0);
@@ -109,7 +109,7 @@ export function useTokenOperationFeeQuote({
     ...feeParams,
     client,
     operation,
-    tokenAccount,
+    token,
     enabled: shouldEnable,
     initialFeeSummary: cachedNetworkFee,
     network: network ?? userNetwork
@@ -117,7 +117,7 @@ export function useTokenOperationFeeQuote({
 
   return({
     ...feeResult,
-    tokenAccount,
+    token,
     isEnabled: shouldEnable
   });
 }

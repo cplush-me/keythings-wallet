@@ -39,14 +39,14 @@ export function parseTokenMetadata(metadataBase64?: string | null): ParsedTokenM
 
 export async function updateTokenInfo(params: {
   client: KeetaNet.UserClient;
-  tokenAccount: TokenAddress;
+  token: TokenAddress;
   adminAddress: string;
   name: string;
   symbol: string;
 }): Promise<string> {
-  const { client, tokenAccount, adminAddress, name, symbol } = params;
+  const { client, token, adminAddress, name, symbol } = params;
 
-  await assertCanUpdateTokenInfo({ client, tokenAccount, adminAddress });
+  await assertCanUpdateTokenInfo({ client, token, adminAddress });
 
   const builder = client.initBuilder();
 
@@ -56,7 +56,7 @@ export async function updateTokenInfo(params: {
 
   let accountState: Awaited<ReturnType<KeetaNet.UserClient['state']>> | null = null;
   try {
-    accountState = await client.state({ account: tokenAccount });
+    accountState = await client.state({ account: token });
   } catch (error) {
     secureLogger.warn('Could not load token state, continuing with defaults:', error);
   }
@@ -92,7 +92,7 @@ export async function updateTokenInfo(params: {
       metadata: metadataBase64,
       defaultPermission: defaultPerm
     },
-    { account: tokenAccount }
+    { account: token }
   );
 
   await builder.computeBlocks();

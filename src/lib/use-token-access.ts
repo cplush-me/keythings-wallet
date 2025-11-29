@@ -59,7 +59,7 @@ export function useTokenAccess(options: UseTokenAccessOptions = {}): UseTokenAcc
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const getTokenAddress = useCallback(async (tokenAddress: string): Promise<TokenAddress> => {
+  const getToken = useCallback(async (tokenAddress: string): Promise<TokenAddress> => {
     if (!client) {
       throw(new Error('User client not available'));
     }
@@ -79,8 +79,8 @@ export function useTokenAccess(options: UseTokenAccessOptions = {}): UseTokenAcc
     setError(null);
 
     try {
-      const tokenAccount = await getTokenAddress(options.tokenAddress);
-      const accessInfo = await getTokenAccess(client, tokenAccount);
+      const token = await getToken(options.tokenAddress);
+      const accessInfo = await getTokenAccess(client, token);
       setCurrentAccess(accessInfo);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to refresh token access';
@@ -88,7 +88,7 @@ export function useTokenAccess(options: UseTokenAccessOptions = {}): UseTokenAcc
     } finally {
       setIsLoading(false);
     }
-  }, [client, options.tokenAddress, getTokenAddress]);
+  }, [client, options.tokenAddress, getToken]);
 
   const setAccess = useCallback(async (mode: TokenAccessMode): Promise<string> => {
     if (!client || !options.tokenAddress) {
@@ -103,9 +103,9 @@ export function useTokenAccess(options: UseTokenAccessOptions = {}): UseTokenAcc
     setError(null);
 
     try {
-      const tokenAccount = await getTokenAddress(options.tokenAddress);
-      secureLogger.debug('useTokenAccess: obtained token account and invoking setTokenAccess');
-      const transactionHash = await setTokenAccess(client, tokenAccount, mode);
+      const token = await getToken(options.tokenAddress);
+      secureLogger.debug('useTokenAccess: obtained token and invoking setTokenAccess');
+      const transactionHash = await setTokenAccess(client, token, mode);
       secureLogger.debug('useTokenAccess: setTokenAccess completed; refreshing access');
 
       // Refresh the access info after setting
@@ -121,7 +121,7 @@ export function useTokenAccess(options: UseTokenAccessOptions = {}): UseTokenAcc
     } finally {
       setIsLoading(false);
     }
-  }, [client, options.tokenAddress, getTokenAddress, refreshAccess]);
+  }, [client, options.tokenAddress, getToken, refreshAccess]);
 
   const grantAccess = useCallback(async (targetAddress: string, permissions: string[] = ['ACCESS']): Promise<string> => {
     if (!client || !options.tokenAddress) {
@@ -132,10 +132,10 @@ export function useTokenAccess(options: UseTokenAccessOptions = {}): UseTokenAcc
     setError(null);
 
     try {
-      const tokenAccount = await getTokenAddress(options.tokenAddress);
+      const token = await getToken(options.tokenAddress);
       const targetAccount: GenericAccount = KeetaNet.lib.Account.fromPublicKeyString(targetAddress);
       const normalizedPermissions: BaseFlagNames = toBaseFlagNames(permissions);
-      const transactionHash = await grantTokenAccess(client, tokenAccount, targetAccount, normalizedPermissions);
+      const transactionHash = await grantTokenAccess(client, token, targetAccount, normalizedPermissions);
 
       // Refresh the access info after granting
       await refreshAccess();
@@ -148,7 +148,7 @@ export function useTokenAccess(options: UseTokenAccessOptions = {}): UseTokenAcc
     } finally {
       setIsLoading(false);
     }
-  }, [client, options.tokenAddress, getTokenAddress, refreshAccess]);
+  }, [client, options.tokenAddress, getToken, refreshAccess]);
 
   const revokeAccess = useCallback(async (targetAddress: string, permissions: string[] = ['ACCESS']): Promise<string> => {
     if (!client || !options.tokenAddress) {
@@ -159,10 +159,10 @@ export function useTokenAccess(options: UseTokenAccessOptions = {}): UseTokenAcc
     setError(null);
 
     try {
-      const tokenAccount = await getTokenAddress(options.tokenAddress);
+      const token = await getToken(options.tokenAddress);
       const targetAccount: GenericAccount = KeetaNet.lib.Account.fromPublicKeyString(targetAddress);
       const normalizedPermissions: BaseFlagNames = toBaseFlagNames(permissions);
-      const transactionHash = await revokeTokenAccess(client, tokenAccount, targetAccount, normalizedPermissions);
+      const transactionHash = await revokeTokenAccess(client, token, targetAccount, normalizedPermissions);
 
       // Refresh the access info after revoking
       await refreshAccess();
@@ -175,7 +175,7 @@ export function useTokenAccess(options: UseTokenAccessOptions = {}): UseTokenAcc
     } finally {
       setIsLoading(false);
     }
-  }, [client, options.tokenAddress, getTokenAddress, refreshAccess]);
+  }, [client, options.tokenAddress, getToken, refreshAccess]);
 
   const checkAccess = useCallback(async (targetAddress: string): Promise<boolean> => {
     if (!client || !options.tokenAddress) {
@@ -183,15 +183,15 @@ export function useTokenAccess(options: UseTokenAccessOptions = {}): UseTokenAcc
     }
 
     try {
-      const tokenAccount = await getTokenAddress(options.tokenAddress);
+      const token = await getToken(options.tokenAddress);
       const targetAccount: GenericAccount = KeetaNet.lib.Account.fromPublicKeyString(targetAddress);
-      return(await hasTokenAccess(client, tokenAccount, targetAccount));
+      return(await hasTokenAccess(client, token, targetAccount));
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to check token access';
       setError(errorMessage);
       throw(err);
     }
-  }, [client, options.tokenAddress, getTokenAddress]);
+  }, [client, options.tokenAddress, getToken]);
 
   const listAccess = useCallback(async (): Promise<{ account: string, permissions: string[] }[]> => {
     if (!client || !options.tokenAddress) {
@@ -199,14 +199,14 @@ export function useTokenAccess(options: UseTokenAccessOptions = {}): UseTokenAcc
     }
 
     try {
-      const tokenAccount = await getTokenAddress(options.tokenAddress);
-      return(await listTokenAccess(client, tokenAccount));
+      const token = await getToken(options.tokenAddress);
+      return(await listTokenAccess(client, token));
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to list token access';
       setError(errorMessage);
       throw(err);
     }
-  }, [client, options.tokenAddress, getTokenAddress]);
+  }, [client, options.tokenAddress, getToken]);
 
   return({
     currentAccess,
