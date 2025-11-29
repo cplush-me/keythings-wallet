@@ -237,7 +237,7 @@ export const prepareTipReviewData = (
   selectedToken: TokenRow,
   _baseTokenAddress: string
 ): ReviewData => {
-  const decimals = selectedToken.decimals ?? 0;
+  const decimals = selectedToken.decimalPlaces ?? 0;
   const fieldType: TokenFieldType = selectedToken.fieldType ?? 'decimalPlaces';
   const parsedAmount = parseDecimalStringToBigInt(amount, decimals, fieldType);
 
@@ -481,7 +481,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
             amount: 0n,
             name: processed.name,
             ticker: processed.ticker,
-            decimals: processed.decimals,
+            decimalPlaces: processed.decimalPlaces,
             fieldType: processed.fieldType,
             metadata: processed.metadata,
             isMalformed: processed.isMalformed
@@ -596,8 +596,8 @@ const SendFlow: React.FC<SendFlowProps> = ({
     }
 
     try {
-      const decimals = selectedToken.decimals ?? 0;
-      const fieldType: TokenFieldType = selectedToken.fieldType ?? 'decimals';
+      const decimals = selectedToken.decimalPlaces ?? 0;
+      const fieldType: TokenFieldType = selectedToken.fieldType ?? 'decimalPlaces';
       const parsed = parseDecimalStringToBigInt(form.amount.trim(), decimals, fieldType);
 
       if (parsed <= 0n) {
@@ -654,7 +654,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
     try {
       if (!baseTokenInfo) return feeKta;
       const raw = BigInt(fee);
-      const formatted = formatTokenAmountWithCommas(raw, baseTokenInfo.decimals, baseTokenInfo.fieldType);
+      const formatted = formatTokenAmountWithCommas(raw, baseTokenInfo.decimalPlaces, baseTokenInfo.fieldType);
       return`${formatted} ${baseTokenInfo.ticker}`.trim();
     } catch {
       return feeKta;
@@ -662,8 +662,8 @@ const SendFlow: React.FC<SendFlowProps> = ({
   }, [fee, feeLoading, feeError, feeKta, baseTokenInfo]);
 
   const availableBalance = selectedToken?.amount ?? 0n;
-  const decimals = selectedToken?.decimals ?? 0;
-  const fieldType: TokenFieldType = selectedToken?.fieldType ?? 'decimals';
+  const decimals = selectedToken?.decimalPlaces ?? 0;
+  const fieldType: TokenFieldType = selectedToken?.fieldType ?? 'decimalPlaces';
 
   const formattedAvailableBalance = useMemo(
     () => formatTokenAmountWithCommas(availableBalance, decimals, fieldType),
@@ -1977,7 +1977,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
                         </div>
                         <div className="token-card-amount">
                           <span className="token-card-amount-value">
-                            {formatTokenAmountWithCommas(token.amount ?? 0n, token.decimals, token.fieldType)}
+                            {formatTokenAmountWithCommas(token.amount ?? 0n, token.decimalPlaces, token.fieldType)}
                           </span>
                           {token.ticker ? (
                             <span className="token-card-amount-ticker">{token.ticker}</span>

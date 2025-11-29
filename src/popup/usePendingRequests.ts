@@ -140,15 +140,15 @@ const parseBuilderNetworkFee = (value: unknown): BuilderNetworkFeeSummary | null
 
   const formatted = typeof value.formatted === 'string' ? value.formatted : amount;
   const token = typeof value.token === 'string' ? value.token : null;
-  const decimals = typeof value.decimals === 'number' ? value.decimals : 0;
-  const fieldType = value.fieldType === 'decimalPlaces' || value.fieldType === 'decimals' ? value.fieldType : 'decimals';
+  const decimalPlaces = typeof value.decimalPlaces === 'number' ? value.decimalPlaces : 0;
+  const fieldType = 'decimalPlaces' as const;
   const ticker = typeof value.ticker === 'string' ? value.ticker : '';
 
   return({
     amount,
     formatted,
     token,
-    decimals,
+    decimalPlaces,
     fieldType,
     ticker
   } satisfies BuilderNetworkFeeSummary);
@@ -281,8 +281,8 @@ const parseCreateTokenRequest = (
   const name = typeof value.name === 'string' && value.name.trim().length > 0 ? value.name : null;
   const symbol = typeof value.symbol === 'string' ? value.symbol : '';
 
-  const decimalsValue = value.decimals;
-  const decimals = typeof decimalsValue === 'number' && Number.isFinite(decimalsValue)
+  const decimalsValue = value.decimals ?? value.decimalPlaces;
+  const decimalPlaces = typeof decimalsValue === 'number' && Number.isFinite(decimalsValue)
     ? Math.trunc(decimalsValue)
     : Number.isFinite(Number(decimalsValue))
       ? Math.trunc(Number(decimalsValue))
@@ -296,7 +296,7 @@ const parseCreateTokenRequest = (
 
   const accessMode = typeof value.accessMode === 'string' ? value.accessMode : 'public';
 
-  if (!name || decimals === null || !initialSupply) {
+  if (!name || decimalPlaces === null || !initialSupply) {
     return(null);
   }
 
@@ -305,7 +305,7 @@ const parseCreateTokenRequest = (
     requestType: 'createToken',
     name,
     symbol,
-    decimals,
+    decimalPlaces,
     initialSupply,
     accessMode
   } satisfies PendingCreateTokenRequest);

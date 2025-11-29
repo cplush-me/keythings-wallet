@@ -111,3 +111,8 @@ Thumbs.db
 # Documentation
 # Source-open docs are tracked alongside the codebase
 packages/wallet-core/docs/
+
+# Temporary linting output
+lint_output.txt
+lint_errors.txt
+lint-results.txt

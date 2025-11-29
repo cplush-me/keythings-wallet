@@ -87,7 +87,7 @@ const _formatTokenLabel = (token: TokenRow): string => {
   return token.token.length > 16 ? `${token.token.slice(0, 10)}…${token.token.slice(-4)}` : token.token;
 };
 
-const createAmountSchema = (decimals: number) =>
+const createAmountSchema = (decimalPlaces: number) =>
   z
     .string()
     .min(1)
@@ -100,8 +100,8 @@ const createAmountSchema = (decimals: number) =>
       }
       const parts = trimmed.split('.', 2);
       const fractionalPart = parts[1] ?? '';
-      if (decimals >= 0) {
-        const overflow = fractionalPart.slice(decimals);
+      if (decimalPlaces >= 0) {
+        const overflow = fractionalPart.slice(decimalPlaces);
         const hasPrecisionOverflow = overflow.replace(/0+$/u, '').length > 0;
         if (hasPrecisionOverflow) {
           ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Input exceeds token precision.' });
@@ -386,8 +386,8 @@ export default function Swap({
     if (!fromTokenRow) {
       return'0';
     }
-    const decimals = fromTokenRow.decimals ?? 0;
-    const fieldType = fromTokenRow.fieldType ?? 'decimals';
+    const decimals = fromTokenRow.decimalPlaces ?? 0;
+    const fieldType = fromTokenRow.fieldType ?? 'decimalPlaces';
     return formatTokenAmountWithCommas(fromTokenRow.amount, decimals, fieldType);
   }, [fromTokenRow]);
 
@@ -395,8 +395,8 @@ export default function Swap({
     if (!toTokenRow) {
       return'0';
     }
-    const decimals = toTokenRow.decimals ?? 0;
-    const fieldType = toTokenRow.fieldType ?? 'decimals';
+    const decimals = toTokenRow.decimalPlaces ?? 0;
+    const fieldType = toTokenRow.fieldType ?? 'decimalPlaces';
     return formatTokenAmountWithCommas(toTokenRow.amount, decimals, fieldType);
   }, [toTokenRow]);
 
@@ -404,8 +404,8 @@ export default function Swap({
     if (!fromTokenRow) {
       return;
     }
-    const decimals = fromTokenRow.decimals ?? 0;
-    const fieldType = fromTokenRow.fieldType ?? 'decimals';
+    const decimals = fromTokenRow.decimalPlaces ?? 0;
+    const fieldType = fromTokenRow.fieldType ?? 'decimalPlaces';
     const halfAmount = fromTokenRow.amount / 2n;
     const display = formatTokenAmount(halfAmount, decimals, fieldType);
     setAmount(display);
@@ -415,8 +415,8 @@ export default function Swap({
     if (!fromTokenRow) {
       return;
     }
-    const decimals = fromTokenRow.decimals ?? 0;
-    const fieldType = fromTokenRow.fieldType ?? 'decimals';
+    const decimals = fromTokenRow.decimalPlaces ?? 0;
+    const fieldType = fromTokenRow.fieldType ?? 'decimalPlaces';
     const display = formatTokenAmount(fromTokenRow.amount, decimals, fieldType);
     setAmount(display);
   };
@@ -579,8 +579,8 @@ export default function Swap({
             name: metadata?.name || '',
             ticker: metadata?.ticker || '',
             amount: 0n,
-            decimals: metadata?.decimals ?? 0,
-            fieldType: metadata?.fieldType ?? 'decimals',
+            decimalPlaces: metadata?.decimalPlaces ?? 0,
+            fieldType: metadata?.fieldType ?? 'decimalPlaces',
             metadata: metadata?.fullMetadata
           });
         } catch (error) {
@@ -591,8 +591,8 @@ export default function Swap({
             name: '',
             ticker: '',
             amount: 0n,
-            decimals: 0,
-            fieldType: 'decimals'
+            decimalPlaces: 0,
+            fieldType: 'decimalPlaces'
           });
         }
       }
@@ -669,7 +669,7 @@ export default function Swap({
         return;
       }
 
-      const decimals = fromTokenRow.decimals ?? 0;
+      const decimals = fromTokenRow.decimalPlaces ?? 0;
       const amountSchema = createAmountSchema(decimals);
       const amountResult = amountSchema.safeParse(baseValidation.data.amount);
       if (!amountResult.success) {
@@ -678,7 +678,7 @@ export default function Swap({
       }
 
       const amountValue = amountResult.data;
-      const fieldType = fromTokenRow.fieldType ?? 'decimals';
+      const fieldType = fromTokenRow.fieldType ?? 'decimalPlaces';
       let parsedAmount: bigint;
       try {
         parsedAmount = parseDecimalStringToBigInt(amountValue, decimals, fieldType);
@@ -722,13 +722,13 @@ export default function Swap({
         const estimateWithProvider = estimates[0];
         const estimate = estimateWithProvider.estimate;
 
-        const toDecimals = toTokenRow.decimals ?? 0;
-        const toFieldType = toTokenRow.fieldType ?? 'decimals';
+        const toDecimals = toTokenRow.decimalPlaces ?? 0;
+        const toFieldType = toTokenRow.fieldType ?? 'decimalPlaces';
         const receiveDisplay = formatTokenAmount(estimate.convertedAmount, toDecimals, toFieldType);
 
         // Calculate rate: "1 FROM = X TO"
-        const fromDecimals = fromTokenRow.decimals ?? 0;
-        const fromFieldType = fromTokenRow.fieldType ?? 'decimals';
+        const fromDecimals = fromTokenRow.decimalPlaces ?? 0;
+        const fromFieldType = fromTokenRow.fieldType ?? 'decimalPlaces';
         const oneUnit = 10n ** BigInt(fromDecimals);
         let rateText: string | null = null;
         if (parsedAmount > 0n && estimate.convertedAmount > 0n) {
@@ -816,7 +816,7 @@ export default function Swap({
         };
       }
 
-      const decimals = fromTokenRow.decimals ?? 0;
+      const decimals = fromTokenRow.decimalPlaces ?? 0;
       const amountSchema = createAmountSchema(decimals);
       const amountResult = amountSchema.safeParse(baseValidation.data.amount);
       if (!amountResult.success) {
@@ -830,7 +830,7 @@ export default function Swap({
       }
 
       const amountValue = amountResult.data;
-      const fieldType = fromTokenRow.fieldType ?? 'decimals';
+      const fieldType = fromTokenRow.fieldType ?? 'decimalPlaces';
       let parsedAmount: bigint;
       try {
         parsedAmount = parseDecimalStringToBigInt(amountValue, decimals, fieldType);
@@ -874,8 +874,8 @@ export default function Swap({
     setSwapResultMessage(null);
 
     try {
-      const fromDecimals = from.decimals ?? 0;
-      const fromFieldType = from.fieldType ?? 'decimals';
+      const fromDecimals = from.decimalPlaces ?? 0;
+      const fromFieldType = from.fieldType ?? 'decimalPlaces';
       const sendDisplay = formatTokenAmountWithCommas(parsedAmount, fromDecimals, fromFieldType);
       const receiveDisplay =
         estimatedReceive ??
@@ -945,8 +945,8 @@ export default function Swap({
       const estimate = estimateWithProvider.estimate;
 
       try {
-        const toDecimals = to.decimals ?? 0;
-        const toFieldType = to.fieldType ?? 'decimals';
+        const toDecimals = to.decimalPlaces ?? 0;
+        const toFieldType = to.fieldType ?? 'decimalPlaces';
         const receiveDisplay = formatTokenAmountWithCommas(
           estimate.convertedAmount,
           toDecimals,
@@ -1000,16 +1000,16 @@ export default function Swap({
         });
 
         try {
-          const fromDecimals = from.decimals ?? 0;
-          const fromFieldType = from.fieldType ?? 'decimals';
+          const fromDecimals = from.decimalPlaces ?? 0;
+          const fromFieldType = from.fieldType ?? 'decimalPlaces';
           const sendDisplay = formatTokenAmountWithCommas(
             parsedAmount,
             fromDecimals,
             fromFieldType
           );
 
-          const toDecimals = to.decimals ?? 0;
-          const toFieldType = to.fieldType ?? 'decimals';
+          const toDecimals = to.decimalPlaces ?? 0;
+          const toFieldType = to.fieldType ?? 'decimalPlaces';
           const receiveDisplay = formatTokenAmountWithCommas(
             estimate.convertedAmount,
             toDecimals,
@@ -1575,7 +1575,7 @@ export default function Swap({
                       </div>
                       <div className="token-card-amount">
                         <span className="token-card-amount-value">
-                          {formatTokenAmountWithCommas(token.amount ?? 0n, token.decimals, token.fieldType)}
+                          {formatTokenAmountWithCommas(token.amount ?? 0n, token.decimalPlaces, token.fieldType)}
                         </span>
                         {token.ticker && <span className="token-card-amount-ticker">{token.ticker}</span>}
                       </div>

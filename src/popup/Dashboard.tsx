@@ -178,7 +178,7 @@ export default function Dashboard() {
   const recoveryResetTimeoutRef = useRef<number | null>(null);
   const receiveCopyTimeoutRef = useRef<number | null>(null);
   const anchorCopyTimeoutRef = useRef<number | null>(null);
-  const baseTokenMetadataCacheRef = useRef<Map<string, { decimals: number; fieldType: TokenFieldType; ticker: string }>>(
+  const baseTokenMetadataCacheRef = useRef<Map<string, { decimalPlaces: number; fieldType: TokenFieldType; ticker: string }>>(
     new Map()
   );
   const tokenLoadStateRef = useRef<{
@@ -191,7 +191,7 @@ export default function Dashboard() {
   const lastTokenSnapshotRef = useRef<{
     key: string;
     balance: string;
-    baseInfo: { amount: bigint; decimals: number; fieldType: TokenFieldType; ticker: string } | null;
+    baseInfo: { amount: bigint; decimalPlaces: number; fieldType: TokenFieldType; ticker: string } | null;
     tokens: TokenRow[];
     malformed: TokenRow[];
   } | null>(null);
@@ -204,7 +204,7 @@ export default function Dashboard() {
   const [ktaPriceData, setKtaPriceData] = useState<KtaPriceData | null>(null);
   const [baseTokenBalanceInfo, setBaseTokenBalanceInfo] = useState<{
     amount: bigint;
-    decimals: number;
+    decimalPlaces: number;
     fieldType: TokenFieldType;
     ticker: string;
   } | null>(null);
@@ -321,7 +321,7 @@ export default function Dashboard() {
   const resolveBaseTokenBalance = useCallback(
     async (
       balances?: NormalizedBalance[]
-    ): Promise<{ formatted: string; info: { amount: bigint; decimals: number; fieldType: TokenFieldType; ticker: string } | null }> => {
+    ): Promise<{ formatted: string; info: { amount: bigint; decimalPlaces: number; fieldType: TokenFieldType; ticker: string } | null }> => {
       if (!account) {
         return{ formatted: '—', info: null };
       }
@@ -350,10 +350,10 @@ export default function Dashboard() {
 
             if (cachedMetadata) {
               return{
-                formatted: formatBalance(balanceValue, cachedMetadata.decimals, cachedMetadata.fieldType, cachedMetadata.ticker),
+                formatted: formatBalance(balanceValue, cachedMetadata.decimalPlaces, cachedMetadata.fieldType, cachedMetadata.ticker),
                 info: {
                   amount: balanceValue,
-                  decimals: cachedMetadata.decimals,
+                  decimalPlaces: cachedMetadata.decimalPlaces,
                   fieldType: cachedMetadata.fieldType,
                   ticker: cachedMetadata.ticker
                 }
@@ -368,20 +368,20 @@ export default function Dashboard() {
               fetchTokenMetadata
             );
 
-            const decimals =
-              typeof processedBase.decimals === 'number' && processedBase.decimals >= 0
-                ? processedBase.decimals
+            const decimalPlaces =
+              typeof processedBase.decimalPlaces === 'number' && processedBase.decimalPlaces >= 0
+                ? processedBase.decimalPlaces
                 : 0;
-            const fieldType: TokenFieldType = processedBase.fieldType || 'decimals';
+            const fieldType: TokenFieldType = processedBase.fieldType || 'decimalPlaces';
             const ticker = processedBase.ticker || '';
 
-            baseTokenMetadataCacheRef.current.set(metadataKey, { decimals, fieldType, ticker });
+            baseTokenMetadataCacheRef.current.set(metadataKey, { decimalPlaces, fieldType, ticker });
 
             return{
-              formatted: formatBalance(balanceValue, decimals, fieldType, ticker),
+              formatted: formatBalance(balanceValue, decimalPlaces, fieldType, ticker),
               info: {
                 amount: balanceValue,
-                decimals,
+                decimalPlaces,
                 fieldType,
                 ticker
               }
@@ -395,10 +395,10 @@ export default function Dashboard() {
             const cachedMetadata = baseTokenMetadataCacheRef.current.get(metadataKey);
             if (cachedMetadata) {
               return{
-                formatted: formatBalance(baseBalance, cachedMetadata.decimals, cachedMetadata.fieldType, cachedMetadata.ticker),
+                formatted: formatBalance(baseBalance, cachedMetadata.decimalPlaces, cachedMetadata.fieldType, cachedMetadata.ticker),
                 info: {
                   amount: baseBalance,
-                  decimals: cachedMetadata.decimals,
+                  decimalPlaces: cachedMetadata.decimalPlaces,
                   fieldType: cachedMetadata.fieldType,
                   ticker: cachedMetadata.ticker
                 }
@@ -406,11 +406,11 @@ export default function Dashboard() {
             }
 
             return{
-              formatted: formatBalance(baseBalance, 0, 'decimals', ''),
+              formatted: formatBalance(baseBalance, 0, 'decimalPlaces', ''),
               info: {
                 amount: baseBalance,
-                decimals: 0,
-                fieldType: 'decimals',
+                decimalPlaces: 0,
+                fieldType: 'decimalPlaces',
                 ticker: ''
               }
             };
@@ -530,8 +530,8 @@ export default function Dashboard() {
                 amount: balanceEntry.balance,
                 name: processedData.name,
                 ticker: processedData.ticker,
-                decimals: typeof processedData.decimals === 'number' ? processedData.decimals : 0,
-                fieldType: processedData.fieldType || 'decimals',
+                decimalPlaces: typeof processedData.decimalPlaces === 'number' ? processedData.decimalPlaces : 0,
+                fieldType: processedData.fieldType || 'decimalPlaces',
                 metadata: processedData.metadata
               };
 
@@ -543,8 +543,8 @@ export default function Dashboard() {
                 amount: balanceEntry.balance,
                 name: balanceEntry.token,
                 ticker: balanceEntry.token.slice(0, 4).toUpperCase(),
-                decimals: 0,
-                fieldType: 'decimals'
+                decimalPlaces: 0,
+                fieldType: 'decimalPlaces'
               };
               return{ tokenRow: fallback, malformed: true } as const;
             }
@@ -1422,8 +1422,8 @@ export default function Dashboard() {
         (token.name === 'Keeta Token' || token.name === 'Keeta' || token.name === 'KeetaNet Base Token for the Network') && token.ticker === 'KTA' ? 'Keeta' : token.name || 'Unknown';
       const formattedAmount = formatBalance(
         token.amount || BigInt(0),
-        token.decimals || 0,
-        token.fieldType || 'decimals',
+        token.decimalPlaces || 0,
+        token.fieldType || 'decimalPlaces',
         token.ticker
       );
 
@@ -2067,7 +2067,7 @@ export default function Dashboard() {
                   const ktaData = formatKtaWithUsdValue(
                     baseTokenBalanceInfo.amount,
                     ktaPriceData,
-                    baseTokenBalanceInfo.decimals,
+                    baseTokenBalanceInfo.decimalPlaces,
                     baseTokenBalanceInfo.fieldType
                   );
 

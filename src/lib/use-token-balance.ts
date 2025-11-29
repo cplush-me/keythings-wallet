@@ -25,14 +25,14 @@ export function useTokenBalance() {
    * Format a token balance/amount for display
    * @param amount - Raw bigint amount from blockchain
    * @param decimals - Number of decimal places
-   * @param fieldType - 'decimalPlaces' or 'decimals'
+   * @param fieldType - 'decimalPlaces' or 'decimalPlaces'
    * @param ticker - Token ticker/symbol (optional, for logging purposes)
    * @returns Formatted string with commas and proper decimal handling
    */
   const formatBalance = useCallback((
     amount: bigint,
     decimals: number = 0,
-    fieldType: TokenFieldType = 'decimals',
+    fieldType: TokenFieldType = 'decimalPlaces',
     ticker?: string
   ): string => {
     try {

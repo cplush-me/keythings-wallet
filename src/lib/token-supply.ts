@@ -31,7 +31,7 @@ export type TokenSupplyState = {
   total: bigint;
   distributed: bigint;
   unallocated: bigint;
-  decimals: number;
+  decimalPlaces: number;
   fieldType: TokenFieldType;
   history: SupplyHistoryEntry[];
 };
@@ -45,10 +45,10 @@ export type SupplyHistoryEntry = {
   counterparty?: string;
 };
 
-export const formatSupplyAmount = (value: bigint, decimals: number, fieldType: TokenFieldType): string => {
+export const formatSupplyAmount = (value: bigint, decimalPlaces: number, fieldType: TokenFieldType): string => {
   try {
     return(formatTokenAmount(value, {
-      decimals,
+      decimalPlaces,
       fieldType,
       ticker: ''
     }));
@@ -61,7 +61,7 @@ export const formatSupplyAmount = (value: bigint, decimals: number, fieldType: T
 export const fetchTokenSupplyHistory = async (
   client: KeetaNet.UserClient,
   tokenAccount: TokenAccount,
-  decimals: number,
+  decimalPlaces: number,
   fieldType: TokenFieldType,
   depth = 50
 ): Promise<SupplyHistoryEntry[]> => {
@@ -88,7 +88,7 @@ export const fetchTokenSupplyHistory = async (
         if (isSupplyOperation(operation)) {
           const amount = operation.amount;
           const type = String(operation.type) === 'TokenSupplyIncrease' ? 'mint' : 'burn';
-          const formattedAmount = formatSupplyAmount(amount, decimals, fieldType);
+          const formattedAmount = formatSupplyAmount(amount, decimalPlaces, fieldType);
 
           records.push({
             id: `${hash}-supply`,
@@ -101,7 +101,7 @@ export const fetchTokenSupplyHistory = async (
         } else if (isModifyBalanceOperation(operation)) {
           const amount = operation.amount;
           const type = String(operation.type) === 'TokenModifyBalanceIncrease' ? 'mint' : 'burn';
-          const formattedAmount = formatSupplyAmount(amount, decimals, fieldType);
+          const formattedAmount = formatSupplyAmount(amount, decimalPlaces, fieldType);
 
           records.push({
             id: `${hash}-modify`,
@@ -153,7 +153,7 @@ export const executeSupplyOperation = async (
 export const fetchTokenSupplyState = async (
   client: KeetaNet.UserClient,
   tokenAccount: TokenAccount,
-  decimals: number,
+  decimalPlaces: number,
   fieldType: TokenFieldType
 ): Promise<TokenSupplyState> => {
   const state = await client.state({ account: tokenAccount });
@@ -171,13 +171,13 @@ export const fetchTokenSupplyState = async (
   // Distributed tokens = total supply - unallocated tokens
   const distributed = totalSupply - unallocated;
 
-  const history = await fetchTokenSupplyHistory(client, tokenAccount, decimals, fieldType);
+  const history = await fetchTokenSupplyHistory(client, tokenAccount, decimalPlaces, fieldType);
 
   return({
     total: totalSupply,
     distributed,
     unallocated,
-    decimals,
+    decimalPlaces,
     fieldType,
     history
   });

@@ -286,7 +286,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
           name: tokenName,
           initialSupply: actualSupply,
           symbol: tokenSymbol,
-          decimals: decimalsNumber,
+          decimalPlaces: decimalsNumber,
           accessMode: tokenAccess,
           icon: uploadedImage
             ? {

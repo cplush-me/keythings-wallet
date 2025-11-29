@@ -70,53 +70,33 @@ const truncateAddress = (address: string): { display: string; full: string } => 
   };
 };
 
-const formatAmount = (amount: string, decimals: number, fieldType: 'decimalPlaces' | 'decimals' = 'decimals'): string => {
+const formatAmount = (amount: string, decimalPlaces: number, _fieldType: 'decimalPlaces' = 'decimalPlaces'): string => {
   try {
     const rawAmount = BigInt(amount);
 
-    if (decimals === 0) {
+    if (decimalPlaces === 0) {
       return rawAmount.toString();
     }
 
-    if (fieldType === 'decimalPlaces') {
-      // decimalPlaces: divide by 10^decimalPlaces
-      // Example: 14896999999 with decimalPlaces=9 → 14.896999999
-      const divisor = BigInt(10) ** BigInt(decimals);
-      const quotient = rawAmount / divisor;
-      const remainder = rawAmount % divisor;
+    // Divide by 10^decimalPlaces
+    // Example: 14896999999 with decimalPlaces=9 → 14.896999999
+    const divisor = BigInt(10) ** BigInt(decimalPlaces);
+    const quotient = rawAmount / divisor;
+    const remainder = rawAmount % divisor;
 
-      if (remainder === 0n) {
-        return quotient.toString();
-      }
-
-      // Format with proper decimal places
-      const remainderStr = remainder.toString().padStart(decimals, '0');
-      const displayFractional = remainderStr.replace(/0+$/, '');
-
-      if (displayFractional === '') {
-        return quotient.toString();
-      }
-
-      return`${quotient}.${displayFractional}`;
-    } else {
-      // decimals: divide by 10^decimals
-      const divisor = BigInt(10) ** BigInt(decimals);
-      const quotient = rawAmount / divisor;
-      const remainder = rawAmount % divisor;
-
-      if (remainder === 0n) {
-        return quotient.toString();
-      }
-
-      const remainderStr = remainder.toString().padStart(decimals, '0');
-      const displayFractional = remainderStr.replace(/0+$/, '');
-
-      if (displayFractional === '') {
-        return quotient.toString();
-      }
-
-      return`${quotient}.${displayFractional}`;
+    if (remainder === 0n) {
+      return quotient.toString();
     }
+
+    // Format with proper decimal places
+    const remainderStr = remainder.toString().padStart(decimalPlaces, '0');
+    const displayFractional = remainderStr.replace(/0+$/, '');
+
+    if (displayFractional === '') {
+      return quotient.toString();
+    }
+
+    return`${quotient}.${displayFractional}`;
   } catch {
     return amount;
   }
@@ -126,7 +106,7 @@ type DisplayTokenInfo = {
   ticker: string;
   name: string;
   icon: string | null;
-  decimals: number;
+  decimalPlaces: number;
   fieldType: 'decimalPlaces' | 'decimals';
 };
 
@@ -164,7 +144,7 @@ const processTokenForDisplay = async (
       ticker: processedData.ticker,
       name: processedData.name,
       icon: icon as string | null,
-      decimals: processedData.decimals,
+      decimalPlaces: processedData.decimalPlaces,
       fieldType: processedData.fieldType
     };
   } catch (error) {
@@ -362,8 +342,8 @@ const BuilderPublishRequest: FC<BuilderPublishRequestProps> = ({
                     const counterpart = counterpartAddress ? truncateAddress(counterpartAddress) : null;
                     const tokenData = transfer.token ? processedTokens[transfer.token] : undefined;
                     const tokenTicker = tokenData?.ticker || 'Unknown';
-                    const decimals = tokenData?.decimals ?? transfer.tokenMetadata?.decimals ?? 0;
-                    const fieldType = (tokenData?.fieldType as 'decimalPlaces' | 'decimals' | undefined) ?? transfer.tokenMetadata?.fieldType ?? 'decimals';
+                    const decimalPlaces = tokenData?.decimalPlaces ?? transfer.tokenMetadata?.decimalPlaces ?? 0;
+                    const fieldType: 'decimalPlaces' = 'decimalPlaces';
 
                     return(
                       <div key={`transfer-${idx}`} className="connection-approval-row">
@@ -375,7 +355,7 @@ const BuilderPublishRequest: FC<BuilderPublishRequestProps> = ({
                           <div className="connection-approval-row__description">
                             {transfer.token ? (
                               <span>
-                                {formatAmount(transfer.amount, decimals, fieldType)} {tokenTicker}
+                                {formatAmount(transfer.amount, decimalPlaces, fieldType)} {tokenTicker}
                               </span>
                             ) : (
                               <span>{transfer.amount}</span>
@@ -415,12 +395,12 @@ const BuilderPublishRequest: FC<BuilderPublishRequestProps> = ({
                           {(() => {
                             const feeToken = networkFee.token ?? baseTokenAddress;
                             const tokenData = feeToken ? processedTokens[feeToken] : undefined;
-                            const decimals = tokenData?.decimals ?? networkFee.decimals ?? 0;
-                            const fieldType = (tokenData?.fieldType as 'decimalPlaces' | 'decimals' | undefined) ?? networkFee.fieldType ?? 'decimals';
+                            const decimalPlaces = tokenData?.decimalPlaces ?? networkFee.decimalPlaces ?? 0;
+                            const fieldType: 'decimalPlaces' = 'decimalPlaces';
                             const ticker = tokenData?.ticker ?? networkFee.ticker ?? '';
                             let formatted = networkFee.formatted;
                             try {
-                              formatted = formatTokenAmountWithCommas(BigInt(networkFee.amount), decimals, fieldType);
+                              formatted = formatTokenAmountWithCommas(BigInt(networkFee.amount), decimalPlaces, fieldType);
                             } catch {
                               formatted = networkFee.formatted;
                             }

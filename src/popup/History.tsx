@@ -923,8 +923,8 @@ const resolveTokenAddressFromRecord = (record: HistoryRecordData, baseTokenAddre
 
 const normaliseAmount = (
   candidate: unknown,
-  decimals: number,
-  fieldType: 'decimalPlaces' | 'decimals'
+  decimalPlaces: number,
+  fieldType: 'decimalPlaces'
 ): { raw: string; value?: bigint } => {
   if (typeof candidate === 'bigint') {
     return{ raw: candidate.toString(), value: candidate };
@@ -953,7 +953,7 @@ const normaliseAmount = (
 
     // Fractional/decimal string – fall back to full decimal parsing using metadata
     try {
-      const parsed = parseDecimalStringToBigInt(trimmed, decimals, fieldType);
+      const parsed = parseDecimalStringToBigInt(trimmed, decimalPlaces, fieldType);
       return{ raw: trimmed, value: parsed };
     } catch {
       return{ raw: trimmed };
@@ -1160,8 +1160,8 @@ const History: React.FC = () => {
 
     const isIncompleteTokenInfo = (info: (TokenInfoMap[string]) | undefined): boolean => {
       if (!info) return true;
-      if (!info.ticker && info.decimals === 0) return true;
-      if (Number.isNaN(info.decimals)) return true;
+      if (!info.ticker && info.decimalPlaces === 0) return true;
+      if (Number.isNaN(info.decimalPlaces)) return true;
       return false;
     };
 
@@ -1219,7 +1219,7 @@ const History: React.FC = () => {
 
             newInfoMap[address] = {
               ticker: processed.ticker,
-              decimals: processed.decimals,
+              decimalPlaces: processed.decimalPlaces,
               fieldType: processed.fieldType,
               name: processed.name,
               metadata: processed.metadata
@@ -1421,7 +1421,7 @@ const History: React.FC = () => {
         adminDelta = deriveTokenAdminDeltaFromEffects(record.effects, tokenAddress);
       }
 
-      const { raw: rawAmount, value: baseAmountValue } = normaliseAmount(record.amount, tokenInfo.decimals, tokenInfo.fieldType);
+      const { raw: rawAmount, value: baseAmountValue } = normaliseAmount(record.amount, tokenInfo.decimalPlaces, tokenInfo.fieldType);
 
       let amountValue = baseAmountValue;
       if (adminDelta !== null && (amountValue === undefined || amountValue === 0n)) {
@@ -1431,7 +1431,7 @@ const History: React.FC = () => {
       let formattedAmount = '';
       if (amountValue !== undefined && amountValue !== 0n) {
         const unsigned = amountValue < 0n ? -amountValue : amountValue;
-        const unsignedFormatted = formatBalance(unsigned, tokenInfo.decimals, tokenInfo.fieldType, tokenInfo.ticker);
+        const unsignedFormatted = formatBalance(unsigned, tokenInfo.decimalPlaces, tokenInfo.fieldType, tokenInfo.ticker);
         const sign =
           canonicalType === 'TOKEN_ADMIN_MODIFY_BALANCE' || canonicalType === 'TOKEN_ADMIN_SUPPLY'
             ? (amountValue > 0n ? '+' : amountValue < 0n ? '-' : '')

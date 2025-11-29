@@ -13,13 +13,13 @@ interface BurnTokensPageProps {
     address: string;
     name?: string;
     ticker?: string;
-    decimals?: number;
+    decimalPlaces?: number;
     fieldType?: TokenFieldType;
   };
   supplyState: {
     total: bigint;
     unallocated: bigint;
-    decimals: number;
+    decimalPlaces: number;
     fieldType: TokenFieldType;
   } | null;
   client?: KeetaNet.UserClient;
@@ -42,7 +42,7 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
   const selectedTokenAddress = selectedToken?.address;
 
 
-  const decimals = supplyState?.decimals || selectedToken?.decimals || 8;
+  const decimals = supplyState?.decimalPlaces || selectedToken?.decimalPlaces || 8;
   
   // Parse amount for fee calculation
   const amountBigInt = useMemo(() => {
@@ -66,7 +66,7 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
     amount: amountBigInt
   });
   const maxAmount = supplyState?.unallocated || 0n;
-  const fieldType: TokenFieldType = supplyState?.fieldType ?? selectedToken?.fieldType ?? 'decimals';
+  const fieldType: TokenFieldType = supplyState?.fieldType ?? selectedToken?.fieldType ?? 'decimalPlaces';
   const tokenSymbol = selectedToken?.ticker?.toString() || 'tokens';
   const _tokenName = selectedToken?.name || tokenSymbol.toUpperCase();
   const tokenAddress = selectedToken?.address;
@@ -158,7 +158,7 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
                     {(() => {
                       const s = supplyState;
                       if (!s) return'0';
-                      return formatSupplyAmount(s.total || 0n, s.decimals, s.fieldType);
+                      return formatSupplyAmount(s.total || 0n, s.decimalPlaces, s.fieldType);
                     })()}
                   </span>
                 </div>
@@ -171,7 +171,7 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
                       if (!s) return'0';
                       const total = s.total || 0n;
                       const distributed = total - s.unallocated;
-                      const formattedDistributed = formatSupplyAmount(distributed, s.decimals, s.fieldType);
+                      const formattedDistributed = formatSupplyAmount(distributed, s.decimalPlaces, s.fieldType);
                       const distributedPercent = total > 0n
                         ? `${Number((distributed * 10000n) / total) / 100}%`
                         : '0%';
@@ -186,7 +186,7 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
                       const s = supplyState;
                       if (!s) return'0';
                       const total = s.total || 0n;
-                      const formattedUnallocated = formatSupplyAmount(s.unallocated, s.decimals, s.fieldType);
+                      const formattedUnallocated = formatSupplyAmount(s.unallocated, s.decimalPlaces, s.fieldType);
                       const unallocatedPercent = total > 0n
                         ? `${Number((s.unallocated * 10000n) / total) / 100}%`
                         : '0%';

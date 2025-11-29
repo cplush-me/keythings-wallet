@@ -235,16 +235,16 @@ export function useOperationFee({
             undefined,
             baseTokenAddress
           );
-          const decimals = typeof processed.decimals === 'number' && processed.decimals >= 0 ? processed.decimals : 0;
-          const fieldType: TokenFieldType = processed.fieldType || (processed.isBaseToken ? 'decimalPlaces' : 'decimals');
+          const decimalPlaces = typeof processed.decimalPlaces === 'number' && processed.decimalPlaces >= 0 ? processed.decimalPlaces : 0;
+          const fieldType: TokenFieldType = processed.fieldType || 'decimalPlaces';
           const ticker = processed.ticker || (processed.isBaseToken ? 'KTA' : '');
-          const formatted = formatTokenAmountWithCommas(feeValue, decimals, fieldType);
+          const formatted = formatTokenAmountWithCommas(feeValue, decimalPlaces, fieldType);
           formattedKta = `${formatted} ${ticker}`.trim();
           summary = {
             amount: feeValue.toString(),
             formatted,
             token: baseTokenAddress || null,
-            decimals,
+            decimalPlaces,
             fieldType,
             ticker
           } satisfies BuilderNetworkFeeSummary;

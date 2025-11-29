@@ -112,7 +112,7 @@ const TransactionRequest: FC<TransactionRequestProps> = ({
 }) => {
   const { transaction } = request;
   const { baseTokenAddress, getTokenMetadata } = useTokenService();
-  const [baseTokenInfo, setBaseTokenInfo] = useState<{ decimals: number; fieldType: TokenFieldType; ticker: string } | null>(null);
+  const [baseTokenInfo, setBaseTokenInfo] = useState<{ decimalPlaces: number; fieldType: TokenFieldType; ticker: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -124,7 +124,7 @@ const TransactionRequest: FC<TransactionRequestProps> = ({
       try {
         const processed = await processTokenMetadata(baseTokenAddress, undefined, undefined, baseTokenAddress, getTokenMetadata);
         if (!cancelled) {
-          setBaseTokenInfo({ decimals: processed.decimals, fieldType: processed.fieldType, ticker: processed.ticker });
+          setBaseTokenInfo({ decimalPlaces: processed.decimalPlaces, fieldType: processed.fieldType, ticker: processed.ticker });
         }
       } catch {
         if (!cancelled) setBaseTokenInfo(null);
@@ -153,8 +153,8 @@ const TransactionRequest: FC<TransactionRequestProps> = ({
     if (!gas) return null;
     try {
       const raw = BigInt(gas);
-      const decimals = baseTokenInfo?.decimals ?? 0;
-      const fieldType: TokenFieldType = baseTokenInfo?.fieldType ?? 'decimals';
+      const decimals = baseTokenInfo?.decimalPlaces ?? 0;
+      const fieldType: TokenFieldType = baseTokenInfo?.fieldType ?? 'decimalPlaces';
       const ticker = baseTokenInfo?.ticker ?? '';
       const formatted = formatTokenAmountWithCommas(raw, decimals, fieldType);
       return`${formatted} ${ticker}`.trim();

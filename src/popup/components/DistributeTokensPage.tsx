@@ -24,7 +24,7 @@ interface DistributeTokensPageProps {
   supplyState: {
     total: bigint;
     unallocated: bigint;
-    decimals: number;
+    decimalPlaces: number;
     fieldType: TokenFieldType;
   } | null;
   client?: KeetaNet.UserClient;
@@ -55,10 +55,10 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
 
   const selectedTokenAddress = selectedToken?.address;
   const { baseTokenAddress, getTokenMetadata } = useTokenService();
-  const [baseTokenInfo, setBaseTokenInfo] = useState<{ decimals: number; fieldType: TokenFieldType; ticker: string } | null>(null);
+  const [baseTokenInfo, setBaseTokenInfo] = useState<{ decimalPlaces: number; fieldType: TokenFieldType; ticker: string } | null>(null);
 
-  const decimals = supplyState?.decimals || selectedToken?.decimals || 8;
-  const supplyFieldType: TokenFieldType = supplyState?.fieldType ?? 'decimals';
+  const decimals = supplyState?.decimalPlaces || selectedToken?.decimals || 8;
+  const supplyFieldType: TokenFieldType = supplyState?.fieldType ?? 'decimalPlaces';
   const maxAmount = supplyState?.unallocated || 0n;
   const tokenSymbol = selectedToken?.ticker?.toString() || 'tokens';
 
@@ -127,7 +127,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
         }
         const processed = await processTokenMetadata(tokenAddr, undefined, undefined, tokenAddr, getTokenMetadata);
         if (!cancelled) {
-          setBaseTokenInfo({ decimals: processed.decimals, fieldType: processed.fieldType, ticker: processed.ticker });
+          setBaseTokenInfo({ decimalPlaces: processed.decimalPlaces, fieldType: processed.fieldType, ticker: processed.ticker });
         }
       } catch {
         if (!cancelled) setBaseTokenInfo(null);
@@ -143,7 +143,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
     try {
       if (!baseTokenInfo) return feeKta;
       const raw = BigInt(fee);
-      const formatted = formatTokenAmountWithCommas(raw, baseTokenInfo.decimals, baseTokenInfo.fieldType);
+      const formatted = formatTokenAmountWithCommas(raw, baseTokenInfo.decimalPlaces, baseTokenInfo.fieldType);
       return`${formatted} ${baseTokenInfo.ticker}`.trim();
     } catch {
       return feeKta;
@@ -313,7 +313,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
                 <div className="token-supply-summary-row">
                   <span className="token-supply-summary-label">Total Supply</span>
                   <span className="token-supply-summary-value">
-                    {formatSupplyAmount(supplyState.total || 0n, supplyState.decimals, supplyState.fieldType)}
+                    {formatSupplyAmount(supplyState.total || 0n, supplyState.decimalPlaces, supplyState.fieldType)}
                   </span>
                 </div>
                 <div className="token-supply-summary-divider"></div>
@@ -323,7 +323,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
                     {(() => {
                       const total = supplyState.total || 0n;
                       const distributed = total - supplyState.unallocated;
-                      const formattedDistributed = formatSupplyAmount(distributed, supplyState.decimals, supplyState.fieldType);
+                      const formattedDistributed = formatSupplyAmount(distributed, supplyState.decimalPlaces, supplyState.fieldType);
                       const distributedPercent = total > 0n
                         ? `${Number((distributed * 10000n) / total) / 100}%`
                         : '0%';
@@ -336,7 +336,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
                   <span className="token-supply-summary-sub-value">
                     {(() => {
                       const total = supplyState.total || 0n;
-                      const formattedUnallocated = formatSupplyAmount(supplyState.unallocated, supplyState.decimals, supplyState.fieldType);
+                      const formattedUnallocated = formatSupplyAmount(supplyState.unallocated, supplyState.decimalPlaces, supplyState.fieldType);
                       const unallocatedPercent = total > 0n
                         ? `${Number((supplyState.unallocated * 10000n) / total) / 100}%`
                         : '0%';

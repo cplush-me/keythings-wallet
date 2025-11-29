@@ -12,12 +12,12 @@ interface MintTokensPageProps {
   selectedToken: {
     address: string;
     ticker?: string;
-    decimals?: number;
+    decimalPlaces?: number;
   };
   supplyState: {
     total: bigint;
     unallocated: bigint;
-    decimals: number;
+    decimalPlaces: number;
     fieldType: string;
   } | null;
   client?: KeetaNet.UserClient;
@@ -38,7 +38,7 @@ export const MintTokensPage: React.FC<MintTokensPageProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const selectedTokenAddress = selectedToken?.address;
-  const decimals = supplyState?.decimals || selectedToken?.decimals || 8;
+  const decimals = supplyState?.decimalPlaces || selectedToken?.decimalPlaces || 8;
   const tokenSymbol = selectedToken?.ticker?.toString() || 'tokens';
   const totalSupply = supplyState?.total || 0n;
 
@@ -135,7 +135,7 @@ export const MintTokensPage: React.FC<MintTokensPageProps> = ({
                 <div className="token-supply-summary-row">
                   <span className="token-supply-summary-label">Total Supply</span>
                   <span className="token-supply-summary-value">
-                    {formatSupplyAmount(supplyState.total, supplyState.decimals, supplyState.fieldType as TokenFieldType)}
+                    {formatSupplyAmount(supplyState.total, supplyState.decimalPlaces, supplyState.fieldType as TokenFieldType)}
                   </span>
                 </div>
                 <div className="token-supply-summary-divider"></div>
@@ -144,7 +144,7 @@ export const MintTokensPage: React.FC<MintTokensPageProps> = ({
                   <span className="token-supply-summary-sub-value">
                     {(() => {
                       const distributed = supplyState.total - (supplyState.unallocated || 0n);
-                      const formattedDistributed = formatSupplyAmount(distributed, supplyState.decimals, supplyState.fieldType as TokenFieldType);
+                      const formattedDistributed = formatSupplyAmount(distributed, supplyState.decimalPlaces, supplyState.fieldType as TokenFieldType);
                       const distributedPercent = supplyState.total > 0n
                         ? `${Number((distributed * 10000n) / supplyState.total) / 100}%`
                         : '0%';
@@ -157,7 +157,7 @@ export const MintTokensPage: React.FC<MintTokensPageProps> = ({
                   <span className="token-supply-summary-sub-value">
                     {(() => {
                       const unallocated = supplyState.unallocated || 0n;
-                      const formattedUnallocated = formatSupplyAmount(unallocated, supplyState.decimals, supplyState.fieldType as TokenFieldType);
+                      const formattedUnallocated = formatSupplyAmount(unallocated, supplyState.decimalPlaces, supplyState.fieldType as TokenFieldType);
                       const unallocatedPercent = supplyState.total > 0n
                         ? `${Number((unallocated * 10000n) / supplyState.total) / 100}%`
                         : '0%';
@@ -181,7 +181,7 @@ export const MintTokensPage: React.FC<MintTokensPageProps> = ({
                   {totalSupply > 0n && (
                     <div className="token-input-max-hint-section">
                       <span className="token-input-max-hint">
-                        Current: {formatSupplyAmount(totalSupply, decimals, 'decimals')} {tokenSymbol}
+                        Current: {formatSupplyAmount(totalSupply, decimals, 'decimalPlaces')} {tokenSymbol}
                       </span>
                     </div>
                   )}

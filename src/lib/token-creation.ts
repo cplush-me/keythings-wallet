@@ -33,7 +33,7 @@ export interface CreateTokenParams {
   name: string;
   initialSupply: bigint;
   symbol?: string;
-  decimals?: number;
+  decimalPlaces?: number;
   accessMode?: TokenCreationAccessMode;
   icon?: TokenCreationIconData;
   kisMetadata?: TokenCreationKisMetadata;
@@ -57,17 +57,17 @@ function ensureMetadataSize(metadata: { [key: string]: unknown }): string {
 function buildMetadata(params: {
   name: string;
   symbol: string;
-  decimals: number;
+  decimalPlaces: number;
   accessMode: TokenCreationAccessMode;
   icon?: TokenCreationIconData;
   kisMetadata?: TokenCreationKisMetadata;
 }): { metadataBase64: string; metadata: { [key: string]: unknown }} {
-  const { name, symbol, decimals, accessMode, icon, kisMetadata } = params;
+  const { name, symbol, decimalPlaces, accessMode, icon, kisMetadata } = params;
 
   const metadata: { [key: string]: unknown } = {
     displayName: name,
     symbol,
-    decimalPlaces: decimals,
+    decimalPlaces,
     accessMode,
     algorithm: 'TOKEN'
   };
@@ -120,7 +120,7 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
     name,
     initialSupply,
     symbol,
-    decimals = 8,
+    decimalPlaces = 8,
     accessMode = 'public',
     icon,
     kisMetadata
@@ -144,7 +144,7 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
   const { metadataBase64 } = buildMetadata({
     name,
     symbol: tokenSymbol,
-    decimals,
+    decimalPlaces,
     accessMode,
     icon,
     kisMetadata

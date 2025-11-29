@@ -17,8 +17,8 @@ export type BuilderNetworkFeeSummary = {
   amount: string;
   formatted: string;
   token: string | null;
-  decimals: number;
-  fieldType: 'decimalPlaces' | 'decimals';
+  decimalPlaces: number;
+  fieldType: 'decimalPlaces';
   ticker: string;
 };
 
@@ -95,7 +95,7 @@ export type PendingCreateTokenRequest = {
   requestType: 'createToken';
   name: string;
   symbol: string;
-  decimals: number;
+  decimalPlaces: number;
   initialSupply: string;
   accessMode: string;
 };
@@ -235,7 +235,7 @@ export type ActivityOperationType =
 export interface ActivityTokenMetadata {
   name?: string;
   ticker?: string;
-  decimals?: number;
+  decimalPlaces?: number;
 }
 
 export interface ActivityRecord {

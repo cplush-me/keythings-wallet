@@ -360,8 +360,8 @@ const normalizeBuilderTokenMetadata = (value: unknown): BuilderTokenMetadata | n
     return(null);
   }
 
-  const decimals = typeof value.decimals === 'number' ? value.decimals : 9;
-  const fieldType = value.fieldType === 'decimalPlaces' ? 'decimalPlaces' : 'decimals';
+  const decimalPlaces = typeof value.decimalPlaces === 'number' ? value.decimalPlaces : 9;
+  const fieldType = 'decimalPlaces' as const;
   const name = typeof value.name === 'string' ? value.name : '';
   const ticker = typeof value.ticker === 'string' ? value.ticker : '';
   const fullMetadata = typeof value.fullMetadata === 'string' ? value.fullMetadata : undefined;
@@ -370,7 +370,7 @@ const normalizeBuilderTokenMetadata = (value: unknown): BuilderTokenMetadata | n
   if (
     !fullMetadata &&
     metadata === undefined &&
-    typeof value.decimals !== 'number' &&
+    typeof value.decimalPlaces !== 'number' &&
     typeof value.name !== 'string' &&
     typeof value.ticker !== 'string'
   ) {
@@ -378,7 +378,7 @@ const normalizeBuilderTokenMetadata = (value: unknown): BuilderTokenMetadata | n
   }
 
   return({
-    decimals,
+    decimalPlaces,
     fieldType,
     name,
     ticker,
@@ -1481,15 +1481,15 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
     case 'createToken': {
       const name = typeof value.name === 'string' && value.name.trim().length > 0 ? value.name : null;
       const symbol = typeof value.symbol === 'string' ? value.symbol : '';
-      const decimalsRaw = (value as { decimals?: unknown }).decimals;
-      let decimals: number | null = null;
+      const decimalsRaw = (value as { decimals?: unknown; decimalPlaces?: unknown }).decimals ?? (value as { decimalPlaces?: unknown }).decimalPlaces;
+      let decimalPlaces: number | null = null;
 
       if (typeof decimalsRaw === 'number' && Number.isFinite(decimalsRaw)) {
-        decimals = Math.trunc(decimalsRaw);
+        decimalPlaces = Math.trunc(decimalsRaw);
       } else if (typeof decimalsRaw === 'string' && decimalsRaw.trim().length > 0) {
         const parsed = Number(decimalsRaw);
         if (Number.isFinite(parsed)) {
-          decimals = Math.trunc(parsed);
+          decimalPlaces = Math.trunc(parsed);
         }
       }
 
@@ -1502,7 +1502,7 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
 
       const accessMode = typeof value.accessMode === 'string' ? value.accessMode : 'public';
 
-      if (!name || decimals === null || !initialSupply) {
+      if (!name || decimalPlaces === null || !initialSupply) {
         return(null);
       }
 
@@ -1514,7 +1514,7 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
         requestType: 'createToken',
         name,
         symbol,
-        decimals,
+        decimalPlaces,
         initialSupply,
         accessMode
       } satisfies PendingCreateTokenRequest);
@@ -1643,17 +1643,12 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
 
       const networkFee = isObject(summary.networkFee) && typeof summary.networkFee.amount === 'string'
         ? (() => {
-            const feeFieldType: 'decimalPlaces' | 'decimals' =
-              summary.networkFee.fieldType === 'decimalPlaces'
-                ? 'decimalPlaces'
-                : summary.networkFee.fieldType === 'decimals'
-                  ? 'decimals'
-                  : 'decimalPlaces';
+            const feeFieldType = 'decimalPlaces' as const;
             return({
               amount: summary.networkFee.amount,
               formatted: typeof summary.networkFee.formatted === 'string' ? summary.networkFee.formatted : summary.networkFee.amount,
               token: typeof summary.networkFee.token === 'string' ? summary.networkFee.token : null,
-              decimals: typeof summary.networkFee.decimals === 'number' ? summary.networkFee.decimals : 9,
+              decimalPlaces: typeof summary.networkFee.decimalPlaces === 'number' ? summary.networkFee.decimalPlaces : 9,
               fieldType: feeFieldType,
               ticker: typeof summary.networkFee.ticker === 'string' ? summary.networkFee.ticker : 'KTA'
             });
@@ -2179,7 +2174,7 @@ class WalletProviderHandler {
           requestType: 'createToken',
           name: request.name,
           symbol: request.symbol,
-          decimals: request.decimals,
+          decimalPlaces: request.decimalPlaces,
           initialSupply: request.initialSupply,
           accessMode: request.accessMode
         } satisfies PendingCreateTokenRequest;
@@ -2533,15 +2528,14 @@ class WalletProviderHandler {
         const fee = await quoteBuilderFee(client, builder);
 
         const tokenAddress = toTokenAddressString(client.baseToken);
-        let decimals = 9;
-        let fieldType: 'decimalPlaces' | 'decimals' = 'decimalPlaces';
+        let decimalPlaces = 9;
+        const fieldType = 'decimalPlaces' as const;
         let ticker = 'KTA';
 
         if (tokenAddress) {
           const metadata = await this.getKeetaTokenMetadata(tokenAddress);
           if (metadata) {
-            decimals = typeof metadata.decimals === 'number' ? metadata.decimals : decimals;
-            fieldType = metadata.fieldType ?? fieldType;
+            decimalPlaces = typeof metadata.decimalPlaces === 'number' ? metadata.decimalPlaces : decimalPlaces;
             ticker = metadata.ticker || ticker;
           } else {
             addBuilderWarning(warnings, {
@@ -2552,13 +2546,13 @@ class WalletProviderHandler {
           }
         }
 
-      const formatted = formatTokenAmountWithCommas(BigInt(fee), decimals, fieldType);
+      const formatted = formatTokenAmountWithCommas(BigInt(fee), decimalPlaces, fieldType);
 
         const summary = {
           amount: fee.toString(),
           formatted,
           token: tokenAddress ?? null,
-          decimals,
+          decimalPlaces,
           fieldType,
           ticker
         } satisfies BuilderNetworkFeeSummary;
@@ -4380,7 +4374,7 @@ class WalletProviderHandler {
                 return({
                   token: toTokenAddressString(tokenRef),
                   balance: normaliseBigIntString(record.balance ?? record.amount ?? 0n),
-                  decimals: typeof record.decimals === 'number' ? record.decimals : null,
+                  decimalPlaces: typeof record.decimals === 'number' ? record.decimals : null,
                   metadata: typeof record.metadata === 'string' ? record.metadata : null
                 });
               })
@@ -5535,7 +5529,7 @@ class WalletProviderHandler {
             metadata = undefined;
           }
 
-          const { decimals, fieldType } = extractDecimalsAndFieldTypeFromMetadata(metadata);
+          const { decimalPlaces, fieldType } = extractDecimalsAndFieldTypeFromMetadata(metadata);
           let infoName: string | undefined;
           let infoTicker: string | undefined;
           try {
@@ -5573,11 +5567,10 @@ class WalletProviderHandler {
                 : '');
 
           const isBase = baseTokenAddress && tokenAddress === baseTokenAddress;
-          let finalDecimals = decimals;
-          let finalField: 'decimalPlaces' | 'decimals' = fieldType;
+          let finalDecimalPlaces = decimalPlaces;
+          const finalField: 'decimalPlaces' = fieldType;
           if (isBase) {
-            finalDecimals = 9;
-            finalField = 'decimalPlaces';
+            finalDecimalPlaces = 9;
             if (!ticker) {ticker = 'KTA';}
             if (!name) {name = 'Keeta Token';}
           }
@@ -5588,7 +5581,7 @@ class WalletProviderHandler {
           let formattedAmount = balanceStr;
           try {
             const amountBig = BigInt(balanceStr);
-            formattedAmount = formatTokenAmountWithCommas(amountBig, finalDecimals, finalField);
+            formattedAmount = formatTokenAmountWithCommas(amountBig, finalDecimalPlaces, finalField);
           } catch {
             // keep raw string
           }
@@ -5606,7 +5599,7 @@ class WalletProviderHandler {
             token: tokenAddress,
             name,
             ticker,
-            decimals: finalDecimals,
+            decimalPlaces: finalDecimalPlaces,
             fieldType: finalField,
             balance: balanceStr,
             formattedAmount,
@@ -5673,8 +5666,8 @@ class WalletProviderHandler {
         ? null
         : infoName || infoDescription
           ? {
-              decimals: 0,
-              fieldType: 'decimals',
+              decimalPlaces: 0,
+              fieldType: 'decimalPlaces',
               name: infoDescription || infoName || '',
               ticker: infoName || infoDescription || '',
               fullMetadata: undefined
@@ -5689,7 +5682,7 @@ class WalletProviderHandler {
       );
 
       return({
-        decimals: processed.decimals,
+        decimalPlaces: processed.decimalPlaces,
         fieldType: processed.fieldType,
         name: processed.name,
         ticker: processed.ticker,
@@ -5884,7 +5877,7 @@ class WalletProviderHandler {
   private async createKeetaToken(
     name: string,
     symbol: string,
-    decimals: number,
+    decimalPlaces: number,
     initialSupply: string,
     accessMode: string,
     origin: string,
@@ -5894,7 +5887,7 @@ class WalletProviderHandler {
       requestType: 'createToken',
       name,
       symbol,
-      decimals,
+      decimalPlaces,
       initialSupply,
       accessMode
     });

@@ -15,7 +15,7 @@ const toSummary = (entry: NetworkFeeQuoteDB): BuilderNetworkFeeSummary => ({
   amount: entry.amount,
   formatted: entry.formatted,
   token: entry.token,
-  decimals: entry.decimals,
+  decimalPlaces: entry.decimalPlaces,
   fieldType: entry.fieldType,
   ticker: entry.ticker
 });
