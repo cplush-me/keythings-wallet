@@ -17,7 +17,6 @@ type StapleOperation = FilteredStapleEntry extends { filteredOperations: infer O
 
 type SupplyOperation = InstanceType<typeof KeetaNet.lib.Block.Operation.TOKEN_ADMIN_SUPPLY>;
 type ModifyBalanceOperation = InstanceType<typeof KeetaNet.lib.Block.Operation.TOKEN_ADMIN_MODIFY_BALANCE>;
-type SendOperation = InstanceType<typeof KeetaNet.lib.Block.Operation.SEND>;
 
 const isSupplyOperation = (operation: StapleOperation): operation is SupplyOperation =>
   KeetaNet.lib.Block.Operation.TOKEN_ADMIN_SUPPLY.isInstance(operation);
@@ -27,15 +26,6 @@ const isModifyBalanceOperation = (
 ): operation is ModifyBalanceOperation =>
   KeetaNet.lib.Block.Operation.TOKEN_ADMIN_MODIFY_BALANCE.isInstance(operation);
 
-const isSendOperation = (operation: StapleOperation): operation is SendOperation =>
-  KeetaNet.lib.Block.Operation.SEND.isInstance(operation);
-
-const getSignedAmount = (amount: bigint, method: number | undefined): bigint => {
-  if (method === KeetaNet.lib.Block.AdjustMethod.SUBTRACT) {
-    return(-amount);
-  }
-  return(amount);
-};
 
 export type TokenSupplyState = {
   total: bigint;
@@ -80,7 +70,6 @@ export const fetchTokenSupplyHistory = async (
   const filtered = client.filterStapleOperations(voteStaples, { account: tokenAccount });
   const records: SupplyHistoryEntry[] = [];
 
-  const tokenAccountKey = tokenAccount.publicKeyString.get();
   const entriesByHash = new Map<string, HistoryEntry>();
 
   for (const entry of entries) {
@@ -91,7 +80,6 @@ export const fetchTokenSupplyHistory = async (
   }
 
   for (const [hash, blocks] of Object.entries(filtered)) {
-    const stapleEntry = entriesByHash.get(hash);
 
     for (const { block, filteredOperations } of blocks) {
       const blockTimestamp = block.date instanceof Date ? block.date.getTime() : Date.now();

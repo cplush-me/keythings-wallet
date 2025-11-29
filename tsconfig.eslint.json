@@ -1,7 +1,7 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "types": []
+    "types": ["chrome", "vite/client"]
   },
   "include": ["src"],
   "exclude": ["tests", "dist", "node_modules"]

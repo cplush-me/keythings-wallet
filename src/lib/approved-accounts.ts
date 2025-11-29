@@ -98,7 +98,7 @@ export async function unapproveAccount(
   targetAccount: KeetaAccount
 ): Promise<PublishBuilderResult> {
   try {
-    secureLogger.info('Revoking ACCESS permission from account', {
+    secureLogger.info('Removing ACCESS permission from account', {
       tokenAccount: tokenAccount.publicKeyString.get(),
       targetAccount: targetAccount.publicKeyString.get()
     });
@@ -121,10 +121,10 @@ export async function unapproveAccount(
       { account: tokenAccount } // Token account context
     );
 
-    secureLogger.debug('Computing revoke transaction blocks');
+    secureLogger.debug('Computing unapproval transaction blocks');
     await builder.computeBlocks();
 
-    secureLogger.debug('Publishing revoke transaction');
+    secureLogger.debug('Publishing unapproval transaction');
     const publishResult = await userClient.publishBuilder(builder);
 
     secureLogger.info('Account unapproved successfully', { publishResult });
@@ -297,60 +297,6 @@ export async function updateApprovedAccount(accountId: string, updates: Partial<
 }
 
 // ============================================================================
-// SDK Functions for On-Chain Approved Accounts Management
-// ============================================================================
-
-/**
- * Approve an account to use a token by granting ACCESS permissions
- *
- * @param userClient - The Keeta UserClient instance
- * @param tokenAccount - The token account to approve access to
- * @param targetAccount - The account to approve
- * @returns Promise<string> - Transaction hash
- */
-export async function approveAccount(
-  userClient: KeetaNet.UserClient,
-  tokenAccount: KeetaAccount,
-  targetAccount: KeetaAccount
-): Promise<PublishBuilderResult> {
-  try {
-    secureLogger.info('Granting ACCESS permission to account', {
-      tokenAccount: tokenAccount.publicKeyString.get(),
-      targetAccount: targetAccount.publicKeyString.get()
-    });
-
-    const builder = userClient.initBuilder();
-
-    // CRITICAL: Update accounts context to establish proper permission checks
-    const signerAccount = userClient.signer ?? undefined;
-    builder.updateAccounts({
-      account: userClient.account,
-      ...(signerAccount ? { signer: signerAccount } : {})
-    });
-
-    // Grant ACCESS permission to the target account for this token
-    builder.updatePermissions(
-      targetAccount,
-      new KeetaNet.lib.Permissions(['ACCESS']) satisfies KeetaPermissions, // Permissions to add
-      tokenAccount, // Target token
-      KeetaNet.lib.Block.AdjustMethod.ADD, // Add permissions
-      { account: tokenAccount } // Token account context
-    );
-
-    secureLogger.debug('Computing approval transaction blocks');
-    await builder.computeBlocks();
-
-    secureLogger.debug('Publishing approval transaction');
-    const publishResult = await userClient.publishBuilder(builder);
-
-    secureLogger.info('Account approved successfully', { publishResult });
-    return(publishResult);
-  } catch (error) {
-    secureLogger.error('Failed to approve account via SDK', error);
-    const reason = error instanceof Error ? error.message : String(error);
-    throw(new Error(`Failed to approve account: ${reason}`));
-  }
-}
 
 /**
  * Unapprove an account by removing ACCESS permissions
@@ -360,46 +306,3 @@ export async function approveAccount(
  * @param targetAccount - The account to unapprove
  * @returns Promise<string> - Transaction hash
  */
-export async function unapproveAccount(
-  userClient: KeetaNet.UserClient,
-  tokenAccount: KeetaAccount,
-  targetAccount: KeetaAccount
-): Promise<PublishBuilderResult> {
-  try {
-    secureLogger.info('Revoking ACCESS permission from account', {
-      tokenAccount: tokenAccount.publicKeyString.get(),
-      targetAccount: targetAccount.publicKeyString.get()
-    });
-
-    const builder = userClient.initBuilder();
-
-    // CRITICAL: Update accounts context to establish proper permission checks
-    const signerAccount = userClient.signer ?? undefined;
-    builder.updateAccounts({
-      account: userClient.account,
-      ...(signerAccount ? { signer: signerAccount } : {})
-    });
-
-    // Remove ACCESS permission from the target account for this token
-    builder.updatePermissions(
-      targetAccount,
-      new KeetaNet.lib.Permissions(['ACCESS']) satisfies KeetaPermissions, // Permissions to remove
-      tokenAccount, // Target token
-      KeetaNet.lib.Block.AdjustMethod.SUBTRACT, // Remove permissions
-      { account: tokenAccount } // Token account context
-    );
-
-    secureLogger.debug('Computing revoke transaction blocks');
-    await builder.computeBlocks();
-
-    secureLogger.debug('Publishing revoke transaction');
-    const publishResult = await userClient.publishBuilder(builder);
-
-    secureLogger.info('Account unapproved successfully', { publishResult });
-    return(publishResult);
-  } catch (error) {
-    secureLogger.error('Failed to unapprove account via SDK', error);
-    const reason = error instanceof Error ? error.message : String(error);
-    throw(new Error(`Failed to unapprove account: ${reason}`));
-  }
-}

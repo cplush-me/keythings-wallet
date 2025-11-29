@@ -34,7 +34,7 @@ import type {
   KeetaAssetMovementAnchorGetTransferStatusResponse
 } from '@keetanetwork/anchor/services/asset-movement/common.js';
 
-const isDevelopmentBuild = import.meta.env.DEV;
+const isDevelopmentBuild = (import.meta.env as { DEV?: string })?.DEV;
 
 const broadcastDebugLogToAllTabs = async (
   source: string,

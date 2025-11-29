@@ -50,7 +50,7 @@ export async function getTokenPermissionSummary(params: {
       }
     }
 
-    const accountACL = parsedAcls.find((acl) => {
+    const accountACL = parsedAcls.find((acl: TokenAcl) => {
       try {
         return(acl.principal.publicKeyString.get() === accountAddress);
       } catch {
