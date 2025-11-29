@@ -21,7 +21,7 @@ type AddResolverProps = {
 type ResolverFormState = {
     name: string;
     address: string;
-    note: string;
+    tokens: string;
 };
 
 type ResolverFormErrors = Partial<Record<keyof ResolverFormState | 'form', string>>;
@@ -29,7 +29,7 @@ type ResolverFormErrors = Partial<Record<keyof ResolverFormState | 'form', strin
 const defaultFormState = (initialAddress?: string | null): ResolverFormState => ({
   name: '',
   address: initialAddress?.trim() ?? '',
-  note: '',
+  tokens: '',
 });
 
 const KeetaAddressSchema = z
@@ -50,10 +50,16 @@ const KeetaAddressSchema = z
 const ResolverFormSchema = z.object({
   name: z.string().trim().min(1, 'Name is required.'),
   address: z.string().trim().min(1, 'Address is required.'),
-  note: z.string().optional(),
+  tokens: z.string().optional(),
 });
 
 type ResolverFormInput = z.infer<typeof ResolverFormSchema>;
+
+const splitTokenList = (value: string): string[] =>
+  value
+    .split(/\r?\n|,/)
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
 
 const validateResolverForm = (state: ResolverFormState): ResolverFormErrors => {
   const result = ResolverFormSchema.safeParse(state as ResolverFormInput);
@@ -62,7 +68,7 @@ const validateResolverForm = (state: ResolverFormState): ResolverFormErrors => {
   if (!result.success) {
     for (const issue of result.error.issues) {
       const field = issue.path[0];
-      if (field === 'name' || field === 'address' || field === 'note') {
+      if (field === 'name' || field === 'address' || field === 'tokens') {
         if (!newErrors[field]) {
           newErrors[field] = issue.message;
         }
@@ -71,11 +77,24 @@ const validateResolverForm = (state: ResolverFormState): ResolverFormErrors => {
     return newErrors;
   }
 
-  const { address } = result.data;
+  const { address, tokens } = result.data;
   const addressResult = KeetaAddressSchema.safeParse(address);
   if (!addressResult.success) {
     newErrors.address =
       addressResult.error.issues[0]?.message ?? 'Enter a valid Keeta public address.';
+  }
+
+  if (tokens && tokens.trim().length > 0) {
+    const entries = splitTokenList(tokens);
+    for (let index = 0; index < entries.length; index += 1) {
+      const tokenResult = KeetaAddressSchema.safeParse(entries[index]);
+      if (!tokenResult.success) {
+        newErrors.tokens =
+          tokenResult.error.issues[0]?.message ??
+          `Enter a valid Keeta token address on line ${index + 1}.`;
+        break;
+      }
+    }
   }
 
   return newErrors;
@@ -89,8 +108,8 @@ const AddResolver: React.FC<AddResolverProps> = ({ onBack, onComplete, initialAd
   const handleInputChange = useCallback((field: keyof ResolverFormState) => {
     return (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       const sanitized = sanitizeAndReportInput(event.target.value, `add-resolver.${field}`, {
-        preserveNewLines: field === 'note',
-        mode: field === 'address' ? 'address' : field === 'note' ? 'note' : 'default',
+        preserveNewLines: field === 'tokens',
+        mode: field === 'address' ? 'address' : field === 'tokens' ? 'note' : 'default',
       });
 
       if (sanitized !== event.target.value) {
@@ -109,7 +128,7 @@ const AddResolver: React.FC<AddResolverProps> = ({ onBack, onComplete, initialAd
     (state: ResolverFormState): ResolverFormState => ({
       name: sanitizeUserInput(state.name, { mode: 'default' }),
       address: sanitizeUserInput(state.address, { mode: 'address' }),
-      note: sanitizeUserInput(state.note, { preserveNewLines: true, mode: 'note' }),
+      tokens: sanitizeUserInput(state.tokens, { preserveNewLines: true, mode: 'note' }),
     }),
     [],
   );
@@ -138,10 +157,13 @@ const AddResolver: React.FC<AddResolverProps> = ({ onBack, onComplete, initialAd
     setErrors({});
 
     try {
+      const tradeableTokensRaw = sanitizedForm.tokens.trim();
+      const tradeableTokens = tradeableTokensRaw ? splitTokenList(tradeableTokensRaw) : [];
+
       const resolver: Omit<ResolverRecord, 'id' | 'createdAt'> = {
         name: sanitizedForm.name.trim(),
         address: sanitizedForm.address.trim(),
-        note: sanitizedForm.note.trim() || undefined,
+        tradeableTokens: tradeableTokens.length > 0 ? tradeableTokens : undefined,
       };
 
       await addResolver(resolver);
@@ -223,16 +245,21 @@ const AddResolver: React.FC<AddResolverProps> = ({ onBack, onComplete, initialAd
                         </div>
 
                         <div className="add-contact-label">
-                            <label htmlFor="resolver-note">Notes (optional)</label>
+                            <label htmlFor="resolver-tokens">Tradable tokens (optional)</label>
                             <Textarea
-                                id="resolver-note"
+                                id="resolver-tokens"
                                 className="add-contact-textarea"
-                                placeholder="Usage, context, or reminders"
-                                value={form.note}
-                                onChange={handleInputChange('note')}
+                                placeholder="One Keeta token address per line"
+                                value={form.tokens}
+                                onChange={handleInputChange('tokens')}
                                 disabled={isSubmitting}
                                 rows={3}
                             />
+                            {errors.tokens ? (
+                              <span className="add-contact-field-error" role="alert">
+                                {errors.tokens}
+                              </span>
+                            ) : null}
                         </div>
 
                         <Button
