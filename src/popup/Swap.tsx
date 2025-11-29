@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpDown, CheckCircle2, ChevronDown, Clock, LockKeyhole, Search, Settings, UserRoundPlus, Plus } from 'lucide-react';
-import { FX } from '@keetanetwork/anchor';
+import { FX, lib as AnchorLib } from '@keetanetwork/anchor';
+import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { z } from 'zod';
 import { Button, Input, SwapCard, BackButton } from '~/components/ui';
 import ActionButton from './components/ActionButton';
@@ -110,6 +111,31 @@ type SwapProps = {
   onNavigateToAddResolver?: () => void;
   onNavigateToSettings?: () => void;
 };
+
+/**
+ * Create an FX.Client with an optional custom resolver.
+ * If resolverAddress is provided, the FX client will use a Resolver rooted at that address.
+ * This is required for FX to discover tradeable pairs from the resolver's metadata.
+ */
+function createFxClient(
+  client: ReturnType<typeof KeetaNet.UserClient.fromNetwork>,
+  resolverAddress?: string,
+): InstanceType<typeof FX.Client> {
+  if (resolverAddress && resolverAddress.trim()) {
+    try {
+      const resolverRootAccount = KeetaNet.lib.Account.fromPublicKeyString(resolverAddress.trim());
+      const customResolver = new AnchorLib.Resolver({
+        client: client,
+        root: resolverRootAccount,
+        trustedCAs: [],
+      });
+      return new FX.Client(client, { resolver: customResolver });
+    } catch (error) {
+      secureLogger.warn('Swap: failed to create custom resolver, falling back to default', error);
+    }
+  }
+  return new FX.Client(client);
+}
 
 export default function Swap({
   onBack,
@@ -407,7 +433,7 @@ export default function Swap({
       }
 
       try {
-        const fxClient = new FX.Client(client);
+        const fxClient = createFxClient(client, resolverAddress);
         const result = await fxClient.listPossibleConversions({ from: fromTokenRow.token });
         if (cancelled) {
           return;
@@ -432,7 +458,7 @@ export default function Swap({
     return () => {
       cancelled = true;
     };
-  }, [client, fromTokenRow]);
+  }, [client, fromTokenRow, resolverAddress]);
 
   useEffect(() => {
     let cancelled = false;
@@ -445,7 +471,7 @@ export default function Swap({
 
       let fxClientInstance: InstanceType<typeof FX.Client>;
       try {
-        fxClientInstance = new FX.Client(client);
+        fxClientInstance = createFxClient(client, resolverAddress);
       } catch (error) {
         secureLogger.warn('Swap: failed to initialize FX client for global tradeable pairs', error);
         setAllTradeableToTokens([]);
@@ -486,7 +512,7 @@ export default function Swap({
     return () => {
       cancelled = true;
     };
-  }, [client, fromTokenOptions]);
+  }, [client, fromTokenOptions, resolverAddress]);
 
   useEffect(() => {
     if (!filteredToTokens.length) {
@@ -573,7 +599,7 @@ export default function Swap({
 
       let fxClientInstance: InstanceType<typeof FX.Client>;
       try {
-        fxClientInstance = new FX.Client(client);
+        fxClientInstance = createFxClient(client, resolverAddress);
       } catch {
         setIsReceivePreviewLoading(false);
         return;
@@ -623,7 +649,7 @@ export default function Swap({
       cancelled = true;
       window.clearTimeout(timerId);
     };
-  }, [client, fromTokenRow, toTokenRow, amount]);
+  }, [client, fromTokenRow, toTokenRow, amount, resolverAddress]);
 
   const validateAndPrepareReview = useCallback(
     (): {
@@ -759,7 +785,7 @@ export default function Swap({
 
     let fxClient: InstanceType<typeof FX.Client>;
     try {
-      fxClient = new FX.Client(client);
+      fxClient = createFxClient(client, resolverAddress);
     } catch (error) {
       secureLogger.error('Swap: failed to initialize FX client', error);
       setSwapError('Swap service is not available at the moment.');
@@ -915,7 +941,7 @@ export default function Swap({
       secureLogger.error('Swap: failed to execute swap', error);
       setSwapError('Failed to submit swap. Please try again.');
     }
-  }, [client, reviewData]);
+  }, [client, reviewData, resolverAddress]);
 
   const handleSign = async () => {
     if (!reviewData) {
