@@ -11,6 +11,7 @@ export interface SwapCardProps {
     amount?: string;
     amountLoading?: boolean;
     placeholder?: string;
+    secondaryText?: string | null;
     onTokenClick: () => void;
     onAmountChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
     onHalfClick?: () => void;
@@ -26,6 +27,7 @@ export function SwapCard({
     amount = '',
     amountLoading = false,
     placeholder = '0',
+    secondaryText = null,
     onTokenClick,
     onAmountChange,
     onHalfClick,
@@ -61,9 +63,14 @@ export function SwapCard({
                         onChange={onAmountChange}
                     />
                 ) : (
-                    <span className="swap-amount-display">
-                        {amountLoading ? <Spinner size="sm" aria-label="Fetching swap rate" /> : amount || '0'}
-                    </span>
+                    <div className="swap-amount-display-wrapper">
+                        <span className="swap-amount-display">
+                            {amountLoading ? <Spinner size="sm" aria-label="Fetching swap rate" /> : amount || '0'}
+                        </span>
+                        {!amountLoading && secondaryText && (
+                            <span className="swap-amount-subtext">{secondaryText}</span>
+                        )}
+                    </div>
                 )}
             </div>
 

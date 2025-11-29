@@ -81,6 +81,13 @@
   align-items: center;
 }
 
+.swap-amount-display-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
 .swap-amount-input {
   width: 100%;
   background: transparent;
@@ -101,6 +108,11 @@
   font-size: var(--font-size-lg);
   font-weight: 500;
   color: var(--text);
+}
+
+.swap-amount-subtext {
+  font-size: var(--font-size-xs);
+  color: var(--muted);
 }
 
 .swap-footer-row {

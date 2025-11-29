@@ -48,6 +48,19 @@ const sanitizeAmount = (value: string): string => {
   return `${safeWhole}.${safeFractional}`.replace(/\.$/, '');
 };
 
+const formatDecimalWithCommas = (value: string): string => {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return '';
+  }
+
+  const [intPart, fracPart] = trimmed.split('.');
+  const sign = intPart.startsWith('-') ? '-' : '';
+  const digits = sign ? intPart.slice(1) : intPart;
+  const withCommas = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return fracPart !== undefined ? `${sign}${withCommas}.${fracPart}` : `${sign}${withCommas}`;
+};
+
 const shortAddress = (value: string): string =>
   value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
 
@@ -1265,27 +1278,23 @@ export default function Swap({
                   token={toTokenRow}
                   balance={toBalanceDisplay}
                   isInput={false}
-                  amount={receiveAmountPreview}
+                  amount={receiveAmountPreview ? formatDecimalWithCommas(receiveAmountPreview) : '0'}
                   amountLoading={isReceivePreviewLoading || isTokensLoading}
+                  secondaryText={
+                    !isReceivePreviewLoading && !isTokensLoading && previewRateText
+                      ? previewRateText
+                      : null
+                  }
                   onTokenClick={() => openTokenMenu('to')}
                   renderTokenIcon={renderTokenIcon}
                 />
 
-                {/* Rate and Cost Preview - Compact */}
-                {(previewRateText || previewCostText) && (
+                {previewCostText && (
                   <div className="swap-preview-info mt-2 px-3 py-2 bg-surface-secondary rounded-lg text-xs">
-                    {previewRateText && (
-                      <div className={`flex justify-between items-center ${previewCostText ? 'mb-1' : ''}`}>
-                        <span className="text-text-secondary">Best Rate</span>
-                        <span className="font-medium text-text-primary">{previewRateText}</span>
-                      </div>
-                    )}
-                    {previewCostText && (
-                      <div className="flex justify-between items-center">
-                        <span className="text-text-secondary">Estimated Cost</span>
-                        <span className="font-medium text-text-primary">{previewCostText}</span>
-                      </div>
-                    )}
+                    <div className="flex justify-between items-center">
+                      <span className="text-text-secondary">Estimated Cost</span>
+                      <span className="font-medium text-text-primary">{previewCostText}</span>
+                    </div>
                   </div>
                 )}
               </div>
