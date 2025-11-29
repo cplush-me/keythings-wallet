@@ -15,17 +15,22 @@
 @import './styles/forms.css';
 
 /* Components */
+@import './components/action-footer.css';  /* Action footer with operation fee */
 @import './components/animations.css';  /* Animation keyframes */
 @import './components/avatars.css';  /* Avatar components */
 @import './components/banners.css';  /* Network status banner */
 @import './components/buttons.css';  /* Button variants */
 @import './components/cards.css';  /* Token/Activity/Storage cards */
+@import './components/contacts-row.css';  /* Contact rows */
+@import './components/dropdowns.css';  /* Dropdown menus & selectors */
 @import './components/feedback.css';  /* Feedback & status messages */
+@import './components/form-controls.css';  /* Form groups, labels, inputs */
 @import './components/inputs.css';  /* Input fields */
 @import './components/layout.css';  /* Layout utilities */
 @import './components/mnemonic.css';  /* Mnemonic & wallet components */
 @import './components/modals.css';  /* Dialogs, modals, backdrops */
 @import './components/navigation.css';  /* Navigation & selectors */
+@import './components/sections.css';  /* Sections & containers */
 @import './components/tables.css';  /* Virtual tables */
 @import './components/utilities.css';  /* Utility classes */
 

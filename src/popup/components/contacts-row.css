@@ -111,13 +111,13 @@
 
 .contacts-row-btn--success {
   color: var(--accent);
-  border-color: rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--input-border-hover);
+  background: var(--surface-veil-bold);
 }
 
 .contacts-row-btn--danger {
   color: var(--danger);
-  border-color: rgba(204, 204, 204, 0.5);
+  border-color: var(--checkbox-checked-border);
 }
 
 .contacts-row-btn:disabled,

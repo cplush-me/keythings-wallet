@@ -231,7 +231,7 @@ type KtaPriceSnapshot = {
   lastUpdated: number;
 };
 
-const isDevelopmentBuild = Boolean((import.meta.env as { DEV?: string })?.DEV);
+const isDevelopmentBuild = import.meta.env.DEV;
 const TOKEN_DEBUG_PREFIX = '[TOKEN_DEBUG]';
 const TOKEN_DEBUG_SENSITIVE_KEYS = ['seed', 'mnemonic', 'privatekey', 'secret', 'token', 'unlocked'];
 
@@ -1113,11 +1113,13 @@ interface OriginCapabilityGrant {
   expiresAt: number | null;
 }
 
+type CapabilityGrantsMap = Partial<Record<KeetaCapability, OriginCapabilityGrant>>;
+
 interface OriginPermission {
   approved: boolean;
   approvedAt: number;
   lastUsed: number;
-  capabilities?: Partial<{ [key: KeetaCapability]: OriginCapabilityGrant }>;
+  capabilities?: CapabilityGrantsMap;
 }
 
 const ORIGIN_PERMISSIONS_KEY = 'keetaOriginPermissions';
@@ -2063,7 +2065,7 @@ class WalletProviderHandler {
   ): Promise<PendingOriginApproval> {
     secureLogger.debug('[KeetaWallet] addPendingOriginApproval called with:', { origin, requestedCapabilities, reason });
     const approvals = await this.getPendingOriginApprovalsMap();
-    const uniqueCapabilities = Array.from(new Set(requestedCapabilities.length > 0 ? requestedCapabilities : ['read', 'transact']));
+    const uniqueCapabilities: KeetaCapability[] = Array.from(new Set(requestedCapabilities.length > 0 ? requestedCapabilities : (['read', 'transact'] as KeetaCapability[])));
     const approval: PendingOriginApproval = {
       id: this.generateApprovalId(),
       origin,
@@ -4441,7 +4443,7 @@ class WalletProviderHandler {
   ): Promise<void> {
     this.ensureOriginIsAllowlisted(origin);
     secureLogger.debug('[KeetaWallet] ensureOriginApproval called for origin:', origin, 'pageUrl:', pageUrl);
-    const normalizedCapabilities = Array.from(new Set(['read', ...requestedCapabilities]));
+    const normalizedCapabilities: KeetaCapability[] = Array.from(new Set(['read' as KeetaCapability, ...requestedCapabilities]));
 
     // Check if origin is already approved with a small retry mechanism to handle race conditions
     let isApproved = await this.isOriginApproved(origin);
@@ -4531,8 +4533,8 @@ class WalletProviderHandler {
     const lockedState = await this.getWalletLockedState();
     secureLogger.debug('[KeetaWallet] Current wallet lock state for origin', origin, ':', lockedState);
 
-    const requestedCapabilities = Array.from(
-      new Set(options?.requestedCapabilities ?? ['read', 'transact'])
+    const requestedCapabilities: KeetaCapability[] = Array.from(
+      new Set(options?.requestedCapabilities ?? (['read', 'transact'] as KeetaCapability[]))
     );
     const reason: PendingOriginApprovalReason = options?.reason ?? 'connect';
 
@@ -6557,7 +6559,8 @@ class WalletProviderHandler {
       if (!grant) {
         continue;
       }
-      if ((grant as OriginCapabilityGrant).expiresAt !== null && (grant as OriginCapabilityGrant).expiresAt <= now) {
+      const typedGrantCheck = grant as OriginCapabilityGrant;
+      if (typedGrantCheck.expiresAt !== null && typedGrantCheck.expiresAt <= now) {
         Reflect.deleteProperty(grants, capability);
         mutated = true;
         await this.deleteCapabilityTokenSecret(origin, capability);
@@ -6646,7 +6649,7 @@ class WalletProviderHandler {
 
     const now = Date.now();
     const capabilities: KeetaCapability[] = [];
-    for (const [key, value] of Object.entries(record.capabilities)) {
+    for (const [key, value] of Object.entries(record.capabilities) as [string, OriginCapabilityGrant][]) {
       if (!isCapability(key)) {
         continue;
       }
@@ -6891,7 +6894,7 @@ class WalletProviderHandler {
     value: unknown,
     now: number
   ): {
-    grants: Partial<{ [key: KeetaCapability]: OriginCapabilityGrant }> | undefined;
+    grants: CapabilityGrantsMap | undefined;
     mutated: boolean;
     revoked: KeetaCapability[];
   } {
@@ -6899,7 +6902,7 @@ class WalletProviderHandler {
       return({ grants: undefined, mutated: Boolean(value), revoked: [] });
     }
 
-    const grants: Partial<{ [key: KeetaCapability]: OriginCapabilityGrant }> = {};
+    const grants: CapabilityGrantsMap = {};
     const revoked: KeetaCapability[] = [];
     let mutated = false;
 

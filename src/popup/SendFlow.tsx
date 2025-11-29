@@ -1597,15 +1597,19 @@ const SendFlow: React.FC<SendFlowProps> = ({
             </section>
           </div>
           
-          <div className="send-review-actions pinned-actions pinned-actions--footer">
-            <ActionButton
-              label="Sign transaction"
-              icon={<SendIcon size={18} />}
-              variant="primary"
-              fullWidth
-              onClick={handleSign}
-              disabled={sending}
-            />
+          <div className="pinned-actions pinned-actions--footer">
+            <div className="pinned-actions-inner">
+              <div className="send-review-actions">
+                <ActionButton
+                  label="Sign transaction"
+                  icon={<SendIcon size={18} />}
+                  variant="primary"
+                  fullWidth
+                  onClick={handleSign}
+                  disabled={sending}
+                />
+              </div>
+            </div>
           </div>
         </div>
       );
@@ -1648,16 +1652,20 @@ const SendFlow: React.FC<SendFlowProps> = ({
                 </span>
               ) : null}
             </div>
-            <div className="send-password-actions pinned-actions pinned-actions--footer">
-              <ActionButton
-                type="submit"
-                label={sending ? 'Unlocking…' : 'Unlock & sign'}
-                icon={sending ? <Loader2 size={18} className="animate-spin" /> : <LockKeyhole size={18} />}
-                variant="primary"
-                fullWidth
-                align="center"
-                disabled={!password.trim() || sending}
-              />
+            <div className="pinned-actions pinned-actions--footer">
+              <div className="pinned-actions-inner">
+                <div className="send-password-actions">
+                  <ActionButton
+                    type="submit"
+                    label={sending ? 'Unlocking…' : 'Unlock & sign'}
+                    icon={sending ? <Loader2 size={18} className="animate-spin" /> : <LockKeyhole size={18} />}
+                    variant="primary"
+                    fullWidth
+                    align="center"
+                    disabled={!password.trim() || sending}
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </form>

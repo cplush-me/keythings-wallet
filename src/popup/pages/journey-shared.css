@@ -39,7 +39,7 @@
   max-width: 100%;
   min-height: 100%;
   overflow: hidden;
-  padding: 0 12px;
+  padding: 0 var(--page-padding-inline);
   padding-top: calc(var(--journey-navbar-height) + var(--spacing-lg) + var(--journey-section-top-offset));
   padding-bottom: var(--spacing-lg);
   box-sizing: border-box;

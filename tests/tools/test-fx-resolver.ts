@@ -38,11 +38,15 @@ async function main() {
 
   const fxClient = new FX.Client(client);
 
+  // Type helper for FX client token parameters
+  type FxTokenInput = Parameters<typeof fxClient.listPossibleConversions>[0]['from'];
+  const asFxToken = (token: string): FxTokenInput => token as unknown as FxTokenInput;
+
   async function testListPossibleConversions(from: string, label: string) {
     console.log(`\n=== listPossibleConversions from ${label} ===`);
     console.log(`[fx-resolver-test] from = ${from}`);
     try {
-      const result = await fxClient.listPossibleConversions({ from });
+      const result = await fxClient.listPossibleConversions({ from: asFxToken(from) });
       console.log('[fx-resolver-test] Raw result:', result);
       if (!result || !Array.isArray(result.conversions) || result.conversions.length === 0) {
         console.log('[fx-resolver-test] No conversions returned.');
@@ -62,8 +66,8 @@ async function main() {
   try {
     const amount = 1n; // smallest amount; goal is to see if FX accepts the pair
     const estimates = await fxClient.getEstimates({
-      from: baseTokenAddress,
-      to: RESOLVER_TRADEABLE_TOKEN,
+      from: asFxToken(baseTokenAddress),
+      to: asFxToken(RESOLVER_TRADEABLE_TOKEN),
       amount,
       affinity: 'from',
     });

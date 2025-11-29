@@ -1,25 +1,54 @@
-/* Operation Fee Row Styles */
-.operation-fee-row {
+/* ============================================
+   FORM LAYOUT UTILITIES
+   Styles that complement form-controls.css
+   
+   Action footer styles moved to: components/action-footer.css
+   ============================================ */
+
+/* Page Content Padding - Standard inline padding for page content */
+.page-content-padded {
+  padding-left: var(--page-padding-inline);
+  padding-right: var(--page-padding-inline);
+}
+
+/* Form Layout - Vertical stack of form fields */
+.form-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  width: 100%;
+}
+
+.form-layout--compact {
+  gap: var(--spacing-sm);
+}
+
+/* Form Row - Horizontal layout for inline fields */
+.form-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: var(--spacing-lg);
-  padding: var(--spacing-sm) 0;
-  border-bottom: 1px solid var(--border);
+  gap: var(--spacing-md);
 }
 
-.operation-fee-label {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--text);
-  line-height: var(--line-height-tight);
+/* Form Section - Groups related fields */
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
 }
 
-.operation-fee-value {
+.form-section-title {
   font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
   color: var(--text);
-  line-height: var(--line-height-tight);
-  text-align: right;
+  margin: 0;
+}
+
+.form-section-description {
+  font-size: var(--font-size-sm);
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.45;
 }
 

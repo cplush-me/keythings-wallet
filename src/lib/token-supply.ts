@@ -87,7 +87,7 @@ export const fetchTokenSupplyHistory = async (
       for (const operation of filteredOperations) {
         if (isSupplyOperation(operation)) {
           const amount = operation.amount;
-          const type = operation.type === 'TokenSupplyIncrease' ? 'mint' : 'burn';
+          const type = String(operation.type) === 'TokenSupplyIncrease' ? 'mint' : 'burn';
           const formattedAmount = formatSupplyAmount(amount, decimals, fieldType);
 
           records.push({
@@ -100,7 +100,7 @@ export const fetchTokenSupplyHistory = async (
           });
         } else if (isModifyBalanceOperation(operation)) {
           const amount = operation.amount;
-          const type = operation.type === 'TokenModifyBalanceIncrease' ? 'mint' : 'burn';
+          const type = String(operation.type) === 'TokenModifyBalanceIncrease' ? 'mint' : 'burn';
           const formattedAmount = formatSupplyAmount(amount, decimals, fieldType);
 
           records.push({

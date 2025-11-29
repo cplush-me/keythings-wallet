@@ -1,0 +1,170 @@
+/* ============================================
+   SECTION & CONTAINER COMPONENT SYSTEM
+   Unified styles for page sections, cards, and containers
+   ============================================ */
+
+/* Glass Section - Standard container with glass effect */
+.glass-section {
+  padding: var(--spacing-md);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+}
+
+.glass-section--sm {
+  padding: var(--spacing-sm);
+  border-radius: var(--radius-sm);
+}
+
+/* Content Section - Subtle background container */
+.content-section {
+  padding: var(--spacing-md);
+  border-radius: var(--radius-md);
+  background: var(--surface-veil-weak);
+  border: 1px solid var(--surface-veil-bold);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+/* Section Header */
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+}
+
+.section-header h3 {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.section-header p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+}
+
+/* Section Icon */
+.section-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--surface-veil-bold);
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  flex-shrink: 0;
+}
+
+.section-icon--sm {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+
+.section-icon--lg {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+}
+
+.section-icon--danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.section-icon--success {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.section-icon--warning {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.section-icon--info {
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+/* Danger Section - For destructive action warnings */
+.danger-section {
+  padding: var(--spacing-md);
+  border-radius: var(--radius-md);
+  background: var(--danger-veil);
+  border: 1px solid var(--danger-border-soft);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+/* Info Section - For informational content */
+.info-section {
+  padding: var(--spacing-md);
+  border-radius: var(--radius-md);
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+/* Warning Section */
+.warning-section {
+  padding: var(--spacing-md);
+  border-radius: var(--radius-md);
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+/* Page Hero - Centered header section */
+.page-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--spacing-sm);
+}
+
+.page-hero-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--surface-veil-bold);
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  box-shadow: inset 0 1px 0 var(--glass-border);
+}
+
+.page-hero h1 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.page-hero p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+  max-width: 260px;
+}
+
+/* Divider */
+.section-divider {
+  height: 1px;
+  background: var(--border);
+  margin: var(--spacing-sm) 0;
+}
+
+.section-divider--strong {
+  background: var(--border-stronger);
+}
+

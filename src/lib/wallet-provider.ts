@@ -132,7 +132,7 @@ export const KETA_ERROR_CODES = {
   BALANCE_UNAVAILABLE: 5100
 } as const;
 
-export const NETWORK_CHAIN_IDS: { [key: KeetaNetworkName]: string } = {
+export const NETWORK_CHAIN_IDS: Record<KeetaNetworkName, string> = {
   test: '0x1',
   main: '0x3'
 };

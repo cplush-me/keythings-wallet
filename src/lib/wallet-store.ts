@@ -9,8 +9,8 @@ export type WalletMeta = {
 const LIST_KEY = 'keeta.wallets.v1';
 const ACTIVE_KEY = 'keeta.wallet.activeId';
 
-type WalletListStoragePayload = Partial<{ [key: typeof LIST_KEY]: unknown }>;
-type ActiveWalletStoragePayload = Partial<{ [key: typeof ACTIVE_KEY]: unknown }>;
+type WalletListStoragePayload = { [LIST_KEY]?: unknown };
+type ActiveWalletStoragePayload = { [ACTIVE_KEY]?: unknown };
 
 type LocalStorageArea = chrome.storage.LocalStorageArea;
 

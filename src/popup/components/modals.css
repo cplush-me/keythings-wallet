@@ -1,33 +1,153 @@
-/* Modal and Dialog Components */
+/* ============================================
+   MODAL & DIALOG COMPONENT SYSTEM
+   Unified styles for overlays, modals, and dialogs
+   ============================================ */
 
-/* Generic dialog for confirmations */
+/* Modal Overlay - Base backdrop for all modals */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--overlay-scrim);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  z-index: 1000;
+  animation: modal-fade-in var(--anim-short) ease-out;
+}
+
+/* Dialog backdrop - lighter overlay for simple confirmations */
 .dialog-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(10, 10, 10, 0.85);
+  background: var(--overlay-scrim);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 200;
 }
 
-/* Account menu backdrop */
+/* Account menu backdrop - blur overlay for menus */
 .account-menu-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.7);
+  background: var(--overlay-scrim);
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
   z-index: 100;
-  animation: fadeIn 0.15s ease-out;
+  animation: modal-fade-in 0.15s ease-out;
 }
 
-@keyframes fadeIn {
+/* Modal Content - The actual modal panel */
+.modal-content {
+  width: min(400px, calc(100% - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 18px;
+  border: 1px solid var(--border-stronger);
+  background: linear-gradient(180deg, rgba(26, 26, 26, 0.96), rgba(17, 17, 17, 0.94));
+  box-shadow: var(--shadow-hero);
+  color: var(--text);
+  animation: modal-slide-up var(--anim-medium) var(--anim-ease);
+}
+
+.modal-content--sm {
+  width: min(340px, calc(100% - 32px));
+}
+
+.modal-content--lg {
+  width: min(480px, calc(100% - 32px));
+}
+
+/* Modal Header */
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.modal-header h2,
+.modal-header h3 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.modal-header--danger svg {
+  color: var(--danger);
+}
+
+/* Modal Close Button */
+.modal-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: var(--surface-veil);
+  color: var(--text);
+  cursor: pointer;
+  transition: all var(--anim-short) ease;
+  flex-shrink: 0;
+}
+
+.modal-close:hover {
+  background: var(--border-hairline);
+}
+
+.modal-close:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Modal Body */
+.modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Modal Footer */
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.modal-footer--center {
+  justify-content: center;
+}
+
+/* Modal Description Text */
+.modal-description {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+/* Modal Animations */
+@keyframes modal-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modal-slide-up {
   from {
     opacity: 0;
+    transform: translateY(16px) scale(0.96);
   }
-
   to {
     opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }

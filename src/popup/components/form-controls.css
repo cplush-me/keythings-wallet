@@ -1,0 +1,221 @@
+/* ============================================
+   FORM CONTROLS COMPONENT SYSTEM
+   Unified styles for form groups, labels, and inputs
+   ============================================ */
+
+/* Form Group - Container for label + input + error */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.form-group--inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Form Label */
+.form-label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text);
+}
+
+.form-label--sm {
+  font-size: var(--font-size-xs);
+}
+
+/* Form Hint - Helper text below inputs */
+.form-hint {
+  font-size: var(--font-size-xs);
+  color: var(--muted);
+  margin: 0;
+}
+
+/* Form Error */
+.form-error {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--danger-veil-strong);
+  background: var(--danger-veil);
+  color: var(--danger);
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+}
+
+/* Form Input - Standard text input */
+.form-input {
+  width: 100%;
+  padding: 0 var(--control-padding-inline);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-overlay);
+  color: var(--text);
+  font-size: var(--font-size-sm);
+  min-height: var(--control-height);
+  height: var(--control-height);
+  box-sizing: border-box;
+  transition: border-color var(--anim-short) ease, 
+              background var(--anim-short) ease, 
+              box-shadow var(--anim-short) ease;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: var(--input-border-focus);
+  background: var(--glass-surface);
+  box-shadow: var(--focus-ring);
+}
+
+.form-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.form-input::placeholder {
+  color: var(--muted);
+}
+
+.form-input--error {
+  border-color: var(--danger);
+}
+
+/* Form Textarea */
+.form-textarea {
+  width: 100%;
+  min-height: 110px;
+  padding: var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-surface);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  line-height: 1.45;
+  resize: vertical;
+  box-sizing: border-box;
+  transition: border-color var(--anim-short) ease, box-shadow var(--anim-short) ease;
+}
+
+.form-textarea:focus {
+  outline: none;
+  border-color: var(--input-border-hover);
+  box-shadow: var(--focus-ring);
+}
+
+/* Form Select/Dropdown Trigger */
+.form-select {
+  width: 100%;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--glass-border);
+  background: var(--surface-veil);
+  color: var(--text);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  transition: border-color var(--anim-short) ease, background var(--anim-short) ease;
+  appearance: none;
+}
+
+.form-select:hover {
+  border-color: var(--surface-veil-ultra);
+  background: var(--surface-veil-bold);
+}
+
+.form-select:focus {
+  outline: none;
+  border-color: var(--input-border-focus);
+}
+
+/* Form Toggle Row - Label + toggle switch */
+.form-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+}
+
+.form-toggle-text {
+  flex: 1;
+  text-align: left;
+}
+
+.form-toggle-text span {
+  font-weight: var(--font-weight-medium);
+  color: var(--text);
+}
+
+.form-toggle-text p {
+  margin: 4px 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--muted);
+}
+
+/* Form Actions Row */
+.form-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.form-actions--row {
+  flex-direction: row;
+  justify-content: flex-end;
+}
+
+.form-actions--center {
+  align-items: center;
+}
+
+/* Form Button - Consistent button styling for forms */
+.form-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  width: 100%;
+  min-height: var(--control-height);
+  height: var(--control-height);
+  border-radius: 9999px;
+  border: 1px solid var(--surface-veil-dim);
+  background: var(--glass-surface);
+  color: var(--text);
+  font-size: var(--font-size-sm);
+  padding: 0 var(--control-padding-inline);
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: all var(--anim-short) ease;
+}
+
+.form-button:hover:not(:disabled) {
+  background: var(--surface-veil-bold);
+  border-color: var(--focus-ring-strong);
+}
+
+.form-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.form-button--primary {
+  background: var(--surface-veil-dim);
+  border-color: var(--checkbox-checked-border);
+  color: var(--black);
+}
+
+.form-button--primary:hover:not(:disabled) {
+  background: var(--surface-veil-ultra);
+}
+
+.form-button--danger {
+  background: var(--danger-bg);
+  border-color: var(--danger-border-soft);
+  color: var(--danger);
+}
+
+.form-button--danger:hover:not(:disabled) {
+  background: var(--danger-veil-strong);
+}
+
