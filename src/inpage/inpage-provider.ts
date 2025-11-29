@@ -380,7 +380,21 @@ function setupInpageProvider(): void {
     async getBalance(address?: string) {
       const capability = await ensureCapabilityToken('read');
       const result = await provider.request({ method: 'keeta_getBalance', params: address ? [address, { capabilityToken: capability.token }] : undefined });
-      return(typeof result === 'string' ? result : String(result ?? '0'));
+      if (typeof result === 'string') {
+        return(result);
+      }
+      if (typeof result === 'number' || typeof result === 'bigint') {
+        return(result.toString());
+      }
+      if (result === null || result === undefined) {
+        return('0');
+      }
+
+      try {
+        return(JSON.stringify(result));
+      } catch {
+        return('0');
+      }
     },
     async getAllBalances() {
       const capability = await ensureCapabilityToken('read');
@@ -418,7 +432,22 @@ function setupInpageProvider(): void {
         method: 'keeta_signMessage',
         params: [message, { capabilityToken: capability.token }]
       });
-      return(typeof result === 'string' ? result : String(result ?? ''));
+      if (typeof result === 'string') {
+        return(result);
+      }
+      if (result === null || result === undefined) {
+        return('');
+      }
+
+      if (result instanceof Uint8Array) {
+        return(new TextDecoder().decode(result));
+      }
+
+      try {
+        return(JSON.stringify(result));
+      } catch {
+        return('');
+      }
     },
     async requestCapabilities(capabilities) {
       if (!Array.isArray(capabilities) || capabilities.some((entry) => !isValidCapability(entry))) {
