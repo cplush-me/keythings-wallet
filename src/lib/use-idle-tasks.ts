@@ -27,6 +27,7 @@ export function scheduleChunks<T, R>(
     const results: R[] = [];
     let index = 0;
     const { timeout = 5000 } = options;
+    let scheduleNext: (() => void) | null = null;
 
     const processChunk = (deadline?: IdleDeadline) => {
       const startTime = Date.now();
@@ -36,13 +37,13 @@ export function scheduleChunks<T, R>(
         if (deadline) {
           if (deadline.timeRemaining() <= 0 && !deadline.didTimeout) {
             // No time left, schedule next chunk
-            scheduleNext();
+            scheduleNext?.();
             return;
           }
         } else {
           // Fallback: check elapsed time (max 50ms per chunk)
           if (Date.now() - startTime > 50) {
-            scheduleNext();
+            scheduleNext?.();
             return;
           }
         }
@@ -64,7 +65,7 @@ export function scheduleChunks<T, R>(
       resolve(results);
     };
 
-    const scheduleNext = () => {
+    scheduleNext = () => {
       if (typeof requestIdleCallback !== 'undefined') {
         requestIdleCallback(processChunk, { timeout });
       } else {

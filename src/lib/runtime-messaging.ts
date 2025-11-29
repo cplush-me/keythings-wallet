@@ -34,6 +34,7 @@ export function sendRuntimeMessage<Response = unknown>(
     const { timeoutMs, signal } = options ?? {};
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
     let settled = false;
+    let abortListener: (() => void) | null = null;
 
     const cleanup = () => {
       if (timeoutId !== null) {
@@ -63,7 +64,7 @@ export function sendRuntimeMessage<Response = unknown>(
       resolve(value);
     };
 
-    const abortListener = () => {
+    abortListener = () => {
       const reason = signal?.reason;
       if (reason instanceof Error) {
         rejectOnce(reason);

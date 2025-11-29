@@ -26,6 +26,13 @@ export interface OperationFeeResult {
   summary?: BuilderNetworkFeeSummary | null;
 }
 
+export function getDefaultOperationFee(
+  _operation: 'mint' | 'burn' | 'distribute' | 'send' | 'setInfo' | 'updatePermissions' | 'createToken'
+): string {
+  // Neutral default without hardcoded base token formatting
+  return('0');
+}
+
 /**
  * Calculate operation fees for different token operations
  */
@@ -161,12 +168,3 @@ export async function calculateOperationFee(
   }
 }
 
-/**
- * Get a default fee for operations when calculation fails
- */
-export function getDefaultOperationFee(
-  _operation: 'mint' | 'burn' | 'distribute' | 'send' | 'setInfo' | 'updatePermissions' | 'createToken'
-): string {
-  // Neutral default without hardcoded base token formatting
-  return('0');
-}

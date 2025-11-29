@@ -105,6 +105,110 @@ const tokenDebug: (...args: unknown[]) => void = TOKEN_DEBUG_ENABLED ? (...args)
 
 type BlockInstance = InstanceType<typeof KeetaNet.lib.Block>;
 
+// Helper functions - moved here to avoid use-before-define errors
+function isObject(value: unknown): value is { [key: string]: unknown } {
+  return(typeof value === 'object' && value !== null);
+}
+
+const toTrimmedString = (value: unknown): string | null => {
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return(trimmed.length > 0 ? trimmed : null);
+  }
+
+  if (isObject(value) && typeof (value as { publicKeyString?: unknown }).publicKeyString === 'string') {
+    return(toTrimmedString((value as { publicKeyString: string }).publicKeyString));
+  }
+
+  return(null);
+};
+
+const toAccountString = (value: unknown): string | null => {
+  // Handle AccountInstance objects - they have publicKeyString.get() method
+  if (KeetaNet.lib.Account.isInstance?.(value)) {
+    try {
+      const accountInstance = value as AccountInstance;
+      const publicKeyString = (accountInstance as { publicKeyString?: { get?: () => string } | string }).publicKeyString;
+      if (publicKeyString) {
+        if (typeof publicKeyString === 'object' && typeof publicKeyString.get === 'function') {
+          const accountStr = publicKeyString.get();
+          if (typeof accountStr === 'string' && accountStr.trim()) {
+            return(accountStr.trim());
+          }
+        } else if (typeof publicKeyString === 'string' && publicKeyString.trim()) {
+          return(publicKeyString.trim());
+        }
+      }
+    } catch {
+      // Fall through to other methods
+    }
+  }
+
+  const candidate = toTrimmedString(value);
+  if (candidate) {
+    try {
+      return(normalizeAccountPublicKey({ publicKeyString: candidate }));
+    } catch {
+      return(candidate);
+    }
+  }
+
+  if (isObject(value) && typeof (value as { toString?: () => string }).toString === 'function') {
+    try {
+      const fromToString = (value as { toString: () => string }).toString();
+      if (typeof fromToString === 'string' && fromToString.trim() && fromToString !== '[object Object]') {
+        return(fromToString.trim());
+      }
+    } catch {
+      // ignore conversion errors
+    }
+  }
+
+  return(null);
+};
+
+const parseTransactionOperation = (value: unknown): KeetaTransactionOperation | null => {
+  if (!isObject(value) || typeof (value as { type?: unknown }).type !== 'string') {
+    return(null);
+  }
+
+  const record = value;
+  const operation: KeetaTransactionOperation = { type: record.type as string };
+
+  if (typeof record.tokenAccount === 'string') {
+    operation.tokenAccount = record.tokenAccount;
+  }
+
+  if (typeof record.amount === 'string') {
+    operation.amount = record.amount;
+  }
+
+  if (isObject(record.info) && !Array.isArray(record.info)) {
+    operation.info = record.info;
+  }
+
+  return(operation);
+};
+
+const toStringIfPossible = (value: unknown): string | null => {
+  if (typeof value === 'string') {
+    return(value);
+  }
+  
+  if (isObject(value) && typeof (value as { toString?: () => string }).toString === 'function') {
+    try {
+      const result = (value as { toString: () => string }).toString();
+      if (typeof result === 'string' && result !== '[object Object]') {
+        return(result);
+      }
+    } catch {
+      // ignore conversion errors
+    }
+  }
+  
+  return(null);
+};
+
 const ADDRESS_BODY_PATTERN = /^[a-z2-7]+$/;
 const DECIMAL_AMOUNT_PATTERN = /^\d+(?:\.\d+)?$/;
 const INTEGER_AMOUNT_PATTERN = /^\d+$/;
@@ -501,63 +605,6 @@ const toAcceptedPermissions = (value: unknown): BuilderPermissionsParam | undefi
   }
 
   return(undefined);
-};
-
-const toTrimmedString = (value: unknown): string | null => {
-  if (typeof value === 'string') {
-    const trimmed = value.trim();
-    return(trimmed.length > 0 ? trimmed : null);
-  }
-
-  if (isObject(value) && typeof (value as { publicKeyString?: unknown }).publicKeyString === 'string') {
-    return(toTrimmedString((value as { publicKeyString: string }).publicKeyString));
-  }
-
-  return(null);
-};
-
-const toAccountString = (value: unknown): string | null => {
-  // Handle AccountInstance objects - they have publicKeyString.get() method
-  if (KeetaNet.lib.Account.isInstance?.(value)) {
-    try {
-      const accountInstance = value as AccountInstance;
-      const publicKeyString = (accountInstance as { publicKeyString?: { get?: () => string } | string }).publicKeyString;
-      if (publicKeyString) {
-        if (typeof publicKeyString === 'object' && typeof publicKeyString.get === 'function') {
-          const accountStr = publicKeyString.get();
-          if (typeof accountStr === 'string' && accountStr.trim()) {
-            return(accountStr.trim());
-          }
-        } else if (typeof publicKeyString === 'string' && publicKeyString.trim()) {
-          return(publicKeyString.trim());
-        }
-      }
-    } catch {
-      // Fall through to other methods
-    }
-  }
-
-  const candidate = toTrimmedString(value);
-  if (candidate) {
-    try {
-      return(normalizeAccountPublicKey({ publicKeyString: candidate }));
-    } catch {
-      return(candidate);
-    }
-  }
-
-  if (isObject(value) && typeof (value as { toString?: () => string }).toString === 'function') {
-    try {
-      const fromToString = (value as { toString: () => string }).toString();
-      if (typeof fromToString === 'string' && fromToString.trim() && fromToString !== '[object Object]') {
-        return(fromToString.trim());
-      }
-    } catch {
-      // ignore conversion errors
-    }
-  }
-
-  return(null);
 };
 
 const toAmountString = (value: unknown): string | null => {
@@ -1082,10 +1129,6 @@ const UNLOCK_CHECK_INTERVAL_MS = 500;
 const CAPABILITY_TOKEN_TTL_MS = 86_400_000; // 24 hours
 const SUPPORTED_CAPABILITIES: readonly KeetaCapability[] = ['read', 'sign', 'transact', 'network'];
 
-function isObject(value: unknown): value is { [key: string]: unknown } {
-  return(typeof value === 'object' && value !== null);
-}
-
 
 function isRpcRequestMessage(value: unknown): value is RpcRequestMessage {
   if (!isObject(value)) {return(false);}
@@ -1268,29 +1311,6 @@ function ensureTransaction(value: unknown): KeetaTransaction {
   }
 
   return(result);
-}
-
-function parseTransactionOperation(value: unknown): KeetaTransactionOperation | null {
-  if (!isObject(value) || typeof (value as { type?: unknown }).type !== 'string') {
-    return(null);
-  }
-
-  const record = value;
-  const operation: KeetaTransactionOperation = { type: record.type as string };
-
-  if (typeof record.tokenAccount === 'string') {
-    operation.tokenAccount = record.tokenAccount;
-  }
-
-  if (typeof record.amount === 'string') {
-    operation.amount = record.amount;
-  }
-
-  if (isObject(record.info) && !Array.isArray(record.info)) {
-    operation.info = record.info;
-  }
-
-  return(operation);
 }
 
 function parseTransactionPayload(value: unknown): KeetaTransaction | null {
@@ -1672,34 +1692,6 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
       secureLogger.warn('[PARSE_PENDING] Unknown request type:', requestType);
       return(null);
   }
-}
-
-function toStringIfPossible(value: unknown): string | null {
-  if (typeof value === 'string') {
-    const trimmed = value.trim();
-    return(trimmed.length > 0 ? trimmed : null);
-  }
-
-  if (!value) {
-    return(null);
-  }
-
-  if (isObject(value)) {
-    const normalised = normalizeAccountPublicKey(value as { publicKeyString?: unknown });
-    if (normalised) {
-      return(normalised);
-    }
-  }
-
-  if (typeof (value as { toString?: () => string }).toString === 'function') {
-    const str = (value as { toString: () => string }).toString();
-    if (typeof str === 'string') {
-      const trimmed = str.trim();
-      return(trimmed.length > 0 ? trimmed : null);
-    }
-  }
-
-  return(null);
 }
 
 function toTokenAddressString(value: unknown): string | null {

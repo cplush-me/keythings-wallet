@@ -321,6 +321,25 @@ async function deriveKey(password: string, salt: Uint8Array) {
   }
 }
 
+export async function secureStoreSet(key: string, secret: StoredSecret) {
+  const masterKey = await getMasterKey();
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const payload = serializeSecret(secret);
+  const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: toCryptoBuffer(iv) }, masterKey, toCryptoBuffer(payload));
+
+  await storeSecretRecord({
+    keyId: `${STORAGE_KEY_PREFIX}${key}`,
+    iv: toCryptoBuffer(iv),
+    ciphertext,
+    createdAt: Date.now(),
+    metadata: {
+      version: secret.version
+    }
+  });
+
+  await removeLegacySecret(`${STORAGE_KEY_PREFIX}${key}`);
+}
+
 export async function encryptSeed(seed: Uint8Array, password: string, mnemonic?: string): Promise<StoredSecret> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -399,24 +418,6 @@ export async function migrateStoredSecret(
   }
 }
 
-export async function secureStoreSet(key: string, secret: StoredSecret) {
-  const masterKey = await getMasterKey();
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const payload = serializeSecret(secret);
-  const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: toCryptoBuffer(iv) }, masterKey, toCryptoBuffer(payload));
-
-  await storeSecretRecord({
-    keyId: `${STORAGE_KEY_PREFIX}${key}`,
-    iv: toCryptoBuffer(iv),
-    ciphertext,
-    createdAt: Date.now(),
-    metadata: {
-      version: secret.version
-    }
-  });
-
-  await removeLegacySecret(`${STORAGE_KEY_PREFIX}${key}`);
-}
 
 export async function secureStoreGet(key: string): Promise<NormalisedStoredSecret | null> {
   const record = await getSecretRecord(`${STORAGE_KEY_PREFIX}${key}`);

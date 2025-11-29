@@ -26,6 +26,43 @@ export function calculateMaxImageSize(): number {
   return(Math.floor(maxImageSize * 0.70)); // ~3,800 bytes for image data
 }
 
+function calculateOptimalDimensions(
+  img: HTMLImageElement,
+  maxSizeBytes: number,
+  options: CompressionOptions
+): { width: number; height: number; quality: number } {
+  const { maxWidth = 256, maxHeight = 256, quality: targetQuality = 0.8 } = options;
+
+  // Start with maximum allowed dimensions
+  let width = Math.min(img.width, maxWidth);
+  let height = Math.min(img.height, maxHeight);
+
+  // Maintain aspect ratio
+  const aspectRatio = img.width / img.height;
+  if (width / height > aspectRatio) {
+    width = height * aspectRatio;
+  } else {
+    height = width / aspectRatio;
+  }
+
+  // Ensure dimensions are integers
+  width = Math.floor(width);
+  height = Math.floor(height);
+
+  // Estimate file size and adjust quality if needed
+  const pixels = width * height;
+  const estimatedBytesPerPixel = 3; // RGB
+  const estimatedSize = pixels * estimatedBytesPerPixel * targetQuality;
+
+  let quality = targetQuality;
+  if (estimatedSize > maxSizeBytes) {
+    // Reduce quality to fit within size limit
+    quality = Math.max(0.1, (maxSizeBytes / estimatedSize) * targetQuality);
+  }
+
+  return({ width, height, quality });
+}
+
 /**
  * Compress an image to fit within the metadata size limit
  */
@@ -115,40 +152,4 @@ export function compressImageForMetadata(
 /**
  * Calculate optimal dimensions and quality for the image
  */
-function calculateOptimalDimensions(
-  img: HTMLImageElement,
-  maxSizeBytes: number,
-  options: CompressionOptions
-): { width: number; height: number; quality: number } {
-  const { maxWidth = 256, maxHeight = 256, quality: targetQuality = 0.8 } = options;
-
-  // Start with maximum allowed dimensions
-  let width = Math.min(img.width, maxWidth);
-  let height = Math.min(img.height, maxHeight);
-
-  // Maintain aspect ratio
-  const aspectRatio = img.width / img.height;
-  if (width / height > aspectRatio) {
-    width = height * aspectRatio;
-  } else {
-    height = width / aspectRatio;
-  }
-
-  // Ensure dimensions are integers
-  width = Math.floor(width);
-  height = Math.floor(height);
-
-  // Estimate file size and adjust quality if needed
-  const pixels = width * height;
-  const estimatedBytesPerPixel = 3; // RGB
-  const estimatedSize = pixels * estimatedBytesPerPixel * targetQuality;
-
-  let quality = targetQuality;
-  if (estimatedSize > maxSizeBytes) {
-    // Reduce quality to fit within size limit
-    quality = Math.max(0.1, (maxSizeBytes / estimatedSize) * targetQuality);
-  }
-
-  return({ width, height, quality });
-}
 

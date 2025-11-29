@@ -26,6 +26,110 @@ const BlockedAccountRecordSchema = z.object({
 
 const BlockedAccountListSchema = z.array(BlockedAccountRecordSchema);
 
+/**
+ * Block an account by revoking ACCESS permissions
+ *
+ * @param userClient - The Keeta UserClient instance
+ * @param tokenAccount - The token account to block access to
+ * @param targetAccount - The account to block
+ * @returns Promise<string> - Transaction hash
+ */
+export async function blockAccount(
+  userClient: KeetaNet.UserClient,
+  tokenAccount: KeetaAccount,
+  targetAccount: KeetaAccount
+): Promise<PublishBuilderResult> {
+  try {
+    secureLogger.info('Revoking ACCESS permission to block account', {
+      tokenAccount: tokenAccount.publicKeyString.get(),
+      targetAccount: targetAccount.publicKeyString.get()
+    });
+
+    const builder = userClient.initBuilder();
+
+    // CRITICAL: Update accounts context to establish proper permission checks
+    const signerAccount = userClient.signer ?? undefined;
+    builder.updateAccounts({
+      account: userClient.account,
+      ...(signerAccount ? { signer: signerAccount } : {})
+    });
+
+    // Remove ACCESS permission from the target account for this token
+    builder.updatePermissions(
+      targetAccount,
+      new KeetaNet.lib.Permissions(['ACCESS']) satisfies KeetaPermissions, // Permissions to remove
+      tokenAccount, // Target token
+      KeetaNet.lib.Block.AdjustMethod.SUBTRACT, // Remove permissions
+      { account: tokenAccount } // Token account context
+    );
+
+    secureLogger.debug('Computing block-account transaction');
+    await builder.computeBlocks();
+
+    secureLogger.debug('Publishing block-account transaction');
+    const publishResult = await userClient.publishBuilder(builder);
+
+    secureLogger.info('Account blocked successfully', { publishResult });
+    return(publishResult);
+  } catch (error) {
+    secureLogger.error('Failed to block account via SDK', error);
+    const reason = error instanceof Error ? error.message : String(error);
+    throw(new Error(`Failed to block account: ${reason}`));
+  }
+}
+
+/**
+ * Unblock an account by granting ACCESS permissions back
+ *
+ * @param userClient - The Keeta UserClient instance
+ * @param tokenAccount - The token account to unblock access to
+ * @param targetAccount - The account to unblock
+ * @returns Promise<string> - Transaction hash
+ */
+export async function unblockAccount(
+  userClient: KeetaNet.UserClient,
+  tokenAccount: KeetaAccount,
+  targetAccount: KeetaAccount
+): Promise<PublishBuilderResult> {
+  try {
+    secureLogger.info('Restoring ACCESS permission to previously blocked account', {
+      tokenAccount: tokenAccount.publicKeyString.get(),
+      targetAccount: targetAccount.publicKeyString.get()
+    });
+
+    const builder = userClient.initBuilder();
+
+    // CRITICAL: Update accounts context to establish proper permission checks
+    const signerAccount = userClient.signer ?? undefined;
+    builder.updateAccounts({
+      account: userClient.account,
+      ...(signerAccount ? { signer: signerAccount } : {})
+    });
+
+    // Grant ACCESS permission back to the target account for this token
+    builder.updatePermissions(
+      targetAccount,
+      new KeetaNet.lib.Permissions(['ACCESS']) satisfies KeetaPermissions, // Permissions to add
+      tokenAccount, // Target token
+      KeetaNet.lib.Block.AdjustMethod.ADD, // Add permissions
+      { account: tokenAccount } // Token account context
+    );
+
+    secureLogger.debug('Computing unblock-account transaction');
+    await builder.computeBlocks();
+
+    secureLogger.debug('Publishing unblock-account transaction');
+    const publishResult = await userClient.publishBuilder(builder);
+
+    secureLogger.info('Account unblocked successfully', { publishResult });
+    return(publishResult);
+  } catch (error) {
+    secureLogger.error('Failed to unblock account via SDK', error);
+    const reason = error instanceof Error ? error.message : String(error);
+    throw(new Error(`Failed to unblock account: ${reason}`));
+  }
+}
+
 export async function getBlockedAccounts(): Promise<BlockedAccountRecord[]> {
   try {
     const result = await chrome.storage.local.get(STORAGE_KEY);
@@ -143,102 +247,6 @@ export async function updateBlockedAccount(id: string, updates: Partial<Omit<Blo
  * @param targetAccount - The account to block
  * @returns Promise<string> - Transaction hash
  */
-export async function blockAccount(
-  userClient: KeetaNet.UserClient,
-  tokenAccount: KeetaAccount,
-  targetAccount: KeetaAccount
-): Promise<PublishBuilderResult> {
-  try {
-    secureLogger.info('Revoking ACCESS permission to block account', {
-      tokenAccount: tokenAccount.publicKeyString.get(),
-      targetAccount: targetAccount.publicKeyString.get()
-    });
-
-    const builder = userClient.initBuilder();
-
-    // CRITICAL: Update accounts context to establish proper permission checks
-    const signerAccount = userClient.signer ?? undefined;
-    builder.updateAccounts({
-      account: userClient.account,
-      ...(signerAccount ? { signer: signerAccount } : {})
-    });
-
-    // Remove ACCESS permission from the target account for this token
-    builder.updatePermissions(
-      targetAccount,
-      new KeetaNet.lib.Permissions(['ACCESS']) satisfies KeetaPermissions, // Permissions to remove
-      tokenAccount, // Target token
-      KeetaNet.lib.Block.AdjustMethod.SUBTRACT, // Remove permissions
-      { account: tokenAccount } // Token account context
-    );
-
-    secureLogger.debug('Computing block-account transaction');
-    await builder.computeBlocks();
-
-    secureLogger.debug('Publishing block-account transaction');
-    const publishResult = await userClient.publishBuilder(builder);
-
-    secureLogger.info('Account blocked successfully', { publishResult });
-    return(publishResult);
-  } catch (error) {
-    secureLogger.error('Failed to block account via SDK', error);
-    const reason = error instanceof Error ? error.message : String(error);
-    throw(new Error(`Failed to block account: ${reason}`));
-  }
-}
-
-/**
- * Unblock an account by granting ACCESS permissions back
- *
- * @param userClient - The Keeta UserClient instance
- * @param tokenAccount - The token account to unblock access to
- * @param targetAccount - The account to unblock
- * @returns Promise<string> - Transaction hash
- */
-export async function unblockAccount(
-  userClient: KeetaNet.UserClient,
-  tokenAccount: KeetaAccount,
-  targetAccount: KeetaAccount
-): Promise<PublishBuilderResult> {
-  try {
-    secureLogger.info('Restoring ACCESS permission to previously blocked account', {
-      tokenAccount: tokenAccount.publicKeyString.get(),
-      targetAccount: targetAccount.publicKeyString.get()
-    });
-
-    const builder = userClient.initBuilder();
-
-    // CRITICAL: Update accounts context to establish proper permission checks
-    const signerAccount = userClient.signer ?? undefined;
-    builder.updateAccounts({
-      account: userClient.account,
-      ...(signerAccount ? { signer: signerAccount } : {})
-    });
-
-    // Grant ACCESS permission back to the target account for this token
-    builder.updatePermissions(
-      targetAccount,
-      new KeetaNet.lib.Permissions(['ACCESS']) satisfies KeetaPermissions, // Permissions to add
-      tokenAccount, // Target token
-      KeetaNet.lib.Block.AdjustMethod.ADD, // Add permissions
-      { account: tokenAccount } // Token account context
-    );
-
-    secureLogger.debug('Computing unblock-account transaction');
-    await builder.computeBlocks();
-
-    secureLogger.debug('Publishing unblock-account transaction');
-    const publishResult = await userClient.publishBuilder(builder);
-
-    secureLogger.info('Account unblocked successfully', { publishResult });
-    return(publishResult);
-  } catch (error) {
-    secureLogger.error('Failed to unblock account via SDK', error);
-    const reason = error instanceof Error ? error.message : String(error);
-    throw(new Error(`Failed to unblock account: ${reason}`));
-  }
-}
-
 /**
  * Check if an account is blocked from using a token
  *
