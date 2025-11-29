@@ -5,7 +5,7 @@ import './components/contacts-row.css';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
-import type { TokenAccount } from '~/lib/keeta-account-types';
+import type { TokenAddress } from '~/lib/keeta-account-types';
 import type { PermissionFlagNames } from '~/lib/keeta-sdk-service';
 
 const short = (value: string): string => (value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value);
@@ -13,7 +13,7 @@ const short = (value: string): string => (value.length > 18 ? `${value.slice(0, 
 type AdminsProps = {
   onAddAdmin?: () => void;
   userClient?: KeetaNet.UserClient;
-  tokenAccount?: TokenAccount;
+  tokenAccount?: TokenAddress;
   onAccountChange?: () => void;
   reloadKey?: number | string;
 };

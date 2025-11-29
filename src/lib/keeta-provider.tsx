@@ -17,6 +17,7 @@ import {
   type HistoryRecord,
   type GenericAccount,
   type NonIdentifierAccount,
+  type TokenAddress,
   type TokenAccount
 } from './keeta-sdk-service';
 import { normaliseSeedString, normaliseBalances } from './keeta-utils';
@@ -103,7 +104,7 @@ type KeetaActions = {
   sendTokens?: (
     to: string | GenericAccount,
     amount: bigint | number,
-    token?: string | TokenAccount,
+    token?: string | TokenAddress,
     memo?: string,
     externalData?: string
   ) => Promise<unknown>;
@@ -620,7 +621,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const sendTokens = useCallback(async (
     to: string | GenericAccount,
     amount: bigint | number,
-    token?: string | TokenAccount,
+    token?: string | TokenAddress,
     memo?: string,
     externalData?: string
   ) => {
@@ -629,13 +630,13 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     // Ensure amount is bigint
     const amt = typeof amount === 'bigint' ? amount : BigInt(amount);
     const recipient = typeof to === 'string' ? KeetaNet.lib.Account.fromPublicKeyString(to) : to;
-    const tokenAccount: TokenAccount = (() => {
+    const tokenAccount: TokenAddress = (() => {
       if (typeof token === 'string') {
         const parsed = KeetaNet.lib.Account.fromPublicKeyString(token);
         if (parsed.keyType !== KeetaNet.lib.Account.AccountKeyAlgorithm.TOKEN) {
           throw new Error('Provided token identifier is not a token account');
         }
-        return parsed as TokenAccount;
+        return parsed as TokenAddress;
       }
 
       if (token) {

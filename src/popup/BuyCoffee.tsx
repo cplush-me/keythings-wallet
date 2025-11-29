@@ -112,7 +112,7 @@ export default function BuyCoffee({ onBack, onSubmitTip, client, baseTokenAddres
     amount: amountBigInt,
     recipient: KEYTHINGS_TIP_ADDRESS,
     enabled: canQuoteFee,
-    requireTokenAccount: false,
+    requireTokenAddress: false,
     requireSigner: false
   });
 

@@ -8,14 +8,14 @@ import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
 import { NetworkErrorHandler } from '~/lib/network-error-handler';
-import type { TokenAccount } from '~/lib/keeta-account-types';
+import type { TokenAddress } from '~/lib/keeta-account-types';
 
 const short = (value: string): string => (value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value);
 
 type BlockedAccountsProps = {
   onAddBlockedAccount?: () => void;
   userClient?: KeetaNet.UserClient;
-  tokenAccount?: TokenAccount;
+  tokenAccount?: TokenAddress;
   onAccountChange?: () => void;
 };
 

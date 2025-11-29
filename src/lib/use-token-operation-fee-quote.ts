@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { useOperationFee, type UseOperationFeeProps } from './use-operation-fee';
 import { isTokenPublicKeyString } from './keeta-utils';
-import { isSignerAccount, type TokenAccount } from './keeta-account-types';
+import { isSignerAccount, type TokenAddress } from './keeta-account-types';
 import type { OperationFeeResult } from './operation-fee-calculator';
 import { useNetworkFeeSummary } from './use-network-fee-summary';
 import { useUserClient } from './use-user-client';
@@ -10,10 +10,10 @@ import { useUserClient } from './use-user-client';
 export interface UseTokenOperationFeeQuoteOptions
   extends Omit<UseOperationFeeProps, 'tokenAccount' | 'enabled'> {
   client?: KeetaNet.UserClient;
-  tokenAccount?: TokenAccount;
+  tokenAccount?: TokenAddress;
   tokenAddress?: string;
   enabled?: boolean;
-  requireTokenAccount?: boolean;
+  requireTokenAddress?: boolean;
   requireAmount?: boolean;
   requireRecipient?: boolean;
   requireTargetAccount?: boolean;
@@ -23,17 +23,17 @@ export interface UseTokenOperationFeeQuoteOptions
 }
 
 export interface UseTokenOperationFeeQuoteResult extends OperationFeeResult {
-  tokenAccount?: TokenAccount;
+  tokenAccount?: TokenAddress;
   isEnabled: boolean;
 }
 
 export function useTokenOperationFeeQuote({
   client,
   operation,
-  tokenAccount: providedTokenAccount,
+  tokenAccount: providedTokenAddress,
   tokenAddress,
   enabled = true,
-  requireTokenAccount,
+  requireTokenAddress,
   requireAmount,
   requireRecipient,
   requireTargetAccount,
@@ -46,8 +46,8 @@ export function useTokenOperationFeeQuote({
   const { network: userNetwork } = useUserClient();
 
   const tokenAccount = useMemo(() => {
-    if (providedTokenAccount) {
-      return(providedTokenAccount);
+    if (providedTokenAddress) {
+      return(providedTokenAddress);
     }
 
     if (!tokenAddress) {
@@ -66,9 +66,9 @@ export function useTokenOperationFeeQuote({
     } catch {
       return(undefined);
     }
-  }, [providedTokenAccount, tokenAddress]);
+  }, [providedTokenAddress, tokenAddress]);
 
-  const needsTokenAccount = requireTokenAccount ?? (operation !== 'send' && operation !== 'createToken');
+  const needsTokenAddress = requireTokenAddress ?? (operation !== 'send' && operation !== 'createToken');
   const needsAmount = requireAmount ?? ['mint', 'burn', 'distribute', 'send', 'createToken'].includes(operation);
   const needsRecipient = requireRecipient ?? ['distribute', 'send'].includes(operation);
   const needsTargetAccount = requireTargetAccount ?? operation === 'updatePermissions';
@@ -81,7 +81,7 @@ export function useTokenOperationFeeQuote({
   const hasClient = !!client;
   const clientAccount = client?.account;
   const hasClientAccount = !needsClientAccount || !!clientAccount;
-  const hasTokenAccount = !needsTokenAccount || !!tokenAccount;
+  const hasTokenAddress = !needsTokenAddress || !!tokenAccount;
   const hasAmount =
     !needsAmount || (feeParams.amount !== undefined && (typeof feeParams.amount === 'bigint' ? feeParams.amount > 0n : true));
   const hasRecipient = !needsRecipient || (typeof feeParams.recipient === 'string' && feeParams.recipient.trim().length > 0);
@@ -97,7 +97,7 @@ export function useTokenOperationFeeQuote({
     enabled &&
       hasClient &&
       hasClientAccount &&
-      hasTokenAccount &&
+      hasTokenAddress &&
       hasAmount &&
       hasRecipient &&
       hasTargetAccount &&

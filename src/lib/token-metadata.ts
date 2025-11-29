@@ -2,7 +2,7 @@ import type * as KeetaNet from '@keetanetwork/keetanet-client';
 import { encodeBase64 } from './base64';
 import { ensureDefaultPermission, toOptionalBaseFlagNames } from './permissions-utils';
 import { assertCanUpdateTokenInfo } from './token-permissions';
-import { assertSignerAccount, type TokenAccount } from './keeta-account-types';
+import { assertSignerAccount, type TokenAddress } from './keeta-account-types';
 import { extractPublishIdentifier } from './token-access-control';
 import { secureLogger } from './secure-logger';
 import { parseMetadata } from './keeta-amount-utils';
@@ -39,7 +39,7 @@ export function parseTokenMetadata(metadataBase64?: string | null): ParsedTokenM
 
 export async function updateTokenInfo(params: {
   client: KeetaNet.UserClient;
-  tokenAccount: TokenAccount;
+  tokenAccount: TokenAddress;
   adminAddress: string;
   name: string;
   symbol: string;

@@ -116,7 +116,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
     amount: tokenSupplyBaseUnits,
     accessMode: tokenAccess,
     enabled: Boolean(client),
-    requireTokenAccount: false
+    requireTokenAddress: false
   });
 
   // Handle image upload

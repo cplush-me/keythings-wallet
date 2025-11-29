@@ -1,5 +1,5 @@
 import type * as KeetaNet from '@keetanetwork/keetanet-client';
-import type { TokenAccount } from './keeta-account-types';
+import type { TokenAddress } from './keeta-account-types';
 import type { PermissionFlagNames } from '@keetanetwork/wallet-core';
 import { z } from 'zod';
 
@@ -35,7 +35,7 @@ const PermissionFlagsArraySchema = z.array(z.string());
 
 export async function getTokenPermissionSummary(params: {
   client: KeetaNet.UserClient;
-  tokenAccount: TokenAccount;
+  tokenAccount: TokenAddress;
   accountAddress: string;
 }): Promise<TokenPermissionSummary> {
   const { client, tokenAccount, accountAddress } = params;
@@ -109,7 +109,7 @@ export async function getTokenPermissionSummary(params: {
 
 export async function assertCanUpdateTokenInfo(params: {
   client: KeetaNet.UserClient;
-  tokenAccount: TokenAccount;
+  tokenAccount: TokenAddress;
   adminAddress: string;
 }): Promise<void> {
   const summary = await getTokenPermissionSummary({

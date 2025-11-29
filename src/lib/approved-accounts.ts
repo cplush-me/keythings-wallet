@@ -36,18 +36,18 @@ const ApprovedAccountRecordSchema: z.ZodType<ApprovedAccountRecord> = z.object({
  * Approve an account by granting ACCESS permissions
  *
  * @param userClient - The Keeta UserClient instance
- * @param tokenAccount - The token account to approve access to
+ * @param tokenAddress - The token account to approve access to
  * @param targetAccount - The account to approve
  * @returns Promise<string> - Transaction hash
  */
 export async function approveAccount(
   userClient: KeetaNet.UserClient,
-  tokenAccount: KeetaAccount,
+  tokenAddress: KeetaAccount,
   targetAccount: KeetaAccount
 ): Promise<PublishBuilderResult> {
   try {
     secureLogger.info('Granting ACCESS permission to account', {
-      tokenAccount: tokenAccount.publicKeyString.get(),
+      tokenAddress: tokenAddress.publicKeyString.get(),
       targetAccount: targetAccount.publicKeyString.get()
     });
 
@@ -64,9 +64,9 @@ export async function approveAccount(
     builder.updatePermissions(
       targetAccount,
       new KeetaNet.lib.Permissions(['ACCESS']) satisfies PermissionsInstance, // Permissions to add
-      tokenAccount, // Target token
+      tokenAddress, // Target token
       KeetaNet.lib.Block.AdjustMethod.ADD, // Add permissions
-      { account: tokenAccount } // Token account context
+      { account: tokenAddress } // Token account context
     );
 
     secureLogger.debug('Computing approval transaction blocks');
@@ -88,18 +88,18 @@ export async function approveAccount(
  * Unapprove an account by removing ACCESS permissions
  *
  * @param userClient - The Keeta UserClient instance
- * @param tokenAccount - The token account to unapprove access to
+ * @param tokenAddress - The token account to unapprove access to
  * @param targetAccount - The account to unapprove
  * @returns Promise<string> - Transaction hash
  */
 export async function unapproveAccount(
   userClient: KeetaNet.UserClient,
-  tokenAccount: KeetaAccount,
+  tokenAddress: KeetaAccount,
   targetAccount: KeetaAccount
 ): Promise<PublishBuilderResult> {
   try {
     secureLogger.info('Removing ACCESS permission from account', {
-      tokenAccount: tokenAccount.publicKeyString.get(),
+      tokenAddress: tokenAddress.publicKeyString.get(),
       targetAccount: targetAccount.publicKeyString.get()
     });
 
@@ -116,9 +116,9 @@ export async function unapproveAccount(
     builder.updatePermissions(
       targetAccount,
       new KeetaNet.lib.Permissions(['ACCESS']) satisfies PermissionsInstance, // Permissions to remove
-      tokenAccount, // Target token
+      tokenAddress, // Target token
       KeetaNet.lib.Block.AdjustMethod.SUBTRACT, // Remove permissions
-      { account: tokenAccount } // Token account context
+      { account: tokenAddress } // Token account context
     );
 
     secureLogger.debug('Computing unapproval transaction blocks');
@@ -190,7 +190,7 @@ export async function getApprovedAccounts(): Promise<ApprovedAccountRecord[]> {
 export async function addApprovedAccount(
   account: Omit<ApprovedAccountRecord, 'id' | 'createdAt'>,
   userClient?: KeetaNet.UserClient,
-  tokenAccount?: KeetaAccount
+  tokenAddress?: KeetaAccount
 ): Promise<void> {
   const existing = await getApprovedAccounts();
 
@@ -216,9 +216,9 @@ export async function addApprovedAccount(
     throw (new Error('Invalid Keeta address format'));
   }
 
-  if (userClient && tokenAccount && normalizedTargetAccount) {
+  if (userClient && tokenAddress && normalizedTargetAccount) {
     secureLogger.info('Approving account on-chain via SDK');
-    await approveAccount(userClient, tokenAccount, normalizedTargetAccount);
+    await approveAccount(userClient, tokenAddress, normalizedTargetAccount);
     secureLogger.info('Account approved on-chain via SDK');
   }
 
@@ -239,7 +239,7 @@ export async function addApprovedAccount(
 export async function removeApprovedAccount(
   accountId: string,
   userClient?: KeetaNet.UserClient,
-  tokenAccount?: KeetaAccount
+  tokenAddress?: KeetaAccount
 ): Promise<void> {
   const existing = await getApprovedAccounts();
   const accountToRemove = existing.find(account => account.id === accountId);
@@ -248,10 +248,10 @@ export async function removeApprovedAccount(
     throw (new Error('Approved account not found'));
   }
 
-  if (userClient && tokenAccount) {
+  if (userClient && tokenAddress) {
     secureLogger.info('Unapproving account on-chain via SDK');
     const targetAccount = KeetaNet.lib.Account.fromPublicKeyString(accountToRemove.address);
-    await unapproveAccount(userClient, tokenAccount, targetAccount);
+    await unapproveAccount(userClient, tokenAddress, targetAccount);
     secureLogger.info('Account unapproved on-chain via SDK');
   }
 
@@ -302,7 +302,7 @@ export async function updateApprovedAccount(accountId: string, updates: Partial<
  * Unapprove an account by removing ACCESS permissions
  *
  * @param userClient - The Keeta UserClient instance
- * @param tokenAccount - The token account to unapprove access to
+ * @param tokenAddress - The token account to unapprove access to
  * @param targetAccount - The account to unapprove
  * @returns Promise<string> - Transaction hash
  */

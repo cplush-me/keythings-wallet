@@ -1,7 +1,7 @@
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { formatTokenAmount } from './token-service';
 import type { TokenFieldType } from './token-service';
-import type { GenericAccount, TokenAccount } from '@keetanetwork/wallet-core';
+import type { GenericAccount, TokenAddress } from '@keetanetwork/wallet-core';
 import { assertSignerAccount } from './keeta-account-types';
 import { secureLogger } from './secure-logger';
 
@@ -60,7 +60,7 @@ export const formatSupplyAmount = (value: bigint, decimalPlaces: number, fieldTy
 
 export const fetchTokenSupplyHistory = async (
   client: KeetaNet.UserClient,
-  tokenAccount: TokenAccount,
+  tokenAccount: TokenAddress,
   decimalPlaces: number,
   fieldType: TokenFieldType,
   depth = 50
@@ -122,7 +122,7 @@ export const fetchTokenSupplyHistory = async (
 
 export const executeSupplyOperation = async (
   client: KeetaNet.UserClient,
-  tokenAccount: TokenAccount,
+  tokenAccount: TokenAddress,
   amount: bigint,
   action: 'mint' | 'burn',
   _targetAccount?: GenericAccount
@@ -152,7 +152,7 @@ export const executeSupplyOperation = async (
 
 export const fetchTokenSupplyState = async (
   client: KeetaNet.UserClient,
-  tokenAccount: TokenAccount,
+  tokenAccount: TokenAddress,
   decimalPlaces: number,
   fieldType: TokenFieldType
 ): Promise<TokenSupplyState> => {

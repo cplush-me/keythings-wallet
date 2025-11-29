@@ -7,14 +7,12 @@ import {
   seedBytesToString,
   seedToBytes,
   type GenericAccount,
-  type TokenAccount
+  type TokenAddress
 } from '@keetanetwork/wallet-core';
 
 const { AccountKeyAlgorithm } = Account;
 
-type TokenAddress = TokenAccount;
-
-const isTokenAccount = (account: GenericAccount): account is TokenAccount =>
+const isTokenAddress = (account: GenericAccount): account is TokenAddress =>
   account.keyType === AccountKeyAlgorithm.TOKEN;
 
 export const isTokenPublicKeyString = (value: unknown): value is TokenAddress => {
@@ -24,7 +22,7 @@ export const isTokenPublicKeyString = (value: unknown): value is TokenAddress =>
 
   try {
     const account = Account.fromPublicKeyString(value);
-    return(isTokenAccount(account));
+    return(isTokenAddress(account));
   } catch {
     return(false);
   }
@@ -33,7 +31,7 @@ export const isTokenPublicKeyString = (value: unknown): value is TokenAddress =>
 export function assertTokenPublicKeyString(value: string): TokenAddress {
   try {
     const account = Account.fromPublicKeyString(value);
-    if (!isTokenAccount(account)) {
+    if (!isTokenAddress(account)) {
       throw(new Error('Invalid token public key string'));
     }
     return(account);

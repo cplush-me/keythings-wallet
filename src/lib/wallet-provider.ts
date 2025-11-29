@@ -34,7 +34,7 @@ export type TransactionRiskAssessment = {
 
 export type KeetaTransactionOperation = {
   type: string;
-  tokenAccount?: string;
+  tokenAddress?: string;
   amount?: string;
   info?: { [key: string]: unknown };
 };

@@ -192,7 +192,7 @@ const parseTransactionOperation = (value: unknown): KeetaTransactionOperation | 
   const operation: KeetaTransactionOperation = { type: record.type as string };
 
   if (typeof record.tokenAccount === 'string') {
-    operation.tokenAccount = record.tokenAccount;
+    operation.tokenAddress = record.tokenAccount;
   }
 
   if (typeof record.amount === 'string') {

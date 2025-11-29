@@ -1,5 +1,5 @@
 import * as KeetaNet from '@keetanetwork/keetanet-client';
-import type { GenericAccount, NonIdentifierAccount, TokenAccount } from '@keetanetwork/wallet-core';
+import type { GenericAccount, NonIdentifierAccount, TokenAddress, TokenAccount } from '@keetanetwork/wallet-core';
 
 type SignerAccount = NonIdentifierAccount;
 
@@ -21,5 +21,5 @@ const assertSignerAccount = (account: GenericAccount | null | undefined): Signer
 const { Account } = KeetaNet.lib;
 const { AccountKeyAlgorithm } = Account;
 
-export type { GenericAccount, SignerAccount, TokenAccount };
+export type { GenericAccount, SignerAccount, TokenAddress, TokenAccount };
 export { AccountKeyAlgorithm, assertSignerAccount, isSignerAccount };
