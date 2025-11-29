@@ -170,6 +170,8 @@ export default function Swap({
   const [allTradeableToTokens, setAllTradeableToTokens] = useState<string[]>([]);
   const [receiveAmountPreview, setReceiveAmountPreview] = useState('0');
   const [isReceivePreviewLoading, setIsReceivePreviewLoading] = useState(false);
+  const [previewRateText, setPreviewRateText] = useState<string | null>(null);
+  const [previewCostText, setPreviewCostText] = useState<string | null>(null);
   const [reviewData, setReviewData] = useState<SwapReviewData | null>(null);
   const [password, setPassword] = useState('');
   const [sending, setSending] = useState(false);
@@ -618,6 +620,8 @@ export default function Swap({
         if (cancelled || !estimates || estimates.length === 0) {
           if (!cancelled) {
             setIsReceivePreviewLoading(false);
+            setPreviewRateText(null);
+            setPreviewCostText(null);
           }
           return;
         }
@@ -629,14 +633,50 @@ export default function Swap({
         const toFieldType = toTokenRow.fieldType ?? 'decimals';
         const receiveDisplay = formatTokenAmount(estimate.convertedAmount, toDecimals, toFieldType);
 
+        // Calculate rate: "1 FROM = X TO"
+        const fromDecimals = fromTokenRow.decimals ?? 0;
+        const fromFieldType = fromTokenRow.fieldType ?? 'decimals';
+        const oneUnit = 10n ** BigInt(fromDecimals);
+        let rateText: string | null = null;
+        if (parsedAmount > 0n && estimate.convertedAmount > 0n) {
+          // Calculate: (convertedAmount / parsedAmount) * oneUnit
+          const rateReceive = (estimate.convertedAmount * oneUnit) / parsedAmount;
+          const rateReceiveDisplay = formatTokenAmount(rateReceive, toDecimals, toFieldType);
+          const fromTicker = fromTokenRow.ticker ?? 'Token';
+          const toTicker = toTokenRow.ticker ?? 'Token';
+          rateText = `1 ${fromTicker} = ${rateReceiveDisplay} ${toTicker}`;
+        }
+
+        // Calculate cost: "MIN ~ MAX COST_TOKEN"
+        let costText: string | null = null;
+        if (estimate.expectedCost) {
+          const costMin = estimate.expectedCost.min ?? 0n;
+          const costMax = estimate.expectedCost.max ?? 0n;
+          // Cost is typically in base token (KTA)
+          const costDecimals = fromDecimals; // Assume cost token is same as from token for now
+          const costFieldType = fromFieldType;
+          const costMinDisplay = formatTokenAmount(costMin, costDecimals, costFieldType);
+          const costMaxDisplay = formatTokenAmount(costMax, costDecimals, costFieldType);
+          const costTicker = fromTokenRow.ticker ?? 'Token';
+          if (costMin === costMax) {
+            costText = `${costMinDisplay} ${costTicker}`;
+          } else {
+            costText = `${costMinDisplay} ~ ${costMaxDisplay} ${costTicker}`;
+          }
+        }
+
         if (!cancelled) {
           setReceiveAmountPreview(receiveDisplay);
+          setPreviewRateText(rateText);
+          setPreviewCostText(costText);
           setIsReceivePreviewLoading(false);
         }
       } catch (error) {
         secureLogger.warn('Swap: failed to refresh preview estimate', error);
         if (!cancelled) {
           setIsReceivePreviewLoading(false);
+          setPreviewRateText(null);
+          setPreviewCostText(null);
         }
       }
     };
@@ -1149,6 +1189,24 @@ export default function Swap({
                   onTokenClick={() => openTokenMenu('to')}
                   renderTokenIcon={renderTokenIcon}
                 />
+
+                {/* Rate and Cost Preview */}
+                {(previewRateText || previewCostText) && (
+                  <div className="swap-preview-info mt-3 px-4 py-3 bg-surface-secondary rounded-lg text-sm">
+                    {previewRateText && (
+                      <div className={`flex justify-between items-center ${previewCostText ? 'mb-2' : ''}`}>
+                        <span className="text-text-secondary">Best Rate</span>
+                        <span className="font-medium text-text-primary">{previewRateText}</span>
+                      </div>
+                    )}
+                    {previewCostText && (
+                      <div className="flex justify-between items-center">
+                        <span className="text-text-secondary">Estimated Cost</span>
+                        <span className="font-medium text-text-primary">{previewCostText}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="token-field-section" style={{ marginTop: '8px' }}>
