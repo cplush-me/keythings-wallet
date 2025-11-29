@@ -636,7 +636,7 @@ export async function fetchKtaPriceData(): Promise<KtaPriceData | null> {
     const parsed = CoinGeckoSimplePriceResponseSchema.safeParse(payload);
 
     if (!parsed.success) {
-      secureLogger.warn('Invalid CoinGecko price payload for KTA data', parsed.error.flatten());
+      secureLogger.warn('Invalid CoinGecko price payload for KTA data', z.treeifyError(parsed.error));
       return(null);
     }
 

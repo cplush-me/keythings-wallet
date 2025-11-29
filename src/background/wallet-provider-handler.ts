@@ -300,7 +300,7 @@ const BuilderOperationSchema = z
   .object({
     type: z.string().min(1)
   })
-  .passthrough();
+  .loose();
 
 const BuilderOperationsSchema = z.array(BuilderOperationSchema).max(BUILDER_MAX_OPERATION_COUNT);
 
@@ -792,13 +792,13 @@ const CapabilityTokenSecretSchema = z.object({
 
 const KeetaAddressSchema = z.string().superRefine((value, ctx) => {
   if (value.trim() === '') {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Address must be a non-empty string' });
+    ctx.addIssue({ code: "custom", message: 'Address must be a non-empty string' });
     return;
   }
 
   if (!VALID_ADDRESS_PREFIXES.some((prefix) => value.startsWith(prefix))) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: "custom",
       message: `Invalid address format. Expected prefix: ${VALID_ADDRESS_PREFIXES.join(' or ')}`
     });
     return;
@@ -806,14 +806,14 @@ const KeetaAddressSchema = z.string().superRefine((value, ctx) => {
 
   const prefixIndex = value.indexOf('_');
   if (prefixIndex === -1 || prefixIndex === value.length - 1) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Invalid address encoding. Must include prefix separator' });
+    ctx.addIssue({ code: "custom", message: 'Invalid address encoding. Must include prefix separator' });
     return;
   }
 
   const addressBody = value.slice(prefixIndex + 1);
   if (!ADDRESS_BODY_PATTERN.test(addressBody)) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: "custom",
       message: 'Invalid address encoding. Must be base32 (lowercase a-z, 2-7)'
     });
     return;
@@ -821,7 +821,7 @@ const KeetaAddressSchema = z.string().superRefine((value, ctx) => {
 
   if (addressBody.length < MIN_ADDRESS_LENGTH) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: "custom",
       message: `Address too short. Minimum length: ${MIN_ADDRESS_LENGTH} characters`
     });
     return;
@@ -829,7 +829,7 @@ const KeetaAddressSchema = z.string().superRefine((value, ctx) => {
 
   if (addressBody.length > MAX_ADDRESS_LENGTH) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: "custom",
       message: `Address too long. Maximum length: ${MAX_ADDRESS_LENGTH} characters`
     });
   }
@@ -838,7 +838,7 @@ const KeetaAddressSchema = z.string().superRefine((value, ctx) => {
 const TransactionAmountSchema = z.string().superRefine((value, ctx) => {
   const trimmed = value.trim();
   if (trimmed === '') {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Amount cannot be empty' });
+    ctx.addIssue({ code: "custom", message: 'Amount cannot be empty' });
     return;
   }
 
@@ -851,7 +851,7 @@ const TransactionAmountSchema = z.string().superRefine((value, ctx) => {
 
     if (TRANSACTION_AMOUNT_DECIMALS > MAX_DECIMAL_PRECISION) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: `Decimal precision exceeds supported maximum (${MAX_DECIMAL_PRECISION})`
       });
       return;
@@ -859,7 +859,7 @@ const TransactionAmountSchema = z.string().superRefine((value, ctx) => {
 
     if (fractional.length > TRANSACTION_AMOUNT_DECIMALS) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: `Amount has more decimal places (${fractional.length}) than supported (${TRANSACTION_AMOUNT_DECIMALS})`
       });
       return;
@@ -874,18 +874,18 @@ const TransactionAmountSchema = z.string().superRefine((value, ctx) => {
   } else if (INTEGER_AMOUNT_PATTERN.test(trimmed)) {
     parsedAmount = BigInt(trimmed);
   } else {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Invalid amount format' });
+    ctx.addIssue({ code: "custom", message: 'Invalid amount format' });
     return;
   }
 
   if (parsedAmount < MIN_SAFE_AMOUNT) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Amount cannot be negative' });
+    ctx.addIssue({ code: "custom", message: 'Amount cannot be negative' });
     return;
   }
 
   if (parsedAmount > MAX_SAFE_AMOUNT) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: "custom",
       message: `Amount exceeds maximum safe value (${MAX_SAFE_AMOUNT.toString()})`
     });
   }
@@ -894,7 +894,7 @@ const TransactionAmountSchema = z.string().superRefine((value, ctx) => {
 const TransactionDataSchema = z.string().superRefine((value, ctx) => {
   if (value.length > MAX_TX_DATA_LENGTH) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: "custom",
       message: `Transaction data too large (max ${MAX_TX_DATA_LENGTH} bytes, got ${value.length})`
     });
     return;
@@ -905,28 +905,28 @@ const TransactionDataSchema = z.string().superRefine((value, ctx) => {
   }
 
   if (!HEX_DATA_PATTERN.test(value)) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Transaction data must be hex-encoded' });
+    ctx.addIssue({ code: "custom", message: 'Transaction data must be hex-encoded' });
     return;
   }
 
   const payload = value.startsWith('0x') || value.startsWith('0X') ? value.slice(2) : value;
   if (payload.length % 2 !== 0) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: "custom",
       message: 'Transaction data hex payload must have an even length'
     });
     return;
   }
 
   if (payload.length > 0 && /^0+$/i.test(payload)) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Transaction data cannot be entirely zeroed' });
+    ctx.addIssue({ code: "custom", message: 'Transaction data cannot be entirely zeroed' });
   }
 });
 
 const TransactionNonceSchema = z.string().superRefine((value, ctx) => {
   const trimmed = value.trim();
   if (trimmed === '') {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Nonce must be a string' });
+    ctx.addIssue({ code: "custom", message: 'Nonce must be a string' });
     return;
   }
 
@@ -938,17 +938,17 @@ const TransactionNonceSchema = z.string().superRefine((value, ctx) => {
   }
 
   if (nonceValue === null || Number.isNaN(nonceValue)) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Invalid nonce format' });
+    ctx.addIssue({ code: "custom", message: 'Invalid nonce format' });
     return;
   }
 
   if (!Number.isFinite(nonceValue) || nonceValue < 0) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Nonce must be a non-negative number' });
+    ctx.addIssue({ code: "custom", message: 'Nonce must be a non-negative number' });
     return;
   }
 
   if (nonceValue > Number.MAX_SAFE_INTEGER) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Nonce exceeds maximum safe value' });
+    ctx.addIssue({ code: "custom", message: 'Nonce exceeds maximum safe value' });
   }
 });
 
@@ -963,7 +963,7 @@ const TransactionPayloadSchema = z
     nonce: TransactionNonceSchema.optional(),
     operations: z.array(z.unknown()).optional()
   })
-  .passthrough();
+  .loose();
 
 type RpcRequestMessage = {
   source: typeof KEYTHINGS_CONTENT_BRIDGE_TARGET;
@@ -2835,7 +2835,7 @@ class WalletProviderHandler {
               if (finalShouldComputeAfterGenerate) {
                 tokenDebug('[TOKEN_DEBUG] generateIdentifier: Computing blocks immediately after TOKEN generation');
                 try {
-                  await client.computeBuilderBlocks(builder);
+                  await builder.computeBlocks();
                   tokenDebug('[TOKEN_DEBUG] generateIdentifier: ✅ Blocks computed for TOKEN');
                 } catch (computeError) {
                   tokenDebug('[TOKEN_DEBUG] generateIdentifier: ❌ Failed to compute blocks for TOKEN', {
@@ -3916,7 +3916,7 @@ class WalletProviderHandler {
 
           tokenDebug('[TOKEN_DEBUG] keeta_builder_computeBlocks: Calling client.computeBuilderBlocks');
           try {
-            const result = await client.computeBuilderBlocks(builder);
+            const result = await builder.computeBlocks();
             // Note: Blocks were already computed in prepareBuilderExecution if generateIdentifier was present
             // The account should have been extracted there
 
@@ -4099,7 +4099,7 @@ class WalletProviderHandler {
               // After computeBlocks(), the pending account should be available
               // We need to extract it from the builder's internal state
               // The builder should have the pending account stored internally
-              await client.computeBuilderBlocks(initialBuilder);
+              await initialBuilder.computeBlocks();
 
               // Try to extract account from builder's pending accounts
               // The builder might store pending accounts in an internal structure
@@ -4148,7 +4148,7 @@ class WalletProviderHandler {
               hasGeneratedAccount: !!generatedAccount,
               generatedAccountValue: generatedAccount?.publicKeyString
             });
-            await client.computeBuilderBlocks(builder);
+            await builder.computeBlocks();
             tokenDebug('[TOKEN_DEBUG] keeta_builder_publish: ✅ Blocks computed, ready to publish');
           }
 
@@ -5737,7 +5737,7 @@ class WalletProviderHandler {
       const data = await response.json();
       const parsed = CoinGeckoSimplePriceResponseSchema.safeParse(data);
       if (!parsed.success) {
-        secureLogger.warn('Invalid CoinGecko price response', parsed.error.flatten());
+        secureLogger.warn('Invalid CoinGecko price response', z.treeifyError(parsed.error));
         return(null);
       }
 

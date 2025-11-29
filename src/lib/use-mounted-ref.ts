@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { MutableRefObject } from 'react';
+import type { RefObject } from 'react';
 
 /**
  * Tracks whether the component is currently mounted.
@@ -8,7 +8,7 @@ import type { MutableRefObject } from 'react';
  * after the component has been unmounted to avoid memory leaks and
  * React warnings.
  */
-export const useMountedRef = (): MutableRefObject<boolean> => {
+export const useMountedRef = (): RefObject<boolean> => {
   const mountedRef = useRef(true);
 
   useEffect(() => {

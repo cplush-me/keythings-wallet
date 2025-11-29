@@ -40,7 +40,7 @@ export const createDistributionFormSchema = (config: DistributionSchemaConfig) =
             config.addressValidator(value);
           } catch {
             ctx.addIssue({
-              code: z.ZodIssueCode.custom,
+              code: "custom",
               message: 'Enter a valid Keeta address.'
             });
           }
@@ -57,7 +57,7 @@ export const createDistributionFormSchema = (config: DistributionSchemaConfig) =
       if (data.amount <= 0n) {
         ctx.addIssue({
           path: ['amount'],
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           message: 'Amount must be greater than 0'
         });
       }
@@ -72,7 +72,7 @@ export const createDistributionFormSchema = (config: DistributionSchemaConfig) =
 
         ctx.addIssue({
           path: ['amount'],
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           message
         });
       }
@@ -100,7 +100,7 @@ export const createDistributionSubmissionSchema = (config: DistributionSubmissio
             config.addressValidator(value);
           } catch {
             ctx.addIssue({
-              code: z.ZodIssueCode.custom,
+              code: "custom",
               message: 'Enter a valid Keeta address.'
             });
           }
@@ -119,7 +119,7 @@ export const createDistributionSubmissionSchema = (config: DistributionSubmissio
 
             ctx.addIssue({
               path: ['amount'],
-              code: z.ZodIssueCode.custom,
+              code: "custom",
               message
             });
           }

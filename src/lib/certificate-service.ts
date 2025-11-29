@@ -37,7 +37,7 @@ const CertificateResponseSchema = z.object({
     subjectDN: z.string().optional(),
     notBefore: z.union([z.date(), z.string(), z.number()]).optional(),
     notAfter: z.union([z.date(), z.string(), z.number()]).optional()
-  }).passthrough()
+  }).loose()
 });
 
 // Note: CertificatesArraySchema could be used for batch validation if needed
