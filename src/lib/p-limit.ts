@@ -6,7 +6,7 @@ export function pLimit<T>(
   items: T[],
   fn: (item: T) => Promise<unknown>
 ): Promise<void> {
-  return new Promise((resolve, reject) => {
+  return(new Promise((resolve, reject) => {
     let running = 0;
     let index = 0;
     const errors: Error[] = [];
@@ -38,7 +38,7 @@ export function pLimit<T>(
     };
 
     runNext();
-  });
+  }));
 }
 
 

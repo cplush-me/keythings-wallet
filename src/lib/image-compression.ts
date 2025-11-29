@@ -23,7 +23,7 @@ export function calculateMaxImageSize(): number {
 
   // Base64 encoding adds ~33% overhead, so calculate raw image size
   // PNGs are larger, so we might need to be more conservative
-  return Math.floor(maxImageSize * 0.70); // ~3,800 bytes for image data
+  return(Math.floor(maxImageSize * 0.70)); // ~3,800 bytes for image data
 }
 
 /**
@@ -33,7 +33,7 @@ export function compressImageForMetadata(
   file: File,
   options: CompressionOptions = {}
 ): Promise<string> {
-  return new Promise((resolve, reject) => {
+  return(new Promise((resolve, reject) => {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
 
@@ -73,7 +73,7 @@ export function compressImageForMetadata(
           const newWidth = Math.floor(width * (1 - (attempts * 0.2)));
           const newHeight = Math.floor(height * (1 - (attempts * 0.2)));
 
-          if (newWidth < 16 || newHeight < 16) break; // Don't go too small
+          if (newWidth < 16 || newHeight < 16) {break;} // Don't go too small
 
           // Clear and redraw at new size
           ctx.clearRect(0, 0, width, height);
@@ -109,7 +109,7 @@ export function compressImageForMetadata(
       reject(new Error('Failed to read image file'));
     };
     reader.readAsDataURL(file);
-  });
+  }));
 }
 
 /**
@@ -149,6 +149,6 @@ function calculateOptimalDimensions(
     quality = Math.max(0.1, (maxSizeBytes / estimatedSize) * targetQuality);
   }
 
-  return { width, height, quality };
+  return({ width, height, quality });
 }
 

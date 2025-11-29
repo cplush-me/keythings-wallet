@@ -41,17 +41,17 @@ export interface CreateTokenParams {
 
 const MAX_METADATA_SIZE = 5464;
 
-function ensureMetadataSize(metadata: Record<string, unknown>): string {
+function ensureMetadataSize(metadata: { [key: string]: unknown }): string {
   const metadataJson = JSON.stringify(metadata);
   const metadataBase64 = encodeBase64(metadataJson);
 
   if (metadataBase64.length > MAX_METADATA_SIZE) {
-    throw new Error(
-      `Metadata too large (${metadataBase64.length} chars), exceeds Keeta limit of ${MAX_METADATA_SIZE}`,
-    );
+    throw(new Error(
+      `Metadata too large (${metadataBase64.length} chars), exceeds Keeta limit of ${MAX_METADATA_SIZE}`
+    ));
   }
 
-  return metadataBase64;
+  return(metadataBase64);
 }
 
 function buildMetadata(params: {
@@ -61,15 +61,15 @@ function buildMetadata(params: {
   accessMode: TokenCreationAccessMode;
   icon?: TokenCreationIconData;
   kisMetadata?: TokenCreationKisMetadata;
-}): { metadataBase64: string; metadata: Record<string, unknown> } {
+}): { metadataBase64: string; metadata: { [key: string]: unknown }} {
   const { name, symbol, decimals, accessMode, icon, kisMetadata } = params;
 
-  const metadata: Record<string, unknown> = {
+  const metadata: { [key: string]: unknown } = {
     displayName: name,
     symbol,
     decimalPlaces: decimals,
     accessMode,
-    algorithm: 'TOKEN',
+    algorithm: 'TOKEN'
   };
 
   if (kisMetadata) {
@@ -81,17 +81,17 @@ function buildMetadata(params: {
     if (existingKis?.icon?.imageData) {
       // Respect caller-supplied KIS payloads (already validated in UI layer)
       const metadataBase64 = ensureMetadataSize(metadata);
-      return { metadataBase64, metadata };
+      return({ metadataBase64, metadata });
     }
 
     const dataUrl = icon.imageData;
     if (!dataUrl.startsWith('data:')) {
-      throw new Error('Icon data must be a data URL');
+      throw(new Error('Icon data must be a data URL'));
     }
 
     const [, base64Part] = dataUrl.split(',', 2);
     if (!base64Part) {
-      throw new Error('Invalid icon data');
+      throw(new Error('Invalid icon data'));
     }
 
     const mimeSegment = dataUrl.split(';', 1)[0];
@@ -104,13 +104,13 @@ function buildMetadata(params: {
         imageData: base64Part,
         format: 'base64',
         mimeType,
-        size: base64Part.length,
-      },
+        size: base64Part.length
+      }
     } satisfies TokenCreationKisMetadata;
   }
 
   const metadataBase64 = ensureMetadataSize(metadata);
-  return { metadataBase64, metadata };
+  return({ metadataBase64, metadata });
 }
 
 export async function createTokenWithMetadata(params: CreateTokenParams): Promise<string> {
@@ -123,7 +123,7 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
     decimals = 8,
     accessMode = 'public',
     icon,
-    kisMetadata,
+    kisMetadata
   } = params;
 
   const ownerAccount = assertSignerAccount(client.account);
@@ -135,7 +135,7 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
 
   const pendingToken = builder.generateIdentifier(
     KeetaNet.lib.Account.AccountKeyAlgorithm.TOKEN,
-    { account: ownerAccount, signer: ownerAccount },
+    { account: ownerAccount, signer: ownerAccount }
   );
 
   await builder.computeBlocks();
@@ -147,7 +147,7 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
     decimals,
     accessMode,
     icon,
-    kisMetadata,
+    kisMetadata
   });
 
   const defaultPermissions = accessMode === 'private'
@@ -159,9 +159,9 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
       name: tokenSymbol || name,
       description: name,
       metadata: metadataBase64,
-      defaultPermission: defaultPermissions,
+      defaultPermission: defaultPermissions
     },
-    { account: pendingToken.account },
+    { account: pendingToken.account }
   );
 
   const tokenAddress = KeetaNet.lib.Account.toPublicKeyString(pendingToken.account);
@@ -179,9 +179,9 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
     new KeetaNet.lib.Permissions(['OWNER', 'ADMIN', 'UPDATE_INFO', 'TOKEN_ADMIN_MODIFY_BALANCE']),
     undefined,
     undefined,
-    { account: pendingToken.account },
+    { account: pendingToken.account }
   );
 
   await client.publishBuilder(builder);
-  return tokenAddress;
+  return(tokenAddress);
 }

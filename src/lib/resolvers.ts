@@ -25,27 +25,27 @@ const ResolverRecordSchema = z.object({
   tradeableTokens: z.array(z.string().min(1)).optional(),
   note: z.string().optional(),
   createdAt: z.string(),
-  updatedAt: z.string().optional(),
+  updatedAt: z.string().optional()
 });
 
 const isChromeStorageAvailable = (): chrome.storage.LocalStorageArea | null => {
   if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) {
-    return null;
+    return(null);
   }
-  return chrome.storage.local;
+  return(chrome.storage.local);
 };
 
 const readResolversRaw = async (): Promise<ResolverRecord[]> => {
   const storage = isChromeStorageAvailable();
   if (!storage) {
-    return [];
+    return([]);
   }
 
   try {
     const data = await storage.get<StoredResolversShape>(RESOLVERS_KEY);
     const rawList = Array.isArray(data[RESOLVERS_KEY]) ? data[RESOLVERS_KEY] : [];
     if (!Array.isArray(rawList)) {
-      return [];
+      return([]);
     }
 
     const resolvers: ResolverRecord[] = [];
@@ -67,16 +67,16 @@ const readResolversRaw = async (): Promise<ResolverRecord[]> => {
         name: parsed.data.name.trim(),
         address: parsed.data.address.trim(),
         note: parsed.data.note?.trim() || undefined,
-        tradeableTokens,
+        tradeableTokens
       };
 
       resolvers.push(normalised);
     }
 
-    return resolvers;
+    return(resolvers);
   } catch (error) {
     secureLogger.warn('Failed to read resolvers from storage', error);
-    return [];
+    return([]);
   }
 };
 
@@ -90,7 +90,7 @@ const saveResolvers = async (resolvers: ResolverRecord[]): Promise<void> => {
     await storage.set({ [RESOLVERS_KEY]: resolvers });
   } catch (error) {
     secureLogger.warn('Failed to persist resolvers to storage', error);
-    throw error;
+    throw(error);
   }
 };
 
@@ -118,22 +118,22 @@ export const addResolver = async (input: {
     note: input.note?.trim() || undefined,
     tradeableTokens,
     createdAt: now,
-    updatedAt: now,
+    updatedAt: now
   };
 
   resolvers.push(resolver);
   await saveResolvers(resolvers);
-  return resolver;
+  return(resolver);
 };
 
 export const updateResolver = async (
   id: string,
-  updates: Partial<Pick<ResolverRecord, 'name' | 'address' | 'note' | 'tradeableTokens'>>,
+  updates: Partial<Pick<ResolverRecord, 'name' | 'address' | 'note' | 'tradeableTokens'>>
 ): Promise<ResolverRecord | null> => {
   const resolvers = await readResolversRaw();
   const index = resolvers.findIndex((resolver) => resolver.id === id);
   if (index === -1) {
-    return null;
+    return(null);
   }
 
   const existing = resolvers[index];
@@ -148,24 +148,24 @@ export const updateResolver = async (
             ? updates.tradeableTokens
                 ?.map((value) => (typeof value === 'string' ? value.trim() : ''))
                 .filter((value) => value.length > 0)
-            : undefined,
+            : undefined
         }
       : {}),
-    updatedAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
   };
 
   resolvers[index] = next;
   await saveResolvers(resolvers);
-  return next;
+  return(next);
 };
 
 export const removeResolver = async (id: string): Promise<boolean> => {
   const resolvers = await readResolversRaw();
   const next = resolvers.filter((resolver) => resolver.id !== id);
   if (next.length === resolvers.length) {
-    return false;
+    return(false);
   }
 
   await saveResolvers(next);
-  return true;
+  return(true);
 };

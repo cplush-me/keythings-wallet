@@ -16,7 +16,7 @@ export interface CircuitBreakerOptions {
 
 /**
  * Circuit Breaker implementation to prevent API request flooding
- * 
+ *
  * This prevents the ERR_INSUFFICIENT_RESOURCES error by:
  * 1. Detecting when API calls are failing repeatedly
  * 2. Opening the circuit to stop new requests
@@ -50,10 +50,10 @@ export class CircuitBreaker {
    */
   canExecute(): boolean {
     const now = Date.now();
-    
+
     // If circuit is closed, allow execution
     if (!this.state.isOpen) {
-      return true;
+      return(true);
     }
 
     // If circuit is open, check if we should attempt recovery
@@ -61,10 +61,10 @@ export class CircuitBreaker {
       this.state.isOpen = false;
       this.state.failureCount = 0;
       secureLogger.debug(`Circuit breaker ${this.name} attempting recovery`);
-      return true;
+      return(true);
     }
 
-    return false;
+    return(false);
   }
 
   /**
@@ -98,7 +98,7 @@ export class CircuitBreaker {
    * Get current state for monitoring
    */
   getState(): CircuitBreakerState {
-    return { ...this.state };
+    return({ ...this.state });
   }
 
   /**
@@ -120,7 +120,7 @@ export class CircuitBreaker {
  */
 export class RequestThrottler {
   private readonly maxConcurrent: number;
-  private readonly queue: Array<() => void> = [];
+  private readonly queue: (() => void)[] = [];
   private activeCount = 0;
 
   constructor(maxConcurrent: number = 3) {
@@ -131,7 +131,7 @@ export class RequestThrottler {
    * Execute a request with throttling
    */
   async execute<T>(request: () => Promise<T>): Promise<T> {
-    return new Promise((resolve, reject) => {
+    return(new Promise((resolve, reject) => {
       const executeRequest = async () => {
         this.activeCount++;
         try {
@@ -150,7 +150,7 @@ export class RequestThrottler {
       } else {
         this.queue.push(executeRequest);
       }
-    });
+    }));
   }
 
   private processQueue(): void {
@@ -166,11 +166,11 @@ export class RequestThrottler {
    * Get current queue status
    */
   getStatus(): { active: number; queued: number; maxConcurrent: number } {
-    return {
+    return({
       active: this.activeCount,
       queued: this.queue.length,
       maxConcurrent: this.maxConcurrent
-    };
+    });
   }
 }
 
@@ -195,9 +195,9 @@ export function resetKeetaCircuitBreaker(): void {
 
 // Expose circuit breaker utilities globally for debugging
 if (typeof window !== 'undefined') {
-  (window as unknown as Record<string, unknown>).resetKeetaCircuitBreaker = resetKeetaCircuitBreaker;
-  (window as unknown as Record<string, unknown>).keetaApiCircuitBreaker = keetaApiCircuitBreaker;
-  (window as unknown as Record<string, unknown>).keetaRequestThrottler = keetaRequestThrottler;
+  (window as unknown as { [key: string]: unknown }).resetKeetaCircuitBreaker = resetKeetaCircuitBreaker;
+  (window as unknown as { [key: string]: unknown }).keetaApiCircuitBreaker = keetaApiCircuitBreaker;
+  (window as unknown as { [key: string]: unknown }).keetaRequestThrottler = keetaRequestThrottler;
 }
 
 /**
@@ -209,13 +209,13 @@ export class EnhancedNetworkErrorHandler {
    */
   static isResourceExhaustionError(error: unknown): boolean {
     const msg = this.getErrorMessage(error).toLowerCase();
-    return msg.includes('err_insufficient_resources') ||
+    return(msg.includes('err_insufficient_resources') ||
            msg.includes('err_too_many_requests') ||
            msg.includes('err_connection_reset') ||
            msg.includes('request throttled') ||
            msg.includes('429') ||
            msg.includes('too many requests') ||
-           msg.includes('throttled');
+           msg.includes('throttled'));
   }
 
   /**
@@ -223,15 +223,15 @@ export class EnhancedNetworkErrorHandler {
    */
   private static getErrorMessage(error: unknown): string {
     if (error instanceof Error) {
-      return error.message;
+      return(error.message);
     }
     if (typeof error === 'string') {
-      return error;
+      return(error);
     }
     if (error && typeof error === 'object' && 'message' in error) {
-      return String(error.message);
+      return(String(error.message));
     }
-    return String(error);
+    return(String(error));
   }
 
   /**
@@ -243,22 +243,22 @@ export class EnhancedNetworkErrorHandler {
     let sanitized = errorMessage.replace(mnemonicPattern, (match) => {
       const words = match.split(/[\s,]+/).filter(Boolean);
       if (words.length >= 12 && words.length <= 24) {
-        return '[REDACTED: mnemonic phrase]';
+        return('[REDACTED: mnemonic phrase]');
       }
-      return match;
+      return(match);
     });
-    
+
     // Remove potential private keys (long hex strings)
     const privateKeyPattern = /\b[a-fA-F0-9]{64,}\b/g;
     sanitized = sanitized.replace(privateKeyPattern, '[REDACTED: private key]');
-    
+
     // Remove potential seed phrases or other sensitive data
     const sensitivePattern = /\[REDACTED: [^\]]+\]/g;
     if (sensitivePattern.test(sanitized)) {
-      return '[REDACTED: sensitive data detected]';
+      return('[REDACTED: sensitive data detected]');
     }
-    
-    return sanitized;
+
+    return(sanitized);
   }
 
   /**
@@ -272,29 +272,29 @@ export class EnhancedNetworkErrorHandler {
     // Check circuit breaker
     if (!keetaApiCircuitBreaker.canExecute()) {
       secureLogger.warn(`Circuit breaker is open, using fallback for ${context}`);
-      return fallback();
+      return(fallback());
     }
 
     try {
       // Execute with throttling
       const result = await keetaRequestThrottler.execute(request);
       keetaApiCircuitBreaker.onSuccess();
-      return result;
+      return(result);
     } catch (error) {
       keetaApiCircuitBreaker.onFailure();
-      
+
       const errorMessage = this.getErrorMessage(error);
       // Sanitize error message to prevent logging sensitive data
       const sanitizedMessage = this.sanitizeErrorMessage(errorMessage);
       secureLogger.error(`API request failed for ${context}: ${sanitizedMessage}`);
-      
+
       // If it's a resource exhaustion error, use fallback immediately
       if (this.isResourceExhaustionError(error)) {
         secureLogger.warn(`Resource exhaustion detected, using fallback for ${context}`);
-        return fallback();
+        return(fallback());
       }
-      
-      throw error;
+
+      throw(error);
     }
   }
 }

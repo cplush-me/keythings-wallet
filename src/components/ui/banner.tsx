@@ -15,7 +15,7 @@ export const Banner = React.forwardRef<HTMLDivElement, BannerProps>(
     const classes = cn('keeta-banner', `keeta-banner--${variant}`, className);
     const bannerRole = role ?? (variant === 'danger' || variant === 'warning' ? 'alert' : 'status');
 
-    return (
+    return(
       <div
         ref={ref}
         className={classes}
@@ -34,7 +34,7 @@ export const Banner = React.forwardRef<HTMLDivElement, BannerProps>(
         ) : null}
       </div>
     );
-  },
+  }
 );
 
 Banner.displayName = 'Banner';

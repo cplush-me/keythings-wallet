@@ -6,7 +6,7 @@ import {
   ArrowLeft,
   Loader2,
   ChevronDown,
-  PanelLeft,
+  PanelLeft
 } from 'lucide-react';
 
 import {
@@ -17,7 +17,7 @@ import {
   type WalletLanguage,
   type WalletSettings,
   type WalletTheme,
-  type WalletDefaultLayout,
+  type WalletDefaultLayout
 } from '~/lib/settings';
 import { secureLogger } from '~/lib/secure-logger';
 import { Button } from '~/components/ui';
@@ -40,37 +40,37 @@ type PreferenceOption<T extends string> = { value: T; label: string; description
 const THEME_OPTIONS: PreferenceOption<WalletTheme>[] = [
   { value: 'light', label: 'Light' },
   { value: 'midnight', label: 'Midnight Neon' },
-  { value: 'dawn', label: 'Solarized Dawn' },
+  { value: 'dawn', label: 'Solarized Dawn' }
 ];
 
 const LANGUAGE_OPTIONS: PreferenceOption<WalletLanguage>[] = [
   { value: 'en', label: 'English' },
   { value: 'es', label: 'Spanish' },
   { value: 'fr', label: 'French' },
-  { value: 'de', label: 'German' },
+  { value: 'de', label: 'German' }
 ];
 
 const FONT_FAMILY_OPTIONS: PreferenceOption<WalletFontFamily>[] = [
   { value: 'roboto', label: 'Roboto (Clean)' },
-  { value: 'mono', label: 'Mono (Developer)' },
+  { value: 'mono', label: 'Mono (Developer)' }
 ];
 
 const LAYOUT_OPTIONS: PreferenceOption<WalletDefaultLayout>[] = [
   { value: 'popup', label: 'Popup' },
-  { value: 'sidepanel', label: 'Side Panel' },
+  { value: 'sidepanel', label: 'Side Panel' }
 ];
 
 const getOptionLabel = <T extends string>(
   options: PreferenceOption<T>[],
   value: T,
-  fallback: string,
+  fallback: string
 ): string => options.find((option) => option.value === value)?.label ?? fallback;
 
 const getThemeLabel = (value: WalletTheme): string => getOptionLabel(THEME_OPTIONS, value, 'Solarized Dawn');
 const getLanguageLabel = (value: WalletLanguage): string => getOptionLabel(LANGUAGE_OPTIONS, value, 'English');
 const getFontFamilyLabel = (value: WalletFontFamily): string => {
   if (value === 'rounded') {
-    return 'Roboto (Clean)';
+    return'Roboto (Clean)';
   }
   return getOptionLabel(FONT_FAMILY_OPTIONS, value, 'Roboto (Clean)');
 };
@@ -96,10 +96,10 @@ function useFeedback() {
     }
   }, []);
 
-  return {
+  return{
     feedback,
     showFeedback,
-    clear: () => setFeedback(initialFeedback),
+    clear: () => setFeedback(initialFeedback)
   };
 }
 
@@ -115,10 +115,10 @@ export default function Preferences({ onClose }: PreferencesProps) {
       applyWalletPreferencesToDom(container, {
         theme: next.theme,
         language: next.language,
-        fontFamily: next.fontFamily,
+        fontFamily: next.fontFamily
       });
     },
-    [],
+    []
   );
 
   // Load settings on mount
@@ -159,14 +159,14 @@ export default function Preferences({ onClose }: PreferencesProps) {
     }
 
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    return() => document.removeEventListener('mousedown', handleClickOutside);
   }, [openDropdown]);
 
   const handleThemeSelect = (value: WalletTheme) => {
     (async () => {
       try {
         const updated = await saveWalletSettings({
-          theme: value,
+          theme: value
         });
         setSettings(updated);
         applyPreferencesToDocument(updated);
@@ -182,7 +182,7 @@ export default function Preferences({ onClose }: PreferencesProps) {
     (async () => {
       try {
         const updated = await saveWalletSettings({
-          language: value,
+          language: value
         });
         setSettings(updated);
         applyPreferencesToDocument(updated);
@@ -198,7 +198,7 @@ export default function Preferences({ onClose }: PreferencesProps) {
     (async () => {
       try {
         const updated = await saveWalletSettings({
-          fontFamily: value,
+          fontFamily: value
         });
         setSettings(updated);
         applyPreferencesToDocument(updated);
@@ -214,7 +214,7 @@ export default function Preferences({ onClose }: PreferencesProps) {
     (async () => {
       try {
         const updated = await saveWalletSettings({
-          defaultLayout: value,
+          defaultLayout: value
         });
         setSettings(updated);
         showFeedback('success', `Layout set to ${getLayoutLabel(value)}.`);
@@ -504,7 +504,7 @@ export default function Preferences({ onClose }: PreferencesProps) {
     </div>
   );
 
-  return (
+  return(
     <div className="wallet-settings">
       <div className="wallet-settings-navbar">
         <div className="wallet-settings-navbar-left">

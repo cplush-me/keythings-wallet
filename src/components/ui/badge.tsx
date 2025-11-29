@@ -11,14 +11,14 @@ export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
   ({ className, variant = 'neutral', ...rest }, ref) => {
     const classes = cn('keeta-badge', `keeta-badge--${variant}`, className);
 
-    return (
+    return(
       <span
         ref={ref}
         className={classes}
         {...rest}
       />
     );
-  },
+  }
 );
 
 Badge.displayName = 'Badge';

@@ -15,7 +15,7 @@ import {
   getBaseTokenIcon,
   getTokenIconDataUrl,
   getTokenIconFromMetadata,
-  parseDecimalStringToBigInt,
+  parseDecimalStringToBigInt
 } from '~/lib/keeta-amount-utils';
 import type { TokenRow } from '~/types/token';
 import { useFocusTrap } from '~/lib/use-focus-trap';
@@ -30,12 +30,12 @@ const PROCESSING_AVATAR_URL = new URL('../../icons/animated2.mp4', import.meta.u
 const sanitizeAmount = (value: string): string => {
   const trimmed = value.trim();
   if (!trimmed) {
-    return '';
+    return'';
   }
 
   const normalized = trimmed.replace(/,/g, '.').replace(/[^0-9.]/g, '');
   if (!normalized) {
-    return '';
+    return'';
   }
 
   const [whole, ...rest] = normalized.split('.');
@@ -46,13 +46,13 @@ const sanitizeAmount = (value: string): string => {
   }
 
   const safeFractional = combinedFractional.slice(0, 9);
-  return `${safeWhole}.${safeFractional}`.replace(/\.$/, '');
+  return`${safeWhole}.${safeFractional}`.replace(/\.$/, '');
 };
 
 const formatDecimalWithCommas = (value: string): string => {
   const trimmed = value.trim();
   if (!trimmed) {
-    return '';
+    return'';
   }
 
   const [intPart, fracPart] = trimmed.split('.');
@@ -69,14 +69,14 @@ const formatResolverAddress = (value: string): string => {
   const trimmed = value.trim();
   const prefix = 'keeta_';
   if (trimmed.startsWith(prefix) && trimmed.length > prefix.length + 5) {
-    return `${prefix}${trimmed.slice(-5)}`;
+    return`${prefix}${trimmed.slice(-5)}`;
   }
   return trimmed;
 };
 
 const _formatTokenLabel = (token: TokenRow): string => {
   if (token.ticker && token.name) {
-    return `${token.ticker} · ${token.name}`;
+    return`${token.ticker} · ${token.name}`;
   }
   if (token.ticker) {
     return token.ticker;
@@ -112,7 +112,7 @@ const createAmountSchema = (decimals: number) =>
 const SwapExecutionSchema = z.object({
   fromTokenAddress: z.string().min(1),
   toTokenAddress: z.string().min(1),
-  amount: z.string().min(1),
+  amount: z.string().min(1)
 });
 
 type SwapExecutionInput = z.infer<typeof SwapExecutionSchema>;
@@ -142,7 +142,7 @@ type SwapProps = {
  */
 function createFxClient(
   client: ReturnType<typeof KeetaNet.UserClient.fromNetwork>,
-  resolverAddress?: string,
+  resolverAddress?: string
 ): InstanceType<typeof FX.Client> {
   if (resolverAddress && resolverAddress.trim()) {
     try {
@@ -150,7 +150,7 @@ function createFxClient(
       const customResolver = new AnchorLib.Resolver({
         client: client,
         root: resolverRootAccount,
-        trustedCAs: [],
+        trustedCAs: []
       });
       return new FX.Client(client, { resolver: customResolver });
     } catch (error) {
@@ -165,12 +165,12 @@ export default function Swap({
   tokens,
   baseTokenAddress,
   onNavigateToAddResolver,
-  onNavigateToSettings,
+  onNavigateToSettings
 }: SwapProps) {
   const { client, accountAddress } = useUserClient();
   const { unlockSession, getTokenMetadata } = useKeeta((state) => ({
     unlockSession: state.unlockSession,
-    getTokenMetadata: state.getTokenMetadata,
+    getTokenMetadata: state.getTokenMetadata
   }));
   const [fromToken, setFromToken] = useState<string>('');
   const [toToken, setToToken] = useState<string>('');
@@ -210,11 +210,11 @@ export default function Swap({
     previous: previousStep,
     direction: stepDirection,
     animating: isStepAnimating,
-    goTo: goToStepInternal,
+    goTo: goToStepInternal
   } = useSlidingPanels<SwapStep>({
     initial: 'form',
     order: ['form', 'review', 'password', 'processing', 'result'],
-    duration: SLIDING_PANEL_TRANSITION_DURATION,
+    duration: SLIDING_PANEL_TRANSITION_DURATION
   });
 
   const goToStep = useCallback((next: SwapStep) => goToStepInternal(next), [goToStepInternal]);
@@ -238,7 +238,7 @@ export default function Swap({
 
     container?.addEventListener('click', dismiss);
 
-    return () => {
+    return() => {
       window.clearTimeout(timeoutId);
       container?.removeEventListener('click', dismiss);
     };
@@ -266,7 +266,7 @@ export default function Swap({
 
     void loadResolvers();
 
-    return () => {
+    return() => {
       cancelled = true;
     };
   }, []);
@@ -286,13 +286,13 @@ export default function Swap({
 
     void loadSettings();
 
-    return () => {
+    return() => {
       mounted = false;
     };
   }, []);
 
   const sortedTokens = useMemo(() => {
-    return [...tokens].sort((a, b) => {
+    return[...tokens].sort((a, b) => {
       const tickerA = a.ticker ?? '';
       const tickerB = b.ticker ?? '';
       if (tickerA && tickerB) {
@@ -319,7 +319,7 @@ export default function Swap({
       const preferred = baseTokenAddress
         ? sortedTokens.find((token) => token.token === baseTokenAddress)
         : undefined;
-      return (preferred ?? sortedTokens[0]).token;
+      return(preferred ?? sortedTokens[0]).token;
     });
 
     setToToken((previous) => {
@@ -346,12 +346,12 @@ export default function Swap({
 
   const fromTokenRow = useMemo(
     () => sortedTokens.find((token) => token.token === fromToken) ?? null,
-    [sortedTokens, fromToken],
+    [sortedTokens, fromToken]
   );
 
   const filteredToTokens = useMemo(() => {
     if (allTradeableToTokens.length === 0) {
-      return [] as TokenRow[];
+      return[] as TokenRow[];
     }
     const allowed = new Set(allTradeableToTokens);
     // Include owned tokens that are FX-tradeable
@@ -369,17 +369,17 @@ export default function Swap({
 
   const toTokenRow = useMemo(
     () => filteredToTokens.find((token) => token.token === toToken) ?? null,
-    [filteredToTokens, toToken],
+    [filteredToTokens, toToken]
   );
 
   const fromTokenOptions = useMemo(
     () => sortedTokens.filter((token) => (token.amount ?? 0n) > 0n),
-    [sortedTokens],
+    [sortedTokens]
   );
 
   const fromBalanceDisplay = useMemo(() => {
     if (!fromTokenRow) {
-      return '0';
+      return'0';
     }
     const decimals = fromTokenRow.decimals ?? 0;
     const fieldType = fromTokenRow.fieldType ?? 'decimals';
@@ -388,7 +388,7 @@ export default function Swap({
 
   const toBalanceDisplay = useMemo(() => {
     if (!toTokenRow) {
-      return '0';
+      return'0';
     }
     const decimals = toTokenRow.decimals ?? 0;
     const fieldType = toTokenRow.fieldType ?? 'decimals';
@@ -477,7 +477,7 @@ export default function Swap({
 
     void refreshTradeableToTokens();
 
-    return () => {
+    return() => {
       cancelled = true;
     };
   }, [client, fromTokenRow, resolverAddress]);
@@ -523,7 +523,7 @@ export default function Swap({
         } catch (error) {
           secureLogger.warn('Swap: failed to load FX tradeable pairs for token', {
             token: token.token,
-            error,
+            error
           });
         }
       }
@@ -536,7 +536,7 @@ export default function Swap({
 
     void refreshAllTradeableToTokens();
 
-    return () => {
+    return() => {
       cancelled = true;
     };
   }, [client, fromTokenOptions, resolverAddress]);
@@ -576,7 +576,7 @@ export default function Swap({
             amount: 0n,
             decimals: metadata?.decimals ?? 0,
             fieldType: metadata?.fieldType ?? 'decimals',
-            metadata: metadata?.fullMetadata,
+            metadata: metadata?.fullMetadata
           });
         } catch (error) {
           secureLogger.warn('Swap: failed to fetch external token metadata', { address, error });
@@ -587,7 +587,7 @@ export default function Swap({
             ticker: '',
             amount: 0n,
             decimals: 0,
-            fieldType: 'decimals',
+            fieldType: 'decimals'
           });
         }
       }
@@ -599,7 +599,7 @@ export default function Swap({
 
     void fetchExternalTokenMetadata();
 
-    return () => {
+    return() => {
       cancelled = true;
     };
   }, [allTradeableToTokens, sortedTokens, getTokenMetadata]);
@@ -655,7 +655,7 @@ export default function Swap({
       const executionCandidate: SwapExecutionInput = {
         fromTokenAddress: fromTokenRow.token,
         toTokenAddress: toTokenRow.token,
-        amount: trimmed,
+        amount: trimmed
       };
 
       const baseValidation = SwapExecutionSchema.safeParse(executionCandidate);
@@ -699,7 +699,7 @@ export default function Swap({
         from: fromTokenRow.token,
         to: toTokenRow.token,
         amount: parsedAmount,
-        affinity: 'from' as const,
+        affinity: 'from' as const
       };
 
       try {
@@ -773,7 +773,7 @@ export default function Swap({
       void run();
     }, 400);
 
-    return () => {
+    return() => {
       cancelled = true;
       window.clearTimeout(timerId);
     };
@@ -787,27 +787,27 @@ export default function Swap({
       error?: string;
     } => {
       if (!client) {
-        return { parsedAmount: null, from: null, to: null, error: 'Wallet is not connected.' };
+        return{ parsedAmount: null, from: null, to: null, error: 'Wallet is not connected.' };
       }
 
       if (!fromTokenRow || !toTokenRow) {
-        return { parsedAmount: null, from: null, to: null, error: 'Select tokens to swap.' };
+        return{ parsedAmount: null, from: null, to: null, error: 'Select tokens to swap.' };
       }
 
       const executionCandidate: SwapExecutionInput = {
         fromTokenAddress: fromTokenRow.token,
         toTokenAddress: toTokenRow.token,
-        amount: amount.trim(),
+        amount: amount.trim()
       };
 
       const baseValidation = SwapExecutionSchema.safeParse(executionCandidate);
       if (!baseValidation.success) {
         const issue = baseValidation.error.issues[0];
-        return {
+        return{
           parsedAmount: null,
           from: null,
           to: null,
-          error: issue?.message ?? 'Invalid swap details.',
+          error: issue?.message ?? 'Invalid swap details.'
         };
       }
 
@@ -816,11 +816,11 @@ export default function Swap({
       const amountResult = amountSchema.safeParse(baseValidation.data.amount);
       if (!amountResult.success) {
         const issue = amountResult.error.issues[0];
-        return {
+        return{
           parsedAmount: null,
           from: null,
           to: null,
-          error: issue?.message ?? 'Enter a valid amount.',
+          error: issue?.message ?? 'Enter a valid amount.'
         };
       }
 
@@ -831,26 +831,26 @@ export default function Swap({
         parsedAmount = parseDecimalStringToBigInt(amountValue, decimals, fieldType);
       } catch (error) {
         secureLogger.warn('Swap: amount parsing error during review preparation', error);
-        return {
+        return{
           parsedAmount: null,
           from: null,
           to: null,
-          error: 'Unable to interpret the amount provided.',
+          error: 'Unable to interpret the amount provided.'
         };
       }
 
       if (parsedAmount <= 0n) {
-        return {
+        return{
           parsedAmount: null,
           from: null,
           to: null,
-          error: 'Amount must be greater than zero.',
+          error: 'Amount must be greater than zero.'
         };
       }
 
-      return { parsedAmount, from: fromTokenRow, to: toTokenRow };
+      return{ parsedAmount, from: fromTokenRow, to: toTokenRow };
     },
-    [amount, client, fromTokenRow, toTokenRow],
+    [amount, client, fromTokenRow, toTokenRow]
   );
 
   const handleReviewSubmit: React.FormEventHandler<HTMLFormElement> = (event) => {
@@ -883,7 +883,7 @@ export default function Swap({
         toToken: to,
         sendAmount: parsedAmount,
         sendDisplay,
-        receiveDisplay,
+        receiveDisplay
       };
 
       setReviewData(review);
@@ -926,7 +926,7 @@ export default function Swap({
       from: from.token,
       to: to.token,
       amount: parsedAmount,
-      affinity: 'from' as const,
+      affinity: 'from' as const
     };
 
     try {
@@ -945,7 +945,7 @@ export default function Swap({
         const receiveDisplay = formatTokenAmountWithCommas(
           estimate.convertedAmount,
           toDecimals,
-          toFieldType,
+          toFieldType
         );
         const receiveTicker = to.ticker ?? 'Token';
         setEstimatedReceive(`${receiveDisplay} ${receiveTicker}`.trim());
@@ -978,7 +978,7 @@ export default function Swap({
       if (!statusOk) {
         secureLogger.warn('Swap: FX exchange status polling failed', lastError);
         setSwapError(
-          'Swap submitted but status could not be confirmed. Please check your activity later.',
+          'Swap submitted but status could not be confirmed. Please check your activity later.'
         );
         return;
       }
@@ -991,7 +991,7 @@ export default function Swap({
         await sendRuntimeMessage({
           type: 'TRANSACTION_SUBMITTED',
           transactionHash: null,
-          timestamp: statusTimestamp,
+          timestamp: statusTimestamp
         });
 
         try {
@@ -1000,7 +1000,7 @@ export default function Swap({
           const sendDisplay = formatTokenAmountWithCommas(
             parsedAmount,
             fromDecimals,
-            fromFieldType,
+            fromFieldType
           );
 
           const toDecimals = to.decimals ?? 0;
@@ -1008,7 +1008,7 @@ export default function Swap({
           const receiveDisplay = formatTokenAmountWithCommas(
             estimate.convertedAmount,
             toDecimals,
-            toFieldType,
+            toFieldType
           );
 
           const sendTickerSafe =
@@ -1031,7 +1031,7 @@ export default function Swap({
             sendTicker: sendTickerSafe,
             receiveAmount: receiveDisplay,
             receiveTicker: receiveTickerSafe,
-            updatedAt: statusTimestamp,
+            updatedAt: statusTimestamp
           });
         } catch (fxError) {
           secureLogger.warn('Swap: failed to record FX swap status', fxError);
@@ -1104,10 +1104,10 @@ export default function Swap({
     const fallbackLabel = token.ticker?.slice(0, 2).toUpperCase() || 'T';
 
     if (src) {
-      return <img src={src} alt={`${token.ticker || 'Token'} icon`} className="swap-token-icon-img" style={{ width: '100%', height: '100%', borderRadius: '50%' }} />;
+      return<img src={src} alt={`${token.ticker || 'Token'} icon`} className="swap-token-icon-img" style={{ width: '100%', height: '100%', borderRadius: '50%' }} />;
     }
 
-    return (
+    return(
       <div className="token-fallback-icon" aria-hidden="true">
         {fallbackLabel}
       </div>
@@ -1166,34 +1166,34 @@ export default function Swap({
   const getStepTitle = (value: SwapStep) => {
     switch (value) {
       case 'form':
-        return 'Swap tokens';
+        return'Swap tokens';
       case 'review':
-        return 'Review Swap';
+        return'Review Swap';
       case 'password':
-        return 'Confirm Swap';
+        return'Confirm Swap';
       case 'processing':
-        return 'Processing';
+        return'Processing';
       case 'result':
-        return 'Swap Complete';
+        return'Swap Complete';
       default:
-        return 'Swap tokens';
+        return'Swap tokens';
     }
   };
 
   const getStepIcon = (value: SwapStep) => {
     switch (value) {
       case 'form':
-        return <ArrowUpDown size={16} />;
+        return<ArrowUpDown size={16} />;
       case 'review':
-        return <Search size={16} />;
+        return<Search size={16} />;
       case 'password':
-        return <LockKeyhole size={16} />;
+        return<LockKeyhole size={16} />;
       case 'processing':
-        return <Clock size={16} />;
+        return<Clock size={16} />;
       case 'result':
-        return <CheckCircle2 size={16} />;
+        return<CheckCircle2 size={16} />;
       default:
-        return <ArrowUpDown size={16} />;
+        return<ArrowUpDown size={16} />;
     }
   };
 
@@ -1209,7 +1209,7 @@ export default function Swap({
 
   const renderStep = (stepToRender: SwapStep) => {
     if (stepToRender === 'form') {
-      return (
+      return(
         <div className="token-form-layout" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
           <div className="unified-page-header token-form-header">
             <h1>Swap tokens</h1>
@@ -1340,7 +1340,7 @@ export default function Swap({
     }
 
     if (stepToRender === 'review' && reviewData) {
-      return (
+      return(
         <div className="token-form-layout">
           <div className="token-form-body">
             <div className="send-review">
@@ -1400,7 +1400,7 @@ export default function Swap({
     }
 
     if (stepToRender === 'password') {
-      return (
+      return(
         <form className="send-password" onSubmit={handlePasswordSubmit}>
           <div className="send-password-content">
             <header className="send-review-header">
@@ -1453,7 +1453,7 @@ export default function Swap({
     }
 
     if (stepToRender === 'processing') {
-      return (
+      return(
         <div className="send-processing" role="status" aria-live="polite">
           <div className="send-processing-content">
             <div className="send-processing-visual">
@@ -1485,7 +1485,7 @@ export default function Swap({
     }
 
     if (stepToRender === 'result') {
-      return (
+      return(
         <div className="send-result" role="status" aria-live="polite">
           <div className="send-result-content">
             <div className="send-result-icon">
@@ -1502,7 +1502,7 @@ export default function Swap({
     return null;
   };
 
-  return (
+  return(
     <div className="send-flow token-form-page" ref={containerRef}>
       <div
         className={`send-flow-navbar ${

@@ -7,21 +7,21 @@ import { secureLogger } from '~/lib/secure-logger';
 
 const NETWORK_LABELS: Record<'test' | 'main', string> = {
   test: 'Keeta Test Network',
-  main: 'Keeta Main Network',
+  main: 'Keeta Main Network'
 };
 
 const formatAddress = (address: string | null | undefined): { display: string; full?: string } => {
   if (!address) {
-    return { display: 'No wallet selected' };
+    return{ display: 'No wallet selected' };
   }
 
   if (address.length <= 12) {
-    return { display: address, full: address };
+    return{ display: address, full: address };
   }
 
-  return {
+  return{
     display: `keeta…${address.slice(-5)}`,
-    full: address,
+    full: address
   };
 };
 
@@ -68,7 +68,7 @@ const ConnectionApproval: FC<ConnectionApprovalProps> = ({
   isProcessing,
   errorMessage,
   queueSize,
-  queueIndex,
+  queueIndex
 }) => {
   const [walletName, setWalletName] = useState('Account 1');
   const originHost = useMemo(() => extractHost(approval.origin), [approval.origin]);
@@ -91,7 +91,7 @@ const ConnectionApproval: FC<ConnectionApprovalProps> = ({
     };
 
     void loadWalletName();
-    return () => {
+    return() => {
       mounted = false;
     };
   }, []);
@@ -116,7 +116,7 @@ const ConnectionApproval: FC<ConnectionApprovalProps> = ({
 
   const approvalSummary = (() => {
     if (includesTransact && includesNetwork) {
-      return (
+      return(
         <>
           Allow <span className="connection-approval-site">{originHost}</span> to send transactions, switch networks, and view
           your wallet data.
@@ -124,21 +124,21 @@ const ConnectionApproval: FC<ConnectionApprovalProps> = ({
       );
     }
     if (includesTransact) {
-      return (
+      return(
         <>
           Allow <span className="connection-approval-site">{originHost}</span> to send transactions and view your wallet data.
         </>
       );
     }
     if (includesNetwork) {
-      return (
+      return(
         <>
           Allow <span className="connection-approval-site">{originHost}</span> to request network changes and view your wallet
           data.
         </>
       );
     }
-    return (
+    return(
       <>
         Allow <span className="connection-approval-site">{originHost}</span> to view your wallet data.
       </>
@@ -147,7 +147,7 @@ const ConnectionApproval: FC<ConnectionApprovalProps> = ({
 
   const approvalFootnote = (() => {
     if (includesTransact && includesNetwork) {
-      return (
+      return(
         <>
           Approving grants this site transaction access, network switching, and read-only visibility. Only continue if you trust
           this website.
@@ -155,28 +155,28 @@ const ConnectionApproval: FC<ConnectionApprovalProps> = ({
       );
     }
     if (includesTransact) {
-      return (
+      return(
         <>
           Approving grants this site read and transaction access to your wallet. Only continue if you trust this website.
         </>
       );
     }
     if (includesNetwork) {
-      return (
+      return(
         <>
           Approving lets this site request network switches and view your wallet address. Only continue if you trust this
           website.
         </>
       );
     }
-    return (
+    return(
       <>
         Approving grants this site read-only access to your wallet address. Only continue if you trust this website.
       </>
     );
   })();
 
-  return (
+  return(
     <div className="journey card card--full connection-approval">
       <div className="journey-navbar">
         <div className="journey-navbar-left" />

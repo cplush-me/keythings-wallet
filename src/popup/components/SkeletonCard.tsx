@@ -21,7 +21,7 @@ export const SkeletonCard: React.FC<SkeletonCardProps> = ({
   const metaClass = isActivityCard ? 'activity-card-meta' : 'token-card-meta';
   const amountClass = isActivityCard ? 'activity-card-amount' : 'token-card-amount';
 
-  return (
+  return(
     <div className={className} aria-hidden="true">
       {iconSkeleton && (
         <div className={iconClass}>

@@ -1,6 +1,6 @@
 /**
  * Token Access Control Utilities
- * 
+ *
  * Provides functionality to manage token access permissions (Private/Public mode)
  * using the Keeta SDK directly without wrappers.
  */
@@ -19,18 +19,18 @@ export const extractPublishIdentifier = (result: PublishResult): string => {
   if ('voteStaple' in result) {
     const hash = result.voteStaple.blocksHash;
     if (hash && typeof hash.toString === 'function') {
-      return hash.toString();
+      return(hash.toString());
     }
   }
 
   if ('blocks' in result) {
     const firstBlockHash = result.blocks[0]?.hash;
     if (firstBlockHash && typeof firstBlockHash.toString === 'function') {
-      return firstBlockHash.toString();
+      return(firstBlockHash.toString());
     }
   }
 
-  return 'pending';
+  return('pending');
 };
 
 export type TokenAccessMode = 'public' | 'private';
@@ -42,7 +42,7 @@ export interface TokenAccessInfo {
 
 /**
  * Set token access permissions using the SDK directly
- * 
+ *
  * @param userClient - The Keeta UserClient instance
  * @param tokenAccount - The token account to modify
  * @param accessMode - 'public' or 'private'
@@ -56,35 +56,35 @@ export async function setTokenAccess(
   try {
     secureLogger.info('Setting token access mode', {
       accessMode,
-      tokenAccount: tokenAccount.publicKeyString.get(),
+      tokenAccount: tokenAccount.publicKeyString.get()
     });
-    
+
     const builder = userClient.initBuilder();
 
     // CRITICAL: Update accounts context to establish proper permission checks
     const signerAccount = assertSignerAccount(userClient.account);
     builder.updateAccounts({
       account: userClient.account,
-      signer: signerAccount,
+      signer: signerAccount
     });
 
     // Get current token info to preserve existing metadata
     const currentState = await userClient.state({ account: tokenAccount });
     const currentInfo = currentState.info;
-    
+
     secureLogger.debug('Current token info snapshot', {
       name: currentInfo.name,
       description: currentInfo.description,
-      currentPermissions: currentInfo.defaultPermission?.base.flags || [],
+      currentPermissions: currentInfo.defaultPermission?.base.flags || []
     });
-    
+
     // Determine permissions based on access mode
     const permissions: BaseFlagNames = accessMode === 'public'
       ? toBaseFlagNames(['ACCESS'])
       : toBaseFlagNames([]);
-    
+
     secureLogger.debug('Setting default permissions for token', { permissions });
-    
+
     // Update token info with new permissions
     builder.setInfo({
       name: currentInfo.name || '',
@@ -92,27 +92,27 @@ export async function setTokenAccess(
       metadata: currentInfo.metadata || '',
       defaultPermission: new KeetaNet.lib.Permissions(permissions)
     }, { account: tokenAccount });
-    
+
     secureLogger.debug('Computing token access update transaction');
     // Compute and publish the transaction
     await builder.computeBlocks();
-    
+
     secureLogger.debug('Publishing token access update transaction');
     const publishResult = await userClient.publishBuilder(builder);
     const transactionHash = extractPublishIdentifier(publishResult);
 
     secureLogger.info('Token access transaction published', { transactionHash, publishResult });
-    return transactionHash;
+    return(transactionHash);
   } catch (error) {
     secureLogger.error('Failed to set token access', error, { accessMode });
     const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`Failed to set token access to ${accessMode}: ${reason}`);
+    throw(new Error(`Failed to set token access to ${accessMode}: ${reason}`));
   }
 }
 
 /**
  * Get current token access mode
- * 
+ *
  * @param userClient - The Keeta UserClient instance
  * @param tokenAccount - The token account to check
  * @returns Promise<TokenAccessInfo> - Current access mode and description
@@ -124,26 +124,26 @@ export async function getTokenAccess(
   try {
     const state = await userClient.state({ account: tokenAccount });
     const defaultPermissions = state.info.defaultPermission;
-    
+
     // Check if ACCESS permission is granted
     const hasAccess = defaultPermissions?.base.flags?.includes('ACCESS') || false;
-    
-    return {
+
+    return({
       mode: hasAccess ? 'public' : 'private',
-      description: hasAccess 
+      description: hasAccess
         ? 'Public token - anyone can hold and use this token'
         : 'Private token - restricted access, only authorized accounts can hold this token'
-    };
+    });
   } catch (error) {
     secureLogger.error('Failed to get token access', error);
     const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`Failed to get token access: ${reason}`);
+    throw(new Error(`Failed to get token access: ${reason}`));
   }
 }
 
 /**
  * Grant specific access to an account for a private token
- * 
+ *
  * @param userClient - The Keeta UserClient instance
  * @param tokenAccount - The token account
  * @param targetAccount - The account to grant access to
@@ -163,7 +163,7 @@ export async function grantTokenAccess(
     const signerAccount = assertSignerAccount(userClient.account);
     builder.updateAccounts({
       account: userClient.account,
-      signer: signerAccount,
+      signer: signerAccount
     });
 
     // Grant specific permissions to the target account
@@ -174,22 +174,22 @@ export async function grantTokenAccess(
       undefined, // No specific target account
       { account: tokenAccount }
     );
-    
+
     // Compute and publish the transaction
     await builder.computeBlocks();
     const publishResult = await userClient.publishBuilder(builder);
 
-    return extractPublishIdentifier(publishResult);
+    return(extractPublishIdentifier(publishResult));
   } catch (error) {
     secureLogger.error('Failed to grant token access', error);
     const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`Failed to grant token access: ${reason}`);
+    throw(new Error(`Failed to grant token access: ${reason}`));
   }
 }
 
 /**
  * Revoke specific access from an account for a private token
- * 
+ *
  * @param userClient - The Keeta UserClient instance
  * @param tokenAccount - The token account
  * @param targetAccount - The account to revoke access from
@@ -209,7 +209,7 @@ export async function revokeTokenAccess(
     const signerAccount = assertSignerAccount(userClient.account);
     builder.updateAccounts({
       account: userClient.account,
-      signer: signerAccount,
+      signer: signerAccount
     });
 
     // Revoke specific permissions from the target account
@@ -220,22 +220,22 @@ export async function revokeTokenAccess(
       KeetaNet.lib.Block.AdjustMethod.SUBTRACT,
       { account: tokenAccount }
     );
-    
+
     // Compute and publish the transaction
     await builder.computeBlocks();
     const publishResult = await userClient.publishBuilder(builder);
 
-    return extractPublishIdentifier(publishResult);
+    return(extractPublishIdentifier(publishResult));
   } catch (error) {
     secureLogger.error('Failed to revoke token access', error);
     const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`Failed to revoke token access: ${reason}`);
+    throw(new Error(`Failed to revoke token access: ${reason}`));
   }
 }
 
 /**
  * List all accounts with access to a token
- * 
+ *
  * @param userClient - The Keeta UserClient instance
  * @param tokenAccount - The token account to check
  * @returns Promise<Array<{account: string, permissions: string[]}>> - List of accounts with their permissions
@@ -243,24 +243,24 @@ export async function revokeTokenAccess(
 export async function listTokenAccess(
   userClient: KeetaNet.UserClient,
   tokenAccount: TokenAccount
-): Promise<Array<{ account: string; permissions: string[] }>> {
+): Promise<{ account: string; permissions: string[] }[]> {
   try {
     const acls = await userClient.listACLsByEntity({ account: tokenAccount });
 
-    return acls.map((acl) => ({
+    return(acls.map((acl) => ({
       account: acl.principal.publicKeyString.get(),
-      permissions: acl.permissions.base.flags || [],
-    }));
+      permissions: acl.permissions.base.flags || []
+    })));
   } catch (error) {
     secureLogger.error('Failed to list token access', error);
     const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`Failed to list token access: ${reason}`);
+    throw(new Error(`Failed to list token access: ${reason}`));
   }
 }
 
 /**
  * Check if an account has access to a token
- * 
+ *
  * @param userClient - The Keeta UserClient instance
  * @param tokenAccount - The token account to check
  * @param targetAccount - The account to check access for
@@ -278,13 +278,13 @@ export async function hasTokenAccess(
     const hasAccess = acls.some(
       (acl) =>
         acl.principal.publicKeyString.get() === targetAccount.publicKeyString.get() &&
-        acl.permissions.base.flags?.includes('ACCESS'),
+        acl.permissions.base.flags?.includes('ACCESS')
     );
 
-    return hasAccess;
+    return(hasAccess);
   } catch (error) {
     secureLogger.error('Failed to check token access', error);
     const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`Failed to check token access: ${reason}`);
+    throw(new Error(`Failed to check token access: ${reason}`));
   }
 }

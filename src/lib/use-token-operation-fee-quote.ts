@@ -47,24 +47,24 @@ export function useTokenOperationFeeQuote({
 
   const tokenAccount = useMemo(() => {
     if (providedTokenAccount) {
-      return providedTokenAccount;
+      return(providedTokenAccount);
     }
 
     if (!tokenAddress) {
-      return undefined;
+      return(undefined);
     }
 
     if (!isTokenPublicKeyString(tokenAddress)) {
-      return undefined;
+      return(undefined);
     }
 
     try {
       const account = KeetaNet.lib.Account.fromPublicKeyString(tokenAddress).assertKeyType(
-        KeetaNet.lib.Account.AccountKeyAlgorithm.TOKEN,
+        KeetaNet.lib.Account.AccountKeyAlgorithm.TOKEN
       );
-      return account;
+      return(account);
     } catch {
-      return undefined;
+      return(undefined);
     }
   }, [providedTokenAccount, tokenAddress]);
 
@@ -102,7 +102,7 @@ export function useTokenOperationFeeQuote({
       hasRecipient &&
       hasTargetAccount &&
       hasAccessMode &&
-      hasSigner,
+      hasSigner
   );
 
   const feeResult = useOperationFee({
@@ -112,12 +112,12 @@ export function useTokenOperationFeeQuote({
     tokenAccount,
     enabled: shouldEnable,
     initialFeeSummary: cachedNetworkFee,
-    network: network ?? userNetwork,
+    network: network ?? userNetwork
   });
 
-  return {
+  return({
     ...feeResult,
     tokenAccount,
-    isEnabled: shouldEnable,
-  };
+    isEnabled: shouldEnable
+  });
 }

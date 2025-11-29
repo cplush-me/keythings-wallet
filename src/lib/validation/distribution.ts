@@ -41,7 +41,7 @@ export const createDistributionFormSchema = (config: DistributionSchemaConfig) =
           } catch {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
-              message: 'Enter a valid Keeta address.',
+              message: 'Enter a valid Keeta address.'
             });
           }
         }),
@@ -51,14 +51,14 @@ export const createDistributionFormSchema = (config: DistributionSchemaConfig) =
         .max(64, 'Amount is too long')
         .transform((value) => value.replace(/,/g, '').trim())
         .refine((value) => /^\d+(?:\.\d+)?$/.test(value), 'Enter a valid amount.')
-        .transform((value) => parseDecimalStringToBigInt(value, config.decimals, config.fieldType)),
+        .transform((value) => parseDecimalStringToBigInt(value, config.decimals, config.fieldType))
     })
     .superRefine((data, ctx) => {
       if (data.amount <= 0n) {
         ctx.addIssue({
           path: ['amount'],
           code: z.ZodIssueCode.custom,
-          message: 'Amount must be greater than 0',
+          message: 'Amount must be greater than 0'
         });
       }
 
@@ -73,13 +73,13 @@ export const createDistributionFormSchema = (config: DistributionSchemaConfig) =
         ctx.addIssue({
           path: ['amount'],
           code: z.ZodIssueCode.custom,
-          message,
+          message
         });
       }
     })
     .transform((data) => ({
       recipient: data.recipient,
-      amount: data.amount,
+      amount: data.amount
     }));
 
 export const createDistributionSubmissionSchema = (config: DistributionSubmissionConfig = {}) =>
@@ -101,7 +101,7 @@ export const createDistributionSubmissionSchema = (config: DistributionSubmissio
           } catch {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
-              message: 'Enter a valid Keeta address.',
+              message: 'Enter a valid Keeta address.'
             });
           }
         }),
@@ -120,12 +120,12 @@ export const createDistributionSubmissionSchema = (config: DistributionSubmissio
             ctx.addIssue({
               path: ['amount'],
               code: z.ZodIssueCode.custom,
-              message,
+              message
             });
           }
-        }),
+        })
     })
     .transform((data) => ({
       recipient: data.recipient,
-      amount: data.amount,
+      amount: data.amount
     }));

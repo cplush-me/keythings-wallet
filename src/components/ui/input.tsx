@@ -18,14 +18,14 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       'aria-describedby': ariaDescribedBy,
       ...rest
     },
-    ref,
+    ref
   ) => {
     const classes = cn('keeta-input', invalid ? 'border-danger' : null, className);
     const describedBy = [ariaDescribedBy, descriptionId, invalid ? errorId : null]
       .filter(Boolean)
       .join(' ') || undefined;
 
-    return (
+    return(
       <input
         ref={ref}
         type={type}
@@ -35,7 +35,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {...rest}
       />
     );
-  },
+  }
 );
 
 Input.displayName = 'Input';

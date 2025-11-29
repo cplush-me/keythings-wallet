@@ -29,16 +29,16 @@ const extractPath = (pageUrl: string | null): string | null => {
 
 const summariseAddress = (address: string | null | undefined): { display: string; full?: string } => {
   if (!address) {
-    return { display: 'Not connected' };
+    return{ display: 'Not connected' };
   }
 
   if (address.length <= 12) {
-    return { display: address, full: address };
+    return{ display: address, full: address };
   }
 
-  return {
+  return{
     display: `${address.slice(0, 6)}…${address.slice(-4)}`,
-    full: address,
+    full: address
   };
 };
 
@@ -64,7 +64,7 @@ const CreateStorageAccountRequest: FC<CreateStorageAccountRequestProps> = ({
   isProcessing,
   errorMessage,
   queueSize,
-  queueIndex,
+  queueIndex
 }) => {
   const originHost = extractHost(request.origin);
   const pagePath = extractPath(request.pageUrl);
@@ -78,7 +78,7 @@ const CreateStorageAccountRequest: FC<CreateStorageAccountRequestProps> = ({
   const readablePermissions = normalisePermissions(request.permissions);
   const hasMetadata = request.metadata && request.metadata.trim().length > 0;
 
-  return (
+  return(
     <div className="journey card card--full connection-approval">
       <div className="journey-navbar">
         <div className="journey-navbar-left">

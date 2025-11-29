@@ -17,7 +17,7 @@ import {
   type HistoryRecord as SdkHistoryRecord,
   type GenericAccount,
   type NonIdentifierAccount,
-  type TokenAccount,
+  type TokenAccount
 } from './keeta-sdk-service';
 import { normaliseSeedString, normaliseBalances } from './keeta-utils';
 import { extractDecimalsAndFieldTypeFromMetadata, getTokenDisplayName, getTokenTicker } from './keeta-amount-utils';
@@ -60,7 +60,7 @@ export type HistoryPageResult = SdkHistoryPageResult;
 
 
 const hasAllBalances = (
-  candidate: UserClient,
+  candidate: UserClient
 ): candidate is UserClient & { allBalances: () => unknown } =>
   typeof (candidate as unknown as Record<string, unknown>).allBalances === 'function';
 
@@ -86,7 +86,7 @@ const mapHistoryToNormalizedBalances = (records: HistoryRecord[]): NormalizedBal
       balance,
       tokenAccount,
       metadata,
-      raw: raw as RawBalanceRecord,
+      raw: raw as RawBalanceRecord
     });
   });
 
@@ -147,7 +147,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       clientRef.current = value;
       store.setState({ client: value });
     },
-    [store],
+    [store]
   );
 
   const setAccount = useCallback(
@@ -155,7 +155,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       accountRef.current = value;
       store.setState({ account: value });
     },
-    [store],
+    [store]
   );
 
   const setNetworkState = useCallback(
@@ -163,42 +163,42 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       networkRef.current = value;
       store.setState({ network: value });
     },
-    [store],
+    [store]
   );
 
   const setLoading = useCallback(
     (value: boolean) => {
       store.setState({ loading: value });
     },
-    [store],
+    [store]
   );
 
   const setIsSessionLocked = useCallback(
     (value: boolean) => {
       store.setState({ isSessionLocked: value });
     },
-    [store],
+    [store]
   );
 
   const setIsConnected = useCallback(
     (value: boolean) => {
       store.setState({ isConnected: value });
     },
-    [store],
+    [store]
   );
 
   const setActiveWallet = useCallback(
     (value: WalletMeta | null) => {
       store.setState({ activeWallet: value });
     },
-    [store],
+    [store]
   );
 
   const setIsSessionInitialized = useCallback(
     (value: boolean) => {
       store.setState({ isSessionInitialized: value });
     },
-    [store],
+    [store]
   );
 
   const seedBytesRef = useRef<Uint8Array | null>(null);
@@ -214,7 +214,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   }, []);
 
   useEffect(() => {
-    return () => {
+    return() => {
       if (seedBytesRef.current) {
         seedBytesRef.current.fill(0);
         seedBytesRef.current = null;
@@ -231,19 +231,19 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
         if (!targetId) {
           setActiveWallet(null);
-          return { activeWallet: null, hasStoredWallets: wallets.length > 0 };
+          return{ activeWallet: null, hasStoredWallets: wallets.length > 0 };
         }
 
         const wallet = wallets.find((entry) => entry.id === targetId) ?? null;
         setActiveWallet(wallet ?? null);
-        return { activeWallet: wallet ?? null, hasStoredWallets: wallets.length > 0 };
+        return{ activeWallet: wallet ?? null, hasStoredWallets: wallets.length > 0 };
       } catch (error) {
         secureLogger.warn('Failed to refresh active wallet metadata:', error);
         setActiveWallet(null);
-        return { activeWallet: null, hasStoredWallets: false };
+        return{ activeWallet: null, hasStoredWallets: false };
       }
     },
-    [setActiveWallet],
+    [setActiveWallet]
   );
 
   useEffect(() => {
@@ -370,7 +370,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
     void restoreSession();
 
-    return () => {
+    return() => {
       cancelled = true;
     };
   }, [
@@ -381,7 +381,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     setIsConnected,
     setIsSessionInitialized,
     setIsSessionLocked,
-    setNetworkState,
+    setNetworkState
   ]);
 
   const sanitiseSeedInput = (seed: string | Uint8Array): Uint8Array => {
@@ -443,7 +443,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
             normalisedSeed,
             networkRef.current,
             mnemonic,
-            options?.walletId ?? undefined,
+            options?.walletId ?? undefined
           );
         }
       } catch (error) {
@@ -462,8 +462,8 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       setClient,
       setIsConnected,
       setIsSessionLocked,
-      setLoading,
-    ],
+      setLoading
+    ]
   );
   const disconnect = useCallback(() => {
     setClient(null);
@@ -504,7 +504,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
             seedBytesToString(unlockedSeed),
             net,
             mnemonic ?? undefined,
-            walletId,
+            walletId
           );
           unlockedSeed.fill(0);
         } else if (mnemonic) {
@@ -515,7 +515,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
               seedBytesToString(seedBytes),
               net,
               mnemonic,
-              walletId,
+              walletId
             );
             seedBytes.fill(0);
           } catch (error) {
@@ -525,7 +525,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
               null,
               net,
               mnemonic,
-              walletId,
+              walletId
             );
           }
         }
@@ -534,7 +534,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   }, [setClient, setNetworkState]);
 
   const deriveAccounts = useCallback(async (count = 1, startIndex = 0) => {
-    if (!seedBytes) return [];
+    if (!seedBytes) return[];
     return deriveAccountPublicKeys(seedBytes, count, startIndex);
   }, [seedBytes]);
 
@@ -551,7 +551,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   const allBalances = useCallback(async (): Promise<NormalizedBalance[]> => {
     try {
-      if (!clientRef.current) return [];
+      if (!clientRef.current) return[];
 
       if (hasAllBalances(clientRef.current)) {
         const response = await clientRef.current.allBalances();
@@ -566,19 +566,19 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       return mapHistoryToNormalizedBalances(normaliseBalances([fallbackRecord]));
     } catch (e) {
       secureLogger.warn('allBalances error', e);
-      return [];
+      return[];
     }
   }, []);
 
   const history = useCallback(async (options?: HistoryPageOptions): Promise<HistoryPageResult> => {
     if (!clientRef.current) {
-      return { records: [], cursor: null, hasMore: false };
+      return{ records: [], cursor: null, hasMore: false };
     }
 
     try {
       const historyPage = await fetchHistoryPage(clientRef.current, {
         depth: 40,
-        cursor: options?.cursor,
+        cursor: options?.cursor
       });
 
       // Enrich history records with token metadata fetched alongside balances
@@ -597,25 +597,25 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
           name: tokenInfo.name ?? '',
           decimals: tokenInfo.decimals ?? undefined,
           fieldType: tokenInfo.fieldType ?? undefined,
-          metadata: tokenInfo.fullMetadata ?? undefined,
+          metadata: tokenInfo.fullMetadata ?? undefined
         } satisfies Record<string, unknown>;
 
-        return {
+        return{
           ...record,
           tokenMetadata: {
             ticker: enrichedMetadata.ticker,
             decimals: enrichedMetadata.decimals,
             name: enrichedMetadata.name,
             fieldType: enrichedMetadata.fieldType,
-            metadata: enrichedMetadata.metadata,
-          },
+            metadata: enrichedMetadata.metadata
+          }
         };
       });
 
       return historyPage;
     } catch (error) {
       secureLogger.warn('Keeta history error', error);
-      return { records: [], cursor: null, hasMore: false };
+      return{ records: [], cursor: null, hasMore: false };
     }
   }, []);
 
@@ -624,7 +624,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     amount: bigint | number,
     token?: string | TokenAccount,
     memo?: string,
-    externalData?: string,
+    externalData?: string
   ) => {
     if (!clientRef.current) throw new Error('No client available');
     const client = clientRef.current;
@@ -652,7 +652,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     const signerAccount = assertSignerAccount(client.account);
     const accountOptions: Parameters<typeof builder.updateAccounts>[0] = {
       signer: signerAccount as Parameters<typeof builder.updateAccounts>[0]['signer'],
-      account: client.account,
+      account: client.account
     };
     builder.updateAccounts(accountOptions);
 
@@ -729,7 +729,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
           });
         }
         
-        return {
+        return{
           decimals: metadataResult.decimals,
           fieldType: metadataResult.fieldType,
           name: finalName,
@@ -739,7 +739,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       } else if (infoName || infoDescription) {
         // If no metadata but we have info fields, use those
         // Note: info.name is typically the ticker/symbol, info.description is the full name
-        return {
+        return{
           decimals: 0,
           fieldType: 'decimals',
           name: infoDescription,
@@ -765,7 +765,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   const handleUnlockSession = useCallback(
     async (
-      password: string,
+      password: string
     ): Promise<{ success: boolean; error: string; remainingAttempts?: number }> => {
       const result = await sessionManager.unlockSession(password);
     if (result.success) {
@@ -781,7 +781,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
               // Session had mnemonic but lost it - corruption detected
               secureLogger.error('[KeetaProvider] Session unlock: mnemonic lost - forcing re-login');
               sessionManager.clearSession();
-              return { success: false, error: 'Session expired. Please re-login' };
+              return{ success: false, error: 'Session expired. Please re-login' };
             }
           }
           
@@ -803,7 +803,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
           secureLogger.error('Failed to restore session after unlock:', error);
           // Clear the session if restoration fails
           sessionManager.clearSession();
-          return { success: false, error: 'Failed to restore session. Please try logging in again.' };
+          return{ success: false, error: 'Failed to restore session. Please try logging in again.' };
         } finally {
           if (unlockedSeed) {
             unlockedSeed.fill(0);
@@ -811,7 +811,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         }
       } else {
         secureLogger.warn('No unlocked session data available after successful unlock');
-        return { success: false, error: 'Session data not found' };
+        return{ success: false, error: 'Session data not found' };
       }
     }
     return result;
@@ -853,7 +853,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       isSessionActive: sessionManager.isSessionActive,
       lockSession: handleLockSession,
       unlockSession: handleUnlockSession,
-      recoverFromVotingConflict: clientRef.current ? () => recoverFromVotingConflict(clientRef.current!) : undefined,
+      recoverFromVotingConflict: clientRef.current ? () => recoverFromVotingConflict(clientRef.current!) : undefined
     }),
     [
       allBalances,
@@ -866,24 +866,24 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       handleUnlockSession,
       history,
       sendTokens,
-      setNetwork,
-    ],
+      setNetwork
+    ]
   );
 
   const contextValue = useMemo<KeetaContextValue>(
     () => ({
       store,
-      actions,
+      actions
     }),
-    [actions, store],
+    [actions, store]
   );
 
-  return <KeetaContext.Provider value={contextValue}>{children}</KeetaContext.Provider>;
+  return<KeetaContext.Provider value={contextValue}>{children}</KeetaContext.Provider>;
 };
 
 export function useKeeta<T = KeetaView>(
   selector?: (state: KeetaView) => T,
-  _equalityFn?: (left: T, right: T) => boolean,
+  _equalityFn?: (left: T, right: T) => boolean
 ): T {
   const ctx = useContext(KeetaContext);
   if (!ctx) throw new Error('useKeeta must be used within KeetaProvider');

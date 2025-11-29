@@ -15,14 +15,14 @@ const BottomNavbar: React.FC<BottomNavbarProps> = ({ activeView, onNavigate }) =
         { id: 'inbox', icon: <Inbox size={28} />, label: 'Inbox', isDisabled: true }, // Placeholder view
         { id: 'contacts', icon: <Users size={28} />, label: 'Contacts', isDisabled: true },
         { id: 'profile', icon: <User size={28} />, label: 'Profile', isDisabled: true }, // Maps to Profile/Developer? Or just Profile settings?
-        { id: 'settings', icon: <Settings size={28} />, label: 'Settings', isDisabled: false },
+        { id: 'settings', icon: <Settings size={28} />, label: 'Settings', isDisabled: false }
     ];
 
-    return (
+    return(
         <div className="bottom-navbar">
             {navItems.map((item) => {
                 const isActive = activeView === item.id || (item.id === 'profile' && activeView === 'developer'); // Map developer to profile for now if needed
-                return (
+                return(
                     <Button
                         key={item.id}
                         className={`bottom-nav-item ${isActive ? 'active' : ''}`}

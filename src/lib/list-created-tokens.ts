@@ -3,7 +3,7 @@ import {
   extractDecimalsAndFieldTypeFromMetadata,
   getTokenAccessModeFromMetadata,
   getTokenDisplayName,
-  getTokenTicker,
+  getTokenTicker
 } from './keeta-amount-utils';
 import type { TokenInfo } from '~/types/token';
 import { secureLogger } from './secure-logger';
@@ -22,10 +22,10 @@ type ACLWithInfoRow = {
     metadata?: string;
     description?: string;
   };
-  balances: Array<{
-    token: { publicKeyString: { get: () => string } };
+  balances: {
+    token: { publicKeyString: { get: () => string }};
     balance: bigint;
-  }>;
+  }[];
   permissions?: {
     base?: {
       flags?: string[];
@@ -42,12 +42,12 @@ export async function listCreatedTokens(client: KeetaNet.UserClient, accountAddr
 
   if (!lowLevelClient.listACLsByPrincipalWithInfo) {
     secureLogger.warn('listACLsByPrincipalWithInfo not available on client; returning empty list.');
-    return [];
+    return([]);
   }
 
   const rows = await lowLevelClient.listACLsByPrincipalWithInfo(accountAddress);
 
-  return rows
+  return(rows
     .filter((row) => row.entity.isToken())
     .map((row) => {
       const address = row.entity.publicKeyString.get();
@@ -74,7 +74,7 @@ export async function listCreatedTokens(client: KeetaNet.UserClient, accountAddr
       const adminCount = row.permissions?.base?.flags?.includes('ADMIN') ? 1 : (row.permissions === undefined ? 1 : 0);
 
 
-      return {
+      return({
         name: displayName,
         address,
         supply,
@@ -84,7 +84,7 @@ export async function listCreatedTokens(client: KeetaNet.UserClient, accountAddr
         decimals,
         fieldType,
         accessMode,
-        metadata: row.info.metadata,
-      } satisfies TokenInfo;
-    });
+        metadata: row.info.metadata
+      } satisfies TokenInfo);
+    }));
 }

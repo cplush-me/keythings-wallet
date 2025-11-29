@@ -16,7 +16,7 @@ export const RPC_CACHE_TTL = {
     'keeta_getKtaPrice': 30000,      // 30s - price data updates frequently
     'keeta_getAccountState': 15000,  // 15s - account state
     'keeta_getAccounts': 60000,      // 1min - rarely changes during session
-    'keeta_isLocked': 5000,          // 5s - lock state
+    'keeta_isLocked': 5000          // 5s - lock state
 } as const;
 
 // Methods that are cacheable (read-only)
@@ -43,7 +43,7 @@ export class RPCCache {
      * Generate cache key from method and parameters
      */
     private getCacheKey(params?: unknown[]): string {
-        return JSON.stringify(params ?? []);
+        return(JSON.stringify(params ?? []));
     }
 
     /**
@@ -52,16 +52,16 @@ export class RPCCache {
      */
     get(method: string, params?: unknown[]): unknown | undefined {
         if (!CACHEABLE_METHODS.has(method)) {
-            return undefined;
+            return(undefined);
         }
 
         const cache = this.caches.get(method);
         if (!cache) {
-            return undefined;
+            return(undefined);
         }
 
         const key = this.getCacheKey(params);
-        return cache.get(key);
+        return(cache.get(key));
     }
 
     /**
@@ -97,16 +97,16 @@ export class RPCCache {
     /**
      * Get cache statistics (useful for monitoring)
      */
-    getStats(): Record<string, { size: number; ttl: number }> {
-        const stats: Record<string, { size: number; ttl: number }> = {};
+    getStats(): { [key: string]: { size: number; ttl: number }} {
+        const stats: { [key: string]: { size: number; ttl: number }} = {};
 
         this.caches.forEach((cache, method) => {
             stats[method] = {
                 size: cache.size(),
-                ttl: RPC_CACHE_TTL[method as keyof typeof RPC_CACHE_TTL] || 0,
+                ttl: RPC_CACHE_TTL[method as keyof typeof RPC_CACHE_TTL] || 0
             };
         });
 
-        return stats;
+        return(stats);
     }
 }

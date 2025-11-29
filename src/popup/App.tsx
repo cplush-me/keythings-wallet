@@ -45,7 +45,7 @@ const AppContent: React.FC = () => {
     disconnect,
     network,
     sendTokens,
-    isSessionInitialized,
+    isSessionInitialized
   } = useKeeta(
     state => ({
       account: state.account,
@@ -54,9 +54,9 @@ const AppContent: React.FC = () => {
       disconnect: state.disconnect,
       network: state.network,
       sendTokens: state.sendTokens,
-      isSessionInitialized: state.isSessionInitialized,
+      isSessionInitialized: state.isSessionInitialized
     }),
-    shallow,
+    shallow
   );
   const { approvals, respond } = usePendingApprovals();
   const { requests, respond: respondRequest } = usePendingRequests();
@@ -119,7 +119,7 @@ const AppContent: React.FC = () => {
     window.addEventListener('focus', refreshActivity);
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
-    return () => {
+    return() => {
       window.removeEventListener('focus', refreshActivity);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
@@ -128,7 +128,7 @@ const AppContent: React.FC = () => {
   const isRecord = useCallback(
     (value: unknown): value is Record<string, unknown> =>
       typeof value === 'object' && value !== null,
-    [],
+    []
   );
 
   const deriveTransactionHash = useCallback((value: unknown): string => {
@@ -267,7 +267,7 @@ const AppContent: React.FC = () => {
         setIsProcessingApproval(false);
       }
     },
-    [pendingApproval, respond, isProcessingApproval],
+    [pendingApproval, respond, isProcessingApproval]
   );
 
   const handleTransactionDecision = useCallback(
@@ -307,7 +307,7 @@ const AppContent: React.FC = () => {
         : {
           to: pendingRequest.recipient,
           amount: pendingRequest.amount,
-          token: pendingRequest.token,
+          token: pendingRequest.token
         };
 
       let amount: bigint;
@@ -342,7 +342,7 @@ const AppContent: React.FC = () => {
           amount,
           transactionData.token,
           undefined,
-          transactionData.data,
+          transactionData.data
         );
         const hash = deriveTransactionHash(result);
         await respondRequest(pendingRequest.id, 'approve', hash);
@@ -369,7 +369,7 @@ const AppContent: React.FC = () => {
         setIsProcessingRequest(false);
       }
     },
-    [pendingRequest, isProcessingRequest, sendTokens, deriveTransactionHash, respondRequest, baseTokenInfo],
+    [pendingRequest, isProcessingRequest, sendTokens, deriveTransactionHash, respondRequest, baseTokenInfo]
   );
 
   const handleNetworkSwitchDecision = useCallback(
@@ -393,7 +393,7 @@ const AppContent: React.FC = () => {
         setIsProcessingRequest(false);
       }
     },
-    [pendingRequest, respondRequest, isProcessingRequest],
+    [pendingRequest, respondRequest, isProcessingRequest]
   );
 
   const handleSignMessageDecision = useCallback(
@@ -448,7 +448,7 @@ const AppContent: React.FC = () => {
         setIsProcessingRequest(false);
       }
     },
-    [pendingRequest, isProcessingRequest, account, decodeMessageInput, extractSignatureHex, respondRequest],
+    [pendingRequest, isProcessingRequest, account, decodeMessageInput, extractSignatureHex, respondRequest]
   );
 
   const handleCreateTokenDecision = useCallback(
@@ -498,7 +498,7 @@ const AppContent: React.FC = () => {
             : pendingRequest.name,
           decimals: pendingRequest.decimals,
           initialSupply: supply,
-          accessMode: pendingRequest.accessMode === 'private' ? 'private' : 'public',
+          accessMode: pendingRequest.accessMode === 'private' ? 'private' : 'public'
         });
 
         await respondRequest(pendingRequest.id, 'approve', result);
@@ -515,8 +515,8 @@ const AppContent: React.FC = () => {
       pendingRequest,
       isProcessingRequest,
       respondRequest,
-      userClient,
-    ],
+      userClient
+    ]
   );
 
   const handleCreateStorageAccountDecision = useCallback(
@@ -556,7 +556,7 @@ const AppContent: React.FC = () => {
           name: pendingRequest.name,
           description: pendingRequest.description,
           metadata: pendingRequest.metadata,
-          permissions: pendingRequest.permissions,
+          permissions: pendingRequest.permissions
         });
 
         await respondRequest(pendingRequest.id, 'approve', storageAddress);
@@ -569,7 +569,7 @@ const AppContent: React.FC = () => {
         setIsProcessingRequest(false);
       }
     },
-    [pendingRequest, isProcessingRequest, respondRequest, userClient],
+    [pendingRequest, isProcessingRequest, respondRequest, userClient]
   );
 
   const handleSetInfoDecision = useCallback(
@@ -617,7 +617,7 @@ const AppContent: React.FC = () => {
         if (signerAccount && typeof (builder as { updateAccounts?: unknown }).updateAccounts === 'function') {
           (builder as { updateAccounts: (params: { signer: unknown; account: unknown }) => void }).updateAccounts({
             signer: signerAccount,
-            account: signerAccount,
+            account: signerAccount
           });
         }
 
@@ -637,7 +637,7 @@ const AppContent: React.FC = () => {
         const infoPayload: BuilderSetInfoParams[0] = {
           name: infoName,
           description: infoDescription,
-          metadata: infoMetadata,
+          metadata: infoMetadata
         };
 
         // Set the account info
@@ -660,7 +660,7 @@ const AppContent: React.FC = () => {
         setIsProcessingRequest(false);
       }
     },
-    [pendingRequest, isProcessingRequest, respondRequest, userClient],
+    [pendingRequest, isProcessingRequest, respondRequest, userClient]
   );
 
   const handleBuilderPublishDecision = useCallback(
@@ -703,7 +703,7 @@ const AppContent: React.FC = () => {
         setIsProcessingRequest(false);
       }
     },
-    [pendingRequest, isProcessingRequest, respondRequest],
+    [pendingRequest, isProcessingRequest, respondRequest]
   );
 
   const handleUnsupportedReject = useCallback(async () => {
@@ -716,7 +716,7 @@ const AppContent: React.FC = () => {
       'modifyTokenSupply',
       'modifyTokenBalance',
       'updatePermissions',
-      'setInfo',
+      'setInfo'
     ];
 
     if (!unsupportedTypes.includes(pendingRequest.requestType) || isProcessingRequest) {
@@ -790,7 +790,7 @@ const AppContent: React.FC = () => {
   // }, [pendingApproval, account, isSessionLocked, handleApprovalDecision]);
 
   if (!isSessionInitialized) {
-    return (
+    return(
       <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
         <NetworkStatusBanner />
         <div className="app-shell">
@@ -822,7 +822,7 @@ const AppContent: React.FC = () => {
   // PRIORITY 1: Always show locked wallet page when session is locked
   // This ensures users can always unlock their wallet first, regardless of other states
   if (isSessionLocked) {
-    return (
+    return(
       <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
         <NetworkStatusBanner />
         <div className="app-shell">
@@ -926,7 +926,7 @@ const AppContent: React.FC = () => {
 
     // If no active account, show login journey to allow user to create/unlock account
     if (!account) {
-      return (
+      return(
         <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
           <NetworkStatusBanner />
           <div className="app-shell">
@@ -937,7 +937,7 @@ const AppContent: React.FC = () => {
     }
 
     // Show connection approval when account is available
-    return (
+    return(
       <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
         <NetworkStatusBanner />
         <div className="app-shell">
@@ -959,7 +959,7 @@ const AppContent: React.FC = () => {
 
   if (pendingRequest?.requestType === 'switchNetwork') {
     const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
-    return (
+    return(
       <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
         <NetworkStatusBanner />
         <div className="app-shell">
@@ -993,12 +993,12 @@ const AppContent: React.FC = () => {
         transaction: {
           to: pendingRequest.recipient,
           amount: pendingRequest.amount,
-          token: pendingRequest.token,
-        },
+          token: pendingRequest.token
+        }
       } satisfies PendingTransactionRequest;
 
     if (transactionProcessingState === 'processing') {
-      return (
+      return(
         <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
           <NetworkStatusBanner />
           <div className="app-shell">
@@ -1054,7 +1054,7 @@ const AppContent: React.FC = () => {
     }
 
     if (transactionProcessingState === 'complete') {
-      return (
+      return(
         <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
           <NetworkStatusBanner />
           <div className="app-shell">
@@ -1091,7 +1091,7 @@ const AppContent: React.FC = () => {
       );
     }
 
-    return (
+    return(
       <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
         <NetworkStatusBanner />
         <div className="app-shell">
@@ -1113,7 +1113,7 @@ const AppContent: React.FC = () => {
 
   if (pendingRequest?.requestType === 'signMessage') {
     const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
-    return (
+    return(
       <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
         <NetworkStatusBanner />
         <div className="app-shell">
@@ -1135,7 +1135,7 @@ const AppContent: React.FC = () => {
 
   if (pendingRequest?.requestType === 'createToken') {
     const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
-    return (
+    return(
       <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
         <NetworkStatusBanner />
         <div className="app-shell">
@@ -1156,7 +1156,7 @@ const AppContent: React.FC = () => {
 
   if (pendingRequest?.requestType === 'builderPublish') {
     const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
-    return (
+    return(
       <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
         <NetworkStatusBanner />
         <div className="app-shell">
@@ -1182,7 +1182,7 @@ const AppContent: React.FC = () => {
     // Instead of showing security dialog, show normal wallet interface so user can see their state
     if (!account || isSessionLocked) {
       // Show normal wallet interface (Dashboard or LoginJourney) so user can see their actual state
-      return (
+      return(
         <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
           <NetworkStatusBanner />
           <div className="app-shell">
@@ -1196,7 +1196,7 @@ const AppContent: React.FC = () => {
       );
     }
 
-    return (
+    return(
       <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
         <NetworkStatusBanner />
         <div className="app-shell">
@@ -1220,7 +1220,7 @@ const AppContent: React.FC = () => {
 
     // SECURITY: Block setInfo requests when no wallet is selected or wallet is locked
     if (!account || isSessionLocked) {
-      return (
+      return(
         <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
           <NetworkStatusBanner />
           <div className="app-shell">
@@ -1234,7 +1234,7 @@ const AppContent: React.FC = () => {
       );
     }
 
-    return (
+    return(
       <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
         <NetworkStatusBanner />
         <div className="app-shell">
@@ -1255,7 +1255,7 @@ const AppContent: React.FC = () => {
 
   if (pendingRequest) {
     const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
-    return (
+    return(
       <div className="popup-root">
         <NetworkStatusBanner />
         <div className="app-shell">
@@ -1274,7 +1274,7 @@ const AppContent: React.FC = () => {
   }
 
   // PRIORITY 4: Show main app (Dashboard or LoginJourney) when wallet is unlocked and no pending actions
-  return (
+  return(
     <div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
       <NetworkStatusBanner />
       <div className="app-shell">
@@ -1299,7 +1299,7 @@ const UnsupportedRequestNotice: React.FC<{
 }> = ({ request, queueIndex, queueSize, onReject, isProcessing, processingDecision, errorMessage }) => {
   const rejectPending = isProcessing && processingDecision === 'reject';
 
-  return (
+  return(
     <div className="journey card card--full connection-approval">
       <div className="journey-navbar">
         <div className="journey-navbar-left">

@@ -20,7 +20,7 @@ export const Modal: React.FC<ModalProps> = ({
   children,
   className,
   dialogClassName,
-  role = 'dialog',
+  role = 'dialog'
 }) => {
   const instanceId = React.useId();
   const titleId = title ? `${instanceId}-title` : undefined;
@@ -38,14 +38,14 @@ export const Modal: React.FC<ModalProps> = ({
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return() => window.removeEventListener('keydown', handleKeyDown);
   }, [open, onClose]);
 
   if (!open) {
     return null;
   }
 
-  return (
+  return(
     <div className={cn('keeta-modal__overlay', className)} role="presentation" onClick={onClose}>
       <div
         role={role}

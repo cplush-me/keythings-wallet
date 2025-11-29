@@ -8,14 +8,14 @@ const isSignerAccount = (account: GenericAccount | null | undefined): account is
 
 const assertSignerAccount = (account: GenericAccount | null | undefined): SignerAccount => {
   if (!account) {
-    throw new Error('Signer account is required');
+    throw(new Error('Signer account is required'));
   }
 
   if (account.isIdentifier()) {
-    throw new Error('Unsupported account type for signing operations');
+    throw(new Error('Unsupported account type for signing operations'));
   }
 
-  return account.assertAccount() as SignerAccount;
+  return(account.assertAccount());
 };
 
 const { Account } = KeetaNet.lib;

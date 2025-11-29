@@ -11,7 +11,7 @@ import { getContacts, type ContactRecord } from '~/lib/contacts';
 import {
   detectAndReportFormTampering,
   sanitizeAndReportInput,
-  sanitizeUserInput,
+  sanitizeUserInput
 } from '~/lib/ui-security';
 
 const shortAddress = (value: string): string =>
@@ -37,7 +37,7 @@ const AddAdmin: React.FC<AddAdminProps> = ({
   userClient,
   tokenAccount,
   onAdminAdded,
-  onNavigateToAddContact,
+  onNavigateToAddContact
 }) => {
   const [address, setAddress] = useState('');
   const [loading, setLoading] = useState(false);
@@ -51,38 +51,38 @@ const AddAdmin: React.FC<AddAdminProps> = ({
       id: 'ADMIN',
       label: '',
       description: 'All Permission',
-      checked: false,
+      checked: false
     },
     {
       id: 'UPDATE_INFO',
       label: '',
       description: 'Can update token metadata and information',
-      checked: false,
+      checked: false
     },
     {
       id: 'DISTRIBUTE',
       label: '',
       description: 'Can distribute tokens to other accounts',
-      checked: false,
+      checked: false
     },
     {
       id: 'MINT_BURN',
       label: '',
       description: 'Can mint new tokens or burn existing tokens',
-      checked: false,
+      checked: false
     },
     {
       id: 'ADD_ACCESS',
       label: '',
       description: 'Can add accounts to access control list',
-      checked: false,
+      checked: false
     },
     {
       id: 'REMOVE_ACCESS',
       label: '',
       description: 'Can remove accounts from access control list',
-      checked: false,
-    },
+      checked: false
+    }
   ]);
 
   // Load contacts
@@ -124,7 +124,7 @@ const AddAdmin: React.FC<AddAdminProps> = ({
   // Calculate operation fee
   const trimmedAddress = address.trim();
   const addressValidationError = (() => {
-    if (!trimmedAddress) return 'Address is required.';
+    if (!trimmedAddress) return'Address is required.';
     try {
       validateKeetaAddress(trimmedAddress);
       return null;
@@ -142,13 +142,13 @@ const AddAdmin: React.FC<AddAdminProps> = ({
       .filter(p => p.checked)
       .map(p => {
         switch (p.id) {
-          case 'ADMIN': return 'ADMIN';
-          case 'UPDATE_INFO': return 'UPDATE_INFO';
-          case 'DISTRIBUTE': return 'TOKEN_ADMIN_MODIFY_BALANCE';
-          case 'MINT_BURN': return 'TOKEN_ADMIN_SUPPLY';
-          case 'ADD_ACCESS': return 'PERMISSION_DELEGATE_ADD';
-          case 'REMOVE_ACCESS': return 'PERMISSION_DELEGATE_REMOVE';
-          default: return 'ADMIN';
+          case 'ADMIN': return'ADMIN';
+          case 'UPDATE_INFO': return'UPDATE_INFO';
+          case 'DISTRIBUTE': return'TOKEN_ADMIN_MODIFY_BALANCE';
+          case 'MINT_BURN': return'TOKEN_ADMIN_SUPPLY';
+          case 'ADD_ACCESS': return'PERMISSION_DELEGATE_ADD';
+          case 'REMOVE_ACCESS': return'PERMISSION_DELEGATE_REMOVE';
+          default: return'ADMIN';
         }
       });
   }, [permissions]);
@@ -170,21 +170,21 @@ const AddAdmin: React.FC<AddAdminProps> = ({
     targetAccount: isAddressValid ? trimmedAddress : undefined,
     permissions: keetaPermissions,
     adjustMethod,
-    enabled: canQuoteFee,
+    enabled: canQuoteFee
   });
 
   const handlePermissionChange = useCallback((permissionId: string, checked: boolean) => {
     setPermissions(prev => prev.map(perm => {
       if (perm.id === permissionId) {
-        return { ...perm, checked };
+        return{ ...perm, checked };
       }
       // If Admin is checked, check all other permissions
       if (permissionId === 'ADMIN' && checked) {
-        return { ...perm, checked: true };
+        return{ ...perm, checked: true };
       }
       // If Admin is unchecked, uncheck all other permissions
       if (permissionId === 'ADMIN' && !checked) {
-        return { ...perm, checked: false };
+        return{ ...perm, checked: false };
       }
       return perm;
     }));
@@ -235,7 +235,7 @@ const AddAdmin: React.FC<AddAdminProps> = ({
        const signerAccount = userClient.signer ?? undefined;
        builder.updateAccounts({
          account: tokenAccount,
-         ...(signerAccount ? { signer: signerAccount } : {}),
+         ...(signerAccount ? { signer: signerAccount } : {})
        });
       
        // Use the pre-mapped Keeta permissions from the memoized value
@@ -269,7 +269,7 @@ const AddAdmin: React.FC<AddAdminProps> = ({
       secureLogger.info('Added admin account', {
         address,
         permissions: selectedPermissions.map(p => p.id),
-        keetaPermissions,
+        keetaPermissions
       });
 
       if (onAdminAdded) {
@@ -290,7 +290,7 @@ const AddAdmin: React.FC<AddAdminProps> = ({
     handleSave();
   }, [handleSave]);
 
-  return (
+  return(
     <div className="developer-container">
       <div className="contacts-content developer-content developer-content--token-form developer-content--add-admin token-form-page">
         <div className="token-form-layout">
@@ -324,7 +324,7 @@ const AddAdmin: React.FC<AddAdminProps> = ({
                       value={address}
                       onChange={(event) => {
                         const sanitized = sanitizeAndReportInput(event.target.value, 'add-admin.address', {
-                          mode: 'address',
+                          mode: 'address'
                         });
                         if (sanitized !== event.target.value) {
                           event.target.value = sanitized;

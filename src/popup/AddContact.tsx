@@ -8,7 +8,7 @@ import { secureLogger } from '~/lib/secure-logger';
 import {
   detectAndReportFormTampering,
   sanitizeAndReportInput,
-  sanitizeUserInput,
+  sanitizeUserInput
 } from '~/lib/ui-security';
 
 
@@ -34,7 +34,7 @@ const getNetworkIconUrl = (network: ContactNetwork): string | undefined => {
 const NETWORK_OPTIONS: readonly { value: ContactNetwork; label: string }[] = [
   { value: 'keeta', label: 'Keeta' },
   { value: 'base', label: 'Base' },
-  { value: 'ethereum', label: 'Ethereum' },
+  { value: 'ethereum', label: 'Ethereum' }
 ];
 
 type ContactFormState = {
@@ -48,7 +48,7 @@ type ContactFormErrors = Partial<Record<keyof ContactFormState | 'form', string>
 const defaultFormState = (initialAddress?: string | null): ContactFormState => ({
   name: '',
   network: 'keeta',
-  address: initialAddress?.trim() ?? '',
+  address: initialAddress?.trim() ?? ''
 });
 
 const BaseEvmAddressSchema = z
@@ -66,7 +66,7 @@ const KeetaAddressSchema = z
     } catch {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Enter a valid Keeta public address.',
+        message: 'Enter a valid Keeta public address.'
       });
     }
   });
@@ -74,7 +74,7 @@ const KeetaAddressSchema = z
 const ContactFormSchema = z.object({
   name: z.string().trim().min(1, 'Name is required.'),
   network: z.enum(['keeta', 'base', 'ethereum']),
-  address: z.string().trim().min(1, 'Address is required.'),
+  address: z.string().trim().min(1, 'Address is required.')
 });
 
 type ContactFormInput = z.infer<typeof ContactFormSchema>;
@@ -120,10 +120,10 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
   const [isNetworkMenuOpen, setIsNetworkMenuOpen] = useState(false);
 
   const handleInputChange = useCallback((field: keyof ContactFormState) => {
-    return (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    return(event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       const sanitized = sanitizeAndReportInput(event.target.value, `add-contact.${field}`, {
         preserveNewLines: false,
-        mode: field === 'address' ? 'address' : 'default',
+        mode: field === 'address' ? 'address' : 'default'
       });
 
       if (sanitized !== event.target.value) {
@@ -142,9 +142,9 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
     (state: ContactFormState): ContactFormState => ({
       name: sanitizeUserInput(state.name, { mode: 'default' }),
       network: state.network,
-      address: sanitizeUserInput(state.address, { mode: 'address' }),
+      address: sanitizeUserInput(state.address, { mode: 'address' })
     }),
-    [],
+    []
   );
 
   const validateForm = useCallback((state: ContactFormState): ContactFormErrors => {
@@ -174,7 +174,7 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
       const contact: Omit<ContactRecord, 'id' | 'createdAt'> = {
         name: sanitizedForm.name.trim(),
         address: sanitizedForm.address.trim(),
-        network: sanitizedForm.network,
+        network: sanitizedForm.network
       };
 
       await addContact(contact);
@@ -187,7 +187,7 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
     }
   }, [form, onComplete, sanitizeForm, validateForm]);
 
-  return (
+  return(
     <div className="add-contact-page">
         <div className="add-contact-navbar">
           <div className="add-contact-navbar-left">
@@ -244,13 +244,13 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
                 {(() => {
                   const iconUrl = getNetworkIconUrl(form.network);
                   if (!iconUrl) {
-                    return (
+                    return(
                       <span className="add-contact-network-fallback">
                         {form.network === 'ethereum' ? 'ETH' : '??'}
                       </span>
                     );
                   }
-                  return <img src={iconUrl} alt="" className="add-contact-network-icon-image" />;
+                  return<img src={iconUrl} alt="" className="add-contact-network-icon-image" />;
                 })()}
               </div>
               <button
@@ -291,13 +291,13 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
                       {(() => {
                         const iconUrl = getNetworkIconUrl(option.value);
                         if (!iconUrl) {
-                          return (
+                          return(
                             <span className="add-contact-network-fallback">
                               {option.value === 'ethereum' ? 'ETH' : '??'}
                             </span>
                           );
                         }
-                        return <img src={iconUrl} alt="" className="add-contact-network-icon-image" />;
+                        return<img src={iconUrl} alt="" className="add-contact-network-icon-image" />;
                       })()}
                     </div>
                     <span className="add-contact-network-menu-item-label">{option.label}</span>

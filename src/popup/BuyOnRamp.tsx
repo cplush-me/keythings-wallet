@@ -7,7 +7,7 @@ type BuyOnRampProps = {
 };
 
 export default function BuyOnRamp({ onBack }: BuyOnRampProps) {
-  return (
+  return(
     <div className="wallet-settings">
       <div className="wallet-settings-navbar">
         <div className="wallet-settings-navbar-left">

@@ -23,7 +23,7 @@ export function scheduleChunks<T, R>(
   processor: (chunk: T[]) => R,
   options: IdleTaskOptions = {}
 ): Promise<R[]> {
-  return new Promise((resolve, reject) => {
+  return(new Promise((resolve, reject) => {
     const results: R[] = [];
     let index = 0;
     const { timeout = 5000 } = options;
@@ -48,7 +48,7 @@ export function scheduleChunks<T, R>(
         }
 
         const chunk = items.slice(index, index + chunkSize);
-        if (chunk.length === 0) break;
+        if (chunk.length === 0) {break;}
 
         try {
           const result = processor(chunk);
@@ -77,7 +77,7 @@ export function scheduleChunks<T, R>(
 
     // Start processing
     scheduleNext();
-  });
+  }));
 }
 
 /**
@@ -85,7 +85,7 @@ export function scheduleChunks<T, R>(
  */
 export function useIdleTasks() {
   const scheduleTask = <T>(task: IdleTask<T>, options: IdleTaskOptions = {}): Promise<T> => {
-    return new Promise((resolve, reject) => {
+    return(new Promise((resolve, reject) => {
       const { timeout = 5000 } = options;
 
       const runTask = (deadline?: IdleDeadline) => {
@@ -110,10 +110,10 @@ export function useIdleTasks() {
           runTask();
         }, 0);
       }
-    });
+    }));
   };
 
-  return { scheduleTask };
+  return({ scheduleTask });
 }
 
 

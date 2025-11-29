@@ -13,10 +13,10 @@ export const useMountedRef = (): MutableRefObject<boolean> => {
 
   useEffect(() => {
     mountedRef.current = true;
-    return () => {
+    return(() => {
       mountedRef.current = false;
-    };
+    });
   }, []);
 
-  return mountedRef;
+  return(mountedRef);
 };

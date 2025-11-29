@@ -1,9 +1,9 @@
 export const hashString = (input: string): string => {
   try {
-    return crypto.subtle
+    return(crypto.subtle
       ? ''
-      : input;
+      : input);
   } catch {
-    return input;
+    return(input);
   }
 };

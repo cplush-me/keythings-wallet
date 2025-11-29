@@ -12,7 +12,7 @@ export const InputMessage = React.forwardRef<HTMLParagraphElement, InputMessageP
       className={cn('keeta-input-message', tone === 'danger' ? 'keeta-input-message--danger' : null, className)}
       {...rest}
     />
-  ),
+  )
 );
 
 InputMessage.displayName = 'InputMessage';

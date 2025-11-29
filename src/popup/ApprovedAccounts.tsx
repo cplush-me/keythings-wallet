@@ -25,8 +25,8 @@ type RemoveState = {
 };
 
 const ApprovedAccountRow: React.FC<{
-  account: {account: string, permissions: string[]};
-  onRemove: (account: {account: string, permissions: string[]}) => void;
+  account: { account: string, permissions: string[] };
+  onRemove: (account: { account: string, permissions: string[] }) => void;
   removing: boolean;
 }> = ({ account, onRemove, removing }) => {
   const [accountName, setAccountName] = useState<string | null>(null);
@@ -43,10 +43,10 @@ const ApprovedAccountRow: React.FC<{
       return;
     }
     const timeout = window.setTimeout(() => setCopied(false), 1200);
-    return () => window.clearTimeout(timeout);
+    return() => window.clearTimeout(timeout);
   }, [copied]);
 
-  return (
+  return(
     <div className="contacts-row">
       <div className="contacts-row-avatar" aria-hidden="true">
         <CheckCircle size={18} />
@@ -93,11 +93,11 @@ const ApprovedAccountRow: React.FC<{
 };
 
 const ApprovedAccounts: React.FC<ApprovedAccountsProps> = ({ onAddApprovedAccount, userClient, tokenAccount, onAccountChange, reloadKey: _reloadKey }) => {
-  const [accounts, setAccounts] = useState<Array<{account: string, permissions: string[]}>>([]);
+  const [accounts, setAccounts] = useState<Array<{ account: string, permissions: string[] }>>([]);
   const [loading, setLoading] = useState(true);
   const [removeState, setRemoveState] = useState<RemoveState>({
     accountId: null,
-    processing: false,
+    processing: false
   });
 
   const loadAccounts = useCallback(async () => {
@@ -114,7 +114,7 @@ const ApprovedAccounts: React.FC<ApprovedAccountsProps> = ({ onAddApprovedAccoun
       const accountsWithAccess = await getAccountsWithAccess(userClient, tokenAccount);
       setAccounts(accountsWithAccess);
       secureLogger.info('Loaded approved accounts from blockchain ACL', {
-        count: accountsWithAccess.length,
+        count: accountsWithAccess.length
       });
     } catch (error) {
       secureLogger.error('Failed to load approved accounts from blockchain ACL', error);
@@ -128,7 +128,7 @@ const ApprovedAccounts: React.FC<ApprovedAccountsProps> = ({ onAddApprovedAccoun
     void loadAccounts();
   }, [loadAccounts]);
 
-  const handleRemoveAccount = async (account: {account: string, permissions: string[]}) => {
+  const handleRemoveAccount = async (account: { account: string, permissions: string[] }) => {
     if (removeState.processing) {
       return;
     }
@@ -175,10 +175,10 @@ const ApprovedAccounts: React.FC<ApprovedAccountsProps> = ({ onAddApprovedAccoun
   };
 
   const sortedAccounts = useMemo(() => {
-    return [...accounts].sort((a, b) => a.account.localeCompare(b.account));
+    return[...accounts].sort((a, b) => a.account.localeCompare(b.account));
   }, [accounts]);
 
-  return (
+  return(
     <div className="contacts-content developer-content">
       <div className="unified-page-header">
         <h1>Approved Accounts</h1>

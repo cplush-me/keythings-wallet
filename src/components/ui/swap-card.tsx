@@ -32,9 +32,9 @@ export function SwapCard({
     onAmountChange,
     onHalfClick,
     onMaxClick,
-    renderTokenIcon,
+    renderTokenIcon
 }: SwapCardProps) {
-    return (
+    return(
         <div className="swap-card">
             <div className="swap-card-header">
                 <span className="swap-label">{label}</span>

@@ -38,25 +38,25 @@ export function useOperationFee({
   adjustMethod,
   enabled = true,
   network,
-  initialFeeSummary,
+  initialFeeSummary
 }: UseOperationFeeProps): OperationFeeResult {
   const [result, setResult] = useState<OperationFeeResult>(() => {
     if (initialFeeSummary) {
-      return {
+      return({
         fee: initialFeeSummary.amount,
         feeKta: initialFeeSummary.formatted,
         loading: false,
         error: null,
-        summary: initialFeeSummary,
-      } satisfies OperationFeeResult;
+        summary: initialFeeSummary
+      } satisfies OperationFeeResult);
     }
-    return {
+    return({
       fee: '0',
       feeKta: getDefaultOperationFee(operation),
       loading: true,
       error: null,
-      summary: null,
-    } satisfies OperationFeeResult;
+      summary: null
+    } satisfies OperationFeeResult);
   });
 
   const isMountedRef = useRef(true);
@@ -72,9 +72,9 @@ export function useOperationFee({
 
   useEffect(() => {
     isMountedRef.current = true;
-    return () => {
+    return(() => {
       isMountedRef.current = false;
-    };
+    });
   }, []);
 
   useEffect(() => {
@@ -99,7 +99,7 @@ export function useOperationFee({
       feeKta: initialFeeSummary.formatted,
       summary: initialFeeSummary,
       loading: false,
-      error: null,
+      error: null
     }));
   }, [initialFeeSummary, setResultSafely]);
 
@@ -115,7 +115,7 @@ export function useOperationFee({
         feeKta: getDefaultOperationFee(operation),
         loading: false,
         error: null,
-        summary: null,
+        summary: null
       });
       return;
     }
@@ -127,7 +127,7 @@ export function useOperationFee({
         feeKta: getDefaultOperationFee(operation),
         loading: false,
         error: null,
-        summary: null,
+        summary: null
       });
       return;
     }
@@ -138,7 +138,7 @@ export function useOperationFee({
         feeKta: getDefaultOperationFee(operation),
         loading: false,
         error: null,
-        summary: null,
+        summary: null
       });
       return;
     }
@@ -149,7 +149,7 @@ export function useOperationFee({
         feeKta: getDefaultOperationFee(operation),
         loading: false,
         error: null,
-        summary: null,
+        summary: null
       });
       return;
     }
@@ -160,7 +160,7 @@ export function useOperationFee({
         feeKta: getDefaultOperationFee(operation),
         loading: false,
         error: null,
-        summary: null,
+        summary: null
       });
       return;
     }
@@ -171,7 +171,7 @@ export function useOperationFee({
         feeKta: getDefaultOperationFee(operation),
         loading: false,
         error: null,
-        summary: null,
+        summary: null
       });
       return;
     }
@@ -186,7 +186,7 @@ export function useOperationFee({
             feeKta: getDefaultOperationFee(operation),
             loading: false,
             error: null,
-            summary: null,
+            summary: null
           });
           return;
         }
@@ -199,7 +199,7 @@ export function useOperationFee({
             feeKta: getDefaultOperationFee(operation),
             loading: false,
             error: 'Missing client account',
-            summary: null,
+            summary: null
           });
           return;
         }
@@ -215,7 +215,7 @@ export function useOperationFee({
             feeKta: getDefaultOperationFee(operation),
             loading: false,
             error: null,
-            summary: null,
+            summary: null
           });
           return;
         }
@@ -233,7 +233,7 @@ export function useOperationFee({
             baseTokenAddress,
             undefined,
             undefined,
-            baseTokenAddress,
+            baseTokenAddress
           );
           const decimals = typeof processed.decimals === 'number' && processed.decimals >= 0 ? processed.decimals : 0;
           const fieldType: TokenFieldType = processed.fieldType || (processed.isBaseToken ? 'decimalPlaces' : 'decimals');
@@ -246,7 +246,7 @@ export function useOperationFee({
             token: baseTokenAddress || null,
             decimals,
             fieldType,
-            ticker,
+            ticker
           } satisfies BuilderNetworkFeeSummary;
         } else {
           formattedKta = feeValue.toString();
@@ -260,7 +260,7 @@ export function useOperationFee({
             feeKta: formattedKta,
             loading: false,
             error: null,
-            summary,
+            summary
           });
         }
       } else {
@@ -290,7 +290,7 @@ export function useOperationFee({
       secureLogger.error('Error calculating operation fee:', errorMessage);
 
       // Handle network connectivity issues gracefully
-      const isNetworkError = errorMessage.includes('Failed to fetch') || 
+      const isNetworkError = errorMessage.includes('Failed to fetch') ||
                             errorMessage.includes('NetworkError') ||
                             errorMessage.includes('ERR_INTERNET_DISCONNECTED') ||
                             errorMessage.includes('ERR_NETWORK_CHANGED');
@@ -302,7 +302,7 @@ export function useOperationFee({
             feeKta: getDefaultOperationFee(operation),
             loading: false,
             error: null,
-            summary: null,
+            summary: null
           });
         }
       } else {
@@ -312,7 +312,7 @@ export function useOperationFee({
             feeKta: getDefaultOperationFee(operation),
             loading: false,
             error: errorMessage,
-            summary: null,
+            summary: null
           });
         }
       }
@@ -349,7 +349,7 @@ export function useOperationFee({
         debounceTimerRef.current = null;
       }
       void calculateFee();
-      return () => {};
+      return(() => {});
     }
     if (debounceTimerRef.current) {
       window.clearTimeout(debounceTimerRef.current);
@@ -357,12 +357,12 @@ export function useOperationFee({
     debounceTimerRef.current = window.setTimeout(() => {
       void calculateFee();
     }, 250);
-    return () => {
+    return(() => {
       if (debounceTimerRef.current) {
         window.clearTimeout(debounceTimerRef.current);
         debounceTimerRef.current = null;
       }
-    };
+    });
   }, [calculateFee, operation]);
 
   useEffect(() => {
@@ -393,5 +393,5 @@ export function useOperationFee({
     }
   }, [amount, enabled, calculateFee]);
 
-  return result;
+  return(result);
 }

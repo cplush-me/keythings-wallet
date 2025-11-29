@@ -1,4 +1,4 @@
-/// <reference types="vite/client" />
+// / <reference types="vite/client" />
 // Service worker entry for MV3 extension
 // Use chrome APIs directly instead of webextension-polyfill to avoid import issues
 
@@ -31,7 +31,7 @@ import type {
   MovableAsset,
   AssetLocationLike,
   KeetaAssetMovementTransaction,
-  KeetaAssetMovementAnchorGetTransferStatusResponse,
+  KeetaAssetMovementAnchorGetTransferStatusResponse
 } from '@keetanetwork/anchor/services/asset-movement/common.js';
 
 const isDevelopmentBuild = import.meta.env.DEV;
@@ -39,7 +39,7 @@ const isDevelopmentBuild = import.meta.env.DEV;
 const broadcastDebugLogToAllTabs = async (
   source: string,
   message: string,
-  debugData?: unknown,
+  debugData?: unknown
 ): Promise<void> => {
   if (!isDevelopmentBuild) {
     return;
@@ -49,7 +49,7 @@ const broadcastDebugLogToAllTabs = async (
     for (const tab of tabs) {
       if (typeof tab.id === 'number') {
         try {
-          await chrome.tabs.sendMessage(tab.id, { type: 'DEBUG_LOG', data: { source, message, debugData } });
+          await chrome.tabs.sendMessage(tab.id, { type: 'DEBUG_LOG', data: { source, message, debugData }});
         } catch (error) {
           secureLogger.debug('broadcastDebugLogToAllTabs sendMessage failed', error);
         }
@@ -64,33 +64,33 @@ const extensionOrigin = (() => {
   try {
     const runtimeUrl = chrome.runtime.getURL('/');
     const parsed = new URL(runtimeUrl);
-    return parsed.origin;
+    return(parsed.origin);
   } catch (error) {
     secureLogger.debug('Unable to derive extension origin', error);
-    return null;
+    return(null);
   }
 })();
 
 const isTrustedRuntimeSender = (sender?: chrome.runtime.MessageSender): boolean => {
   if (!sender) {
     // Some chrome.runtime.sendMessage calls from extension pages omit sender metadata.
-    return true;
+    return(true);
   }
 
   if (typeof sender.id === 'string') {
-    return sender.id === chrome.runtime.id;
+    return(sender.id === chrome.runtime.id);
   }
 
   if (extensionOrigin) {
     if (typeof sender.origin === 'string') {
-      return sender.origin === extensionOrigin;
+      return(sender.origin === extensionOrigin);
     }
     if (typeof sender.url === 'string' && sender.url.startsWith(extensionOrigin)) {
-      return true;
+      return(true);
     }
   }
 
-  return false;
+  return(false);
 };
 
 chrome.runtime.onInstalled.addListener(() => {
@@ -104,38 +104,38 @@ chrome.runtime.onSuspend.addListener(() => {
 
 // Runtime message and response typing helpers
 const RuntimePingMessageSchema = z.object({
-  type: z.literal('PING'),
+  type: z.literal('PING')
 });
 
 const RuntimeTokenCreatedMessageSchema = z.object({
   type: z.literal('TOKEN_CREATED'),
-  tokenAddress: z.string().min(1),
+  tokenAddress: z.string().min(1)
 });
 
 const RuntimeTransactionSubmittedMessageSchema = z.object({
   type: z.literal('TRANSACTION_SUBMITTED'),
   transactionHash: z.string().min(1).nullable().optional(),
-  timestamp: z.number().int().optional(),
+  timestamp: z.number().int().optional()
 });
 
 const RuntimeSecureStorePingSchema = z.object({
-  type: z.literal('keeta:secure-store:ping'),
+  type: z.literal('keeta:secure-store:ping')
 });
 
 const RuntimeSecureStoreDirectSchema = z.object({
   type: z.literal('keeta:secure-store:direct'),
   requestId: z.string().min(1),
   operation: z.string().min(1),
-  payload: z.unknown(),
+  payload: z.unknown()
 });
 
 const RuntimeSyncHistoryMessageSchema = z.object({
   type: z.literal('SYNC_HISTORY'),
-  force: z.boolean().optional(),
+  force: z.boolean().optional()
 });
 
 const RuntimeLoadMoreHistorySchema = z.object({
-  type: z.literal('LOAD_MORE_HISTORY'),
+  type: z.literal('LOAD_MORE_HISTORY')
 });
 
 const RuntimeAnchorTrackOutboundSchema = z.object({
@@ -147,7 +147,7 @@ const RuntimeAnchorTrackOutboundSchema = z.object({
   network: z.enum(['test', 'main']).optional(),
   displayAmount: z.string().min(1).optional(),
   ticker: z.string().min(1).optional(),
-  recipient: z.string().min(1).optional(),
+  recipient: z.string().min(1).optional()
 });
 
 const RuntimeAnchorFxSwapStatusSchema = z.object({
@@ -160,7 +160,7 @@ const RuntimeAnchorFxSwapStatusSchema = z.object({
   sendTicker: z.string().min(1).optional(),
   receiveAmount: z.string().min(1),
   receiveTicker: z.string().min(1).optional(),
-  updatedAt: z.number().int(),
+  updatedAt: z.number().int()
 });
 
 const RuntimeMessageSchema = z.union([
@@ -172,7 +172,7 @@ const RuntimeMessageSchema = z.union([
   RuntimeSyncHistoryMessageSchema,
   RuntimeLoadMoreHistorySchema,
   RuntimeAnchorTrackOutboundSchema,
-  RuntimeAnchorFxSwapStatusSchema,
+  RuntimeAnchorFxSwapStatusSchema
 ]);
 
 type RuntimeMessage = z.infer<typeof RuntimeMessageSchema>;
@@ -186,19 +186,19 @@ const parseRuntimeMessage = (value: unknown): RuntimeMessage | null => {
   if (!result.success) {
     if (isDevelopmentBuild) {
       secureLogger.debug('Rejected invalid runtime message payload', {
-        issues: result.error.issues,
+        issues: result.error.issues
       });
     }
-    return null;
+    return(null);
   }
-  return result.data;
+  return(result.data);
 };
 
 const runHistorySyncTransaction = async (
   client: UserClient,
   network: 'test' | 'main',
   accountAddress: string,
-  loadMore: boolean,
+  loadMore: boolean
 ): Promise<void> => {
   await db.transaction('rw', [db.history, db.syncState], async () => {
     // Get current sync state
@@ -213,7 +213,7 @@ const runHistorySyncTransaction = async (
       exists: !!currentSyncState,
       lastCursor: currentSyncState?.lastCursor,
       hasMore: currentSyncState?.hasMore,
-      lastSync: currentSyncState?.lastSyncTimestamp,
+      lastSync: currentSyncState?.lastSyncTimestamp
     });
 
     // If loadMore is true but there's no more data, return early
@@ -228,7 +228,7 @@ const runHistorySyncTransaction = async (
     secureLogger.debug('[PAGINATION] Fetching with params:', {
       depth: 50,
       cursor,
-      isLoadMore: loadMore,
+      isLoadMore: loadMore
     });
 
     // Fetch history page with cursor. Wrap in Dexie.waitFor so the transaction
@@ -237,14 +237,14 @@ const runHistorySyncTransaction = async (
     const historyPage = await Dexie.waitFor(
       fetchHistoryPage(client, {
         depth: 50,
-        cursor,
-      }),
+        cursor
+      })
     );
 
     secureLogger.debug('[PAGINATION] Fetch result:', {
       recordCount: historyPage.records?.length || 0,
       newCursor: historyPage.cursor,
-      hasMore: historyPage.hasMore,
+      hasMore: historyPage.hasMore
     });
 
     if (!historyPage.records || historyPage.records.length === 0) {
@@ -253,7 +253,7 @@ const runHistorySyncTransaction = async (
       if (currentSyncState) {
         await db.syncState.update(currentSyncState.id!, {
           hasMore: false,
-          lastSyncTimestamp: Date.now(),
+          lastSyncTimestamp: Date.now()
         });
       } else {
         await db.syncState.add({
@@ -261,7 +261,7 @@ const runHistorySyncTransaction = async (
           accountAddress,
           lastSyncTimestamp: Date.now(),
           lastCursor: null,
-          hasMore: false,
+          hasMore: false
         });
       }
       return;
@@ -271,19 +271,19 @@ const runHistorySyncTransaction = async (
       // Create a stable fingerprint for deduplication
       const fingerprint = record.id || `${record.timestamp}-${record.type}-${record.amount}`;
 
-      return {
+      return({
         network,
         accountAddress,
         tokenAddress: typeof record.token === 'string' ? record.token : undefined,
         timestamp: typeof record.timestamp === 'number' ? record.timestamp : Date.now(),
         data: record,
-        fingerprint,
-      };
+        fingerprint
+      });
     });
 
     secureLogger.debug('[PAGINATION] Created entries:', {
       totalEntries: entries.length,
-      sampleFingerprints: entries.slice(0, 3).map((e) => e.fingerprint),
+      sampleFingerprints: entries.slice(0, 3).map((e) => e.fingerprint)
     });
 
     // Check for duplicates
@@ -297,14 +297,14 @@ const runHistorySyncTransaction = async (
       totalFetched: entries.length,
       alreadyExist: existing.length,
       newToAdd: newEntries.length,
-      existingFingerprints: Array.from(existingFingerprints).slice(0, 5),
+      existingFingerprints: Array.from(existingFingerprints).slice(0, 5)
     });
 
     if (newEntries.length > 0) {
       const addedKeys = await db.history.bulkAdd(newEntries, { allKeys: true });
       secureLogger.debug('[PAGINATION] Added to IndexedDB:', {
         count: newEntries.length,
-        addedKeys: addedKeys?.slice(0, 5),
+        addedKeys: addedKeys?.slice(0, 5)
       });
     } else {
       secureLogger.warn('[PAGINATION] No new entries to add - all duplicates!');
@@ -316,7 +316,7 @@ const runHistorySyncTransaction = async (
       accountAddress,
       lastSyncTimestamp: Date.now(),
       lastCursor: historyPage.cursor,
-      hasMore: historyPage.hasMore,
+      hasMore: historyPage.hasMore
     };
 
     secureLogger.debug('[PAGINATION] Updating sync state:', syncStateUpdate);
@@ -336,7 +336,7 @@ const createAssetMovementClientForSession = async () => {
     const state = await sessionController.getState();
     if (!state.session || state.session.isLocked) {
       secureLogger.debug('Anchor tracking: skipping client creation because session is locked or missing');
-      return null;
+      return(null);
     }
 
     const secrets = sessionController.getSecretsForInternalUse();
@@ -350,33 +350,33 @@ const createAssetMovementClientForSession = async () => {
 
     if (!account) {
       secureLogger.warn('Anchor tracking: could not derive account from session secrets');
-      return null;
+      return(null);
     }
 
     const network = state.session.network;
     if (network !== 'main' && network !== 'test') {
       secureLogger.debug('Anchor tracking: unsupported network for AssetMovement client', { network });
-      return null;
+      return(null);
     }
 
     const client = UserClient.fromNetwork(mapNetworkToSDK(network), account);
 
     try {
-      return new AssetMovement.Client(client);
+      return(new AssetMovement.Client(client));
     } catch (error) {
       secureLogger.warn('Anchor tracking: failed to initialize AssetMovement client', error);
-      return null;
+      return(null);
     }
   } catch (error) {
     secureLogger.error('Anchor tracking: unexpected error while creating AssetMovement client', error);
-    return null;
+    return(null);
   }
 };
 
 const isAnchorTransferFinal = (transaction: KeetaAssetMovementTransaction): boolean => {
   const status = (transaction.status || '').toLowerCase();
   if (!status) {
-    return false;
+    return(false);
   }
 
   if (
@@ -387,15 +387,15 @@ const isAnchorTransferFinal = (transaction: KeetaAssetMovementTransaction): bool
     status.includes('completed') ||
     status.includes('final')
   ) {
-    return true;
+    return(true);
   }
 
   const withdrawTx = transaction.to?.transactions?.withdraw;
   if (withdrawTx && typeof withdrawTx.id === 'string' && withdrawTx.id.length > 0) {
-    return true;
+    return(true);
   }
 
-  return false;
+  return(false);
 };
 
 const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTrackOutboundSchema>): Promise<void> => {
@@ -412,14 +412,14 @@ const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTra
     const providers = await client.getProvidersForTransfer({
       asset,
       from: fromLocation,
-      to: toLocation,
+      to: toLocation
     });
 
     if (!providers || providers.length === 0) {
       secureLogger.warn('Anchor tracking: no providers available for outbound status polling', {
         asset,
         fromLocation,
-        toLocation,
+        toLocation
       });
       return;
     }
@@ -438,7 +438,7 @@ const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTra
         secureLogger.warn('Anchor tracking: getTransferStatus request failed', {
           transferId: payload.transferId,
           attempt,
-          error,
+          error
         });
         break;
       }
@@ -446,7 +446,7 @@ const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTra
       if (!response.ok || !response.transaction) {
         secureLogger.warn('Anchor tracking: getTransferStatus returned non-ok response', {
           transferId: payload.transferId,
-          response,
+          response
         });
         break;
       }
@@ -463,7 +463,7 @@ const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTra
               value?: unknown;
               recipient?: unknown;
               userAddress?: unknown;
-              transactions?: { withdraw?: { id?: unknown } };
+              transactions?: { withdraw?: { id?: unknown }};
             }
           | undefined;
 
@@ -511,12 +511,12 @@ const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTra
           from: transaction.from,
           to: transaction.to,
           fee: transaction.fee,
-          updatedAt: timestamp,
+          updatedAt: timestamp
         };
 
         chrome.storage.local.set({
           lastAnchorOutboundStatus: eventPayload,
-          lastActivityEvent: eventPayload,
+          lastActivityEvent: eventPayload
         });
 
         secureLogger.debug('SERVICE_WORKER anchor outbound status stored', eventPayload);
@@ -526,7 +526,7 @@ const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTra
       if (isAnchorTransferFinal(transaction)) {
         secureLogger.debug('Anchor tracking: transfer reached final status, stopping polling', {
           transferId: payload.transferId,
-          status: transaction.status,
+          status: transaction.status
         });
         break;
       }
@@ -539,7 +539,7 @@ const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTra
   } catch (error) {
     secureLogger.error('Anchor tracking: unexpected error during status polling', {
       transferId: payload.transferId,
-      error,
+      error
     });
   }
 };
@@ -570,7 +570,7 @@ const syncHistory = async (loadMore: boolean = false): Promise<void> => {
     const client = UserClient.fromNetwork(mapNetworkToSDK(network), account);
     const accountAddress = normalizeAccountPublicKey(account);
 
-    if (!accountAddress) return;
+    if (!accountAddress) {return;}
 
     await runHistorySyncTransaction(client, network, accountAddress, loadMore);
   } catch (error) {
@@ -583,42 +583,42 @@ chrome.runtime.onMessage.addListener(
   (message: unknown, sender: chrome.runtime.MessageSender, sendResponse: (response: RuntimeResponse) => void) => {
     const runtimeMessage = parseRuntimeMessage(message);
     if (!runtimeMessage) {
-      return false; // Let other listeners handle the message
+      return(false); // Let other listeners handle the message
     }
 
     if (!isTrustedRuntimeSender(sender)) {
       secureLogger.warn('Rejected runtime message from untrusted sender', {
         senderId: sender?.id ?? null,
-        senderOrigin: sender?.origin ?? null,
+        senderOrigin: sender?.origin ?? null
       });
       sendResponse({ ok: false });
-      return true;
+      return(true);
     }
 
     if (runtimeMessage.type === 'PING') {
       sendResponse(PONG_RESPONSE);
-      return true; // Indicate we handled the message
+      return(true); // Indicate we handled the message
     } else if (runtimeMessage.type === 'TOKEN_CREATED') {
       const timestamp = Date.now();
       const eventPayload = {
         kind: 'token-created',
         tokenAddress: runtimeMessage.tokenAddress,
-        timestamp,
+        timestamp
       };
 
       chrome.storage.local.set({
         lastTokenCreation: {
           tokenAddress: runtimeMessage.tokenAddress,
-          timestamp,
+          timestamp
         },
-        lastActivityEvent: eventPayload,
+        lastActivityEvent: eventPayload
       });
 
       secureLogger.debug('SERVICE_WORKER token created event stored', eventPayload);
       void broadcastDebugLogToAllTabs('SERVICE_WORKER', 'TOKEN_CREATED event stored', eventPayload);
 
       sendResponse(ACTIVITY_REFRESHED_RESPONSE);
-      return true; // Indicate we handled the message
+      return(true); // Indicate we handled the message
     } else if (runtimeMessage.type === 'TRANSACTION_SUBMITTED') {
       const timestamp =
         typeof runtimeMessage.timestamp === 'number' && Number.isFinite(runtimeMessage.timestamp)
@@ -628,22 +628,22 @@ chrome.runtime.onMessage.addListener(
       const eventPayload = {
         kind: 'transaction-submitted',
         transactionHash: runtimeMessage.transactionHash ?? null,
-        timestamp,
+        timestamp
       };
 
       chrome.storage.local.set({
         lastTransaction: eventPayload,
-        lastActivityEvent: eventPayload,
+        lastActivityEvent: eventPayload
       });
 
       secureLogger.debug('SERVICE_WORKER transaction submitted event stored', eventPayload);
       void broadcastDebugLogToAllTabs('SERVICE_WORKER', 'TRANSACTION_SUBMITTED event stored', eventPayload);
 
       sendResponse(ACTIVITY_REFRESHED_RESPONSE);
-      return true; // Indicate we handled the message
+      return(true); // Indicate we handled the message
     } else if (runtimeMessage.type === 'keeta:secure-store:ping') {
       sendResponse({ ok: true });
-      return true; // Indicate we handled the message
+      return(true); // Indicate we handled the message
 
     } else if (runtimeMessage.type === 'SYNC_HISTORY') {
       // Acknowledge receipt
@@ -652,7 +652,7 @@ chrome.runtime.onMessage.addListener(
       // Run sync in background
       void syncHistory(runtimeMessage.force);
 
-      return true;
+      return(true);
     } else if (runtimeMessage.type === 'LOAD_MORE_HISTORY') {
       // Acknowledge receipt
       sendResponse({ ok: true });
@@ -660,13 +660,13 @@ chrome.runtime.onMessage.addListener(
       // Run sync with loadMore flag
       void syncHistory(true);
 
-      return true;
+      return(true);
     } else if (runtimeMessage.type === 'ANCHOR_TRACK_OUTBOUND_TRANSFER') {
       sendResponse({ ok: true });
 
       void pollAnchorOutboundStatus(runtimeMessage);
 
-      return true;
+      return(true);
     } else if (runtimeMessage.type === 'ANCHOR_FX_SWAP_STATUS') {
       const eventPayload = {
         kind: 'anchor-fx-swap-status',
@@ -678,23 +678,23 @@ chrome.runtime.onMessage.addListener(
         sendTicker: runtimeMessage.sendTicker,
         receiveAmount: runtimeMessage.receiveAmount,
         receiveTicker: runtimeMessage.receiveTicker,
-        updatedAt: runtimeMessage.updatedAt,
+        updatedAt: runtimeMessage.updatedAt
       };
 
       chrome.storage.local.set({
         lastAnchorFxSwapStatus: eventPayload,
-        lastActivityEvent: eventPayload,
+        lastActivityEvent: eventPayload
       });
 
       secureLogger.debug('SERVICE_WORKER anchor FX swap status stored', eventPayload);
       void broadcastDebugLogToAllTabs('SERVICE_WORKER', 'ANCHOR_FX_SWAP_STATUS', eventPayload);
 
       sendResponse({ ok: true });
-      return true;
+      return(true);
     }
 
-    return false; // Let other listeners handle the message
-  },
+    return(false); // Let other listeners handle the message
+  }
 );
 
 const updateSidePanelBehavior = (layout: 'popup' | 'sidepanel') => {
@@ -704,7 +704,7 @@ const updateSidePanelBehavior = (layout: 'popup' | 'sidepanel') => {
     // @ts-ignore
     chrome.sidePanel
       .setPanelBehavior({
-        openPanelOnActionClick: layout === 'sidepanel',
+        openPanelOnActionClick: layout === 'sidepanel'
       })
       .catch((error: unknown) => {
         secureLogger.warn('Failed to set side panel behavior:', error);

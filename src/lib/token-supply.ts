@@ -8,9 +8,9 @@ import { secureLogger } from './secure-logger';
 type HistoryEntry = Awaited<ReturnType<KeetaNet.UserClient['history']>>[number];
 type FilteredStapleMap = ReturnType<KeetaNet.UserClient['filterStapleOperations']>;
 type FilteredStapleGroup = FilteredStapleMap[keyof FilteredStapleMap];
-type FilteredStapleEntry = FilteredStapleGroup extends Array<infer Entry> ? Entry : never;
+type FilteredStapleEntry = FilteredStapleGroup extends (infer Entry)[] ? Entry : never;
 type StapleOperation = FilteredStapleEntry extends { filteredOperations: infer Ops }
-  ? Ops extends Array<infer Operation>
+  ? Ops extends (infer Operation)[]
     ? Operation
     : never
   : never;
@@ -23,7 +23,7 @@ const isSupplyOperation = (operation: StapleOperation): operation is SupplyOpera
   KeetaNet.lib.Block.Operation.TOKEN_ADMIN_SUPPLY.isInstance(operation);
 
 const isModifyBalanceOperation = (
-  operation: StapleOperation,
+  operation: StapleOperation
 ): operation is ModifyBalanceOperation =>
   KeetaNet.lib.Block.Operation.TOKEN_ADMIN_MODIFY_BALANCE.isInstance(operation);
 
@@ -32,9 +32,9 @@ const isSendOperation = (operation: StapleOperation): operation is SendOperation
 
 const getSignedAmount = (amount: bigint, method: number | undefined): bigint => {
   if (method === KeetaNet.lib.Block.AdjustMethod.SUBTRACT) {
-    return -amount;
+    return(-amount);
   }
-  return amount;
+  return(amount);
 };
 
 export type TokenSupplyState = {
@@ -57,14 +57,14 @@ export type SupplyHistoryEntry = {
 
 export const formatSupplyAmount = (value: bigint, decimals: number, fieldType: TokenFieldType): string => {
   try {
-    return formatTokenAmount(value, {
+    return(formatTokenAmount(value, {
       decimals,
       fieldType,
-      ticker: '',
-    });
+      ticker: ''
+    }));
   } catch (error) {
     secureLogger.error('Failed to format supply amount:', error);
-    return value.toString();
+    return(value.toString());
   }
 };
 
@@ -115,20 +115,20 @@ export const fetchTokenSupplyState = async (
 
   // Unallocated tokens are held by the token account itself
   const unallocated = tokenAccountBalance;
-  
+
   // Distributed tokens = total supply - unallocated tokens
   const distributed = totalSupply - unallocated;
 
   const history = await fetchTokenSupplyHistory(client, tokenAccount, decimals, fieldType);
 
-  return {
+  return({
     total: totalSupply,
     distributed,
     unallocated,
     decimals,
     fieldType,
-    history,
-  };
+    history
+  });
 };
 
 export const fetchTokenSupplyHistory = async (
@@ -153,25 +153,23 @@ export const fetchTokenSupplyHistory = async (
     }
   }
 
-  for (const [hash, blocks] of Object.entries(filtered) as Array<
-    [string, FilteredStapleEntry[]]
-  >) {
+  for (const [hash, blocks] of Object.entries(filtered)) {
     const stapleEntry = entriesByHash.get(hash);
 
     for (const { block, filteredOperations } of blocks) {
       const blockTimestamp = block.date instanceof Date ? block.date.getTime() : Date.now();
 
-      for (const operation of filteredOperations as StapleOperation[]) {
+      for (const operation of filteredOperations) {
         if (isSupplyOperation(operation)) {
           const signedAmount = getSignedAmount(operation.amount, operation.method);
-          if (signedAmount === 0n) continue;
+          if (signedAmount === 0n) {continue;}
 
           records.push({
             id: block.hash?.toString() ?? `${hash}-${Date.now()}`,
             timestamp: blockTimestamp,
             type: signedAmount >= 0n ? 'mint' : 'burn',
             amount: signedAmount,
-            formattedAmount: formatSupplyAmount(signedAmount, decimals, fieldType),
+            formattedAmount: formatSupplyAmount(signedAmount, decimals, fieldType)
           });
           continue;
         }
@@ -182,7 +180,7 @@ export const fetchTokenSupplyHistory = async (
           }
 
           const signedAmount = getSignedAmount(operation.amount, operation.method);
-          if (signedAmount === 0n) continue;
+          if (signedAmount === 0n) {continue;}
 
           records.push({
             id: `${block.hash?.toString() ?? hash}-balance`,
@@ -190,7 +188,7 @@ export const fetchTokenSupplyHistory = async (
             type: signedAmount >= 0n ? 'mint' : 'burn',
             amount: signedAmount,
             formattedAmount: formatSupplyAmount(signedAmount, decimals, fieldType),
-            counterparty: block.account.publicKeyString.get(),
+            counterparty: block.account.publicKeyString.get()
           });
           continue;
         }
@@ -201,7 +199,7 @@ export const fetchTokenSupplyHistory = async (
           }
 
           const amount = operation.amount;
-          if (amount === 0n) continue;
+          if (amount === 0n) {continue;}
 
           records.push({
             id: `${block.hash?.toString() ?? hash}-send`,
@@ -209,7 +207,7 @@ export const fetchTokenSupplyHistory = async (
             type: 'distribute',
             amount,
             formattedAmount: formatSupplyAmount(amount, decimals, fieldType),
-            counterparty: operation.to.publicKeyString.get(),
+            counterparty: operation.to.publicKeyString.get()
           });
         }
       }
@@ -220,7 +218,7 @@ export const fetchTokenSupplyHistory = async (
     if (supplyEffects) {
       supplyEffects.forEach((effect, index) => {
         const effectAmount = effect.value;
-        if (effectAmount === 0n) return;
+        if (effectAmount === 0n) {return;}
 
         const stapleTimestamp = stapleEntry?.voteStaple.timestamp();
         const timestamp = stapleTimestamp instanceof Date ? stapleTimestamp.getTime() : Date.now();
@@ -230,11 +228,11 @@ export const fetchTokenSupplyHistory = async (
           timestamp,
           type: effectAmount >= 0n ? 'mint' : 'burn',
           amount: effectAmount,
-          formattedAmount: formatSupplyAmount(effectAmount, decimals, fieldType),
+          formattedAmount: formatSupplyAmount(effectAmount, decimals, fieldType)
         });
       });
     }
   }
 
-  return records.sort((a, b) => b.timestamp - a.timestamp);
+  return(records.sort((a, b) => b.timestamp - a.timestamp));
 };

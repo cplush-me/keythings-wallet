@@ -28,16 +28,16 @@ const extractPath = (pageUrl: string | null): string | null => {
 
 const summariseAddress = (address: string | null | undefined): { display: string; full?: string } => {
   if (!address) {
-    return { display: 'Not connected' };
+    return{ display: 'Not connected' };
   }
 
   if (address.length <= 12) {
-    return { display: address, full: address };
+    return{ display: address, full: address };
   }
 
-  return {
+  return{
     display: `${address.slice(0, 6)}…${address.slice(-4)}`,
-    full: address,
+    full: address
   };
 };
 
@@ -69,7 +69,7 @@ const CreateTokenRequest: FC<CreateTokenRequestProps> = ({
   isProcessing,
   errorMessage,
   queueSize,
-  queueIndex,
+  queueIndex
 }) => {
   const originHost = extractHost(request.origin);
   const pagePath = extractPath(request.pageUrl);
@@ -84,7 +84,7 @@ const CreateTokenRequest: FC<CreateTokenRequestProps> = ({
   const displaySupply = formatSupply(request.initialSupply);
   const accessLabel = request.accessMode === 'private' ? 'Private (restricted)' : 'Public (anyone can hold)';
 
-  return (
+  return(
     <div className="journey card card--full connection-approval">
       <div className="journey-navbar">
         <div className="journey-navbar-left">

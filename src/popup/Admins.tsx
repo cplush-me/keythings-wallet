@@ -40,7 +40,7 @@ const AdminRow: React.FC<{
       return;
     }
     const timeout = window.setTimeout(() => setCopied(false), 1200);
-    return () => window.clearTimeout(timeout);
+    return() => window.clearTimeout(timeout);
   }, [copied]);
 
   const handleCopy = useCallback(async () => {
@@ -53,25 +53,25 @@ const AdminRow: React.FC<{
   }, [admin.account]);
 
   const getPermissionLabel = (permissions: string[]) => {
-    if (permissions.includes('OWNER')) return 'OWNER';
-    if (permissions.includes('ADMIN')) return 'ADMIN';
-    if (permissions.includes('MINT')) return 'MINT';
-    if (permissions.includes('BURN')) return 'BURN';
-    if (permissions.includes('DISTRIBUTE')) return 'DISTRIBUTE';
-    if (permissions.includes('UPDATE_INFO')) return 'UPDATE';
-    return 'CUSTOM';
+    if (permissions.includes('OWNER')) return'OWNER';
+    if (permissions.includes('ADMIN')) return'ADMIN';
+    if (permissions.includes('MINT')) return'MINT';
+    if (permissions.includes('BURN')) return'BURN';
+    if (permissions.includes('DISTRIBUTE')) return'DISTRIBUTE';
+    if (permissions.includes('UPDATE_INFO')) return'UPDATE';
+    return'CUSTOM';
   };
 
   const getPermissionColor = (permissions: string[]) => {
-    if (permissions.includes('OWNER')) return 'permission-tag--owner';
-    if (permissions.includes('ADMIN')) return 'permission-tag--admin';
-    if (permissions.includes('MINT') || permissions.includes('BURN')) return 'permission-tag--mint';
-    if (permissions.includes('DISTRIBUTE')) return 'permission-tag--distribute';
-    if (permissions.includes('UPDATE_INFO')) return 'permission-tag--update';
-    return 'permission-tag--custom';
+    if (permissions.includes('OWNER')) return'permission-tag--owner';
+    if (permissions.includes('ADMIN')) return'permission-tag--admin';
+    if (permissions.includes('MINT') || permissions.includes('BURN')) return'permission-tag--mint';
+    if (permissions.includes('DISTRIBUTE')) return'permission-tag--distribute';
+    if (permissions.includes('UPDATE_INFO')) return'permission-tag--update';
+    return'permission-tag--custom';
   };
 
-  return (
+  return(
     <div className="contacts-row">
       <div className="contacts-row-avatar" aria-hidden="true">
         <Shield size={18} />
@@ -127,13 +127,13 @@ const Admins: React.FC<AdminsProps> = ({
   userClient,
   tokenAccount,
   onAccountChange,
-  reloadKey: _reloadKey,
+  reloadKey: _reloadKey
 }) => {
   const [admins, setAdmins] = useState<AdminAccount[]>([]);
   const [loading, setLoading] = useState(false);
   const [removeState, setRemoveState] = useState<RemoveState>({
     accountId: null,
-    processing: false,
+    processing: false
   });
 
   // Load actual admin accounts from blockchain using ACL system
@@ -166,12 +166,12 @@ const Admins: React.FC<AdminsProps> = ({
       // Map ACL entries to AdminAccount format
       const adminAccounts: AdminAccount[] = adminAcls.map(acl => ({
         account: acl.principal.publicKeyString.get(),
-        permissions: acl.permissions?.base?.flags || [],
+        permissions: acl.permissions?.base?.flags || []
       }));
       
       setAdmins(adminAccounts);
       secureLogger.info('Loaded admin accounts from blockchain', {
-        count: adminAccounts.length,
+        count: adminAccounts.length
       });
     } catch (error) {
       secureLogger.error('Failed to load admin accounts', error);
@@ -234,7 +234,7 @@ const Admins: React.FC<AdminsProps> = ({
           // This is a network-level limitation that needs to be removed at the protocol level
           secureLogger.info('Attempting to remove the only owner - network may reject if validation is still enforced', {
             account: admin.account,
-            ownerCount,
+            ownerCount
           });
         }
         
@@ -246,7 +246,7 @@ const Admins: React.FC<AdminsProps> = ({
           new KeetaNet.lib.Permissions([]),
           tokenAccount,
           KeetaNet.lib.Block.AdjustMethod.SET,
-          { account: tokenAccount },
+          { account: tokenAccount }
         );
         
         // After removing OWNER, we're done - no need to process other permissions
@@ -283,7 +283,7 @@ const Admins: React.FC<AdminsProps> = ({
             new KeetaNet.lib.Permissions(adminFlagsToRemove),
             tokenAccount,
             KeetaNet.lib.Block.AdjustMethod.SUBTRACT,
-            { account: tokenAccount },
+            { account: tokenAccount }
           );
         }
 
@@ -292,14 +292,14 @@ const Admins: React.FC<AdminsProps> = ({
         if (admin.permissions.includes('ACCESS') && !admin.permissions.includes('OWNER')) {
           // Get current permissions minus ACCESS
           const permissionsWithoutAccess = admin.permissions.filter(
-            (flag) => flag !== 'ACCESS',
+            (flag) => flag !== 'ACCESS'
           ) as PermissionFlagNames;
           builder.updatePermissions(
             target,
             new KeetaNet.lib.Permissions(permissionsWithoutAccess),
             tokenAccount,
             KeetaNet.lib.Block.AdjustMethod.SET,
-            { account: tokenAccount },
+            { account: tokenAccount }
           );
         }
       } else {
@@ -318,7 +318,7 @@ const Admins: React.FC<AdminsProps> = ({
             new KeetaNet.lib.Permissions(delegableFlags),
             tokenAccount,
             KeetaNet.lib.Block.AdjustMethod.SUBTRACT,
-            { account: tokenAccount },
+            { account: tokenAccount }
           );
         }
       }
@@ -357,7 +357,7 @@ const Admins: React.FC<AdminsProps> = ({
   }, [userClient, tokenAccount, onAccountChange, loadAdmins]);
 
   const sortedAdmins = useMemo(() => {
-    return [...admins].sort((a, b) => a.account.localeCompare(b.account));
+    return[...admins].sort((a, b) => a.account.localeCompare(b.account));
   }, [admins]);
 
   const handleAddAdmin = useCallback(() => {
@@ -366,7 +366,7 @@ const Admins: React.FC<AdminsProps> = ({
     }
   }, [onAddAdmin]);
 
-  return (
+  return(
     <div className="contacts-content developer-content developer-content--admins">
       <div className="unified-page-header">
         <h1>Admins</h1>

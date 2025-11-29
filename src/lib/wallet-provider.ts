@@ -13,7 +13,7 @@ export const defaultState: KeetaProviderState = {
   isLocked: true,
   chainId: '',
   selectedAddress: null,
-  network: 'test',
+  network: 'test'
 };
 
 export interface KeetaProviderState {
@@ -36,7 +36,7 @@ export type KeetaTransactionOperation = {
   type: string;
   tokenAccount?: string;
   amount?: string;
-  info?: Record<string, unknown>;
+  info?: { [key: string]: unknown };
 };
 
 export interface CapabilityToken {
@@ -129,12 +129,12 @@ export const KETA_ERROR_CODES = {
   DISCONNECTED: 4900,
   CHAIN_DISCONNECTED: 4901,
   UNKNOWN_ERROR: 5000,
-  BALANCE_UNAVAILABLE: 5100,
+  BALANCE_UNAVAILABLE: 5100
 } as const;
 
-export const NETWORK_CHAIN_IDS: Record<KeetaNetworkName, string> = {
+export const NETWORK_CHAIN_IDS: { [key: KeetaNetworkName]: string } = {
   test: '0x1',
-  main: '0x3',
+  main: '0x3'
 };
 
 export type InpageToContentMessage =
@@ -173,30 +173,28 @@ export type ContentToInpageMessage =
 
 export type BridgeMessage = InpageToContentMessage | ContentToInpageMessage;
 
-export const KEYTHINGS_INPAGE_BRIDGE_TARGET = 'keythings:inpage-provider' as const;
-export const KEYTHINGS_CONTENT_BRIDGE_TARGET = 'keythings:content-script' as const;
-export const KEYTHINGS_INPAGE_PROVIDER_ID = '__KEYTHINGS_INPAGE_PROVIDER__' as const;
+export const KEYTHINGS_INPAGE_BRIDGE_TARGET = 'keythings:inpage-provider';
+export const KEYTHINGS_CONTENT_BRIDGE_TARGET = 'keythings:content-script';
+export const KEYTHINGS_INPAGE_PROVIDER_ID = '__KEYTHINGS_INPAGE_PROVIDER__';
 
-export const BRIDGE_MESSAGE_ORIGIN = 'same-origin' as const;
+export const BRIDGE_MESSAGE_ORIGIN = 'same-origin';
 
 export const BRIDGE_REQUEST_TIMEOUT_MS = 120_000;
 
 export function isSerializedError(value: unknown): value is SerializedKeetaError {
-  if (typeof value !== 'object' || value === null) return false;
-  const candidate = value as Record<string, unknown>;
-  return (
-    typeof candidate.code === 'number' &&
+  if (typeof value !== 'object' || value === null) {return(false);}
+  const candidate = value as { [key: string]: unknown };
+  return(typeof candidate.code === 'number' &&
     typeof candidate.message === 'string' &&
-    (candidate.data === undefined || typeof candidate.data !== 'function')
-  );
+    (candidate.data === undefined || typeof candidate.data !== 'function'));
 }
 
 export function makeSerializedError(code: number, message: string, data?: unknown): SerializedKeetaError {
-  return { code, message, data };
+  return({ code, message, data });
 }
 
 export function assertNever(value: never): never {
-  throw new Error(`Unexpected value: ${String(value)}`);
+  throw(new Error(`Unexpected value: ${String(value)}`));
 }
 
 declare global {

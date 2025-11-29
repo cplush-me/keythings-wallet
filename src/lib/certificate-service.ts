@@ -36,8 +36,8 @@ const CertificateResponseSchema = z.object({
     issuerDN: z.string().optional(),
     subjectDN: z.string().optional(),
     notBefore: z.union([z.date(), z.string(), z.number()]).optional(),
-    notAfter: z.union([z.date(), z.string(), z.number()]).optional(),
-  }).passthrough(),
+    notAfter: z.union([z.date(), z.string(), z.number()]).optional()
+  }).passthrough()
 });
 
 // Note: CertificatesArraySchema could be used for batch validation if needed
@@ -47,24 +47,24 @@ const CertificateResponseSchema = z.object({
  * Parse a date value from the SDK response
  */
 function parseDate(value: unknown): Date {
-  if (value instanceof Date) return value;
+  if (value instanceof Date) {return(value);}
   if (typeof value === 'string' || typeof value === 'number') {
     const parsed = new Date(value);
-    if (!isNaN(parsed.getTime())) return parsed;
+    if (!isNaN(parsed.getTime())) {return(parsed);}
   }
-  return new Date(0);
+  return(new Date(0));
 }
 
 /**
  * Extract Distinguished Name string from certificate field
  */
 function extractDN(value: unknown): string {
-  if (typeof value === 'string') return value;
+  if (typeof value === 'string') {return(value);}
   if (value && typeof value === 'object' && 'toString' in value) {
     const str = (value as { toString: () => string }).toString();
-    if (str && str !== '[object Object]') return str;
+    if (str && str !== '[object Object]') {return(str);}
   }
-  return 'Unknown';
+  return('Unknown');
 }
 
 /**
@@ -74,7 +74,7 @@ function extractDN(value: unknown): string {
  * @returns Array of certificates, sorted by validity date (newest first)
  */
 export async function fetchAccountCertificates(
-  client: UserClient,
+  client: UserClient
 ): Promise<KeetaCertificate[]> {
   try {
     // Check if client has getCertificates method
@@ -84,14 +84,14 @@ export async function fetchAccountCertificates(
 
     if (typeof clientWithCerts.getCertificates !== 'function') {
       secureLogger.debug('[CertificateService] getCertificates not available on client');
-      return [];
+      return([]);
     }
 
     const response = await clientWithCerts.getCertificates();
 
     if (!Array.isArray(response)) {
       secureLogger.warn('[CertificateService] Unexpected response format from getCertificates');
-      return [];
+      return([]);
     }
 
     const now = new Date();
@@ -116,17 +116,17 @@ export async function fetchAccountCertificates(
         notBefore,
         notAfter,
         isValid,
-        raw: entry,
+        raw: entry
       });
     }
 
     // Sort by notBefore date, newest first
     certificates.sort((a, b) => b.notBefore.valueOf() - a.notBefore.valueOf());
 
-    return certificates;
+    return(certificates);
   } catch (error) {
     secureLogger.error('[CertificateService] Failed to fetch certificates:', error);
-    return [];
+    return([]);
   }
 }
 
@@ -139,7 +139,7 @@ export async function fetchAccountCertificates(
  */
 export async function fetchCertificatesForAccount(
   network: 'test' | 'main',
-  publicKeyString: string,
+  publicKeyString: string
 ): Promise<KeetaCertificate[]> {
   let client: UserClient | null = null;
 
@@ -155,13 +155,13 @@ export async function fetchCertificatesForAccount(
 
     if (typeof clientWithCerts.getCertificates !== 'function') {
       secureLogger.debug('[CertificateService] getCertificates not available');
-      return [];
+      return([]);
     }
 
     const response = await clientWithCerts.getCertificates();
 
     if (!Array.isArray(response)) {
-      return [];
+      return([]);
     }
 
     const now = new Date();
@@ -169,7 +169,7 @@ export async function fetchCertificatesForAccount(
 
     for (const entry of response) {
       const parsed = CertificateResponseSchema.safeParse(entry);
-      if (!parsed.success) continue;
+      if (!parsed.success) {continue;}
 
       const cert = parsed.data.certificate;
       const notBefore = parseDate(cert.notBefore);
@@ -182,15 +182,15 @@ export async function fetchCertificatesForAccount(
         notBefore,
         notAfter,
         isValid,
-        raw: entry,
+        raw: entry
       });
     }
 
     certificates.sort((a, b) => b.notBefore.valueOf() - a.notBefore.valueOf());
-    return certificates;
+    return(certificates);
   } catch (error) {
     secureLogger.error('[CertificateService] Failed to fetch certificates for account:', error);
-    return [];
+    return([]);
   } finally {
     if (client) {
       try {
@@ -223,13 +223,13 @@ export interface KYCProvider {
 export function parseIssuerName(issuerDN: string): string {
   // Extract CN (Common Name) from DN
   const cnMatch = issuerDN.match(/CN=([^,]+)/i);
-  if (cnMatch) return cnMatch[1].trim();
+  if (cnMatch) {return(cnMatch[1].trim());}
 
   // Extract O (Organization) as fallback
   const oMatch = issuerDN.match(/O=([^,]+)/i);
-  if (oMatch) return oMatch[1].trim();
+  if (oMatch) {return(oMatch[1].trim());}
 
-  return issuerDN;
+  return(issuerDN);
 }
 
 /**
@@ -240,13 +240,13 @@ export function parseSubjectInfo(subjectDN: string): { name?: string; email?: st
 
   // Extract CN (Common Name)
   const cnMatch = subjectDN.match(/CN=([^,]+)/i);
-  if (cnMatch) info.name = cnMatch[1].trim();
+  if (cnMatch) {info.name = cnMatch[1].trim();}
 
   // Extract EMAIL
   const emailMatch = subjectDN.match(/(?:EMAIL|E)=([^,]+)/i);
-  if (emailMatch) info.email = emailMatch[1].trim();
+  if (emailMatch) {info.email = emailMatch[1].trim();}
 
-  return info;
+  return(info);
 }
 
 /**
@@ -256,13 +256,13 @@ export function formatCertificateValidity(notBefore: Date, notAfter: Date): stri
   const options: Intl.DateTimeFormatOptions = {
     year: 'numeric',
     month: 'short',
-    day: 'numeric',
+    day: 'numeric'
   };
 
   const from = notBefore.toLocaleDateString(undefined, options);
   const to = notAfter.toLocaleDateString(undefined, options);
 
-  return `${from} - ${to}`;
+  return(`${from} - ${to}`);
 }
 
 /**
@@ -271,5 +271,5 @@ export function formatCertificateValidity(notBefore: Date, notAfter: Date): stri
 export function isCertificateExpiringSoon(notAfter: Date, daysThreshold = 30): boolean {
   const now = new Date();
   const threshold = new Date(now.getTime() + daysThreshold * 24 * 60 * 60 * 1000);
-  return notAfter <= threshold && notAfter > now;
+  return(notAfter <= threshold && notAfter > now);
 }

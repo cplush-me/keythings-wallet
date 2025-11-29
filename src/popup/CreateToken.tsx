@@ -6,7 +6,7 @@ import {
   Upload,
   Trash2,
   ChevronDown,
-  Plus,
+  Plus
 } from 'lucide-react';
 import { useUserClient } from '~/lib/use-user-client';
 import { useMountedRef } from '~/lib/use-mounted-ref';
@@ -83,7 +83,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
 
     checkOverflow();
     window.addEventListener('resize', checkOverflow);
-    return () => window.removeEventListener('resize', checkOverflow);
+    return() => window.removeEventListener('resize', checkOverflow);
   }, []);
 
   const tokenSupplyBaseUnits = React.useMemo(() => {
@@ -116,7 +116,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
     amount: tokenSupplyBaseUnits,
     accessMode: tokenAccess,
     enabled: Boolean(client),
-    requireTokenAccount: false,
+    requireTokenAccount: false
   });
 
   // Handle image upload
@@ -291,7 +291,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
           icon: uploadedImage
             ? {
               type: 'image',
-              imageData: uploadedImage,
+              imageData: uploadedImage
             }
             : undefined,
           kisMetadata: metadata.icon
@@ -301,10 +301,10 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
                 type: 'image',
                 imageData: metadata.icon.imageData,
                 format: 'base64',
-                mimeType: metadata.icon.mimeType,
-              },
+                mimeType: metadata.icon.mimeType
+              }
             }
-            : undefined,
+            : undefined
         });
 
         // Reset form on success
@@ -342,11 +342,11 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
       tokenAccess,
       uploadedImage,
       mountedRef,
-      onBack,
+      onBack
     ]
   );
 
-  return (
+  return(
     <div className="developer-page contacts-page">
       <div className="contacts-navbar developer-navbar">
         <div className="contacts-navbar-left">
@@ -446,7 +446,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
                             isOverLimit = kisBase64Length > 5464;
                           }
 
-                          return (
+                          return(
                             <span className={`upload-metadata-size ${isOverLimit ? 'upload-metadata-size--error' : uploadedImage ? 'upload-metadata-size--success' : ''}`}>
                               {uploadedImage ? (isOverLimit ? 'Image exceeds limit' : 'Image uploaded') : 'No image uploaded'}
                             </span>

@@ -8,10 +8,10 @@ export const isValidCapability = (value: unknown): value is KeetaCapability =>
 
 const toTrimmedToken = (value: unknown): string | null => {
   if (typeof value !== 'string') {
-    return null;
+    return(null);
   }
   const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
+  return(trimmed.length > 0 ? trimmed : null);
 };
 
 const toTimestamp = (value: unknown): number | null => (isFiniteNumber(value) ? value : null);
@@ -22,54 +22,54 @@ export interface NormaliseCapabilityTokenOptions {
 
 export const normaliseCapabilityTokens = (
   value: unknown,
-  options: NormaliseCapabilityTokenOptions = {},
+  options: NormaliseCapabilityTokenOptions = {}
 ): CapabilityToken[] => {
   if (!Array.isArray(value)) {
-    return [];
+    return([]);
   }
 
   const now = options.now ?? (() => Date.now());
   const currentTime = now();
 
-  return value
+  return(value
     .map((entry) => {
       if (!entry || typeof entry !== 'object') {
-        return null;
+        return(null);
       }
 
-      const record = entry as Record<string, unknown>;
+      const record = entry as { [key: string]: unknown };
       const capability = record.capability;
       const token = toTrimmedToken(record.token);
       const grantedAt = toTimestamp(record.grantedAt) ?? currentTime;
       const rawExpiresAt = record.expiresAt;
 
       if (!isValidCapability(capability) || !token) {
-        return null;
+        return(null);
       }
 
       if (rawExpiresAt === null) {
-        return {
+        return({
           capability,
           token,
           grantedAt,
-          expiresAt: null,
-        } satisfies CapabilityToken;
+          expiresAt: null
+        } satisfies CapabilityToken);
       }
 
       const expiresAt = toTimestamp(rawExpiresAt);
       if (expiresAt === null || expiresAt <= currentTime) {
         // Invalid or already expired tokens should be ignored so they cannot be cached indefinitely.
-        return null;
+        return(null);
       }
 
-      return {
+      return({
         capability,
         token,
         grantedAt,
-        expiresAt,
-      } satisfies CapabilityToken;
+        expiresAt
+      } satisfies CapabilityToken);
     })
-    .filter((entry): entry is CapabilityToken => entry !== null);
+    .filter((entry): entry is CapabilityToken => entry !== null));
 };
 
 export type { CapabilityToken } from '../lib/wallet-provider';

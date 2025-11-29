@@ -30,7 +30,7 @@ export const Checkbox: React.FC<CheckboxProps> = ({
   const describedBy = [ariaDescribedBy, descriptionId, error ? errorId : null].filter(Boolean).join(' ') || undefined;
   const labelId = label ? `${controlId}-label` : undefined;
 
-  return (
+  return(
     <label
       className={cn('keeta-checkbox', disabled ? 'keeta-checkbox--disabled' : null, className)}
       htmlFor={controlId}

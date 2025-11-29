@@ -3,7 +3,7 @@ import {
   KEYTHINGS_INPAGE_BRIDGE_TARGET,
   KEYTHINGS_INPAGE_PROVIDER_ID,
   KETA_ERROR_CODES,
-  makeSerializedError,
+  makeSerializedError
 } from '../lib/wallet-provider';
 import { sendRuntimeMessage } from '../lib/runtime-messaging';
 
@@ -59,10 +59,10 @@ const INPAGE_PROVIDER_FALLBACK_PATH = `assets/${INPAGE_PROVIDER_BUNDLE_PATH}`;
 const isSupportedExecutionContext = (): boolean => {
   // Don't inject into extension pages or popup
   if (isBlockedExecutionContext(window.location.href, window.location.protocol)) {
-    return false;
+    return(false);
   }
 
-  return isSupportedOrigin(window.location.origin, window.location.protocol);
+  return(isSupportedOrigin(window.location.origin, window.location.protocol));
 };
 
 function createInjectionScript(): HTMLScriptElement {
@@ -102,7 +102,7 @@ function createInjectionScript(): HTMLScriptElement {
 
   setSource(INPAGE_PROVIDER_BUNDLE_PATH);
 
-  return script;
+  return(script);
 }
 
 function injectProviderIntoPage(): void {
@@ -123,42 +123,42 @@ function setupBridge(): void {
     // Prevent infinite recursion
     if (depth > 50) {
       secureLogger.warn('[CONTENT SCRIPT] Max recursion depth reached in deepCloneWithSafeExtraction');
-      return null;
+      return(null);
     }
-    
+
     if (obj === null || obj === undefined) {
-      return obj;
+      return(obj);
     }
-    
+
     // Primitives pass through
     if (typeof obj !== 'object' && typeof obj !== 'function') {
-      return obj;
+      return(obj);
     }
-    
+
     // Never include functions
     if (typeof obj === 'function') {
       secureLogger.warn('[CONTENT SCRIPT] Function found in RPC result, removing');
-      return undefined;
+      return(undefined);
     }
-    
+
     // Arrays: recursively process
     if (Array.isArray(obj)) {
-      return obj.map(item => deepCloneWithSafeExtraction(item, depth + 1));
+      return(obj.map(item => deepCloneWithSafeExtraction(item, depth + 1)));
     }
-    
+
     // Type guard for objects with publicKeyString property
     interface HasPublicKeyString {
       publicKeyString?: unknown;
       [key: string]: unknown;
     }
-    
+
     const objWithKey = obj as HasPublicKeyString;
-    
+
     // CRITICAL: Handle SDK objects with publicKeyString property
     if ('publicKeyString' in objWithKey && objWithKey.publicKeyString !== undefined) {
       const pk = objWithKey.publicKeyString;
       let publicKeyString: string | null = null;
-      
+
       if (typeof pk === 'string') {
         publicKeyString = pk;
       } else if (pk && typeof pk === 'object') {
@@ -176,7 +176,7 @@ function setupBridge(): void {
             secureLogger.warn('[CONTENT SCRIPT] Failed to call .get() on publicKeyString', err);
           }
         }
-        
+
         // Try .toString() method
         if (!publicKeyString && 'toString' in pk) {
           try {
@@ -192,13 +192,13 @@ function setupBridge(): void {
           }
         }
       }
-      
+
       if (publicKeyString) {
         // Return only the extracted string, don't include other properties
-        return { publicKeyString };
+        return({ publicKeyString });
       }
     }
-    
+
     // Handle SDK objects with .get() or .toString() methods (like PublicKey objects)
     if ('get' in objWithKey || 'toString' in objWithKey) {
       const methods = [];
@@ -208,7 +208,7 @@ function setupBridge(): void {
       if ('toString' in objWithKey && typeof objWithKey.toString === 'function') {
         methods.push('toString');
       }
-      
+
       // If this looks like an SDK object (has SDK-like methods), try to extract a string
       if (methods.length > 0) {
         // Try .get() first
@@ -219,15 +219,15 @@ function setupBridge(): void {
               const result = getFn.call(objWithKey);
               if (typeof result === 'string') {
                 secureLogger.debug('[CONTENT SCRIPT] Extracted string via .get():', result.slice(0, 8) + '...');
-                return result;
+                return(result);
               }
             }
           } catch {
             // Continue to next method
           }
         }
-        
-        // Try .toString() 
+
+        // Try .toString()
         if ('toString' in objWithKey) {
           try {
             const toStringFn = objWithKey.toString;
@@ -235,7 +235,7 @@ function setupBridge(): void {
               const result = toStringFn.call(objWithKey);
               if (typeof result === 'string' && result !== '[object Object]') {
                 secureLogger.debug('[CONTENT SCRIPT] Extracted string via .toString():', result.slice(0, 8) + '...');
-                return result;
+                return(result);
               }
             }
           } catch {
@@ -244,10 +244,10 @@ function setupBridge(): void {
         }
       }
     }
-    
+
     // Recursively clone all properties
-    const cloned: Record<string, unknown> = {};
-    const objRecord = obj as Record<string, unknown>;
+    const cloned: { [key: string]: unknown } = {};
+    const objRecord = obj as { [key: string]: unknown };
     for (const key in objRecord) {
       if (Object.prototype.hasOwnProperty.call(objRecord, key)) {
         const value = objRecord[key];
@@ -262,14 +262,14 @@ function setupBridge(): void {
         cloned[key] = deepCloneWithSafeExtraction(value, depth + 1);
       }
     }
-    return cloned;
+    return(cloned);
   };
 
   const respondToInpage = (payload: RpcResponsePayload): void => {
     const message: ContentToInpageMessage = {
       target: KEYTHINGS_INPAGE_BRIDGE_TARGET,
       type: 'response',
-      id: payload.id,
+      id: payload.id
     };
 
     if (payload.error) {
@@ -284,11 +284,11 @@ function setupBridge(): void {
       } catch {
         // Contains non-serializable data, need to extract
       }
-      
+
       // Deep clone to extract SDK objects into plain strings
       const deepCleaned = deepCloneWithSafeExtraction(payload.result);
       const serialized = safeSerialize(deepCleaned, 'Content script response');
-      
+
       if (serialized) {
         message.result = serialized;
       } else {
@@ -305,20 +305,20 @@ function setupBridge(): void {
     const message: ContentToInpageMessage = {
       target: KEYTHINGS_INPAGE_BRIDGE_TARGET,
       type: 'state',
-      state,
+      state
     };
     window.postMessage(message, window.location.origin);
   };
 
   const forwardEventToInpage = (
     event: 'accountsChanged' | 'chainChanged' | 'disconnect' | 'lockChanged',
-    payload?: unknown,
+    payload?: unknown
   ): void => {
     const message: ContentToInpageMessage = {
       target: KEYTHINGS_INPAGE_BRIDGE_TARGET,
       type: 'event',
       event,
-      payload,
+      payload
     };
     window.postMessage(message, window.location.origin);
   };
@@ -329,8 +329,8 @@ function setupBridge(): void {
         id: requestId,
         error: makeSerializedError(
           KETA_ERROR_CODES.UNKNOWN_ERROR,
-          `Empty response from background for method ${method}`,
-        ),
+          `Empty response from background for method ${method}`
+        )
       });
       return;
     }
@@ -353,7 +353,7 @@ function setupBridge(): void {
           source: KEYTHINGS_CONTENT_BRIDGE_TARGET,
           type: 'keeta:get-site-status',
           origin: window.location.origin,
-          pageUrl: window.location.href,
+          pageUrl: window.location.href
         })
         .then((response) => {
           if (!response) {
@@ -384,7 +384,7 @@ function setupBridge(): void {
           method,
           params,
           origin: window.location.origin,
-          pageUrl: window.location.href,
+          pageUrl: window.location.href
         })
         .then((response) => {
           handleBackgroundResponse(response, id, method);
@@ -394,8 +394,8 @@ function setupBridge(): void {
             id,
             error: makeSerializedError(
               KETA_ERROR_CODES.UNKNOWN_ERROR,
-              error instanceof Error ? error.message : 'Unexpected bridge error',
-            ),
+              error instanceof Error ? error.message : 'Unexpected bridge error'
+            )
           });
         });
       return;
@@ -426,7 +426,7 @@ function setupBridge(): void {
   });
 
   // Listen for debug messages from background script
-  chrome.runtime.onMessage.addListener((message: { type: string; data?: { source: string; message: string; debugData?: unknown } }, _sender, _sendResponse) => {
+  chrome.runtime.onMessage.addListener((message: { type: string; data?: { source: string; message: string; debugData?: unknown }}, _sender, _sendResponse) => {
     if (message.type === 'DEBUG_LOG') {
       // Forward debug logs to browser console
       console.debug(`🔐 [${message.data?.source}] ${message.data?.message}:`, message.data?.debugData);

@@ -35,7 +35,7 @@ const ActionButton: React.FC<ActionButtonProps> = ({
     size === 'compact' && 'action-btn--compact',
     description && 'action-btn--with-description',
     layout === 'stacked' && 'action-btn--stacked',
-    className,
+    className
   );
 
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -49,11 +49,11 @@ const ActionButton: React.FC<ActionButtonProps> = ({
     return enforceActionButtonSecurity(button, {
       label,
       description: description ?? '',
-      type,
+      type
     });
   }, [description, label, type]);
 
-  return (
+  return(
     <Button
       ref={buttonRef}
       type={type}

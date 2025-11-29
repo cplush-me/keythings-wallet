@@ -11,7 +11,7 @@ export const TabsList = React.forwardRef<HTMLElement, TabsListProps>(
       role={role}
       {...rest}
     />
-  ),
+  )
 );
 
 TabsList.displayName = 'TabsList';
@@ -38,16 +38,16 @@ export const TabTrigger = React.forwardRef<HTMLButtonElement, TabTriggerProps>(
       id,
       ...rest
     },
-    ref,
+    ref
   ) => {
     const classes = cn(
       'modern-tab',
       isActive ? 'modern-tab--active' : null,
       disabled ? 'modern-tab--disabled' : null,
-      className,
+      className
     );
 
-    return (
+    return(
       <button
         ref={ref}
         id={tabId ?? id}
@@ -62,7 +62,7 @@ export const TabTrigger = React.forwardRef<HTMLButtonElement, TabTriggerProps>(
         {...rest}
       />
     );
-  },
+  }
 );
 
 TabTrigger.displayName = 'TabTrigger';
@@ -86,7 +86,7 @@ export const TabPanel = React.forwardRef<HTMLDivElement, TabPanelProps>(
       hidden,
       ...rest
     },
-    ref,
+    ref
   ) => (
     <div
       ref={ref}
@@ -98,7 +98,7 @@ export const TabPanel = React.forwardRef<HTMLDivElement, TabPanelProps>(
       className={className}
       {...rest}
     />
-  ),
+  )
 );
 
 TabPanel.displayName = 'TabPanel';

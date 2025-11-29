@@ -20,7 +20,7 @@ export const Drawer: React.FC<DrawerProps> = ({
   title,
   children,
   className,
-  panelClassName,
+  panelClassName
 }) => {
   const instanceId = React.useId();
   const titleId = title ? `${instanceId}-title` : undefined;
@@ -37,14 +37,14 @@ export const Drawer: React.FC<DrawerProps> = ({
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return() => window.removeEventListener('keydown', handleKeyDown);
   }, [open, onClose]);
 
   if (!open) {
     return null;
   }
 
-  return (
+  return(
     <div className={cn('keeta-drawer__overlay', className)} role="presentation" onClick={onClose}>
       <aside
         className={cn('keeta-drawer', `keeta-drawer--${side}`, panelClassName)}

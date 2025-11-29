@@ -9,7 +9,7 @@ export interface NetworkErrorInfo {
 
 /**
  * Network Error Handler for Keeta API connectivity issues
- * 
+ *
  * This utility helps identify and handle network-related errors
  * that occur when connecting to Keeta API endpoints.
  */
@@ -38,46 +38,46 @@ export class NetworkErrorHandler {
     const errorMessage = this.getErrorMessage(error);
     const isNetworkError = this.isNetworkError(errorMessage);
     const isRetryable = this.isRetryableError(errorMessage);
-    
+
     let suggestedAction = 'Please check your internet connection and try again.';
-    
+
     if (this.isAPIEndpointError(errorMessage)) {
       suggestedAction = 'The Keeta test network may be experiencing issues. Please try again later or switch to main network.';
     } else if (isNetworkError) {
       suggestedAction = 'Network connectivity issue detected. Please check your internet connection.';
     }
 
-    return {
+    return({
       isNetworkError,
       isRetryable,
       suggestedAction,
       errorCode: this.extractErrorCode(errorMessage)
-    };
+    });
   }
 
   /**
    * Check if the error is related to network connectivity
    */
   static isNetworkError(errorMessage: string): boolean {
-    return this.RETRYABLE_ERRORS.some(pattern => 
+    return(this.RETRYABLE_ERRORS.some(pattern =>
       errorMessage.toLowerCase().includes(pattern.toLowerCase())
-    );
+    ));
   }
 
   /**
    * Check if the error is retryable
    */
   static isRetryableError(errorMessage: string): boolean {
-    return this.isNetworkError(errorMessage);
+    return(this.isNetworkError(errorMessage));
   }
 
   /**
    * Check if the error is related to Keeta API endpoints
    */
   static isAPIEndpointError(errorMessage: string): boolean {
-    return this.API_ENDPOINTS.some(endpoint => 
+    return(this.API_ENDPOINTS.some(endpoint =>
       errorMessage.includes(endpoint)
-    );
+    ));
   }
 
   /**
@@ -85,7 +85,7 @@ export class NetworkErrorHandler {
    */
   static extractErrorCode(errorMessage: string): string | undefined {
     const match = errorMessage.match(/ERR_[\w_]+/);
-    return match ? match[0] : undefined;
+    return(match ? match[0] : undefined);
   }
 
   /**
@@ -93,15 +93,15 @@ export class NetworkErrorHandler {
    */
   private static getErrorMessage(error: unknown): string {
     if (error instanceof Error) {
-      return error.message;
+      return(error.message);
     }
     if (typeof error === 'string') {
-      return error;
+      return(error);
     }
     if (error && typeof error === 'object' && 'message' in error) {
-      return String(error.message);
+      return(String(error.message));
     }
-    return String(error);
+    return(String(error));
   }
 
   /**
@@ -109,7 +109,7 @@ export class NetworkErrorHandler {
    */
   static logNetworkError(error: unknown, context: string): void {
     const errorInfo = this.analyzeError(error);
-    
+
     secureLogger.error('Network error detected', {
       context,
       error: this.getErrorMessage(error),
@@ -125,7 +125,7 @@ export class NetworkErrorHandler {
    */
   static getUserFriendlyMessage(error: unknown): string {
     const errorInfo = this.analyzeError(error);
-    return errorInfo.suggestedAction;
+    return(errorInfo.suggestedAction);
   }
 
   /**
@@ -133,18 +133,18 @@ export class NetworkErrorHandler {
    */
   static shouldRetry(error: unknown, attemptCount: number, maxRetries: number = 3): boolean {
     if (attemptCount >= maxRetries) {
-      return false;
+      return(false);
     }
-    
+
     const errorInfo = this.analyzeError(error);
-    return errorInfo.isRetryable;
+    return(errorInfo.isRetryable);
   }
 
   /**
    * Calculate retry delay with exponential backoff
    */
   static getRetryDelay(attemptCount: number, baseDelay: number = 1000): number {
-    return Math.min(baseDelay * Math.pow(2, attemptCount), 10000); // Max 10 seconds
+    return(Math.min(baseDelay * Math.pow(2, attemptCount), 10000)); // Max 10 seconds
   }
 }
 
@@ -157,25 +157,25 @@ export async function retryNetworkOperation<T>(
   baseDelay: number = 1000
 ): Promise<T> {
   let lastError: unknown;
-  
+
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
-      return await operation();
+      return(await operation());
     } catch (error) {
       lastError = error;
-      
+
       if (attempt === maxRetries || !NetworkErrorHandler.shouldRetry(error, attempt, maxRetries)) {
         break;
       }
-      
+
       const delay = NetworkErrorHandler.getRetryDelay(attempt, baseDelay);
       secureLogger.debug(`Retrying network operation in ${delay}ms (attempt ${attempt + 1}/${maxRetries + 1})`);
-      
+
       await new Promise(resolve => setTimeout(resolve, delay));
     }
   }
-  
-  throw lastError;
+
+  throw(lastError);
 }
 
 /**
@@ -190,6 +190,7 @@ export class NetworkStatusChecker {
     NetworkStatusChecker.isOnline = true;
     NetworkStatusChecker.notifyListeners(true);
   };
+
   private static readonly handleOffline = (): void => {
     NetworkStatusChecker.isOnline = false;
     NetworkStatusChecker.notifyListeners(false);
@@ -207,12 +208,12 @@ export class NetworkStatusChecker {
   }
 
   static isNetworkOnline(): boolean {
-    return this.isOnline;
+    return(this.isOnline);
   }
 
   static addListener(listener: (isOnline: boolean) => void): () => void {
     this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
+    return(() => this.listeners.delete(listener));
   }
 
   private static notifyListeners(isOnline: boolean): void {

@@ -14,20 +14,20 @@ class DAppRequestStore {
   private readonly EXPIRATION_MS = 60 * 60 * 1000; // 1 hour
 
   async initialize(): Promise<void> {
-    return new Promise((resolve, reject) => {
+    return(new Promise((resolve, reject) => {
       const request = indexedDB.open(this.DB_NAME, this.DB_VERSION);
-      
+
       request.onerror = () => {
         secureLogger.error('Failed to open IndexedDB for dapp requests:', request.error);
         reject(request.error);
       };
-      
+
       request.onsuccess = () => {
         this.db = request.result;
         secureLogger.debug('DApp request store initialized successfully');
         resolve();
       };
-      
+
       request.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
         if (!db.objectStoreNames.contains(this.STORE_NAME)) {
@@ -36,7 +36,7 @@ class DAppRequestStore {
           store.createIndex('createdAt', 'createdAt', { unique: false });
         }
       };
-    });
+    }));
   }
 
   /**
@@ -44,12 +44,12 @@ class DAppRequestStore {
    */
   async addRequest(request: PendingDappRequest): Promise<void> {
     if (!this.db) {
-      throw new Error('DApp request store not initialized');
+      throw(new Error('DApp request store not initialized'));
     }
 
     const transaction = this.db.transaction([this.STORE_NAME], 'readwrite');
     const store = transaction.objectStore(this.STORE_NAME);
-    
+
     await new Promise<void>((resolve, reject) => {
       const request_put = store.put(request);
       request_put.onsuccess = () => resolve();
@@ -65,12 +65,12 @@ class DAppRequestStore {
    */
   async getRequest(id: string): Promise<PendingDappRequest | null> {
     if (!this.db) {
-      throw new Error('DApp request store not initialized');
+      throw(new Error('DApp request store not initialized'));
     }
 
     const transaction = this.db.transaction([this.STORE_NAME], 'readonly');
     const store = transaction.objectStore(this.STORE_NAME);
-    
+
     const request = await new Promise<PendingDappRequest | null>((resolve, reject) => {
       const request_get = store.get(id);
       request_get.onsuccess = () => resolve(request_get.result || null);
@@ -80,10 +80,10 @@ class DAppRequestStore {
     // Check if request has expired
     if (request && this.isExpired(request)) {
       await this.removeRequest(id);
-      return null;
+      return(null);
     }
 
-    return request;
+    return(request);
   }
 
   /**
@@ -91,12 +91,12 @@ class DAppRequestStore {
    */
   async getAllRequests(): Promise<PendingDappRequest[]> {
     if (!this.db) {
-      throw new Error('DApp request store not initialized');
+      throw(new Error('DApp request store not initialized'));
     }
 
     const transaction = this.db.transaction([this.STORE_NAME], 'readonly');
     const store = transaction.objectStore(this.STORE_NAME);
-    
+
     const requests = await new Promise<PendingDappRequest[]>((resolve, reject) => {
       const request_getAll = store.getAll();
       request_getAll.onsuccess = () => resolve(request_getAll.result || []);
@@ -120,7 +120,7 @@ class DAppRequestStore {
       await Promise.all(expiredIds.map(id => this.removeRequest(id)));
     }
 
-    return validRequests;
+    return(validRequests);
   }
 
   /**
@@ -128,12 +128,12 @@ class DAppRequestStore {
    */
   async removeRequest(id: string): Promise<void> {
     if (!this.db) {
-      throw new Error('DApp request store not initialized');
+      throw(new Error('DApp request store not initialized'));
     }
 
     const transaction = this.db.transaction([this.STORE_NAME], 'readwrite');
     const store = transaction.objectStore(this.STORE_NAME);
-    
+
     await new Promise<void>((resolve, reject) => {
       const request_delete = store.delete(id);
       request_delete.onsuccess = () => resolve();
@@ -146,12 +146,12 @@ class DAppRequestStore {
    */
   async clearAll(): Promise<void> {
     if (!this.db) {
-      throw new Error('DApp request store not initialized');
+      throw(new Error('DApp request store not initialized'));
     }
 
     const transaction = this.db.transaction([this.STORE_NAME], 'readwrite');
     const store = transaction.objectStore(this.STORE_NAME);
-    
+
     await new Promise<void>((resolve, reject) => {
       const request_clear = store.clear();
       request_clear.onsuccess = () => resolve();
@@ -164,7 +164,7 @@ class DAppRequestStore {
    */
   private isExpired(request: PendingDappRequest): boolean {
     const now = Date.now();
-    return (now - request.createdAt) > this.EXPIRATION_MS;
+    return((now - request.createdAt) > this.EXPIRATION_MS);
   }
 
   /**

@@ -11,31 +11,31 @@ import { z } from 'zod';
 import { CoinGeckoSimplePriceResponseSchema } from './coingecko-schemas';
 import type { TokenFieldType } from '~/types/token';
 
-export type MetadataRecord = Record<string, unknown>;
+export type MetadataRecord = { [key: string]: unknown };
 
 const isRecord = (value: unknown): value is MetadataRecord =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const coerceNumber = (value: unknown): number | null => {
   if (typeof value === 'number' && Number.isFinite(value)) {
-    return value;
+    return(value);
   }
   if (typeof value === 'string' && value.trim().length > 0) {
     const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
+    return(Number.isFinite(parsed) ? parsed : null);
   }
-  return null;
+  return(null);
 };
 
 const coerceString = (value: unknown): string | null => {
   if (typeof value === 'string') {
-    return value;
+    return(value);
   }
   if (value && typeof (value as { toString?: () => string }).toString === 'function') {
     const str = (value as { toString: () => string }).toString();
-    return typeof str === 'string' ? str : null;
+    return(typeof str === 'string' ? str : null);
   }
-  return null;
+  return(null);
 };
 
 /**
@@ -45,15 +45,15 @@ const coerceString = (value: unknown): string | null => {
 const MetadataRecordSchema = z.record(z.string(), z.unknown());
 
 export function parseMetadata(metadata?: string | null): MetadataRecord | null {
-  if (!metadata) return null;
+  if (!metadata) {return(null);}
 
   try {
     const metadataJson = decodeBase64(metadata);
     const parsed = safeParseJson(metadataJson, MetadataRecordSchema, 'KeetaAmountUtils.parseMetadata');
-    return parsed.success && isRecord(parsed.data) ? parsed.data : null;
+    return(parsed.success && isRecord(parsed.data) ? parsed.data : null);
   } catch (error) {
     secureLogger.warn('KeetaAmountUtils: failed to decode metadata', error);
-    return null;
+    return(null);
   }
 }
 
@@ -66,23 +66,23 @@ export function extractDecimalsAndFieldTypeFromMetadata(metadata?: string): {
   fieldType: 'decimalPlaces' | 'decimals';
 } {
   const metadataObj = parseMetadata(metadata);
-  if (!metadataObj) return { decimals: 0, fieldType: 'decimals' };
+  if (!metadataObj) {return({ decimals: 0, fieldType: 'decimals' });}
 
   // Check decimalPlaces first (higher priority)
   const decimalPlaces = 'decimalPlaces' in metadataObj
     ? coerceNumber(metadataObj.decimalPlaces)
     : null;
   if (decimalPlaces !== null && decimalPlaces >= 0) {
-    return { decimals: decimalPlaces, fieldType: 'decimalPlaces' };
+    return({ decimals: decimalPlaces, fieldType: 'decimalPlaces' });
   }
 
   // Fallback to decimals
   const decimals = 'decimals' in metadataObj ? coerceNumber(metadataObj.decimals) : null;
   if (decimals !== null && decimals >= 0) {
-    return { decimals, fieldType: 'decimals' };
+    return({ decimals, fieldType: 'decimals' });
   }
 
-  return { decimals: 0, fieldType: 'decimals' };
+  return({ decimals: 0, fieldType: 'decimals' });
 }
 
 /**
@@ -100,18 +100,18 @@ export function formatTokenAmount(
   const amount = BigInt(rawAmount);
 
   if (decimals === 0) {
-    return amount.toString();
+    return(amount.toString());
   }
 
   if (fieldType === 'decimalPlaces') {
     // decimalPlaces: divide by 10^decimalPlaces
     // Example: 14896999999 with decimalPlaces=9 → 14.896999999
-    const divisor = BigInt(10) ** BigInt(decimals);
+    const divisor = 10n ** BigInt(decimals);
     const quotient = amount / divisor;
     const remainder = amount % divisor;
 
     if (remainder === 0n) {
-      return quotient.toString();
+      return(quotient.toString());
     }
 
     // Format with proper decimal places
@@ -119,16 +119,16 @@ export function formatTokenAmount(
     const displayFractional = remainderStr.replace(/0+$/, '');
 
     if (displayFractional === '') {
-      return quotient.toString();
+      return(quotient.toString());
     }
 
-    return `${quotient}.${displayFractional}`;
+    return(`${quotient}.${displayFractional}`);
 
   } else {
     // decimals: add decimal padding (no division)
     // Example: 14896999999 with decimals=9 → 14896999999.000000000
     const amountStr = amount.toString();
-    return `${amountStr}.${'0'.repeat(decimals)}`;
+    return(`${amountStr}.${'0'.repeat(decimals)}`);
   }
 }
 
@@ -154,7 +154,7 @@ export function formatNumberWithCommas(value: bigint | number | string): string 
   const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
   // Return formatted number with decimal part if it exists
-  return decimalPart !== undefined ? `${formattedInteger}.${decimalPart}` : formattedInteger;
+  return(decimalPart !== undefined ? `${formattedInteger}.${decimalPart}` : formattedInteger);
 }
 
 /**
@@ -163,17 +163,17 @@ export function formatNumberWithCommas(value: bigint | number | string): string 
  */
 function trimImmaterialDecimalZeros(value: string): string {
   if (!value.includes('.')) {
-    return value;
+    return(value);
   }
 
   const [integerPart, decimalPart] = value.split('.', 2);
   const trimmedDecimals = decimalPart.replace(/0+$/, '');
 
   if (trimmedDecimals.length === 0) {
-    return integerPart;
+    return(integerPart);
   }
 
-  return `${integerPart}.${trimmedDecimals}`;
+  return(`${integerPart}.${trimmedDecimals}`);
 }
 
 /**
@@ -185,7 +185,7 @@ export function formatTokenAmountForDisplay(
   decimals: number = 0,
   fieldType: 'decimalPlaces' | 'decimals' = 'decimals'
 ): string {
-  return formatTokenAmount(rawAmount, decimals, fieldType);
+  return(formatTokenAmount(rawAmount, decimals, fieldType));
 }
 
 /**
@@ -198,7 +198,7 @@ export function formatTokenAmountWithCommas(
 ): string {
   const formatted = formatTokenAmount(rawAmount, decimals, fieldType);
   const withCommas = formatNumberWithCommas(formatted);
-  return trimImmaterialDecimalZeros(withCommas);
+  return(trimImmaterialDecimalZeros(withCommas));
 }
 
 /**
@@ -207,15 +207,15 @@ export function formatTokenAmountWithCommas(
 const DECIMAL_SEGMENT_PATTERN = /^\d*$/;
 
 const normaliseDecimalInput = (
-  decimalString: string,
+  decimalString: string
 ): { sign: 1n | -1n; integerPart: string; fractionalPart: string } | null => {
   if (!decimalString) {
-    return null;
+    return(null);
   }
 
   const trimmed = decimalString.trim();
   if (!trimmed) {
-    return null;
+    return(null);
   }
 
   const cleanString = trimmed.replace(/,/g, '');
@@ -225,12 +225,12 @@ const normaliseDecimalInput = (
   const unsigned = hasExplicitSign ? cleanString.slice(1) : cleanString;
 
   if (!unsigned) {
-    return null;
+    return(null);
   }
 
   const dotCount = (unsigned.match(/\./g) ?? []).length;
   if (dotCount > 1) {
-    throw new Error('Invalid decimal amount');
+    throw(new Error('Invalid decimal amount'));
   }
 
   const [rawIntegerPart = '', rawFractionalPart = ''] = unsigned.split('.', 2);
@@ -240,17 +240,17 @@ const normaliseDecimalInput = (
     !DECIMAL_SEGMENT_PATTERN.test(rawFractionalPart) ||
     (rawIntegerPart === '' && rawFractionalPart === '')
   ) {
-    throw new Error('Invalid decimal amount');
+    throw(new Error('Invalid decimal amount'));
   }
 
   const integerPart = rawIntegerPart === '' ? '0' : rawIntegerPart;
   const fractionalPart = rawFractionalPart;
 
-  return {
+  return({
     sign,
     integerPart,
-    fractionalPart,
-  };
+    fractionalPart
+  });
 };
 
 export function parseDecimalStringToBigInt(
@@ -261,7 +261,7 @@ export function parseDecimalStringToBigInt(
   const normalised = normaliseDecimalInput(decimalString);
 
   if (!normalised) {
-    return 0n;
+    return(0n);
   }
 
   const { sign, integerPart, fractionalPart } = normalised;
@@ -270,7 +270,7 @@ export function parseDecimalStringToBigInt(
     const overflow = fractionalPart.slice(decimals);
     const hasPrecisionOverflow = overflow.replace(/0+$/u, '').length > 0;
     if (hasPrecisionOverflow) {
-      throw new Error('Input exceeds token precision');
+      throw(new Error('Input exceeds token precision'));
     }
   }
 
@@ -280,17 +280,17 @@ export function parseDecimalStringToBigInt(
     const combined = `${integerPart}${paddedFraction}`;
 
     if (!DECIMAL_SEGMENT_PATTERN.test(combined)) {
-      throw new Error('Invalid decimal amount');
+      throw(new Error('Invalid decimal amount'));
     }
 
-    return sign * BigInt(combined || '0');
+    return(sign * BigInt(combined || '0'));
   }
 
   const multiplier = 10n ** BigInt(decimals);
   const truncatedFraction = fractionalPart.slice(0, decimals);
   const paddedFraction = truncatedFraction.padEnd(decimals, '0');
   const fractionalValue = decimals === 0 || paddedFraction === '' ? 0n : BigInt(paddedFraction);
-  return sign * (BigInt(integerPart) * multiplier + fractionalValue);
+  return(sign * (BigInt(integerPart) * multiplier + fractionalValue));
 }
 
 /**
@@ -298,16 +298,16 @@ export function parseDecimalStringToBigInt(
  */
 export function getTokenDisplayName(metadata?: string): string {
   const metadataObj = parseMetadata(metadata);
-  if (!metadataObj) return '';
+  if (!metadataObj) {return('');}
 
   const displayName = 'displayName' in metadataObj ? coerceString(metadataObj.displayName) : null;
-  if (displayName) return displayName;
+  if (displayName) {return(displayName);}
 
   const name = 'name' in metadataObj ? coerceString(metadataObj.name) : null;
-  if (name) return name;
+  if (name) {return(name);}
 
   const symbol = 'symbol' in metadataObj ? coerceString(metadataObj.symbol) : null;
-  return symbol ?? '';
+  return(symbol ?? '');
 }
 
 /**
@@ -315,16 +315,16 @@ export function getTokenDisplayName(metadata?: string): string {
  */
 export function getTokenTicker(metadata?: string): string {
   const metadataObj = parseMetadata(metadata);
-  if (!metadataObj) return '';
+  if (!metadataObj) {return('');}
 
   const symbol = 'symbol' in metadataObj ? coerceString(metadataObj.symbol) : null;
-  if (symbol) return symbol;
+  if (symbol) {return(symbol);}
 
   const ticker = 'ticker' in metadataObj ? coerceString(metadataObj.ticker) : null;
-  if (ticker) return ticker;
+  if (ticker) {return(ticker);}
 
   const name = 'name' in metadataObj ? coerceString(metadataObj.name) : null;
-  return name ?? '';
+  return(name ?? '');
 }
 
 /**
@@ -332,14 +332,14 @@ export function getTokenTicker(metadata?: string): string {
  */
 export function getTokenAccessModeFromMetadata(metadata?: string | null): 'private' | 'public' | null {
   const metadataObj = parseMetadata(metadata);
-  if (!metadataObj) return null;
+  if (!metadataObj) {return(null);}
 
   const accessMode = 'accessMode' in metadataObj ? coerceString(metadataObj.accessMode) : null;
   if (accessMode === 'private' || accessMode === 'public') {
-    return accessMode;
+    return(accessMode);
   }
 
-  return null;
+  return(null);
 }
 
 /**
@@ -366,11 +366,11 @@ const isValidShape = (value: unknown): value is KeetaTokenIcon['shape'] =>
 const isKeetaTokenIcon = (icon: MetadataRecord): icon is KeetaTokenIcon => {
   const type = icon.type;
   if (type !== 'badge' && type !== 'badge-square' && type !== 'image') {
-    return false;
+    return(false);
   }
 
   if (!isValidShape(icon.shape)) {
-    return false;
+    return(false);
   }
 
   const optionalStringKeys = [
@@ -380,10 +380,10 @@ const isKeetaTokenIcon = (icon: MetadataRecord): icon is KeetaTokenIcon => {
     'svg',
     'imageData',
     'format',
-    'mimeType',
+    'mimeType'
   ] as const;
 
-  return optionalStringKeys.every(key => isOptionalString(icon[key]));
+  return(optionalStringKeys.every(key => isOptionalString(icon[key])));
 };
 
 /**
@@ -391,18 +391,18 @@ const isKeetaTokenIcon = (icon: MetadataRecord): icon is KeetaTokenIcon => {
  */
 export function getTokenIconFromMetadata(metadata?: string): KeetaTokenIcon | null {
   const metadataObj = parseMetadata(metadata);
-  if (!metadataObj) return null;
+  if (!metadataObj) {return(null);}
 
   const kis = 'kis' in metadataObj && isRecord(metadataObj.kis) ? metadataObj.kis : null;
-  if (!kis) return null;
+  if (!kis) {return(null);}
 
   const version = 'version' in kis ? coerceString(kis.version) : null;
   const icon = 'icon' in kis && isRecord(kis.icon) ? kis.icon : null;
 
   if (version === '1.0' && icon && isKeetaTokenIcon(icon)) {
-    return icon;
+    return(icon);
   }
-  return null;
+  return(null);
 }
 
 const ALLOWED_ICON_MIME_TYPES = new Set([
@@ -411,7 +411,7 @@ const ALLOWED_ICON_MIME_TYPES = new Set([
   'image/jpeg',
   'image/gif',
   'image/webp',
-  'image/avif',
+  'image/avif'
 ]);
 
 const SCRIPT_TAG_PATTERN = /<\s*script/iu;
@@ -420,33 +420,33 @@ const DANGEROUS_HREF_PATTERN = /\s(?:href|xlink:href)\s*=\s*['"]\s*javascript:/g
 
 function sanitizeSvgMarkup(svg: string): string | null {
   if (!svg) {
-    return null;
+    return(null);
   }
   if (SCRIPT_TAG_PATTERN.test(svg)) {
-    return null;
+    return(null);
   }
   if (EVENT_HANDLER_PATTERN.test(svg)) {
-    return null;
+    return(null);
   }
   if (DANGEROUS_HREF_PATTERN.test(svg)) {
-    return null;
+    return(null);
   }
-  return svg;
+  return(svg);
 }
 
 function ensureSafeDataUrl(url: string): string | null {
   if (!url.startsWith('data:')) {
-    return null;
+    return(null);
   }
 
   const match = /^data:([^;,]+)(;base64)?,(.*)$/is.exec(url);
   if (!match) {
-    return null;
+    return(null);
   }
 
   const mimeType = match[1].toLowerCase();
   if (!ALLOWED_ICON_MIME_TYPES.has(mimeType)) {
-    return null;
+    return(null);
   }
 
   const isBase64 = Boolean(match[2]);
@@ -457,34 +457,34 @@ function ensureSafeDataUrl(url: string): string | null {
     try {
       svgContent = isBase64 ? atob(payload) : decodeURIComponent(payload);
     } catch {
-      return null;
+      return(null);
     }
     if (!sanitizeSvgMarkup(svgContent)) {
-      return null;
+      return(null);
     }
   }
 
-  return `data:${mimeType}${isBase64 ? ';base64' : ''},${payload}`;
+  return(`data:${mimeType}${isBase64 ? ';base64' : ''},${payload}`);
 }
 
 function createSafeDataUrlFromBase64(mimeType: string, base64Data: string): string | null {
   const normalizedMime = mimeType.toLowerCase();
   if (!ALLOWED_ICON_MIME_TYPES.has(normalizedMime)) {
-    return null;
+    return(null);
   }
 
   if (normalizedMime === 'image/svg+xml') {
     try {
       const svgContent = atob(base64Data);
       if (!sanitizeSvgMarkup(svgContent)) {
-        return null;
+        return(null);
       }
     } catch {
-      return null;
+      return(null);
     }
   }
 
-  return `data:${normalizedMime};base64,${base64Data}`;
+  return(`data:${normalizedMime};base64,${base64Data}`);
 }
 
 /**
@@ -493,31 +493,31 @@ function createSafeDataUrlFromBase64(mimeType: string, base64Data: string): stri
 export function getTokenIconDataUrl(icon: KeetaTokenIcon): string {
   if (icon.type === 'image' && icon.imageData) {
     if (icon.imageData.startsWith('data:')) {
-      return ensureSafeDataUrl(icon.imageData) ?? '';
+      return(ensureSafeDataUrl(icon.imageData) ?? '');
     }
 
     if (icon.mimeType && !icon.imageData.includes(',')) {
-      return createSafeDataUrlFromBase64(icon.mimeType, icon.imageData) ?? '';
+      return(createSafeDataUrlFromBase64(icon.mimeType, icon.imageData) ?? '');
     }
 
     // Reject non data-URL sources to prevent unexpected remote loads
-    return '';
+    return('');
   }
 
   if (icon.svg) {
     const sanitized = sanitizeSvgMarkup(icon.svg);
     if (!sanitized) {
-      return '';
+      return('');
     }
     try {
       const base64 = btoa(sanitized);
-      return createSafeDataUrlFromBase64('image/svg+xml', base64) ?? '';
+      return(createSafeDataUrlFromBase64('image/svg+xml', base64) ?? '');
     } catch {
-      return '';
+      return('');
     }
   }
 
-  return '';
+  return('');
 }
 
 /**
@@ -530,21 +530,21 @@ export function createFallbackTokenIcon(symbol: string): KeetaTokenIcon {
     { bg: '#007acc', text: '#ffffff' }, // Blue
     { bg: '#28a745', text: '#ffffff' }, // Green
     { bg: '#dc3545', text: '#ffffff' }, // Red
-    { bg: '#6f42c1', text: '#ffffff' }, // Purple
+    { bg: '#6f42c1', text: '#ffffff' } // Purple
   ];
 
   // Use symbol length to determine color (simple hash)
   const colorIndex = symbol.length % colors.length;
   const color = colors[colorIndex];
 
-  return {
+  return({
     type: 'badge',
     letter,
     bgColor: color.bg,
     textColor: color.text,
     shape: 'circle',
     svg: `<svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="30" fill="${color.bg}"/><text x="32" y="40" font-family="Arial, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="${color.text}">${letter}</text></svg>`
-  };
+  });
 }
 
 /**
@@ -552,19 +552,19 @@ export function createFallbackTokenIcon(symbol: string): KeetaTokenIcon {
  * This provides a consistent icon for the base token across the application
  */
 export function createBaseTokenKIS(): KeetaTokenIcon {
-  return {
+  return({
     type: 'image',
     imageData: baseTokenIconDataUrl,
     mimeType: 'image/jpeg',
-    format: 'data-url',
-  };
+    format: 'data-url'
+  });
 }
 
 /**
  * Gets KIS icon for base token (KTA) - provides consistent base token icon
  */
 export function getBaseTokenIcon(): KeetaTokenIcon | null {
-  return createBaseTokenKIS();
+  return(createBaseTokenKIS());
 }
 
 /**
@@ -580,12 +580,12 @@ export function formatNumberWithNotation(value: bigint | number | string): strin
       // For very large bigints, use string manipulation
       const numStr = value.toString();
       const length = numStr.length;
-      
+
       // If number is larger than 1 trillion (13 digits), use scientific notation
       if (length > 12) {
         const coefficient = parseFloat(numStr.substring(0, 3) + '.' + numStr.substring(3, 5));
         const exponent = length - 1;
-        return `${coefficient} x 10^${exponent}`;
+        return(`${coefficient} x 10^${exponent}`);
       }
       num = Number(value);
     } else {
@@ -603,11 +603,11 @@ export function formatNumberWithNotation(value: bigint | number | string): strin
     const coefficient = num / Math.pow(10, exponent);
     // Round to 1 decimal place
     const roundedCoefficient = Math.round(coefficient * 10) / 10;
-    return `${roundedCoefficient} x 10^${exponent}`;
+    return(`${roundedCoefficient} x 10^${exponent}`);
   }
 
   // For smaller numbers, use comma formatting
-  return formatNumberWithCommas(value);
+  return(formatNumberWithCommas(value));
 }
 
 /**
@@ -629,7 +629,7 @@ export async function fetchKtaPriceData(): Promise<KtaPriceData | null> {
     );
 
     if (!response.ok) {
-      throw new Error(`CoinGecko API error: ${response.status}`);
+      throw(new Error(`CoinGecko API error: ${response.status}`));
     }
 
     const payload: unknown = await response.json();
@@ -637,19 +637,19 @@ export async function fetchKtaPriceData(): Promise<KtaPriceData | null> {
 
     if (!parsed.success) {
       secureLogger.warn('Invalid CoinGecko price payload for KTA data', parsed.error.flatten());
-      return null;
+      return(null);
     }
 
     const priceData = parsed.data.keeta;
 
-    return {
+    return({
       price: priceData.usd,
       change24h: priceData.usd_24h_change ?? 0,
       lastUpdated: Date.now()
-    };
+    });
   } catch (error) {
     secureLogger.warn('Failed to fetch KTA price data:', error);
-    return null;
+    return(null);
   }
 }
 
@@ -660,24 +660,24 @@ export function calculateKtaUsdValue(
   ktaAmount: bigint,
   ktaPrice: number,
   decimals: number = 9,
-  fieldType: TokenFieldType = 'decimalPlaces',
+  fieldType: TokenFieldType = 'decimalPlaces'
 ): number {
   if (fieldType === 'decimalPlaces') {
     // Convert KTA amount to decimal representation
-    const divisor = BigInt(10) ** BigInt(decimals);
+    const divisor = 10n ** BigInt(decimals);
     const quotient = Number(ktaAmount / divisor);
     const remainder = Number(ktaAmount % divisor);
     const decimalAmount = quotient + (remainder / Math.pow(10, decimals));
 
-    return decimalAmount * ktaPrice;
+    return(decimalAmount * ktaPrice);
   }
 
   const integerAmount = Number(ktaAmount);
   if (!Number.isFinite(integerAmount)) {
-    return 0;
+    return(0);
   }
 
-  return integerAmount * ktaPrice;
+  return(integerAmount * ktaPrice);
 }
 
 /**
@@ -692,32 +692,32 @@ export function formatKtaWithUsdValue(
   const formattedAmount = formatTokenAmountWithCommas(ktaAmount, decimals, fieldType);
 
   if (!ktaPriceData) {
-    return {
+    return({
       amount: formattedAmount,
       usdValue: '—',
       change24h: '—',
       changeColor: 'price-change-neutral'
-    };
+    });
   }
-  
+
   const usdValue = calculateKtaUsdValue(ktaAmount, ktaPriceData.price, decimals, fieldType);
   const formattedUsdValue = usdValue.toFixed(2);
-  
+
   const change24h = ktaPriceData.change24h;
   const changeSign = change24h > 0 ? '+' : '';
   const formattedChange = `${changeSign}${change24h.toFixed(2)}%`;
-  
+
   // Green for positive, red for negative, muted for zero/no change
-  const changeColor = change24h > 0 
-    ? 'price-change-positive' 
-    : change24h < 0 
-      ? 'price-change-negative' 
+  const changeColor = change24h > 0
+    ? 'price-change-positive'
+    : change24h < 0
+      ? 'price-change-negative'
       : 'price-change-neutral';
-  
-  return {
+
+  return({
     amount: formattedAmount,
     usdValue: `$${formattedUsdValue}`,
     change24h: ` (${formattedChange} 24h)`,
     changeColor
-  };
+  });
 }

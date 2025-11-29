@@ -11,14 +11,14 @@ import {
   LockKeyhole,
   Settings,
   ShieldCheck,
-  Trash2,
+  Trash2
 } from 'lucide-react';
 import { CLIPBOARD_CLEAR_DELAY_MS, copyTextToClipboardSecure } from '~/lib/clipboard';
 import {
   decryptSeed,
   migrateStoredSecret,
   secureStoreGet,
-  secureStoreRemove,
+  secureStoreRemove
 } from '~/lib/secure-store';
 import { sessionManager } from '~/lib/session-manager';
 import { DEFAULT_WALLET_SETTINGS, getWalletSettings, saveWalletSettings, type WalletSettings } from '~/lib/settings';
@@ -38,7 +38,7 @@ const SECRET_AUTO_SCRUB_SECONDS = Math.max(1, Math.round(SECRET_AUTO_SCRUB_MS / 
 const REMASK_AFTER_COPY_SECONDS = Math.max(1, Math.round(REMASK_AFTER_COPY_MS / 1000));
 
 const HEX_PLACEHOLDER_ROWS = Array.from({ length: 4 }, () =>
-  Array.from({ length: 3 }, () => '••••••••'),
+  Array.from({ length: 3 }, () => '••••••••')
 );
 
 const SEED_PLACEHOLDER_WORDS = Array.from({ length: 24 }, () => '••••••••');
@@ -75,7 +75,7 @@ const VIEW_TITLES: Record<SettingsView, string> = {
   overview: 'Wallet settings',
   'export-hex': 'Export hex key',
   'export-seed': 'Export seed phrase',
-  delete: 'Delete wallet',
+  delete: 'Delete wallet'
 };
 
 function useFeedback() {
@@ -98,15 +98,15 @@ function useFeedback() {
     }
   }, []);
 
-  return { feedback, showFeedback, clear: () => setFeedback(initialFeedback) };
+  return{ feedback, showFeedback, clear: () => setFeedback(initialFeedback) };
 }
 
 const formatMinutesLabel = (minutes: number) => {
   if (minutes < 60) {
-    return `${minutes} minute${minutes === 1 ? '' : 's'}`;
+    return`${minutes} minute${minutes === 1 ? '' : 's'}`;
   }
   const hours = minutes / 60;
-  return `${hours} hour${hours === 1 ? '' : 's'}`;
+  return`${hours} hour${hours === 1 ? '' : 's'}`;
 };
 
 const getHexRows = (value: string | null): string[][] => {
@@ -186,7 +186,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
   const [deletePassword, setDeletePassword] = React.useState('');
   const [deleteState, setDeleteState] = React.useState<{ status: 'idle' | 'processing'; error: string | null }>({
     status: 'idle',
-    error: null,
+    error: null
   });
   const hexPasswordInputId = React.useId();
   const seedPasswordInputId = React.useId();
@@ -200,13 +200,13 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
       if (previous.status === 'idle' && previous.error === null && previous.value === null) {
         return previous;
       }
-      return { status: 'idle', error: null, value: null };
+      return{ status: 'idle', error: null, value: null };
     });
     setSeedExport((previous) => {
       if (previous.status === 'idle' && previous.error === null && previous.value === null) {
         return previous;
       }
-      return { status: 'idle', error: null, value: null };
+      return{ status: 'idle', error: null, value: null };
     });
     setHexPassword('');
     setSeedPassword('');
@@ -238,7 +238,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
         const [storedSettings, wallets, activeId] = await Promise.all([
           getWalletSettings(),
           loadWallets(),
-          getActiveId(),
+          getActiveId()
         ]);
 
         setSettings(storedSettings);
@@ -268,11 +268,11 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
     }
 
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    return() => document.removeEventListener('mousedown', handleClickOutside);
   }, [showAutoLockDropdown]);
 
   React.useEffect(() => {
-    return () => {
+    return() => {
       if (transitionTimeoutRef.current) {
         clearTimeout(transitionTimeoutRef.current);
       }
@@ -299,7 +299,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
         hexCopyTimeoutRef.current = null;
       }
     }, SECRET_AUTO_SCRUB_MS);
-    return () => clearTimeout(timer);
+    return() => clearTimeout(timer);
   }, [hexExport.status, hexExport.value]);
 
   React.useEffect(() => {
@@ -314,7 +314,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
         seedCopyTimeoutRef.current = null;
       }
     }, SECRET_AUTO_SCRUB_MS);
-    return () => clearTimeout(timer);
+    return() => clearTimeout(timer);
   }, [seedExport.status, seedExport.value]);
 
   React.useEffect(() => {
@@ -359,7 +359,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
         setAnimating(false);
       }, TRANSITION_DURATION);
     },
-    [animating, scrubExportSecrets, view],
+    [animating, scrubExportSecrets, view]
   );
 
   const handleAutoLockChange = async (value: number) => {
@@ -379,7 +379,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
     (async () => {
       try {
         const updated = await saveWalletSettings({
-          requirePasswordPerTransaction: next,
+          requirePasswordPerTransaction: next
         });
         setSettings(updated);
       } catch (error) {
@@ -393,7 +393,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
     (async () => {
       try {
         const updated = await saveWalletSettings({
-          allowUnlockedSeedPersistence: next,
+          allowUnlockedSeedPersistence: next
         });
         setSettings(updated);
         sessionManager.setUnlockedSeedPersistence(updated.allowUnlockedSeedPersistence);
@@ -401,7 +401,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
           'success',
           next
             ? 'Session cache enabled on this device.'
-            : 'Session cache disabled. Unlock again after restarts.',
+            : 'Session cache disabled. Unlock again after restarts.'
         );
       } catch (error) {
         secureLogger.warn('Failed to update unlocked seed persistence setting:', error);
@@ -414,13 +414,13 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
     async (target: ExportTarget, password: string): Promise<RevealResult> => {
       if (!activeWallet) {
         showFeedback('error', 'No active wallet selected.');
-        return { success: false, reason: 'no-wallet' };
+        return{ success: false, reason: 'no-wallet' };
       }
       try {
         const storedSecret = await secureStoreGet(activeWallet.id);
         if (!storedSecret) {
           showFeedback('error', 'No recovery data stored for this wallet.');
-          return { success: false, reason: 'no-secret' };
+          return{ success: false, reason: 'no-secret' };
         }
         try {
           const decrypted = await decryptSeed(storedSecret, password);
@@ -432,22 +432,22 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
               'error',
               target === 'hex'
                 ? 'Unable to export the hex key for this wallet.'
-                : 'No seed phrase available for this wallet.',
+                : 'No seed phrase available for this wallet.'
             );
-            return { success: false, reason: 'no-value' };
+            return{ success: false, reason: 'no-value' };
           }
-          return { success: true, value };
+          return{ success: true, value };
         } catch (error) {
           secureLogger.warn('Failed to unlock wallet secret:', error);
-          return { success: false, reason: 'invalid-password' };
+          return{ success: false, reason: 'invalid-password' };
         }
       } catch (error) {
         secureLogger.warn('Failed to access wallet secret:', error);
         showFeedback('error', 'Unable to export right now. Try again later.');
-        return { success: false, reason: 'unknown' };
+        return{ success: false, reason: 'unknown' };
       }
     },
-    [activeWallet, showFeedback],
+    [activeWallet, showFeedback]
   );
 
   const handleHexSubmit = React.useCallback(
@@ -480,7 +480,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
           break;
       }
     },
-    [goToView, hexExport.status, hexPassword, revealSecret],
+    [goToView, hexExport.status, hexPassword, revealSecret]
   );
 
   const handleSeedSubmit = React.useCallback(
@@ -514,7 +514,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
           break;
       }
     },
-    [goToView, revealSecret, seedExport.status, seedPassword],
+    [goToView, revealSecret, seedExport.status, seedPassword]
   );
 
   const handleCopySecret = React.useCallback(
@@ -535,7 +535,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
             secureLogger.warn('Failed to clear clipboard automatically:', error);
             showFeedback('error', 'Clipboard was not cleared automatically. Please wipe it manually.');
             scrubExportSecrets();
-          },
+          }
         });
         // Suppress global toast; we use inline overlay on the table (like Create Wallet flow)
         if (target === 'hex') {
@@ -573,8 +573,8 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
       scrubExportSecrets,
       seedCopyConsent,
       seedExport,
-      showFeedback,
-    ],
+      showFeedback
+    ]
   );
 
   const handleDeleteSubmit = React.useCallback(
@@ -619,7 +619,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
         await Promise.all([
           saveWallets(remaining),
           secureStoreRemove(activeWallet.id),
-          setActiveId(remaining.length > 0 ? remaining[0].id : null),
+          setActiveId(remaining.length > 0 ? remaining[0].id : null)
         ]);
 
         if (activeId === activeWallet.id) {
@@ -639,7 +639,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
         setDeleteState({ status: 'idle', error: 'Unable to delete wallet. Try again.' });
       }
     },
-    [activeWallet, deleteName, deletePassword, deleteState.status, goToView, onWalletDeleted, showFeedback],
+    [activeWallet, deleteName, deletePassword, deleteState.status, goToView, onWalletDeleted, showFeedback]
   );
 
   const handleExportHex = () => {
@@ -854,7 +854,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
     const label = isHex ? 'hex key' : 'seed phrase';
     const rows = isHex ? hexRows : seedRows;
 
-    return (
+    return(
       <div className="wallet-settings-scroll">
         <div className="settings-page">
           <div className="settings-page-header settings-page-header--center">
@@ -992,7 +992,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 
   const renderDeleteView = () => {
     if (!activeWallet) {
-      return (
+      return(
         <div className="wallet-settings-scroll">
           <div className="settings-page">
             <div className="settings-page-header settings-page-header--danger">
@@ -1004,7 +1004,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
       );
     }
 
-    return (
+    return(
       <div className="wallet-settings-scroll">
         <div className="settings-page">
           <div className="settings-page-header settings-page-header--danger settings-page-header--center">
@@ -1094,7 +1094,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
     }
   };
 
-  return (
+  return(
     <div className="wallet-settings">
       <div className="wallet-settings-navbar">
         <div className="wallet-settings-navbar-left">

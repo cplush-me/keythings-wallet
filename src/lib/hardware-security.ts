@@ -18,12 +18,12 @@ type HardwareSecurityOptions = {
 
 function toExactArrayBuffer(view: Uint8Array): ArrayBuffer {
   if (view.buffer instanceof ArrayBuffer && view.byteOffset === 0 && view.byteLength === view.buffer.byteLength) {
-    return view.buffer;
+    return(view.buffer);
   }
 
   const copy = new Uint8Array(view.byteLength);
   copy.set(view);
-  return copy.buffer;
+  return(copy.buffer);
 }
 
 class HardwareSecurityManager {
@@ -38,38 +38,38 @@ class HardwareSecurityManager {
     options: HardwareSecurityOptions = {}
   ): Promise<PublicKeyCredential> {
     const challenge = crypto.getRandomValues(new Uint8Array(32));
-    
+
     const credential = await navigator.credentials.create({
       publicKey: {
         challenge,
         rp: {
           name: this.RP_NAME,
-          id: this.RP_ID,
+          id: this.RP_ID
         },
         user: {
           id: new TextEncoder().encode(walletId),
           name: walletId,
-          displayName: `Wallet ${walletId}`,
+          displayName: `Wallet ${walletId}`
         },
         pubKeyCredParams: [
           { alg: -7, type: 'public-key' }, // ES256
-          { alg: -257, type: 'public-key' }, // RS256
+          { alg: -257, type: 'public-key' } // RS256
         ],
         authenticatorSelection: {
           authenticatorAttachment: options.authenticatorAttachment || 'platform',
           userVerification: options.requireUserVerification ? 'required' : 'preferred',
-          residentKey: 'required',
+          residentKey: 'required'
         },
         timeout: options.timeout || 60000,
-        attestation: 'direct',
-      },
+        attestation: 'direct'
+      }
     });
 
     if (!(credential instanceof PublicKeyCredential)) {
-      throw new Error('Failed to create hardware credential');
+      throw(new Error('Failed to create hardware credential'));
     }
 
-    return credential;
+    return(credential);
   }
 
   /**
@@ -81,21 +81,21 @@ class HardwareSecurityManager {
     options: HardwareSecurityOptions = {}
   ): Promise<Uint8Array> {
     const challenge = crypto.getRandomValues(new Uint8Array(32));
-    
+
     const assertion = await navigator.credentials.get({
       publicKey: {
         challenge,
         allowCredentials: [{
           id: new TextEncoder().encode(credentialId),
-          type: 'public-key',
+          type: 'public-key'
         }],
         userVerification: options.requireUserVerification ? 'required' : 'preferred',
-        timeout: options.timeout || 60000,
-      },
+        timeout: options.timeout || 60000
+      }
     });
 
     if (!(assertion instanceof PublicKeyCredential)) {
-      throw new Error('Hardware authentication failed');
+      throw(new Error('Hardware authentication failed'));
     }
 
     // Use the hardware-generated signature as encryption key material
@@ -121,7 +121,7 @@ class HardwareSecurityManager {
     result.set(iv);
     result.set(new Uint8Array(encryptedData), iv.length);
 
-    return result;
+    return(result);
   }
 
   /**
@@ -133,21 +133,21 @@ class HardwareSecurityManager {
     options: HardwareSecurityOptions = {}
   ): Promise<Uint8Array> {
     const challenge = crypto.getRandomValues(new Uint8Array(32));
-    
+
     const assertion = await navigator.credentials.get({
       publicKey: {
         challenge,
         allowCredentials: [{
           id: new TextEncoder().encode(credentialId),
-          type: 'public-key',
+          type: 'public-key'
         }],
         userVerification: options.requireUserVerification ? 'required' : 'preferred',
-        timeout: options.timeout || 60000,
-      },
+        timeout: options.timeout || 60000
+      }
     });
 
     if (!(assertion instanceof PublicKeyCredential)) {
-      throw new Error('Hardware authentication failed');
+      throw(new Error('Hardware authentication failed'));
     }
 
     // Use the hardware-generated signature as decryption key material
@@ -171,7 +171,7 @@ class HardwareSecurityManager {
       toExactArrayBuffer(data)
     );
 
-    return new Uint8Array(decryptedData);
+    return(new Uint8Array(decryptedData));
   }
 
   /**
@@ -179,14 +179,14 @@ class HardwareSecurityManager {
    */
   async isHardwareSecurityAvailable(): Promise<boolean> {
     try {
-      return !!(
+      return(!!(
         navigator.credentials &&
         typeof navigator.credentials.create === 'function' &&
         PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable &&
         await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
-      );
+      ));
     } catch {
-      return false;
+      return(false);
     }
   }
 
@@ -202,11 +202,11 @@ class HardwareSecurityManager {
     const crossPlatform = await PublicKeyCredential.isConditionalMediationAvailable();
     const userVerifying = platform;
 
-    return {
+    return({
       platform,
       crossPlatform,
-      userVerifying,
-    };
+      userVerifying
+    });
   }
 }
 
@@ -225,7 +225,7 @@ export async function storeWalletWithHardware(
   const credential = await hardwareSecurity.createHardwareCredential(walletId, options);
 
   const credentialId = new TextDecoder().decode(new Uint8Array(credential.rawId));
-  
+
   // Encrypt data using hardware
   const encryptedData = await hardwareSecurity.encryptWithHardware(
     credentialId,
@@ -233,7 +233,7 @@ export async function storeWalletWithHardware(
     options
   );
 
-  return { credentialId, encryptedData };
+  return({ credentialId, encryptedData });
 }
 
 export async function getWalletWithHardware(
@@ -241,15 +241,15 @@ export async function getWalletWithHardware(
   encryptedData: Uint8Array,
   options: HardwareSecurityOptions = {}
 ): Promise<Uint8Array> {
-  return await hardwareSecurity.decryptWithHardware(
+  return(await hardwareSecurity.decryptWithHardware(
     credentialId,
     encryptedData,
     options
-  );
+  ));
 }
 
 export async function isHardwareSecuritySupported(): Promise<boolean> {
-  return await hardwareSecurity.isHardwareSecurityAvailable();
+  return(await hardwareSecurity.isHardwareSecurityAvailable());
 }
 
 export async function getHardwareSecurityInfo(): Promise<{
@@ -263,8 +263,8 @@ export async function getHardwareSecurityInfo(): Promise<{
   const available = await hardwareSecurity.isHardwareSecurityAvailable();
   const authenticators = await hardwareSecurity.getAvailableAuthenticators();
 
-  return {
+  return({
     available,
-    authenticators,
-  };
+    authenticators
+  });
 }

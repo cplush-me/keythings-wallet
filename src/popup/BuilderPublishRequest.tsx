@@ -8,7 +8,7 @@ import type {
   BuilderSummaryWarning,
   BuilderTokenMetadata,
   BuilderTransferSummary,
-  PendingBuilderPublishRequest,
+  PendingBuilderPublishRequest
 } from '~/types/dapp-requests';
 import { processTokenMetadata, useTokenService } from '~/lib/token-service';
 import type { TokenMetadata } from '~/lib/keeta-provider';
@@ -39,34 +39,34 @@ const extractPath = (pageUrl: string | null): string | null => {
 
 const summariseAddress = (address: string | null | undefined): { display: string; full?: string } => {
   if (!address) {
-    return { display: 'Not connected' };
+    return{ display: 'Not connected' };
   }
 
   if (address.length <= 12) {
-    return { display: address, full: address };
+    return{ display: address, full: address };
   }
 
-  return {
+  return{
     display: `${address.slice(0, 6)}…${address.slice(-4)}`,
-    full: address,
+    full: address
   };
 };
 
 const truncateAddress = (address: string): { display: string; full: string } => {
   if (address.length <= 20) {
-    return { display: address, full: address };
+    return{ display: address, full: address };
   }
 
   const prefix = address.startsWith('keeta_') ? 'keeta_' : '';
   const addressPart = address.startsWith('keeta_') ? address.slice(6) : address;
 
   if (addressPart.length <= 10) {
-    return { display: address, full: address };
+    return{ display: address, full: address };
   }
 
-  return {
+  return{
     display: `${prefix}${addressPart.slice(0, 5)}...${addressPart.slice(-5)}`,
-    full: address,
+    full: address
   };
 };
 
@@ -97,7 +97,7 @@ const formatAmount = (amount: string, decimals: number, fieldType: 'decimalPlace
         return quotient.toString();
       }
 
-      return `${quotient}.${displayFractional}`;
+      return`${quotient}.${displayFractional}`;
     } else {
       // decimals: divide by 10^decimals
       const divisor = BigInt(10) ** BigInt(decimals);
@@ -115,7 +115,7 @@ const formatAmount = (amount: string, decimals: number, fieldType: 'decimalPlace
         return quotient.toString();
       }
 
-      return `${quotient}.${displayFractional}`;
+      return`${quotient}.${displayFractional}`;
     }
   } catch {
     return amount;
@@ -160,12 +160,12 @@ const processTokenForDisplay = async (
       ? getTokenIconFromMetadata(iconMetadata)
       : null;
 
-    return {
+    return{
       ticker: processedData.ticker,
       name: processedData.name,
       icon: icon as string | null,
       decimals: processedData.decimals,
-      fieldType: processedData.fieldType,
+      fieldType: processedData.fieldType
     };
   } catch (error) {
     secureLogger.warn('Failed to process token metadata', error);
@@ -194,7 +194,7 @@ const BuilderPublishRequest: FC<BuilderPublishRequestProps> = ({
   isProcessing,
   errorMessage,
   queueSize,
-  queueIndex,
+  queueIndex
 }) => {
   const originHost = extractHost(request.origin);
   const pagePath = extractPath(request.pageUrl);
@@ -215,7 +215,7 @@ const BuilderPublishRequest: FC<BuilderPublishRequestProps> = ({
       token: op.token,
       from: null,
       to: op.to,
-      tokenMetadata: op.tokenMetadata ?? null,
+      tokenMetadata: op.tokenMetadata ?? null
     }));
 
     const receiveTransfers: BuilderTransferSummary[] = request.summary.receiveOperations.map((op, index) => ({
@@ -225,10 +225,10 @@ const BuilderPublishRequest: FC<BuilderPublishRequestProps> = ({
       token: op.token,
       from: op.from,
       to: op.to ?? null,
-      tokenMetadata: op.tokenMetadata ?? null,
+      tokenMetadata: op.tokenMetadata ?? null
     }));
 
-    return [...sendTransfers, ...receiveTransfers];
+    return[...sendTransfers, ...receiveTransfers];
   }, [request.summary]);
 
   const [processedTokens, setProcessedTokens] = useState<Record<string, DisplayTokenInfo>>({});
@@ -242,7 +242,7 @@ const BuilderPublishRequest: FC<BuilderPublishRequestProps> = ({
         if (transfer.token && !seen.has(transfer.token)) {
           seen.add(transfer.token);
           tokenPromises.push(
-            processTokenForDisplay(transfer.token, transfer.tokenMetadata ?? null, baseTokenAddress, getTokenMetadata).then((result) => [transfer.token!, result]),
+            processTokenForDisplay(transfer.token, transfer.tokenMetadata ?? null, baseTokenAddress, getTokenMetadata).then((result) => [transfer.token!, result])
           );
         }
       });
@@ -277,7 +277,7 @@ const BuilderPublishRequest: FC<BuilderPublishRequestProps> = ({
   const networkFee = request.summary.networkFee;
   const warnings = request.summary.warnings;
 
-  return (
+  return(
     <div className="journey card card--full connection-approval">
       <div className="journey-navbar">
         <div className="journey-navbar-left">
@@ -365,7 +365,7 @@ const BuilderPublishRequest: FC<BuilderPublishRequestProps> = ({
                     const decimals = tokenData?.decimals ?? transfer.tokenMetadata?.decimals ?? 0;
                     const fieldType = (tokenData?.fieldType as 'decimalPlaces' | 'decimals' | undefined) ?? transfer.tokenMetadata?.fieldType ?? 'decimals';
 
-                    return (
+                    return(
                       <div key={`transfer-${idx}`} className="connection-approval-row">
                         <div className="connection-approval-row__icon" aria-hidden="true">
                           {icon}
@@ -424,7 +424,7 @@ const BuilderPublishRequest: FC<BuilderPublishRequestProps> = ({
                             } catch {
                               formatted = networkFee.formatted;
                             }
-                            return `${formatted} ${ticker}`.trim();
+                            return`${formatted} ${ticker}`.trim();
                           })()}
                         </span>
                       </div>

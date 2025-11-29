@@ -34,18 +34,18 @@ export class LRUCache<K, V> {
   get(key: K): V | undefined {
     const node = this.cache.get(key);
     if (!node) {
-      return undefined;
+      return(undefined);
     }
 
     // Check if expired
     if (node.expiresAt !== null && node.expiresAt < Date.now()) {
       this.delete(key);
-      return undefined;
+      return(undefined);
     }
 
     // Move to head (most recently used)
     this.moveToHead(node);
-    return node.value;
+    return(node.value);
   }
 
   set(key: K, value: V): void {
@@ -65,7 +65,7 @@ export class LRUCache<K, V> {
       value,
       expiresAt: this.ttlMs > 0 ? Date.now() + this.ttlMs : null,
       prev: null,
-      next: null,
+      next: null
     };
 
     // Add to cache and head
@@ -97,22 +97,22 @@ export class LRUCache<K, V> {
   has(key: K): boolean {
     const node = this.cache.get(key);
     if (!node) {
-      return false;
+      return(false);
     }
 
     // Check if expired
     if (node.expiresAt !== null && node.expiresAt < Date.now()) {
       this.delete(key);
-      return false;
+      return(false);
     }
 
-    return true;
+    return(true);
   }
 
   size(): number {
     // Clean up expired entries
     this.cleanExpired();
-    return this.cache.size;
+    return(this.cache.size);
   }
 
   private moveToHead(node: LRUNode<K, V>): void {

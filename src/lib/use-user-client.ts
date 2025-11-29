@@ -20,22 +20,22 @@ export interface UseUserClientResult {
 export function useUserClient(options: UseUserClientOptions = {}): UseUserClientResult {
   const { client, account, network } = useKeeta(
     state => ({ client: state.client, account: state.account, network: state.network }),
-    shallow,
+    shallow
   );
 
   const value = useMemo<UseUserClientResult>(() => {
     const accountAddress = normalizeAccountPublicKey(account ?? null);
-    return {
+    return({
       client: client ?? null,
       account: account ?? null,
       accountAddress,
-      network,
-    };
+      network
+    });
   }, [account, client, network]);
 
   if (options.require && (!value.client || !value.account || !value.accountAddress)) {
-    throw new Error('useUserClient requires an active, unlocked session.');
+    throw(new Error('useUserClient requires an active, unlocked session.'));
   }
 
-  return value;
+  return(value);
 }

@@ -1,6 +1,6 @@
 /**
  * Rate Limiting Utilities for Keeta Wallet API
- * 
+ *
  * Provides DoS protection through:
  * - Request rate limiting per origin
  * - Pending request queue limits
@@ -40,12 +40,12 @@ interface RateLimitRecord {
 
 /**
  * General-purpose rate limiter using sliding window algorithm
- * 
+ *
  * Default: 100 requests per minute per origin
- * 
+ *
  * @example
  * const limiter = new RateLimiter();
- * 
+ *
  * // Check if request is allowed
  * limiter.checkLimit('https://example.com');
  * // Throws if rate limit exceeded
@@ -58,7 +58,7 @@ export class RateLimiter {
     private config: RateLimiterConfig = {
       windowMs: 60000, // 1 minute
       maxRequests: 100, // 100 requests per minute
-      cleanupIntervalMs: 300000, // Cleanup every 5 minutes
+      cleanupIntervalMs: 300000 // Cleanup every 5 minutes
     }
   ) {
     // Start periodic cleanup
@@ -71,7 +71,7 @@ export class RateLimiter {
 
   /**
    * Check if a request from the given origin is allowed
-   * 
+   *
    * @param origin - The origin making the request
    * @throws {SerializedKeetaError} If rate limit exceeded
    */
@@ -84,7 +84,7 @@ export class RateLimiter {
       this.requestCounts.set(origin, {
         count: 1,
         resetAt: now + this.config.windowMs,
-        violations: 0,
+        violations: 0
       });
       return;
     }
@@ -92,19 +92,19 @@ export class RateLimiter {
     // Check if limit exceeded
     if (record.count >= this.config.maxRequests) {
       record.violations++;
-      
+
       // Exponential backoff for repeated violations
       const backoffMs = Math.min(
         this.config.windowMs * Math.pow(2, record.violations - 1),
         3600000 // Max 1 hour
       );
-      
+
       record.resetAt = now + backoffMs;
 
-      throw makeSerializedError(
+      throw(makeSerializedError(
         KETA_ERROR_CODES.RATE_LIMITED,
         `Rate limit exceeded. Too many requests. Please try again in ${Math.ceil(backoffMs / 1000)} seconds.`
-      );
+      ));
     }
 
     // Increment counter
@@ -114,24 +114,24 @@ export class RateLimiter {
 
   /**
    * Get current usage statistics for an origin
-   * 
+   *
    * @param origin - The origin to check
    * @returns Usage statistics or null if no record exists
    */
   getUsage(origin: string): { count: number; limit: number; resetAt: number } | null {
     const record = this.requestCounts.get(origin);
-    if (!record) return null;
+    if (!record) {return(null);}
 
-    return {
+    return({
       count: record.count,
       limit: this.config.maxRequests,
-      resetAt: record.resetAt,
-    };
+      resetAt: record.resetAt
+    });
   }
 
   /**
    * Manually reset rate limit for an origin (for testing or admin purposes)
-   * 
+   *
    * @param origin - The origin to reset
    */
   reset(origin: string): void {
@@ -167,12 +167,12 @@ export class RateLimiter {
 
 /**
  * Throttles balance queries to prevent polling abuse
- * 
+ *
  * Default: 1 query per second per origin
- * 
+ *
  * @example
  * const throttler = new BalanceQueryThrottler();
- * 
+ *
  * const result = throttler.checkLimit('https://example.com');
  * // result.allowed will be false if queried too recently
  */
@@ -194,23 +194,23 @@ export class BalanceQueryThrottler {
     const last = this.lastQuery.get(origin);
 
     if (last && now - last < this.minIntervalMs) {
-      return {
+      return({
         allowed: false,
-        waitTimeMs: this.minIntervalMs - (now - last),
-      };
+        waitTimeMs: this.minIntervalMs - (now - last)
+      });
     }
 
     this.lastQuery.set(origin, now);
 
-    return {
+    return({
       allowed: true,
-      waitTimeMs: 0,
-    };
+      waitTimeMs: 0
+    });
   }
 
   /**
    * Get time until next query is allowed
-   * 
+   *
    * @param origin - The origin to check
    * @returns Milliseconds until next query allowed, or 0 if allowed now
    */
@@ -218,17 +218,17 @@ export class BalanceQueryThrottler {
     const now = Date.now();
     const last = this.lastQuery.get(origin);
 
-    if (!last) return 0;
+    if (!last) {return(0);}
 
     const elapsed = now - last;
-    if (elapsed >= this.minIntervalMs) return 0;
+    if (elapsed >= this.minIntervalMs) {return(0);}
 
-    return this.minIntervalMs - elapsed;
+    return(this.minIntervalMs - elapsed);
   }
 
   /**
    * Reset throttle for an origin
-   * 
+   *
    * @param origin - The origin to reset
    */
   reset(origin: string): void {
@@ -254,12 +254,12 @@ export class BalanceQueryThrottler {
 
 /**
  * Limits the number of pending requests per origin
- * 
+ *
  * Default: 10 pending requests per origin
- * 
+ *
  * @example
  * const limiter = new PendingRequestLimiter();
- * 
+ *
  * limiter.checkLimit('https://example.com', 5);
  * // Throws if current count exceeds limit
  */
@@ -270,17 +270,17 @@ export class PendingRequestLimiter {
 
   /**
    * Check if adding another pending request is allowed
-   * 
+   *
    * @param origin - The origin making the request
    * @param currentCount - Current number of pending requests for this origin
    * @throws {SerializedKeetaError} If limit exceeded
    */
   checkLimit(origin: string, currentCount: number): void {
     if (currentCount >= this.maxPendingPerOrigin) {
-      throw makeSerializedError(
+      throw(makeSerializedError(
         KETA_ERROR_CODES.RATE_LIMITED,
         `Too many pending requests for ${origin}. Please complete or cancel existing requests before submitting more. (Max: ${this.maxPendingPerOrigin}, Current: ${currentCount})`
-      );
+      ));
     }
   }
 
@@ -288,7 +288,7 @@ export class PendingRequestLimiter {
    * Get the configured limit
    */
   getLimit(): number {
-    return this.maxPendingPerOrigin;
+    return(this.maxPendingPerOrigin);
   }
 }
 
@@ -298,15 +298,15 @@ export class PendingRequestLimiter {
 
 /**
  * Sliding window rate limiter for more precise rate limiting
- * 
+ *
  * Uses a sliding log approach for accurate request tracking
- * 
+ *
  * @example
  * const limiter = new SlidingWindowLimiter({
  *   windowMs: 60000,
  *   maxRequests: 10
  * });
- * 
+ *
  * limiter.allowRequest('https://example.com');
  * // Returns true if allowed, false if rate limited
  */
@@ -322,7 +322,7 @@ export class SlidingWindowLimiter {
 
   /**
    * Check if request is allowed and record it if so
-   * 
+   *
    * @param origin - The origin making the request
    * @returns true if allowed, false if rate limited
    */
@@ -338,19 +338,19 @@ export class SlidingWindowLimiter {
 
     // Check if limit exceeded
     if (log.length >= this.config.maxRequests) {
-      return false;
+      return(false);
     }
 
     // Record this request
     log.push(now);
     this.requestLog.set(origin, log);
 
-    return true;
+    return(true);
   }
 
   /**
    * Get number of requests in current window
-   * 
+   *
    * @param origin - The origin to check
    * @returns Number of requests in current window
    */
@@ -359,7 +359,7 @@ export class SlidingWindowLimiter {
     const windowStart = now - this.config.windowMs;
     const log = this.requestLog.get(origin) || [];
 
-    return log.filter(timestamp => timestamp > windowStart).length;
+    return(log.filter(timestamp => timestamp > windowStart).length);
   }
 
   /**
@@ -371,7 +371,7 @@ export class SlidingWindowLimiter {
 
     for (const [origin, log] of this.requestLog.entries()) {
       const filtered = log.filter(timestamp => timestamp > cutoff);
-      
+
       if (filtered.length === 0) {
         this.requestLog.delete(origin);
       } else {
@@ -382,7 +382,7 @@ export class SlidingWindowLimiter {
 
   /**
    * Reset rate limit for an origin
-   * 
+   *
    * @param origin - The origin to reset
    */
   reset(origin: string): void {
@@ -396,24 +396,24 @@ export class SlidingWindowLimiter {
 
 /**
  * Combines multiple rate limiting strategies
- * 
+ *
  * Provides:
  * - General API rate limiting (100 req/min)
  * - Balance query throttling (1 req/sec)
  * - Pending request queue limiting (10 concurrent)
- * 
+ *
  * @example
  * const limiter = new CombinedRateLimiter();
- * 
+ *
  * // Check API rate limit
  * limiter.checkApiLimit('https://example.com');
- * 
+ *
  * // Check balance query throttle
  * const balanceResult = limiter.checkBalanceQuery('https://example.com');
  * if (!balanceResult.allowed) {
  *   // handle throttled request
  * }
- * 
+ *
  * // Check pending request queue
  * limiter.checkPendingRequests('https://example.com', 5);
  */
@@ -445,7 +445,7 @@ export class CombinedRateLimiter {
    * @returns Result indicating if the request is allowed and remaining wait time
    */
   checkBalanceQuery(origin: string): { allowed: boolean; waitTimeMs: number } {
-    return this.balanceThrottler.checkLimit(origin);
+    return(this.balanceThrottler.checkLimit(origin));
   }
 
   /**
@@ -459,14 +459,14 @@ export class CombinedRateLimiter {
    * Get API usage statistics
    */
   getApiUsage(origin: string) {
-    return this.apiLimiter.getUsage(origin);
+    return(this.apiLimiter.getUsage(origin));
   }
 
   /**
    * Get balance query wait time
    */
   getBalanceWaitTime(origin: string): number {
-    return this.balanceThrottler.getWaitTime(origin);
+    return(this.balanceThrottler.getWaitTime(origin));
   }
 
   /**

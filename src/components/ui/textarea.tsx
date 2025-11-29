@@ -18,14 +18,14 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       rows = 3,
       ...rest
     },
-    ref,
+    ref
   ) => {
     const classes = cn('keeta-input keeta-textarea', invalid ? 'border-danger' : null, className);
     const describedBy = [ariaDescribedBy, descriptionId, invalid ? errorId : null]
       .filter(Boolean)
       .join(' ') || undefined;
 
-    return (
+    return(
       <textarea
         ref={ref}
         className={classes}
@@ -35,7 +35,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         {...rest}
       />
     );
-  },
+  }
 );
 
 Textarea.displayName = 'Textarea';

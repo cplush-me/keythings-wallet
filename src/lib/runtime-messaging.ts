@@ -23,9 +23,9 @@ export class RuntimeMessagingUnavailableError extends Error {
  */
 export function sendRuntimeMessage<Response = unknown>(
   message: unknown,
-  options?: SendRuntimeMessageOptions,
+  options?: SendRuntimeMessageOptions
 ): Promise<Response | undefined> {
-  return new Promise((resolve, reject) => {
+  return(new Promise((resolve, reject) => {
     if (!isRuntimeMessagingAvailable) {
       reject(new RuntimeMessagingUnavailableError());
       return;
@@ -46,7 +46,7 @@ export function sendRuntimeMessage<Response = unknown>(
     };
 
     const rejectOnce = (error: unknown) => {
-      if (settled) return;
+      if (settled) {return;}
       settled = true;
       cleanup();
       if (error instanceof Error) {
@@ -57,7 +57,7 @@ export function sendRuntimeMessage<Response = unknown>(
     };
 
     const resolveOnce = (value: Response | undefined) => {
-      if (settled) return;
+      if (settled) {return;}
       settled = true;
       cleanup();
       resolve(value);
@@ -103,5 +103,5 @@ export function sendRuntimeMessage<Response = unknown>(
     } catch (error) {
       rejectOnce(error);
     }
-  });
+  }));
 }

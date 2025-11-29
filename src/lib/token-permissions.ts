@@ -16,17 +16,17 @@ const TokenAclSchema = z.object({
   principal: z.object({
     // We only care that publicKeyString is present and callable; the concrete
     // function shape is validated at runtime via try/catch below.
-    publicKeyString: z.any(),
+    publicKeyString: z.any()
   }),
   permissions: z
     .object({
       base: z
         .object({
-          flags: z.array(z.string()).optional(),
+          flags: z.array(z.string()).optional()
         })
-        .optional(),
+        .optional()
     })
-    .optional(),
+    .optional()
 });
 
 type TokenAcl = z.infer<typeof TokenAclSchema>;
@@ -52,58 +52,58 @@ export async function getTokenPermissionSummary(params: {
 
     const accountACL = parsedAcls.find((acl) => {
       try {
-        return acl.principal.publicKeyString.get() === accountAddress;
+        return(acl.principal.publicKeyString.get() === accountAddress);
       } catch {
-        return false;
+        return(false);
       }
     });
 
     if (!accountACL) {
-      return {
+      return({
         hasPermissions: false,
         permissions: [],
         isOwner: false,
         isAdmin: false,
         canUpdateInfo: false,
-        error: `Account ${accountAddress} does not have any permissions on token ${tokenAccount.publicKeyString.get()}`,
-      };
+        error: `Account ${accountAddress} does not have any permissions on token ${tokenAccount.publicKeyString.get()}`
+      });
     }
 
     const flagsResult = PermissionFlagsArraySchema.safeParse(accountACL.permissions?.base?.flags ?? []);
     const permissions: PermissionFlagNames[number][] = flagsResult.success ? (flagsResult.data as PermissionFlagNames[number][]) : [];
 
     if (permissions.length === 0) {
-      return {
+      return({
         hasPermissions: false,
         permissions: [],
         isOwner: false,
         isAdmin: false,
         canUpdateInfo: false,
-        error: `Account ${accountAddress} does not have any permissions on token ${tokenAccount.publicKeyString.get()}`,
-      };
+        error: `Account ${accountAddress} does not have any permissions on token ${tokenAccount.publicKeyString.get()}`
+      });
     }
 
     const isOwner = permissions.includes('OWNER');
     const isAdmin = permissions.includes('ADMIN');
     const canUpdateInfo = permissions.includes('UPDATE_INFO');
 
-    return {
+    return({
       hasPermissions: true,
       permissions,
       isOwner,
       isAdmin,
-      canUpdateInfo,
-    };
+      canUpdateInfo
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    return {
+    return({
       hasPermissions: false,
       permissions: [],
       isOwner: false,
       isAdmin: false,
       canUpdateInfo: false,
-      error: `Failed to check permissions: ${message}`,
-    };
+      error: `Failed to check permissions: ${message}`
+    });
   }
 }
 
@@ -115,13 +115,13 @@ export async function assertCanUpdateTokenInfo(params: {
   const summary = await getTokenPermissionSummary({
     client: params.client,
     tokenAccount: params.tokenAccount,
-    accountAddress: params.adminAddress,
+    accountAddress: params.adminAddress
   });
 
   if (!summary.hasPermissions || (!summary.isAdmin && !summary.isOwner && !summary.canUpdateInfo)) {
     const baseMessage = summary.error ??
       `Account ${params.adminAddress} does not have ADMIN, OWNER, or UPDATE_INFO permissions on token ${params.tokenAccount.publicKeyString.get()}. Required permissions: [ADMIN, OWNER, or UPDATE_INFO]`;
-    throw new Error(`Permission denied: ${baseMessage}`);
+    throw(new Error(`Permission denied: ${baseMessage}`));
   }
 
 }

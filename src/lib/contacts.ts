@@ -23,18 +23,18 @@ const isNonEmptyString = (value: unknown): value is string =>
 
 const isChromeStorageAvailable = (): chrome.storage.LocalStorageArea | null => {
   if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) {
-    return null;
+    return(null);
   }
-  return chrome.storage.local;
+  return(chrome.storage.local);
 };
 
 const normaliseContact = (candidate: unknown): ContactRecord | null => {
   if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
-    return null;
+    return(null);
   }
-  const record = candidate as Partial<ContactRecord> & Record<string, unknown>;
+  const record = candidate as Partial<ContactRecord> & { [key: string]: unknown };
   if (!isNonEmptyString(record.id) || !isNonEmptyString(record.name) || !isNonEmptyString(record.address)) {
-    return null;
+    return(null);
   }
 
   const note = typeof record.note === 'string' && record.note.trim().length > 0 ? record.note.trim() : undefined;
@@ -44,44 +44,44 @@ const normaliseContact = (candidate: unknown): ContactRecord | null => {
   const network: ContactNetwork | undefined =
     rawNetwork === 'keeta' || rawNetwork === 'base' || rawNetwork === 'ethereum' ? rawNetwork : 'keeta';
 
-  return {
+  return({
     id: record.id,
     name: record.name.trim(),
     address: record.address.trim(),
     note,
     network,
     createdAt,
-    updatedAt,
-  };
+    updatedAt
+  });
 };
 
 const generateContactId = (): string => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
+    return(crypto.randomUUID());
   }
 
-  return generateSecureIdentifier('contact', 12);
+  return(generateSecureIdentifier('contact', 12));
 };
 
 const readContactsRaw = async (): Promise<ContactRecord[]> => {
   const storage = isChromeStorageAvailable();
   if (!storage) {
-    return [];
+    return([]);
   }
 
   try {
     const data = await storage.get<StoredContactsShape>(CONTACTS_KEY);
     const rawList = Array.isArray(data[CONTACTS_KEY]) ? data[CONTACTS_KEY] : [];
     if (!Array.isArray(rawList)) {
-      return [];
+      return([]);
     }
 
-    return rawList
+    return(rawList
       .map((entry) => normaliseContact(entry))
-      .filter((entry): entry is ContactRecord => entry !== null);
+      .filter((entry): entry is ContactRecord => entry !== null));
   } catch (error) {
     secureLogger.warn('Failed to read contacts from storage', error);
-    return [];
+    return([]);
   }
 };
 
@@ -95,7 +95,7 @@ const saveContacts = async (contacts: ContactRecord[]): Promise<void> => {
     await storage.set({ [CONTACTS_KEY]: contacts });
   } catch (error) {
     secureLogger.warn('Failed to persist contacts to storage', error);
-    throw error;
+    throw(error);
   }
 };
 
@@ -116,21 +116,21 @@ export const addContact = async (input: {
     note: input.note?.trim() || undefined,
     network: input.network ?? 'keeta',
     createdAt: now,
-    updatedAt: now,
+    updatedAt: now
   };
   contacts.push(contact);
   await saveContacts(contacts);
-  return contact;
+  return(contact);
 };
 
 export const updateContact = async (
   id: string,
-  updates: Partial<Pick<ContactRecord, 'name' | 'address' | 'note' | 'network'>>,
+  updates: Partial<Pick<ContactRecord, 'name' | 'address' | 'note' | 'network'>>
 ): Promise<ContactRecord | null> => {
   const contacts = await readContactsRaw();
   const index = contacts.findIndex((contact) => contact.id === id);
   if (index === -1) {
-    return null;
+    return(null);
   }
   const existing = contacts[index];
   const next: ContactRecord = {
@@ -141,19 +141,19 @@ export const updateContact = async (
     ...('network' in updates && updates.network
       ? { network: updates.network }
       : {}),
-    updatedAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
   };
   contacts[index] = next;
   await saveContacts(contacts);
-  return next;
+  return(next);
 };
 
 export const removeContact = async (id: string): Promise<boolean> => {
   const contacts = await readContactsRaw();
   const next = contacts.filter((contact) => contact.id !== id);
   if (next.length === contacts.length) {
-    return false;
+    return(false);
   }
   await saveContacts(next);
-  return true;
+  return(true);
 };

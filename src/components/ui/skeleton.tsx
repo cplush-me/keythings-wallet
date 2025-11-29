@@ -9,7 +9,7 @@ export const Skeleton = React.forwardRef<HTMLDivElement, SkeletonProps>(
   ({ className, style, rounded = true, ...rest }, ref) => {
     const classes = cn('keeta-skeleton', rounded ? 'keeta-skeleton--rounded' : null, className);
 
-    return (
+    return(
       <div
         ref={ref}
         className={classes}
@@ -18,7 +18,7 @@ export const Skeleton = React.forwardRef<HTMLDivElement, SkeletonProps>(
         {...rest}
       />
     );
-  },
+  }
 );
 
 Skeleton.displayName = 'Skeleton';

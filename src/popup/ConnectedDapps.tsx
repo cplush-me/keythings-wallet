@@ -17,12 +17,12 @@ const extractHost = (origin: string): string => {
 
 const formatTimestamp = (value: number | null): string => {
   if (typeof value !== 'number' || Number.isNaN(value) || value <= 0) {
-    return 'Unknown';
+    return'Unknown';
   }
   try {
     return new Date(value).toLocaleString();
   } catch {
-    return 'Unknown';
+    return'Unknown';
   }
 };
 
@@ -32,12 +32,12 @@ type ConnectedDappsProps = {
 
 type ConnectedOriginsResponse =
   | { type: 'keeta:connected-origins'; origins: ConnectedDappInfo[] }
-  | { type: 'keeta:error'; error: { message?: string } }
+  | { type: 'keeta:error'; error: { message?: string }}
   | undefined;
 
 type DisconnectOriginResponse =
   | { type: 'keeta:origin-disconnected'; origin: string }
-  | { type: 'keeta:error'; error: { message?: string } }
+  | { type: 'keeta:error'; error: { message?: string }}
   | undefined;
 
 const ConnectedDapps: React.FC<ConnectedDappsProps> = ({ onBack }) => {
@@ -67,7 +67,7 @@ const ConnectedDapps: React.FC<ConnectedDappsProps> = ({ onBack }) => {
 
     try {
       const response = await sendRuntimeMessage<ConnectedOriginsResponse>({
-        type: 'keeta:listConnectedOrigins',
+        type: 'keeta:listConnectedOrigins'
       });
 
       if (response?.type === 'keeta:connected-origins') {
@@ -122,7 +122,7 @@ const ConnectedDapps: React.FC<ConnectedDappsProps> = ({ onBack }) => {
       try {
         const response = await sendRuntimeMessage<DisconnectOriginResponse>({
           type: 'keeta:disconnectOrigin',
-          origin,
+          origin
         });
 
         if (response?.type === 'keeta:error') {
@@ -149,10 +149,10 @@ const ConnectedDapps: React.FC<ConnectedDappsProps> = ({ onBack }) => {
         }
       }
     },
-    [disconnectingOrigin, loadConnectedDapps, mountedRef],
+    [disconnectingOrigin, loadConnectedDapps, mountedRef]
   );
 
-  return (
+  return(
     <div className="connected-dapps-page contacts-page">
       <div className="contacts-navbar">
         <div className="contacts-navbar-left">
@@ -204,7 +204,7 @@ const ConnectedDapps: React.FC<ConnectedDappsProps> = ({ onBack }) => {
                 const approvedLabel = formatTimestamp(entry.approvedAt);
                 const lastUsedLabel = formatTimestamp(entry.lastUsed);
 
-                return (
+                return(
                   <div key={entry.origin} className="contacts-row connected-dapps-row">
                     <div className="contacts-row-avatar connected-dapps-avatar" aria-hidden="true">
                       <Globe2 size={18} />

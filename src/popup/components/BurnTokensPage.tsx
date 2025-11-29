@@ -32,7 +32,7 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
   supplyState,
   client,
   onBack,
-  onConfirm,
+  onConfirm
 }) => {
   const [amount, setAmount] = useState('');
   const [error, setError] = useState('');
@@ -63,7 +63,7 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
     client,
     operation: 'burn',
     tokenAddress: selectedTokenAddress,
-    amount: amountBigInt,
+    amount: amountBigInt
   });
   const maxAmount = supplyState?.unallocated || 0n;
   const fieldType: TokenFieldType = supplyState?.fieldType ?? selectedToken?.fieldType ?? 'decimals';
@@ -139,7 +139,7 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
 
   const formId = 'burnTokensForm';
 
-  return (
+  return(
     <div className="developer-container">
       <div className="contacts-content developer-content developer-content--token-form developer-content--burn-tokens token-form-page">
         <div className="token-form-layout">
@@ -157,7 +157,7 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
                   <span className="token-supply-summary-value">
                     {(() => {
                       const s = supplyState;
-                      if (!s) return '0';
+                      if (!s) return'0';
                       return formatSupplyAmount(s.total || 0n, s.decimals, s.fieldType);
                     })()}
                   </span>
@@ -168,14 +168,14 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
                   <span className="token-supply-summary-sub-value">
                     {(() => {
                       const s = supplyState;
-                      if (!s) return '0';
+                      if (!s) return'0';
                       const total = s.total || 0n;
                       const distributed = total - s.unallocated;
                       const formattedDistributed = formatSupplyAmount(distributed, s.decimals, s.fieldType);
                       const distributedPercent = total > 0n
                         ? `${Number((distributed * 10000n) / total) / 100}%`
                         : '0%';
-                      return `${formattedDistributed} (${distributedPercent})`;
+                      return`${formattedDistributed} (${distributedPercent})`;
                     })()}
                   </span>
                 </div>
@@ -184,13 +184,13 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
                   <span className="token-supply-summary-sub-value">
                     {(() => {
                       const s = supplyState;
-                      if (!s) return '0';
+                      if (!s) return'0';
                       const total = s.total || 0n;
                       const formattedUnallocated = formatSupplyAmount(s.unallocated, s.decimals, s.fieldType);
                       const unallocatedPercent = total > 0n
                         ? `${Number((s.unallocated * 10000n) / total) / 100}%`
                         : '0%';
-                      return `${formattedUnallocated} (${unallocatedPercent})`;
+                      return`${formattedUnallocated} (${unallocatedPercent})`;
                     })()}
                   </span>
                 </div>

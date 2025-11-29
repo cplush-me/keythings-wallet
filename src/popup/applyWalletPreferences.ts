@@ -1,15 +1,15 @@
 import type {
   WalletFontFamily,
   WalletSettings,
-  WalletTheme,
+  WalletTheme
 } from '~/lib/settings';
 
 type AppearanceSettings = Pick<WalletSettings, 'theme' | 'language' | 'fontFamily'>;
 
-const FONT_FAMILY_STACKS: Record<WalletFontFamily, string> = {
+const FONT_FAMILY_STACKS: { [key: WalletFontFamily]: string } = {
   roboto: "'Roboto', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
   rounded: "'Roboto', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
-  mono: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+  mono: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace"
 };
 
 const resolveTheme = (theme: WalletTheme): WalletTheme =>
@@ -17,7 +17,7 @@ const resolveTheme = (theme: WalletTheme): WalletTheme =>
 
 export const applyWalletPreferencesToDom = (
   container: HTMLElement | null,
-  appearance: AppearanceSettings,
+  appearance: AppearanceSettings
 ): void => {
   if (typeof document === 'undefined') {
     return;

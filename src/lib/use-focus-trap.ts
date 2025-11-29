@@ -9,23 +9,23 @@ const FOCUSABLE_SELECTORS = [
   'select:not([disabled])',
   '[tabindex]:not([tabindex="-1"])',
   '[role="button"]',
-  '[role="menuitem"]',
+  '[role="menuitem"]'
 ].join(',');
 
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
   const elements = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTORS));
-  return elements.filter((element) => {
+  return(elements.filter((element) => {
     const isHidden = element.hasAttribute('aria-hidden') || element.getAttribute('tabindex') === '-1';
     const hasSize = element.offsetWidth > 0 || element.offsetHeight > 0;
-    return !isHidden && hasSize;
-  });
+    return(!isHidden && hasSize);
+  }));
 }
 
 export function useFocusTrap(
   containerRef: RefObject<HTMLElement | null>,
   active: boolean,
   context: string,
-  { returnFocus = true }: { returnFocus?: boolean } = {},
+  { returnFocus = true }: { returnFocus?: boolean } = {}
 ): void {
   useEffect(() => {
     if (!active) {
@@ -86,7 +86,7 @@ export function useFocusTrap(
     const enforceFocus = (event: FocusEvent) => {
       if (!container.contains(event.target as Node)) {
         securityMonitor.logEvent('suspicious_activity', 'medium', 'Focus escaped secure region', {
-          context,
+          context
         });
 
         const focusable = getFocusableElements(container);
@@ -101,7 +101,7 @@ export function useFocusTrap(
     document.addEventListener('keydown', handleKeyDown, true);
     document.addEventListener('focusin', enforceFocus, true);
 
-    return () => {
+    return(() => {
       document.removeEventListener('keydown', handleKeyDown, true);
       document.removeEventListener('focusin', enforceFocus, true);
 
@@ -113,6 +113,6 @@ export function useFocusTrap(
       if (returnFocus && previouslyFocused && document.contains(previouslyFocused)) {
         previouslyFocused.focus({ preventScroll: true });
       }
-    };
+    });
   }, [containerRef, active, context, returnFocus]);
 }
