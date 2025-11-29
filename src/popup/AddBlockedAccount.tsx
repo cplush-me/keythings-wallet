@@ -59,7 +59,7 @@ const AddBlockedAccount: React.FC<AddBlockedAccountProps> = ({ onComplete, initi
   const { feeKta, loading: feeLoading, error: feeError, isEnabled: isFeeEnabled } = useTokenOperationFeeQuote({
     client: userClient,
     operation: 'updatePermissions',
-    tokenAccount,
+    token: tokenAccount,
     tokenAddress: tokenAccountAddress,
     targetAccount: isAddressValid ? trimmedAddress : undefined,
     permissions: ['ACCESS'],

@@ -35,13 +35,13 @@ const PermissionFlagsArraySchema = z.array(z.string());
 
 export async function getTokenPermissionSummary(params: {
   client: KeetaNet.UserClient;
-  tokenAccount: TokenAddress;
+  token: TokenAddress;
   accountAddress: string;
 }): Promise<TokenPermissionSummary> {
-  const { client, tokenAccount, accountAddress } = params;
+  const { client, token, accountAddress } = params;
 
   try {
-    const acls = await client.listACLsByEntity({ account: tokenAccount });
+    const acls = await client.listACLsByEntity({ account: token });
     const parsedAcls: TokenAcl[] = [];
     for (const acl of acls) {
       const result = TokenAclSchema.safeParse(acl);
@@ -65,7 +65,7 @@ export async function getTokenPermissionSummary(params: {
         isOwner: false,
         isAdmin: false,
         canUpdateInfo: false,
-        error: `Account ${accountAddress} does not have any permissions on token ${tokenAccount.publicKeyString.get()}`
+        error: `Account ${accountAddress} does not have any permissions on token ${token.publicKeyString.get()}`
       });
     }
 
@@ -79,7 +79,7 @@ export async function getTokenPermissionSummary(params: {
         isOwner: false,
         isAdmin: false,
         canUpdateInfo: false,
-        error: `Account ${accountAddress} does not have any permissions on token ${tokenAccount.publicKeyString.get()}`
+        error: `Account ${accountAddress} does not have any permissions on token ${token.publicKeyString.get()}`
       });
     }
 
@@ -109,18 +109,18 @@ export async function getTokenPermissionSummary(params: {
 
 export async function assertCanUpdateTokenInfo(params: {
   client: KeetaNet.UserClient;
-  tokenAccount: TokenAddress;
+  token: TokenAddress;
   adminAddress: string;
 }): Promise<void> {
   const summary = await getTokenPermissionSummary({
     client: params.client,
-    tokenAccount: params.tokenAccount,
+    token: params.token,
     accountAddress: params.adminAddress
   });
 
   if (!summary.hasPermissions || (!summary.isAdmin && !summary.isOwner && !summary.canUpdateInfo)) {
     const baseMessage = summary.error ??
-      `Account ${params.adminAddress} does not have ADMIN, OWNER, or UPDATE_INFO permissions on token ${params.tokenAccount.publicKeyString.get()}. Required permissions: [ADMIN, OWNER, or UPDATE_INFO]`;
+      `Account ${params.adminAddress} does not have ADMIN, OWNER, or UPDATE_INFO permissions on token ${params.token.publicKeyString.get()}. Required permissions: [ADMIN, OWNER, or UPDATE_INFO]`;
     throw(new Error(`Permission denied: ${baseMessage}`));
   }
 

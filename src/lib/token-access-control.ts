@@ -44,19 +44,19 @@ export interface TokenAccessInfo {
  * Set token access permissions using the SDK directly
  *
  * @param userClient - The Keeta UserClient instance
- * @param tokenAccount - The token account to modify
+ * @param token - The token to modify
  * @param accessMode - 'public' or 'private'
  * @returns Promise<string> - Transaction hash
  */
 export async function setTokenAccess(
   userClient: KeetaNet.UserClient,
-  tokenAccount: TokenAddress,
+  token: TokenAddress,
   accessMode: TokenAccessMode
 ): Promise<string> {
   try {
     secureLogger.info('Setting token access mode', {
       accessMode,
-      tokenAccount: tokenAccount.publicKeyString.get()
+      token: token.publicKeyString.get()
     });
 
     const builder = userClient.initBuilder();
@@ -69,7 +69,7 @@ export async function setTokenAccess(
     });
 
     // Get current token info to preserve existing metadata
-    const currentState = await userClient.state({ account: tokenAccount });
+    const currentState = await userClient.state({ account: token });
     const currentInfo = currentState.info;
 
     const currentFlags = currentInfo.defaultPermission?.base.flags;
@@ -92,7 +92,7 @@ export async function setTokenAccess(
       description: currentInfo.description ?? '',
       metadata: currentInfo.metadata ?? '',
       defaultPermission: new KeetaNet.lib.Permissions(permissions)
-    }, { account: tokenAccount });
+    }, { account: token });
 
     secureLogger.debug('Computing token access update transaction');
     // Compute and publish the transaction
@@ -115,15 +115,15 @@ export async function setTokenAccess(
  * Get current token access mode
  *
  * @param userClient - The Keeta UserClient instance
- * @param tokenAccount - The token account to check
+ * @param token - The token to check
  * @returns Promise<TokenAccessInfo> - Current access mode and description
  */
 export async function getTokenAccess(
   userClient: KeetaNet.UserClient,
-  tokenAccount: TokenAddress
+  token: TokenAddress
 ): Promise<TokenAccessInfo> {
   try {
-    const state = await userClient.state({ account: tokenAccount });
+    const state = await userClient.state({ account: token });
     const defaultPermissions = state.info.defaultPermission;
 
     // Check if ACCESS permission is granted
@@ -146,14 +146,14 @@ export async function getTokenAccess(
  * Grant specific access to an account for a private token
  *
  * @param userClient - The Keeta UserClient instance
- * @param tokenAccount - The token account
+ * @param token - The token
  * @param targetAccount - The account to grant access to
  * @param permissions - Specific permissions to grant (default: ['ACCESS'])
  * @returns Promise<string> - Transaction hash
  */
 export async function grantTokenAccess(
   userClient: KeetaNet.UserClient,
-  tokenAccount: TokenAddress,
+  token: TokenAddress,
   targetAccount: GenericAccount,
   permissions: BaseFlagNames = toBaseFlagNames(['ACCESS'])
 ): Promise<string> {
@@ -173,7 +173,7 @@ export async function grantTokenAccess(
       new KeetaNet.lib.Permissions(permissions),
       undefined, // No specific target token
       undefined, // No specific target account
-      { account: tokenAccount }
+      { account: token }
     );
 
     // Compute and publish the transaction
@@ -192,14 +192,14 @@ export async function grantTokenAccess(
  * Revoke specific access from an account for a private token
  *
  * @param userClient - The Keeta UserClient instance
- * @param tokenAccount - The token account
+ * @param token - The token
  * @param targetAccount - The account to revoke access from
  * @param permissions - Specific permissions to revoke (default: ['ACCESS'])
  * @returns Promise<string> - Transaction hash
  */
 export async function revokeTokenAccess(
   userClient: KeetaNet.UserClient,
-  tokenAccount: TokenAddress,
+  token: TokenAddress,
   targetAccount: GenericAccount,
   permissions: BaseFlagNames = toBaseFlagNames(['ACCESS'])
 ): Promise<string> {
@@ -219,7 +219,7 @@ export async function revokeTokenAccess(
       new KeetaNet.lib.Permissions(permissions),
       undefined, // No specific target token
       KeetaNet.lib.Block.AdjustMethod.SUBTRACT,
-      { account: tokenAccount }
+      { account: token }
     );
 
     // Compute and publish the transaction
@@ -238,15 +238,15 @@ export async function revokeTokenAccess(
  * List all accounts with access to a token
  *
  * @param userClient - The Keeta UserClient instance
- * @param tokenAccount - The token account to check
+ * @param token - The token to check
  * @returns Promise<Array<{account: string, permissions: string[]}>> - List of accounts with their permissions
  */
 export async function listTokenAccess(
   userClient: KeetaNet.UserClient,
-  tokenAccount: TokenAddress
+  token: TokenAddress
 ): Promise<{ account: string; permissions: string[] }[]> {
   try {
-    const acls = await userClient.listACLsByEntity({ account: tokenAccount });
+    const acls = await userClient.listACLsByEntity({ account: token });
 
     return(acls.map((acl) => ({
       account: acl.principal.publicKeyString.get(),
@@ -263,17 +263,17 @@ export async function listTokenAccess(
  * Check if an account has access to a token
  *
  * @param userClient - The Keeta UserClient instance
- * @param tokenAccount - The token account to check
+ * @param token - The token to check
  * @param targetAccount - The account to check access for
  * @returns Promise<boolean> - Whether the account has access
  */
 export async function hasTokenAccess(
   userClient: KeetaNet.UserClient,
-  tokenAccount: TokenAddress,
+  token: TokenAddress,
   targetAccount: GenericAccount
 ): Promise<boolean> {
   try {
-    const acls = await userClient.listACLsByEntity({ account: tokenAccount });
+    const acls = await userClient.listACLsByEntity({ account: token });
 
     // Check if the target account has any permissions
     const hasAccess = acls.some(

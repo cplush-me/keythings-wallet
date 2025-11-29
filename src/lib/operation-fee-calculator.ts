@@ -39,7 +39,7 @@ export function getDefaultOperationFee(
 export async function calculateOperationFee(
   client: UserClient,
   operation: 'mint' | 'burn' | 'distribute' | 'send' | 'setInfo' | 'updatePermissions' | 'createToken',
-  tokenAccount?: TokenAddress,
+  token?: TokenAddress,
   amount?: bigint,
   recipient?: string,
   accessMode?: 'public' | 'private',
@@ -74,37 +74,37 @@ export async function calculateOperationFee(
         switch (operation) {
           case 'mint': {
             if (amount === undefined) {throw(new Error('Amount is required for mint operation'));}
-            if (!tokenAccount) {throw(new Error('Token account is required for mint operation'));}
-            builder.updateAccounts({ account: tokenAccount, ...(signerAccount ? { signer: signerAccount } : {}) });
-            builder.modifyTokenSupply(amount, { account: tokenAccount, signer: signerAccount });
+            if (!token) {throw(new Error('Token is required for mint operation'));}
+            builder.updateAccounts({ account: token, ...(signerAccount ? { signer: signerAccount } : {}) });
+            builder.modifyTokenSupply(amount, { account: token, signer: signerAccount });
             break;
           }
           case 'burn': {
             if (amount === undefined) {throw(new Error('Amount is required for burn operation'));}
-            if (!tokenAccount) {throw(new Error('Token account is required for burn operation'));}
-            builder.updateAccounts({ account: tokenAccount, ...(signerAccount ? { signer: signerAccount } : {}) });
-            builder.modifyTokenSupply(-amount, { account: tokenAccount, signer: signerAccount });
+            if (!token) {throw(new Error('Token is required for burn operation'));}
+            builder.updateAccounts({ account: token, ...(signerAccount ? { signer: signerAccount } : {}) });
+            builder.modifyTokenSupply(-amount, { account: token, signer: signerAccount });
             break;
           }
           case 'setInfo': {
-            if (!tokenAccount) {throw(new Error('Token account is required for setInfo operation'));}
-            builder.updateAccounts({ account: tokenAccount, ...(signerAccount ? { signer: signerAccount } : {}) });
+            if (!token) {throw(new Error('Token is required for setInfo operation'));}
+            builder.updateAccounts({ account: token, ...(signerAccount ? { signer: signerAccount } : {}) });
             let defaultPermission;
             if (accessMode === 'public') {defaultPermission = new Permissions(['ACCESS']);}
             else if (accessMode === 'private') {defaultPermission = new Permissions([]);}
-            else {defaultPermission = await fetchAccountDefaultPermissions(client, tokenAccount);}
-            builder.setInfo({ name: 'TOKEN_UPDATE_PLACEHOLDER', description: 'Temporary description for fee calculation', metadata: '', defaultPermission }, { account: tokenAccount, signer: signerAccount });
+            else {defaultPermission = await fetchAccountDefaultPermissions(client, token);}
+            builder.setInfo({ name: 'TOKEN_UPDATE_PLACEHOLDER', description: 'Temporary description for fee calculation', metadata: '', defaultPermission }, { account: token, signer: signerAccount });
             break;
           }
           case 'updatePermissions': {
             if (!targetAccount) {throw(new Error('Target account is required for updatePermissions operation'));}
-            if (!tokenAccount) {throw(new Error('Token account is required for updatePermissions operation'));}
+            if (!token) {throw(new Error('Token is required for updatePermissions operation'));}
             const signerForPermissions = signerAccount ?? client.signer;
-            builder.updateAccounts({ account: tokenAccount, ...(signerForPermissions ? { signer: signerForPermissions } : {}) });
+            builder.updateAccounts({ account: token, ...(signerForPermissions ? { signer: signerForPermissions } : {}) });
             const targetAccountObj = Account.fromPublicKeyString(targetAccount);
             const permissionsList = permissions && permissions.length > 0 ? permissions : ['ACCESS'];
             const method = adjustMethod ?? KeetaNet.lib.Block.AdjustMethod.ADD;
-            builder.updatePermissions(targetAccountObj, new Permissions(permissionsList as PermissionFlagNames), tokenAccount, method, { account: tokenAccount, ...(signerForPermissions ? { signer: signerForPermissions } : {}) });
+            builder.updatePermissions(targetAccountObj, new Permissions(permissionsList as PermissionFlagNames), token, method, { account: token, ...(signerForPermissions ? { signer: signerForPermissions } : {}) });
             break;
           }
           case 'createToken': {

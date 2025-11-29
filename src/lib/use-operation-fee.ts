@@ -14,7 +14,7 @@ import type { BuilderNetworkFeeSummary } from '~/types/dapp-requests';
 export interface UseOperationFeeProps {
   client?: KeetaNet.UserClient;
   operation: 'mint' | 'burn' | 'distribute' | 'send' | 'setInfo' | 'updatePermissions' | 'createToken';
-  tokenAccount?: TokenAddress;
+  token?: TokenAddress;
   amount?: bigint;
   recipient?: string;
   accessMode?: 'public' | 'private';
@@ -29,7 +29,7 @@ export interface UseOperationFeeProps {
 export function useOperationFee({
   client,
   operation,
-  tokenAccount,
+  token,
   amount,
   recipient,
   accessMode,
@@ -109,7 +109,7 @@ export function useOperationFee({
     const requestId = latestRequestIdRef.current + 1;
     latestRequestIdRef.current = requestId;
 
-    if (!enabled || !client || (requiresTokenAddress && !tokenAccount)) {
+    if (!enabled || !client || (requiresTokenAddress && !token)) {
       setResultSafely({
         fee: '0',
         feeKta: getDefaultOperationFee(operation),
@@ -208,7 +208,7 @@ export function useOperationFee({
         builder.updateAccounts({ account: accountContext, signer });
 
         const toAccount = Account.fromPublicKeyString(recipient);
-        const tokenForSend = operation === 'send' ? (tokenAccount ?? client.baseToken) : tokenAccount;
+        const tokenForSend = operation === 'send' ? (token ?? client.baseToken) : token;
         if (!tokenForSend) {
           setResultSafely({
             fee: '0',
@@ -267,7 +267,7 @@ export function useOperationFee({
         const feeResult = await calculateOperationFee(
           client,
           operation,
-          tokenAccount,
+          token,
           amount,
           recipient,
           accessMode,
@@ -324,7 +324,7 @@ export function useOperationFee({
   }, [
     client,
     operation,
-    tokenAccount,
+    token,
     amount,
     recipient,
     accessMode,

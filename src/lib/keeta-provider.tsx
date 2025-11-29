@@ -17,8 +17,7 @@ import {
   type HistoryRecord,
   type GenericAccount,
   type NonIdentifierAccount,
-  type TokenAddress,
-  type TokenAccount
+  type TokenAddress
 } from './keeta-sdk-service';
 import { normaliseSeedString, normaliseBalances } from './keeta-utils';
 import { extractDecimalsAndFieldTypeFromMetadata, getTokenDisplayName, getTokenTicker } from './keeta-amount-utils';
@@ -50,7 +49,7 @@ type AccountInstance = NonIdentifierAccount;
 export interface NormalizedBalance {
   token: string;
   balance: bigint;
-  tokenAccount?: GenericAccount;
+  tokenInstance?: GenericAccount;
   metadata?: string;
   raw: RawBalanceRecord;
 }
@@ -78,12 +77,12 @@ const mapHistoryToNormalizedBalances = (records: HistoryRecord[]): NormalizedBal
     }
 
     const metadata = typeof data.metadata === 'string' ? data.metadata : undefined;
-    const tokenAccount = isGenericAccountInstance(data.tokenAccount) ? data.tokenAccount : undefined;
+    const tokenInstance = isGenericAccountInstance(data.tokenAccount) ? data.tokenAccount : undefined;
 
     normalized.push({
       token,
       balance,
-      tokenAccount,
+      tokenInstance,
       metadata,
       raw: raw as RawBalanceRecord
     });

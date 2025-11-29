@@ -60,14 +60,14 @@ export const formatSupplyAmount = (value: bigint, decimalPlaces: number, fieldTy
 
 export const fetchTokenSupplyHistory = async (
   client: KeetaNet.UserClient,
-  tokenAccount: TokenAddress,
+  token: TokenAddress,
   decimalPlaces: number,
   fieldType: TokenFieldType,
   depth = 50
 ): Promise<SupplyHistoryEntry[]> => {
-  const entries = await client.history({ depth }, { account: tokenAccount });
+  const entries = await client.history({ depth }, { account: token });
   const voteStaples = entries.map((entry) => entry.voteStaple);
-  const filtered = client.filterStapleOperations(voteStaples, { account: tokenAccount });
+  const filtered = client.filterStapleOperations(voteStaples, { account: token });
   const records: SupplyHistoryEntry[] = [];
 
   const entriesByHash = new Map<string, HistoryEntry>();
@@ -122,7 +122,7 @@ export const fetchTokenSupplyHistory = async (
 
 export const executeSupplyOperation = async (
   client: KeetaNet.UserClient,
-  tokenAccount: TokenAddress,
+  token: TokenAddress,
   amount: bigint,
   action: 'mint' | 'burn',
   _targetAccount?: GenericAccount
@@ -140,11 +140,11 @@ export const executeSupplyOperation = async (
   // For minting, we modify the supply first, then the balance of the current account
   if (action === 'burn') {
     // Burn: reduce supply only
-    builder.modifyTokenSupply(delta, { account: tokenAccount });
+    builder.modifyTokenSupply(delta, { account: token });
   } else {
     // Mint: increase supply first, then increase balance of current account
-    builder.modifyTokenSupply(delta, { account: tokenAccount });
-    builder.modifyTokenBalance(tokenAccount, delta, false, { account: currentAccount });
+    builder.modifyTokenSupply(delta, { account: token });
+    builder.modifyTokenBalance(token, delta, false, { account: currentAccount });
   }
 
   await client.publishBuilder(builder);
@@ -152,26 +152,26 @@ export const executeSupplyOperation = async (
 
 export const fetchTokenSupplyState = async (
   client: KeetaNet.UserClient,
-  tokenAccount: TokenAddress,
+  token: TokenAddress,
   decimalPlaces: number,
   fieldType: TokenFieldType
 ): Promise<TokenSupplyState> => {
-  const state = await client.state({ account: tokenAccount });
+  const state = await client.state({ account: token });
   const totalSupply = state.info?.supply ?? 0n;
   const balances = state.balances ?? [];
 
-  // Find the token account's own balance (unallocated tokens)
-  const tokenAccountBalance = balances.find(
-    (balanceEntry) => balanceEntry.token.publicKeyString.get() === tokenAccount.publicKeyString.get()
+  // Find the token's own balance (unallocated tokens)
+  const tokenBalance = balances.find(
+    (balanceEntry) => balanceEntry.token.publicKeyString.get() === token.publicKeyString.get()
   )?.balance ?? 0n;
 
-  // Unallocated tokens are held by the token account itself
-  const unallocated = tokenAccountBalance;
+  // Unallocated tokens are held by the token itself
+  const unallocated = tokenBalance;
 
   // Distributed tokens = total supply - unallocated tokens
   const distributed = totalSupply - unallocated;
 
-  const history = await fetchTokenSupplyHistory(client, tokenAccount, decimalPlaces, fieldType);
+  const history = await fetchTokenSupplyHistory(client, token, decimalPlaces, fieldType);
 
   return({
     total: totalSupply,
