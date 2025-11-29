@@ -30,7 +30,7 @@ import { Button, Input } from '~/components/ui';
 import './components/contacts-row.css';
 import { z } from 'zod';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
-import type { TokenAccount } from '~/lib/keeta-account-types';
+import type { TokenAddress } from '~/lib/keeta-account-types';
 import { useUserClient } from '~/lib/use-user-client';
 import { useMountedRef } from '~/lib/use-mounted-ref';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
@@ -78,15 +78,15 @@ const PROCESSING_AVATAR_URL = new URL('../../icons/animated2.mp4', import.meta.u
 // Animation is now handled by Dashboard
 
 
-const toTokenAccount = (address: string): TokenAccount => {
+const toTokenAddress = (address: string): TokenAddress => {
   if (!isTokenPublicKeyString(address)) {
     throw new Error('Invalid token account address');
   }
   return assertTokenPublicKeyString(address);
 };
 
-const safeTokenAccount = (address?: string | null) => (
-  address && isTokenPublicKeyString(address) ? toTokenAccount(address) : undefined
+const safeTokenAddress = (address?: string | null) => (
+  address && isTokenPublicKeyString(address) ? toTokenAddress(address) : undefined
 );
 
 
@@ -248,7 +248,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 
   const tokenAccount = React.useMemo(() => (
     selectedTokenAddress && isTokenPublicKeyString(selectedTokenAddress)
-      ? toTokenAccount(selectedTokenAddress)
+      ? toTokenAddress(selectedTokenAddress)
       : undefined
   ), [selectedTokenAddress]);
   const isWalletAccessFeeEnabled = !!client && !!tokenAccount && typeof walletAccessMode === 'string';
@@ -282,7 +282,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
       if (!isTokenPublicKeyString(token.address)) {
         throw new Error('Invalid token address');
       }
-      const tokenAccount = toTokenAccount(token.address);
+      const tokenAccount = toTokenAddress(token.address);
 
       // Get the token's current state with retry protection for transient errors
       const tokenInfo = await retryNetworkOperation(() => client.state({ account: tokenAccount }));
@@ -1674,7 +1674,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 
       try {
         setIsRefreshingSupply(true);
-        const tokenAccount = toTokenAccount(selectedToken.address);
+        const tokenAccount = toTokenAddress(selectedToken.address);
         const decimalPlaces = selectedToken.decimalPlaces ?? 0;
         const fieldType = selectedToken.fieldType ?? 'decimalPlaces';
 
@@ -1745,7 +1745,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
         clientReady: !!client
       });
 
-      const tokenAccount = toTokenAccount(selectedToken.address);
+      const tokenAccount = toTokenAddress(selectedToken.address);
       secureLogger.debug('Derived token account for mint operation', {
         tokenAccount: tokenAccount.publicKeyString.get()
       });
@@ -1814,7 +1814,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
         clientReady: !!client
       });
 
-      const tokenAccount = toTokenAccount(selectedToken.address);
+      const tokenAccount = toTokenAddress(selectedToken.address);
       secureLogger.debug('Derived token account for burn operation', {
         tokenAccount: tokenAccount.publicKeyString.get()
       });
@@ -1921,7 +1921,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
       });
 
       const recipientAccount = await KeetaNet.lib.Account.fromPublicKeyString(validatedRecipient);
-      const tokenAccount = toTokenAccount(selectedToken.address);
+      const tokenAccount = toTokenAddress(selectedToken.address);
       secureLogger.debug('Prepared accounts for distribution', {
         tokenAccount: tokenAccount.publicKeyString.get(),
         recipientAccount: recipientAccount.publicKeyString.get()
@@ -2190,7 +2190,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                     throw new Error('Admin address is required to update token information.');
                   }
 
-                  const tokenAccount = toTokenAccount(selectedToken.address);
+                  const tokenAccount = toTokenAddress(selectedToken.address);
                   const permissionCheck = await getTokenPermissionSummary({
                     client,
                     tokenAccount,
@@ -2534,7 +2534,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                 });
                 
                 // Get the token account
-                const tokenAccount = toTokenAccount(selectedToken.address);
+                const tokenAccount = toTokenAddress(selectedToken.address);
                 
                 // Set the token access using our SDK function
                 const transactionHash = await setTokenAccessSDK(client, tokenAccount, walletAccessMode);
@@ -2573,7 +2573,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 
   // Render blocked accounts view
   const renderBlockedAccountsView = () => {
-    const tokenAccount = safeTokenAccount(selectedToken?.address);
+    const tokenAccount = safeTokenAddress(selectedToken?.address);
     
     return(
       <BlockedAccounts
@@ -2592,7 +2592,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 
   // Render admins view
   const renderAdminsView = () => {
-    const tokenAccount = safeTokenAccount(selectedToken?.address);
+    const tokenAccount = safeTokenAddress(selectedToken?.address);
     
     return(
       <Admins
@@ -2612,7 +2612,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 
   // Render add admin view
   const renderAddAdminView = () => {
-    const tokenAccount = safeTokenAccount(selectedToken?.address);
+    const tokenAccount = safeTokenAddress(selectedToken?.address);
     
     return(
       <AddAdmin
@@ -2639,7 +2639,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 
   // Render add blocked account view
   const renderAddBlockedAccountView = () => {
-    const tokenAccount = safeTokenAccount(selectedToken?.address);
+    const tokenAccount = safeTokenAddress(selectedToken?.address);
     
     return(
       <AddBlockedAccount
@@ -2658,7 +2658,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 
   // Render approved accounts view
   const renderApprovedAccountsView = () => {
-    const tokenAccount = safeTokenAccount(selectedToken?.address);
+    const tokenAccount = safeTokenAddress(selectedToken?.address);
     
     return(
       <ApprovedAccounts
@@ -2680,7 +2680,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 
   // Render add approved account view
   const renderAddApprovedAccountView = () => {
-    const tokenAccount = safeTokenAccount(selectedToken?.address);
+    const tokenAccount = safeTokenAddress(selectedToken?.address);
     
     return(
       <AddApprovedAccount

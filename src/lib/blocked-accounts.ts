@@ -30,18 +30,18 @@ const BlockedAccountListSchema = z.array(BlockedAccountRecordSchema);
  * Block an account by revoking ACCESS permissions
  *
  * @param userClient - The Keeta UserClient instance
- * @param tokenAccount - The token account to block access to
+ * @param tokenAddress - The token account to block access to
  * @param targetAccount - The account to block
  * @returns Promise<string> - Transaction hash
  */
 export async function blockAccount(
   userClient: KeetaNet.UserClient,
-  tokenAccount: KeetaAccount,
+  tokenAddress: KeetaAccount,
   targetAccount: KeetaAccount
 ): Promise<PublishBuilderResult> {
   try {
     secureLogger.info('Revoking ACCESS permission to block account', {
-      tokenAccount: tokenAccount.publicKeyString.get(),
+      tokenAddress: tokenAddress.publicKeyString.get(),
       targetAccount: targetAccount.publicKeyString.get()
     });
 
@@ -58,9 +58,9 @@ export async function blockAccount(
     builder.updatePermissions(
       targetAccount,
       new KeetaNet.lib.Permissions(['ACCESS']) satisfies PermissionsInstance, // Permissions to remove
-      tokenAccount, // Target token
+      tokenAddress, // Target token
       KeetaNet.lib.Block.AdjustMethod.SUBTRACT, // Remove permissions
-      { account: tokenAccount } // Token account context
+      { account: tokenAddress } // Token account context
     );
 
     secureLogger.debug('Computing block-account transaction');
@@ -82,18 +82,18 @@ export async function blockAccount(
  * Unblock an account by granting ACCESS permissions back
  *
  * @param userClient - The Keeta UserClient instance
- * @param tokenAccount - The token account to unblock access to
+ * @param tokenAddress - The token account to unblock access to
  * @param targetAccount - The account to unblock
  * @returns Promise<string> - Transaction hash
  */
 export async function unblockAccount(
   userClient: KeetaNet.UserClient,
-  tokenAccount: KeetaAccount,
+  tokenAddress: KeetaAccount,
   targetAccount: KeetaAccount
 ): Promise<PublishBuilderResult> {
   try {
     secureLogger.info('Restoring ACCESS permission to previously blocked account', {
-      tokenAccount: tokenAccount.publicKeyString.get(),
+      tokenAddress: tokenAddress.publicKeyString.get(),
       targetAccount: targetAccount.publicKeyString.get()
     });
 
@@ -110,9 +110,9 @@ export async function unblockAccount(
     builder.updatePermissions(
       targetAccount,
       new KeetaNet.lib.Permissions(['ACCESS']) satisfies PermissionsInstance, // Permissions to add
-      tokenAccount, // Target token
+      tokenAddress, // Target token
       KeetaNet.lib.Block.AdjustMethod.ADD, // Add permissions
-      { account: tokenAccount } // Token account context
+      { account: tokenAddress } // Token account context
     );
 
     secureLogger.debug('Computing unblock-account transaction');
@@ -155,7 +155,7 @@ export async function getBlockedAccounts(): Promise<BlockedAccountRecord[]> {
 export async function addBlockedAccount(
   account: Omit<BlockedAccountRecord, 'id' | 'createdAt'>,
   userClient?: KeetaNet.UserClient,
-  tokenAccount?: KeetaAccount
+  tokenAddress?: KeetaAccount
 ): Promise<BlockedAccountRecord> {
   const newAccount: BlockedAccountRecord = {
     ...account,
@@ -165,10 +165,10 @@ export async function addBlockedAccount(
 
   try {
     // If SDK parameters are provided, block the account on-chain
-    if (userClient && tokenAccount) {
+    if (userClient && tokenAddress) {
       secureLogger.info('Blocking account on-chain via SDK');
       const targetAccount = KeetaNet.lib.Account.fromPublicKeyString(account.address);
-      await blockAccount(userClient, tokenAccount, targetAccount);
+      await blockAccount(userClient, tokenAddress, targetAccount);
       secureLogger.info('Account blocked on-chain via SDK');
     }
 
@@ -187,7 +187,7 @@ export async function addBlockedAccount(
 export async function removeBlockedAccount(
   id: string,
   userClient?: KeetaNet.UserClient,
-  tokenAccount?: KeetaAccount
+  tokenAddress?: KeetaAccount
 ): Promise<void> {
   try {
     const existingAccounts = await getBlockedAccounts();
@@ -198,10 +198,10 @@ export async function removeBlockedAccount(
     }
 
     // If SDK parameters are provided, unblock the account on-chain
-    if (userClient && tokenAccount) {
+    if (userClient && tokenAddress) {
       secureLogger.info('Unblocking account on-chain via SDK');
       const targetAccount = KeetaNet.lib.Account.fromPublicKeyString(accountToRemove.address);
-      await unblockAccount(userClient, tokenAccount, targetAccount);
+      await unblockAccount(userClient, tokenAddress, targetAccount);
       secureLogger.info('Account unblocked on-chain via SDK');
     }
 
@@ -243,7 +243,7 @@ export async function updateBlockedAccount(id: string, updates: Partial<Omit<Blo
  * Block an account from using a token by removing ACCESS permissions
  *
  * @param userClient - The Keeta UserClient instance
- * @param tokenAccount - The token account to block access to
+ * @param tokenAddress - The token account to block access to
  * @param targetAccount - The account to block
  * @returns Promise<string> - Transaction hash
  */
@@ -251,24 +251,24 @@ export async function updateBlockedAccount(id: string, updates: Partial<Omit<Blo
  * Check if an account is blocked from using a token
  *
  * @param userClient - The Keeta UserClient instance
- * @param tokenAccount - The token account to check
+ * @param tokenAddress - The token account to check
  * @param targetAccount - The account to check
  * @returns Promise<boolean> - Whether the account is blocked
  */
 export async function isAccountBlocked(
   userClient: KeetaNet.UserClient,
-  tokenAccount: KeetaAccount,
+  tokenAddress: KeetaAccount,
   targetAccount: KeetaAccount
 ): Promise<boolean> {
   try {
     secureLogger.debug('Checking if account is blocked from token', {
-      tokenAccount: tokenAccount.publicKeyString.get(),
+      tokenAddress: tokenAddress.publicKeyString.get(),
       targetAccount: targetAccount.publicKeyString.get()
     });
 
     // Get ACLs for the token account
     const acls = await retryNetworkOperation(() =>
-      userClient.listACLsByEntity({ account: tokenAccount })
+      userClient.listACLsByEntity({ account: tokenAddress })
     );
 
     // Check if the target account has ACCESS permission
@@ -293,21 +293,21 @@ export async function isAccountBlocked(
  * Get all accounts that are blocked from using a token
  *
  * @param userClient - The Keeta UserClient instance
- * @param tokenAccount - The token account to check
+ * @param tokenAddress - The token account to check
  * @returns Promise<Array<{account: string, permissions: string[]}>> - List of blocked accounts
  */
 export async function getBlockedAccountsFromSDK(
   userClient: KeetaNet.UserClient,
-  tokenAccount: KeetaAccount
+  tokenAddress: KeetaAccount
 ): Promise<{ account: string, permissions: string[] }[]> {
   try {
     secureLogger.debug('Listing blocked accounts for token', {
-      tokenAccount: tokenAccount.publicKeyString.get()
+      tokenAddress: tokenAddress.publicKeyString.get()
     });
 
     // Get ACLs for the token account
     const acls = await retryNetworkOperation(() =>
-      userClient.listACLsByEntity({ account: tokenAccount })
+      userClient.listACLsByEntity({ account: tokenAddress })
     );
 
     // Filter accounts that don't have ACCESS permission
@@ -332,21 +332,21 @@ export async function getBlockedAccountsFromSDK(
  * Get all accounts that have access to a token
  *
  * @param userClient - The Keeta UserClient instance
- * @param tokenAccount - The token account to check
+ * @param tokenAddress - The token account to check
  * @returns Promise<Array<{account: string, permissions: string[]}>> - List of accounts with access
  */
 export async function getAccountsWithAccess(
   userClient: KeetaNet.UserClient,
-  tokenAccount: KeetaAccount
+  tokenAddress: KeetaAccount
 ): Promise<{ account: string, permissions: string[] }[]> {
   try {
     secureLogger.debug('Listing accounts with access for token', {
-      tokenAccount: tokenAccount.publicKeyString.get()
+      tokenAddress: tokenAddress.publicKeyString.get()
     });
 
     // Get ACLs for the token account
     const acls = await retryNetworkOperation(() =>
-      userClient.listACLsByEntity({ account: tokenAccount })
+      userClient.listACLsByEntity({ account: tokenAddress })
     );
 
     // Filter accounts that have ACCESS permission

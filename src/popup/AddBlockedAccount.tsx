@@ -7,7 +7,7 @@ import { saveBlockedAccountName } from '~/lib/blocked-account-names';
 import { secureLogger } from '~/lib/secure-logger';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
 import ActionButton from '~/popup/components/ActionButton';
-import type { TokenAccount } from '~/lib/keeta-account-types';
+import type { TokenAddress } from '~/lib/keeta-account-types';
 import {
   detectAndReportFormTampering,
   sanitizeAndReportInput,
@@ -18,7 +18,7 @@ type AddBlockedAccountProps = {
   onComplete: () => void;
   initialAddress?: string | null;
   userClient?: KeetaNet.UserClient;
-  tokenAccount?: TokenAccount;
+  tokenAccount?: TokenAddress;
 };
 
 type BlockedAccountFormState = {

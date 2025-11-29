@@ -7,14 +7,14 @@ import { getAccountsWithAccess } from '~/lib/blocked-accounts';
 import { getApprovedAccountName, removeApprovedAccountName } from '~/lib/approved-account-names';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
-import type { TokenAccount } from '~/lib/keeta-account-types';
+import type { TokenAddress } from '~/lib/keeta-account-types';
 
 const short = (value: string): string => (value.length > 12 ? `${value.slice(0, 8)}...${value.slice(-4)}` : value);
 
 type ApprovedAccountsProps = {
   onAddApprovedAccount?: () => void;
   userClient?: KeetaNet.UserClient;
-  tokenAccount?: TokenAccount;
+  tokenAccount?: TokenAddress;
   onAccountChange?: () => void;
   reloadKey?: number; // Add reload trigger like in Admins component
 };

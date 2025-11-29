@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef, type SetStateAction } from 'r
 import type * as KeetaNet from '@keetanetwork/keetanet-client';
 import { calculateOperationFee, getDefaultOperationFee, type OperationFeeResult } from './operation-fee-calculator';
 import { keetaApiCircuitBreaker } from './circuit-breaker';
-import type { TokenAccount } from './keeta-account-types';
+import type { TokenAddress } from './keeta-account-types';
 import { assertSignerAccount } from './keeta-account-types';
 import { Account, quoteBuilderFee } from '@keetanetwork/wallet-core';
 import { formatTokenAmountWithCommas } from './keeta-amount-utils';
@@ -14,7 +14,7 @@ import type { BuilderNetworkFeeSummary } from '~/types/dapp-requests';
 export interface UseOperationFeeProps {
   client?: KeetaNet.UserClient;
   operation: 'mint' | 'burn' | 'distribute' | 'send' | 'setInfo' | 'updatePermissions' | 'createToken';
-  tokenAccount?: TokenAccount;
+  tokenAccount?: TokenAddress;
   amount?: bigint;
   recipient?: string;
   accessMode?: 'public' | 'private';
@@ -103,13 +103,13 @@ export function useOperationFee({
     }));
   }, [initialFeeSummary, setResultSafely]);
 
-  const requiresTokenAccount = operation !== 'send' && operation !== 'createToken';
+  const requiresTokenAddress = operation !== 'send' && operation !== 'createToken';
 
   const calculateFee = useCallback(async () => {
     const requestId = latestRequestIdRef.current + 1;
     latestRequestIdRef.current = requestId;
 
-    if (!enabled || !client || (requiresTokenAccount && !tokenAccount)) {
+    if (!enabled || !client || (requiresTokenAddress && !tokenAccount)) {
       setResultSafely({
         fee: '0',
         feeKta: getDefaultOperationFee(operation),
@@ -333,7 +333,7 @@ export function useOperationFee({
     enabled,
     network,
     setResultSafely,
-    requiresTokenAccount
+    requiresTokenAddress
   ]);
 
 

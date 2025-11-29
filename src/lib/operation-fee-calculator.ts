@@ -1,7 +1,7 @@
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import type { UserClient } from '@keetanetwork/keetanet-client';
 import { EnhancedNetworkErrorHandler } from './circuit-breaker';
-import { assertSignerAccount, type TokenAccount } from './keeta-account-types';
+import { assertSignerAccount, type TokenAddress } from './keeta-account-types';
 import { Account, Permissions, fetchAccountDefaultPermissions, quoteBuilderFee, type PermissionFlagNames } from '@keetanetwork/wallet-core';
 import { encodeBase64 } from './base64';
 import { secureLogger } from './secure-logger';
@@ -39,7 +39,7 @@ export function getDefaultOperationFee(
 export async function calculateOperationFee(
   client: UserClient,
   operation: 'mint' | 'burn' | 'distribute' | 'send' | 'setInfo' | 'updatePermissions' | 'createToken',
-  tokenAccount?: TokenAccount,
+  tokenAccount?: TokenAddress,
   amount?: bigint,
   recipient?: string,
   accessMode?: 'public' | 'private',

@@ -3,7 +3,7 @@ import { Loader2, UserRoundPlus, ChevronDown, ArrowLeft, Plus } from 'lucide-rea
 import { Button, Checkbox, Input } from '~/components/ui';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
-import type { TokenAccount } from '~/lib/keeta-account-types';
+import type { TokenAddress } from '~/lib/keeta-account-types';
 import ActionButton from './components/ActionButton';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
 import { validateKeetaAddress } from '~/lib/input-validation';
@@ -20,7 +20,7 @@ const shortAddress = (value: string): string =>
 type AddAdminProps = {
   onClose: () => void;
   userClient?: KeetaNet.UserClient;
-  tokenAccount?: TokenAccount;
+  tokenAccount?: TokenAddress;
   onAdminAdded?: () => void;
   onNavigateToAddContact?: () => void;
 };

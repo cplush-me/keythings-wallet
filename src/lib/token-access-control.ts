@@ -9,7 +9,7 @@ import * as KeetaNet from '@keetanetwork/keetanet-client';
 import type { BaseFlagNames } from '@keetanetwork/keetanet-client/lib/permissions';
 
 import { secureLogger } from './secure-logger';
-import type { GenericAccount, TokenAccount } from './keeta-account-types';
+import type { GenericAccount, TokenAddress } from './keeta-account-types';
 import { assertSignerAccount } from './keeta-account-types';
 import { toBaseFlagNames } from './permissions-utils';
 
@@ -50,7 +50,7 @@ export interface TokenAccessInfo {
  */
 export async function setTokenAccess(
   userClient: KeetaNet.UserClient,
-  tokenAccount: TokenAccount,
+  tokenAccount: TokenAddress,
   accessMode: TokenAccessMode
 ): Promise<string> {
   try {
@@ -120,7 +120,7 @@ export async function setTokenAccess(
  */
 export async function getTokenAccess(
   userClient: KeetaNet.UserClient,
-  tokenAccount: TokenAccount
+  tokenAccount: TokenAddress
 ): Promise<TokenAccessInfo> {
   try {
     const state = await userClient.state({ account: tokenAccount });
@@ -153,7 +153,7 @@ export async function getTokenAccess(
  */
 export async function grantTokenAccess(
   userClient: KeetaNet.UserClient,
-  tokenAccount: TokenAccount,
+  tokenAccount: TokenAddress,
   targetAccount: GenericAccount,
   permissions: BaseFlagNames = toBaseFlagNames(['ACCESS'])
 ): Promise<string> {
@@ -199,7 +199,7 @@ export async function grantTokenAccess(
  */
 export async function revokeTokenAccess(
   userClient: KeetaNet.UserClient,
-  tokenAccount: TokenAccount,
+  tokenAccount: TokenAddress,
   targetAccount: GenericAccount,
   permissions: BaseFlagNames = toBaseFlagNames(['ACCESS'])
 ): Promise<string> {
@@ -243,7 +243,7 @@ export async function revokeTokenAccess(
  */
 export async function listTokenAccess(
   userClient: KeetaNet.UserClient,
-  tokenAccount: TokenAccount
+  tokenAccount: TokenAddress
 ): Promise<{ account: string; permissions: string[] }[]> {
   try {
     const acls = await userClient.listACLsByEntity({ account: tokenAccount });
@@ -269,7 +269,7 @@ export async function listTokenAccess(
  */
 export async function hasTokenAccess(
   userClient: KeetaNet.UserClient,
-  tokenAccount: TokenAccount,
+  tokenAccount: TokenAddress,
   targetAccount: GenericAccount
 ): Promise<boolean> {
   try {

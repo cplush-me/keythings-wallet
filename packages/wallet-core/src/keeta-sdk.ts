@@ -16,8 +16,22 @@ export type GenericAccount = InstanceType<AccountClass>;
 /** Non-identifier account suitable for signing and normal wallet operations. */
 export type NonIdentifierAccount = ReturnType<GenericAccount['assertAccount']>;
 
-/** Convenience alias for a token account derived from a public key string. */
-export type TokenAccount = ReturnType<AccountClass['fromTokenPublicKey']>;
+/** Token identifier account type - matches SDK naming convention. */
+export type TokenAddress = ReturnType<AccountClass['fromTokenPublicKey']>;
+
+/** Storage identifier account type - matches SDK naming convention. */
+export type StorageAddress = ReturnType<AccountClass['fromStoragePublicKey']>;
+
+/** Network identifier account type - matches SDK naming convention. */
+export type NetworkAddress = ReturnType<AccountClass['fromNetworkPublicKey']>;
+
+/** Multisig identifier account type - matches SDK naming convention. */
+export type MultisigAddress = ReturnType<AccountClass['fromMultisigPublicKey']>;
+
+/**
+ * @deprecated Use `TokenAddress` instead. This alias exists for backward compatibility.
+ */
+export type TokenAccount = TokenAddress;
 
 /** Instance type of a permissions set. */
 export type PermissionsInstance = InstanceType<PermissionsClass>;
