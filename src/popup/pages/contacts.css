@@ -779,6 +779,16 @@
   padding: 0 var(--page-padding-inline);
 }
 
+/* Aggressive token name clamping for side-panel mode */
+.popup-root.side-panel-mode .token-form-page .send-review-list-item .send-review-value-group .send-review-value {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  flex: 0 1 auto !important;
+}
+
 .contacts-list {
   display: flex;
   flex-direction: column;
