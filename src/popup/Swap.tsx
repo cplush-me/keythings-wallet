@@ -241,11 +241,6 @@ export default function Swap({
     [activeResolver],
   );
 
-  const resolverSupportedTokenSet = useMemo(
-    () => new Set(resolverSupportedTokens),
-    [resolverSupportedTokens],
-  );
-
   useEffect(() => {
     let mounted = true;
     const loadSettings = async () => {
@@ -329,29 +324,18 @@ export default function Swap({
       return [] as TokenRow[];
     }
     const allowed = new Set(allTradeableToTokens);
-    return sortedTokens.filter((token) => {
-      if (!allowed.has(token.token)) {
-        return false;
-      }
-      if (resolverSupportedTokenSet.size > 0 && !resolverSupportedTokenSet.has(token.token)) {
-        return false;
-      }
-      return true;
-    });
-  }, [sortedTokens, allTradeableToTokens, resolverSupportedTokenSet]);
+    return sortedTokens.filter((token) => allowed.has(token.token));
+  }, [sortedTokens, allTradeableToTokens]);
 
   const toTokenRow = useMemo(
     () => filteredToTokens.find((token) => token.token === toToken) ?? null,
     [filteredToTokens, toToken],
   );
 
-  const fromTokenOptions = useMemo(() => {
-    const base = sortedTokens.filter((token) => (token.amount ?? 0n) > 0n);
-    if (resolverSupportedTokenSet.size === 0) {
-      return base;
-    }
-    return base.filter((token) => resolverSupportedTokenSet.has(token.token));
-  }, [sortedTokens, resolverSupportedTokenSet]);
+  const fromTokenOptions = useMemo(
+    () => sortedTokens.filter((token) => (token.amount ?? 0n) > 0n),
+    [sortedTokens],
+  );
 
   const fromBalanceDisplay = useMemo(() => {
     if (!fromTokenRow) {
@@ -1210,6 +1194,13 @@ export default function Swap({
               )}
             </div>
           )}
+          {client && fromTokenOptions.length > 0 && allTradeableToTokens.length === 0 && (
+            <div className="token-form-error" role="alert">
+              Swaps are not currently available for your tokens
+              {activeResolver ? ' and selected resolver' : ''}. The FX service did not return any
+              tradeable pairs.
+            </div>
+          )}
           {swapError && (
             <div className="token-form-error" role="alert">
               {swapError}
@@ -1500,26 +1491,47 @@ export default function Swap({
                     </div>
                   </Button>
                 </li>
-                {resolvers.map((resolver) => (
-                  <li key={resolver.id}>
-                    <Button
-                      type="button"
-                      className="send-contacts-menu-item"
-                      onClick={() => handleSelectResolver(resolver)}
-                      variant="surface"
-                    >
-                      <div className="send-contacts-menu-avatar">
-                        <UserRoundPlus size={16} />
-                      </div>
-                      <div className="send-contacts-menu-info">
-                        <span className="send-contacts-menu-name">{resolver.name}</span>
-                        <span className="send-contacts-menu-subtitle">
-                          {shortAddress(resolver.address)}
-                        </span>
-                      </div>
-                    </Button>
-                  </li>
-                ))}
+                {resolvers.map((resolver) => {
+                  const normalisedTokens = Array.isArray(resolver.tradeableTokens)
+                    ? resolver.tradeableTokens
+                        .map((value) => (typeof value === 'string' ? value.trim() : ''))
+                        .filter((value) => value.length > 0)
+                    : [];
+                  const tokenCount = normalisedTokens.length;
+                  const tokenLabel =
+                    tokenCount === 0
+                      ? 'No tradable tokens configured'
+                      : tokenCount === 1
+                        ? '1 tradable token'
+                        : `${tokenCount} tradable tokens`;
+
+                  return (
+                    <li key={resolver.id}>
+                      <Button
+                        type="button"
+                        className="send-contacts-menu-item"
+                        onClick={() => handleSelectResolver(resolver)}
+                        variant="surface"
+                      >
+                        <div className="send-contacts-menu-avatar">
+                          <UserRoundPlus size={16} />
+                        </div>
+                        <div className="send-contacts-menu-info">
+                          <span className="send-contacts-menu-name">{resolver.name}</span>
+                          <span className="send-contacts-menu-subtitle">
+                            {shortAddress(resolver.address)}
+                          </span>
+                          <span
+                            className="send-contacts-menu-subtitle"
+                            title={tokenCount > 0 ? normalisedTokens.join('\n') : undefined}
+                          >
+                            {tokenLabel}
+                          </span>
+                        </div>
+                      </Button>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           </div>
