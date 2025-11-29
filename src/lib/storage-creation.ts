@@ -51,7 +51,7 @@ export async function createStorageAccount({
     const storageAddress = Account.toPublicKeyString(
       storageAccountCandidate as Parameters<typeof Account.toPublicKeyString>[0]
     );
-    const resolvedStorageAccount = Account.fromPublicKeyString(storageAddress || '');
+    const resolvedStorageAccount = Account.fromPublicKeyString(storageAddress ?? '');
 
     const normalisedPermissions = toBaseFlagNames(permissions);
     const defaultPermissions = new Permissions(normalisedPermissions);
@@ -68,7 +68,7 @@ export async function createStorageAccount({
 
     await client.publishBuilder(builder);
 
-    return(storageAddress || '');
+    return(storageAddress ?? '');
   } catch (error) {
     secureLogger.error('Failed to create storage account via user client', error);
 

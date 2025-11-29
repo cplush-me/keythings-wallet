@@ -67,7 +67,7 @@ export async function fetchHistoryPage(
     depth: options.depth,
     cursor: options.cursor
   });
-  return(CoreSDK.fetchHistoryPage(client, options));
+  return(await CoreSDK.fetchHistoryPage(client, options));
 }
 
 export async function createUserClientForSeed(
@@ -76,5 +76,5 @@ export async function createUserClientForSeed(
   options: CoreSDK.CreateUserClientOptions = {}
 ): Promise<CoreSDK.UserClientBootstrapResult> {
   const sdkNetwork = mapNetworkToSDK(network);
-  return(CoreSDK.createUserClientForSeed(sdkNetwork, seed, options));
+  return(await CoreSDK.createUserClientForSeed(sdkNetwork, seed, options));
 }

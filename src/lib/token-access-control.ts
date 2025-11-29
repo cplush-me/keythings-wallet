@@ -72,10 +72,11 @@ export async function setTokenAccess(
     const currentState = await userClient.state({ account: tokenAccount });
     const currentInfo = currentState.info;
 
+    const currentFlags = currentInfo.defaultPermission?.base.flags;
     secureLogger.debug('Current token info snapshot', {
       name: currentInfo.name,
       description: currentInfo.description,
-      currentPermissions: currentInfo.defaultPermission?.base.flags || []
+      currentPermissions: currentFlags ?? []
     });
 
     // Determine permissions based on access mode
@@ -87,9 +88,9 @@ export async function setTokenAccess(
 
     // Update token info with new permissions
     builder.setInfo({
-      name: currentInfo.name || '',
-      description: currentInfo.description || '',
-      metadata: currentInfo.metadata || '',
+      name: currentInfo.name ?? '',
+      description: currentInfo.description ?? '',
+      metadata: currentInfo.metadata ?? '',
       defaultPermission: new KeetaNet.lib.Permissions(permissions)
     }, { account: tokenAccount });
 
@@ -126,7 +127,7 @@ export async function getTokenAccess(
     const defaultPermissions = state.info.defaultPermission;
 
     // Check if ACCESS permission is granted
-    const hasAccess = defaultPermissions?.base.flags?.includes('ACCESS') || false;
+    const hasAccess = defaultPermissions?.base.flags?.includes('ACCESS') ?? false;
 
     return({
       mode: hasAccess ? 'public' : 'private',

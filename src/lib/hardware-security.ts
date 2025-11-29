@@ -56,11 +56,11 @@ class HardwareSecurityManager {
           { alg: -257, type: 'public-key' } // RS256
         ],
         authenticatorSelection: {
-          authenticatorAttachment: options.authenticatorAttachment || 'platform',
+          authenticatorAttachment: options.authenticatorAttachment ?? 'platform',
           userVerification: options.requireUserVerification ? 'required' : 'preferred',
           residentKey: 'required'
         },
-        timeout: options.timeout || 60000,
+        timeout: options.timeout ?? 60000,
         attestation: 'direct'
       }
     });
@@ -90,7 +90,7 @@ class HardwareSecurityManager {
           type: 'public-key'
         }],
         userVerification: options.requireUserVerification ? 'required' : 'preferred',
-        timeout: options.timeout || 60000
+        timeout: options.timeout ?? 60000
       }
     });
 
@@ -142,7 +142,7 @@ class HardwareSecurityManager {
           type: 'public-key'
         }],
         userVerification: options.requireUserVerification ? 'required' : 'preferred',
-        timeout: options.timeout || 60000
+        timeout: options.timeout ?? 60000
       }
     });
 

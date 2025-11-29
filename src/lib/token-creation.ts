@@ -140,7 +140,7 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
 
   await builder.computeBlocks();
 
-  const tokenSymbol = symbol || name;
+  const tokenSymbol = symbol ?? name;
   const { metadataBase64 } = buildMetadata({
     name,
     symbol: tokenSymbol,

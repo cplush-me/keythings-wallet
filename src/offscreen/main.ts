@@ -177,7 +177,7 @@ const handleRequest = async (
   switch (operation) {
     case 'secureStoreGet': {
       const { key } = payload as StructuredPayloadMap['secureStoreGet'];
-      return(secureStoreGet(key));
+      return(await secureStoreGet(key));
     }
     case 'secureStoreSet': {
       const { key, secret } = payload as StructuredPayloadMap['secureStoreSet'];
@@ -191,11 +191,11 @@ const handleRequest = async (
     }
     case 'encryptSeed': {
       const { seed, password, mnemonic } = payload as StructuredPayloadMap['encryptSeed'];
-      return(encryptSeed(new Uint8Array(seed), password, mnemonic));
+      return(await encryptSeed(new Uint8Array(seed), password, mnemonic));
     }
     case 'decryptSeed': {
       const { secret, password } = payload as StructuredPayloadMap['decryptSeed'];
-      return(decryptSeed(secret, password));
+      return(await decryptSeed(secret, password));
     }
     case 'migrateStoredSecret': {
       const { key, password, secret } = payload as StructuredPayloadMap['migrateStoredSecret'];

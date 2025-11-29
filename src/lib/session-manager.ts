@@ -56,7 +56,7 @@ const MAX_INITIAL_REFRESH_ATTEMPTS = 3;
 const sendSessionRequest = async <T extends SessionControlResponse>(
   message: SessionControlRequest
 ): Promise<T> =>
-  new Promise((resolve, reject) => {
+  await new Promise((resolve, reject) => {
     try {
       if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
         secureLogger.warn('Session Manager: chrome runtime is unavailable');
@@ -67,7 +67,7 @@ const sendSessionRequest = async <T extends SessionControlResponse>(
       chrome.runtime.sendMessage(message, (response: T) => {
         const transportError = chrome.runtime?.lastError;
         if (transportError) {
-          const messageText = transportError.message || 'Failed to reach background script';
+          const messageText = transportError.message ?? 'Failed to reach background script';
           const normalizedMessage = messageText.includes('Receiving end does not exist')
             ? 'Background controller is unavailable. Please ensure the extension is fully loaded.'
             : messageText;
@@ -123,7 +123,7 @@ class SessionManagerProxy implements SessionManager {
   private async refreshState(attempt: number = 0): Promise<void> {
     try {
       const response = await sendSessionRequest({ type: 'keeta:session:get-state' });
-      if (!response || !response.ok) {
+      if (!response?.ok) {
         const errorMessage = response?.error || 'Invalid response from background script';
         throw(new Error(errorMessage));
       }
@@ -156,7 +156,7 @@ class SessionManagerProxy implements SessionManager {
     }
 
     const response = await sendSessionRequest(message);
-    if (!response || !response.ok) {
+    if (!response?.ok) {
       const errorMessage = response?.error || 'Invalid response from background script';
       throw(new Error(errorMessage));
     }
@@ -292,17 +292,19 @@ class SessionManagerProxy implements SessionManager {
 
 
   isLockedOut(): boolean {
-    if (!this.sessionData || !this.sessionData.lockoutUntil) {
+    const lockoutUntil = this.sessionData?.lockoutUntil;
+    if (!lockoutUntil) {
       return(false);
     }
-    return(Date.now() < this.sessionData.lockoutUntil);
+    return(Date.now() < lockoutUntil);
   }
 
   getRemainingLockoutTime(): number {
-    if (!this.sessionData || !this.sessionData.lockoutUntil) {
+    const lockoutUntil = this.sessionData?.lockoutUntil;
+    if (!lockoutUntil) {
       return(0);
     }
-    return(Math.max(0, this.sessionData.lockoutUntil - Date.now()));
+    return(Math.max(0, lockoutUntil - Date.now()));
   }
 
   private ensureSecretsConsistency(state: SessionStateSnapshot): void {
@@ -321,8 +323,8 @@ class SessionManagerProxy implements SessionManager {
 
     try {
       const response = await sendSessionRequest({ type: 'keeta:session:get-secrets' });
-      if (!response || !response.ok || response.kind !== 'secrets') {
-        const errorMessage = !response.ok ? response.error : 'Failed to load session secrets';
+      if (!response?.ok || response.kind !== 'secrets') {
+        const errorMessage = !response?.ok ? response?.error : 'Failed to load session secrets';
         throw(new Error(errorMessage));
       }
 

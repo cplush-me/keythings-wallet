@@ -453,16 +453,16 @@ function setupInpageProvider(): void {
       if (!Array.isArray(capabilities) || capabilities.some((entry) => !isValidCapability(entry))) {
         throw(new Error('Invalid capabilities requested'));
       }
-      return(requestCapabilityTokens(capabilities));
+      return(await requestCapabilityTokens(capabilities));
     },
     async refreshCapabilities(capabilities) {
       if (capabilities === undefined) {
-        return(refreshCapabilityTokens());
+        return(await refreshCapabilityTokens());
       }
       if (!Array.isArray(capabilities) || capabilities.some((entry) => !isValidCapability(entry))) {
         throw(new Error('Invalid capabilities requested'));
       }
-      return(refreshCapabilityTokens(capabilities));
+      return(await refreshCapabilityTokens(capabilities));
     },
     async getNetwork() {
       const capability = await ensureCapabilityToken('read');
@@ -537,10 +537,10 @@ function setupInpageProvider(): void {
             return({ account: generatedAccount });
           },
           async computeBuilderBlocks() {
-            return(provider.request({ method: 'keeta_builder_computeBlocks', params: [operations] }));
+            return(await provider.request({ method: 'keeta_builder_computeBlocks', params: [operations] }));
           },
           async computeBlocks() {
-            return(this.computeBuilderBlocks());
+            return(await this.computeBuilderBlocks());
           },
           setInfo(info: { [key: string]: unknown }, options?: { [key: string]: unknown }) {
             operations.push({
@@ -620,14 +620,14 @@ function setupInpageProvider(): void {
               // ignore dev logging errors
             }
           }
-          return(provider.request({ method: 'keeta_builder_publish', params: [operations] }));
+          return(await provider.request({ method: 'keeta_builder_publish', params: [operations] }));
         }
       } satisfies KeetaUserClient;
 
       return(userClient);
     },
     async createUserClient() {
-      return(this.getUserClient());
+      return(await this.getUserClient());
     },
     async listStorageAccountsByOwner(owner: string) {
       const result = await provider.request({ method: 'keeta_listStorageAccountsByOwner', params: [owner] });

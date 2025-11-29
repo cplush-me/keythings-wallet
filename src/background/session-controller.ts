@@ -492,17 +492,19 @@ class SessionController {
   }
 
   private isLockedOut(): boolean {
-    if (!this.sessionData || !this.sessionData.lockoutUntil) {
+    const lockoutUntil = this.sessionData?.lockoutUntil;
+    if (!lockoutUntil) {
       return(false);
     }
-    return(Date.now() < this.sessionData.lockoutUntil);
+    return(Date.now() < lockoutUntil);
   }
 
   private getRemainingLockoutTime(): number {
-    if (!this.sessionData || !this.sessionData.lockoutUntil) {
+    const lockoutUntil = this.sessionData?.lockoutUntil;
+    if (!lockoutUntil) {
       return(0);
     }
-    return(Math.max(0, this.sessionData.lockoutUntil - Date.now()));
+    return(Math.max(0, lockoutUntil - Date.now()));
   }
 
   private async rollbackUnlockState(
@@ -903,7 +905,7 @@ class SessionController {
     } else if (reason === 'seed-mismatch') {
       await recordSecurityEvent('session-seed-mismatch');
     }
-    return(this.lockSession());
+    return(await this.lockSession());
   }
 
   getUnlockedSeedSnapshot(): Uint8Array | null {
