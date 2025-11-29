@@ -1824,7 +1824,7 @@ class WalletProviderHandler {
       (
         message: unknown,
         sender: chrome.runtime.MessageSender,
-        sendResponse: (response?: BackgroundResponse | ExtensionResponse | void) => void
+        sendResponse: (response?: BackgroundResponse | ExtensionResponse) => void
       ) => {
         // Don't handle session messages - let the session controller handle them
         if (typeof message === 'object' && message !== null && 'type' in message) {
@@ -1881,7 +1881,7 @@ class WalletProviderHandler {
   private async handleRuntimeMessage(
     message: unknown,
     sender: chrome.runtime.MessageSender,
-    sendResponse: (response?: BackgroundResponse | ExtensionResponse | void) => void
+    sendResponse: (response?: BackgroundResponse | ExtensionResponse) => void
   ): Promise<void> {
     try {
       if (isRpcRequestMessage(message)) {
