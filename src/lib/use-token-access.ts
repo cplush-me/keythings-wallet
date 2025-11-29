@@ -19,8 +19,8 @@ import {
   revokeTokenAccess,
   listTokenAccess,
   hasTokenAccess,
-  TokenAccessMode,
-  TokenAccessInfo
+  type TokenAccessMode,
+  type TokenAccessInfo
 } from './token-access-control';
 import { assertTokenPublicKeyString, isTokenPublicKeyString } from './keeta-utils';
 import { toBaseFlagNames } from './permissions-utils';

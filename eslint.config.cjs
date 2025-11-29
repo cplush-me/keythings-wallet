@@ -54,7 +54,7 @@ async function getConfig() {
       rules: {
         // '@typescript-eslint/consistent-indexed-object-style': 'off',
         '@typescript-eslint/consistent-type-assertions': 'off',
-        '@typescript-eslint/consistent-type-imports': 'off',
+        // '@typescript-eslint/consistent-type-imports': 'off',
         '@typescript-eslint/no-floating-promises': 'off',
         '@typescript-eslint/prefer-promise-reject-errors': 'off',
         '@typescript-eslint/no-misused-promises': 'off',

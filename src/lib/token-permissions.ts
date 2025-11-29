@@ -1,4 +1,4 @@
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import type * as KeetaNet from '@keetanetwork/keetanet-client';
 import type { TokenAccount } from './keeta-account-types';
 import type { PermissionFlagNames } from '@keetanetwork/wallet-core';
 import { z } from 'zod';
