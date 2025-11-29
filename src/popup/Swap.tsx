@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpDown, CheckCircle2, ChevronDown, Clock, LockKeyhole, Search, Settings, UserRoundPlus, Plus } from 'lucide-react';
+import keythingsLogo from '../../icons/keythings-logo.PNG';
 import { FX, lib as AnchorLib } from '@keetanetwork/anchor';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { z } from 'zod';
@@ -63,6 +64,15 @@ const formatDecimalWithCommas = (value: string): string => {
 
 const shortAddress = (value: string): string =>
   value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
+
+const formatResolverAddress = (value: string): string => {
+  const trimmed = value.trim();
+  const prefix = 'keeta_';
+  if (trimmed.startsWith(prefix) && trimmed.length > prefix.length + 5) {
+    return `${prefix}${trimmed.slice(-5)}`;
+  }
+  return trimmed;
+};
 
 const _formatTokenLabel = (token: TokenRow): string => {
   if (token.ticker && token.name) {
@@ -1591,7 +1601,23 @@ export default function Swap({
             </div>
             <div className="send-contacts-menu-content">
               <ul className="send-contacts-menu-list">
-                {/* Keeta Default Resolver - Always First, Can't Delete */}
+                {/* Add Resolver Row - Always first */}
+                <li>
+                  <Button
+                    type="button"
+                    className="send-contacts-menu-item send-contacts-menu-item--add"
+                    onClick={handleNavigateToAddResolver}
+                    variant="surface"
+                  >
+                    <div className="send-contacts-menu-avatar" aria-hidden="true">
+                      <Plus size={16} />
+                    </div>
+                    <div className="send-contacts-menu-info">
+                      <span className="send-contacts-menu-name">Add a new resolver</span>
+                    </div>
+                  </Button>
+                </li>
+                {/* Keeta Default Resolver - Always second, can't delete */}
                 <li>
                   <Button
                     type="button"
@@ -1599,8 +1625,8 @@ export default function Swap({
                     onClick={handleSelectDefaultResolver}
                     variant="surface"
                   >
-                    <div className="send-contacts-menu-avatar">
-                      <CheckCircle2 size={16} className={!resolverAddress ? 'text-primary' : ''} />
+                    <div className="send-contacts-menu-avatar" aria-hidden="true">
+                      <img src={keythingsLogo} alt="" className="send-contacts-menu-avatar-image" />
                     </div>
                     <div className="send-contacts-menu-info">
                       <span className="send-contacts-menu-name">Keeta Default</span>
@@ -1611,63 +1637,26 @@ export default function Swap({
                     )}
                   </Button>
                 </li>
-                {/* Add Resolver Row */}
-                <li>
-                  <Button
-                    type="button"
-                    className="send-contacts-menu-item send-contacts-menu-item--add"
-                    onClick={handleNavigateToAddResolver}
-                    variant="surface"
-                  >
-                    <div className="send-contacts-menu-avatar">
-                      <Plus size={16} />
-                    </div>
-                    <div className="send-contacts-menu-info">
-                      <span className="send-contacts-menu-name">Add a new resolver</span>
-                    </div>
-                  </Button>
-                </li>
-                {resolvers.map((resolver) => {
-                  const normalisedTokens = Array.isArray(resolver.tradeableTokens)
-                    ? resolver.tradeableTokens
-                        .map((value) => (typeof value === 'string' ? value.trim() : ''))
-                        .filter((value) => value.length > 0)
-                    : [];
-                  const tokenCount = normalisedTokens.length;
-                  const tokenLabel =
-                    tokenCount === 0
-                      ? 'No tradable tokens configured'
-                      : tokenCount === 1
-                        ? '1 tradable token'
-                        : `${tokenCount} tradable tokens`;
-
-                  return (
-                    <li key={resolver.id}>
-                      <Button
-                        type="button"
-                        className="send-contacts-menu-item"
-                        onClick={() => handleSelectResolver(resolver)}
-                        variant="surface"
-                      >
-                        <div className="send-contacts-menu-avatar">
-                          <UserRoundPlus size={16} />
-                        </div>
-                        <div className="send-contacts-menu-info">
-                          <span className="send-contacts-menu-name">{resolver.name}</span>
-                          <span className="send-contacts-menu-subtitle">
-                            {shortAddress(resolver.address)}
-                          </span>
-                          <span
-                            className="send-contacts-menu-subtitle"
-                            title={tokenCount > 0 ? normalisedTokens.join('\n') : undefined}
-                          >
-                            {tokenLabel}
-                          </span>
-                        </div>
-                      </Button>
-                    </li>
-                  );
-                })}
+                {resolvers.map((resolver) => (
+                  <li key={resolver.id}>
+                    <Button
+                      type="button"
+                      className="send-contacts-menu-item"
+                      onClick={() => handleSelectResolver(resolver)}
+                      variant="surface"
+                    >
+                      <div className="send-contacts-menu-avatar" aria-hidden="true">
+                        <UserRoundPlus size={16} />
+                      </div>
+                      <div className="send-contacts-menu-info">
+                        <span className="send-contacts-menu-name">{resolver.name}</span>
+                        <span className="send-contacts-menu-subtitle">
+                          {formatResolverAddress(resolver.address)}
+                        </span>
+                      </div>
+                    </Button>
+                  </li>
+                ))}
               </ul>
             </div>
           </div>
