@@ -93,7 +93,7 @@ export function useIdleTasks() {
         try {
           if (deadline && deadline.timeRemaining() <= 0 && !deadline.didTimeout) {
             // No time left, try again
-            scheduleTask(task, options).then(resolve).catch(reject);
+            scheduleTask(task, options).then(resolve).catch((error: unknown) => reject(error instanceof Error ? error : new Error(String(error))));
             return;
           }
 
