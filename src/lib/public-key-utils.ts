@@ -46,14 +46,6 @@ export function normalizeAccountPublicKey(value: unknown): string | null {
     return(trimmed.length > 0 ? trimmed : null);
   }
 
-  if (typeof value === 'object' || typeof value === 'function') {
-    const candidate = value?.toString?.();
-    if (typeof candidate === 'string') {
-      const trimmed = candidate.trim();
-      return(trimmed.length > 0 ? trimmed : null);
-    }
-  }
-
   return(null);
 }
 

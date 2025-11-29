@@ -2099,7 +2099,7 @@ class WalletProviderHandler {
     }
 
     secureLogger.debug('[KeetaWallet] Removing approval:', approvals[approvalId]);
-    delete approvals[approvalId];
+    Reflect.deleteProperty(approvals, approvalId);
     await this.savePendingOriginApprovals(approvals);
     await this.notifyPendingApprovalsUpdated();
     secureLogger.debug('[KeetaWallet] Approval removed and notifications sent');
@@ -2359,7 +2359,26 @@ class WalletProviderHandler {
           clearTimeout(timeoutId);
           this.requestResultResolvers.delete(requestId);
           this.pendingRequestDecisions.delete(requestId);
-          resolve(typeof result === 'string' ? result : String(result ?? ''));
+          let coerced: string;
+
+          if (typeof result === 'string') {
+            coerced = result;
+          } else if (typeof result === 'number' || typeof result === 'boolean') {
+            coerced = String(result);
+          } else if (typeof result === 'bigint') {
+            coerced = result.toString();
+          } else if (result === null || result === undefined) {
+            coerced = '';
+          } else {
+            // For non-primitive results, fall back to JSON serialization
+            try {
+              coerced = JSON.stringify(result);
+            } catch {
+              coerced = '';
+            }
+          }
+
+          resolve(coerced);
         },
         reject: (error) => {
           clearTimeout(timeoutId);
@@ -3528,7 +3547,7 @@ class WalletProviderHandler {
     const existing = permissions[origin];
     if (existing) {
       const capabilitiesToRemove = extractCapabilityKeys(existing.capabilities);
-      delete permissions[origin];
+      Reflect.deleteProperty(permissions, origin);
       await chrome.storage.local.set({ [ORIGIN_PERMISSIONS_KEY]: permissions });
       if (capabilitiesToRemove.length > 0) {
         await this.removeCapabilitySecrets(origin, capabilitiesToRemove);
@@ -6528,7 +6547,7 @@ class WalletProviderHandler {
         continue;
       }
       if (grant.expiresAt !== null && grant.expiresAt <= now) {
-        delete grants[capability];
+        Reflect.deleteProperty(grants, capability);
         mutated = true;
         await this.deleteCapabilityTokenSecret(origin, capability);
         continue;
@@ -6548,7 +6567,7 @@ class WalletProviderHandler {
           mutated = true;
         } catch (error) {
           secureLogger.error('Failed to migrate legacy capability token to secure storage', { origin, capability, error });
-          delete grants[capability];
+          Reflect.deleteProperty(grants, capability);
           mutated = true;
           await this.deleteCapabilityTokenSecret(origin, capability);
           missingSecrets.add(capability);
@@ -6559,7 +6578,7 @@ class WalletProviderHandler {
         const storedToken = await this.readCapabilityTokenSecret(secretKey);
         if (!storedToken) {
           secureLogger.warn('Capability token secret missing; regenerating token', { origin, capability });
-          delete grants[capability];
+          Reflect.deleteProperty(grants, capability);
           mutated = true;
           await this.deleteCapabilityTokenSecret(origin, capability);
           missingSecrets.add(capability);
@@ -6568,7 +6587,7 @@ class WalletProviderHandler {
         const storedHash = await this.hashCapabilityToken(storedToken);
         if (storedHash !== grant.tokenHash) {
           secureLogger.warn('Capability token hash mismatch; regenerating token', { origin, capability });
-          delete grants[capability];
+          Reflect.deleteProperty(grants, capability);
           mutated = true;
           await this.deleteCapabilityTokenSecret(origin, capability);
           missingSecrets.add(capability);
@@ -6576,7 +6595,7 @@ class WalletProviderHandler {
         }
         resolvedToken = storedToken;
       } else {
-        delete grants[capability];
+        Reflect.deleteProperty(grants, capability);
         mutated = true;
         await this.deleteCapabilityTokenSecret(origin, capability);
         missingSecrets.add(capability);

@@ -208,7 +208,8 @@ const sanitiseValue = (value: unknown, seen: WeakSet<object>, key?: string): unk
     return(Object.fromEntries(entries));
   }
 
-  return(String(value));
+  // Fallback: use an opaque marker for any remaining unsupported value types
+  return('[Unknown value]');
 };
 
 const sanitiseMetadata = (metadata: unknown[]): unknown[] => {
