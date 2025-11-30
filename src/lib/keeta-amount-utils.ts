@@ -38,42 +38,6 @@ const coerceString = (value: unknown): string | null => {
   return (null);
 };
 
-export type CanonicalTokenFields = {
-  ticker: string;
-  decimalPlaces: number | null;
-  fieldType: TokenFieldType;
-};
-
-/**
- * Normalize token-like inputs to canonical SDK naming.
- * Accepts legacy fields (symbol/decimals) but returns ticker/decimalPlaces only.
- */
-export function normalizeTokenFields(value: unknown): CanonicalTokenFields {
-  if (value === null || value === undefined || typeof value !== 'object') {
-    return ({ ticker: '', decimalPlaces: null, fieldType: 'decimalPlaces' });
-  }
-
-  const record = value as Record<string, unknown>;
-  const tickerCandidate = coerceString(
-    'ticker' in record ? record.ticker : ('symbol' in record ? record.symbol : ('name' in record ? record.name : null))
-  );
-
-  const decimalSource = 'decimalPlaces' in record
-    ? record.decimalPlaces
-    : ('decimals' in record ? record.decimals : undefined);
-
-  const decimalPlaces = coerceNumber(decimalSource);
-  const normalisedDecimals = decimalPlaces !== null && Number.isInteger(decimalPlaces) && decimalPlaces >= 0
-    ? Math.trunc(decimalPlaces)
-    : null;
-
-  return ({
-    ticker: tickerCandidate ?? '',
-    decimalPlaces: normalisedDecimals,
-    fieldType: 'decimalPlaces'
-  });
-}
-
 /**
  * Parse base64 encoded metadata
  * Uses browser-compatible base64 decoding

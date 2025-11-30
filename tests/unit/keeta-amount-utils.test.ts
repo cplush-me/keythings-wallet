@@ -34,7 +34,8 @@ describe('keeta-amount-utils', () => {
   });
 
   it('parses decimal strings into bigint amounts respecting metadata', () => {
-    const decimalPlacesMetadata = encodeMetadata({ decimalPlaces: 3, displayName: 'Credits' });
+    // V2 metadata format: uses 'name' field instead of 'displayName'
+    const decimalPlacesMetadata = encodeMetadata({ decimalPlaces: 3, name: 'Credits' });
 
     const parsedAmount = parseDecimalStringToBigInt('123.45', 2);
     expect(parsedAmount).toBe(12345n);

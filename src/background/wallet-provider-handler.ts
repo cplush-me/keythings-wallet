@@ -75,8 +75,7 @@ import {
   getTokenIconFromMetadata,
   getTokenIconDataUrl,
   getBaseTokenIcon,
-  formatTokenAmountWithCommas,
-  normalizeTokenFields
+  formatTokenAmountWithCommas
 } from '../lib/keeta-amount-utils';
 import { processTokenMetadata } from '../lib/token-service';
 import type { TokenMetadata } from '../lib/keeta-provider';
@@ -1481,7 +1480,18 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
 
     case 'createToken': {
       const name = typeof value.name === 'string' && value.name.trim().length > 0 ? value.name : null;
-      const { ticker, decimalPlaces } = normalizeTokenFields(value);
+      const ticker = typeof value.ticker === 'string' ? value.ticker : '';
+      const decimalsRaw = (value as { decimalPlaces?: unknown }).decimalPlaces;
+      let decimalPlaces: number | null = null;
+
+      if (typeof decimalsRaw === 'number' && Number.isFinite(decimalsRaw)) {
+        decimalPlaces = Math.trunc(decimalsRaw);
+      } else if (typeof decimalsRaw === 'string' && decimalsRaw.trim().length > 0) {
+        const parsed = Number(decimalsRaw);
+        if (Number.isFinite(parsed)) {
+          decimalPlaces = Math.trunc(parsed);
+        }
+      }
 
       const initialSupplyValue = (value as { initialSupply?: unknown }).initialSupply;
       const initialSupply = typeof initialSupplyValue === 'string'
@@ -4361,7 +4371,7 @@ class WalletProviderHandler {
             ? state.balances.map((entry) => {
                 const record = entry as { [key: string]: unknown };
                 const tokenRef = record.token ?? record.account ?? record.address ?? null;
-                const { decimalPlaces } = normalizeTokenFields(record);
+                const decimalPlaces = typeof record.decimalPlaces === 'number' ? Math.trunc(record.decimalPlaces) : null;
                 return({
                   token: toTokenAddressString(tokenRef),
                   balance: normaliseBigIntString(record.balance ?? record.amount ?? 0n),
@@ -5526,10 +5536,10 @@ class WalletProviderHandler {
           try {
             // Reuse tokenState if available in closure, otherwise query again for safety
             const state = await client.state({ account: entry.token });
-        const infoUnknown = (state as { info?: unknown } | null | undefined)?.info;
+            const infoUnknown = (state as { info?: unknown } | null | undefined)?.info;
             const info = (infoUnknown && typeof infoUnknown === 'object') ? (infoUnknown as { [key: string]: unknown }) : undefined;
             const maybeName = typeof info?.name === 'string' ? info.name : (typeof info?.displayName === 'string' ? info.displayName : undefined);
-            const { ticker: infoTickerValue } = normalizeTokenFields(info);
+            const infoTickerValue = typeof info?.ticker === 'string' ? info.ticker : undefined;
             if (typeof maybeName === 'string') {infoName = maybeName;}
             if (typeof infoTickerValue === 'string' && infoTickerValue.length > 0) {infoTicker = infoTickerValue;}
           } catch {
@@ -6230,7 +6240,8 @@ class WalletProviderHandler {
       const baseToken = client.baseToken;
       const address = toTokenAddressString(baseToken);
       const metadata = isObject(baseToken) && typeof baseToken.metadata === 'string' ? baseToken.metadata : undefined;
-      const { ticker, decimalPlaces } = normalizeTokenFields(baseToken);
+      const ticker = isObject(baseToken) && typeof baseToken.ticker === 'string' ? baseToken.ticker : undefined;
+      const decimalPlaces = isObject(baseToken) && typeof baseToken.decimalPlaces === 'number' ? baseToken.decimalPlaces : undefined;
       const name = isObject(baseToken) && typeof baseToken.name === 'string' ? baseToken.name : undefined;
       return({
         address,
