@@ -214,6 +214,8 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
   const kycProvidersRef = React.useRef<KYCProviderInstance[]>([]);
   const activeVerificationRef = React.useRef<KYCVerificationInstance | null>(null);
   const verificationPollTimeoutRef = React.useRef<number | null>(null);
+  const verificationPollAttemptsRef = React.useRef(0);
+  const [verificationError, setVerificationError] = React.useState<string | null>(null);
 
   function stopVerificationPolling() {
     if (verificationPollTimeoutRef.current !== null) {
@@ -221,6 +223,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
       verificationPollTimeoutRef.current = null;
     }
     activeVerificationRef.current = null;
+    verificationPollAttemptsRef.current = 0;
   }
 
   function startVerificationPolling() {
@@ -229,9 +232,22 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
       return;
     }
 
+    verificationPollAttemptsRef.current = 0;
+    setVerificationError(null);
+
     const poll = async () => {
       const currentVerification = activeVerificationRef.current;
       if (!currentVerification) {
+        return;
+      }
+
+      verificationPollAttemptsRef.current += 1;
+
+      // Stop polling after a reasonable number of attempts to avoid hanging forever
+      if (verificationPollAttemptsRef.current > 60) {
+        secureLogger.warn('[Certificates] KYC polling exceeded maximum attempts; stopping verification polling.');
+        setVerificationError('We could not confirm certificate issuance from the verification provider. If you completed verification, your certificate may appear later once the provider finishes processing.');
+        stopVerificationPolling();
         return;
       }
 
@@ -250,6 +266,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
         verificationPollTimeoutRef.current = window.setTimeout(poll, retryAfter);
       } catch (error) {
         secureLogger.error('[Certificates] Failed to poll KYC certificates:', error);
+        setVerificationError('Failed to contact verification provider. Certificates may not appear until the provider resolves the issue.');
         stopVerificationPolling();
       }
     };
@@ -642,7 +659,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                   />
                   <Search size={16} className="certificates-region-search-icon" />
                 </div>
-                <Card padded={false}>
+                <Card padded={false} className="certificates-region-card">
                   <div
                     style={{
                       maxHeight: 320,
@@ -772,6 +789,9 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                 <ExternalLink size={16} style={{ marginRight: 6 }} />
                 Continue to Provider
               </Button>
+              {verificationError && (
+                <p className="certificates-connected-error">{verificationError}</p>
+              )}
             </div>
           </div>
         )}

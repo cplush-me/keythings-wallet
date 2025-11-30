@@ -565,8 +565,9 @@
 
 .send-payout-selector-text {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 4px;
 }
 
 .send-payout-selector-title {

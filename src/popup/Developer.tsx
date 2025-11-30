@@ -2859,14 +2859,18 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
       });
 
       if (mountedRef.current) {
-        setTokenResult(result);
+        setTokenResult(result.transactionHash);
 
         // Clear the pending token creation data from storage
         await chrome.storage.local.remove(`pendingTokenCreation_${pendingTokenCreation.id}`);
 
         // Trigger activity refresh by sending a message to the background script
         // This will cause the activity page to refresh when the user navigates to it
-        void sendRuntimeMessage({ type: 'TOKEN_CREATED', tokenAddress: result }).catch((error) => {
+        void sendRuntimeMessage({
+          type: 'TOKEN_CREATED',
+          tokenAddress: result.tokenAddress,
+          transactionHash: result.transactionHash
+        }).catch((error) => {
           if (import.meta.env.DEV) {
             secureLogger.warn('Developer: failed to broadcast token creation event', error);
           }
