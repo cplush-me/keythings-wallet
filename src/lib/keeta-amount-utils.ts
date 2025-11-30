@@ -18,24 +18,24 @@ const isRecord = (value: unknown): value is MetadataRecord =>
 
 const coerceNumber = (value: unknown): number | null => {
   if (typeof value === 'number' && Number.isFinite(value)) {
-    return(value);
+    return (value);
   }
   if (typeof value === 'string' && value.trim().length > 0) {
     const parsed = Number(value);
-    return(Number.isFinite(parsed) ? parsed : null);
+    return (Number.isFinite(parsed) ? parsed : null);
   }
-  return(null);
+  return (null);
 };
 
 const coerceString = (value: unknown): string | null => {
   if (typeof value === 'string') {
-    return(value);
+    return (value);
   }
   if (value && typeof (value as { toString?: () => string }).toString === 'function') {
     const str = (value as { toString: () => string }).toString();
-    return(typeof str === 'string' ? str : null);
+    return (typeof str === 'string' ? str : null);
   }
-  return(null);
+  return (null);
 };
 
 /**
@@ -45,15 +45,15 @@ const coerceString = (value: unknown): string | null => {
 const MetadataRecordSchema = z.record(z.string(), z.unknown());
 
 export function parseMetadata(metadata?: string | null): MetadataRecord | null {
-  if (!metadata) {return(null);}
+  if (!metadata) { return (null); }
 
   try {
     const metadataJson = decodeBase64(metadata);
     const parsed = safeParseJson(metadataJson, MetadataRecordSchema, 'KeetaAmountUtils.parseMetadata');
-    return(parsed.success && isRecord(parsed.data) ? parsed.data : null);
+    return (parsed.success && isRecord(parsed.data) ? parsed.data : null);
   } catch (error) {
     secureLogger.warn('KeetaAmountUtils: failed to decode metadata', error);
-    return(null);
+    return (null);
   }
 }
 
@@ -66,16 +66,16 @@ export function extractDecimalsAndFieldTypeFromMetadata(metadata?: string): {
   fieldType: 'decimalPlaces';
 } {
   const metadataObj = parseMetadata(metadata);
-  if (!metadataObj) {return({ decimalPlaces: 0, fieldType: 'decimalPlaces' });}
+  if (!metadataObj) { return ({ decimalPlaces: 0, fieldType: 'decimalPlaces' }); }
 
   const decimalPlaces = 'decimalPlaces' in metadataObj
     ? coerceNumber(metadataObj.decimalPlaces)
     : null;
   if (decimalPlaces !== null && decimalPlaces >= 0) {
-    return({ decimalPlaces, fieldType: 'decimalPlaces' });
+    return ({ decimalPlaces, fieldType: 'decimalPlaces' });
   }
 
-  return({ decimalPlaces: 0, fieldType: 'decimalPlaces' });
+  return ({ decimalPlaces: 0, fieldType: 'decimalPlaces' });
 }
 
 /**
@@ -93,7 +93,7 @@ export function formatTokenAmount(
   const amount = BigInt(rawAmount);
 
   if (decimalPlaces === 0) {
-    return(amount.toString());
+    return (amount.toString());
   }
 
   // Divide by 10^decimalPlaces
@@ -103,7 +103,7 @@ export function formatTokenAmount(
   const remainder = amount % divisor;
 
   if (remainder === 0n) {
-    return(quotient.toString());
+    return (quotient.toString());
   }
 
   // Format with proper decimal places
@@ -111,10 +111,10 @@ export function formatTokenAmount(
   const displayFractional = remainderStr.replace(/0+$/, '');
 
   if (displayFractional === '') {
-    return(quotient.toString());
+    return (quotient.toString());
   }
 
-  return(`${quotient}.${displayFractional}`);
+  return (`${quotient}.${displayFractional}`);
 }
 
 /**
@@ -139,7 +139,7 @@ export function formatNumberWithCommas(value: bigint | number | string): string 
   const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
   // Return formatted number with decimal part if it exists
-  return(decimalPart !== undefined ? `${formattedInteger}.${decimalPart}` : formattedInteger);
+  return (decimalPart !== undefined ? `${formattedInteger}.${decimalPart}` : formattedInteger);
 }
 
 /**
@@ -148,17 +148,17 @@ export function formatNumberWithCommas(value: bigint | number | string): string 
  */
 function trimImmaterialDecimalZeros(value: string): string {
   if (!value.includes('.')) {
-    return(value);
+    return (value);
   }
 
   const [integerPart, decimalPart] = value.split('.', 2);
   const trimmedDecimals = decimalPart.replace(/0+$/, '');
 
   if (trimmedDecimals.length === 0) {
-    return(integerPart);
+    return (integerPart);
   }
 
-  return(`${integerPart}.${trimmedDecimals}`);
+  return (`${integerPart}.${trimmedDecimals}`);
 }
 
 /**
@@ -170,7 +170,7 @@ export function formatTokenAmountForDisplay(
   decimalPlaces: number = 0,
   _fieldType: 'decimalPlaces' = 'decimalPlaces'
 ): string {
-  return(formatTokenAmount(rawAmount, decimalPlaces));
+  return (formatTokenAmount(rawAmount, decimalPlaces));
 }
 
 /**
@@ -183,7 +183,7 @@ export function formatTokenAmountWithCommas(
 ): string {
   const formatted = formatTokenAmount(rawAmount, decimalPlaces);
   const withCommas = formatNumberWithCommas(formatted);
-  return(trimImmaterialDecimalZeros(withCommas));
+  return (trimImmaterialDecimalZeros(withCommas));
 }
 
 /**
@@ -195,12 +195,12 @@ const normaliseDecimalInput = (
   decimalString: string
 ): { sign: 1n | -1n; integerPart: string; fractionalPart: string } | null => {
   if (!decimalString) {
-    return(null);
+    return (null);
   }
 
   const trimmed = decimalString.trim();
   if (!trimmed) {
-    return(null);
+    return (null);
   }
 
   const cleanString = trimmed.replace(/,/g, '');
@@ -210,12 +210,12 @@ const normaliseDecimalInput = (
   const unsigned = hasExplicitSign ? cleanString.slice(1) : cleanString;
 
   if (!unsigned) {
-    return(null);
+    return (null);
   }
 
   const dotCount = (unsigned.match(/\./g) ?? []).length;
   if (dotCount > 1) {
-    throw(new Error('Invalid decimal amount'));
+    throw (new Error('Invalid decimal amount'));
   }
 
   const [rawIntegerPart = '', rawFractionalPart = ''] = unsigned.split('.', 2);
@@ -225,13 +225,13 @@ const normaliseDecimalInput = (
     !DECIMAL_SEGMENT_PATTERN.test(rawFractionalPart) ||
     (rawIntegerPart === '' && rawFractionalPart === '')
   ) {
-    throw(new Error('Invalid decimal amount'));
+    throw (new Error('Invalid decimal amount'));
   }
 
   const integerPart = rawIntegerPart === '' ? '0' : rawIntegerPart;
   const fractionalPart = rawFractionalPart;
 
-  return({
+  return ({
     sign,
     integerPart,
     fractionalPart
@@ -250,7 +250,7 @@ export function parseDecimalStringToBigInt(
   const normalised = normaliseDecimalInput(decimalString);
 
   if (!normalised) {
-    return(0n);
+    return (0n);
   }
 
   const { sign, integerPart, fractionalPart } = normalised;
@@ -259,7 +259,7 @@ export function parseDecimalStringToBigInt(
     const overflow = fractionalPart.slice(decimalPlaces);
     const hasPrecisionOverflow = overflow.replace(/0+$/u, '').length > 0;
     if (hasPrecisionOverflow) {
-      throw(new Error('Input exceeds token precision'));
+      throw (new Error('Input exceeds token precision'));
     }
   }
 
@@ -267,24 +267,33 @@ export function parseDecimalStringToBigInt(
   const truncatedFraction = fractionalPart.slice(0, decimalPlaces);
   const paddedFraction = truncatedFraction.padEnd(decimalPlaces, '0');
   const fractionalValue = decimalPlaces === 0 || paddedFraction === '' ? 0n : BigInt(paddedFraction);
-  return(sign * (BigInt(integerPart) * multiplier + fractionalValue));
+  return (sign * (BigInt(integerPart) * multiplier + fractionalValue));
 }
 
 /**
  * Get token display name from metadata
+ * V2 metadata doesn't have a 'name' field, only 'ticker'
+ * V1 had: displayName, name, symbol (nested in kis)
  */
 export function getTokenDisplayName(metadata?: string): string {
   const metadataObj = parseMetadata(metadata);
-  if (!metadataObj) {return('');}
+  if (!metadataObj) { return (''); }
 
+  // V1 format: Check for displayName first
   const displayName = 'displayName' in metadataObj ? coerceString(metadataObj.displayName) : null;
-  if (displayName) {return(displayName);}
+  if (displayName) { return (displayName); }
 
+  // V1 format: Check for name field
   const name = 'name' in metadataObj ? coerceString(metadataObj.name) : null;
-  if (name) {return(name);}
+  if (name) { return (name); }
 
+  // V2 format: ticker is at root level (no 'name' field in V2)
+  const ticker = 'ticker' in metadataObj ? coerceString(metadataObj.ticker) : null;
+  if (ticker) { return (ticker); }
+
+  // V1 format: Fallback to symbol
   const symbol = 'symbol' in metadataObj ? coerceString(metadataObj.symbol) : null;
-  return(symbol ?? '');
+  return (symbol ?? '');
 }
 
 /**
@@ -292,16 +301,16 @@ export function getTokenDisplayName(metadata?: string): string {
  */
 export function getTokenTicker(metadata?: string): string {
   const metadataObj = parseMetadata(metadata);
-  if (!metadataObj) {return('');}
+  if (!metadataObj) { return (''); }
 
   const symbol = 'symbol' in metadataObj ? coerceString(metadataObj.symbol) : null;
-  if (symbol) {return(symbol);}
+  if (symbol) { return (symbol); }
 
   const ticker = 'ticker' in metadataObj ? coerceString(metadataObj.ticker) : null;
-  if (ticker) {return(ticker);}
+  if (ticker) { return (ticker); }
 
   const name = 'name' in metadataObj ? coerceString(metadataObj.name) : null;
-  return(name ?? '');
+  return (name ?? '');
 }
 
 /**
@@ -309,14 +318,14 @@ export function getTokenTicker(metadata?: string): string {
  */
 export function getTokenAccessModeFromMetadata(metadata?: string | null): 'private' | 'public' | null {
   const metadataObj = parseMetadata(metadata);
-  if (!metadataObj) {return(null);}
+  if (!metadataObj) { return (null); }
 
   const accessMode = 'accessMode' in metadataObj ? coerceString(metadataObj.accessMode) : null;
   if (accessMode === 'private' || accessMode === 'public') {
-    return(accessMode);
+    return (accessMode);
   }
 
-  return(null);
+  return (null);
 }
 
 /**
@@ -343,11 +352,11 @@ const isValidShape = (value: unknown): value is KeetaTokenIcon['shape'] =>
 const isKeetaTokenIcon = (icon: MetadataRecord): icon is KeetaTokenIcon => {
   const type = icon.type;
   if (type !== 'badge' && type !== 'badge-square' && type !== 'image') {
-    return(false);
+    return (false);
   }
 
   if (!isValidShape(icon.shape)) {
-    return(false);
+    return (false);
   }
 
   const optionalStringKeys = [
@@ -360,26 +369,42 @@ const isKeetaTokenIcon = (icon: MetadataRecord): icon is KeetaTokenIcon => {
     'mimeType'
   ] as const;
 
-  return(optionalStringKeys.every(key => isOptionalString(icon[key])));
+  return (optionalStringKeys.every(key => isOptionalString(icon[key])));
 };
 
 /**
  * Retrieves token icon data from metadata according to Keeta Token Icon Standard (KIS)
+ * Supports both V1 (nested kis.icon) and V2 (flattened icon/iconType) formats
  */
 export function getTokenIconFromMetadata(metadata?: string): KeetaTokenIcon | null {
   const metadataObj = parseMetadata(metadata);
-  if (!metadataObj) {return(null);}
+  if (!metadataObj) { return (null); }
 
+  // V1 format: Check for nested kis structure
   const kis = 'kis' in metadataObj && isRecord(metadataObj.kis) ? metadataObj.kis : null;
-  if (!kis) {return(null);}
+  if (kis) {
+    const version = 'version' in kis ? coerceString(kis.version) : null;
+    const icon = 'icon' in kis && isRecord(kis.icon) ? kis.icon : null;
 
-  const version = 'version' in kis ? coerceString(kis.version) : null;
-  const icon = 'icon' in kis && isRecord(kis.icon) ? kis.icon : null;
-
-  if (version === '1.0' && icon && isKeetaTokenIcon(icon)) {
-    return(icon);
+    if (version === '1.0' && icon && isKeetaTokenIcon(icon)) {
+      return (icon);
+    }
   }
-  return(null);
+
+  // V2 format: Check for flattened icon structure (icon and iconType at root)
+  const hasIconData = 'icon' in metadataObj && typeof metadataObj.icon === 'string';
+  const hasIconType = 'iconType' in metadataObj && typeof metadataObj.iconType === 'string';
+
+  if (hasIconData) {
+    // V2 structure has icon as base64 string and iconType as mime type
+    return ({
+      type: 'image',
+      imageData: metadataObj.icon as string,
+      mimeType: hasIconType ? (metadataObj.iconType as string) : 'image/webp'
+    });
+  }
+
+  return (null);
 }
 
 const ALLOWED_ICON_MIME_TYPES = new Set([
@@ -397,33 +422,33 @@ const DANGEROUS_HREF_PATTERN = /\s(?:href|xlink:href)\s*=\s*['"]\s*javascript:/g
 
 function sanitizeSvgMarkup(svg: string): string | null {
   if (!svg) {
-    return(null);
+    return (null);
   }
   if (SCRIPT_TAG_PATTERN.test(svg)) {
-    return(null);
+    return (null);
   }
   if (EVENT_HANDLER_PATTERN.test(svg)) {
-    return(null);
+    return (null);
   }
   if (DANGEROUS_HREF_PATTERN.test(svg)) {
-    return(null);
+    return (null);
   }
-  return(svg);
+  return (svg);
 }
 
 function ensureSafeDataUrl(url: string): string | null {
   if (!url.startsWith('data:')) {
-    return(null);
+    return (null);
   }
 
   const match = /^data:([^;,]+)(;base64)?,(.*)$/is.exec(url);
   if (!match) {
-    return(null);
+    return (null);
   }
 
   const mimeType = match[1].toLowerCase();
   if (!ALLOWED_ICON_MIME_TYPES.has(mimeType)) {
-    return(null);
+    return (null);
   }
 
   const isBase64 = Boolean(match[2]);
@@ -434,34 +459,34 @@ function ensureSafeDataUrl(url: string): string | null {
     try {
       svgContent = isBase64 ? atob(payload) : decodeURIComponent(payload);
     } catch {
-      return(null);
+      return (null);
     }
     if (!sanitizeSvgMarkup(svgContent)) {
-      return(null);
+      return (null);
     }
   }
 
-  return(`data:${mimeType}${isBase64 ? ';base64' : ''},${payload}`);
+  return (`data:${mimeType}${isBase64 ? ';base64' : ''},${payload}`);
 }
 
 function createSafeDataUrlFromBase64(mimeType: string, base64Data: string): string | null {
   const normalizedMime = mimeType.toLowerCase();
   if (!ALLOWED_ICON_MIME_TYPES.has(normalizedMime)) {
-    return(null);
+    return (null);
   }
 
   if (normalizedMime === 'image/svg+xml') {
     try {
       const svgContent = atob(base64Data);
       if (!sanitizeSvgMarkup(svgContent)) {
-        return(null);
+        return (null);
       }
     } catch {
-      return(null);
+      return (null);
     }
   }
 
-  return(`data:${normalizedMime};base64,${base64Data}`);
+  return (`data:${normalizedMime};base64,${base64Data}`);
 }
 
 /**
@@ -470,31 +495,31 @@ function createSafeDataUrlFromBase64(mimeType: string, base64Data: string): stri
 export function getTokenIconDataUrl(icon: KeetaTokenIcon): string {
   if (icon.type === 'image' && icon.imageData) {
     if (icon.imageData.startsWith('data:')) {
-      return(ensureSafeDataUrl(icon.imageData) ?? '');
+      return (ensureSafeDataUrl(icon.imageData) ?? '');
     }
 
     if (icon.mimeType && !icon.imageData.includes(',')) {
-      return(createSafeDataUrlFromBase64(icon.mimeType, icon.imageData) ?? '');
+      return (createSafeDataUrlFromBase64(icon.mimeType, icon.imageData) ?? '');
     }
 
     // Reject non data-URL sources to prevent unexpected remote loads
-    return('');
+    return ('');
   }
 
   if (icon.svg) {
     const sanitized = sanitizeSvgMarkup(icon.svg);
     if (!sanitized) {
-      return('');
+      return ('');
     }
     try {
       const base64 = btoa(sanitized);
-      return(createSafeDataUrlFromBase64('image/svg+xml', base64) ?? '');
+      return (createSafeDataUrlFromBase64('image/svg+xml', base64) ?? '');
     } catch {
-      return('');
+      return ('');
     }
   }
 
-  return('');
+  return ('');
 }
 
 /**
@@ -514,7 +539,7 @@ export function createFallbackTokenIcon(symbol: string): KeetaTokenIcon {
   const colorIndex = symbol.length % colors.length;
   const color = colors[colorIndex];
 
-  return({
+  return ({
     type: 'badge',
     letter,
     bgColor: color.bg,
@@ -529,7 +554,7 @@ export function createFallbackTokenIcon(symbol: string): KeetaTokenIcon {
  * This provides a consistent icon for the base token across the application
  */
 export function createBaseTokenKIS(): KeetaTokenIcon {
-  return({
+  return ({
     type: 'image',
     imageData: baseTokenIconDataUrl,
     mimeType: 'image/jpeg',
@@ -541,7 +566,7 @@ export function createBaseTokenKIS(): KeetaTokenIcon {
  * Gets KIS icon for base token (KTA) - provides consistent base token icon
  */
 export function getBaseTokenIcon(): KeetaTokenIcon | null {
-  return(createBaseTokenKIS());
+  return (createBaseTokenKIS());
 }
 
 /**
@@ -562,7 +587,7 @@ export function formatNumberWithNotation(value: bigint | number | string): strin
       if (length > 12) {
         const coefficient = parseFloat(numStr.substring(0, 3) + '.' + numStr.substring(3, 5));
         const exponent = length - 1;
-        return(`${coefficient} x 10^${exponent}`);
+        return (`${coefficient} x 10^${exponent}`);
       }
       num = Number(value);
     } else {
@@ -580,11 +605,11 @@ export function formatNumberWithNotation(value: bigint | number | string): strin
     const coefficient = num / Math.pow(10, exponent);
     // Round to 1 decimal place
     const roundedCoefficient = Math.round(coefficient * 10) / 10;
-    return(`${roundedCoefficient} x 10^${exponent}`);
+    return (`${roundedCoefficient} x 10^${exponent}`);
   }
 
   // For smaller numbers, use comma formatting
-  return(formatNumberWithCommas(value));
+  return (formatNumberWithCommas(value));
 }
 
 /**
@@ -606,7 +631,7 @@ export async function fetchKtaPriceData(): Promise<KtaPriceData | null> {
     );
 
     if (!response.ok) {
-      throw(new Error(`CoinGecko API error: ${response.status}`));
+      throw (new Error(`CoinGecko API error: ${response.status}`));
     }
 
     const payload: unknown = await response.json();
@@ -614,19 +639,19 @@ export async function fetchKtaPriceData(): Promise<KtaPriceData | null> {
 
     if (!parsed.success) {
       secureLogger.warn('Invalid CoinGecko price payload for KTA data', z.treeifyError(parsed.error));
-      return(null);
+      return (null);
     }
 
     const priceData = parsed.data.keeta;
 
-    return({
+    return ({
       price: priceData.usd,
       change24h: priceData.usd_24h_change ?? 0,
       lastUpdated: Date.now()
     });
   } catch (error) {
     secureLogger.warn('Failed to fetch KTA price data:', error);
-    return(null);
+    return (null);
   }
 }
 
@@ -645,7 +670,7 @@ export function calculateKtaUsdValue(
   const remainder = Number(ktaAmount % divisor);
   const decimalAmount = quotient + (remainder / Math.pow(10, decimalPlaces));
 
-  return(decimalAmount * ktaPrice);
+  return (decimalAmount * ktaPrice);
 }
 
 /**
@@ -660,7 +685,7 @@ export function formatKtaWithUsdValue(
   const formattedAmount = formatTokenAmountWithCommas(ktaAmount, decimalPlaces);
 
   if (!ktaPriceData) {
-    return({
+    return ({
       amount: formattedAmount,
       usdValue: '—',
       change24h: '—',
@@ -682,7 +707,7 @@ export function formatKtaWithUsdValue(
       ? 'price-change-negative'
       : 'price-change-neutral';
 
-  return({
+  return ({
     amount: formattedAmount,
     usdValue: `$${formattedUsdValue}`,
     change24h: ` (${formattedChange} 24h)`,

@@ -233,10 +233,10 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   } | null>(null);
   const [tokenDetailDraft, setTokenDetailDraft] = React.useState<{ name: string; ticker: string }>({ name: '', ticker: '' });
   const [isSavingTokenDetails, setIsSavingTokenDetails] = React.useState(false);
-  
+
   // Wallet access state
   const [walletAccessMode, setWalletAccessMode] = React.useState<'private' | 'public'>('public');
-  
+
 
   // Supply state
   const [supplyState, setSupplyState] = React.useState<TokenSupplyState | null>(null);
@@ -323,7 +323,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
           const aclEntries = await client.listACLsByEntity({ account: tokenAccount });
           const adminAcls = aclEntries.filter(acl => {
             const flags = acl.permissions?.base?.flags || [];
-            return flags.some(flag => 
+            return flags.some(flag =>
               flag === 'OWNER' ||
               flag === 'ADMIN' ||
               flag === 'TOKEN_ADMIN_SUPPLY' ||
@@ -448,7 +448,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   const [approvedAccountsCount, setApprovedAccountsCount] = React.useState(0);
   const [approvedAccountsCountLoading, setApprovedAccountsCountLoading] = React.useState(false);
   const [approvedAccountsReloadKey, setApprovedAccountsReloadKey] = React.useState(0);
-  
+
   // Manage tokens state
   const [createdTokens, setCreatedTokens] = React.useState<TokenInfo[]>([]);
   const [, setTokensLoading] = React.useState(false);
@@ -461,11 +461,11 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 
   const _tokensResetKey = React.useMemo(() => {
     if (!deferredCreatedTokens.length) {
-      return'empty';
+      return 'empty';
     }
 
     const firstToken = deferredCreatedTokens[0];
-    return`${firstToken.address}:${firstToken.metadata ?? ''}`;
+    return `${firstToken.address}:${firstToken.metadata ?? ''}`;
   }, [deferredCreatedTokens]);
 
 
@@ -661,13 +661,13 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
     try {
       // Try to get KIS icon from metadata
       let tokenIcon = token.metadata ? getTokenIconFromMetadata(token.metadata) : null;
-      
+
       // If no KIS icon found, create fallback icon (same as Dashboard)
       if (!tokenIcon) {
         const fallbackIcon = createFallbackTokenIcon(token.ticker || 'T');
         return getTokenIconDataUrl(fallbackIcon);
       }
-      
+
       // Return KIS icon if found
       return getTokenIconDataUrl(tokenIcon);
     } catch (err) {
@@ -728,7 +728,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
     window.addEventListener('focus', handleVisibilityChange);
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
-    return() => {
+    return () => {
       window.removeEventListener('focus', handleVisibilityChange);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
@@ -780,7 +780,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   const handleCreateToken = React.useCallback(
     async (event: React.FormEvent) => {
       event.preventDefault();
-      
+
       // Check if we have a valid admin address from either source
       const currentAdminAddress = adminAddress || client?.account?.publicKeyString?.toString?.() || '';
       if (!currentAdminAddress) {
@@ -822,7 +822,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
         }
 
         const decimalsNumber = parseInt(tokenDecimals);
-        
+
         if (isNaN(decimalsNumber) || decimalsNumber < 0 || decimalsNumber > 18) {
           setErrors({ decimalPlaces: "Token decimal places must be between 0 and 18." });
           return;
@@ -835,7 +835,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
         // If user enters "9" with 8 decimal places, they should get 9.00000000 tokens
         // This means we need to mint 900000000 raw units (9 * 10^8)
         const actualSupply = BigInt(tokenSupply) * (BigInt(10) ** BigInt(decimalsNumber));
-        
+
         // Create metadata object with ticker and icon data
         const metadata: TokenCreationMetadata = {
           ticker: tokenTicker,
@@ -844,8 +844,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
           access: tokenAccess,
           name: tokenName  // Also store name in metadata for consistency
         };
-        
-        
+
+
 
         // Attach icon metadata when available, ensuring it respects on-chain size limits
         if (uploadedImage) {
@@ -908,7 +908,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
           const hasDuplicate = existingTokens.some((t) => {
             const existingTicker = (t.ticker || '').toString().toUpperCase();
             const existingName = getTokenDisplayName(t.metadata || '') || '';
-            return(
+            return (
               (tokenTicker && existingTicker === tokenTicker.toUpperCase()) ||
               (tokenName && existingName === tokenName)
             );
@@ -935,7 +935,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
           adminAddress,
           createdAt: Date.now()
         };
-        
+
 
         // Store the token creation data
         await chrome.storage.local.set({
@@ -1108,49 +1108,49 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
           </div>
         )}
       </div>
-        <div className="developer-actions-grid">
-          {/* Keeta Native Tokens Section */}
-          <div className="developer-tokens-section">
-            <h3 className="developer-section-label">Keeta Native Tokens</h3>
-            <div className="developer-tokens-actions">
+      <div className="developer-actions-grid">
+        {/* Keeta Native Tokens Section */}
+        <div className="developer-tokens-section">
+          <h3 className="developer-section-label">Keeta Native Tokens</h3>
+          <div className="developer-tokens-actions">
 
-            </div>
           </div>
+        </div>
 
-          {/* Keeta Storage Accounts Section */}
-          <div className="developer-storage-section">
-            <h3 className="developer-section-label">Keeta Storage Accounts</h3>
-              <div className="developer-storage-actions">
-                {/* Create Storage */}
-                <div className="developer-action-section">
-                  <Button
-                    type="button"
-                    disabled
-                    className="developer-button--disabled"
-                    variant="surface"
-                    size="compact"
-                  >
-                    <HardDrive size={16} />
-                    <span>Create storage</span>
-                  </Button>
-                </div>
+        {/* Keeta Storage Accounts Section */}
+        <div className="developer-storage-section">
+          <h3 className="developer-section-label">Keeta Storage Accounts</h3>
+          <div className="developer-storage-actions">
+            {/* Create Storage */}
+            <div className="developer-action-section">
+              <Button
+                type="button"
+                disabled
+                className="developer-button--disabled"
+                variant="surface"
+                size="compact"
+              >
+                <HardDrive size={16} />
+                <span>Create storage</span>
+              </Button>
+            </div>
 
-                {/* Manage Storage */}
-                <div className="developer-action-section">
-                  <Button
-                    type="button"
-                    disabled
-                    className="developer-button--disabled"
-                    variant="surface"
-                    size="compact"
-                  >
-                    <Wrench size={16} />
-                    <span>Manage storage</span>
-                  </Button>
-                </div>
+            {/* Manage Storage */}
+            <div className="developer-action-section">
+              <Button
+                type="button"
+                disabled
+                className="developer-button--disabled"
+                variant="surface"
+                size="compact"
+              >
+                <Wrench size={16} />
+                <span>Manage storage</span>
+              </Button>
             </div>
           </div>
         </div>
+      </div>
     </div>
   );
 
@@ -1158,7 +1158,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   const _renderCreateTokenView = () => {
     const formId = 'createTokenForm';
 
-    return(
+    return (
       <div className="contacts-content developer-content developer-content--create-token token-form-page">
         <div className="token-form-layout">
           <div className="unified-page-header token-form-header">
@@ -1245,7 +1245,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                         const isOverLimit = kisBase64Length > 5464;
                         const percentage = Math.round((kisBase64Length / 5464) * 100);
 
-                        return(
+                        return (
                           <div className="token-kis-stack">
                             <div className="token-kis-row">
                               <span className="token-kis-label">Blockchain Data Size</span>
@@ -1433,7 +1433,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   // Render token detail view
   const renderTokenDetailView = () => {
     if (!selectedToken) {
-      return(
+      return (
         <div className="developer-container">
           <div className="contacts-content developer-content">
             <div className="unified-page-header">
@@ -1446,7 +1446,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
     }
 
 
-    return(
+    return (
       <div className="contacts-content developer-content">
         <div className="unified-page-header">
           <h1>{selectedToken.name}</h1>
@@ -1457,8 +1457,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
           {/* Access Control */}
           <div className="token-detail-section-header">
             <h3>Access Control</h3>
-            <Button 
-              className="token-detail-edit-btn" 
+            <Button
+              className="token-detail-edit-btn"
               title="Edit access control settings"
               onClick={() => navigateTo('wallet-access')}
               variant="surface"
@@ -1472,7 +1472,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
               {tokenState?.accessMode === 'private' ? 'Restricted' : 'No restrictions'}
             </span>
           </div>
-          
+
           <div className="token-detail-divider"></div>
 
           {/* Dynamic Access Management */}
@@ -1481,8 +1481,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
             <>
               <div className="token-detail-section-header">
                 <h3>Approved Accounts</h3>
-                <Button 
-                  className="token-detail-edit-btn" 
+                <Button
+                  className="token-detail-edit-btn"
                   title="Edit approved accounts"
                   onClick={() => navigateTo('approved-accounts')}
                   variant="surface"
@@ -1509,8 +1509,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
             <>
               <div className="token-detail-section-header">
                 <h3>Blocked Accounts</h3>
-                <Button 
-                  className="token-detail-edit-btn" 
+                <Button
+                  className="token-detail-edit-btn"
                   title="Edit blocked accounts"
                   onClick={() => navigateTo('blocked-accounts')}
                   variant="surface"
@@ -1526,12 +1526,12 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
               </div>
             </>
           )}
-          
+
           <div className="token-detail-divider"></div>
 
           {/* Supply Section */}
-            <div className="token-detail-section-header">
-              <h3>Supply</h3>
+          <div className="token-detail-section-header">
+            <h3>Supply</h3>
             <Button
               className="token-detail-edit-btn"
               title="View supply details"
@@ -1545,7 +1545,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
             >
               <ArrowRight size={14} />
             </Button>
-            </div>
+          </div>
           <div className="token-detail-section-content">
             <div className="token-detail-supply">
               {(() => {
@@ -1555,11 +1555,11 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                   const decimals = selectedToken.decimalPlaces ?? 0;
                   const distributedValue = selectedToken.distributed ?? 0n;
                   const unallocatedValue = supplyValue - distributedValue;
-                  
+
                   const formattedTotal = (Number(supplyValue) / Math.pow(10, decimals || 0)).toLocaleString();
                   const formattedDistributed = (Number(distributedValue) / Math.pow(10, decimals || 0)).toLocaleString();
                   const formattedUnallocated = (Number(unallocatedValue) / Math.pow(10, decimals || 0)).toLocaleString();
-                  
+
                   const distributedPercent = supplyValue > 0n
                     ? `${Math.round(Number(distributedValue * 100n / supplyValue))}%`
                     : '0%';
@@ -1567,7 +1567,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                     ? `${Math.round(Number(unallocatedValue * 100n / supplyValue))}%`
                     : '0%';
 
-                  return(
+                  return (
                     <>
                       <div className="token-detail-supply-row">
                         <span className="token-detail-supply-label">Total:</span>
@@ -1600,7 +1600,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                   supplySnapshot.decimalPlaces,
                   supplySnapshot.fieldType
                 );
-                
+
                 const distributedPercent = supplySnapshot.total > 0n
                   ? `${Number((supplySnapshot.distributed * 10000n) / supplySnapshot.total) / 100}%`
                   : '0%';
@@ -1608,7 +1608,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                   ? `${Number((supplySnapshot.unallocated * 10000n) / supplySnapshot.total) / 100}%`
                   : '0%';
 
-                return(
+                return (
                   <>
                     <div className="token-detail-supply-row">
                       <span className="token-detail-supply-label">Total:</span>
@@ -1627,14 +1627,14 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
               })()}
             </div>
           </div>
-          
+
           <div className="token-detail-divider"></div>
 
           {/* Admins Section */}
           <div className="token-detail-section-header">
             <h3>Admins</h3>
-            <Button 
-              className="token-detail-edit-btn" 
+            <Button
+              className="token-detail-edit-btn"
               title="Edit admins"
               onClick={() => navigateTo('admins', {
                 skipHistory: true,
@@ -1768,7 +1768,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
       await refreshSupplyState({ withHistory: true });
     } catch (error) {
       secureLogger.error('Failed to mint tokens', error);
-      
+
       // Provide more specific error messages based on error type
       let errorMessage = 'Unknown error occurred';
       if (error instanceof Error) {
@@ -1782,7 +1782,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
           errorMessage = error.message;
         }
       }
-      
+
       alert(`Mint failed: ${errorMessage}`);
     } finally {
       setIsRefreshingSupply(false);
@@ -1837,7 +1837,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
       await refreshSupplyState({ withHistory: true });
     } catch (error) {
       secureLogger.error('Failed to burn tokens', error);
-      
+
       // Provide more specific error messages based on error type
       let errorMessage = 'Unknown error occurred';
       if (error instanceof Error) {
@@ -1851,7 +1851,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
           errorMessage = error.message;
         }
       }
-      
+
       alert(`Burn failed: ${errorMessage}`);
     } finally {
       setIsRefreshingSupply(false);
@@ -1948,7 +1948,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
       await refreshSupplyState({ withHistory: true });
     } catch (error) {
       secureLogger.error('Failed to distribute tokens', error);
-      
+
       // Provide more specific error messages based on error type
       let errorMessage = 'Unknown error occurred';
       if (error instanceof Error) {
@@ -1962,7 +1962,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
           errorMessage = error.message;
         }
       }
-      
+
       alert(`Distribution failed: ${errorMessage}`);
     } finally {
       setIsRefreshingSupply(false);
@@ -1977,7 +1977,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 
   const renderTokenSupplyView = () => {
     if (!selectedToken) {
-      return(
+      return (
         <div className="developer-container">
           <div className="contacts-content developer-content">
             <div className="unified-page-header">
@@ -1992,104 +1992,104 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
     const viewSupply = supplyState ?? tokenState?.supply ?? null;
     const isLoading = !viewSupply;
 
-    return(
+    return (
       <div className="developer-container">
         <div className="contacts-content developer-content">
           <div className="token-supply-container">
-          <div className="unified-page-header">
-            <h1>Token Supply</h1>
-            <p>Review and manage the token supply</p>
-          </div>
+            <div className="unified-page-header">
+              <h1>Token Supply</h1>
+              <p>Review and manage the token supply</p>
+            </div>
 
-          <div className="token-supply-summary-card">
-            <div className="token-supply-summary">
-              <div className="token-supply-summary-row">
-                <span className="token-supply-summary-label">Total Supply</span>
-                <span className="token-supply-summary-value">
-                  {viewSupply
-                    ? formatSupplyAmount(viewSupply.total, viewSupply.decimalPlaces, viewSupply.fieldType)
-                    : '—'}
-                </span>
-              </div>
-              <div className="token-supply-summary-divider"></div>
-              <div className="token-supply-summary-subrow">
-                <span className="token-supply-summary-sub-label">Distributed</span>
-                <span className="token-supply-summary-sub-value">
-                  {viewSupply
-                    ? (() => {
+            <div className="token-supply-summary-card">
+              <div className="token-supply-summary">
+                <div className="token-supply-summary-row">
+                  <span className="token-supply-summary-label">Total Supply</span>
+                  <span className="token-supply-summary-value">
+                    {viewSupply
+                      ? formatSupplyAmount(viewSupply.total, viewSupply.decimalPlaces, viewSupply.fieldType)
+                      : '—'}
+                  </span>
+                </div>
+                <div className="token-supply-summary-divider"></div>
+                <div className="token-supply-summary-subrow">
+                  <span className="token-supply-summary-sub-label">Distributed</span>
+                  <span className="token-supply-summary-sub-value">
+                    {viewSupply
+                      ? (() => {
                         const formattedDistributed = formatSupplyAmount(viewSupply.distributed, viewSupply.decimalPlaces, viewSupply.fieldType);
                         const distributedPercent = viewSupply.total > 0n
                           ? `${Number((viewSupply.distributed * 10000n) / viewSupply.total) / 100}%`
                           : '0%';
-                        return`${formattedDistributed} (${distributedPercent})`;
+                        return `${formattedDistributed} (${distributedPercent})`;
                       })()
-                    : '—'}
-                </span>
-              </div>
-              <div className="token-supply-summary-subrow">
-                <span className="token-supply-summary-sub-label">Unallocated</span>
-                <span className="token-supply-summary-sub-value">
-                  {viewSupply
-                    ? (() => {
+                      : '—'}
+                  </span>
+                </div>
+                <div className="token-supply-summary-subrow">
+                  <span className="token-supply-summary-sub-label">Unallocated</span>
+                  <span className="token-supply-summary-sub-value">
+                    {viewSupply
+                      ? (() => {
                         const formattedUnallocated = formatSupplyAmount(viewSupply.unallocated, viewSupply.decimalPlaces, viewSupply.fieldType);
                         const unallocatedPercent = viewSupply.total > 0n
                           ? `${Number((viewSupply.unallocated * 10000n) / viewSupply.total) / 100}%`
                           : '0%';
-                        return`${formattedUnallocated} (${unallocatedPercent})`;
+                        return `${formattedUnallocated} (${unallocatedPercent})`;
                       })()
-                    : '—'}
-                </span>
+                      : '—'}
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="token-supply-actions">
-            <ActionButton
-              type="button"
-              label="Burn Tokens"
-              icon={<Flame size={16} />}
-              variant="primary"
-              onClick={handleBurnTokens}
-              disabled={isRefreshingSupply}
-            />
-            <ActionButton
-              type="button"
-              label="Mint Tokens"
-              icon={<Plus size={16} />}
-              variant="primary"
-              onClick={handleMintTokens}
-              disabled={isRefreshingSupply}
-            />
-            <ActionButton
-              type="button"
-              label="Distribute Tokens"
-              icon={<Send size={16} />}
-              variant="primary"
-              onClick={handleDistributeTokens}
-              disabled={isRefreshingSupply}
-            />
-            <ActionButton
-              type="button"
-              label="Past Distribution"
-              icon={<Activity size={16} />}
-              variant="primary"
-              onClick={handlePastDistribution}
-              disabled={isRefreshingSupply}
-            />
-          </div>
+            <div className="token-supply-actions">
+              <ActionButton
+                type="button"
+                label="Burn Tokens"
+                icon={<Flame size={16} />}
+                variant="primary"
+                onClick={handleBurnTokens}
+                disabled={isRefreshingSupply}
+              />
+              <ActionButton
+                type="button"
+                label="Mint Tokens"
+                icon={<Plus size={16} />}
+                variant="primary"
+                onClick={handleMintTokens}
+                disabled={isRefreshingSupply}
+              />
+              <ActionButton
+                type="button"
+                label="Distribute Tokens"
+                icon={<Send size={16} />}
+                variant="primary"
+                onClick={handleDistributeTokens}
+                disabled={isRefreshingSupply}
+              />
+              <ActionButton
+                type="button"
+                label="Past Distribution"
+                icon={<Activity size={16} />}
+                variant="primary"
+                onClick={handlePastDistribution}
+                disabled={isRefreshingSupply}
+              />
+            </div>
 
-          {isLoading ? (
-            <div className="token-supply-history-empty">Fetching token supply information…</div>
-          ) : null}
+            {isLoading ? (
+              <div className="token-supply-history-empty">Fetching token supply information…</div>
+            ) : null}
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
   };
 
   const renderTokenDetailEditView = () => {
     if (!selectedToken) {
-      return(
+      return (
         <div className="contacts-content developer-content">
           <div className="unified-page-header">
             <h1>Token Not Found</h1>
@@ -2099,7 +2099,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
       );
     }
 
-    return(
+    return (
       <div className="contacts-content developer-content developer-content--token-detail-edit">
         <div className="token-detail-edit-layout">
           <div className="unified-page-header token-detail-edit-header">
@@ -2248,7 +2248,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
         <h2 className="send-review-title">Review Token Creation</h2>
         <p className="send-review-subtitle">Please review the token details before creation</p>
       </header>
-      
+
       <div className="send-review-container">
         <section className="send-review-section">
           <div className="send-review-grid">
@@ -2292,7 +2292,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                       return quotient.toString();
                     }
 
-                    return`${quotient}.${displayFractional}`;
+                    return `${quotient}.${displayFractional}`;
                   })() : ''}
                 </span>
               </div>
@@ -2315,7 +2315,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
           </div>
         </section>
       </div>
-      
+
       <div className="send-review-actions">
         <ActionButton
           label="Create Token"
@@ -2410,7 +2410,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
     const isSuccess = !tokenCreationError && tokenResult;
     const isError = !!tokenCreationError;
 
-    return(
+    return (
       <div className="send-result" role="status" aria-live="polite">
         <div className="send-result-content">
           <div className="send-result-icon">
@@ -2420,7 +2420,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
             {isSuccess ? 'Transaction Complete' : 'Transaction Failed'}
           </h2>
           <p className="send-result-description">
-            {isSuccess 
+            {isSuccess
               ? 'Your token has been created on the Keeta network'
               : (tokenCreationError || 'An unexpected error occurred while creating the token.')
             }
@@ -2437,19 +2437,19 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
             </div>
           )}
           <p className="send-result-hint">
-            {isSuccess 
+            {isSuccess
               ? 'Closing shortly or tap anywhere to dismiss.'
               : 'Please try again after acknowledging this error.'
             }
           </p>
         </div>
-            </div>
+      </div>
     );
   };
 
   // Render wallet access view
   const renderWalletAccessView = () => {
-    return(
+    return (
       <div className="contacts-content developer-content developer-content--token-form developer-content--wallet-access token-form-page">
         <div className="token-form-layout">
           <div className="unified-page-header token-form-header">
@@ -2521,61 +2521,61 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
               icon={isSavingWalletAccess ? <Loader2 size={16} className="animate-spin" /> : undefined}
               disabled={isSavingWalletAccess}
               onClick={async () => {
-              if (!selectedToken || !client) {
-                secureLogger.error('No selected token or client available');
-                return;
-              }
+                if (!selectedToken || !client) {
+                  secureLogger.error('No selected token or client available');
+                  return;
+                }
 
-              setIsSavingWalletAccess(true);
-              try {
-                secureLogger.info('Saving wallet access', {
-                  mode: walletAccessMode,
-                  tokenAddress: selectedToken.address
-                });
-                
-                // Get the token account
-                const tokenAccount = toTokenAddress(selectedToken.address);
-                
-                // Set the token access using our SDK function
-                const transactionHash = await setTokenAccessSDK(client, tokenAccount, walletAccessMode);
-                
-                secureLogger.info('Wallet access saved successfully', { transactionHash });
-                
-                // Update the selected token's access mode in local state
-                setselectedToken({
-                  ...selectedToken,
-                  accessMode: walletAccessMode
-                });
-                
-                // Refresh token state from blockchain
-                await fetchTokenState({
-                  ...selectedToken,
-                  accessMode: walletAccessMode
-                });
-                
-                // Navigate back to token detail
-                navigateBack({ fallbackView: 'token-detail' });
-              } catch (error) {
-                secureLogger.error('❌ Failed to save wallet access:', error);
-                // You could add a toast notification here
-                const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-                alert(`Failed to save wallet access: ${errorMessage}`);
-              } finally {
-                setIsSavingWalletAccess(false);
-              }
-            }}
-          />
+                setIsSavingWalletAccess(true);
+                try {
+                  secureLogger.info('Saving wallet access', {
+                    mode: walletAccessMode,
+                    tokenAddress: selectedToken.address
+                  });
+
+                  // Get the token account
+                  const tokenAccount = toTokenAddress(selectedToken.address);
+
+                  // Set the token access using our SDK function
+                  const transactionHash = await setTokenAccessSDK(client, tokenAccount, walletAccessMode);
+
+                  secureLogger.info('Wallet access saved successfully', { transactionHash });
+
+                  // Update the selected token's access mode in local state
+                  setselectedToken({
+                    ...selectedToken,
+                    accessMode: walletAccessMode
+                  });
+
+                  // Refresh token state from blockchain
+                  await fetchTokenState({
+                    ...selectedToken,
+                    accessMode: walletAccessMode
+                  });
+
+                  // Navigate back to token detail
+                  navigateBack({ fallbackView: 'token-detail' });
+                } catch (error) {
+                  secureLogger.error('❌ Failed to save wallet access:', error);
+                  // You could add a toast notification here
+                  const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+                  alert(`Failed to save wallet access: ${errorMessage}`);
+                } finally {
+                  setIsSavingWalletAccess(false);
+                }
+              }}
+            />
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
   };
 
   // Render blocked accounts view
   const renderBlockedAccountsView = () => {
     const tokenAccount = safeTokenAddress(selectedToken?.address);
-    
-    return(
+
+    return (
       <BlockedAccounts
         onAddBlockedAccount={() => navigateTo('add-blocked-account')}
         userClient={client || undefined}
@@ -2593,8 +2593,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   // Render admins view
   const renderAdminsView = () => {
     const tokenAccount = safeTokenAddress(selectedToken?.address);
-    
-    return(
+
+    return (
       <Admins
         onAddAdmin={() => navigateTo('add-admin')}
         userClient={client || undefined}
@@ -2613,8 +2613,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   // Render add admin view
   const renderAddAdminView = () => {
     const tokenAccount = safeTokenAddress(selectedToken?.address);
-    
-    return(
+
+    return (
       <AddAdmin
         onClose={() =>
           navigateTo('admins', {
@@ -2640,8 +2640,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   // Render add blocked account view
   const renderAddBlockedAccountView = () => {
     const tokenAccount = safeTokenAddress(selectedToken?.address);
-    
-    return(
+
+    return (
       <AddBlockedAccount
         onComplete={() => {
           // Refresh token state when account is added
@@ -2659,8 +2659,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   // Render approved accounts view
   const renderApprovedAccountsView = () => {
     const tokenAccount = safeTokenAddress(selectedToken?.address);
-    
-    return(
+
+    return (
       <ApprovedAccounts
         onAddApprovedAccount={() => navigateTo('add-approved-account')}
         userClient={client || undefined}
@@ -2681,8 +2681,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   // Render add approved account view
   const renderAddApprovedAccountView = () => {
     const tokenAccount = safeTokenAddress(selectedToken?.address);
-    
-    return(
+
+    return (
       <AddApprovedAccount
         onComplete={() => {
           // Refresh token state when account is added
@@ -2702,7 +2702,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   const renderBurnTokensView = () => {
     if (!selectedToken || !supplyState) return null;
 
-    return(
+    return (
       <BurnTokensPage
         selectedToken={selectedToken}
         supplyState={supplyState}
@@ -2721,7 +2721,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   const renderMintTokensView = () => {
     if (!selectedToken || !supplyState) return null;
 
-    return(
+    return (
       <MintTokensPage
         selectedToken={selectedToken}
         supplyState={supplyState}
@@ -2740,7 +2740,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   const renderDistributeTokensView = () => {
     if (!selectedToken || !supplyState) return null;
 
-    return(
+    return (
       <DistributeTokensPage
         selectedToken={selectedToken}
         supplyState={supplyState}
@@ -2761,13 +2761,13 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
     if (!selectedToken) return null;
 
     const viewSupply = supplyState ?? tokenState?.supply ?? null;
-    
+
     // Compute the history entries directly (no useMemo inside callback)
-    const historyEntries = (!viewSupply || !viewSupply.history || viewSupply.history.length === 0) 
-      ? [] 
+    const historyEntries = (!viewSupply || !viewSupply.history || viewSupply.history.length === 0)
+      ? []
       : viewSupply.history;
 
-    return(
+    return (
       <div className="developer-container">
         {/* Content */}
         <div className="contacts-content developer-content">
@@ -2775,26 +2775,26 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
             <h1>Past Distribution</h1>
             <p>View the history of token distributions and supply activities</p>
           </div>
-          
-            <div className="unified-section-header">
-              <h3>Distribution History</h3>
-              <Button
-                type="button"
-                className="contacts-add-text"
-                onClick={() => refreshSupplyState({ withHistory: true })}
-                disabled={isRefreshingSupply}
-                variant="surface"
-                size="compact"
-              >
-                {isRefreshingSupply ? (
-                  <Loader2 size={14} className="animate-spin" />
-                ) : (
-                  <RefreshCcw size={14} />
-                )}
-                <span>Refresh</span>
-              </Button>
-            </div>
-          
+
+          <div className="unified-section-header">
+            <h3>Distribution History</h3>
+            <Button
+              type="button"
+              className="contacts-add-text"
+              onClick={() => refreshSupplyState({ withHistory: true })}
+              disabled={isRefreshingSupply}
+              variant="surface"
+              size="compact"
+            >
+              {isRefreshingSupply ? (
+                <Loader2 size={14} className="animate-spin" />
+              ) : (
+                <RefreshCcw size={14} />
+              )}
+              <span>Refresh</span>
+            </Button>
+          </div>
+
           <div className="virtualized-contacts-list">
             <div className="contacts-list" aria-live="polite">
               {!viewSupply || (historyEntries.length === 0 && isRefreshingSupply) ? (
@@ -2815,9 +2815,9 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                     </div>
                     <div className="contacts-row-info">
                       <div className="contacts-row-name">
-                        {entry.type === 'mint' ? 'Minted' : 
-                         entry.type === 'burn' ? 'Burned' : 
-                         entry.type === 'distribute' ? 'Distributed' : entry.type}
+                        {entry.type === 'mint' ? 'Minted' :
+                          entry.type === 'burn' ? 'Burned' :
+                            entry.type === 'distribute' ? 'Distributed' : entry.type}
                       </div>
                       <div className="contacts-row-address">
                         {entry.formattedAmount} {selectedToken.ticker}
@@ -2914,14 +2914,20 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
       const decimals = Number.parseInt(metadata.decimalPlaces || '8', 10); // Default to 8 if not specified
       const validDecimals = Number.isNaN(decimals) ? 8 : decimals; // Ensure we have a valid number
 
-
       // Extract icon data from KIS structure for SDK
       let iconData: TokenIconData | undefined;
       if (metadata.kis && metadata.kis.icon) {
         // Convert KIS structure to SDK format
+        // Check if imageData is already a data URL or just base64
+        const imageData = metadata.kis.icon.imageData;
+        const mimeType = metadata.kis.icon.mimeType || 'image/png';
+        const fullDataUrl = imageData.startsWith('data:')
+          ? imageData
+          : `data:${mimeType};base64,${imageData}`;
+
         iconData = {
           type: 'image',
-          imageData: `data:${metadata.kis.icon.mimeType};base64,${metadata.kis.icon.imageData}`
+          imageData: fullDataUrl
         };
       } else if (metadata.icon) {
         // Legacy format support
@@ -2929,8 +2935,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
       } else {
         // No icon data available
       }
-      
-      // Call createToken with direct parameters (matching working dApp signature)
+
+      // Call createTokenWithMetadata with direct parameters (matching working dApp signature)
       if (!client) {
         throw new Error('Wallet session is locked. Please unlock to continue.');
       }
@@ -2942,7 +2948,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 
       // Use client account as fallback if adminAddress is empty
       const currentAdminAddress = adminAddress || client?.account?.publicKeyString?.toString?.() || '';
-      
+
       if (!currentAdminAddress) {
         throw new Error('Unable to determine admin address. Please ensure your wallet is unlocked.');
       }
@@ -2955,16 +2961,16 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
         ticker: metadata.ticker,
         decimalPlaces: validDecimals,
         accessMode: metadata.access,
-        icon: iconData,
-        kisMetadata: metadata.kis
+        icon: iconData
+        // kisMetadata removed to force V2 generation in createTokenWithMetadata
       });
-      
+
       if (mountedRef.current) {
         setTokenResult(result);
-        
+
         // Clear the pending token creation data from storage
         await chrome.storage.local.remove(`pendingTokenCreation_${pendingTokenCreation.id}`);
-        
+
         // Trigger activity refresh by sending a message to the background script
         // This will cause the activity page to refresh when the user navigates to it
         void sendRuntimeMessage({ type: 'TOKEN_CREATED', tokenAddress: result }).catch((error) => {
@@ -2972,7 +2978,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
             secureLogger.warn('Developer: failed to broadcast token creation event', error);
           }
         });
-        
+
         navigateTo('token-creation-result');
       }
     } catch (error) {
@@ -2987,7 +2993,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   // Handle password submission for token creation
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!password.trim()) {
       setPasswordError('Password is required');
       return;
@@ -3019,12 +3025,12 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
     if (activeView === 'token-creation-result' && !tokenCreationError) {
       const dismiss = () => navigateTo('main', { direction: 'backward', resetHistory: true, skipHistory: true });
       const timeoutId = window.setTimeout(dismiss, 3000);
-      
+
       // Add click listener to dismiss on tap
       const handleClick = () => dismiss();
       document.addEventListener('click', handleClick);
-      
-      return() => {
+
+      return () => {
         clearTimeout(timeoutId);
         document.removeEventListener('click', handleClick);
       };
@@ -3039,7 +3045,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
     stageClasses.push('sliding-stage--instant');
   }
 
-  return(
+  return (
     <div className="developer-page contacts-page">
       <div className={`contacts-navbar developer-navbar ${activeView === 'token-creation-processing' ? 'developer-navbar--processing' : ''} ${activeView === 'token-creation-result' ? 'developer-navbar--result' : ''}`}>
         <div className="contacts-navbar-left">

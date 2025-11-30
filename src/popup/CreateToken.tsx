@@ -83,7 +83,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
 
     checkOverflow();
     window.addEventListener('resize', checkOverflow);
-    return() => window.removeEventListener('resize', checkOverflow);
+    return () => window.removeEventListener('resize', checkOverflow);
   }, []);
 
   const tokenSupplyBaseUnits = React.useMemo(() => {
@@ -138,7 +138,8 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
 
     try {
       const compressedBase64 = await compressImageForMetadata(file);
-      const compressedDataUrl = `data:image/jpeg;base64,${compressedBase64}`;
+      // compressImageForMetadata returns WebP, so we must use the correct MIME type
+      const compressedDataUrl = `data:image/webp;base64,${compressedBase64}`;
 
       if (!mountedRef.current) {
         return;
@@ -148,19 +149,20 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
       setTokenImageError(null);
 
       // Surface an error if the compressed asset still exceeds the metadata budget
-      const kisData = {
-        version: '1.0',
-        icon: {
-          type: 'image',
-          imageData: compressedBase64,
-          format: 'base64',
-          mimeType: 'image/jpeg'
-        }
+      // V2 Metadata Structure for size calculation
+      const metadataV2 = {
+        ticker: tokenTicker || 'TICK', // Estimate with placeholder if empty
+        decimalPlaces: Number(tokenDecimals) || 8,
+        accessMode: tokenAccess,
+        v: '2',
+        icon: compressedBase64,
+        iconType: 'image/webp'
       };
-      const kisJson = JSON.stringify(kisData);
-      const kisBase64Length = btoa(kisJson).length;
 
-      if (kisBase64Length > 5464) {
+      const metadataJson = JSON.stringify(metadataV2);
+      const metadataBase64Length = btoa(metadataJson).length;
+
+      if (metadataBase64Length > 5464) {
         setTokenImageError('Image exceeds the metadata limit even after compression. Try a smaller image.');
       }
     } catch (error) {
@@ -188,8 +190,14 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
   // Handle token creation
   const handleCreateToken = React.useCallback(
     async (event: React.FormEvent) => {
+      // eslint-disable-next-line no-console
+      console.log('handleCreateToken initiated');
       event.preventDefault();
-      if (!client) return;
+      if (!client) {
+        // eslint-disable-next-line no-console
+        console.log('handleCreateToken aborted: no client');
+        return;
+      }
 
       setTokenLoading(true);
       setErrors({});
@@ -203,6 +211,11 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
 
         if (!tokenTicker.trim()) {
           setErrors({ ticker: "Token ticker is required." });
+          return;
+        }
+
+        if (/[0-9]/.test(tokenTicker)) {
+          setErrors({ ticker: "Token ticker must be letters only (A-Z)." });
           return;
         }
 
@@ -233,6 +246,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
         const actualSupply = BigInt(tokenSupply) * (BigInt(10) ** BigInt(decimalsNumber));
 
         // Create metadata object with ticker and icon data
+        // V2 Structure
         const metadata: TokenCreationMetadataDraft = {
           ticker: tokenTicker,
           decimalPlaces: decimalsNumber.toString(),
@@ -243,34 +257,35 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
 
         // Attach icon metadata when available
         if (uploadedImage) {
+          // eslint-disable-next-line no-console
+          console.log('Processing uploaded image for metadata...');
           try {
             const rawBase64 = uploadedImage.split(',')[1];
             if (rawBase64 && rawBase64.length > 0) {
-              // Calculate the serialized KIS payload size
-              const kisData = {
-                version: '1.0',
-                icon: {
-                  type: 'image',
-                  imageData: rawBase64,
-                  format: 'base64',
-                  mimeType: uploadedImage.split(';')[0].split(':')[1]
-                }
+              // Calculate the serialized V2 payload size
+              const metadataV2 = {
+                ticker: tokenTicker,
+                decimalPlaces: decimalsNumber,
+                accessMode: tokenAccess,
+                v: '2',
+                icon: rawBase64,
+                iconType: uploadedImage.split(';')[0].split(':')[1] || 'image/webp'
               };
 
-              const kisJson = JSON.stringify(kisData);
-              const kisBase64Length = btoa(kisJson).length;
+              const metadataJson = JSON.stringify(metadataV2);
+              const metadataBase64Length = btoa(metadataJson).length;
 
-              if (kisBase64Length > 5464) {
+              if (metadataBase64Length > 5464) {
                 setTokenImageError('Image exceeds the metadata limit even after compression. Try a smaller image.');
                 return;
               }
 
-              // Add icon to metadata
+              // Add icon to metadata draft (internal use)
               metadata.icon = {
                 type: 'image',
                 imageData: rawBase64,
                 format: 'base64',
-                mimeType: uploadedImage.split(';')[0].split(':')[1]
+                mimeType: uploadedImage.split(';')[0].split(':')[1] || 'image/webp'
               };
             }
           } catch (error) {
@@ -281,6 +296,16 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
         }
 
         // Create the token using the shared helper (expects param object)
+        // eslint-disable-next-line no-console
+        console.log('Calling createTokenWithMetadata with params:', {
+          name: tokenName,
+          initialSupply: actualSupply.toString(),
+          ticker: tokenTicker,
+          decimalPlaces: decimalsNumber,
+          accessMode: tokenAccess,
+          hasIcon: !!uploadedImage
+        });
+
         await createTokenWithMetadata({
           client,
           name: tokenName,
@@ -293,19 +318,12 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
               type: 'image',
               imageData: uploadedImage
             }
-            : undefined,
-          kisMetadata: metadata.icon
-            ? {
-              version: '1.0',
-              icon: {
-                type: 'image',
-                imageData: metadata.icon.imageData,
-                format: 'base64',
-                mimeType: metadata.icon.mimeType
-              }
-            }
             : undefined
+          // kisMetadata removed as we are using V2 flattened structure handled by buildMetadata
         });
+
+        // eslint-disable-next-line no-console
+        console.log('Token creation successful');
 
         // Reset form on success
         setTokenName('');
@@ -325,6 +343,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
         }
 
       } catch (error) {
+        console.error('Token creation failed in CreateToken.tsx:', error);
         secureLogger.error('Error creating token:', error);
         setErrors({ name: 'Failed to create token. Please try again.' });
       } finally {
@@ -346,7 +365,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
     ]
   );
 
-  return(
+  return (
     <div className="developer-page contacts-page">
       <div className="contacts-navbar developer-navbar">
         <div className="contacts-navbar-left">
@@ -432,21 +451,21 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
 
                           if (uploadedImage) {
                             const rawBase64Data = uploadedImage.split(',')[1];
-                            const kisData = {
-                              version: '1.0',
-                              icon: {
-                                type: 'image',
-                                imageData: rawBase64Data,
-                                format: 'base64',
-                                mimeType: uploadedImage.split(';')[0].split(':')[1]
-                              }
+                            // V2 Metadata Size Check
+                            const metadataV2 = {
+                              ticker: tokenTicker || 'TICK',
+                              decimalPlaces: Number(tokenDecimals) || 8,
+                              accessMode: tokenAccess,
+                              v: '2',
+                              icon: rawBase64Data,
+                              iconType: uploadedImage.split(';')[0].split(':')[1] || 'image/webp'
                             };
-                            const kisJson = JSON.stringify(kisData);
-                            kisBase64Length = btoa(kisJson).length;
+                            const metadataJson = JSON.stringify(metadataV2);
+                            kisBase64Length = btoa(metadataJson).length;
                             isOverLimit = kisBase64Length > 5464;
                           }
 
-                          return(
+                          return (
                             <span className={`upload-metadata-size ${isOverLimit ? 'upload-metadata-size--error' : uploadedImage ? 'upload-metadata-size--success' : ''}`}>
                               {uploadedImage ? (isOverLimit ? 'Image exceeds limit' : 'Image uploaded') : 'No image uploaded'}
                             </span>
@@ -492,7 +511,12 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
                             // Restrict input to uppercase alphanumeric characters for compatibility
                             const filteredValue = upperValue.replace(/[^A-Z0-9]/g, '');
                             setTokenTicker(filteredValue);
-                            clearFieldError('ticker');
+
+                            if (/[0-9]/.test(filteredValue)) {
+                              setErrors(prev => ({ ...prev, ticker: "Token ticker must be letters only (A-Z)." }));
+                            } else {
+                              clearFieldError('ticker');
+                            }
                           }}
                           onBlur={() => {
                             // Re-run sanitization on blur to catch pasted characters
