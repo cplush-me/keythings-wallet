@@ -431,9 +431,16 @@
   margin-bottom: 0;
 }
 
+.send-section-title {
+  margin: 0 0 var(--spacing-sm) 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text);
+}
+
 .keeta-theme .send-section-title,
 .keeta-theme .contacts-section-title {
-  margin: 0;
+  margin: 0 0 var(--spacing-sm) 0;
   font-size: var(--font-size-sm) !important;
   font-weight: var(--font-weight-medium) !important;
   color: var(--text) !important;
@@ -457,22 +464,8 @@
   padding: var(--spacing-sm);
   background: var(--input-bg);
   border: 1px solid var(--input-border);
-  border-radius: var(--radius);
-  margin-bottom: 8px;
-  /* ensure 16px total to next section (8px here + 8px form gap) */
-}
-
-.send-payout-method {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-xs);
-  margin-bottom: 0;
-}
-
-.send-payout-label {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--text);
+  border-radius: 8px;
+  margin: 0;
 }
 
 .send-payout-selector {
@@ -483,9 +476,40 @@
   padding: var(--spacing-sm) var(--spacing-md);
   background: var(--input-bg);
   border: 1px solid var(--input-border);
-  border-radius: var(--radius);
+  border-radius: 999px;
   cursor: pointer;
   color: var(--text);
+  margin: 0;
+  transition: background var(--anim-short) ease, border-color var(--anim-short) ease;
+}
+
+.send-payout-selector:hover {
+  background: var(--glass-surface);
+  border-color: var(--accent-muted);
+}
+
+/* Compact variant for payout selector */
+.send-payout-selector--compact {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  min-height: 32px;
+}
+
+.send-payout-selector--compact .send-payout-selector-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.send-payout-selector--compact .send-payout-selector-title {
+  font-size: var(--font-size-xs);
+}
+
+.token-form-page .token-form-fields {
+  position: relative;
+}
+
+
+.token-form-page .send-form .token-field-section {
+  margin-bottom: 8px;
 }
 
 .send-payout-selector-main {
@@ -1563,14 +1587,26 @@
   color: var(--muted);
 }
 
-.send-form-error,
 .contacts-form-error {
-  padding: var(--spacing-sm) 12px;
-  border-radius: var(--radius);
-  border: 1px solid var(--checkbox-checked-border);
-  background: var(--error-bg);
-  color: var(--error);
+  margin-top: var(--spacing-sm);
   font-size: var(--font-size-sm);
+  color: var(--error);
+  /* Reserve space so showing the error does not shift layout */
+  min-height: 1.2em;
+}
+
+.send-form-error {
+  position: absolute;
+  bottom: -24px;
+  left: 0;
+  width: 100%;
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--error);
+  min-height: 0;
+  text-align: center;
+  pointer-events: none;
+  z-index: 5;
 }
 
 .send-review-section {
@@ -1620,7 +1656,7 @@
   gap: 2px;
   text-align: right;
   flex: 1;
-  max-width: 50%;
+  max-width: 60%;
   min-width: 0;
   overflow: hidden;
 }
@@ -1693,16 +1729,17 @@
   overflow: hidden;
 }
 
-/* Token name clamping to one line */
-.send-review-list-item .send-review-value-group .send-review-value {
-  display: block !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  max-width: 100% !important;
-  width: 100% !important;
-  flex: 0 1 auto !important;
-  min-width: 0;
+/* Token name stays on a single line; can be shrunk or ellipsized by helpers */
+.send-review-value--name {
+  white-space: nowrap;
+}
+
+/* Numeric values: full amount must always be visible.
+ * Allow wrapping instead of cutting off digits. */
+.send-review-value--number {
+  white-space: normal !important;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 /* New amount layout with token icon */
@@ -1720,6 +1757,13 @@
   font-weight: var(--font-weight-semibold);
   font-size: var(--font-size-md);
   color: var(--text);
+}
+
+/* Keep the token ticker on a single line next to the icon */
+.send-review-token-symbol span {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .send-review-token-icon {

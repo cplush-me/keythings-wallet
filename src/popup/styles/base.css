@@ -13,7 +13,7 @@
   padding: 0;
   box-sizing: border-box;
   overflow: hidden;
-  /* Prevent any overflow */
+  /* Prevent any overflow in the extension popup shell */
 }
 
 .keeta-theme *,
@@ -70,7 +70,8 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: hidden;
   background: var(--bg);
   position: relative;
 }
@@ -81,6 +82,21 @@
   max-width: none;
   border-radius: 0;
   --dashboard-content-max-width: 100%;
+}
+
+/* Global popup text overflow guardrails
+ * - Constrain all inline text so it cannot stretch the layout horizontally
+ * - Allow numbers / long decimals to wrap instead of forcing horizontal scroll
+ */
+.popup-root p,
+.popup-root span,
+.popup-root li,
+.popup-root td,
+.popup-root th {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  min-width: 0;
 }
 
 .popup-root.side-panel-mode .dashboard-navbar {
