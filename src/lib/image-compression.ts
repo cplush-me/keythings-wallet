@@ -23,7 +23,7 @@ export function calculateMaxImageSize(): number {
 
   // Base64 encoding adds ~33% overhead, so calculate raw image size
   // PNGs are larger, so we might need to be more conservative
-  return(Math.floor(maxImageSize * 0.70)); // ~3,800 bytes for image data
+  return (Math.floor(maxImageSize * 0.70)); // ~3,800 bytes for image data
 }
 
 function calculateOptimalDimensions(
@@ -60,7 +60,7 @@ function calculateOptimalDimensions(
     quality = Math.max(0.1, (maxSizeBytes / estimatedSize) * targetQuality);
   }
 
-  return({ width, height, quality });
+  return ({ width, height, quality });
 }
 
 /**
@@ -70,7 +70,7 @@ export function compressImageForMetadata(
   file: File,
   options: CompressionOptions = {}
 ): Promise<string> {
-  return(new Promise((resolve, reject) => {
+  return (new Promise((resolve, reject) => {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
 
@@ -94,34 +94,42 @@ export function compressImageForMetadata(
         // Draw the image (no background fill to preserve transparency)
         ctx.drawImage(img, 0, 0, width, height);
 
-        // Convert to base64 with PNG to preserve transparency
-        // Note: PNG does not support quality parameter in toDataURL, it's lossless
-        let compressedDataUrl = canvas.toDataURL('image/png');
+        // Convert to base64 with WebP for better compression and quality control
+        let quality = options.quality || 0.8;
+        let compressedDataUrl = canvas.toDataURL('image/webp', quality);
         let base64Data = compressedDataUrl.split(',')[1];
 
         // Verify the compressed image fits within the limit
         let metadataSize = RESERVED_METADATA_OVERHEAD + base64Data.length;
 
-        // If too large, we must resize down since we can't adjust quality for PNG
+        // If too large, reduce quality first, then dimensions
         let attempts = 0;
-        while (metadataSize > 5464 && attempts < 3) {
+        while (metadataSize > 5464 && attempts < 5) {
           attempts++;
-          // Reduce dimensions by 20% each retry
-          const newWidth = Math.floor(width * (1 - (attempts * 0.2)));
-          const newHeight = Math.floor(height * (1 - (attempts * 0.2)));
 
-          if (newWidth < 16 || newHeight < 16) {break;} // Don't go too small
+          // First try reducing quality
+          if (quality > 0.1) {
+            quality = Math.max(0.1, quality - 0.2);
+            compressedDataUrl = canvas.toDataURL('image/webp', quality);
+            base64Data = compressedDataUrl.split(',')[1];
+            metadataSize = RESERVED_METADATA_OVERHEAD + base64Data.length;
+            if (metadataSize <= 5464) { break; }
+          }
+
+          // If quality reduction isn't enough, reduce dimensions
+          const newWidth = Math.floor(width * (1 - (attempts * 0.15)));
+          const newHeight = Math.floor(height * (1 - (attempts * 0.15)));
+
+          if (newWidth < 16 || newHeight < 16) { break; } // Don't go too small
 
           // Clear and redraw at new size
-          ctx.clearRect(0, 0, width, height);
-          // We need to resize the canvas itself to avoid extra whitespace
           const tempCanvas = document.createElement('canvas');
           tempCanvas.width = newWidth;
           tempCanvas.height = newHeight;
           const tempCtx = tempCanvas.getContext('2d');
           if (tempCtx) {
             tempCtx.drawImage(img, 0, 0, newWidth, newHeight);
-            compressedDataUrl = tempCanvas.toDataURL('image/png');
+            compressedDataUrl = tempCanvas.toDataURL('image/webp', quality);
             base64Data = compressedDataUrl.split(',')[1];
             metadataSize = RESERVED_METADATA_OVERHEAD + base64Data.length;
           }

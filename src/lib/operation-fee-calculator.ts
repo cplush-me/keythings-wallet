@@ -12,7 +12,7 @@ import type { BuilderNetworkFeeSummary } from '~/types/dapp-requests';
 const warmedClients = new WeakSet<UserClient>();
 
 export async function warmupClient(client: UserClient): Promise<void> {
-  if (warmedClients.has(client)) {return;}
+  if (warmedClients.has(client)) { return; }
   try { await client.recover(); } catch (error) { secureLogger.warn('warmupClient: recover failed', error); }
   try { await client.chain(); } catch (error) { secureLogger.warn('warmupClient: chain failed', error); }
   warmedClients.add(client);
@@ -30,7 +30,7 @@ export function getDefaultOperationFee(
   _operation: 'mint' | 'burn' | 'distribute' | 'send' | 'setInfo' | 'updatePermissions' | 'createToken'
 ): string {
   // Neutral default without hardcoded base token formatting
-  return('0');
+  return ('0');
 }
 
 /**
@@ -50,7 +50,7 @@ export async function calculateOperationFee(
   // Get default fee as fallback
   const getDefaultFee = () => {
     const defaultFee = getDefaultOperationFee(operation);
-    return({
+    return ({
       fee: '0',
       feeKta: defaultFee,
       loading: false,
@@ -60,12 +60,12 @@ export async function calculateOperationFee(
   };
 
   if (operation === 'send' || operation === 'distribute') {
-    return(getDefaultFee());
+    return (getDefaultFee());
   }
 
   try {
     // Use circuit breaker and throttling to prevent resource exhaustion
-    return(await EnhancedNetworkErrorHandler.executeWithProtection(
+    return (await EnhancedNetworkErrorHandler.executeWithProtection(
       async () => {
         await warmupClient(client);
         const builder = client.initBuilder();
@@ -73,32 +73,32 @@ export async function calculateOperationFee(
 
         switch (operation) {
           case 'mint': {
-            if (amount === undefined) {throw(new Error('Amount is required for mint operation'));}
-            if (!token) {throw(new Error('Token is required for mint operation'));}
+            if (amount === undefined) { throw (new Error('Amount is required for mint operation')); }
+            if (!token) { throw (new Error('Token is required for mint operation')); }
             builder.updateAccounts({ account: token, ...(signerAccount ? { signer: signerAccount } : {}) });
             builder.modifyTokenSupply(amount, { account: token, signer: signerAccount });
             break;
           }
           case 'burn': {
-            if (amount === undefined) {throw(new Error('Amount is required for burn operation'));}
-            if (!token) {throw(new Error('Token is required for burn operation'));}
+            if (amount === undefined) { throw (new Error('Amount is required for burn operation')); }
+            if (!token) { throw (new Error('Token is required for burn operation')); }
             builder.updateAccounts({ account: token, ...(signerAccount ? { signer: signerAccount } : {}) });
             builder.modifyTokenSupply(-amount, { account: token, signer: signerAccount });
             break;
           }
           case 'setInfo': {
-            if (!token) {throw(new Error('Token is required for setInfo operation'));}
+            if (!token) { throw (new Error('Token is required for setInfo operation')); }
             builder.updateAccounts({ account: token, ...(signerAccount ? { signer: signerAccount } : {}) });
             let defaultPermission;
-            if (accessMode === 'public') {defaultPermission = new Permissions(['ACCESS']);}
-            else if (accessMode === 'private') {defaultPermission = new Permissions([]);}
-            else {defaultPermission = await fetchAccountDefaultPermissions(client, token);}
+            if (accessMode === 'public') { defaultPermission = new Permissions(['ACCESS']); }
+            else if (accessMode === 'private') { defaultPermission = new Permissions([]); }
+            else { defaultPermission = await fetchAccountDefaultPermissions(client, token); }
             builder.setInfo({ name: 'TOKEN_UPDATE_PLACEHOLDER', description: 'Temporary description for fee calculation', metadata: '', defaultPermission }, { account: token, signer: signerAccount });
             break;
           }
           case 'updatePermissions': {
-            if (!targetAccount) {throw(new Error('Target account is required for updatePermissions operation'));}
-            if (!token) {throw(new Error('Token is required for updatePermissions operation'));}
+            if (!targetAccount) { throw (new Error('Target account is required for updatePermissions operation')); }
+            if (!token) { throw (new Error('Token is required for updatePermissions operation')); }
             const signerForPermissions = signerAccount ?? client.signer;
             builder.updateAccounts({ account: token, ...(signerForPermissions ? { signer: signerForPermissions } : {}) });
             const targetAccountObj = Account.fromPublicKeyString(targetAccount);
@@ -109,20 +109,21 @@ export async function calculateOperationFee(
           }
           case 'createToken': {
             const accountContext = client.account;
-            if (!accountContext) {throw(new Error('Client account is required for createToken operation'));}
+            if (!accountContext) { throw (new Error('Client account is required for createToken operation')); }
             const ownerAccount = signerAccount ?? assertSignerAccount(accountContext);
             builder.updateAccounts({ account: ownerAccount, signer: ownerAccount });
             const pendingToken = builder.generateIdentifier(KeetaNet.lib.Account.AccountKeyAlgorithm.TOKEN, { account: ownerAccount, signer: ownerAccount });
             await builder.computeBlocks();
             const defaultPermission = accessMode === 'private' ? new Permissions([]) : new Permissions(['ACCESS']);
-            const placeholderMetadata = encodeBase64(JSON.stringify({ displayName: 'TOKEN_CREATE_PLACEHOLDER', symbol: 'TKN', decimalPlaces: 8, accessMode: accessMode ?? 'public', algorithm: 'TOKEN' }));
+            const placeholderMetadata = encodeBase64(JSON.stringify({ ticker: 'TKN', decimalPlaces: 8, accessMode: accessMode ?? 'public', v: '2' }));
             builder.setInfo({ name: 'TOKEN_CREATE_PLACEHOLDER', description: 'Temporary token creation for fee calculation', metadata: placeholderMetadata, defaultPermission }, { account: pendingToken.account, signer: ownerAccount });
-            if (amount !== undefined && amount > 0n) {builder.modifyTokenSupply(amount, { account: pendingToken.account, signer: ownerAccount });}
-            builder.updatePermissions(ownerAccount, new Permissions(['OWNER', 'ADMIN', 'UPDATE_INFO', 'TOKEN_ADMIN_MODIFY_BALANCE']), undefined, undefined, { account: pendingToken.account, signer: ownerAccount });
+            if (amount !== undefined && amount > 0n) { builder.modifyTokenSupply(amount, { account: pendingToken.account, signer: ownerAccount }); }
+            // Grant full token admin permissions following SDK standards (matching token-creation.ts)
+            builder.updatePermissions(ownerAccount, new Permissions(['OWNER', 'ADMIN', 'UPDATE_INFO', 'TOKEN_ADMIN_MODIFY_BALANCE', 'TOKEN_ADMIN_SUPPLY']), undefined, undefined, { account: pendingToken.account, signer: ownerAccount });
             break;
           }
           default:
-            throw(new Error(`Unsupported operation: ${operation}`));
+            throw (new Error(`Unsupported operation: ${operation}`));
         }
 
         const fee = await quoteBuilderFee(client, builder);
@@ -157,14 +158,14 @@ export async function calculateOperationFee(
           feeKta = fee.toString();
         }
 
-        return({ fee: fee.toString(), feeKta, loading: false, error: null, summary } satisfies OperationFeeResult);
+        return ({ fee: fee.toString(), feeKta, loading: false, error: null, summary } satisfies OperationFeeResult);
       },
       getDefaultFee,
       `calculateOperationFee-${operation}`
     ));
 
   } catch {
-    return(getDefaultFee());
+    return (getDefaultFee());
   }
 }
 

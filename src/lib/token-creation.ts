@@ -15,15 +15,9 @@ export interface TokenCreationIconData {
 }
 
 export interface TokenCreationKisMetadata {
-  version: '1.0';
-  icon: {
-    type: 'image';
-    imageData: string;
-    format: 'base64';
-    mimeType: string;
-    size?: number;
-    [key: string]: unknown;
-  };
+  v: '2';
+  icon?: string;
+  iconType?: string;
   [key: string]: unknown;
 }
 
@@ -51,71 +45,70 @@ function ensureMetadataSize(metadata: { [key: string]: unknown }): string {
   const metadataBase64 = encodeBase64(metadataJson);
 
   if (metadataBase64.length > MAX_METADATA_SIZE) {
-    throw(new Error(
+    throw (new Error(
       `Metadata too large (${metadataBase64.length} chars), exceeds Keeta limit of ${MAX_METADATA_SIZE}`
     ));
   }
 
-  return(metadataBase64);
+  return (metadataBase64);
 }
 
 function buildMetadata(params: {
-  name: string;
   ticker: string;
   decimalPlaces: number;
   accessMode: TokenCreationAccessMode;
   icon?: TokenCreationIconData;
   kisMetadata?: TokenCreationKisMetadata;
-}): { metadataBase64: string; metadata: { [key: string]: unknown }} {
-  const { name, ticker, decimalPlaces, accessMode, icon, kisMetadata } = params;
+}): { metadataBase64: string; metadata: { [key: string]: unknown } } {
+  const { ticker, decimalPlaces, accessMode, icon, kisMetadata } = params;
 
+  // Metadata structure V2 (Standardized):
+  // - ticker: Short symbol/ticker (e.g., "BTC")
+  // - decimalPlaces: Number of decimal places (number type)
+  // - accessMode: 'public' or 'private'
+  // - v: '2' (Schema version)
+  // - icon: Base64 string of the image (flattened)
+  // - iconType: MIME type (e.g., 'image/webp')
   const metadata: { [key: string]: unknown } = {
-    displayName: name,
     ticker,
-    decimalPlaces,
+    decimalPlaces, // Ensure this is a number
     accessMode,
-    algorithm: 'TOKEN'
+    v: '2'
   };
 
-  if (kisMetadata) {
-    metadata.kis = kisMetadata;
-  }
-
+  // Handle icon data - Flattened for V2
   if (icon?.type === 'image' && icon.imageData) {
-    const existingKis = metadata.kis as TokenCreationKisMetadata | undefined;
-    if (existingKis?.icon?.imageData) {
-      // Respect caller-supplied KIS payloads (already validated in UI layer)
-      const metadataBase64 = ensureMetadataSize(metadata);
-      return({ metadataBase64, metadata });
-    }
-
     const dataUrl = icon.imageData;
-    if (!dataUrl.startsWith('data:')) {
-      throw(new Error('Icon data must be a data URL'));
+
+    // Check if it's already just base64 or a data URL
+    let base64Part = dataUrl;
+    let mimeType = 'image/webp'; // Default to webp for V2
+
+    if (dataUrl.startsWith('data:')) {
+      const parts = dataUrl.split(',', 2);
+      base64Part = parts[1];
+      const mimeSegment = dataUrl.split(';', 1)[0];
+      mimeType = mimeSegment.split(':')[1] || 'image/webp';
     }
 
-    const [, base64Part] = dataUrl.split(',', 2);
-    if (!base64Part) {
-      throw(new Error('Invalid icon data'));
+    metadata.icon = base64Part;
+    metadata.iconType = mimeType;
+  } else if (kisMetadata) {
+    // Legacy support: If V1 KIS metadata is passed, flatten it to V2
+    // Check if it's V1 structure
+    const v1Kis = kisMetadata as unknown as { icon?: { imageData?: string; mimeType?: string } | string; iconType?: string };
+    if (v1Kis.icon && typeof v1Kis.icon !== 'string' && v1Kis.icon.imageData) {
+      metadata.icon = v1Kis.icon.imageData;
+      metadata.iconType = v1Kis.icon.mimeType || 'image/webp';
+    } else if (v1Kis.icon && typeof v1Kis.icon === 'string') {
+      // Already V2-like
+      metadata.icon = v1Kis.icon;
+      metadata.iconType = v1Kis.iconType || 'image/webp';
     }
-
-    const mimeSegment = dataUrl.split(';', 1)[0];
-    const mimeType = mimeSegment.split(':')[1] || 'image/png';
-
-    metadata.kis = {
-      version: '1.0',
-      icon: {
-        type: 'image',
-        imageData: base64Part,
-        format: 'base64',
-        mimeType,
-        size: base64Part.length
-      }
-    } satisfies TokenCreationKisMetadata;
   }
 
   const metadataBase64 = ensureMetadataSize(metadata);
-  return({ metadataBase64, metadata });
+  return { metadataBase64, metadata };
 }
 
 export async function createTokenWithMetadata(params: CreateTokenParams): Promise<string> {
@@ -131,7 +124,19 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
     kisMetadata
   } = params;
 
+  // eslint-disable-next-line no-console
+  console.log('createTokenWithMetadata called');
   const ownerAccount = assertSignerAccount(client.account);
+
+  // Validate adminAddress if provided
+  if (adminAddress && adminAddress.length > 0) {
+    try {
+      // Validate that the adminAddress is a valid Keeta account address
+      KeetaNet.lib.Account.fromPublicKeyString(adminAddress);
+    } catch {
+      throw new Error(`Invalid adminAddress: ${adminAddress}. Must be a valid Keeta account address.`);
+    }
+  }
 
   const builder = client.initBuilder();
 
@@ -143,17 +148,22 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
     { account: ownerAccount, signer: ownerAccount }
   );
 
+  // eslint-disable-next-line no-console
+  console.log('Computing blocks...');
   await builder.computeBlocks();
 
   const tokenTicker = ticker ?? name;
+  // eslint-disable-next-line no-console
+  console.log('Building metadata...');
   const { metadataBase64 } = buildMetadata({
-    name,
     ticker: tokenTicker,
     decimalPlaces,
     accessMode,
     icon,
     kisMetadata
   });
+  // eslint-disable-next-line no-console
+  console.log('Metadata built, size:', metadataBase64.length);
 
   const defaultPermissions = accessMode === 'private'
     ? new KeetaNet.lib.Permissions([])
@@ -179,14 +189,30 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
     ? KeetaNet.lib.Account.fromPublicKeyString(adminAddress)
     : ownerAccount;
 
+  // Grant full token admin permissions following SDK standards
+  // OWNER: Full control over the token
+  // ADMIN: Administrative privileges
+  // UPDATE_INFO: Can update token metadata
+  // TOKEN_ADMIN_MODIFY_BALANCE: Can distribute tokens (modify individual balances)
+  // TOKEN_ADMIN_SUPPLY: Can mint/burn tokens (modify total supply)
   builder.updatePermissions(
     creatorAccount,
-    new KeetaNet.lib.Permissions(['OWNER', 'ADMIN', 'UPDATE_INFO', 'TOKEN_ADMIN_MODIFY_BALANCE']),
+    new KeetaNet.lib.Permissions([
+      'OWNER',
+      'ADMIN',
+      'UPDATE_INFO',
+      'TOKEN_ADMIN_MODIFY_BALANCE',
+      'TOKEN_ADMIN_SUPPLY'
+    ]),
     undefined,
     undefined,
     { account: pendingToken.account }
   );
 
+  // eslint-disable-next-line no-console
+  console.log('Publishing builder...');
   await client.publishBuilder(builder);
-  return(tokenAddress);
+  // eslint-disable-next-line no-console
+  console.log('Builder published, token address:', tokenAddress);
+  return tokenAddress;
 }
