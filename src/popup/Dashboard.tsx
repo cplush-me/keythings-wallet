@@ -66,6 +66,7 @@ import CreateToken from './CreateToken';
 import BuyCoffee, { KEYTHINGS_TIP_ADDRESS } from './BuyCoffee';
 import BuyOnRamp from './BuyOnRamp';
 import Swap from './Swap';
+import CreateStorage from './CreateStorage';
 import type { BottomNavView } from './components/BottomNavbar';
 const BottomNavbar = React.lazy(() => import('./components/BottomNavbar'));
 
@@ -87,6 +88,7 @@ type DashboardView =
   | 'overview'
   | 'manage-tokens'
   | 'create-token'
+  | 'create-storage'
   | 'settings'
   | 'preferences'
   | 'contacts'
@@ -105,6 +107,7 @@ const VIEW_HIERARCHY: readonly DashboardView[] = [
   'overview',
   'manage-tokens',
   'create-token',
+  'create-storage',
   'certificates',
   'buy-coffee',
   'contacts',
@@ -1294,6 +1297,14 @@ export default function Dashboard() {
     goToView('overview');
   }, [goToView]);
 
+  const handleShowCreateStorage = useCallback(() => {
+    goToView('create-storage');
+  }, [goToView]);
+
+  const handleCreateStorageBack = useCallback(() => {
+    goToView('overview');
+  }, [goToView]);
+
   const handleShowManageTokens = useCallback(() => {
     setSelectedToken(null);
     goToView('manage-tokens');
@@ -1618,6 +1629,10 @@ export default function Dashboard() {
 
     if (view === 'create-token') {
       return<CreateToken onBack={handleCreateTokenBack} />;
+    }
+
+    if (view === 'create-storage') {
+      return<CreateStorage onBack={handleCreateStorageBack} />;
     }
 
     if (view === 'developer') {
@@ -1966,6 +1981,7 @@ export default function Dashboard() {
               onSelectCertificates={handleOpenCertificates}
               onSelectConnectedDapps={handleOpenConnectedDapps}
               onSelectCreateToken={handleShowCreateToken}
+              onSelectCreateStorage={handleShowCreateStorage}
               onSelectManageTokens={handleShowManageTokens}
               onSelectSettings={() => goToView('settings')}
               onSelectPreferences={() => goToView('preferences')}

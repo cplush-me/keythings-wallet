@@ -27,6 +27,7 @@ type ProfileProps = {
   onSelectContacts?: () => void;
   onSelectConnectedDapps?: () => void;
   onSelectCreateToken?: () => void;
+  onSelectCreateStorage?: () => void;
   onSelectManageTokens?: () => void;
   onSelectCertificates?: () => void;
   onSelectLock?: () => void;
@@ -43,6 +44,7 @@ export default function Profile({
   onSelectContacts,
   onSelectConnectedDapps,
   onSelectCreateToken,
+  onSelectCreateStorage,
   onSelectManageTokens,
   onSelectCertificates,
   onSelectLock,
@@ -207,8 +209,8 @@ export default function Profile({
               <Button
                 type="button"
                 variant="surface"
-                className="account-menu-item account-menu-item--disabled"
-                disabled
+                className="account-menu-item hover-accent"
+                onClick={() => handleSelect(onSelectCreateStorage)}
                 role="menuitem"
               >
                 <Database size={16} />
@@ -311,5 +313,4 @@ export default function Profile({
     </div>
   );
 }
-
 
