@@ -126,6 +126,13 @@
   padding: 14px 8px;
 }
 
+/* Keep dashboard action labels (Receive, Send, Swap, Buy) on a single line */
+.action-row .action-btn__label {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
 /* Dashboard action buttons: hover = text/icon highlight only, container stays the same */
 .action-row .keeta-button:hover,
 .action-row .keeta-button:focus-visible {
