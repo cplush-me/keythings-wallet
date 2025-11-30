@@ -874,6 +874,17 @@
   flex: 1;
 }
 
+.popup-root:not(.side-panel-mode) .dashboard-tab-content .virtualized-card-list.activity-tab-container .activity-card-amount {
+  max-width: 40%;
+  overflow: hidden;
+}
+
+.popup-root:not(.side-panel-mode) .dashboard-tab-content .virtualized-card-list.activity-tab-container .activity-card-amount-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Storage tab specific scrolling fix */
 .dashboard-tab-content .virtualized-card-list.storage-container {
   padding-bottom: calc(var(--spacing-sm) + var(--spacing-lg));
@@ -913,6 +924,29 @@
   white-space: normal;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Unify scrollable card list container dimensions for Tokens, Storage, and History tabs in popup mode */
+.popup-root:not(.side-panel-mode) .dashboard-tab-content .virtualized-card-list.token-tab-container,
+.popup-root:not(.side-panel-mode) .dashboard-tab-content .virtualized-card-list.activity-tab-container,
+.popup-root:not(.side-panel-mode) .dashboard-tab-content .virtualized-card-list.storage-container {
+  overflow-y: scroll !important;
+  overflow-x: hidden;
+  padding-bottom: 0;
+  margin-bottom: 0;
+  flex: 1;
+  min-height: 300px;
+  max-height: calc(100vh - 200px);
+  display: flex;
+  flex-direction: column;
+  scroll-behavior: smooth;
+}
+
+.popup-root:not(.side-panel-mode) .dashboard-tab-content .virtualized-card-list.token-tab-container .token-card-list,
+.popup-root:not(.side-panel-mode) .dashboard-tab-content .virtualized-card-list.activity-tab-container .activity-card-list,
+.popup-root:not(.side-panel-mode) .dashboard-tab-content .virtualized-card-list.storage-container .activity-card-list {
+  padding-bottom: 120px;
+  min-height: min-content;
 }
 
 

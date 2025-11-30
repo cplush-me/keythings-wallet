@@ -70,6 +70,7 @@ import {
 import { BurnTokensPage } from '~/popup/components/BurnTokensPage';
 import { MintTokensPage } from '~/popup/components/MintTokensPage';
 import { DistributeTokensPage } from '~/popup/components/DistributeTokensPage';
+import CreateStorage from './CreateStorage';
 import { sanitizeUserInput } from '~/lib/ui-security';
 import { createDistributionSubmissionSchema } from '~/lib/validation/distribution';
 import { securityMonitor } from '~/lib/security-monitor';
@@ -1059,8 +1060,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
             <div className="developer-action-section">
               <Button
                 type="button"
-                disabled
-                className="developer-button--disabled"
+                onClick={() => navigateTo('create-storage')}
                 variant="surface"
                 size="compact"
               >
@@ -2753,6 +2753,12 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
         return renderResultView();
       case 'wallet-access':
         return renderWalletAccessView();
+      case 'create-storage':
+        return (
+          <CreateStorage
+            onBack={() => navigateBack({ fallbackView: 'main' })}
+          />
+        );
       case 'blocked-accounts':
         return renderBlockedAccountsView();
       case 'add-blocked-account':

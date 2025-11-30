@@ -1,17 +1,43 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Database, ExternalLink } from 'lucide-react';
+import { Database, ExternalLink, FileText } from 'lucide-react';
+import { z } from 'zod';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import { SkeletonCard } from './components/SkeletonCard';
+import { decodeBase64 } from '../lib/base64';
+import { safeParseJsonSimple } from '../lib/safe-json';
+import * as KeetaNet from '@keetanetwork/keetanet-client';
 
 type StorageRow = {
   address: string;
   name?: string;
   description?: string;
+  metadata?: string;
   permissions?: {
     allowDeposits?: boolean;
     allowHolding?: boolean;
   };
+};
+
+type StorageACLWithInfoRow = {
+  entity: {
+    isStorage: () => boolean;
+    publicKeyString: { get: () => string };
+  };
+  info?: {
+    name?: string;
+    description?: string;
+    metadata?: string;
+  };
+  permissions?: {
+    base?: {
+      flags?: string[];
+    };
+  };
+};
+
+type ClientWithStorageInfo = {
+  listACLsByPrincipalWithInfo?: (account: string) => Promise<StorageACLWithInfoRow[]>;
 };
 
 const Storage = React.memo(function Storage() {
@@ -21,6 +47,72 @@ const Storage = React.memo(function Storage() {
   const storageCacheRef = useRef<Map<string, StorageRow[]>>(new Map());
   const accountAddress = account?.publicKeyString?.toString?.() ?? '';
   const cacheKey = accountAddress ? `${network}:${accountAddress}` : null;
+
+  const StorageInfoSchema = useMemo(
+    () =>
+      z
+        .object({
+          name: z.string().optional(),
+          description: z.string().optional(),
+          metadata: z.string().optional()
+        })
+        .passthrough(),
+    []
+  );
+
+  const isPrintable = useCallback((value: string): boolean => {
+    for (const char of value) {
+      const code = char.charCodeAt(0);
+      if (code < 32 && code !== 9 && code !== 10 && code !== 13) {
+        return false;
+      }
+    }
+    return true;
+  }, []);
+
+  const deriveMetadata = useCallback(
+    (raw?: string): string | undefined => {
+      if (!raw || typeof raw !== 'string') {
+        return undefined;
+      }
+      const trimmed = raw.trim();
+      if (!trimmed) {
+        return undefined;
+      }
+
+      const tryParse = (value: string): string | undefined => {
+        const parsed = safeParseJsonSimple(value);
+        if (typeof parsed === 'string') {
+          return parsed;
+        }
+        if (parsed && typeof parsed === 'object') {
+          return JSON.stringify(parsed);
+        }
+        return undefined;
+      };
+
+      const decoded = (() => {
+        try {
+          return decodeBase64(trimmed);
+        } catch {
+          return undefined;
+        }
+      })();
+
+      const decodedJson = decoded ? tryParse(decoded) : undefined;
+      if (decodedJson) {
+        return decodedJson;
+      }
+
+      if (decoded && decoded !== trimmed && isPrintable(decoded)) {
+        return decoded;
+      }
+
+      const parsed = tryParse(trimmed);
+      return parsed ?? trimmed;
+    },
+    [isPrintable]
+  );
 
   // Load storage accounts
   const loadStorageAccounts = useCallback(async ({ force }: { force?: boolean } = {}) => {
@@ -41,40 +133,130 @@ const Storage = React.memo(function Storage() {
       setLoading(true);
       secureLogger.debug('Loading storage accounts from ACLs');
 
-      const acls = await client.listACLsByPrincipal();
-      
-      const storageACLs = acls.filter((acl) => {
-        try {
-          return typeof acl.entity?.isStorage === 'function' ? acl.entity.isStorage() : false;
-        } catch {
-          return false;
-        }
-      });
+      const lowLevel = client as typeof client & ClientWithStorageInfo;
+      const accountAddress = account?.publicKeyString?.toString?.();
 
-      const storageRows: StorageRow[] = storageACLs.map((acl) => {
-        const entityAddress =
-          acl.entity?.publicKeyString?.toString?.() || acl.entity?.toString?.() || String(acl.entity || '');
+      let storageRows: StorageRow[];
 
-        const permissionFlags = Array.isArray(acl.permissions?.base?.flags)
-          ? acl.permissions?.base?.flags
-          : [];
+      if (lowLevel.listACLsByPrincipalWithInfo && accountAddress) {
+        const rows = await lowLevel.listACLsByPrincipalWithInfo(accountAddress);
+        storageRows = rows
+          .filter((row) => {
+            try {
+              return typeof row.entity?.isStorage === 'function' ? row.entity.isStorage() : false;
+            } catch {
+              return false;
+            }
+          })
+          .map((acl) => {
+            const entityAddress = acl.entity?.publicKeyString?.get?.() ?? '';
+            const permissionFlags = Array.isArray(acl.permissions?.base?.flags)
+              ? acl.permissions?.base?.flags
+              : [];
 
-        return{
-          address: entityAddress,
-          name:
-            (typeof acl.entity === 'object' && acl.entity && 'info' in acl.entity
-              ? (acl.entity as { info?: { name?: string }}).info?.name
-              : undefined) || 'DEX Storage Account',
-          description:
-            (typeof acl.entity === 'object' && acl.entity && 'info' in acl.entity
-              ? (acl.entity as { info?: { description?: string }}).info?.description
-              : undefined) || 'Storage account for trading operations',
-          permissions: {
-            allowDeposits: permissionFlags.includes('STORAGE_DEPOSIT'),
-            allowHolding: permissionFlags.includes('STORAGE_CAN_HOLD')
+            const parsedInfo = StorageInfoSchema.safeParse(acl.info ?? {});
+            const info = parsedInfo.success ? parsedInfo.data : {};
+
+            const infoName = info.name?.trim?.() ?? '';
+            const infoDescription = info.description?.trim?.() ?? '';
+            const displayName = infoDescription || infoName;
+            const description = infoDescription || infoName;
+            const metadata = deriveMetadata(info.metadata);
+
+            return{
+              address: entityAddress,
+              name: displayName,
+              description,
+              metadata,
+              permissions: {
+                allowDeposits: permissionFlags.includes('STORAGE_DEPOSIT'),
+                allowHolding: permissionFlags.includes('STORAGE_CAN_HOLD')
+              }
+            } satisfies StorageRow;
+          });
+      } else {
+        const acls = await client.listACLsByPrincipal();
+        const storageACLs = acls.filter((acl) => {
+          try {
+            return typeof acl.entity?.isStorage === 'function' ? acl.entity.isStorage() : false;
+          } catch {
+            return false;
           }
-        } satisfies StorageRow;
-      });
+        });
+
+        storageRows = storageACLs.map((acl) => {
+          const entityAddress =
+            acl.entity?.publicKeyString?.toString?.() || acl.entity?.toString?.() || String(acl.entity || '');
+
+          const permissionFlags = Array.isArray(acl.permissions?.base?.flags)
+            ? acl.permissions?.base?.flags
+            : [];
+
+          const rawInfo =
+            (typeof acl.entity === 'object' && acl.entity && 'info' in acl.entity
+              ? (acl.entity as { info?: unknown }).info
+              : undefined) ?? {};
+
+          const parsedInfo = StorageInfoSchema.safeParse(rawInfo);
+          const info = parsedInfo.success ? parsedInfo.data : {};
+
+          const infoName =
+            (info.name && typeof info.name === 'string' && info.name.trim()) ||
+            (typeof (rawInfo as { name?: unknown }).name === 'string'
+              ? ((rawInfo as { name?: string }).name?.trim() ?? '')
+              : '');
+
+          const infoDescription =
+            (info.description && typeof info.description === 'string' && info.description.trim()) ||
+            (typeof (rawInfo as { description?: unknown }).description === 'string'
+              ? ((rawInfo as { description?: string }).description?.trim() ?? '')
+              : '');
+
+          const displayName = infoDescription || infoName;
+          const description = infoDescription || infoName;
+          const metadata = deriveMetadata(info.metadata);
+
+          return{
+            address: entityAddress,
+            name: displayName,
+            description,
+            metadata,
+            permissions: {
+              allowDeposits: permissionFlags.includes('STORAGE_DEPOSIT'),
+              allowHolding: permissionFlags.includes('STORAGE_CAN_HOLD')
+            }
+          } satisfies StorageRow;
+        });
+      }
+
+      // Hydrate missing info via state() when info is absent from ACLs
+      const rowsNeedingInfo = storageRows.filter((row) => !(row.name || row.description));
+      if (rowsNeedingInfo.length > 0 && typeof client.state === 'function') {
+        const enriched = await Promise.allSettled(
+          storageRows.map(async (row) => {
+            if (row.name || row.description) {
+              return row;
+            }
+
+            try {
+              const accountRef = KeetaNet.lib.Account.fromPublicKeyString(row.address);
+              const state = await client.state({ account: accountRef });
+              const info = (state as { info?: { name?: string; description?: string; metadata?: string } }).info;
+              const name = info?.description?.trim?.() || info?.name?.trim?.() || row.name;
+              const description = info?.description?.trim?.() || info?.name?.trim?.() || row.description;
+              const metadata = row.metadata ?? deriveMetadata(info?.metadata);
+              return { ...row, name, description, metadata };
+            } catch (error) {
+              secureLogger.warn('Storage: failed to hydrate info from state', { address: row.address, error });
+              return row;
+            }
+          })
+        );
+
+        storageRows = enriched
+          .map((result, index) => (result.status === 'fulfilled' ? result.value : storageRows[index]))
+          .filter(Boolean) as StorageRow[];
+      }
 
       secureLogger.info('Loaded storage accounts', { count: storageRows.length });
       storageCacheRef.current.set(cacheKey, storageRows);
@@ -85,7 +267,7 @@ const Storage = React.memo(function Storage() {
     } finally {
       setLoading(false);
     }
-  }, [client, cacheKey]);
+  }, [StorageInfoSchema, account?.publicKeyString, cacheKey, client, deriveMetadata]);
 
   useEffect(() => {
     void loadStorageAccounts();

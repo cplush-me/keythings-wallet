@@ -3,6 +3,7 @@ import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { AccountKeyAlgorithm, assertSignerAccount } from './keeta-account-types';
 import { toBaseFlagNames } from './permissions-utils';
 import { secureLogger } from './secure-logger';
+import { safeParseJson } from './safe-json';
 
 export interface CreateStorageAccountParams {
   client: KeetaNet.UserClient;
@@ -13,6 +14,47 @@ export interface CreateStorageAccountParams {
 }
 
 const { Account, Permissions } = KeetaNet.lib;
+
+const normaliseErrorMessage = (error: unknown): string => {
+  if (error instanceof Error && error.message) {
+    return (error.message);
+  }
+
+  if (typeof error === 'string' && error.trim().length > 0) {
+    return (error);
+  }
+
+  if (error && typeof error === 'object') {
+    const maybeMessage = (error as { message?: unknown }).message;
+    if (typeof maybeMessage === 'string' && maybeMessage.trim().length > 0) {
+      return (maybeMessage);
+    }
+
+    // Attempt to surface meaningful fields without leaking secrets
+    const serialised = safeParseJson(JSON.stringify(error), null);
+    if (serialised) {
+      return (typeof serialised === 'string' ? serialised : JSON.stringify(serialised));
+    }
+  }
+
+  return ('Unknown error');
+};
+
+const normaliseStorageName = (value: string): string => {
+  const trimmed = (value ?? '').trim();
+  if (!trimmed) {
+    return ('STORAGE_ACCOUNT');
+  }
+
+  // SDK constraint: ^[A-Z_]*$ length <= 50. Mirror token override by coercing to uppercase
+  // and replacing unsupported characters, while keeping a readable fallback in description.
+  const upper = trimmed.toUpperCase();
+  const cleaned = upper.replace(/[^A-Z_]/g, '_');
+  const squashed = cleaned.replace(/_+/g, '_').replace(/^_+|_+$/g, '');
+  const limited = squashed.slice(0, 50);
+
+  return (limited.length > 0 ? limited : 'STORAGE_ACCOUNT');
+};
 
 export async function createStorageAccount({
   client,
@@ -53,14 +95,18 @@ export async function createStorageAccount({
     );
     const resolvedStorageAccount = Account.fromPublicKeyString(storageAddress ?? '');
 
+    const onChainName = normaliseStorageName(name);
+    const infoDescription = description?.trim() || name;
+    const infoMetadata = metadata?.trim() || '';
+
     const normalisedPermissions = toBaseFlagNames(permissions);
     const defaultPermissions = new Permissions(normalisedPermissions);
 
     builder.setInfo(
       {
-        name,
-        description,
-        metadata,
+        name: onChainName,
+        description: infoDescription,
+        metadata: infoMetadata,
         defaultPermission: defaultPermissions
       },
       { account: resolvedStorageAccount }
@@ -70,19 +116,15 @@ export async function createStorageAccount({
 
     return(storageAddress ?? '');
   } catch (error) {
-    secureLogger.error('Failed to create storage account via user client', error);
+    const message = normaliseErrorMessage(error);
+    secureLogger.error('Failed to create storage account via user client', { message });
 
     // Check for voting conflict error
-    if (error instanceof Error && error.message &&
-        (error.message.includes('we have an existing vote for a successor') ||
-         error.message.includes('cannot vote for this block'))) {
+    if (message.includes('we have an existing vote for a successor') ||
+        message.includes('cannot vote for this block')) {
       throw(new Error('Voting Conflict Error: The network has conflicting votes. Please try again in a few moments.'));
     }
 
-    if (error instanceof Error) {
-      throw(new Error(`Failed to create storage account: ${error.message}`));
-    }
-    throw(new Error('Failed to create storage account due to an unexpected error.'));
+    throw(new Error(`Failed to create storage account: ${message}`));
   }
 }
-
