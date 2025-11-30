@@ -1810,7 +1810,7 @@ export default function Dashboard() {
                           id="receive-payment-qr"
                         />
                       ) : (
-                        <div style={{ width: 140, height: 140, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)', fontSize: 'var(--font-size-xs)', textAlign: 'center' }}>
+                        <div className="receive-qr-placeholder">
                           Enter amount and tap QR icon
                         </div>
                       )}
