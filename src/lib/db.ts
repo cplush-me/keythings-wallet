@@ -16,7 +16,7 @@ export interface TokenInfoDB {
   network: 'test' | 'main';
   ticker: string;
   name: string;
-  decimals: number;
+  decimalPlaces: number;
   fieldType: string;
   metadata?: string;
   updatedAt: number;
