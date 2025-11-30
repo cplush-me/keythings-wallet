@@ -469,9 +469,9 @@
 }
 
 .activity-card-addresses {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--spacing-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
   min-width: 0;
 }
 
@@ -568,9 +568,20 @@
   margin-left: auto;
   display: flex;
   align-items: baseline;
-  gap: 6px;
-  text-align: right;
+  gap: 8px;
   white-space: nowrap;
+}
+
+.activity-card-second-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  margin-top: 2px;
+}
+
+.activity-card-second-row .activity-card-addresses {
+  flex: 1;
 }
 
 .activity-card-amount-value {

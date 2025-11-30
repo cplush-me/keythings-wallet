@@ -1675,45 +1675,34 @@ const History: React.FC = () => {
               <span className="activity-card-operation">{row.label}</span>
               <span className="activity-card-age">{row.age}</span>
             </div>
-            <div className="activity-card-amount">
-              <div className={`activity-card-amount-value ${amountColorClass}`}>
-                {row.amountText ? (
-                  <>
-                    <span className="activity-card-amount-number">{row.amountText}</span>
-                    {row.tokenTicker && (
-                      <span className="activity-card-token text-muted">{row.tokenTicker}</span>
-                    )}
-                  </>
-                ) : null}
-              </div>
-              {explorerHref && (
-                <a
-                  href={explorerHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="activity-card-block"
-                  title={row.block}
-                >
-                  <SquareArrowOutUpRight className="w-4 h-4" />
-                </a>
-              )}
-            </div>
+            {explorerHref && (
+              <a
+                href={explorerHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="activity-card-block"
+                title={row.block}
+              >
+                <SquareArrowOutUpRight className="w-4 h-4" />
+              </a>
+            )}
           </div>
-          <div className="activity-card-addresses">
-            {row.type === 'TOKEN_ADMIN_MODIFY_BALANCE' && tokenDisplayNameForRow && (
+          <div className="activity-card-second-row">
+            <div className="activity-card-addresses">
+              {row.type === 'TOKEN_ADMIN_MODIFY_BALANCE' && tokenDisplayNameForRow && (
               <div className="activity-card-address">
                 <span className="activity-card-label">Token:</span>
                 <span className="activity-card-text" title={tokenDisplayNameForRow}>
                   {tokenDisplayNameForRow}
                 </span>
               </div>
-            )}
-            {isSelfSend ? (
+              )}
+              {isSelfSend ? (
               <div className="activity-card-address" aria-label="Self transfer">
                 <span className="activity-card-label">Self transfer</span>
                 <ArrowLeftRight className="w-4 h-4 text-gray-300" aria-hidden="true" />
               </div>
-            ) : hasCounterparty && (
+              ) : hasCounterparty && (
               <div className="activity-card-address">
                 <span className="activity-card-label">{row.direction === 'in' ? 'From:' : row.direction === 'out' ? 'To:' : 'Party:'}</span>
                 {counterpartyHref ? (
@@ -1735,8 +1724,8 @@ const History: React.FC = () => {
                   </span>
                 )}
               </div>
-            )}
-            {hasIdentifier && identifierDisplay && (
+              )}
+              {hasIdentifier && identifierDisplay && (
               <div className="activity-card-address">
                 <span className="activity-card-label">Identifier:</span>
                 {identifierHref ? (
@@ -1758,8 +1747,8 @@ const History: React.FC = () => {
                   </span>
                 )}
               </div>
-            )}
-            {row.type === 'SET_REP' && row.tokenAddress && row.tokenTicker && (
+              )}
+              {row.type === 'SET_REP' && row.tokenAddress && row.tokenTicker && (
               <div className="activity-card-address">
                 <span className="activity-card-label">Token:</span>
                 {row.tokenAddress.startsWith('keeta_') ? (
@@ -1778,8 +1767,8 @@ const History: React.FC = () => {
                   </span>
                 )}
               </div>
-            )}
-            {row.type === 'MODIFY_PERMISSIONS' && row.permissionsTarget && (
+              )}
+              {row.type === 'MODIFY_PERMISSIONS' && row.permissionsTarget && (
               <div className="activity-card-address">
                 <span className="activity-card-label">Target:</span>
                 {row.permissionsTarget.startsWith('keeta_') ? (
@@ -1797,6 +1786,17 @@ const History: React.FC = () => {
                     {row.permissionsTarget}
                   </span>
                 )}
+              </div>
+              )}
+            </div>
+            {row.amountText && (
+              <div className="activity-card-amount">
+                <div className={`activity-card-amount-value ${amountColorClass}`}>
+                  <span className="activity-card-amount-number">{row.amountText}</span>
+                  {row.tokenTicker && (
+                    <span className="activity-card-token text-muted">{row.tokenTicker}</span>
+                  )}
+                </div>
               </div>
             )}
           </div>
