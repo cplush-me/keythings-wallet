@@ -37,11 +37,34 @@ export interface NetworkFeeQuoteDB extends BuilderNetworkFeeSummary {
   updatedAt: number;
 }
 
+export interface ApprovedAccountDB {
+  id: string;
+  name: string;
+  address: string;
+  createdAt: number;
+}
+
+export interface AccountNameDB {
+  address: string;
+  name: string;
+  createdAt: number;
+}
+
+export interface TokenInfoCacheEntryDB {
+  cacheKey: string;
+  infoMap: unknown;
+  updatedAt: number;
+}
+
 export class KeetaDatabase extends Dexie {
   history!: Table<HistoryEntryDB>;
   tokens!: Table<TokenInfoDB>;
   syncState!: Table<HistorySyncState>;
   networkFees!: Table<NetworkFeeQuoteDB>;
+  approvedAccounts!: Table<ApprovedAccountDB>;
+  approvedAccountNames!: Table<AccountNameDB>;
+  blockedAccountNames!: Table<AccountNameDB>;
+  tokenInfoCache!: Table<TokenInfoCacheEntryDB>;
 
   constructor() {
     super('keeta-wallet-db');
@@ -59,6 +82,16 @@ export class KeetaDatabase extends Dexie {
       tokens: 'address, [network+address]',
       syncState: '++id, [network+accountAddress]',
       networkFees: '&network'
+    });
+    this.version(4).stores({
+      history: '++id, [network+accountAddress], timestamp, fingerprint',
+      tokens: 'address, [network+address]',
+      syncState: '++id, [network+accountAddress]',
+      networkFees: '&network',
+      approvedAccounts: 'id, address',
+      approvedAccountNames: 'address',
+      blockedAccountNames: 'address',
+      tokenInfoCache: '&cacheKey'
     });
   }
 }

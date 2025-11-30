@@ -34,8 +34,17 @@ const BlockedAccountRow: React.FC<{
 
   // Load the saved name for this account
   useEffect(() => {
-    const name = getBlockedAccountName(account.account);
-    setAccountName(name);
+    let cancelled = false;
+    const load = async () => {
+      const name = await getBlockedAccountName(account.account);
+      if (!cancelled) {
+        setAccountName(name);
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
   }, [account.account]);
 
   useEffect(() => {
@@ -162,7 +171,7 @@ const BlockedAccounts: React.FC<BlockedAccountsProps> = ({ onAddBlockedAccount, 
       await userClient.publishBuilder(builder);
       
       // Remove the local name as well
-      removeBlockedAccountName(account.account);
+      await removeBlockedAccountName(account.account);
       
       secureLogger.info('Blocked account removed from blockchain ACL', { account: account.account });
       

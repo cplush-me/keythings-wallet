@@ -6,7 +6,7 @@
  */
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import type { UserClient } from '@keetanetwork/keetanet-client';
-import { KYC } from '@keetanetwork/anchor';
+import { z } from 'zod';
 import { secureLogger } from './secure-logger';
 
 // Define a compatible Certificate interface that matches UI needs
@@ -25,18 +25,43 @@ export interface Certificate {
  * @param client - UserClient instance with an active session
  * @returns Array of certificates, sorted by validity date (newest first)
  */
+// Helper interface to access missing SDK method
+interface ExtendedUserClient {
+  getAllCertificates(account: unknown): Promise<unknown[]>;
+}
+
 export async function fetchAccountCertificates(
   client: UserClient
 ): Promise<Certificate[]> {
+  const CertificateResponseSchema = z.object({
+    certificate: z.instanceof(KeetaNet.lib.Utils.Certificate.Certificate),
+    intermediates: z.any().optional().nullable()
+  });
+
+  type CertificateResponse = z.infer<typeof CertificateResponseSchema>;
+
   try {
-    const _kycClient = new KYC.Client(client);
+    // Cast to unknown first to avoid "overlap" errors, then to interface
+    const rawCertificates = await (client as unknown as ExtendedUserClient).getAllCertificates(client.account);
 
-    // TODO: Implement correct fetching logic. 
-    // KYC.Client.getCertificates requires a providerID, but we want all certificates.
-    // For now, returning empty array to satisfy type checker and allow UI to render.
-    // const response = await kycClient.getCertificates(???);
+    const parsed = rawCertificates.map(item => CertificateResponseSchema.safeParse(item));
 
-    return [];
+    const successes = parsed.filter(
+      (result): result is { success: true; data: CertificateResponse } => result.success
+    );
+
+    const normalized = successes.map(({ data }) => {
+      const cert = data.certificate;
+      return {
+        issuerDN: cert.issuer,
+        subjectDN: cert.subject,
+        notBefore: cert.notBefore,
+        notAfter: cert.notAfter,
+        isValid: () => cert.checkValid()
+      } satisfies Certificate;
+    });
+
+    return normalized.sort((a, b) => b.notBefore.getTime() - a.notBefore.getTime());
   } catch (error) {
     secureLogger.error('[CertificateService] Failed to fetch certificates:', error);
     return [];
@@ -62,8 +87,8 @@ export async function fetchCertificatesForAccount(
     // Create read-only client with null signer
     client = KeetaNet.UserClient.fromNetwork(network, null, { account });
 
-    // TODO: Implement correct fetching logic as above
-    return [];
+    const certificates = await fetchAccountCertificates(client);
+    return certificates;
   } catch (error) {
     secureLogger.error('[CertificateService] Failed to fetch certificates for account:', error);
     return [];

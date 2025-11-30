@@ -8,6 +8,7 @@ import {
   ChevronDown,
   Plus
 } from 'lucide-react';
+import { z } from 'zod';
 import { useUserClient } from '~/lib/use-user-client';
 import { useMountedRef } from '~/lib/use-mounted-ref';
 import { createTokenWithMetadata } from '~/lib/token-creation';
@@ -35,6 +36,33 @@ type CreateTokenProps = {
   onBack?: () => void;
 };
 
+const TokenCreationFormSchema = z.object({
+  name: z.string().trim().min(1, 'Token name is required.'),
+  ticker: z
+    .string()
+    .trim()
+    .min(1, 'Token ticker is required.')
+    .max(4, 'Token ticker must be between 1 and 4 characters.')
+    .regex(/^[A-Z]+$/, 'Token ticker must be letters only (A-Z).'),
+  supply: z
+    .string()
+    .trim()
+    .regex(/^[0-9]+$/, 'Token supply must be a positive integer.')
+    .refine((value) => {
+      try {
+        return BigInt(value) > 0n;
+      } catch {
+        return false;
+      }
+    }, 'Token supply must be a positive integer.'),
+  decimals: z
+    .string()
+    .trim()
+    .regex(/^(?:[0-9]|1[0-8])$/, 'Token decimal places must be between 0 and 18.')
+    .transform((value) => Number.parseInt(value, 10)),
+  access: z.enum(['private', 'public'])
+});
+
 const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
   const { client } = useUserClient();
   const mountedRef = useMountedRef();
@@ -61,6 +89,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
     ticker?: string;
     supply?: string;
     decimals?: string;
+    form?: string;
   }>({});
 
   // Clear field error
@@ -87,7 +116,8 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
   }, []);
 
   const tokenSupplyBaseUnits = React.useMemo(() => {
-    if (!tokenSupply.trim()) {
+    const trimmedSupply = tokenSupply.trim();
+    if (!trimmedSupply || !/^[0-9]+$/.test(trimmedSupply)) {
       return undefined;
     }
 
@@ -97,7 +127,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
     }
 
     try {
-      const supplyAsBigInt = BigInt(tokenSupply);
+      const supplyAsBigInt = BigInt(trimmedSupply);
       if (supplyAsBigInt <= 0n) {
         return undefined;
       }
@@ -190,12 +220,10 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
   // Handle token creation
   const handleCreateToken = React.useCallback(
     async (event: React.FormEvent) => {
-      // eslint-disable-next-line no-console
-      console.log('handleCreateToken initiated');
       event.preventDefault();
       if (!client) {
-        // eslint-disable-next-line no-console
-        console.log('handleCreateToken aborted: no client');
+        setErrors({ form: 'Connect your wallet before creating a token.' });
+        secureLogger.warn('handleCreateToken aborted: no client');
         return;
       }
 
@@ -203,70 +231,52 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
       setErrors({});
 
       try {
-        // Validate required fields
-        if (!tokenName.trim()) {
-          setErrors({ name: "Token name is required." });
+        const validationResult = TokenCreationFormSchema.safeParse({
+          name: tokenName,
+          ticker: tokenTicker,
+          supply: tokenSupply,
+          decimals: tokenDecimals,
+          access: tokenAccess
+        });
+
+        if (!validationResult.success) {
+          const nextErrors: typeof errors = {};
+          for (const issue of validationResult.error.issues) {
+            const field = issue.path[0];
+            if (field === 'name' || field === 'ticker' || field === 'supply' || field === 'decimals') {
+              nextErrors[field] = issue.message;
+            }
+          }
+          setErrors(nextErrors);
           return;
         }
 
-        if (!tokenTicker.trim()) {
-          setErrors({ ticker: "Token ticker is required." });
-          return;
-        }
-
-        if (/[0-9]/.test(tokenTicker)) {
-          setErrors({ ticker: "Token ticker must be letters only (A-Z)." });
-          return;
-        }
-
-        if (!tokenSupply.trim()) {
-          setErrors({ supply: "Token supply is required." });
-          return;
-        }
-
-        const supplyNumber = parseFloat(tokenSupply);
-        if (isNaN(supplyNumber) || supplyNumber <= 0) {
-          setErrors({ supply: "Token supply must be a positive number." });
-          return;
-        }
-
-        if (!tokenDecimals.trim()) {
-          setErrors({ decimals: "Token decimal places is required." });
-          return;
-        }
-
-        const decimalsNumber = parseInt(tokenDecimals);
-
-        if (isNaN(decimalsNumber) || decimalsNumber < 0 || decimalsNumber > 18) {
-          setErrors({ decimals: "Token decimal places must be between 0 and 18." });
-          return;
-        }
+        const { name, ticker, supply, decimals, access } = validationResult.data;
 
         // Convert the user-entered supply to base units by applying the decimals
-        const actualSupply = BigInt(tokenSupply) * (BigInt(10) ** BigInt(decimalsNumber));
+        const actualSupply = BigInt(supply) * (BigInt(10) ** BigInt(decimals));
 
         // Create metadata object with ticker and icon data
         // V2 Structure
         const metadata: TokenCreationMetadataDraft = {
-          ticker: tokenTicker,
-          decimalPlaces: decimalsNumber.toString(),
+          ticker,
+          decimalPlaces: decimals.toString(),
           supply: actualSupply.toString(),
-          access: tokenAccess,
-          name: tokenName
+          access,
+          name
         };
 
         // Attach icon metadata when available
         if (uploadedImage) {
-          // eslint-disable-next-line no-console
-          console.log('Processing uploaded image for metadata...');
+          secureLogger.debug('Processing uploaded image for metadata...');
           try {
             const rawBase64 = uploadedImage.split(',')[1];
             if (rawBase64 && rawBase64.length > 0) {
               // Calculate the serialized V2 payload size
               const metadataV2 = {
-                ticker: tokenTicker,
-                decimalPlaces: decimalsNumber,
-                accessMode: tokenAccess,
+                ticker,
+                decimalPlaces: decimals,
+                accessMode: access,
                 v: '2',
                 icon: rawBase64,
                 iconType: uploadedImage.split(';')[0].split(':')[1] || 'image/webp'
@@ -296,23 +306,22 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
         }
 
         // Create the token using the shared helper (expects param object)
-        // eslint-disable-next-line no-console
-        console.log('Calling createTokenWithMetadata with params:', {
-          name: tokenName,
+        secureLogger.debug('Calling createTokenWithMetadata with params', {
+          name,
           initialSupply: actualSupply.toString(),
-          ticker: tokenTicker,
-          decimalPlaces: decimalsNumber,
-          accessMode: tokenAccess,
+          ticker,
+          decimalPlaces: decimals,
+          accessMode: access,
           hasIcon: !!uploadedImage
         });
 
         await createTokenWithMetadata({
           client,
-          name: tokenName,
+          name,
           initialSupply: actualSupply,
-          ticker: tokenTicker,
-          decimalPlaces: decimalsNumber,
-          accessMode: tokenAccess,
+          ticker,
+          decimalPlaces: decimals,
+          accessMode: access,
           icon: uploadedImage
             ? {
               type: 'image',
@@ -322,8 +331,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
           // kisMetadata removed as we are using V2 flattened structure handled by buildMetadata
         });
 
-        // eslint-disable-next-line no-console
-        console.log('Token creation successful');
+        secureLogger.info('Token creation successful');
 
         // Reset form on success
         setTokenName('');
@@ -343,9 +351,8 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
         }
 
       } catch (error) {
-        console.error('Token creation failed in CreateToken.tsx:', error);
-        secureLogger.error('Error creating token:', error);
-        setErrors({ name: 'Failed to create token. Please try again.' });
+        secureLogger.error('Error creating token', error);
+        setErrors({ form: 'Failed to create token. Please try again.' });
       } finally {
         if (mountedRef.current) {
           setTokenLoading(false);
@@ -481,6 +488,9 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
                   ) : null}
 
                   {/* Token Name and Symbol Row */}
+                  {errors.form ? (
+                    <p className="field-error" role="alert">{errors.form}</p>
+                  ) : null}
                   <div className="create-token-row">
                     <div className="create-token-field create-token-field--name">
                       <h3 className="send-section-title">Token Name</h3>

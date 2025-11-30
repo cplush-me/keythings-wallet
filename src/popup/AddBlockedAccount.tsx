@@ -134,7 +134,7 @@ const AddBlockedAccount: React.FC<AddBlockedAccountProps> = ({ onComplete, initi
       }, userClient, tokenAccount);
 
       // Save the account name locally for display purposes
-      saveBlockedAccountName(sanitizedForm.address.trim(), sanitizedForm.name.trim());
+      await saveBlockedAccountName(sanitizedForm.address.trim(), sanitizedForm.name.trim());
 
       secureLogger.info('Blocked account added successfully', {
         address: sanitizedForm.address.trim(),

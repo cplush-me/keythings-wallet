@@ -116,7 +116,7 @@ export function detectPhishingPatterns(message: string): string | null {
 
   for (const { pattern, warning } of phishingPatterns) {
     if (pattern.test(message)) {
-      return(`⚠️ WARNING: ${warning}`);
+      return(`WARNING: ${warning}`);
     }
   }
 
@@ -124,13 +124,13 @@ export function detectPhishingPatterns(message: string): string | null {
   for (let i = 0; i < message.length; i += 1) {
     const code = message.charCodeAt(i);
     if (code > 0x7f) {
-      return('⚠️ WARNING: Message contains non-ASCII characters (possible homograph attack)');
+      return('WARNING: Message contains non-ASCII characters (possible homograph attack)');
     }
   }
 
   // Check for excessive length (might be trying to hide content)
   if (message.length > 1000) {
-    return('⚠️ WARNING: Message is unusually long');
+    return('WARNING: Message is unusually long');
   }
 
   return(null);

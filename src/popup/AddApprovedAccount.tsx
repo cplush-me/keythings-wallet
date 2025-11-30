@@ -161,7 +161,7 @@ const AddApprovedAccount: React.FC<AddApprovedAccountProps> = ({ onComplete, ini
       await userClient.publishBuilder(builder);
       
       // Save the account name locally for display purposes
-      saveApprovedAccountName(sanitizedForm.address.trim(), sanitizedForm.name.trim());
+      await saveApprovedAccountName(sanitizedForm.address.trim(), sanitizedForm.name.trim());
       
       secureLogger.info('Approved account added to blockchain ACL successfully', {
         address: sanitizedForm.address.trim(),
