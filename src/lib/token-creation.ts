@@ -1,6 +1,7 @@
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { encodeBase64 } from './base64';
 import { assertSignerAccount } from './keeta-account-types';
+import { extractPublishIdentifier } from './token-access-control';
 import type { TokenMetadataV2 } from '~/types/token';
 
 export type TokenCreationAccessMode = 'private' | 'public';
@@ -201,13 +202,13 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
     { account: pendingToken.account }
   );
 
-  const result = await client.publishBuilder(builder);
+  const publishResult = await client.publishBuilder(builder);
+  const transactionHash = extractPublishIdentifier(publishResult);
 
-  // The SDK's publishBuilder returns the transaction hash (string)
-  // We need to return both the token address and the hash for optimistic updates
+  // Return both the token address and hash for optimistic updates
   return {
     tokenAddress,
-    transactionHash: result
+    transactionHash
   };
 }
 
