@@ -1224,13 +1224,96 @@
   text-align: right;
 }
 
-.receive-payment-qr-frame {
-  width: 196px;
-  height: 196px;
-  border-radius: 12px;
-  border: 1px dashed var(--glass-border);
+/* Receive modal compact redesign */
+.receive-modal {
+  padding: 0;
+}
+
+.receive-modal-header {
+  margin-bottom: var(--spacing-sm);
+}
+
+/* Address row with icon and full address wrap */
+.receive-address-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  width: 100%;
+  padding: var(--spacing-sm);
   background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+}
+
+.receive-address-icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.receive-address-text {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--text);
+  word-break: break-all;
+  line-height: 1.5;
+}
+
+.receive-address-copy {
+  flex-shrink: 0;
+}
+
+/* Tab panels with consistent min-height to prevent page shift */
+.receive-modal .dashboard-tab-content {
+  min-height: 320px;
+}
+
+/* Better QR code frame */
+.receive-payment-qr-frame {
+  width: 160px;
+  height: 160px;
+  border-radius: 12px;
+  border: 2px solid var(--accent-muted);
+  background: var(--white);
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.receive-payment-qr-frame svg {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Payment request compact layout */
+.receive-payment-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) 0;
+}
+
+.receive-payment-input-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  width: 100%;
+}
+
+.receive-payment-qr-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.receive-payment-actions {
+  display: flex;
+  gap: var(--spacing-sm);
 }
