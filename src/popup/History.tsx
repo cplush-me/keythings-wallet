@@ -32,7 +32,7 @@ import SkeletonCard from './components/SkeletonCard';
 
 const serializeForLog = (value: unknown, depth = 0): unknown => {
   if (depth > 3) {
-    return'[MaxDepth]';
+    return '[MaxDepth]';
   }
 
   if (value === null || value === undefined) {
@@ -52,7 +52,7 @@ const serializeForLog = (value: unknown, depth = 0): unknown => {
   }
 
   if (typeof value === 'function') {
-    return`[Function ${value.name || 'anonymous'}]`;
+    return `[Function ${value.name || 'anonymous'}]`;
   }
 
   if (typeof value === 'object') {
@@ -74,7 +74,7 @@ const serializeForLog = (value: unknown, depth = 0): unknown => {
     return result;
   }
 
-  return'[Unsupported]';
+  return '[Unsupported]';
 };
 
 const shorten = (value: string): string =>
@@ -404,12 +404,12 @@ const resolveCounterpartyAddress = (
   const tokenBalanceEntries = (): Array<{ account: string; delta: bigint }> => {
     const effectsValue = record.effects;
     if (!effectsValue || typeof effectsValue !== 'object') {
-      return[];
+      return [];
     }
 
     const accounts = (effectsValue as { accounts?: unknown }).accounts;
     if (!accounts || typeof accounts !== 'object') {
-      return[];
+      return [];
     }
 
     const result: Array<{ account: string; delta: bigint }> = [];
@@ -633,31 +633,31 @@ interface HistoryRow {
 const timeAgo = (ts: number): string => {
   const diff = Date.now() - ts;
   const sec = Math.floor(diff / 1000);
-  if (sec < 60) return`${sec}s`;
+  if (sec < 60) return `${sec}s`;
   const min = Math.floor(sec / 60);
-  if (min < 60) return`${min}m`;
+  if (min < 60) return `${min}m`;
   const hr = Math.floor(min / 60);
-  if (hr < 24) return`${hr}h`;
+  if (hr < 24) return `${hr}h`;
   const day = Math.floor(hr / 24);
-  return`${day}d`;
+  return `${day}d`;
 };
 
 const normaliseAnchorStatus = (
   status: string | undefined
 ): { label: string; tone: 'pending' | 'in_progress' | 'success' | 'error' | 'unknown' } => {
   if (!status) {
-    return{ label: 'Pending', tone: 'pending' };
+    return { label: 'Pending', tone: 'pending' };
   }
 
   const raw = status.trim();
   const lower = raw.toLowerCase();
 
   if (lower.includes('failed') || lower.includes('error') || lower.includes('cancelled') || lower.includes('canceled')) {
-    return{ label: 'Failed', tone: 'error' };
+    return { label: 'Failed', tone: 'error' };
   }
 
   if (lower.includes('completed') || lower.includes('final') || lower.includes('success')) {
-    return{ label: 'Completed', tone: 'success' };
+    return { label: 'Completed', tone: 'success' };
   }
 
   if (
@@ -666,37 +666,37 @@ const normaliseAnchorStatus = (
     lower.includes('processing') ||
     lower.includes('transferring')
   ) {
-    return{ label: 'In Progress', tone: 'in_progress' };
+    return { label: 'In Progress', tone: 'in_progress' };
   }
 
   if (lower.includes('pending') || lower.includes('created') || lower.includes('initiated')) {
-    return{ label: 'Pending', tone: 'pending' };
+    return { label: 'Pending', tone: 'pending' };
   }
 
-  return{ label: raw, tone: 'unknown' };
+  return { label: raw, tone: 'unknown' };
 };
 
 
 const getOperationIcon = (operationType: string, incoming: boolean) => {
   switch (operationType) {
     case 'CREATE_IDENTIFIER':
-      return<Plus size={12} className="text-success" />;
+      return <Plus size={12} className="text-success" />;
     case 'TOKEN_ADMIN_MODIFY_BALANCE':
       return incoming ? <Plus size={12} className="text-success" /> : <Minus size={12} className="text-danger" />;
     case 'TOKEN_ADMIN_SUPPLY':
       return incoming ? <Plus size={12} className="text-success" /> : <Minus size={12} className="text-danger" />;
     case 'SET_REP':
-      return<Edit size={12} className="text-accent" />;
+      return <Edit size={12} className="text-accent" />;
     case 'UPDATE_PERMISSIONS':
-      return<Shield size={12} className="text-accent" />;
+      return <Shield size={12} className="text-accent" />;
     case 'Network Fees':
-      return<Minus size={12} className="text-warning" />;
+      return <Minus size={12} className="text-warning" />;
     case 'Token Creation Fee':
-      return<Minus size={12} className="text-accent" />;
+      return <Minus size={12} className="text-accent" />;
     case 'SEND':
       return incoming ? <ArrowDownLeft size={12} className="text-success" /> : <ArrowUpRight size={12} className="text-danger" />;
     case 'RECEIVE':
-      return<ArrowDownLeft size={12} className="text-success" />;
+      return <ArrowDownLeft size={12} className="text-success" />;
     default:
       return incoming ? <ArrowDownLeft size={12} className="text-success" /> : <ArrowUpRight size={12} className="text-danger" />;
   }
@@ -706,7 +706,7 @@ const resolveOperationType = (record: HistoryRecordData, _accountAddress?: strin
   if (typeof record.operationType === 'string') {
     const trimmed = record.operationType.trim();
     if (!trimmed) {
-      return'UNKNOWN';
+      return 'UNKNOWN';
     }
     if (/^\d+$/.test(trimmed)) {
       return numericToCanonicalOperationType(Number.parseInt(trimmed, 10));
@@ -722,7 +722,7 @@ const resolveOperationType = (record: HistoryRecordData, _accountAddress?: strin
     return numericToCanonicalOperationType(Number.parseInt(record.type, 10));
   }
 
-  return'UNKNOWN';
+  return 'UNKNOWN';
 };
 
 const resolveTokenAddressFromRecord = (record: HistoryRecordData, baseTokenAddress?: string, accountAddress?: string): string | null => {
@@ -927,40 +927,40 @@ const normaliseAmount = (
   fieldType: 'decimalPlaces'
 ): { raw: string; value?: bigint } => {
   if (typeof candidate === 'bigint') {
-    return{ raw: candidate.toString(), value: candidate };
+    return { raw: candidate.toString(), value: candidate };
   }
 
   if (typeof candidate === 'number' && Number.isFinite(candidate)) {
     const intVal = BigInt(Math.trunc(candidate));
-    return{ raw: intVal.toString(), value: intVal };
+    return { raw: intVal.toString(), value: intVal };
   }
 
   if (typeof candidate === 'string') {
     const trimmed = candidate.trim();
     if (!trimmed) {
-      return{ raw: '0' };
+      return { raw: '0' };
     }
 
     // If this is an integer-like string, treat it as an atomic amount and avoid rescaling by decimals.
     if (/^[-+]?\d+$/.test(trimmed)) {
       try {
         const intVal = BigInt(trimmed);
-        return{ raw: trimmed, value: intVal };
+        return { raw: trimmed, value: intVal };
       } catch {
-        return{ raw: trimmed };
+        return { raw: trimmed };
       }
     }
 
     // Fractional/decimal string – fall back to full decimal parsing using metadata
     try {
       const parsed = parseDecimalStringToBigInt(trimmed, decimalPlaces, fieldType);
-      return{ raw: trimmed, value: parsed };
+      return { raw: trimmed, value: parsed };
     } catch {
-      return{ raw: trimmed };
+      return { raw: trimmed };
     }
   }
 
-  return{ raw: '0' };
+  return { raw: '0' };
 };
 
 const HistoryCardSkeleton: React.FC = () => (
@@ -985,7 +985,7 @@ const History: React.FC = () => {
       ? buildTokenCacheKey(accountKeyLower || 'anonymous')
       : `keeta.tokenMetadata.${(accountKeyLower || 'anonymous').toLowerCase()}.${normalizedNetwork ?? 'unknown'}`;
 
-  const [tokenInfoMap, setTokenInfoMap] = useState<TokenInfoMap>(() => hydrateTokenInfoFromCache(tokenCacheKey));
+  const [tokenInfoMap, setTokenInfoMap] = useState<TokenInfoMap>({});
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const previousRowCountRef = React.useRef<number>(0);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
@@ -1001,7 +1001,15 @@ const History: React.FC = () => {
   );
 
   useEffect(() => {
-    setTokenInfoMap(hydrateTokenInfoFromCache(tokenCacheKey));
+    let mounted = true;
+    const loadCache = async () => {
+      const cached = await hydrateTokenInfoFromCache(tokenCacheKey);
+      if (mounted) {
+        setTokenInfoMap(cached);
+      }
+    };
+    void loadCache();
+    return () => { mounted = false; };
   }, [tokenCacheKey]);
 
   useEffect(() => {
@@ -1066,7 +1074,7 @@ const History: React.FC = () => {
 
     chrome.storage.onChanged.addListener(handleStorageChange);
 
-    return() => {
+    return () => {
       chrome.storage.onChanged.removeListener(handleStorageChange);
     };
   }, []);
@@ -1081,7 +1089,7 @@ const History: React.FC = () => {
   const rawData = useLiveQuery(
     async () => {
       if (!normalizedNetwork || !accountAddress) {
-        return{ history: [] as HistoryEntryDB[], syncState: undefined };
+        return { history: [] as HistoryEntryDB[], syncState: undefined };
       }
 
       const [history, syncStates] = await Promise.all([
@@ -1103,7 +1111,7 @@ const History: React.FC = () => {
         syncState: syncStates[0]
       });
 
-      return{ history, syncState: syncStates[0] };
+      return { history, syncState: syncStates[0] };
     },
     [normalizedNetwork, accountAddress]
   );
@@ -1127,7 +1135,7 @@ const History: React.FC = () => {
 
   const validatedEntries: ValidatedHistoryEntry[] = useMemo(() => {
     if (!rawHistory || !rawHistory.length) {
-      return[];
+      return [];
     }
 
     const entries: ValidatedHistoryEntry[] = [];
@@ -1243,7 +1251,7 @@ const History: React.FC = () => {
 
   const rows: HistoryRow[] = useMemo(() => {
     if (!validatedEntries.length) {
-      return[];
+      return [];
     }
 
     const accountLower = accountAddress.toLowerCase();
@@ -1307,27 +1315,27 @@ const History: React.FC = () => {
       }
 
       const direction: Direction = totalDelta > 0n ? 'in' : 'out';
-      return{ direction, canonicalType };
+      return { direction, canonicalType };
     };
 
     const buildLabel = (type: string, direction: Direction): string => {
       if (type === 'SEND' || type === 'RECEIVE') {
         if (direction === 'in') {
-          return'Received';
+          return 'Received';
         }
         if (direction === 'out') {
-          return'Sent';
+          return 'Sent';
         }
         return type === 'SEND' ? 'Sent' : 'Received';
       }
       if (type === 'MODIFY_PERMISSIONS') {
-        return'Modified Permissions';
+        return 'Modified Permissions';
       }
       if (type === 'TOKEN_ADMIN_MODIFY_BALANCE') {
-        return'Distribute';
+        return 'Distribute';
       }
       if (type === 'TOKEN_ADMIN_SUPPLY') {
-        return'Mint/Burn';
+        return 'Mint/Burn';
       }
       return type || 'UNKNOWN';
     };
@@ -1529,16 +1537,16 @@ const History: React.FC = () => {
 
   const accountBase = useMemo(() => {
     if (normalizedNetwork === 'main') {
-      return'https://explorer.keeta.com/account/';
+      return 'https://explorer.keeta.com/account/';
     }
-    return'https://explorer.test.keeta.com/account/';
+    return 'https://explorer.test.keeta.com/account/';
   }, [normalizedNetwork]);
 
   const blockBase = useMemo(() => {
     if (normalizedNetwork === 'main') {
-      return'https://explorer.keeta.com/block/';
+      return 'https://explorer.keeta.com/block/';
     }
-    return'https://explorer.test.keeta.com/block/';
+    return 'https://explorer.test.keeta.com/block/';
   }, [normalizedNetwork]);
 
   const skeletonItems = useMemo(
@@ -1596,12 +1604,12 @@ const History: React.FC = () => {
 
     const shorten = (value: string): string => {
       if (value.startsWith('keeta_')) {
-        return`keeta...${value.slice(-5)}`;
+        return `keeta...${value.slice(-5)}`;
       }
       if (value.length <= 8) {
         return value;
       }
-      return`${value.slice(0, 4)}...${value.slice(-4)}`;
+      return `${value.slice(0, 4)}...${value.slice(-4)}`;
     };
 
     const amountColorClass = !row.amountText
@@ -1649,7 +1657,7 @@ const History: React.FC = () => {
       }
     }
 
-    return(
+    return (
       <div
         className="activity-card activity-card--clickable"
         key={row.id || `history-${index}`}
@@ -1797,7 +1805,7 @@ const History: React.FC = () => {
     );
   };
 
-  return(
+  return (
     <div className="virtualized-card-list activity-tab-container">
       <div className="activity-card-list" aria-live="polite">
         {anchorStatus && anchorStatusMeta && !loading && !isInitialLoad && (
@@ -1814,15 +1822,14 @@ const History: React.FC = () => {
                 <div className="activity-card-amount">
                   <div className="activity-card-amount-value text-text">
                     <span
-                      className={`activity-card-amount-number${
-                        anchorStatusMeta.tone === 'success'
+                      className={`activity-card-amount-number${anchorStatusMeta.tone === 'success'
                           ? ' text-success'
                           : anchorStatusMeta.tone === 'error'
                             ? ' text-error'
                             : anchorStatusMeta.tone === 'pending' || anchorStatusMeta.tone === 'in_progress'
                               ? ' text-muted'
                               : ''
-                      }`}
+                        }`}
                     >
                       {anchorStatusMeta.label}
                     </span>
@@ -1880,15 +1887,14 @@ const History: React.FC = () => {
                 <div className="activity-card-amount">
                   <div className="activity-card-amount-value text-text">
                     <span
-                      className={`activity-card-amount-number${
-                        anchorFxStatusMeta.tone === 'success'
+                      className={`activity-card-amount-number${anchorFxStatusMeta.tone === 'success'
                           ? ' text-success'
                           : anchorFxStatusMeta.tone === 'error'
                             ? ' text-error'
                             : anchorFxStatusMeta.tone === 'pending' || anchorFxStatusMeta.tone === 'in_progress'
                               ? ' text-muted'
                               : ''
-                      }`}
+                        }`}
                     >
                       {anchorFxStatusMeta.label}
                     </span>

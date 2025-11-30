@@ -1,13 +1,12 @@
 /**
- * Local storage management for blocked account names
+ * IndexedDB-backed management for blocked account names.
  *
- * Stores account names locally since they don't need to be on the blockchain.
- * Associates names with account addresses for display purposes.
+ * Keeps local names for blocked addresses to avoid network lookups.
  */
 
 import { z } from 'zod';
 import { secureLogger } from './secure-logger';
-import { safeParseJson } from './safe-json';
+import { db, type AccountNameDB } from './db';
 
 export interface BlockedAccountName {
   address: string;
@@ -21,96 +20,73 @@ const BlockedAccountNameSchema = z.object({
   createdAt: z.number()
 });
 
-const BlockedAccountNamesSchema = z.array(BlockedAccountNameSchema);
-
-const STORAGE_KEY = 'keeta-blocked-account-names';
+const mapDb = (record: AccountNameDB): BlockedAccountName => ({
+  address: record.address,
+  name: record.name,
+  createdAt: record.createdAt
+});
 
 /**
- * Get all blocked account names from local storage
+ * Get all blocked account names from IndexedDB
  */
-export function getBlockedAccountNames(): BlockedAccountName[] {
+export async function getBlockedAccountNames(): Promise<BlockedAccountName[]> {
   try {
-    if (typeof window === 'undefined') {
-      return([]);
-    }
-
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (!stored) {
-      return([]);
-    }
-
-    const result = safeParseJson(stored, BlockedAccountNamesSchema, 'BlockedAccountNames.getBlockedAccountNames');
-    if (!result.success) {
-      return([]);
-    }
-
-    return(result.data);
+    const records = await db.blockedAccountNames.toArray();
+    return records.map(mapDb);
   } catch (error) {
     secureLogger.error('Failed to load blocked account names from storage', error);
-    return([]);
+    return [];
   }
 }
 
 /**
- * Save blocked account name to local storage
+ * Save blocked account name to IndexedDB
  */
-export function saveBlockedAccountName(address: string, name: string): void {
+export async function saveBlockedAccountName(address: string, name: string): Promise<void> {
+  const record: BlockedAccountName = {
+    address,
+    name: name.trim(),
+    createdAt: Date.now()
+  };
+
+  const validation = BlockedAccountNameSchema.safeParse(record);
+  if (!validation.success) {
+    secureLogger.error('Invalid blocked account name payload', { issues: validation.error.issues });
+    throw new Error('Invalid blocked account name input');
+  }
+
   try {
-    if (typeof window === 'undefined') {
-      return;
-    }
-
-    const existing = getBlockedAccountNames();
-    const existingIndex = existing.findIndex(item => item.address === address);
-
-    const newName: BlockedAccountName = {
-      address,
-      name: name.trim(),
-      createdAt: existingIndex >= 0 ? existing[existingIndex].createdAt : Date.now()
-    };
-
-    if (existingIndex >= 0) {
-      existing[existingIndex] = newName;
-    } else {
-      existing.push(newName);
-    }
-
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
-    secureLogger.debug('Saved blocked account name', { address, name: name.trim() });
+    await db.blockedAccountNames.put(record);
+    secureLogger.debug('Saved blocked account name', { address, name: record.name });
   } catch (error) {
     secureLogger.error('Failed to save blocked account name', error);
+    throw error;
   }
 }
 
 /**
  * Get name for a specific blocked account address
  */
-export function getBlockedAccountName(address: string): string | null {
+export async function getBlockedAccountName(address: string): Promise<string | null> {
   try {
-    const names = getBlockedAccountNames();
-    const found = names.find(item => item.address === address);
-    return(found ? found.name : null);
+    const record = await db.blockedAccountNames.get(address);
+    return record ? record.name : null;
   } catch (error) {
     secureLogger.error('Failed to get blocked account name', error);
-    return(null);
+    return null;
   }
 }
 
 /**
- * Remove blocked account name from local storage
+ * Remove blocked account name from IndexedDB
  */
-export function removeBlockedAccountName(address: string): void {
+export async function removeBlockedAccountName(address: string): Promise<void> {
   try {
-    if (typeof window === 'undefined') {
-      return;
-    }
-
-    const existing = getBlockedAccountNames();
-    const filtered = existing.filter(item => item.address !== address);
-
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
+    await db.blockedAccountNames.delete(address);
     secureLogger.debug('Removed blocked account name', { address });
   } catch (error) {
     secureLogger.error('Failed to remove blocked account name', error);
+    throw error;
   }
 }
+

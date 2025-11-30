@@ -1330,8 +1330,21 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
     return (
       <div className="contacts-content developer-content">
         <div className="unified-page-header">
-          <h1>{selectedToken.name}</h1>
-          <p>{selectedToken.ticker} • Token Overview</p>
+          <div className="token-overview-header-content">
+            <div className="token-overview-title-group">
+              <h1>{selectedToken.name}</h1>
+              <p>{selectedToken.ticker} • Token Overview</p>
+            </div>
+            <Button
+              className="token-overview-edit-btn"
+              title="Edit token details"
+              onClick={() => navigateTo('token-detail-edit')}
+              variant="surface"
+              size="compact"
+            >
+              <ArrowRight size={16} />
+            </Button>
+          </div>
         </div>
         <div className="token-detail-container">
 

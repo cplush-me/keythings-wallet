@@ -34,8 +34,17 @@ const ApprovedAccountRow: React.FC<{
 
   // Load the saved name for this account
   useEffect(() => {
-    const name = getApprovedAccountName(account.account);
-    setAccountName(name);
+    let cancelled = false;
+    const loadName = async () => {
+      const name = await getApprovedAccountName(account.account);
+      if (!cancelled) {
+        setAccountName(name);
+      }
+    };
+    void loadName();
+    return () => {
+      cancelled = true;
+    };
   }, [account.account]);
 
   useEffect(() => {
@@ -156,7 +165,7 @@ const ApprovedAccounts: React.FC<ApprovedAccountsProps> = ({ onAddApprovedAccoun
       await userClient.publishBuilder(builder);
       
       // Remove the local name as well
-      removeApprovedAccountName(account.account);
+      await removeApprovedAccountName(account.account);
       
       secureLogger.info('Approved account removed from blockchain ACL', { account: account.account });
       
