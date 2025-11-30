@@ -1317,3 +1317,14 @@
   display: flex;
   gap: var(--spacing-sm);
 }
+
+.receive-qr-placeholder {
+  width: 140px;
+  height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+  text-align: center;
+}
