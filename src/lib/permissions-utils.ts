@@ -1,4 +1,3 @@
-import type { BaseFlagName, BaseFlagNames } from '@keetanetwork/keetanet-client/lib/permissions';
 import type { PermissionsInstance, PermissionsInput, PermissionFlagNames } from '@keetanetwork/wallet-core';
 import {
   Permissions,
@@ -23,7 +22,10 @@ const KNOWN_BASE_FLAGS = [
   'PERMISSION_DELEGATE_REMOVE',
   'MANAGE_CERTIFICATE',
   'MULTISIG_SIGNER'
-] as const satisfies readonly BaseFlagName[];
+] as const;
+
+export type BaseFlagName = typeof KNOWN_BASE_FLAGS[number];
+export type BaseFlagNames = BaseFlagName[];
 
 const BASE_FLAG_SET = new Set<BaseFlagName>(KNOWN_BASE_FLAGS);
 

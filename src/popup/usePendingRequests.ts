@@ -25,6 +25,7 @@ import type {
 import type { SerializedKeetaError } from '~/lib/wallet-provider';
 import type { ApprovalDecision } from '~/types/approvals';
 import { secureLogger } from '~/lib/secure-logger';
+import { normalizeTokenFields } from '~/lib/keeta-amount-utils';
 
 const PENDING_REQUESTS_UPDATE_MESSAGE = 'keeta:pending-requests-updated';
 
@@ -279,14 +280,7 @@ const parseCreateTokenRequest = (
   }
 ): PendingCreateTokenRequest | null => {
   const name = typeof value.name === 'string' && value.name.trim().length > 0 ? value.name : null;
-  const ticker = typeof value.ticker === 'string' ? value.ticker : (typeof value.symbol === 'string' ? value.symbol : '');
-
-  const decimalsValue = value.decimals ?? value.decimalPlaces;
-  const decimalPlaces = typeof decimalsValue === 'number' && Number.isFinite(decimalsValue)
-    ? Math.trunc(decimalsValue)
-    : Number.isFinite(Number(decimalsValue))
-      ? Math.trunc(Number(decimalsValue))
-      : null;
+  const { ticker, decimalPlaces } = normalizeTokenFields(value);
 
   const initialSupply = typeof value.initialSupply === 'string'
     ? value.initialSupply

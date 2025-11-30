@@ -38,6 +38,42 @@ const coerceString = (value: unknown): string | null => {
   return (null);
 };
 
+export type CanonicalTokenFields = {
+  ticker: string;
+  decimalPlaces: number | null;
+  fieldType: TokenFieldType;
+};
+
+/**
+ * Normalize token-like inputs to canonical SDK naming.
+ * Accepts legacy fields (symbol/decimals) but returns ticker/decimalPlaces only.
+ */
+export function normalizeTokenFields(value: unknown): CanonicalTokenFields {
+  if (value === null || value === undefined || typeof value !== 'object') {
+    return ({ ticker: '', decimalPlaces: null, fieldType: 'decimalPlaces' });
+  }
+
+  const record = value as Record<string, unknown>;
+  const tickerCandidate = coerceString(
+    'ticker' in record ? record.ticker : ('symbol' in record ? record.symbol : ('name' in record ? record.name : null))
+  );
+
+  const decimalSource = 'decimalPlaces' in record
+    ? record.decimalPlaces
+    : ('decimals' in record ? record.decimals : undefined);
+
+  const decimalPlaces = coerceNumber(decimalSource);
+  const normalisedDecimals = decimalPlaces !== null && Number.isInteger(decimalPlaces) && decimalPlaces >= 0
+    ? Math.trunc(decimalPlaces)
+    : null;
+
+  return ({
+    ticker: tickerCandidate ?? '',
+    decimalPlaces: normalisedDecimals,
+    fieldType: 'decimalPlaces'
+  });
+}
+
 /**
  * Parse base64 encoded metadata
  * Uses browser-compatible base64 decoding
@@ -272,45 +308,32 @@ export function parseDecimalStringToBigInt(
 
 /**
  * Get token display name from metadata
- * V2 metadata doesn't have a 'name' field, only 'ticker'
- * V1 had: displayName, name, symbol (nested in kis)
+ * V2 metadata: Uses 'name' field for display name, falls back to 'ticker'
  */
 export function getTokenDisplayName(metadata?: string): string {
   const metadataObj = parseMetadata(metadata);
   if (!metadataObj) { return (''); }
 
-  // V1 format: Check for displayName first
-  const displayName = 'displayName' in metadataObj ? coerceString(metadataObj.displayName) : null;
-  if (displayName) { return (displayName); }
-
-  // V1 format: Check for name field
+  // V2: Check for 'name' field (display name)
   const name = 'name' in metadataObj ? coerceString(metadataObj.name) : null;
   if (name) { return (name); }
 
-  // V2 format: ticker is at root level (no 'name' field in V2)
+  // V2: Fallback to ticker
   const ticker = 'ticker' in metadataObj ? coerceString(metadataObj.ticker) : null;
-  if (ticker) { return (ticker); }
-
-  // V1 format: Fallback to symbol
-  const symbol = 'symbol' in metadataObj ? coerceString(metadataObj.symbol) : null;
-  return (symbol ?? '');
+  return (ticker ?? '');
 }
 
 /**
- * Get token ticker/symbol from metadata
+ * Get token ticker from metadata
+ * V2 metadata: Uses 'ticker' field only (SDK naming convention)
  */
 export function getTokenTicker(metadata?: string): string {
   const metadataObj = parseMetadata(metadata);
   if (!metadataObj) { return (''); }
 
-  const symbol = 'symbol' in metadataObj ? coerceString(metadataObj.symbol) : null;
-  if (symbol) { return (symbol); }
-
+  // V2: Only check 'ticker' field (SDK naming)
   const ticker = 'ticker' in metadataObj ? coerceString(metadataObj.ticker) : null;
-  if (ticker) { return (ticker); }
-
-  const name = 'name' in metadataObj ? coerceString(metadataObj.name) : null;
-  return (name ?? '');
+  return (ticker ?? '');
 }
 
 /**
@@ -349,7 +372,7 @@ const isOptionalString = (value: unknown): value is string | undefined =>
 const isValidShape = (value: unknown): value is KeetaTokenIcon['shape'] =>
   value === undefined || value === 'circle' || value === 'square';
 
-const isKeetaTokenIcon = (icon: MetadataRecord): icon is KeetaTokenIcon => {
+const _isKeetaTokenIcon = (icon: MetadataRecord): icon is KeetaTokenIcon => {
   const type = icon.type;
   if (type !== 'badge' && type !== 'badge-square' && type !== 'image') {
     return (false);
@@ -373,25 +396,25 @@ const isKeetaTokenIcon = (icon: MetadataRecord): icon is KeetaTokenIcon => {
 };
 
 /**
- * Retrieves token icon data from metadata according to Keeta Token Icon Standard (KIS)
- * Supports both V1 (nested kis.icon) and V2 (flattened icon/iconType) formats
+ * Retrieves token icon data from metadata
+ * V2 format: SVG preferred (iconSvg), raster fallback (icon/iconType)
  */
 export function getTokenIconFromMetadata(metadata?: string): KeetaTokenIcon | null {
   const metadataObj = parseMetadata(metadata);
   if (!metadataObj) { return (null); }
 
-  // V1 format: Check for nested kis structure
-  const kis = 'kis' in metadataObj && isRecord(metadataObj.kis) ? metadataObj.kis : null;
-  if (kis) {
-    const version = 'version' in kis ? coerceString(kis.version) : null;
-    const icon = 'icon' in kis && isRecord(kis.icon) ? kis.icon : null;
-
-    if (version === '1.0' && icon && isKeetaTokenIcon(icon)) {
-      return (icon);
-    }
+  // V2: Check for SVG icon first (preferred - most efficient)
+  const hasIconSvg = 'iconSvg' in metadataObj && typeof metadataObj.iconSvg === 'string';
+  if (hasIconSvg) {
+    // Use the 'svg' field for raw SVG strings (getTokenIconDataUrl handles this)
+    return ({
+      type: 'image',
+      svg: metadataObj.iconSvg as string,
+      mimeType: 'image/svg+xml'
+    });
   }
 
-  // V2 format: Check for flattened icon structure (icon and iconType at root)
+  // V2: Fallback to raster icon (icon/iconType)
   const hasIconData = 'icon' in metadataObj && typeof metadataObj.icon === 'string';
   const hasIconType = 'iconType' in metadataObj && typeof metadataObj.iconType === 'string';
 

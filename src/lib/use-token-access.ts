@@ -9,7 +9,6 @@ import { useState, useCallback } from 'react';
 import { useKeeta } from './keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
-import type { BaseFlagNames } from '@keetanetwork/keetanet-client/lib/permissions';
 import type { GenericAccount, TokenAddress } from './keeta-account-types';
 import { secureLogger } from './secure-logger';
 import {
@@ -23,7 +22,7 @@ import {
   type TokenAccessInfo
 } from './token-access-control';
 import { assertTokenPublicKeyString, isTokenPublicKeyString } from './keeta-utils';
-import { toBaseFlagNames } from './permissions-utils';
+import { toBaseFlagNames, type BaseFlagNames } from './permissions-utils';
 
 export interface UseTokenAccessOptions {
   tokenAddress?: string;

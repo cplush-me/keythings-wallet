@@ -1,33 +1,33 @@
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { encodeBase64 } from './base64';
 import { assertSignerAccount } from './keeta-account-types';
+import type { TokenMetadataV2 } from '~/types/token';
 
 export type TokenCreationAccessMode = 'private' | 'public';
 
 export interface TokenCreationIconData {
-  type?: 'letter' | 'image';
+  type?: 'letter' | 'image' | 'svg';
   letter?: string;
   bgColor?: string;
   textColor?: string;
   shape?: 'circle' | 'square';
+  /** Base64 raster image data URL (for type='image') */
   imageData?: string;
+  /** Raw SVG string (for type='svg') */
+  svgData?: string;
   [key: string]: unknown;
 }
 
-export interface TokenCreationKisMetadata {
-  v: '2';
-  icon?: string;
-  iconType?: string;
-  [key: string]: unknown;
-}
+// V1 KisMetadata type removed - V2 only
 
 /**
  * Parameters for creating a new token.
- * Uses 'ticker' to align with Keeta SDK naming convention.
+ * Uses V2 metadata schema aligned 1:1 with KeetaNet SDK.
  */
 export interface CreateTokenParams {
   client: KeetaNet.UserClient;
   adminAddress?: string;
+  /** Display name (long form) - stored in AccountInfo.description and metadata.name */
   name: string;
   initialSupply: bigint;
   /** Token ticker - aligned with SDK naming (use this instead of 'symbol') */
@@ -35,12 +35,11 @@ export interface CreateTokenParams {
   decimalPlaces?: number;
   accessMode?: TokenCreationAccessMode;
   icon?: TokenCreationIconData;
-  kisMetadata?: TokenCreationKisMetadata;
 }
 
 const MAX_METADATA_SIZE = 5464;
 
-function ensureMetadataSize(metadata: { [key: string]: unknown }): string {
+function ensureMetadataSize(metadata: TokenMetadataV2): string {
   const metadataJson = JSON.stringify(metadata);
   const metadataBase64 = encodeBase64(metadataJson);
 
@@ -53,58 +52,60 @@ function ensureMetadataSize(metadata: { [key: string]: unknown }): string {
   return (metadataBase64);
 }
 
+/**
+ * Build V2 metadata for token creation.
+ * Strict V2 schema - no V1 fallbacks.
+ */
 function buildMetadata(params: {
   ticker: string;
+  name?: string;
   decimalPlaces: number;
   accessMode: TokenCreationAccessMode;
   icon?: TokenCreationIconData;
-  kisMetadata?: TokenCreationKisMetadata;
-}): { metadataBase64: string; metadata: { [key: string]: unknown } } {
-  const { ticker, decimalPlaces, accessMode, icon, kisMetadata } = params;
+}): { metadataBase64: string; metadata: TokenMetadataV2 } {
+  const { ticker, name, decimalPlaces, accessMode, icon } = params;
 
-  // Metadata structure V2 (Standardized):
-  // - ticker: Short symbol/ticker (e.g., "BTC")
-  // - decimalPlaces: Number of decimal places (number type)
-  // - accessMode: 'public' or 'private'
+  // V2 Metadata Schema (aligned 1:1 with KeetaNet SDK):
   // - v: '2' (Schema version)
-  // - icon: Base64 string of the image (flattened)
-  // - iconType: MIME type (e.g., 'image/webp')
-  const metadata: { [key: string]: unknown } = {
+  // - ticker: Short symbol/ticker (e.g., "BTC") - SDK naming
+  // - decimalPlaces: Number of decimal places (number type) - SDK naming
+  // - accessMode: 'public' or 'private'
+  // - name: Display name (optional)
+  // - iconSvg: SVG string (preferred, most efficient)
+  // - icon/iconType: Raster fallback (WebP/PNG)
+  const metadata: TokenMetadataV2 = {
+    v: '2',
     ticker,
-    decimalPlaces, // Ensure this is a number
-    accessMode,
-    v: '2'
+    decimalPlaces,
+    accessMode
   };
 
-  // Handle icon data - Flattened for V2
-  if (icon?.type === 'image' && icon.imageData) {
+  // Include name if provided
+  if (name) {
+    metadata.name = name;
+  }
+
+  // Handle icon data - V2 supports SVG (preferred) or raster (fallback)
+  if (icon?.type === 'svg' && icon.svgData) {
+    // SVG icon (preferred - vector, scalable, most efficient)
+    metadata.iconSvg = icon.svgData;
+  } else if (icon?.type === 'image' && icon.imageData) {
+    // Raster icon fallback
     const dataUrl = icon.imageData;
 
-    // Check if it's already just base64 or a data URL
+    // Extract base64 and MIME type from data URL or use raw base64
     let base64Part = dataUrl;
     let mimeType = 'image/webp'; // Default to webp for V2
 
     if (dataUrl.startsWith('data:')) {
       const parts = dataUrl.split(',', 2);
-      base64Part = parts[1];
+      base64Part = parts[1] || '';
       const mimeSegment = dataUrl.split(';', 1)[0];
       mimeType = mimeSegment.split(':')[1] || 'image/webp';
     }
 
     metadata.icon = base64Part;
     metadata.iconType = mimeType;
-  } else if (kisMetadata) {
-    // Legacy support: If V1 KIS metadata is passed, flatten it to V2
-    // Check if it's V1 structure
-    const v1Kis = kisMetadata as unknown as { icon?: { imageData?: string; mimeType?: string } | string; iconType?: string };
-    if (v1Kis.icon && typeof v1Kis.icon !== 'string' && v1Kis.icon.imageData) {
-      metadata.icon = v1Kis.icon.imageData;
-      metadata.iconType = v1Kis.icon.mimeType || 'image/webp';
-    } else if (v1Kis.icon && typeof v1Kis.icon === 'string') {
-      // Already V2-like
-      metadata.icon = v1Kis.icon;
-      metadata.iconType = v1Kis.iconType || 'image/webp';
-    }
   }
 
   const metadataBase64 = ensureMetadataSize(metadata);
@@ -120,12 +121,9 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
     ticker,
     decimalPlaces = 8,
     accessMode = 'public',
-    icon,
-    kisMetadata
+    icon
   } = params;
 
-  // eslint-disable-next-line no-console
-  console.log('createTokenWithMetadata called');
   const ownerAccount = assertSignerAccount(client.account);
 
   // Validate adminAddress if provided
@@ -148,22 +146,16 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
     { account: ownerAccount, signer: ownerAccount }
   );
 
-  // eslint-disable-next-line no-console
-  console.log('Computing blocks...');
   await builder.computeBlocks();
 
   const tokenTicker = ticker ?? name;
-  // eslint-disable-next-line no-console
-  console.log('Building metadata...');
   const { metadataBase64 } = buildMetadata({
     ticker: tokenTicker,
+    name,
     decimalPlaces,
     accessMode,
-    icon,
-    kisMetadata
+    icon
   });
-  // eslint-disable-next-line no-console
-  console.log('Metadata built, size:', metadataBase64.length);
 
   const defaultPermissions = accessMode === 'private'
     ? new KeetaNet.lib.Permissions([])
@@ -209,10 +201,6 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
     { account: pendingToken.account }
   );
 
-  // eslint-disable-next-line no-console
-  console.log('Publishing builder...');
   await client.publishBuilder(builder);
-  // eslint-disable-next-line no-console
-  console.log('Builder published, token address:', tokenAddress);
   return tokenAddress;
 }

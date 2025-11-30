@@ -75,7 +75,8 @@ import {
   getTokenIconFromMetadata,
   getTokenIconDataUrl,
   getBaseTokenIcon,
-  formatTokenAmountWithCommas
+  formatTokenAmountWithCommas,
+  normalizeTokenFields
 } from '../lib/keeta-amount-utils';
 import { processTokenMetadata } from '../lib/token-service';
 import type { TokenMetadata } from '../lib/keeta-provider';
@@ -1480,18 +1481,7 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
 
     case 'createToken': {
       const name = typeof value.name === 'string' && value.name.trim().length > 0 ? value.name : null;
-      const ticker = typeof value.ticker === 'string' ? value.ticker : (typeof value.symbol === 'string' ? value.symbol : '');
-      const decimalsRaw = (value as { decimals?: unknown; decimalPlaces?: unknown }).decimals ?? (value as { decimalPlaces?: unknown }).decimalPlaces;
-      let decimalPlaces: number | null = null;
-
-      if (typeof decimalsRaw === 'number' && Number.isFinite(decimalsRaw)) {
-        decimalPlaces = Math.trunc(decimalsRaw);
-      } else if (typeof decimalsRaw === 'string' && decimalsRaw.trim().length > 0) {
-        const parsed = Number(decimalsRaw);
-        if (Number.isFinite(parsed)) {
-          decimalPlaces = Math.trunc(parsed);
-        }
-      }
+      const { ticker, decimalPlaces } = normalizeTokenFields(value);
 
       const initialSupplyValue = (value as { initialSupply?: unknown }).initialSupply;
       const initialSupply = typeof initialSupplyValue === 'string'
@@ -4371,10 +4361,11 @@ class WalletProviderHandler {
             ? state.balances.map((entry) => {
                 const record = entry as { [key: string]: unknown };
                 const tokenRef = record.token ?? record.account ?? record.address ?? null;
+                const { decimalPlaces } = normalizeTokenFields(record);
                 return({
                   token: toTokenAddressString(tokenRef),
                   balance: normaliseBigIntString(record.balance ?? record.amount ?? 0n),
-                  decimalPlaces: typeof record.decimals === 'number' ? record.decimals : null,
+                  decimalPlaces,
                   metadata: typeof record.metadata === 'string' ? record.metadata : null
                 });
               })
@@ -5538,13 +5529,9 @@ class WalletProviderHandler {
         const infoUnknown = (state as { info?: unknown } | null | undefined)?.info;
             const info = (infoUnknown && typeof infoUnknown === 'object') ? (infoUnknown as { [key: string]: unknown }) : undefined;
             const maybeName = typeof info?.name === 'string' ? info.name : (typeof info?.displayName === 'string' ? info.displayName : undefined);
-            const maybeTicker = typeof info?.symbol === 'string'
-              ? info.symbol
-              : (typeof info?.ticker === 'string'
-                ? info.ticker
-                : (typeof info?.name === 'string' ? info.name : undefined));
+            const { ticker: infoTickerValue } = normalizeTokenFields(info);
             if (typeof maybeName === 'string') {infoName = maybeName;}
-            if (typeof maybeTicker === 'string') {infoTicker = maybeTicker;}
+            if (typeof infoTickerValue === 'string' && infoTickerValue.length > 0) {infoTicker = infoTickerValue;}
           } catch {
             // ignore info fallback failures
           }
@@ -6243,13 +6230,12 @@ class WalletProviderHandler {
       const baseToken = client.baseToken;
       const address = toTokenAddressString(baseToken);
       const metadata = isObject(baseToken) && typeof baseToken.metadata === 'string' ? baseToken.metadata : undefined;
-      const decimals = isObject(baseToken) && typeof baseToken.decimals === 'number' ? baseToken.decimals : undefined;
-      const ticker = isObject(baseToken) && typeof baseToken.ticker === 'string' ? baseToken.ticker : undefined;
+      const { ticker, decimalPlaces } = normalizeTokenFields(baseToken);
       const name = isObject(baseToken) && typeof baseToken.name === 'string' ? baseToken.name : undefined;
       return({
         address,
         metadata,
-        decimals,
+        decimalPlaces,
         ticker,
         name
       });

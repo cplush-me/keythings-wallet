@@ -64,14 +64,14 @@ export async function listCreatedTokens(client: KeetaNet.UserClient, accountAddr
         typeof rawDisplayName === 'string' && rawDisplayName.length > 0
           ? rawDisplayName
           : (typeof fallbackName === 'string' && fallbackName.length > 0 ? fallbackName : '');
-      let symbol = getTokenTicker(metadata) || displayName || '';
+      let ticker = getTokenTicker(metadata) || displayName || '';
 
       if (!displayName) {
         displayName = `Token ${address.slice(0, 8)}...`;
       }
 
-      if (!symbol) {
-        symbol = displayName;
+      if (!ticker) {
+        ticker = displayName;
       }
 
       const accessMode = getTokenAccessModeFromMetadata(metadata) ?? 'public';
@@ -84,7 +84,7 @@ export async function listCreatedTokens(client: KeetaNet.UserClient, accountAddr
         address,
         supply,
         distributed: supply - held,
-        ticker: symbol,
+        ticker,
         admins: adminCount,
         decimalPlaces,
         fieldType,

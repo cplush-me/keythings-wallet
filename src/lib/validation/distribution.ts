@@ -7,7 +7,7 @@ const ADDRESS_PATTERN = /^[A-Za-z0-9:_-]+$/;
 export type AddressValidator = (value: string) => void;
 
 export interface DistributionSchemaConfig {
-  decimals: number;
+  decimalPlaces: number;
   fieldType: TokenFieldType;
   maxAmount?: bigint;
   formatMaxAmount?: (value: bigint) => string;
@@ -51,7 +51,7 @@ export const createDistributionFormSchema = (config: DistributionSchemaConfig) =
         .max(64, 'Amount is too long')
         .transform((value) => value.replace(/,/g, '').trim())
         .refine((value) => /^\d+(?:\.\d+)?$/.test(value), 'Enter a valid amount.')
-        .transform((value) => parseDecimalStringToBigInt(value, config.decimals, config.fieldType))
+        .transform((value) => parseDecimalStringToBigInt(value, config.decimalPlaces, config.fieldType))
     })
     .superRefine((data, ctx) => {
       if (data.amount <= 0n) {

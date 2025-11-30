@@ -50,6 +50,7 @@ import { setTokenAccess as setTokenAccessSDK } from '~/lib/token-access-control'
 import { getBlockedAccountsFromSDK, getAccountsWithAccess } from '~/lib/blocked-accounts';
 import { updateTokenInfo as updateTokenInfoHelper } from '~/lib/token-metadata';
 import { createTokenWithMetadata } from '~/lib/token-creation';
+import { compressImageForMetadata } from '~/lib/image-compression';
 import { assertTokenPublicKeyString, isTokenPublicKeyString } from '~/lib/keeta-utils';
 import { NetworkErrorHandler, retryNetworkOperation } from '~/lib/network-error-handler';
 import { safeParseJson } from '~/lib/safe-json';
@@ -99,36 +100,32 @@ type DeveloperProps = {
 
 const TokenIconDataSchema = z
   .object({
-    type: z.enum(['letter', 'image']).optional(),
+    type: z.enum(['letter', 'image', 'svg']).optional(),
     letter: z.string().optional(),
     bgColor: z.string().optional(),
     textColor: z.string().optional(),
     shape: z.enum(['circle', 'square']).optional(),
-    imageData: z.string().optional()
+    imageData: z.string().optional(),
+    svgData: z.string().optional()
   })
   .passthrough();
 
 type TokenIconData = z.infer<typeof TokenIconDataSchema>;
 
+// V2 Token Creation Metadata Schema - aligned with KeetaNet SDK
+// Supports SVG icons (preferred) and raster fallback
 const TokenCreationMetadataSchema = z
   .object({
+    v: z.literal('2').optional(),
     ticker: z.string(),
     decimalPlaces: z.string(),
     supply: z.string(),
     access: z.enum(['private', 'public']),
     name: z.string(),
-    kis: z
-      .object({
-        version: z.literal('1.0'),
-        icon: z.object({
-          type: z.literal('image'),
-          imageData: z.string(),
-          format: z.literal('base64'),
-          mimeType: z.string()
-        })
-      })
-      .optional(),
-    icon: TokenIconDataSchema.optional()
+    // V2: SVG preferred, raster fallback
+    iconSvg: z.string().optional(),   // SVG string (most efficient)
+    icon: z.string().optional(),      // Base64 raster data (fallback)
+    iconType: z.string().optional()   // MIME type for raster
   })
   .passthrough();
 
@@ -836,7 +833,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
         // This means we need to mint 900000000 raw units (9 * 10^8)
         const actualSupply = BigInt(tokenSupply) * (BigInt(10) ** BigInt(decimalsNumber));
 
-        // Create metadata object with ticker and icon data
+        // Create metadata object with ticker and basic fields
         const metadata: TokenCreationMetadata = {
           ticker: tokenTicker,
           decimalPlaces: decimalsNumber.toString(), // Use decimalPlaces for proper token formatting
@@ -847,49 +844,17 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 
 
 
-        // Attach icon metadata when available, ensuring it respects on-chain size limits
+        // V2: Attach icon metadata when available (raster-only, WebP)
         if (uploadedImage) {
           try {
-            // Extract raw base64 data (remove data:image/... prefix)
             const rawBase64 = uploadedImage.split(',')[1];
+            const mimeType = uploadedImage.split(';')[0].split(':')[1] || 'image/webp';
             if (rawBase64 && rawBase64.length > 0) {
-              // Calculate the serialized KIS payload size
-              const kisData = {
-                version: "1.0",
-                icon: {
-                  type: 'image',
-                  imageData: rawBase64,
-                  format: 'base64',
-                  mimeType: uploadedImage.split(';')[0].split(':')[1]
-                }
-              };
-
-              const kisJson = JSON.stringify(kisData);
-              const kisBase64Length = btoa(kisJson).length;
-              const MAX_METADATA_SIZE = 5464; // Keeta network limit
-
-              // Check against 5,464 character limit (Keeta network constraint)
-              if (kisBase64Length <= MAX_METADATA_SIZE) {
-                // Create a KIS structure that aligns with SDK expectations
-                metadata.kis = {
-                  version: "1.0",
-                  icon: {
-                    type: 'image',
-                    imageData: rawBase64, // Pass raw base64, not full data URL
-                    format: 'base64',
-                    mimeType: uploadedImage.split(';')[0].split(':')[1]
-                  }
-                };
-              } else {
-                const percentage = Math.round((kisBase64Length / MAX_METADATA_SIZE) * 100);
-                secureLogger.warn(`⚠️ Image too large for blockchain storage: ${kisBase64Length} > ${MAX_METADATA_SIZE} (${percentage}% of limit)`);
-                secureLogger.warn('  Will create token with letter-based icon instead');
-                // Don't add icon data to metadata if too large
-              }
+              metadata.icon = rawBase64;
+              metadata.iconType = mimeType;
             }
           } catch (error) {
             secureLogger.warn('Failed to process image for metadata:', error);
-            // Continue without image data if processing fails
           }
         }
 
@@ -1023,57 +988,26 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      secureLogger.warn("Please select an image file (PNG, JPG, GIF, etc.)");
+      secureLogger.warn('Please select an image file (PNG, JPG, GIF, etc.)');
       setTokenImageError('Please select an image file (PNG, JPG, GIF, etc.)');
       return;
     }
 
-    // Try compressing the image with progressive fallbacks until under limit
-    const MAX_METADATA_SIZE = 5464;
-    const tryCompressions = [0.85, 0.7, 0.5, 0.35];
-    const tryWidths = [500, 400, 300, 200];
+    // Validate file size (5MB limit)
+    if (file.size > 5 * 1024 * 1024) {
+      setTokenImageError('Image size must be less than 5MB.');
+      return;
+    }
 
     try {
-      let compressedDataUrl: string | null = null;
-      outer: for (const q of tryCompressions) {
-        for (const w of tryWidths) {
-          try {
-            const candidate = await compressImage(file, w, q);
-            // Compute KIS size
-            const rawBase64 = candidate.split(',')[1] || '';
-            const kisData = {
-              version: '1.0',
-              icon: {
-                type: 'image',
-                imageData: rawBase64,
-                format: 'base64',
-                mimeType: candidate.split(';')[0].split(':')[1]
-              }
-            };
-            const kisJson = JSON.stringify(kisData);
-            const kisBase64Length = btoa(kisJson).length;
-            if (kisBase64Length <= MAX_METADATA_SIZE) {
-              compressedDataUrl = candidate;
-              break outer;
-            }
-            // else try next size/quality
-          } catch {
-            // ignore and try next
-          }
-        }
-      }
-
-      if (!compressedDataUrl) {
-        // Could not compress under limit — fail early per requirement
-        secureLogger.error('Image exceeds Keeta metadata size limit after compression attempts');
-        setTokenImageError('Image too large to store on-chain; please use a smaller image.');
-        if (fileInputRef.current) fileInputRef.current.value = '';
-        return;
-      }
+      const compressedBase64 = await compressImageForMetadata(file);
+      const compressedDataUrl = `data:image/webp;base64,${compressedBase64}`;
 
       setUploadedImage(compressedDataUrl);
+      setTokenImageError(null);
     } catch (error) {
       secureLogger.error('Failed to process uploaded image:', error);
+      setUploadedImage(null);
       setTokenImageError('Failed to process uploaded image');
     }
   };
@@ -1225,60 +1159,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                     <p className="field-error" role="alert">{tokenImageError}</p>
                   ) : null}
 
-                  {/* KIS Data Size Indicator */}
-                  {uploadedImage && (
-                    <div className="token-kis-card" role="status" aria-live="polite">
-                      {(() => {
-                        // Calculate the serialized KIS payload size
-                        const rawBase64Data = uploadedImage.split(',')[1];
-                        const kisData = {
-                          version: '1.0',
-                          icon: {
-                            type: 'image',
-                            imageData: rawBase64Data,
-                            format: 'base64',
-                            mimeType: uploadedImage.split(';')[0].split(':')[1]
-                          }
-                        };
-                        const kisJson = JSON.stringify(kisData);
-                        const kisBase64Length = btoa(kisJson).length;
-                        const isOverLimit = kisBase64Length > 5464;
-                        const percentage = Math.round((kisBase64Length / 5464) * 100);
-
-                        return (
-                          <div className="token-kis-stack">
-                            <div className="token-kis-row">
-                              <span className="token-kis-label">Blockchain Data Size</span>
-                              <span className={`token-kis-value ${isOverLimit ? 'token-kis-value--error' : 'token-kis-value--success'}`}>
-                                {kisBase64Length.toLocaleString()} / 5,464 chars ({percentage}%)
-                              </span>
-                            </div>
-
-                            {/* Progress bar */}
-                            <div className="token-kis-progress" aria-hidden="true">
-                              <progress
-                                className={`token-kis-progress-bar ${isOverLimit ? 'token-kis-progress-bar--error' : 'token-kis-progress-bar--success'}`}
-                                value={Math.min(kisBase64Length, 5464)}
-                                max={5464}
-                                aria-valuemin={0}
-                                aria-valuemax={5464}
-                                aria-valuenow={kisBase64Length}
-                              />
-                            </div>
-
-                            {isOverLimit && (
-                              <div className="token-kis-helper token-kis-helper--error">
-                                <span className="token-kis-helper-icon" aria-hidden="true">⚠️</span>
-                                <span>
-                                  <strong>Warning:</strong> Image exceeds the metadata limit. Try a smaller image or PNG format with compression.
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })()}
-                    </div>
-                  )}
+                  {/* Image compression is handled automatically by compressImageForMetadata */}
                 </div>
 
                 {/* Token Name */}
@@ -2914,26 +2795,25 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
       const decimals = Number.parseInt(metadata.decimalPlaces || '8', 10); // Default to 8 if not specified
       const validDecimals = Number.isNaN(decimals) ? 8 : decimals; // Ensure we have a valid number
 
-      // Extract icon data from KIS structure for SDK
+      // V2: Extract icon data - SVG preferred, raster fallback
       let iconData: TokenIconData | undefined;
-      if (metadata.kis && metadata.kis.icon) {
-        // Convert KIS structure to SDK format
-        // Check if imageData is already a data URL or just base64
-        const imageData = metadata.kis.icon.imageData;
-        const mimeType = metadata.kis.icon.mimeType || 'image/png';
-        const fullDataUrl = imageData.startsWith('data:')
-          ? imageData
-          : `data:${mimeType};base64,${imageData}`;
+      if (metadata.iconSvg && typeof metadata.iconSvg === 'string') {
+        // SVG icon (preferred - vector, scalable, most efficient)
+        iconData = {
+          type: 'svg',
+          svgData: metadata.iconSvg
+        };
+      } else if (metadata.icon && typeof metadata.icon === 'string') {
+        // Raster fallback (WebP/PNG)
+        const mimeType = metadata.iconType || 'image/webp';
+        const fullDataUrl = metadata.icon.startsWith('data:')
+          ? metadata.icon
+          : `data:${mimeType};base64,${metadata.icon}`;
 
         iconData = {
           type: 'image',
           imageData: fullDataUrl
         };
-      } else if (metadata.icon) {
-        // Legacy format support
-        iconData = metadata.icon;
-      } else {
-        // No icon data available
       }
 
       // Call createTokenWithMetadata with direct parameters (matching working dApp signature)

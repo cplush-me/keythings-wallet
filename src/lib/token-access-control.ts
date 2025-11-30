@@ -6,12 +6,11 @@
  */
 
 import * as KeetaNet from '@keetanetwork/keetanet-client';
-import type { BaseFlagNames } from '@keetanetwork/keetanet-client/lib/permissions';
 
 import { secureLogger } from './secure-logger';
 import type { GenericAccount, TokenAddress } from './keeta-account-types';
 import { assertSignerAccount } from './keeta-account-types';
-import { toBaseFlagNames } from './permissions-utils';
+import { toBaseFlagNames, type BaseFlagNames } from './permissions-utils';
 
 type PublishResult = Awaited<ReturnType<KeetaNet.UserClient['publishBuilder']>>;
 
