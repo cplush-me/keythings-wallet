@@ -4,6 +4,8 @@ import {
   CheckCircle2,
   ChevronDown,
   Clock,
+  Eye,
+  EyeOff,
   LockKeyhole,
   Loader2,
   Plus,
@@ -316,6 +318,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
   const [errors, setErrors] = useState<SendFormErrors>({});
   const { getTokenMetadata } = useTokenService();
   const [baseTokenRow, setBaseTokenRow] = useState<TokenRow | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
   const sanitizeFormState = useCallback(
     (state: SendFormState): SendFormState => ({
       to: sanitizeUserInput(state.to, { mode: 'address' }),
@@ -1616,41 +1619,54 @@ const SendFlow: React.FC<SendFlowProps> = ({
       return (
         <form className="send-password" onSubmit={handlePasswordSubmit}>
           <div className="send-password-content">
-            <header className="send-review-header">
-              <h2 className="send-review-title">Confirm password</h2>
-              <p className="send-review-subtitle">
-                This extra step is required because "Password per transaction" is enabled in your wallet settings.
-                To change this, click{' '}
-                <Button
-                  type="button"
-                  className="send-settings-link"
-                  onClick={onNavigateToSettings}
-                  variant="surface"
-                  size="compact"
-                >
-                  <Settings size={14} />
-                  Settings
-                </Button>
-              </p>
-            </header>
-            <div className="send-password-input-wrapper">
-              <h3 className="send-section-title">Password</h3>
-              <Input
-                type="password"
-                className="send-input"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-              />
-              {errors.password ? (
-                <span className="send-field-error" role="alert">
-                  {errors.password}
-                </span>
-              ) : null}
-            </div>
-            <div className="pinned-actions pinned-actions--footer">
-              <div className="pinned-actions-inner">
+            <div className="send-password-center">
+              <div className="send-password-input-wrapper">
+                <div className="send-password-header">
+                  <h2 className="send-review-title">Confirm password</h2>
+                  <p className="send-review-subtitle">
+                    This extra step is required because "Password per transaction" is enabled in your wallet settings.
+                    <br />
+                    To change this, click{' '}
+                    <Button
+                      type="button"
+                      className="send-settings-link"
+                      onClick={onNavigateToSettings}
+                      variant="surface"
+                      size="compact"
+                    >
+                      <Settings size={14} />
+                      Settings
+                    </Button>
+                  </p>
+                </div>
+
+                <h3 className="send-section-title">Password</h3>
+                <div className="password-input-container">
+                  <Input
+                    type={showPassword ? 'text' : 'password'}
+                    className="glass-input input-full"
+                    placeholder="Enter password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="current-password"
+                  />
+                  <Button
+                    type="button"
+                    className="password-toggle-btn"
+                    onClick={() => setShowPassword((value) => !value)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    variant="surface"
+                    size="compact"
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </Button>
+                </div>
+                {errors.password ? (
+                  <span className="send-field-error" role="alert">
+                    {errors.password}
+                  </span>
+                ) : null}
+
                 <div className="send-password-actions">
                   <ActionButton
                     type="submit"
