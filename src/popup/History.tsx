@@ -1219,6 +1219,7 @@ const History: React.FC = () => {
 
             newInfoMap[address] = {
               ticker: processed.ticker,
+              currencyCode: processed.currencyCode,
               decimalPlaces: processed.decimalPlaces,
               fieldType: processed.fieldType,
               name: processed.name,

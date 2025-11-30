@@ -958,8 +958,9 @@ export const deriveAccountPublicKeys = (
 
 /**
  * Supported network identifiers for Keeta UserClient bootstrap.
+ * Mirrors @keetanetwork/keetanet-client Config.Networks.
  */
-export type KeetaSdkNetwork = 'test' | 'main' | 'staging' | 'dev';
+export type KeetaSdkNetwork = import('@keetanetwork/keetanet-client/config').Networks;
 
 /**
  * Result of creating a UserClient and derived account from a seed.
