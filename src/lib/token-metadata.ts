@@ -9,23 +9,39 @@ import { parseMetadata } from './keeta-amount-utils';
 import { z } from 'zod';
 
 /**
- * Parsed token metadata structure.
- * Uses 'ticker' to align with Keeta SDK naming convention.
+ * Parsed token metadata structure - V2 aligned with KeetaNet SDK.
+ * Uses 'name' for display name and 'ticker' for symbol.
+ * Icons: SVG preferred (iconSvg), raster fallback (icon/iconType).
  */
 export type ParsedTokenMetadata = {
-  displayName?: string;
+  /** Schema version */
+  v?: '2';
+  /** Display name (long form) - V2 uses 'name' not 'displayName' */
+  name?: string;
   /** Token ticker/symbol - aligned with SDK naming */
   ticker?: string;
+  /** Number of decimal places */
   decimalPlaces?: number;
+  /** Access mode */
   accessMode?: 'private' | 'public';
+  /** SVG icon string (preferred - vector, scalable, most efficient) */
+  iconSvg?: string;
+  /** Base64-encoded raster icon (fallback for complex images) */
+  icon?: string;
+  /** Icon MIME type for raster icon */
+  iconType?: string;
   [key: string]: unknown;
 };
 
 const ParsedTokenMetadataSchema: z.ZodType<ParsedTokenMetadata> = z.object({
-  displayName: z.string().optional(),
+  v: z.literal('2').optional(),
+  name: z.string().optional(),
   ticker: z.string().optional(),
   decimalPlaces: z.number().int().optional(),
-  accessMode: z.enum(['private', 'public']).optional()
+  accessMode: z.enum(['private', 'public']).optional(),
+  iconSvg: z.string().optional(),
+  icon: z.string().optional(),
+  iconType: z.string().optional()
 }).catchall(z.unknown());
 
 export function parseTokenMetadata(metadataBase64?: string | null): ParsedTokenMetadata | null {
@@ -79,9 +95,11 @@ export async function updateTokenInfo(params: {
     }
   }
 
+  // V2: Use 'name' field (not 'displayName') for display name
   const mergedMetadata: ParsedTokenMetadata = {
     ...metadata,
-    displayName: name,
+    v: '2',
+    name,
     ticker
   };
 

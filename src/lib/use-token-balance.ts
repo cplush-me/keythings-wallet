@@ -11,7 +11,7 @@ import { secureLogger } from './secure-logger';
 
 export interface TokenBalanceInfo {
   amount: bigint;
-  decimals: number;
+  decimalPlaces: number;
   fieldType: TokenFieldType;
   ticker: string;
 }
@@ -24,19 +24,19 @@ export function useTokenBalance() {
   /**
    * Format a token balance/amount for display
    * @param amount - Raw bigint amount from blockchain
-   * @param decimals - Number of decimal places
+   * @param decimalPlaces - Number of decimal places
    * @param fieldType - 'decimalPlaces' or 'decimalPlaces'
    * @param ticker - Token ticker/symbol (optional, for logging purposes)
    * @returns Formatted string with commas and proper decimal handling
    */
   const formatBalance = useCallback((
     amount: bigint,
-    decimals: number = 0,
+    decimalPlaces: number = 0,
     fieldType: TokenFieldType = 'decimalPlaces',
     ticker?: string
   ): string => {
     try {
-      return(formatTokenAmountWithCommas(amount, decimals, fieldType));
+      return(formatTokenAmountWithCommas(amount, decimalPlaces, fieldType));
     } catch (error) {
       secureLogger.warn(
         `Failed to format token balance${ticker ? ` for ${ticker}` : ''}`,
@@ -52,7 +52,7 @@ export function useTokenBalance() {
    * @returns Formatted string with commas and proper decimal handling
    */
   const formatBalanceFromInfo = useCallback((info: TokenBalanceInfo): string => {
-    return(formatBalance(info.amount, info.decimals, info.fieldType, info.ticker));
+    return(formatBalance(info.amount, info.decimalPlaces, info.fieldType, info.ticker));
   }, [formatBalance]);
 
   return({

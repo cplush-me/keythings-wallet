@@ -19,7 +19,7 @@ interface DistributeTokensPageProps {
   selectedToken: {
     address: string;
     ticker?: string;
-    decimals?: number;
+    decimalPlaces?: number;
   };
   supplyState: {
     total: bigint;
@@ -57,7 +57,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
   const { baseTokenAddress, getTokenMetadata } = useTokenService();
   const [baseTokenInfo, setBaseTokenInfo] = useState<{ decimalPlaces: number; fieldType: TokenFieldType; ticker: string } | null>(null);
 
-  const decimals = supplyState?.decimalPlaces || selectedToken?.decimals || 8;
+  const decimals = supplyState?.decimalPlaces || selectedToken?.decimalPlaces || 8;
   const supplyFieldType: TokenFieldType = supplyState?.fieldType ?? 'decimalPlaces';
   const maxAmount = supplyState?.unallocated || 0n;
   const tokenSymbol = selectedToken?.ticker?.toString() || 'tokens';
@@ -91,7 +91,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
   const distributionSchema = useMemo(
     () =>
       createDistributionFormSchema({
-        decimals,
+        decimalPlaces: decimals,
         fieldType: supplyFieldType,
         maxAmount,
         formatMaxAmount: (value) => formatSupplyAmount(value, decimals, supplyFieldType),

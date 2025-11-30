@@ -107,7 +107,7 @@ type DisplayTokenInfo = {
   name: string;
   icon: string | null;
   decimalPlaces: number;
-  fieldType: 'decimalPlaces' | 'decimals';
+  fieldType: 'decimalPlaces';
 };
 
 // Helper function to process token metadata for display

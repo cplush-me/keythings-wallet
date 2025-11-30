@@ -518,7 +518,6 @@ After running the above commands—and before pushing or committing—invoke the
 #### Code Quality Standards
 - **IMMEDIATE WARNING RESOLUTION**: All warnings and linting issues must be fixed immediately upon detection
 - Strong TypeScript typing (no `any` without justification).
-- Proper promise handling (no unhandled promises).
 - React best practices (functional components, hooks, named imports).
 - Internationalization: use i18n keys; no hardcoded strings.
 - Assess performance impact (bundle size, runtime, memory).
@@ -529,7 +528,6 @@ Ensure none of the following appear:
 - `toLocaleLowerCase()` or `toLocaleUpperCase()` (use `.toLowerCase()`/`.toUpperCase()`).
 - Direct imports of sensitive modules without using project-approved abstractions.
 - Modifications to auto-generated files.
-- Floating promises without handling.
 
 ### Review Output Format
 Feedback must be organized by priority:

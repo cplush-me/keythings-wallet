@@ -12,6 +12,7 @@
         "@scure/bip39": "2.0.1",
         "dexie": "4.2.1",
         "dexie-react-hooks": "4.2.0",
+        "imagetracerjs": "^1.2.6",
         "lucide-react": "0.545.0",
         "react-qr-code": "^2.0.18",
         "tailwind-merge": "2.5.2",
@@ -887,6 +888,8 @@
     "ieee754": ["ieee754@1.2.1", "", {}, "sha512-dcyqhDvX1C46lXZcVqCpK+FtMRQVdIMN6/Df5js2zouUsqG7I6sFxitIC+7KYK29KdXOLHdu9zL4sFnoVQnqaA=="],
 
     "ignore": ["ignore@5.3.2", "", {}, ""],
+
+    "imagetracerjs": ["imagetracerjs@1.2.6", "", {}, "sha512-LKJlnKmXFzDdh6IZtXTyBxXcCLTAkwgKYS+NMiPXiXVnlTLjQC8fq7U89laUSgHtypJB3TdMMDK4ecG5NI/Cgw=="],
 
     "immer": ["immer@10.1.3", "", {}, ""],
 

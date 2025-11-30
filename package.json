@@ -126,6 +126,7 @@
     "@scure/bip39": "2.0.1",
     "dexie": "4.2.1",
     "dexie-react-hooks": "4.2.0",
+    "imagetracerjs": "^1.2.6",
     "lucide-react": "0.545.0",
     "react-qr-code": "^2.0.18",
     "tailwind-merge": "2.5.2",

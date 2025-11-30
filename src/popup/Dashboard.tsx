@@ -815,25 +815,25 @@ export default function Dashboard() {
     []
   );
 
-  const getBaseTokenInfo = useCallback((): { symbol: string } => {
+  const getBaseTokenTicker = useCallback((): { ticker: string } => {
     if (!baseTokenAddress) {
-      return{ symbol: 'KTA' };
+      return{ ticker: 'KTA' };
     }
 
     const baseToken = tokens.find((token) => token.token === baseTokenAddress);
     if (!baseToken) {
-      return{ symbol: 'KTA' };
+      return{ ticker: 'KTA' };
     }
 
     if (baseToken.ticker && typeof baseToken.ticker === 'string') {
-      return{ symbol: baseToken.ticker };
+      return{ ticker: baseToken.ticker };
     }
 
     if (baseToken.name && typeof baseToken.name === 'string') {
-      return{ symbol: baseToken.name };
+      return{ ticker: baseToken.name };
     }
 
-    return{ symbol: 'KTA' };
+    return{ ticker: 'KTA' };
   }, [baseTokenAddress, tokens]);
 
   const formatAnchorLocation = (location: string): string => {
@@ -1762,26 +1762,26 @@ export default function Dashboard() {
                       />
                       <div className="send-token-selector">
                         {(() => {
-                          const baseInfo = getBaseTokenInfo();
+                          const baseInfo = getBaseTokenTicker();
                           const baseIcon = getBaseTokenIcon();
                           const iconSrc = baseIcon ? getTokenIconDataUrl(baseIcon) : null;
                           const fallbackLabel =
-                            typeof baseInfo.symbol === 'string' && baseInfo.symbol.length > 0
-                              ? baseInfo.symbol.slice(0, 2).toUpperCase()
+                            typeof baseInfo.ticker === 'string' && baseInfo.ticker.length > 0
+                              ? baseInfo.ticker.slice(0, 2).toUpperCase()
                               : 'K';
 
                           return (
                             <>
                               <div className="send-token-icon">
                                 {iconSrc ? (
-                                  <img src={iconSrc} alt={`${baseInfo.symbol} icon`} />
+                                  <img src={iconSrc} alt={`${baseInfo.ticker} icon`} />
                                 ) : (
                                   <div className="send-token-fallback" aria-hidden="true">
                                     {fallbackLabel}
                                   </div>
                                 )}
                               </div>
-                              <span className="send-token-symbol">{baseInfo.symbol}</span>
+                              <span className="send-token-symbol">{baseInfo.ticker}</span>
                             </>
                           );
                         })()}

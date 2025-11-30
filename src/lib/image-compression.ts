@@ -99,39 +99,64 @@ export function compressImageForMetadata(
         let compressedDataUrl = canvas.toDataURL('image/webp', quality);
         let base64Data = compressedDataUrl.split(',')[1];
 
-        // Verify the compressed image fits within the limit
-        let metadataSize = RESERVED_METADATA_OVERHEAD + base64Data.length;
+        // Calculate ACTUAL final metadata size (what goes to blockchain)
+        // This accounts for full JSON structure, not just image + overhead estimate
+        const calculateActualMetadataSize = (imageBase64: string): number => {
+          const metadata = {
+            v: '2',
+            ticker: 'TEST',  // Placeholder - actual ticker varies but similar length
+            decimalPlaces: 8,
+            accessMode: 'public',
+            icon: imageBase64,
+            iconType: 'image/webp'
+          };
+          return btoa(JSON.stringify(metadata)).length;
+        };
 
-        // If too large, reduce quality first, then dimensions
+        let metadataSize = calculateActualMetadataSize(base64Data);
+        const MAX_METADATA_SIZE = 5464;  // Keeta blockchain limit
+
+        // Progressive compression: reduce quality first, then dimensions
         let attempts = 0;
-        while (metadataSize > 5464 && attempts < 5) {
+        let currentWidth = width;
+        let currentHeight = height;
+        const maxAttempts = 20;
+
+        while (metadataSize > MAX_METADATA_SIZE && attempts < maxAttempts) {
           attempts++;
 
-          // First try reducing quality
-          if (quality > 0.1) {
-            quality = Math.max(0.1, quality - 0.2);
+          // First 10 attempts: aggressively reduce quality
+          if (attempts <= 10 && quality > 0.05) {
+            quality = Math.max(0.05, quality - 0.15);
             compressedDataUrl = canvas.toDataURL('image/webp', quality);
             base64Data = compressedDataUrl.split(',')[1];
-            metadataSize = RESERVED_METADATA_OVERHEAD + base64Data.length;
-            if (metadataSize <= 5464) { break; }
+            metadataSize = calculateActualMetadataSize(base64Data);
+            if (metadataSize <= MAX_METADATA_SIZE) { break; }
           }
 
-          // If quality reduction isn't enough, reduce dimensions
-          const newWidth = Math.floor(width * (1 - (attempts * 0.15)));
-          const newHeight = Math.floor(height * (1 - (attempts * 0.15)));
+          // After quality is very low, start reducing dimensions
+          const reductionFactor = 0.85; // Reduce by 15% each iteration
+          currentWidth = Math.floor(currentWidth * reductionFactor);
+          currentHeight = Math.floor(currentHeight * reductionFactor);
 
-          if (newWidth < 16 || newHeight < 16) { break; } // Don't go too small
+          if (currentWidth < 16 || currentHeight < 16) {
+            // Too small - try one final attempt at minimum quality
+            quality = 0.05;
+            compressedDataUrl = canvas.toDataURL('image/webp', quality);
+            base64Data = compressedDataUrl.split(',')[1];
+            break;
+          }
 
           // Clear and redraw at new size
           const tempCanvas = document.createElement('canvas');
-          tempCanvas.width = newWidth;
-          tempCanvas.height = newHeight;
+          tempCanvas.width = currentWidth;
+          tempCanvas.height = currentHeight;
           const tempCtx = tempCanvas.getContext('2d');
           if (tempCtx) {
-            tempCtx.drawImage(img, 0, 0, newWidth, newHeight);
+            tempCtx.drawImage(img, 0, 0, currentWidth, currentHeight);
             compressedDataUrl = tempCanvas.toDataURL('image/webp', quality);
             base64Data = compressedDataUrl.split(',')[1];
-            metadataSize = RESERVED_METADATA_OVERHEAD + base64Data.length;
+            metadataSize = calculateActualMetadataSize(base64Data);
           }
         }
 
