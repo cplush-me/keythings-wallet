@@ -15,7 +15,7 @@ export const SelectorExamples: React.FC = () => {
     };
 
     const handlePayoutMethodClick = () => {
-        console.log('Payout method clicked');
+        // Payout method clicked
     };
 
     return (
