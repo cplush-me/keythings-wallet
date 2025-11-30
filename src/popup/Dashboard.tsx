@@ -28,7 +28,8 @@ import {
   CreditCard,
   Copy,
   Download,
-  Share2
+  Share2,
+  Wallet
 } from 'lucide-react';
 import QRCode from 'react-qr-code';
 import {
@@ -1134,6 +1135,41 @@ export default function Dashboard() {
   }, [anchorDepositAddress]);
 
   useEffect(() => {
+    if (!showReceiveModal || receiveTab !== 'anchor') {
+      return;
+    }
+
+    if (network !== 'main') {
+      return;
+    }
+
+    if (!assetMovementClient || !baseTokenAddress || !address) {
+      return;
+    }
+
+    if (anchorError) {
+      return;
+    }
+
+    if (anchorDepositAddress || anchorLoading) {
+      return;
+    }
+
+    void handleCreateAnchorDepositAddress();
+  }, [
+    showReceiveModal,
+    receiveTab,
+    network,
+    assetMovementClient,
+    baseTokenAddress,
+    address,
+    anchorDepositAddress,
+    anchorLoading,
+    anchorError,
+    handleCreateAnchorDepositAddress
+  ]);
+
+  useEffect(() => {
     if (!showReceiveModal || receiveTab !== 'anchor' || !anchorDepositAddress) {
       return;
     }
@@ -1605,28 +1641,7 @@ export default function Dashboard() {
           title="Receive"
         >
           <div className="receive-modal">
-            <div className="receive-modal-header">
-              <div className="send-section-header" style={{ marginBottom: 8 }}>
-                <span className="token-field-label">Your address</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}>
-                <div className="journey-wallet-address" style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {address}
-                </div>
-                <Button
-                  type="button"
-                  variant="surface"
-                  size="compact"
-                  onClick={handleCopyAddressInModal}
-                  style={{ flexShrink: 0, padding: '8px' }}
-                  title={receiveCopied ? 'Copied!' : 'Copy address'}
-                >
-                  {receiveCopied ? <Check size={16} /> : <Copy size={16} />}
-                </Button>
-              </div>
-            </div>
-
-            <div className="dashboard-section" style={{ marginTop: 16 }}>
+            <div className="dashboard-section">
               <TabsList aria-label="Receive Tabs" style={{ justifyContent: 'center' }}>
                 <TabTrigger
                   isActive={receiveTab === 'address'}
@@ -1664,6 +1679,24 @@ export default function Dashboard() {
               </TabsList>
             </div>
 
+            <div className="receive-modal-header" style={{ marginTop: 12 }}>
+              <div className="receive-address-row">
+                <Wallet size={18} className="receive-address-icon" />
+                <span className="receive-address-text">{address}</span>
+                <Button
+                  type="button"
+                  variant="surface"
+                  size="compact"
+                  className="receive-address-copy"
+                  onClick={handleCopyAddressInModal}
+                  style={{ padding: '6px' }}
+                  title={receiveCopied ? 'Copied!' : 'Copy address'}
+                >
+                  {receiveCopied ? <Check size={14} /> : <Copy size={14} />}
+                </Button>
+              </div>
+            </div>
+
             <div className="dashboard-tab-content" style={{ marginTop: 12 }}>
               <section
                 role="tabpanel"
@@ -1671,41 +1704,25 @@ export default function Dashboard() {
                 aria-labelledby="receive-tab-address"
                 hidden={receiveTab !== 'address'}
               >
-                <div
-                  className="token-tab-container"
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    paddingTop: '24px',
-                    paddingBottom: '24px'
-                  }}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      gap: 12
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                <div className="receive-payment-content">
+                  <div className="receive-payment-qr-container">
+                    <div className="receive-payment-qr-frame">
                       <QRCode
                         value={address || ' '}
-                        size={180}
+                        size={140}
                         id="receive-address-qr"
                       />
                     </div>
-                    <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+                    <div className="receive-payment-actions">
                       <Button
                         type="button"
                         variant="surface"
                         size="compact"
                         onClick={handleDownloadReceiveQr}
-                        style={{ padding: '8px 12px', height: '36px' }}
+                        style={{ padding: '6px 10px', height: '32px' }}
                         disabled={!address}
                       >
-                        <Download size={16} />
+                        <Download size={14} />
                         <span style={{ marginLeft: 4 }}>Download</span>
                       </Button>
                       <Button
@@ -1713,10 +1730,10 @@ export default function Dashboard() {
                         variant="surface"
                         size="compact"
                         onClick={handleShareReceive}
-                        style={{ padding: '8px 12px', height: '36px' }}
+                        style={{ padding: '6px 10px', height: '32px' }}
                         disabled={!address}
                       >
-                        <Share2 size={16} />
+                        <Share2 size={14} />
                         <span style={{ marginLeft: 4 }}>Share</span>
                       </Button>
                     </div>
@@ -1730,144 +1747,100 @@ export default function Dashboard() {
                 aria-labelledby="receive-tab-payment"
                 hidden={receiveTab !== 'payment'}
               >
-                <div className="token-tab-container" style={{ paddingTop: 12 }}>
-                  <div className="token-form-fields" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    <div className="send-section-header">
-                      <span className="token-field-label">{showPaymentQr ? 'Payment Request' : 'Amount (optional)'}</span>
-                      {showPaymentQr ? (
-                        <Button
-                          type="button"
-                          variant="surface"
-                          size="compact"
-                          onClick={() => setShowPaymentQr(false)}
-                        >
-                          Change amount
-                        </Button>
-                      ) : null}
-                    </div>
-                    {!showPaymentQr ? (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div className="send-amount-input-container" style={{ flex: 1 }}>
-                          <Input
-                            type="text"
-                            value={receiveAmount}
-                            onChange={handleReceiveAmountChange}
-                            className="send-amount-input receive-amount-input"
-                            placeholder="0.00"
-                            autoComplete="off"
-                            inputMode="decimal"
-                          />
-                          <div className="send-token-selector">
-                            {(() => {
-                              const baseInfo = getBaseTokenInfo();
-                              const baseIcon = getBaseTokenIcon();
-                              const iconSrc = baseIcon ? getTokenIconDataUrl(baseIcon) : null;
-                              const fallbackLabel =
-                                typeof baseInfo.symbol === 'string' && baseInfo.symbol.length > 0
-                                  ? baseInfo.symbol.slice(0, 2).toUpperCase()
-                                  : 'K';
+                <div className="receive-payment-content">
+                  {/* Amount input row */}
+                  <div className="receive-payment-input-row">
+                    <div className="send-amount-input-container" style={{ flex: 1 }}>
+                      <Input
+                        type="text"
+                        value={receiveAmount}
+                        onChange={handleReceiveAmountChange}
+                        className="send-amount-input receive-amount-input"
+                        placeholder="0.00"
+                        autoComplete="off"
+                        inputMode="decimal"
+                      />
+                      <div className="send-token-selector">
+                        {(() => {
+                          const baseInfo = getBaseTokenInfo();
+                          const baseIcon = getBaseTokenIcon();
+                          const iconSrc = baseIcon ? getTokenIconDataUrl(baseIcon) : null;
+                          const fallbackLabel =
+                            typeof baseInfo.symbol === 'string' && baseInfo.symbol.length > 0
+                              ? baseInfo.symbol.slice(0, 2).toUpperCase()
+                              : 'K';
 
-                              return(
-                                <>
-                                  <div className="send-token-icon">
-                                    {iconSrc ? (
-                                      <img src={iconSrc} alt={`${baseInfo.symbol} icon`} />
-                                    ) : (
-                                      <div className="send-token-fallback" aria-hidden="true">
-                                        {fallbackLabel}
-                                      </div>
-                                    )}
+                          return (
+                            <>
+                              <div className="send-token-icon">
+                                {iconSrc ? (
+                                  <img src={iconSrc} alt={`${baseInfo.symbol} icon`} />
+                                ) : (
+                                  <div className="send-token-fallback" aria-hidden="true">
+                                    {fallbackLabel}
                                   </div>
-                                  <span className="send-token-symbol">{baseInfo.symbol}</span>
-                                </>
-                              );
-                            })()}
-                          </div>
+                                )}
+                              </div>
+                              <span className="send-token-symbol">{baseInfo.symbol}</span>
+                            </>
+                          );
+                        })()}
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="surface"
+                      size="compact"
+                      onClick={() => setShowPaymentQr(true)}
+                      disabled={!address}
+                      style={{ flexShrink: 0, padding: '8px', height: '40px' }}
+                      title="Generate QR"
+                    >
+                      <QrCode size={20} />
+                    </Button>
+                  </div>
+
+                  {/* QR code container */}
+                  <div className="receive-payment-qr-container">
+                    <div className="receive-payment-qr-frame">
+                      {showPaymentQr ? (
+                        <QRCode
+                          value={generatePaymentRequestValue() || address || ' '}
+                          size={140}
+                          id="receive-payment-qr"
+                        />
+                      ) : (
+                        <div style={{ width: 140, height: 140, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)', fontSize: 'var(--font-size-xs)', textAlign: 'center' }}>
+                          Enter amount and tap QR icon
                         </div>
+                      )}
+                    </div>
+                    {showPaymentQr ? (
+                      <div className="receive-payment-actions">
                         <Button
                           type="button"
                           variant="surface"
                           size="compact"
-                          onClick={() => setShowPaymentQr(true)}
+                          onClick={handleDownloadReceiveQr}
+                          style={{ padding: '6px 10px', height: '32px' }}
                           disabled={!address}
-                          style={{ flexShrink: 0, padding: '8px', height: '40px' }}
-                          title="Show payment QR"
                         >
-                          <QrCode size={20} />
+                          <Download size={14} />
+                          <span style={{ marginLeft: 4 }}>Download</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="surface"
+                          size="compact"
+                          onClick={handleShareReceive}
+                          style={{ padding: '6px 10px', height: '32px' }}
+                          disabled={!address}
+                        >
+                          <Share2 size={14} />
+                          <span style={{ marginLeft: 4 }}>Share</span>
                         </Button>
                       </div>
                     ) : null}
-                    {showPaymentQr ? (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div className="send-amount-input-container" style={{ flex: 1 }}>
-                          <div className="journey-wallet-summary" style={{ marginBottom: 0 }}>
-                            <div className="journey-wallet-address">
-                              {(() => {
-                                const baseInfo = getBaseTokenInfo();
-                                const trimmed = receiveAmount.trim();
-                                if (trimmed) {
-                                  return`Request ${trimmed} ${baseInfo.symbol}`;
-                                }
-                                return`Request ${baseInfo.symbol}`;
-                              })()}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ) : null}
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        marginTop: '12px'
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'center',
-                          gap: 12
-                        }}
-                      >
-                        <div className="receive-payment-qr-frame">
-                          {showPaymentQr ? (
-                            <QRCode
-                              value={generatePaymentRequestValue() || address}
-                              size={180}
-                              id="receive-payment-qr"
-                            />
-                          ) : (
-                            <div style={{ width: 180, height: 180 }} />
-                          )}
-                        </div>
-                        <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
-                          <Button
-                            type="button"
-                            variant="surface"
-                            size="compact"
-                            onClick={handleDownloadReceiveQr}
-                            style={{ padding: '8px 12px', height: '36px' }}
-                            disabled={!address || !showPaymentQr}
-                          >
-                            <Download size={16} />
-                            <span style={{ marginLeft: 4 }}>Download</span>
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="surface"
-                            size="compact"
-                            onClick={handleShareReceive}
-                            style={{ padding: '8px 12px', height: '36px' }}
-                            disabled={!address || !showPaymentQr}
-                          >
-                            <Share2 size={16} />
-                            <span style={{ marginLeft: 4 }}>Share</span>
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
                   </div>
                 </div>
               </section>
@@ -1899,26 +1872,14 @@ export default function Dashboard() {
                           Route: Base → Keeta
                         </div>
                       </div>
-                      <div>
-                        <Button
-                          type="button"
-                          variant="surface"
-                          size="compact"
-                          onClick={handleCreateAnchorDepositAddress}
-                          disabled={
-                            anchorLoading ||
-                            !assetMovementClient ||
-                            !baseTokenAddress ||
-                            !address
-                          }
-                          style={{ padding: '8px 12px', height: '40px' }}
-                        >
-                          {anchorLoading ? 'Generating…' : 'Generate Anchor Address'}
-                        </Button>
-                      </div>
                       {anchorError && (
                         <div className="journey-wallet-address text-error">
                           {anchorError}
+                        </div>
+                      )}
+                      {anchorLoading && !anchorDepositAddress && !anchorError && (
+                        <div className="journey-wallet-address">
+                          Generating anchor deposit address…
                         </div>
                       )}
                       {anchorDepositAddress && (
