@@ -83,6 +83,7 @@ const CountryFlag: React.FC<{ code: ISOCountryCode; size?: number }> = ({ code, 
     // Fallback: show country code badge
     return (
       <span
+        className="certificates-flag-fallback"
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -91,9 +92,7 @@ const CountryFlag: React.FC<{ code: ISOCountryCode; size?: number }> = ({ code, 
           height: size * 0.75,
           fontSize: 10,
           fontWeight: 600,
-          background: 'var(--surface-strong)',
-          borderRadius: 3,
-          color: 'var(--foreground)'
+          borderRadius: 3
         }}
       >
         {code}
@@ -536,7 +535,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                       const issuerName = parseIssuerName(cert.issuerDN);
                       const subjectInfo = parseSubjectInfo(cert.subjectDN);
                       const validity = formatCertificateValidity(cert.notBefore, cert.notAfter);
-                      const isValid = typeof cert.isValid === 'function' ? cert.isValid() : (cert as any).isValid;
+                      const isValid = cert.isValid();
                       const expiringSoon = isValid && isCertificateExpiringSoon(cert.notAfter);
 
                       return (
@@ -605,8 +604,8 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                   gap: 12
                 }}
               >
-                <Loader2 size={24} className="animate-spin" style={{ color: 'var(--accent)' }} />
-                <p style={{ fontSize: '13px', color: 'var(--muted)' }}>Loading regions...</p>
+                <Loader2 size={24} className="animate-spin certificates-region-loading-icon" />
+                <p className="certificates-region-loading-text">Loading regions...</p>
               </div>
             )}
 
@@ -621,8 +620,8 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                   gap: 12
                 }}
               >
-                <AlertCircle size={24} style={{ color: 'var(--danger)' }} />
-                <p style={{ fontSize: '13px', color: 'var(--muted)' }}>{regionsError}</p>
+                <AlertCircle size={24} className="certificates-region-error-icon" />
+                <p className="certificates-region-error-text">{regionsError}</p>
                 <Button type="button" variant="surface" size="compact" onClick={() => void loadRegions()}>
                   <RefreshCw size={14} style={{ marginRight: 6 }} />
                   Retry
@@ -641,16 +640,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                     onChange={(event) => setSearchQuery(event.target.value)}
                     style={{ paddingLeft: 36 }}
                   />
-                  <Search
-                    size={16}
-                    style={{
-                      position: 'absolute',
-                      left: 12,
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      color: 'var(--muted)'
-                    }}
-                  />
+                  <Search size={16} className="certificates-region-search-icon" />
                 </div>
                 <Card padded={false}>
                   <div
@@ -660,37 +650,20 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                     }}
                   >
                     {filteredRegions.map((region) => (
-                      <button
+                      <Button
                         key={region.code}
                         type="button"
+                        variant="surface"
+                        size="compact"
                         onClick={() => handleRegionSelect(region)}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          width: '100%',
-                          padding: '12px 14px',
-                          border: 'none',
-                          background: 'transparent',
-                          borderBottom: '1px solid var(--border-weak)',
-                          cursor: 'pointer',
-                          transition: 'background 0.15s ease'
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.background = 'var(--surface-strong)';
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.background = 'transparent';
-                        }}
+                        className="certificates-region-button"
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        <div className="certificates-region-button-main">
                           <CountryFlag code={region.code} size={24} />
-                          <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--foreground)' }}>
-                            {region.name}
-                          </span>
+                          <span className="certificates-region-name">{region.name}</span>
                         </div>
-                        <ChevronRight size={16} style={{ color: 'var(--muted)' }} />
-                      </button>
+                        <ChevronRight size={16} className="certificates-region-chevron" />
+                      </Button>
                     ))}
                   </div>
                 </Card>
@@ -737,9 +710,11 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                       const isActive = connecting && selectedProvider?.id === provider.id;
 
                       return (
-                        <button
+                        <Button
                           key={provider.id}
                           type="button"
+                          variant="surface"
+                          size="compact"
                           className="token-card token-card--clickable certificates-provider-card"
                           onClick={() => {
                             if (!connecting) {
@@ -763,7 +738,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                               <ChevronRight size={16} />
                             )}
                           </div>
-                        </button>
+                        </Button>
                       );
                     })}
                   </div>
@@ -789,7 +764,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                 gap: 16
               }}
             >
-              <p style={{ fontSize: '13px', color: 'var(--muted)', maxWidth: 280, lineHeight: 1.5 }}>
+              <p className="certificates-connected-copy">
                 We&apos;ll open the provider&apos;s verification page in a new tab. Complete their process to receive your
                 identity certificate.
               </p>

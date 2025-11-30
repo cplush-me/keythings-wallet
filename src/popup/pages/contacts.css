@@ -1399,6 +1399,77 @@
   color: var(--text);
 }
 
+.certificates-flag-fallback {
+  background: var(--surface-strong);
+  color: var(--foreground);
+}
+
+.certificates-region-loading-icon {
+  color: var(--accent);
+}
+
+.certificates-region-loading-text {
+  font-size: var(--font-size-xs);
+  color: var(--muted);
+}
+
+.certificates-region-error-icon {
+  color: var(--danger);
+}
+
+.certificates-region-error-text {
+  font-size: var(--font-size-xs);
+  color: var(--muted);
+}
+
+.certificates-region-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+}
+
+.certificates-region-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 14px;
+  border: none;
+  background: transparent;
+  border-bottom: 1px solid var(--border-weak);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.certificates-region-button:hover {
+  background: var(--surface-strong);
+}
+
+.certificates-region-button-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.certificates-region-name {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.certificates-region-chevron {
+  color: var(--muted);
+}
+
+.certificates-connected-copy {
+  font-size: var(--font-size-xs);
+  color: var(--muted);
+  max-width: 280px;
+  line-height: 1.5;
+}
+
 .certificates-region-summary span {
   font-weight: var(--font-weight-medium);
 }

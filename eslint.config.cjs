@@ -200,12 +200,6 @@ async function getConfig() {
         'react-hooks/exhaustive-deps': 'error',
       },
     },
-    {
-      files: ['src/popup/Certificates.tsx'],
-      rules: {
-        'no-restricted-syntax': 'off',
-      },
-    },
   ];
 }
 

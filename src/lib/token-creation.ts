@@ -112,7 +112,7 @@ function buildMetadata(params: {
   return { metadataBase64, metadata };
 }
 
-export async function createTokenWithMetadata(params: CreateTokenParams): Promise<string> {
+export async function createTokenWithMetadata(params: CreateTokenParams): Promise<{ tokenAddress: string; transactionHash: string }> {
   const {
     client,
     adminAddress,
@@ -201,6 +201,13 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
     { account: pendingToken.account }
   );
 
-  await client.publishBuilder(builder);
-  return tokenAddress;
+  const result = await client.publishBuilder(builder);
+
+  // The SDK's publishBuilder returns the transaction hash (string)
+  // We need to return both the token address and the hash for optimistic updates
+  return {
+    tokenAddress,
+    transactionHash: result
+  };
 }
+

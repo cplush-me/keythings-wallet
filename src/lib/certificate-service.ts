@@ -25,26 +25,27 @@ export interface Certificate {
  * @param client - UserClient instance with an active session
  * @returns Array of certificates, sorted by validity date (newest first)
  */
-// Helper interface to access missing SDK method
-interface ExtendedUserClient {
-  getAllCertificates(account: unknown): Promise<unknown[]>;
-}
-
 export async function fetchAccountCertificates(
   client: UserClient
 ): Promise<Certificate[]> {
-  const CertificateResponseSchema = z.object({
-    certificate: z.instanceof(KeetaNet.lib.Utils.Certificate.Certificate),
-    intermediates: z.any().optional().nullable()
-  });
+  const CertificateResponseSchema = z
+    .object({
+      certificate: z.instanceof(KeetaNet.lib.Utils.Certificate.Certificate)
+    })
+    .passthrough();
 
   type CertificateResponse = z.infer<typeof CertificateResponseSchema>;
 
   try {
-    // Cast to unknown first to avoid "overlap" errors, then to interface
-    const rawCertificates = await (client as unknown as ExtendedUserClient).getAllCertificates(client.account);
+    const rawCertificates = await client.getCertificates(undefined);
 
-    const parsed = rawCertificates.map(item => CertificateResponseSchema.safeParse(item));
+    if (!rawCertificates) {
+      return [];
+    }
+
+    const certificateList = Array.isArray(rawCertificates) ? rawCertificates : [rawCertificates];
+
+    const parsed = certificateList.map((item) => CertificateResponseSchema.safeParse(item));
 
     const successes = parsed.filter(
       (result): result is { success: true; data: CertificateResponse } => result.success
