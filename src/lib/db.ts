@@ -15,6 +15,7 @@ export interface TokenInfoDB {
   address: string;
   network: 'test' | 'main';
   ticker: string;
+  currencyCode?: string;
   name: string;
   decimalPlaces: number;
   fieldType: string;

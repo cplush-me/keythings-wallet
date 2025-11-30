@@ -1472,27 +1472,34 @@
 }
 
 .token-detail-edit-btn {
-  background: transparent;
-  color: var(--muted);
-  border: none;
-  border-radius: 4px;
-  padding: 2px;
+  background: var(--surface-veil);
+  color: var(--text-strong);
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  padding: 4px 8px;
   font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
   transition: all 0.2s ease;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
-  min-width: 18px;
-  min-height: 18px;
+  gap: 4px;
+  min-height: 24px;
 }
 
 .token-detail-edit-btn:hover {
   color: var(--text);
-  background: var(--muted);
+  background: var(--glass-highlight);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+
+.token-detail-edit-btn svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.5;
+  color: currentColor;
 }
 
 .token-detail-section-content {

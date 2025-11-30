@@ -19,8 +19,10 @@ export type TokenFieldType = 'decimalPlaces';
 export interface TokenMetadataV2 {
   /** Schema version - always '2' for V2 metadata */
   v: '2';
-  /** Token ticker/symbol - aligned with SDK naming (e.g., "BTC", "ETH") */
+ /** Token ticker/symbol - aligned with SDK naming (e.g., "BTC", "ETH") */
   ticker: string;
+  /** ISO-style currency code aligned with BaseTokenInfo.currencyCode */
+  currencyCode?: string;
   /** Number of decimal places - aligned with SDK's decimalPlaces */
   decimalPlaces: number;
   /** Access mode for the token */

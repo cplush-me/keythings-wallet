@@ -29,6 +29,7 @@ export type TokenFieldType = 'decimalPlaces';
 
 export interface TokenInfo {
   ticker: string;
+  currencyCode?: string;
   decimalPlaces: number;
   fieldType: TokenFieldType;
   name?: string;
@@ -37,6 +38,7 @@ export interface TokenInfo {
 
 export interface ProcessedTokenData {
   ticker: string;
+  currencyCode?: string;
   decimalPlaces: number;
   fieldType: TokenFieldType;
   name: string;
@@ -88,6 +90,7 @@ const TokenMetadataSchema = z
     fieldType: z.literal('decimalPlaces').optional(),
     name: z.string().optional(),
     ticker: z.string().optional(),
+    currencyCode: z.string().optional(),
     fullMetadata: z.string().optional()
   })
   .strip()
@@ -124,7 +127,8 @@ export async function processTokenMetadata(
     decimalPlaces: 0,
     fieldType: 'decimalPlaces' as TokenFieldType,
     name: '',
-    ticker: ''
+    ticker: '',
+    currencyCode: undefined as string | undefined
   };
 
   let fullMetadata = balanceEntryMetadata ?? '';
@@ -136,7 +140,8 @@ export async function processTokenMetadata(
       decimalPlaces: metadataFromBalance.decimalPlaces,
       fieldType: metadataFromBalance.fieldType,
       name: getTokenDisplayName(fullMetadata) || '',
-      ticker: getTokenTicker(fullMetadata) || ''
+      ticker: getTokenTicker(fullMetadata) || '',
+      currencyCode: undefined
     };
   }
 
@@ -157,7 +162,8 @@ export async function processTokenMetadata(
       decimalPlaces: parsedFetched.decimalPlaces ?? tokenData.decimalPlaces,
       fieldType: parsedFetched.fieldType ?? tokenData.fieldType,
       name: parsedFetched.name ?? tokenData.name,
-      ticker: parsedFetched.ticker ?? tokenData.ticker
+      ticker: parsedFetched.ticker ?? tokenData.ticker,
+      currencyCode: parsedFetched.currencyCode ?? tokenData.currencyCode
     };
     fullMetadata = parsedFetched.fullMetadata ?? fullMetadata;
   }
@@ -175,6 +181,9 @@ export async function processTokenMetadata(
   if (parsedLocal.ticker) {
     tokenData.ticker = parsedLocal.ticker;
   }
+  if (parsedLocal.currencyCode) {
+    tokenData.currencyCode = parsedLocal.currencyCode;
+  }
   if (parsedLocal.fullMetadata) {
     fullMetadata = parsedLocal.fullMetadata;
   }
@@ -190,6 +199,7 @@ export async function processTokenMetadata(
 
   const result = {
     ticker: tokenData.ticker || (isBaseToken ? '' : fallbackTicker),
+    currencyCode: tokenData.currencyCode,
     decimalPlaces: tokenData.decimalPlaces,
     fieldType: tokenData.fieldType,
     name: tokenData.name || (isBaseToken ? '' : fallbackName),
@@ -234,6 +244,7 @@ export function buildTokenCacheKey(accountPublicKey: string, network: string): s
  */
 const TokenInfoSchema = z.object({
   ticker: z.string(),
+  currencyCode: z.string().optional(),
   decimalPlaces: z.number(),
   fieldType: z.literal('decimalPlaces'),
   name: z.string().optional(),
@@ -313,9 +324,9 @@ export function useTokenService() {
  * React hook: returns base token metadata (decimalPlaces/fieldType/ticker) when available.
  * No hardcoded fallbacks; returns null if metadata cannot be resolved.
  */
-export function useBaseTokenInfo(): { decimalPlaces: number; fieldType: TokenFieldType; ticker: string } | null {
+export function useBaseTokenInfo(): { decimalPlaces: number; fieldType: TokenFieldType; ticker: string; currencyCode?: string } | null {
   const { baseTokenAddress, getTokenMetadata } = useTokenService();
-  const [info, setInfo] = useState<{ decimalPlaces: number; fieldType: TokenFieldType; ticker: string } | null>(null);
+  const [info, setInfo] = useState<{ decimalPlaces: number; fieldType: TokenFieldType; ticker: string; currencyCode?: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -333,7 +344,12 @@ export function useBaseTokenInfo(): { decimalPlaces: number; fieldType: TokenFie
           getTokenMetadata
         );
         if (!cancelled) {
-          setInfo({ decimalPlaces: processed.decimalPlaces, fieldType: processed.fieldType, ticker: processed.ticker });
+          setInfo({
+            decimalPlaces: processed.decimalPlaces,
+            fieldType: processed.fieldType,
+            ticker: processed.ticker,
+            currencyCode: processed.currencyCode
+          });
         }
       } catch {
         if (!cancelled) {setInfo(null);}
@@ -345,4 +361,3 @@ export function useBaseTokenInfo(): { decimalPlaces: number; fieldType: TokenFie
 
   return(info);
 }
-
