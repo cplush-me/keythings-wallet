@@ -39,7 +39,27 @@ beforeAll(async () => {
     runtime: {
       id: 'test-extension-id',
       onMessage: { addListener: () => undefined },
-      getURL: (url: string) => `chrome-extension://test-extension-id/${url}`
+      getURL: (url: string) => `chrome-extension://test-extension-id/${url}`,
+      sendMessage: (_message: unknown, callback?: (response: unknown) => void) => {
+        const defaultState = {
+          session: null,
+          lockTimeoutMs: 0,
+          hasMnemonic: false,
+          hasUnlockedSeed: false
+        };
+        let response: unknown = { ok: true };
+        if (typeof _message === 'object' && _message !== null && 'type' in _message) {
+          const type = (_message as { type?: string }).type;
+          if (type === 'keeta:session:get-state') {
+            response = { ok: true, state: defaultState };
+          } else if (type === 'keeta:session:get-secrets') {
+            response = { ok: true, state: defaultState, secrets: { mnemonic: null, unlockedSeed: null } };
+          }
+        }
+        callback?.(response);
+        return undefined;
+      },
+      lastError: undefined
     },
     storage: {
       local: {

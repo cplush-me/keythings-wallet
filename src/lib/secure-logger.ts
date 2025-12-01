@@ -188,11 +188,34 @@ const sanitiseValue = (value: unknown, seen: WeakSet<object>, key?: string): unk
     // CRITICAL SECURITY: Aggressively redact error messages that might contain sensitive data
     // Error messages from SDK may contain mnemonics, seeds, or private keys
     const sanitizedMessage = sanitizeErrorMessage(value.message);
-    return({
+
+    // Extract additional error properties that might be useful for debugging
+    const errorInfo: { [key: string]: unknown } = {
       name: value.name,
-      message: sanitizedMessage,
-      stack: IS_PRODUCTION ? '[REDACTED]' : value.stack?.split('\n').slice(0, 3).join('\n')
-    });
+      message: sanitizedMessage
+    };
+
+    // Add stack trace in development mode only
+    if (!IS_PRODUCTION && value.stack) {
+      errorInfo.stack = value.stack.split('\n').slice(0, 3).join('\n');
+    }
+
+    // Add any additional error properties (common in SDK errors)
+    try {
+      const errorRecord = value as unknown as { [key: string]: unknown };
+      for (const key of Object.getOwnPropertyNames(value)) {
+        if (key !== 'name' && key !== 'message' && key !== 'stack') {
+          const propValue = errorRecord[key];
+          if (propValue !== undefined && typeof propValue !== 'function') {
+            errorInfo[key] = sanitiseValue(propValue, new WeakSet<object>());
+          }
+        }
+      }
+    } catch {
+      // Ignore errors during error property enumeration
+    }
+
+    return errorInfo;
   }
 
   if (value instanceof Uint8Array) {

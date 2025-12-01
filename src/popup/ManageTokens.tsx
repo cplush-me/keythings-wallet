@@ -6,7 +6,12 @@ import { SkeletonCard } from './components/SkeletonCard';
 import { useProgressiveList } from '~/lib/use-progressive-list';
 import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
-import { listCreatedTokens } from '~/lib/list-created-tokens';
+import {
+	listCreatedTokens,
+	buildCreatedTokensCacheKey,
+	hydrateCreatedTokensFromCache,
+	persistCreatedTokensToCache
+} from '~/lib/list-created-tokens';
 import {
   getTokenIconFromMetadata,
   getTokenIconDataUrl,
@@ -24,8 +29,8 @@ type ManageTokensProps = {
 };
 
 export default function ManageTokens({ onTokenSelect, onBack, onNavigateToTokenDetail, onSendToken }: ManageTokensProps) {
-  const { account, client } = useKeeta(
-    state => ({ account: state.account, client: state.client }),
+  const { account, client, network } = useKeeta(
+    state => ({ account: state.account, client: state.client, network: state.network }),
     shallow
   );
   const { formatBalance } = useTokenBalance();
@@ -41,6 +46,14 @@ export default function ManageTokens({ onTokenSelect, onBack, onNavigateToTokenD
   const mountedRef = React.useRef(true);
 
   const adminAddress = account?.publicKeyString?.toString?.() ?? '';
+
+  const cacheKey = React.useMemo(() => {
+    const normalizedNetwork = network === 'test' || network === 'main' ? network : null;
+    if (!normalizedNetwork || !adminAddress) {
+      return null;
+    }
+    return buildCreatedTokensCacheKey(normalizedNetwork, adminAddress);
+  }, [network, adminAddress]);
 
   const loadCreatedTokens = React.useCallback(async (options?: { showSkeleton?: boolean; force?: boolean }) => {
     if (!adminAddress || !client) {
@@ -63,7 +76,6 @@ export default function ManageTokens({ onTokenSelect, onBack, onNavigateToTokenD
     setTokensError(null);
 
     if (shouldShowSkeleton) {
-      setTokensRefreshing(false);
       setTokensLoading(true);
     } else {
       setTokensRefreshing(true);
@@ -77,13 +89,34 @@ export default function ManageTokens({ onTokenSelect, onBack, onNavigateToTokenD
       }
 
       setCreatedTokens(tokens);
+      if (cacheKey) {
+        void persistCreatedTokensToCache(cacheKey, tokens);
+      }
       if (!hasLoadedTokensRef.current) {
         hasLoadedTokensRef.current = true;
       }
     } catch (error) {
-      secureLogger.error('Failed to load created tokens:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      const errorName = error instanceof Error ? error.name : 'UnknownError';
+
+      secureLogger.error('Failed to load created tokens:', {
+        name: errorName,
+        message: errorMessage
+      });
+
       if (mountedRef.current && tokensRequestIdRef.current === requestId) {
-        setTokensError('Failed to load created tokens');
+        // Provide more specific error messages to users
+        let userFriendlyError = 'Failed to load created tokens';
+
+        if (errorMessage.includes('network') || errorMessage.includes('connection')) {
+          userFriendlyError = 'Network error - please check your connection';
+        } else if (errorMessage.includes('unauthorized') || errorMessage.includes('authentication')) {
+          userFriendlyError = 'Authentication error - please unlock your wallet';
+        } else if (errorMessage.includes('timeout')) {
+          userFriendlyError = 'Request timed out - please try again';
+        }
+
+        setTokensError(userFriendlyError);
       }
     } finally {
       if (tokensRequestIdRef.current === requestId) {
@@ -98,14 +131,32 @@ export default function ManageTokens({ onTokenSelect, onBack, onNavigateToTokenD
         }
       }
     }
-  }, [adminAddress, client]);
+  }, [adminAddress, client, cacheKey]);
 
-  // Cleanup on unmount
   React.useEffect(() => {
-    return() => {
-      mountedRef.current = false;
+    if (!cacheKey) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadCache = async () => {
+      try {
+        const cached = await hydrateCreatedTokensFromCache(cacheKey);
+        if (!cancelled && cached.length > 0) {
+          setCreatedTokens(cached);
+          hasLoadedTokensRef.current = true;
+        }
+      } catch (error) {
+        secureLogger.warn('ManageTokens.failedToLoadCache', { cacheKey, error });
+      }
     };
-  }, []);
+    void loadCache();
+
+    return() => {
+      cancelled = true;
+    };
+  }, [cacheKey]);
 
   // Helper functions for token display
   const getTokenIconSrc = React.useCallback((token: TokenInfo): string | null => {
