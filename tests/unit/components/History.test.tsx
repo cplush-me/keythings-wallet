@@ -22,6 +22,12 @@ vi.mock('~/lib/token-service', () => {
             getTokenMetadata: undefined,
             buildTokenCacheKey: (key: string) => buildTokenCacheKey(key, 'test'),
         })),
+        useBaseTokenInfo: vi.fn(() => ({
+            decimalPlaces: 9,
+            fieldType: 'decimalPlaces',
+            ticker: 'KTA',
+            currencyCode: 'KTA'
+        })),
         processTokenMetadata: vi.fn(async (_tokenAddress: string) => ({
             // minimal, but structurally valid ProcessedTokenData
             ticker: 'KTA',
