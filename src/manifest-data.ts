@@ -45,7 +45,7 @@ export const manifestJson = {
         'inpage-provider.js',
         'assets/*.js',
         'vendor/*.js',
-        'LRUCache.js'
+        'lru-cache.js'
       ],
       matches: [
         'https://*.keeta.com/*',

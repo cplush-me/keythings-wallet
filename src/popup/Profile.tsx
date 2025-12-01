@@ -29,6 +29,7 @@ type ProfileProps = {
   onSelectCreateToken?: () => void;
   onSelectCreateStorage?: () => void;
   onSelectManageTokens?: () => void;
+  onSelectManageStorage?: () => void;
   onSelectCertificates?: () => void;
   onSelectLock?: () => void;
   onSelectBuyCoffee?: () => void;
@@ -46,6 +47,7 @@ export default function Profile({
   onSelectCreateToken,
   onSelectCreateStorage,
   onSelectManageTokens,
+  onSelectManageStorage,
   onSelectCertificates,
   onSelectLock,
   onSelectBuyCoffee,
@@ -219,8 +221,8 @@ export default function Profile({
               <Button
                 type="button"
                 variant="surface"
-                className="account-menu-item account-menu-item--disabled"
-                disabled
+                className="account-menu-item hover-accent"
+                onClick={() => handleSelect(onSelectManageStorage)}
                 role="menuitem"
               >
                 <HardDrive size={16} />

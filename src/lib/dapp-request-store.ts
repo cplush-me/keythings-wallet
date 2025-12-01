@@ -51,9 +51,9 @@ class DAppRequestStore {
     const store = transaction.objectStore(this.STORE_NAME);
 
     await new Promise<void>((resolve, reject) => {
-      const request_put = store.put(request);
-      request_put.onsuccess = () => resolve();
-      request_put.onerror = () => reject(request_put.error ?? new Error('IndexedDB put failed'));
+      const requestPut = store.put(request);
+      requestPut.onsuccess = () => resolve();
+      requestPut.onerror = () => reject(requestPut.error ?? new Error('IndexedDB put failed'));
     });
 
     // Clean up expired requests in background
@@ -72,9 +72,9 @@ class DAppRequestStore {
     const store = transaction.objectStore(this.STORE_NAME);
 
     const request = await new Promise<PendingDappRequest | null>((resolve, reject) => {
-      const request_get = store.get(id);
-      request_get.onsuccess = () => resolve((request_get.result as PendingDappRequest | undefined) ?? null);
-      request_get.onerror = () => reject(request_get.error ?? new Error('IndexedDB get failed'));
+      const requestGet = store.get(id);
+      requestGet.onsuccess = () => resolve((requestGet.result as PendingDappRequest | undefined) ?? null);
+      requestGet.onerror = () => reject(requestGet.error ?? new Error('IndexedDB get failed'));
     });
 
     // Check if request has expired
@@ -98,9 +98,9 @@ class DAppRequestStore {
     const store = transaction.objectStore(this.STORE_NAME);
 
     const requests = await new Promise<PendingDappRequest[]>((resolve, reject) => {
-      const request_getAll = store.getAll();
-      request_getAll.onsuccess = () => resolve(request_getAll.result || []);
-      request_getAll.onerror = () => reject(request_getAll.error ?? new Error('IndexedDB getAll failed'));
+      const requestGetAll = store.getAll();
+      requestGetAll.onsuccess = () => resolve(requestGetAll.result || []);
+      requestGetAll.onerror = () => reject(requestGetAll.error ?? new Error('IndexedDB getAll failed'));
     });
 
     // Filter out expired requests and clean them up
@@ -135,9 +135,9 @@ class DAppRequestStore {
     const store = transaction.objectStore(this.STORE_NAME);
 
     await new Promise<void>((resolve, reject) => {
-      const request_delete = store.delete(id);
-      request_delete.onsuccess = () => resolve();
-      request_delete.onerror = () => reject(request_delete.error ?? new Error('IndexedDB delete failed'));
+      const requestDelete = store.delete(id);
+      requestDelete.onsuccess = () => resolve();
+      requestDelete.onerror = () => reject(requestDelete.error ?? new Error('IndexedDB delete failed'));
     });
   }
 
@@ -153,9 +153,9 @@ class DAppRequestStore {
     const store = transaction.objectStore(this.STORE_NAME);
 
     await new Promise<void>((resolve, reject) => {
-      const request_clear = store.clear();
-      request_clear.onsuccess = () => resolve();
-      request_clear.onerror = () => reject(request_clear.error ?? new Error('IndexedDB clear failed'));
+      const requestClear = store.clear();
+      requestClear.onsuccess = () => resolve();
+      requestClear.onerror = () => reject(requestClear.error ?? new Error('IndexedDB clear failed'));
     });
   }
 

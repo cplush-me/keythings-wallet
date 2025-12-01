@@ -20,7 +20,7 @@ import type {
 import { isValidCapability, normaliseCapabilityTokens } from './capability-token-utils';
 import { secureLogger } from '../lib/secure-logger';
 import { safeParseJsonSimple } from '../lib/safe-json';
-import { RPCCache, CACHEABLE_METHODS } from '../lib/cache/RPCCache';
+import { RPCCache, CACHEABLE_METHODS } from '../lib/cache/rpc-cache';
 import { isSupportedOrigin } from '../lib/origin-policy';
 
 interface KeetaProviderError extends Error {

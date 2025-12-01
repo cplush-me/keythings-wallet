@@ -14,7 +14,7 @@ import {
 } from './keeta-amount-utils';
 import { secureLogger } from './secure-logger';
 import { z } from 'zod';
-import { LRUCache } from './cache/LRUCache';
+import { LRUCache } from './cache/lru-cache';
 import { db, type TokenInfoCacheEntryDB } from './db';
 
 /**

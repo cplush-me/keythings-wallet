@@ -315,7 +315,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
           hasIcon: !!uploadedImage
         });
 
-        await createTokenWithMetadata({
+        const result = await createTokenWithMetadata({
           client,
           name,
           initialSupply: actualSupply,
@@ -331,7 +331,37 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
           // kisMetadata removed as we are using V2 flattened structure handled by buildMetadata
         });
 
-        secureLogger.info('Token creation successful');
+        secureLogger.info('Token creation successful', { tokenAddress: result.tokenAddress });
+
+        // Send optimistic history record
+        try {
+          const network = await chrome.storage.local.get('network');
+          const session = await chrome.storage.local.get('session');
+          const accountAddress = (session.session as { accountKey?: string })?.accountKey;
+
+          if (accountAddress && network.network) {
+            void chrome.runtime.sendMessage({
+              type: 'TRANSACTION_SUBMITTED',
+              transactionHash: result.transactionHash,
+              timestamp: Date.now(),
+              optimisticRecord: {
+                network: network.network,
+                accountAddress,
+                tokenAddress: result.tokenAddress,
+                timestamp: Date.now(),
+                data: {
+                  hash: result.transactionHash,
+                  timestamp: Date.now(),
+                  type: 3, // CREATE_IDENTIFIER type (approximate)
+                  token: result.tokenAddress
+                },
+                fingerprint: result.transactionHash
+              }
+            });
+          }
+        } catch (error) {
+          secureLogger.warn('Failed to send optimistic record for token creation', error);
+        }
 
         // Reset form on success
         setTokenName('');
