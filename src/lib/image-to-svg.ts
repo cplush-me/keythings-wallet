@@ -52,7 +52,7 @@ const DEFAULT_OPTIONS: Required<SmartConversionOptions> = {
   maxColors: 8,
   webpQuality: 0.75,
   forceSvg: false,
-  forceWebp: false,
+  forceWebp: false
 };
 
 /**
@@ -106,7 +106,7 @@ const TRACER_OPTIONS: ImageTracerOptions = {
   viewbox: true,
   // Line and curve thresholds
   ltres: 1,
-  qtres: 1,
+  qtres: 1
 };
 
 /**
@@ -116,7 +116,7 @@ function loadImageData(
   dataUrl: string,
   maxDimension: number
 ): Promise<{ imageData: ImageData; width: number; height: number }> {
-  return new Promise((resolve, reject) => {
+  return(new Promise((resolve, reject) => {
     const img = new Image();
 
     img.onload = () => {
@@ -141,13 +141,13 @@ function loadImageData(
       resolve({
         imageData,
         width: img.width,
-        height: img.height,
+        height: img.height
       });
     };
 
     img.onerror = () => reject(new Error('Failed to load image'));
     img.src = dataUrl;
-  });
+  }));
 }
 
 /**
@@ -156,10 +156,10 @@ function loadImageData(
 function vectorizeToSvg(imageData: ImageData, maxColors: number): string {
   const options = {
     ...TRACER_OPTIONS,
-    numberofcolors: maxColors,
+    numberofcolors: maxColors
   };
 
-  return ImageTracer.imagedataToSVG(imageData, options);
+  return(ImageTracer.imagedataToSVG(imageData, options));
 }
 
 /**
@@ -170,7 +170,7 @@ function compressOnce(
   maxDimension: number,
   quality: number
 ): Promise<{ base64: string; size: number }> {
-  return new Promise((resolve, reject) => {
+  return(new Promise((resolve, reject) => {
     const img = new Image();
 
     img.onload = () => {
@@ -195,7 +195,7 @@ function compressOnce(
       try {
         resultDataUrl = canvas.toDataURL('image/webp', quality);
         if (!resultDataUrl.startsWith('data:image/webp')) {
-          throw new Error('WebP not supported');
+          throw(new Error('WebP not supported'));
         }
       } catch {
         resultDataUrl = canvas.toDataURL('image/jpeg', quality);
@@ -206,13 +206,13 @@ function compressOnce(
 
       resolve({
         base64,
-        size: base64.length,
+        size: base64.length
       });
     };
 
     img.onerror = () => reject(new Error('Failed to load image for compression'));
     img.src = dataUrl;
-  });
+  }));
 }
 
 /**
@@ -229,25 +229,25 @@ async function compressToWebP(
     { dimension: maxDimension, quality: initialQuality - 0.1 },
     { dimension: Math.round(maxDimension * 0.75), quality: initialQuality },
     { dimension: Math.round(maxDimension * 0.75), quality: initialQuality - 0.15 },
-    { dimension: Math.round(maxDimension * 0.5), quality: initialQuality - 0.1 },
+    { dimension: Math.round(maxDimension * 0.5), quality: initialQuality - 0.1 }
   ];
 
   for (const { dimension, quality } of compressionSteps) {
     const result = await compressOnce(dataUrl, dimension, quality);
     if (result.size <= maxSize) {
-      return result;
+      return(result);
     }
   }
 
   // Last resort: smallest possible
-  return compressOnce(dataUrl, 32, 0.5);
+  return(await compressOnce(dataUrl, 32, 0.5));
 }
 
 /**
  * Optimize SVG string by removing unnecessary whitespace and attributes
  */
 function optimizeSvg(svg: string): string {
-  return svg
+  return(svg
     // Remove newlines and extra spaces
     .replace(/\n/g, '')
     .replace(/\s+/g, ' ')
@@ -255,7 +255,7 @@ function optimizeSvg(svg: string): string {
     // Remove unnecessary attributes
     .replace(/\s*xmlns:xlink="[^"]*"/g, '')
     // Trim
-    .trim();
+    .trim());
 }
 
 /**
@@ -283,11 +283,11 @@ function analyzeImageComplexity(imageData: ImageData): {
 
     // Early exit if too many colors
     if (colorSet.size > 64) {
-      return {
+      return({
         isSimple: false,
         uniqueColors: colorSet.size,
-        reason: 'Too many unique colors (>64) - likely a photo or gradient',
-      };
+        reason: 'Too many unique colors (>64) - likely a photo or gradient'
+      });
     }
   }
 
@@ -297,26 +297,26 @@ function analyzeImageComplexity(imageData: ImageData): {
   // - Few unique colors (< 32)
   // - Clear color boundaries
   if (uniqueColors <= 16) {
-    return {
+    return({
       isSimple: true,
       uniqueColors,
-      reason: `Simple image with ${uniqueColors} colors - ideal for vectorization`,
-    };
+      reason: `Simple image with ${uniqueColors} colors - ideal for vectorization`
+    });
   }
 
   if (uniqueColors <= 32 && pixelCount <= 64 * 64) {
-    return {
+    return({
       isSimple: true,
       uniqueColors,
-      reason: `Moderate complexity (${uniqueColors} colors) - vectorization may work`,
-    };
+      reason: `Moderate complexity (${uniqueColors} colors) - vectorization may work`
+    });
   }
 
-  return {
+  return({
     isSimple: false,
     uniqueColors,
-    reason: `Complex image with ${uniqueColors} colors - WebP compression recommended`,
-  };
+    reason: `Complex image with ${uniqueColors} colors - WebP compression recommended`
+  });
 }
 
 /**
@@ -358,14 +358,14 @@ export async function convertImageSmart(
       opts.webpQuality
     );
 
-    return {
+    return({
       format: 'webp',
       data: webp.base64,
       size: webp.size,
       originalDimensions: { width, height },
       vectorizationAttempted: false,
-      reason: 'WebP forced by options',
-    };
+      reason: 'WebP forced by options'
+    });
   }
 
   // Analyze image complexity
@@ -378,14 +378,14 @@ export async function convertImageSmart(
 
     // Check if SVG fits within size limit
     if (optimizedSvg.length <= opts.maxSize || opts.forceSvg) {
-      return {
+      return({
         format: 'svg',
         data: optimizedSvg,
         size: optimizedSvg.length,
         originalDimensions: { width, height },
         vectorizationAttempted: true,
-        reason: complexity.reason,
-      };
+        reason: complexity.reason
+      });
     }
 
     // SVG too large, fall back to WebP
@@ -396,14 +396,14 @@ export async function convertImageSmart(
       opts.webpQuality
     );
 
-    return {
+    return({
       format: 'webp',
       data: webp.base64,
       size: webp.size,
       originalDimensions: { width, height },
       vectorizationAttempted: true,
-      reason: `SVG was ${optimizedSvg.length} chars (>${opts.maxSize}) - using WebP instead`,
-    };
+      reason: `SVG was ${optimizedSvg.length} chars (>${opts.maxSize}) - using WebP instead`
+    });
   }
 
   // Complex image - use WebP directly
@@ -414,14 +414,14 @@ export async function convertImageSmart(
     opts.webpQuality
   );
 
-  return {
+  return({
     format: 'webp',
     data: webp.base64,
     size: webp.size,
     originalDimensions: { width, height },
     vectorizationAttempted: false,
-    reason: complexity.reason,
-  };
+    reason: complexity.reason
+  });
 }
 
 /**
@@ -429,9 +429,9 @@ export async function convertImageSmart(
  */
 export function getIconUrlFromResult(result: ImageConversionResult): string {
   if (result.format === 'svg') {
-    return `data:image/svg+xml,${encodeURIComponent(result.data)}`;
+    return(`data:image/svg+xml,${encodeURIComponent(result.data)}`);
   }
-  return `data:image/webp;base64,${result.data}`;
+  return(`data:image/webp;base64,${result.data}`);
 }
 
 /**
@@ -444,14 +444,14 @@ export function resolveTokenIconUrl(metadata: {
 }): string | null {
   // Prefer SVG (vector, scalable)
   if (metadata.iconSvg) {
-    return `data:image/svg+xml,${encodeURIComponent(metadata.iconSvg)}`;
+    return(`data:image/svg+xml,${encodeURIComponent(metadata.iconSvg)}`);
   }
 
   // Fallback to raster
   if (metadata.icon) {
-    const mimeType = metadata.iconType || 'image/webp';
-    return `data:${mimeType};base64,${metadata.icon}`;
+    const mimeType = metadata.iconType ?? 'image/webp';
+    return(`data:${mimeType};base64,${metadata.icon}`);
   }
 
-  return null;
+  return(null);
 }

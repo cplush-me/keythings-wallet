@@ -6,8 +6,7 @@ import type {
 
 type AppearanceSettings = Pick<WalletSettings, 'theme' | 'language' | 'fontFamily'>;
 
- 
-const FONT_FAMILY_STACKS: Record<WalletFontFamily, string> = {
+const FONT_FAMILY_STACKS: { [key in WalletFontFamily]: string } = {
   roboto: "'Roboto', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
   rounded: "'Roboto', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
   mono: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace"
@@ -41,7 +40,7 @@ export const applyWalletPreferencesToDom = (
   root.style.setProperty('--font-mono', monoStack);
   root.style.fontFamily = fontStack;
 
-  document.documentElement.lang = appearance.language as string;
+  document.documentElement.lang = appearance.language;
 };
 
 export const walletFontFamilyStacks = FONT_FAMILY_STACKS;

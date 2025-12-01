@@ -144,15 +144,15 @@ const Admins: React.FC<AdminsProps> = ({
 
     try {
       setLoading(true);
-      
+
       // Get all ACL entries for this token using listACLsByEntity
       const aclEntries = await userClient.listACLsByEntity({ account: tokenAccount });
-      
+
       // Filter for entries with administrative permissions
       const adminAcls = aclEntries.filter(acl => {
         const flags = acl.permissions?.base?.flags || [];
         // Admin permissions include: OWNER, ADMIN, TOKEN_ADMIN_SUPPLY, TOKEN_ADMIN_MODIFY_BALANCE, etc.
-        return flags.some(flag => 
+        return flags.some(flag =>
           flag === 'OWNER' ||
           flag === 'ADMIN' ||
           flag === 'TOKEN_ADMIN_SUPPLY' ||
@@ -162,13 +162,13 @@ const Admins: React.FC<AdminsProps> = ({
           flag === 'PERMISSION_DELEGATE_REMOVE'
         );
       });
-      
+
       // Map ACL entries to AdminAccount format
       const adminAccounts: AdminAccount[] = adminAcls.map(acl => ({
         account: acl.principal.publicKeyString.get(),
         permissions: acl.permissions?.base?.flags || []
       }));
-      
+
       setAdmins(adminAccounts);
       secureLogger.info('Loaded admin accounts from blockchain', {
         count: adminAccounts.length
@@ -219,15 +219,15 @@ const Admins: React.FC<AdminsProps> = ({
           setRemoveState({ accountId: null, processing: false });
           return;
         }
-        
+
         // Check if this is the only owner
         // Note: The network currently enforces "exactly 1 owner" validation,
         // but this check can be removed at the network protocol level.
         // We attempt to remove ownership anyway - if the network allows it, it will succeed.
-        const ownerCount = aclEntries.filter(acl => 
+        const ownerCount = aclEntries.filter(acl =>
           acl.permissions?.base?.flags?.includes('OWNER')
         ).length;
-        
+
         if (ownerCount === 1) {
           // This is the only owner - attempt removal despite network validation
           // The network may reject this with "Invalid number of owners - Got 0/1"
@@ -237,7 +237,7 @@ const Admins: React.FC<AdminsProps> = ({
             ownerCount
           });
         }
-        
+
         // OWNER and ACCESS cannot use SUBTRACT (delegation) - must use SET instead
         // To completely remove ownership, set permissions to empty array
         // This removes all permissions including OWNER and ACCESS
@@ -248,16 +248,16 @@ const Admins: React.FC<AdminsProps> = ({
           KeetaNet.lib.Block.AdjustMethod.SET,
           { account: tokenAccount }
         );
-        
+
         // After removing OWNER, we're done - no need to process other permissions
         await userClient.publishBuilder(builder);
-        
+
         secureLogger.info('Removed OWNER permission', { account: admin.account });
-        
+
         if (onAccountChange) {
           onAccountChange();
         }
-        
+
         // Reload local list to reflect changes immediately
         await loadAdmins();
         setRemoveState({ accountId: null, processing: false });
@@ -269,14 +269,14 @@ const Admins: React.FC<AdminsProps> = ({
         // First, remove all admin-type flags except OWNER and ACCESS (if not already handled)
         const adminFlagsToRemove = admin.permissions.filter(
           flag => flag !== 'OWNER' && flag !== 'ACCESS' &&
-          (flag === 'ADMIN' || 
+          (flag === 'ADMIN' ||
            flag === 'TOKEN_ADMIN_SUPPLY' ||
            flag === 'TOKEN_ADMIN_MODIFY_BALANCE' ||
            flag === 'UPDATE_INFO' ||
            flag === 'PERMISSION_DELEGATE_ADD' ||
            flag === 'PERMISSION_DELEGATE_REMOVE')
         );
-        
+
         if (adminFlagsToRemove.length > 0) {
           builder.updatePermissions(
             target,
@@ -311,7 +311,7 @@ const Admins: React.FC<AdminsProps> = ({
           flag === 'PERMISSION_DELEGATE_ADD' ||
           flag === 'PERMISSION_DELEGATE_REMOVE'
         );
-        
+
         if (delegableFlags.length > 0) {
           builder.updatePermissions(
             target,
@@ -326,7 +326,7 @@ const Admins: React.FC<AdminsProps> = ({
       await userClient.publishBuilder(builder);
 
       secureLogger.info('Removed admin permissions', { account: admin.account, removedOwner: admin.permissions.includes('OWNER') });
-      
+
       if (onAccountChange) {
         onAccountChange();
       }
@@ -336,7 +336,7 @@ const Admins: React.FC<AdminsProps> = ({
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       secureLogger.error('Failed to remove admin account', errorMessage);
-      
+
       // Handle network-level owner validation error
       // This error comes from the Keeta network nodes enforcing "exactly 1 owner"
       // The validation check needs to be removed at the network protocol level
@@ -372,12 +372,12 @@ const Admins: React.FC<AdminsProps> = ({
         <h1>Admins</h1>
         <p>Manage accounts that have administrative permissions for your token</p>
       </div>
-      
+
       <div className="unified-section-header">
         <h3>Token Admins</h3>
-        <Button 
-          type="button" 
-          className="contacts-add-text" 
+        <Button
+          type="button"
+          className="contacts-add-text"
           onClick={handleAddAdmin}
           variant="surface"
           size="compact"
@@ -386,7 +386,7 @@ const Admins: React.FC<AdminsProps> = ({
           Add an admin
         </Button>
       </div>
-      
+
       <div className="virtualized-contacts-list">
         <div className="contacts-list" aria-live="polite">
           {loading ? (

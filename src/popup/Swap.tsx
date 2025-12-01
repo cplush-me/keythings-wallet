@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpDown, CheckCircle2, ChevronDown, Clock, LockKeyhole, Search, Settings, UserRoundPlus, Plus } from 'lucide-react';
-import keythingsLogo from '../../icons/keythings-logo.PNG';
+import keythingsLogo from '../../icons/keythings-logo.png';
 import { FX, lib as AnchorLib } from '@keetanetwork/anchor';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { z } from 'zod';
@@ -25,7 +25,7 @@ import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/use
 import { getWalletSettings } from '~/lib/settings';
 import { useKeeta } from '~/lib/keeta-provider';
 
-const PROCESSING_AVATAR_URL = new URL('../../icons/animated2.mp4', import.meta.url).href;
+const PROCESSING_AVATAR_URL = new URL('../../icons/processing-animation.mp4', import.meta.url).href;
 
 const sanitizeAmount = (value: string): string => {
   const trimmed = value.trim();

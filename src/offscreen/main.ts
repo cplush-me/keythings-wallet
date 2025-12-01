@@ -101,10 +101,10 @@ const toUint8Array = (value: unknown, context: string): Uint8Array => {
   throw(new Error(`Expected ${context} to be a Uint8Array`));
 };
 
-const normalisePayload = <T extends SecureStoreOperation>(
-  operation: T,
+const normalisePayload = (
+  operation: SecureStoreOperation,
   payload: unknown
-): StructuredPayloadMap[T] => {
+): StructuredPayloadMap[SecureStoreOperation] => {
   if (!isRecord(payload)) {
     throw(new Error('Invalid payload for secure store request'));
   }
@@ -112,45 +112,37 @@ const normalisePayload = <T extends SecureStoreOperation>(
   switch (operation) {
     case 'secureStoreGet':
     case 'secureStoreRemove': {
-      const { key } = payload as { key?: unknown };
+      const { key } = payload;
       if (typeof key !== 'string') {
         throw(new Error('Secure store key must be a string'));
       }
-      return({ key } as StructuredPayloadMap[T]);
+      return({ key });
     }
     case 'secureStoreSet': {
-      const { key, secret } = payload as { key?: unknown; secret?: unknown };
+      const { key, secret } = payload;
       if (typeof key !== 'string' || !isRecord(secret)) {
         throw(new Error('Invalid secure store set payload'));
       }
-      return({ key, secret: secret as StoredSecret } as StructuredPayloadMap[T]);
+      return({ key, secret: secret as StoredSecret });
     }
     case 'encryptSeed': {
-      const { seed, password, mnemonic } = payload as {
-        seed?: unknown;
-        password?: unknown;
-        mnemonic?: unknown;
-      };
+      const { seed, password, mnemonic } = payload;
       if (typeof password !== 'string') {
         throw(new Error('Password must be a string'));
       }
       const seedBytes = toUint8Array(seed, 'seed');
       const normalisedMnemonic = typeof mnemonic === 'string' ? mnemonic : undefined;
-      return({ seed: seedBytes, password, mnemonic: normalisedMnemonic } as StructuredPayloadMap[T]);
+      return({ seed: seedBytes, password, mnemonic: normalisedMnemonic });
     }
     case 'decryptSeed': {
-      const { secret, password } = payload as { secret?: unknown; password?: unknown };
+      const { secret, password } = payload;
       if (!isRecord(secret) || typeof password !== 'string') {
         throw(new Error('Invalid decrypt payload'));
       }
-      return({ secret: secret as NormalisedStoredSecret, password } as StructuredPayloadMap[T]);
+      return({ secret: secret as NormalisedStoredSecret, password });
     }
     case 'migrateStoredSecret': {
-      const { key, password, secret } = payload as {
-        key?: unknown;
-        password?: unknown;
-        secret?: unknown;
-      };
+      const { key, password, secret } = payload;
       if (typeof key !== 'string' || typeof password !== 'string' || !isRecord(secret)) {
         throw(new Error('Invalid migrate payload'));
       }
@@ -162,7 +154,7 @@ const normalisePayload = <T extends SecureStoreOperation>(
           ...decrypted,
           seed: toUint8Array(decrypted.seed, 'secret.seed')
         }
-      } as StructuredPayloadMap[T]);
+      });
     }
     default: {
       throw(new Error(`Unsupported secure store operation: ${String(operation)}`));

@@ -232,6 +232,7 @@ type KtaPriceSnapshot = {
 };
 
 const isDevelopmentBuild = import.meta.env.DEV;
+
 const TOKEN_DEBUG_PREFIX = '[TOKEN_DEBUG]';
 const TOKEN_DEBUG_SENSITIVE_KEYS = ['seed', 'mnemonic', 'privatekey', 'secret', 'token', 'unlocked'];
 
@@ -1113,7 +1114,7 @@ interface OriginCapabilityGrant {
   expiresAt: number | null;
 }
 
-type CapabilityGrantsMap = Partial<Record<KeetaCapability, OriginCapabilityGrant>>;
+type CapabilityGrantsMap = { [key in KeetaCapability]?: OriginCapabilityGrant };
 
 interface OriginPermission {
   approved: boolean;
@@ -5050,8 +5051,8 @@ class WalletProviderHandler {
   }
 
   private buildNetworkInfo(network: KeetaNetworkName): KeetaNetwork {
-     
-    const map: Record<KeetaNetworkName, KeetaNetwork> = {
+
+    const map: { [key in KeetaNetworkName]: KeetaNetwork } = {
       test: {
         chainId: NETWORK_CHAIN_IDS.test,
         name: 'Keeta Test Network',

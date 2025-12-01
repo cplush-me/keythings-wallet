@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import History from '~/popup/History';
+import { secureLogger } from '~/lib/secure-logger';
 import { useLiveQuery } from 'dexie-react-hooks';
 
 // Mock dependencies
@@ -158,8 +159,6 @@ describe('History Component', () => {
     });
 
     it('renders history items when data exists', async () => {
-        const consoleDebugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {});
-
         // Mock data
         const mockHistoryData = [
             {
@@ -191,14 +190,11 @@ describe('History Component', () => {
         expect(screen.queryByText('No history found')).not.toBeInTheDocument();
 
         // Should log the rendered transaction (row data-activity-id set from record.id)
-        expect(consoleDebugSpy).toHaveBeenCalledWith(
+        expect(secureLogger.debug).toHaveBeenCalledWith(
             '[HistoryTab.rowSource]',
             expect.objectContaining({
                 id: 'tx1'
             })
         );
-
-        // Clean up spy
-        consoleDebugSpy.mockRestore();
     });
 });

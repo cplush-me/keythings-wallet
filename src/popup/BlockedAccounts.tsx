@@ -42,7 +42,7 @@ const BlockedAccountRow: React.FC<{
       }
     };
     void load();
-    return () => {
+    return() => {
       cancelled = true;
     };
   }, [account.account]);
@@ -151,15 +151,15 @@ const BlockedAccounts: React.FC<BlockedAccountsProps> = ({ onAddBlockedAccount, 
     setRemoveState({ accountId: account.account, processing: true });
     try {
       secureLogger.info('Removing blocked account from blockchain ACL', { account: account.account });
-      
+
       if (!userClient || !tokenAccount) {
         throw new Error('Missing client or token account');
       }
-      
+
       // Grant ACCESS permission to unblock the account
       const targetAccount = KeetaNet.lib.Account.fromPublicKeyString(account.account);
       const builder = userClient.initBuilder();
-      
+
       builder.updatePermissions(
         targetAccount,
         new KeetaNet.lib.Permissions(['ACCESS']),
@@ -167,14 +167,14 @@ const BlockedAccounts: React.FC<BlockedAccountsProps> = ({ onAddBlockedAccount, 
         KeetaNet.lib.Block.AdjustMethod.ADD,
         { account: tokenAccount }
       );
-      
+
       await userClient.publishBuilder(builder);
-      
+
       // Remove the local name as well
       await removeBlockedAccountName(account.account);
-      
+
       secureLogger.info('Blocked account removed from blockchain ACL', { account: account.account });
-      
+
       // Reload the list to reflect changes
       await loadAccounts();
 
@@ -199,19 +199,19 @@ const BlockedAccounts: React.FC<BlockedAccountsProps> = ({ onAddBlockedAccount, 
         <h1>Blocked Accounts</h1>
         <p>Manage accounts that are blocked from accessing your token</p>
       </div>
-      
+
       <div className="unified-section-header">
         <h3>Blocked addresses</h3>
-        <button 
-          type="button" 
-          className="contacts-add-text" 
+        <button
+          type="button"
+          className="contacts-add-text"
           onClick={onAddBlockedAccount}
         >
           <Plus size={14} />
           Add a blocked account
         </button>
       </div>
-      
+
       <div className="virtualized-contacts-list">
         <div className="contacts-list" aria-live="polite">
             {loading ? (

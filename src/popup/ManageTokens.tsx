@@ -7,10 +7,10 @@ import { useProgressiveList } from '~/lib/use-progressive-list';
 import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
 import { listCreatedTokens } from '~/lib/list-created-tokens';
-import { 
-  getTokenIconFromMetadata, 
-  getTokenIconDataUrl, 
-  createFallbackTokenIcon 
+import {
+  getTokenIconFromMetadata,
+  getTokenIconDataUrl,
+  createFallbackTokenIcon
 } from '~/lib/keeta-amount-utils';
 import { useTokenBalance } from '~/lib/use-token-balance';
 import type { TokenInfo } from '~/types/token';
@@ -29,7 +29,7 @@ export default function ManageTokens({ onTokenSelect, onBack, onNavigateToTokenD
     shallow
   );
   const { formatBalance } = useTokenBalance();
-  
+
   // Manage tokens state
   const [createdTokens, setCreatedTokens] = React.useState<TokenInfo[]>([]);
   const [tokensLoading, setTokensLoading] = React.useState(false);
@@ -112,13 +112,13 @@ export default function ManageTokens({ onTokenSelect, onBack, onNavigateToTokenD
     try {
       // Try to get KIS icon from metadata
       let tokenIcon = token.metadata ? getTokenIconFromMetadata(token.metadata) : null;
-      
+
       // If no KIS icon found, create fallback icon (same as Dashboard)
       if (!tokenIcon) {
         const fallbackIcon = createFallbackTokenIcon(token.ticker || 'T');
         return getTokenIconDataUrl(fallbackIcon);
       }
-      
+
       // Return KIS icon if found
       return getTokenIconDataUrl(tokenIcon);
     } catch (err) {
@@ -220,7 +220,7 @@ export default function ManageTokens({ onTokenSelect, onBack, onNavigateToTokenD
           <h1>Manage Tokens</h1>
           <p>View and manage your created tokens</p>
         </div>
-      
+
         <div className="developer-manage-tokens">
         {tokensError ? (
           <div className="developer-error" role="alert">

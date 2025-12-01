@@ -59,7 +59,7 @@ const isRecord = (value: unknown): value is { [key: string]: unknown } =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isSecureStoreOperation = (value: unknown): value is SecureStoreOperation =>
-  typeof value === 'string' && (SECURE_STORE_OPERATIONS as readonly string[]).includes(value);
+  typeof value === 'string' && SECURE_STORE_OPERATIONS.some((operation) => operation === value);
 
 export const isSecureStoreRequest = (value: unknown): value is SecureStoreRequest => {
   if (!isRecord(value)) {

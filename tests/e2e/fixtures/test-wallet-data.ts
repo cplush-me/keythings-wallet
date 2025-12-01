@@ -11,10 +11,10 @@ export const TEST_WALLETS = {
    */
   PRIMARY: {
     mnemonic:
-      'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
+      'thought feel upon cancel parade addict mirror scan believe slender sponsor copper fame daring quantum vintage oblige letter renew raw pass gym leaf unable',
     // Expected address derived from this mnemonic using the KeetaNet SDK
     // This is a well-known test mnemonic from BIP39 spec
-    expectedAddress: 'keeta_aabzf5h6a4vnjtgzj3rhfh3jxxkiemps6ddcwccugcj6neg3a2shaevspx52vsi',
+    expectedAddress: 'keeta_aabnbni4wzpbxcsbdwffi3bsbtso4dftgwhixafwkgcwigvs6cwwznrb3qnmqxa',
     password: 'TestPassword123!@#',
     name: 'E2E Test Wallet',
   },

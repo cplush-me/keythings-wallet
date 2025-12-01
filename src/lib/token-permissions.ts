@@ -1,7 +1,7 @@
 import type * as KeetaNet from '@keetanetwork/keetanet-client';
 import type { TokenAddress } from './keeta-account-types';
-import type { PermissionFlagNames } from '@keetanetwork/wallet-core';
 import { z } from 'zod';
+import { normalizeAccountPublicKey } from './public-key-utils';
 
 export type TokenPermissionSummary = {
   hasPermissions: boolean;
@@ -16,7 +16,7 @@ const TokenAclSchema = z.object({
   principal: z.object({
     // We only care that publicKeyString is present; the concrete
     // function shape is validated at runtime via type guards below.
-    publicKeyString: z.unknown(),
+    publicKeyString: z.unknown()
   }),
   permissions: z
     .object({
@@ -52,33 +52,8 @@ export async function getTokenPermissionSummary(params: {
 
     const accountACL = parsedAcls.find((acl: TokenAcl) => {
       try {
-        const pk: unknown = acl.principal.publicKeyString;
-
-        if (typeof pk === 'string') {
-          return(pk === accountAddress);
-        }
-
-        if (pk && typeof pk === 'object') {
-          const candidate = pk as { get?: unknown; toString?: unknown };
-
-          if (typeof candidate.get === 'function') {
-            const getFn = candidate.get as () => unknown;
-            const value = getFn();
-            if (typeof value === 'string') {
-              return(value === accountAddress);
-            }
-          }
-
-          if (typeof candidate.toString === 'function') {
-            const toStringFn = candidate.toString as () => unknown;
-            const value = toStringFn();
-            if (typeof value === 'string' && value !== '[object Object]') {
-              return(value === accountAddress);
-            }
-          }
-        }
-
-        return(false);
+        const pkString = normalizeAccountPublicKey(acl.principal.publicKeyString);
+        return(pkString === accountAddress);
       } catch {
         return(false);
       }
@@ -96,7 +71,7 @@ export async function getTokenPermissionSummary(params: {
     }
 
     const flagsResult = PermissionFlagsArraySchema.safeParse(accountACL.permissions?.base?.flags ?? []);
-    const permissions: PermissionFlagNames[number][] = flagsResult.success ? (flagsResult.data as PermissionFlagNames[number][]) : [];
+    const permissions = flagsResult.success ? flagsResult.data : [];
 
     if (permissions.length === 0) {
       return({

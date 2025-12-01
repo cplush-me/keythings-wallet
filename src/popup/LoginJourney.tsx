@@ -116,22 +116,22 @@ const PASSWORD_BONUS_REQUIREMENTS: readonly PasswordRequirement[] = [
 
 /**
  * Enhanced Password Strength Validation
- * 
+ *
  * Implements industry-standard password strength requirements following
  * NIST SP 800-63B and OWASP guidelines for cryptocurrency wallets.
- * 
+ *
  * Minimum Requirements (Score >= 6):
  * - At least 12 characters (enforced regardless of complexity)
  * - Mix of lowercase and uppercase letters
  * - At least one number
  * - At least one special character
  * - Bonus points for 16+ character passwords
- * 
+ *
  * Security rationale:
  * - 12-char minimum provides ~70 bits of entropy with mixed character sets
  * - Protects against dictionary attacks and credential stuffing
  * - Balances security with usability for wallet protection
- * 
+ *
  * @param password - Password string to evaluate
  * @returns Score (0-7) and user-friendly feedback for missing requirements
  */
@@ -158,14 +158,14 @@ const getPasswordStrength = (password: string): { score: number; feedback: strin
 
 /**
  * Check if password meets minimum security requirements
- * 
+ *
  * Enforces:
  * - Score >= 6 (strong password)
  * - Minimum 12 characters (non-negotiable)
- * 
+ *
  * This prevents users from creating weak passwords that could
  * compromise their wallet security even if encrypted with strong Argon2.
- * 
+ *
  * @param password - Password to validate
  * @returns true if password meets all security requirements
  */
@@ -235,7 +235,7 @@ const shortIdentifier = (value: string) => {
   return value.length > 12 ? `${value.slice(0, 4)}…${value.slice(-4)}` : value;
 };
 
-const AVATAR_VIDEO_URL = new URL('../../icons/animated2.mp4', import.meta.url).href;
+const AVATAR_VIDEO_URL = new URL('../../icons/processing-animation.mp4', import.meta.url).href;
 
 const DEFAULT_NETWORK: WalletMeta['network'] = 'test';
 const MAX_WALLETS = 3;
@@ -334,11 +334,11 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 
   // Landing avatar state
   const [avatarLoadError, setAvatarLoadError] = React.useState(false);
-  
+
   // Wallet name validation states
   const [createNameError, setCreateNameError] = React.useState<string | null>(null);
   const [importNameError, setImportNameError] = React.useState<string | null>(null);
-  
+
   // Challenge step states
   const [challengeWords, setChallengeWords] = React.useState<{ word: string; position: number }[]>([]);
   const [challengeAnswers, setChallengeAnswers] = React.useState<{ [key: number]: string }>({});
@@ -469,13 +469,13 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
       goHome();
       return;
     }
-    
+
     // Unlock step should always go back to landing page
     if (currentStep === 'unlock') {
       goHome();
       return;
     }
-    
+
     const currentIndex = STEP_FLOW.indexOf(currentStep);
     if (currentIndex > 0) {
       const previousStep = STEP_FLOW[currentIndex - 1];
@@ -501,12 +501,12 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
   const handleKeyPress = (event: React.KeyboardEvent, action: () => void) => {
     if (event.key === 'Enter') {
       event.preventDefault();
-      
+
       // Validate for create step
       if (action === handleStartCreate && !arePasswordsValid()) {
         return;
       }
-      
+
       action();
     }
   };
@@ -560,11 +560,11 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
       const uniquePositions = generateUniqueRandomIndices(3, words.length);
 
       setChallengeWords(uniquePositions.map(pos => ({ word: words[pos], position: pos })));
-      
+
       // Reset challenge state
       setChallengeAnswers({});
       setChallengeComplete(false);
-      
+
       goToStep('challenge');
     } catch (err) {
       secureLogger.error('Failed to generate challenge:', err);
@@ -585,7 +585,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
       return;
     }
     let seedBytes: Uint8Array | null = null;
-    
+
     try {
       const trimmedName = createName.trim();
       const normalisedMnemonic = normaliseMnemonic(mnemonic);
@@ -634,13 +634,13 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
     setBusy(true);
     setError(null);
     setRecoveryPhraseError(null);
-    
+
     if (wallets.length >= MAX_WALLETS) {
       setError(WALLET_LIMIT_MESSAGE);
       setBusy(false);
       return;
     }
-    
+
     // Validate inputs after setting busy state
     if (!validateRecoveryPhrase(importText)) {
       setBusy(false);
@@ -673,10 +673,10 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
       setBusy(false);
       return;
     }
-    
+
     // All validations passed, proceed with import
     await waitForNextFrame();
-    
+
     let seedBytes: Uint8Array | null = null;
     try {
       const parsed = await parseSecretInput(importText);
@@ -737,7 +737,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
     // Show loading spinner immediately on click for instant feedback
     setBusy(true);
     setError(null);
-    
+
     if (!selectedWalletId) {
       setError('Select the wallet you want to unlock.');
       setBusy(false);
@@ -759,7 +759,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
       decrypted = await decryptSeed(stored, unlockPassword);
       await migrateStoredSecret(selectedWalletId, unlockPassword, decrypted);
       await setActiveId(selectedWalletId);
-      
+
       // CRITICAL: Always prefer mnemonic over seedHex to ensure correct key derivation
       // seedHex fallback is ONLY for wallets imported from hex without mnemonics
       const connectInput = decrypted.mnemonic || decrypted.seedHex;
@@ -767,7 +767,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
         // Warn if using seedHex from old wallet (might have wrong derivation)
         secureLogger.warn('[Unlock] Using seedHex fallback for wallet without mnemonic - may have incorrect derivation from old version');
       }
-      
+
       await connect?.(connectInput, { walletId: selectedWalletId });
       const address = await deriveAddressFromSeed(connectInput);
       const updatedList = wallets.map((wallet) => {
@@ -804,14 +804,14 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
       event.preventDefault();
       event.stopPropagation();
     }
-    
+
     if (!mnemonic || showCopyNotification) return; // Prevent multiple calls
-    
+
     // Clear any existing timeout
     if (copyTimeoutRef.current) {
       clearTimeout(copyTimeoutRef.current);
     }
-    
+
     try {
       await copyTextToClipboardSecure(mnemonic, {
         onClearFailure: (error) => {
@@ -820,7 +820,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
         }
       });
       setShowCopyNotification(true);
-      
+
       // Hide notification after 2 seconds
       copyTimeoutRef.current = setTimeout(() => {
         setShowCopyNotification(false);
@@ -837,7 +837,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
       setPasswordMatchStatus('none');
       return;
     }
-    
+
     if (password === confirmPassword) {
       setPasswordMatchStatus('match');
     } else {
@@ -870,7 +870,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
       setImportPasswordMatchStatus('none');
       return;
     }
-    
+
     if (password === confirmPassword) {
       setImportPasswordMatchStatus('match');
     } else {
@@ -1240,9 +1240,9 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
                       const newAnswers = { ...challengeAnswers };
                       newAnswers[index] = e.target.value;
                       setChallengeAnswers(newAnswers);
-                      
+
                       // Check if all answers are correct
-                      const allCorrect = challengeWords.every((challengeItem, i) => 
+                      const allCorrect = challengeWords.every((challengeItem, i) =>
                         newAnswers[i]?.toLowerCase().trim() === challengeItem.word.toLowerCase()
                       );
                       setChallengeComplete(allCorrect);
@@ -1277,7 +1277,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
               <h2 className="journey-title">Import an existing wallet</h2>
               <p className="journey-subtitle">Paste your recovery phrase or hex seed, then encrypt it with a password.</p>
             </div>
-            <form 
+            <form
               className="journey-inputs-section journey-inputs-section--compact"
               onSubmit={(e) => {
                 e.preventDefault();

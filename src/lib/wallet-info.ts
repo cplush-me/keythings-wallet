@@ -2,11 +2,6 @@ import { secureLogger } from './secure-logger';
 const WALLETS_KEY = 'keeta.wallets.v1';
 const ACTIVE_WALLET_ID_KEY = 'keeta.wallet.activeId';
 
-type StoredWalletRecord = {
-  id?: unknown;
-  name?: unknown;
-};
-
 type WalletStorageShape = {
   [WALLETS_KEY]?: unknown;
   [ACTIVE_WALLET_ID_KEY]?: unknown;
@@ -20,13 +15,16 @@ const isChromeStorageAvailable = (): chrome.storage.LocalStorageArea | null => {
   return(storageObj.local);
 };
 
+const isRecord = (value: unknown): value is { [key: string]: unknown } =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 const normaliseWalletRecord = (candidate: unknown): { id: string; name: string } | null => {
-  if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
+  if (!isRecord(candidate)) {
     return(null);
   }
-  const record = candidate as StoredWalletRecord;
-  const id = typeof record.id === 'string' ? record.id : null;
-  const nameValue = typeof record.name === 'string' ? record.name : null;
+
+  const id = typeof candidate.id === 'string' ? candidate.id : null;
+  const nameValue = typeof candidate.name === 'string' ? candidate.name : null;
   if (!id) {
     return(null);
   }

@@ -952,7 +952,8 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
       switch (message.type) {
         case 'keeta:session:get-state': {
           const state = await sessionController.getState();
-          sendResponse({ ok: true, kind: 'state', state } satisfies SessionControlResponse);
+          const response: SessionControlResponse = { ok: true, kind: 'state', state };
+          sendResponse(response);
           break;
         }
         case 'keeta:session:get-secrets': {
@@ -961,7 +962,15 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
             sendResponse({ ok: false, error: 'unauthorised-secrets-request' });
             break;
           }
-          sendResponse({ ok: true, kind: 'secrets', state: result.state, secrets: result.secrets } satisfies SessionControlResponse);
+          {
+            const response: SessionControlResponse = {
+              ok: true,
+              kind: 'secrets',
+              state: result.state,
+              secrets: result.secrets
+            };
+            sendResponse(response);
+          }
           break;
         }
         case 'keeta:session:save': {
@@ -972,48 +981,80 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
             message.payload.mnemonic,
             message.payload.walletId
           );
-          sendResponse({ ok: true, kind: 'state', state } satisfies SessionControlResponse);
+          {
+            const response: SessionControlResponse = { ok: true, kind: 'state', state };
+            sendResponse(response);
+          }
           break;
         }
         case 'keeta:session:lock': {
           const state = await sessionController.lockSession();
-          sendResponse({ ok: true, kind: 'state', state } satisfies SessionControlResponse);
+          {
+            const response: SessionControlResponse = { ok: true, kind: 'state', state };
+            sendResponse(response);
+          }
           break;
         }
         case 'keeta:session:unlock': {
           const { state, result } = await sessionController.unlockSession(message.password);
-          sendResponse({ ok: true, kind: 'unlock', state, unlock: result } satisfies SessionControlResponse);
+          {
+            const response: SessionControlResponse = {
+              ok: true,
+              kind: 'unlock',
+              state,
+              unlock: result
+            };
+            sendResponse(response);
+          }
           break;
         }
         case 'keeta:session:clear': {
           const state = await sessionController.clearSession();
-          sendResponse({ ok: true, kind: 'state', state } satisfies SessionControlResponse);
+          {
+            const response: SessionControlResponse = { ok: true, kind: 'state', state };
+            sendResponse(response);
+          }
           break;
         }
         case 'keeta:session:touch': {
           const state = await sessionController.touchSession();
-          sendResponse({ ok: true, kind: 'state', state } satisfies SessionControlResponse);
+          {
+            const response: SessionControlResponse = { ok: true, kind: 'state', state };
+            sendResponse(response);
+          }
           break;
         }
         case 'keeta:session:set-lock-timeout': {
           const state = await sessionController.applyLockTimeoutSetting(message.minutes);
-          sendResponse({ ok: true, kind: 'state', state } satisfies SessionControlResponse);
+          {
+            const response: SessionControlResponse = { ok: true, kind: 'state', state };
+            sendResponse(response);
+          }
           break;
         }
         case 'keeta:session:set-unlocked-persistence': {
           const state = await sessionController.applyUnlockedSeedPersistenceSetting(message.enabled);
-          sendResponse({ ok: true, kind: 'state', state } satisfies SessionControlResponse);
+          {
+            const response: SessionControlResponse = { ok: true, kind: 'state', state };
+            sendResponse(response);
+          }
           break;
         }
         case 'keeta:session:record-mismatch': {
           const state = await sessionController.recordMismatch(message.reason);
-          sendResponse({ ok: true, kind: 'state', state } satisfies SessionControlResponse);
+          {
+            const response: SessionControlResponse = { ok: true, kind: 'state', state };
+            sendResponse(response);
+          }
           break;
         }
         case 'keeta:session:record-event': {
           await recordSecurityEvent(message.event, message.details);
           const state = await sessionController.getState();
-          sendResponse({ ok: true, kind: 'state', state } satisfies SessionControlResponse);
+          {
+            const response: SessionControlResponse = { ok: true, kind: 'state', state };
+            sendResponse(response);
+          }
           break;
         }
         default: {

@@ -17,7 +17,7 @@ export const FromSelector: React.FC<FromSelectorProps> = ({
     address,
     className = ''
 }) => {
-    return (
+    return(
         <div className={`send-from-card ${className}`}>
             <div className="send-from-avatar">
                 <Wallet size={20} />

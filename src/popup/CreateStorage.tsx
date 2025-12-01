@@ -116,7 +116,7 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated }) => {
         if (prev.includes(permission)) {
           return prev;
         }
-        return [...prev, permission];
+        return[...prev, permission];
       }
       return prev.filter((item) => item !== permission);
     });
@@ -201,7 +201,7 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated }) => {
     [client, formState.description, formState.metadata, formState.name, mountedRef, onCreated, selectedPermissions]
   );
 
-  return (
+  return(
     <div className="developer-page contacts-page">
       <div className="contacts-navbar developer-navbar">
         <div className="contacts-navbar-left">

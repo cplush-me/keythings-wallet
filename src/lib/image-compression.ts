@@ -23,7 +23,7 @@ export function calculateMaxImageSize(): number {
 
   // Base64 encoding adds ~33% overhead, so calculate raw image size
   // PNGs are larger, so we might need to be more conservative
-  return (Math.floor(maxImageSize * 0.70)); // ~3,800 bytes for image data
+  return(Math.floor(maxImageSize * 0.70)); // ~3,800 bytes for image data
 }
 
 function calculateOptimalDimensions(
@@ -60,7 +60,7 @@ function calculateOptimalDimensions(
     quality = Math.max(0.1, (maxSizeBytes / estimatedSize) * targetQuality);
   }
 
-  return ({ width, height, quality });
+  return({ width, height, quality });
 }
 
 /**
@@ -70,7 +70,7 @@ export function compressImageForMetadata(
   file: File,
   options: CompressionOptions = {}
 ): Promise<string> {
-  return (new Promise((resolve, reject) => {
+  return(new Promise((resolve, reject) => {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
 
@@ -95,7 +95,7 @@ export function compressImageForMetadata(
         ctx.drawImage(img, 0, 0, width, height);
 
         // Convert to base64 with WebP for better compression and quality control
-        let quality = options.quality || 0.8;
+        let quality = options.quality ?? 0.8;
         let compressedDataUrl = canvas.toDataURL('image/webp', quality);
         let base64Data = compressedDataUrl.split(',')[1];
 
@@ -110,7 +110,7 @@ export function compressImageForMetadata(
             icon: imageBase64,
             iconType: 'image/webp'
           };
-          return btoa(JSON.stringify(metadata)).length;
+          return(btoa(JSON.stringify(metadata)).length);
         };
 
         let metadataSize = calculateActualMetadataSize(base64Data);
@@ -185,4 +185,3 @@ export function compressImageForMetadata(
 /**
  * Calculate optimal dimensions and quality for the image
  */
-

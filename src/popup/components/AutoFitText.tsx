@@ -64,7 +64,7 @@ const AutoFitText: React.FC<AutoFitTextProps> = ({ children, className, minScale
 
   const title = typeof children === 'string' ? children : undefined;
 
-  return (
+  return(
     <span ref={spanRef} className={className} title={title}>
       {children}
     </span>

@@ -50,7 +50,7 @@ export interface UseTokenAccessReturn {
  * @returns UseTokenAccessReturn - Hook interface
  */
 export function useTokenAccess(options: UseTokenAccessOptions = {}): UseTokenAccessReturn {
-  const { client, account: _account } = useKeeta(
+  const { client } = useKeeta(
     state => ({ client: state.client, account: state.account }),
     shallow
   );

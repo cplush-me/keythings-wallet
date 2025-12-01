@@ -611,7 +611,7 @@
 
 .token-form {
   width: 100%;
-  max-width: 360px;
+  max-width: 600px;
   margin: 0 auto;
   padding: var(--spacing-md) 0;
   display: flex;
@@ -753,41 +753,8 @@
   animation: spin 1s linear infinite !important;
 }
 
-/* Fix for side-panel mode: remove extra side padding and background shading */
-.popup-root.side-panel-mode .token-form-page .pinned-actions {
-  padding: 0;
-  background: var(--bg);
-  width: 100%;
-  max-width: none;
-  margin: 0;
-}
+/* Pinned actions styling now responsive by default - no mode-specific overrides needed */
 
-.popup-root.side-panel-mode .token-form-page .pinned-actions .pinned-actions-inner {
-  padding: var(--spacing-md) var(--page-padding-inline);
-  width: 100%;
-  max-width: none;
-  margin: 0;
-}
-
-.popup-root.side-panel-mode .token-form-page .send-review-container {
-  padding: var(--spacing-lg) var(--page-padding-inline);
-  margin-left: 0;
-  margin-right: 0;
-}
-
-.popup-root.side-panel-mode .token-form-page .send-review {
-  padding: 0 var(--page-padding-inline);
-}
-
-/* Aggressive token name clamping for side-panel mode */
-.popup-root.side-panel-mode .token-form-page .send-review-list-item .send-review-value-group .send-review-value {
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  max-width: 100% !important;
-  width: 100% !important;
-  flex: 0 1 auto !important;
-}
 
 .contacts-list {
   display: flex;
@@ -1569,7 +1536,7 @@
 
 .distribute-tokens-form {
   width: 100%;
-  max-width: 360px;
+  max-width: 600px;
   padding: 0;
   gap: var(--spacing-md);
   overflow: visible;

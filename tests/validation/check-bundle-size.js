@@ -10,8 +10,8 @@ const budgets = [
   { file: 'dist/service-worker.js', maxBytes: 200_000, label: 'Service worker bundle' },
   // Updated budget for popup styles to account for current Tailwind/CSS footprint
   { file: 'dist/popup.css', maxBytes: 300_000, label: 'Popup styles' },
-  { file: 'dist/animated2.mp4', maxBytes: 800_000, label: 'Onboarding animation asset' },
-  { file: 'dist/keythings-logo.PNG', maxBytes: 1_600_000, label: 'Primary logo asset' },
+  { file: 'dist/processing-animation.mp4', maxBytes: 800_000, label: 'Onboarding animation asset' },
+  { file: 'dist/keythings-logo.png', maxBytes: 1_600_000, label: 'Primary logo asset' },
 ];
 
 const aggregateBudget = {

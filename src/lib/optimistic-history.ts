@@ -3,7 +3,7 @@ import type { HistoryRecord } from './keeta-sdk-service';
 
 /**
  * Creates an optimistic HistoryEntryDB record.
- * 
+ *
  * @param network The network ('test' or 'main')
  * @param accountAddress The account address (owner of the history)
  * @param transactionHash The transaction hash (used as fingerprint)
@@ -21,22 +21,22 @@ export function createOptimisticHistoryEntry(
     const timestamp = Date.now();
 
     // Construct a minimal valid HistoryRecord
-    // We cast to HistoryRecord because we might not have all fields, 
+    // We cast to HistoryRecord because we might not have all fields,
     // but enough for the UI to render optimistically.
     const fullRecord: HistoryRecord = {
         hash: transactionHash,
         timestamp,
         ...recordData
-    } as HistoryRecord;
+    };
 
-    return {
+    return({
         network,
         accountAddress,
         tokenAddress,
         timestamp,
         data: fullRecord,
         fingerprint: transactionHash // Crucial for deduplication when the real record arrives
-    };
+    });
 }
 
 // Operation types (mapped from SDK/Core if possible, otherwise hardcoded)
@@ -48,7 +48,7 @@ export const OPERATION_TYPES = {
     TOKEN_CREATE: 3, // Example, need to verify
     MINT: 5,
     BURN: 6,
-    DISTRIBUTE: 7, // Modify supply/balance
+    DISTRIBUTE: 7 // Modify supply/balance
     // ... others
 };
 

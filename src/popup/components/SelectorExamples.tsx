@@ -11,14 +11,14 @@ export const SelectorExamples: React.FC = () => {
         id: 'keeta-internal',
         label: 'Keeta Network',
         subtitle: 'Testnet',
-        iconUrl: '/icons/TLEOfKos_400x400.jpg'
+        iconUrl: '/icons/keeta-logo.jpg'
     };
 
     const handlePayoutMethodClick = () => {
         // Payout method clicked
     };
 
-    return (
+    return(
         <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <section>
                 <h2>FromSelector Component</h2>

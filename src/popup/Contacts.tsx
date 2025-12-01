@@ -8,9 +8,9 @@ import { secureLogger } from '~/lib/secure-logger';
 
 const short = (value: string): string => (value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value);
 
-const KEETA_NETWORK_ICON_URL = new URL('../../icons/TLEOfKos_400x400.jpg', import.meta.url).href;
-const BASE_NETWORK_ICON_URL = new URL('../../icons/baseNetworkLogo.png', import.meta.url).href;
-const ETHEREUM_NETWORK_ICON_URL = new URL('../../icons/ethLogo.png', import.meta.url).href;
+const KEETA_NETWORK_ICON_URL = new URL('../../icons/keeta-logo.jpg', import.meta.url).href;
+const BASE_NETWORK_ICON_URL = new URL('../../icons/base-network-logo.png', import.meta.url).href;
+const ETHEREUM_NETWORK_ICON_URL = new URL('../../icons/ethereum-logo.png', import.meta.url).href;
 
 const getContactNetworkIconUrl = (network?: ContactRecord['network']): string => {
   if (network === 'base') return BASE_NETWORK_ICON_URL;
@@ -170,9 +170,9 @@ const Contacts: React.FC<ContactsProps> = ({ onBack, onAddContact }) => {
       <div className="contacts-content">
         <div className="unified-section-header">
           <h3>Saved addresses</h3>
-          <Button 
-            type="button" 
-            className="contacts-add-text" 
+          <Button
+            type="button"
+            className="contacts-add-text"
             onClick={onAddContact}
             variant="surface"
             size="compact"

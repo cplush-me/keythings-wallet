@@ -42,7 +42,7 @@ const ApprovedAccountRow: React.FC<{
       }
     };
     void loadName();
-    return () => {
+    return() => {
       cancelled = true;
     };
   }, [account.account]);
@@ -144,15 +144,15 @@ const ApprovedAccounts: React.FC<ApprovedAccountsProps> = ({ onAddApprovedAccoun
     setRemoveState({ accountId: account.account, processing: true });
     try {
       secureLogger.info('Removing approved account from blockchain ACL', { account: account.account });
-      
+
       if (!userClient || !tokenAccount) {
         throw new Error('Missing client or token account');
       }
-      
+
       // Remove ACCESS permission from blockchain via SDK
       const targetAccount = KeetaNet.lib.Account.fromPublicKeyString(account.account);
       const builder = userClient.initBuilder();
-      
+
       // Remove ACCESS permission
       builder.updatePermissions(
         targetAccount,
@@ -161,14 +161,14 @@ const ApprovedAccounts: React.FC<ApprovedAccountsProps> = ({ onAddApprovedAccoun
         KeetaNet.lib.Block.AdjustMethod.SUBTRACT,
         { account: tokenAccount }
       );
-      
+
       await userClient.publishBuilder(builder);
-      
+
       // Remove the local name as well
       await removeApprovedAccountName(account.account);
-      
+
       secureLogger.info('Approved account removed from blockchain ACL', { account: account.account });
-      
+
       // Reload the list to reflect changes
       await loadAccounts();
 
@@ -193,19 +193,19 @@ const ApprovedAccounts: React.FC<ApprovedAccountsProps> = ({ onAddApprovedAccoun
         <h1>Approved Accounts</h1>
         <p>Manage accounts that are whitelisted to access your token</p>
       </div>
-      
+
       <div className="unified-section-header">
         <h3>Approved addresses</h3>
-        <button 
-          type="button" 
-          className="contacts-add-text" 
+        <button
+          type="button"
+          className="contacts-add-text"
           onClick={onAddApprovedAccount}
         >
           <Plus size={14} />
           Approve an account
         </button>
       </div>
-      
+
       <div className="virtualized-contacts-list">
         <div className="contacts-list" aria-live="polite">
             {loading ? (

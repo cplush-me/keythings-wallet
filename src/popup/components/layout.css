@@ -1,29 +1,23 @@
-/* Layout: Side Panel Mode Adjustments */
+/* Layout: Responsive adjustments for all view modes */
 
-/* Side Panel Mode Adjustments */
-.popup-root.side-panel-mode {
-  /* Ensure the root takes full height */
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
+/* Note: .popup-root height is defined in base.css - no override needed here */
 
-.popup-root.side-panel-mode .app-shell {
-  /* App shell should take full height */
+/* App shell should take full height */
+.app-shell {
   height: 100%;
   display: flex;
   flex-direction: column;
 }
 
-.popup-root.side-panel-mode .dashboard {
-  /* Dashboard card should take full height and remove border radius/borders if desired */
+/* Dashboard card should take full height */
+.dashboard {
   height: 100%;
   display: flex;
   flex-direction: column;
 }
 
-.popup-root.side-panel-mode .dashboard-stage {
-  /* Stage fills the remaining space */
+/* Stage fills the remaining space */
+.dashboard-stage {
   flex: 1;
   height: 100%;
   padding-bottom: 72px;
@@ -32,22 +26,22 @@
   /* Prevent double scrollbars */
 }
 
-.popup-root.side-panel-mode .dashboard-panel {
-  /* Panel takes full height */
+/* Panel takes full height */
+.dashboard-panel {
   height: 100%;
   display: flex;
   flex-direction: column;
 }
 
-.popup-root.side-panel-mode .dashboard-view {
-  /* View container takes full height */
+/* View container takes full height */
+.dashboard-view {
   height: 100%;
   display: flex;
   flex-direction: column;
 }
 
-.popup-root.side-panel-mode .dashboard-overview-scroll {
-  /* This is the main content area of the dashboard */
+/* This is the main content area of the dashboard */
+.dashboard-overview-scroll {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -57,62 +51,75 @@
   /* Add some padding at the bottom of content */
 }
 
-.popup-root.side-panel-mode .dashboard-tab-content {
-  /* Tab content area fills remaining space */
+/* Tab content area fills remaining space */
+.dashboard-tab-content {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  /* Crucial for nested flex scrolling */
+  width: 100%;
+  /* Ensure full width */
 }
 
-.popup-root.side-panel-mode section[role="tabpanel"] {
-  /* Individual tab panels fill space */
+/* Individual tab panels fill space */
+section[role="tabpanel"] {
   flex: 1;
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
+  width: 100%;
+  /* Ensure full width */
 }
 
-.popup-root.side-panel-mode section[role="tabpanel"][hidden] {
-  /* Preserve tab hiding after side panel layout overrides the browser default */
+/* Preserve tab hiding */
+section[role="tabpanel"][hidden] {
   display: none !important;
 }
 
-.popup-root.side-panel-mode .virtualized-card-list,
-.popup-root.side-panel-mode .token-tab-container {
-  /* Token list container fills space */
+/* Token list container fills space */
+.virtualized-card-list,
+.token-tab-container {
   flex: 1;
   height: 100%;
   min-height: 0;
+  width: 100%;
+  /* Ensure full width */
 }
 
-.popup-root.side-panel-mode .token-card-list {
-  /* The actual list of cards */
+/* The actual list of cards */
+.token-card-list {
   padding-bottom: var(--spacing-md);
+  width: 100%;
+  /* Ensure full width */
 }
 
-/* Adjust History tab in side panel */
-.popup-root.side-panel-mode .history-container {
+/* Adjust History tab */
+.history-container {
   height: 100%;
+  width: 100%;
+  /* Ensure full width */
   display: flex;
   flex-direction: column;
 }
 
-.popup-root.side-panel-mode .history-list {
+.history-list {
   flex: 1;
+  width: 100%;
+  /* Ensure full width */
   overflow-y: auto;
   padding-bottom: 72px;
 }
 
-/* Adjust Storage tab in side panel */
-.popup-root.side-panel-mode .storage-container {
+/* Adjust Storage tab */
+.storage-container {
   height: 100%;
   display: flex;
   flex-direction: column;
+  width: 100%;
+  /* Ensure full width */
 }
 
-.popup-root.side-panel-mode .dashboard-tab-content .virtualized-card-list.activity-tab-container {
+.dashboard-tab-content .virtualized-card-list.activity-tab-container {
   padding-bottom: 72px;
 }

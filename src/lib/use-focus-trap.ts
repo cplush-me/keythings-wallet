@@ -69,7 +69,7 @@ export function useFocusTrap(
         return;
       }
 
-      const currentElement = document.activeElement as HTMLElement | null;
+      const currentElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       const currentIndex = currentElement ? focusable.indexOf(currentElement) : -1;
       let nextIndex = 0;
 
@@ -84,7 +84,8 @@ export function useFocusTrap(
     };
 
     const enforceFocus = (event: FocusEvent) => {
-      if (!container.contains(event.target as Node)) {
+      const target = event.target;
+      if (!(target instanceof Node) || !container.contains(target)) {
         securityMonitor.logEvent('suspicious_activity', 'medium', 'Focus escaped secure region', {
           context
         });

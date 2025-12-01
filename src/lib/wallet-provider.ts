@@ -9,6 +9,9 @@ import type { Networks as KeetaSdkNetwork } from '@keetanetwork/keetanet-client/
 
 export type KeetaNetworkName = Extract<KeetaSdkNetwork, 'test' | 'main'>;
 
+const isRecord = (value: unknown): value is { [key: string]: unknown } =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 export const defaultState: KeetaProviderState = {
   isConnected: false,
   isUnlocked: false,
@@ -98,7 +101,9 @@ export interface KeetaProvider {
   removeAllListeners(event?: string): void;
 
   getAccounts(): Promise<string[]>;
+  requestAccounts(): Promise<string[]>;
   getBalance(address?: string): Promise<string>;
+  getAllBalances(): Promise<unknown[]>;
   getNormalizedBalances(): Promise<unknown[]>;
   signMessage(message: string): Promise<string>;
   requestCapabilities(capabilities: KeetaCapability[]): Promise<CapabilityToken[]>;
@@ -110,6 +115,9 @@ export interface KeetaProvider {
   getBaseToken(): Promise<unknown>;
   listStorageAccountsByOwner(owner: string): Promise<unknown[]>;
   getAccountInfo(address: string): Promise<unknown>;
+  getAccountState(account: string): Promise<unknown>;
+  isLocked(): Promise<boolean | null>;
+  getKtaPrice(): Promise<unknown>;
 }
 
 export interface KeetaError extends Error {
@@ -133,7 +141,7 @@ export const KETA_ERROR_CODES = {
   BALANCE_UNAVAILABLE: 5100
 } as const;
 
-export const NETWORK_CHAIN_IDS: Record<KeetaNetworkName, string> = {
+export const NETWORK_CHAIN_IDS: { [key in KeetaNetworkName]: string } = {
   test: '0x1',
   main: '0x3'
 };
@@ -183,20 +191,24 @@ export const BRIDGE_MESSAGE_ORIGIN = 'same-origin';
 export const BRIDGE_REQUEST_TIMEOUT_MS = 120_000;
 
 export function isSerializedError(value: unknown): value is SerializedKeetaError {
-  if (typeof value !== 'object' || value === null) {return(false);}
-  const candidate = value as { [key: string]: unknown };
-  return(typeof candidate.code === 'number' &&
-    typeof candidate.message === 'string' &&
-    (candidate.data === undefined || typeof candidate.data !== 'function'));
+	if (!isRecord(value)) {return(false);}
+	return(typeof value.code === 'number' &&
+		typeof value.message === 'string' &&
+		(value.data === undefined || typeof value.data !== 'function'));
 }
 
 export function makeSerializedError(code: number, message: string, data?: unknown): SerializedKeetaError {
-  const error = new Error(message) as SerializedKeetaError;
-  error.code = code;
-  if (data !== undefined) {
-    error.data = data;
-  }
-  return(error);
+	const base = new Error(message);
+	const error: SerializedKeetaError = {
+		name: base.name,
+		message: base.message,
+		stack: base.stack,
+		code
+	};
+	if (data !== undefined) {
+		error.data = data;
+	}
+	return(error);
 }
 
 export function assertNever(value: never): never {

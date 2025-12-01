@@ -53,3 +53,9 @@ declare module '*.webm' {
   const value: string;
   export default value;
 }
+
+// Vite-style inline asset imports (e.g., `some-image.jpg?inline`)
+declare module '*?inline' {
+  const value: string;
+  export default value;
+}

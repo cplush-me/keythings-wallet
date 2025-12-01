@@ -64,9 +64,9 @@ export const manifestJson = {
     }
   ],
   icons: {
-    16: 'icons/kethingslogopng.png',
-    48: 'icons/kethingslogopng.png',
-    128: 'icons/kethingslogopng.png'
+    16: 'icons/keythings-logo-padded.png',
+    48: 'icons/keythings-logo-padded.png',
+    128: 'icons/keythings-logo-padded.png'
   },
   content_security_policy: {
     // connect-src allows https://* and wss://* so users can add arbitrary resolver/anchor endpoints

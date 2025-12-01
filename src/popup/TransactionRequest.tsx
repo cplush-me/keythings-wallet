@@ -57,7 +57,7 @@ const truncateSendToAddress = (address: string): { display: string; full: string
   // Format: keeta_(first5 chars)...(last5 chars)
   const prefix = address.startsWith('keeta_') ? 'keeta_' : '';
   const addressPart = address.startsWith('keeta_') ? address.slice(6) : address;
-  
+
   if (addressPart.length <= 10) {
     return{ display: address, full: address };
   }
@@ -73,7 +73,7 @@ const formatAmountForDisplay = (amount: string): string => {
   if (/^\d+(\.\d+)?$/.test(amount)) {
     return amount;
   }
-  
+
   // If it's a hex number, convert to decimal (no scaling assumptions)
   if (amount.startsWith('0x') || amount.startsWith('0X')) {
     try {
@@ -83,7 +83,7 @@ const formatAmountForDisplay = (amount: string): string => {
       return amount; // Return original if conversion fails
     }
   }
-  
+
   return amount;
 };
 
@@ -135,7 +135,7 @@ const TransactionRequest: FC<TransactionRequestProps> = ({
       cancelled = true;
     };
   }, [baseTokenAddress, getTokenMetadata]);
-  
+
   const originHost = extractHost(request.origin);
   const pagePath = extractPath(request.pageUrl);
   const formattedAddress = summariseAddress(accountAddress);

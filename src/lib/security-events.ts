@@ -16,7 +16,7 @@ export const recordSecurityEvent = async (
 
   await new Promise<void>((resolve) => {
     try {
-      chrome.runtime.sendMessage(message, (_response: SessionControlResponse) => {
+      chrome.runtime.sendMessage(message, (_ignoreResponse: SessionControlResponse) => {
         resolve();
       });
     } catch {

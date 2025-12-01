@@ -23,7 +23,7 @@ type ACLWithInfoRow = {
     description?: string;
   };
   balances: {
-    token: { publicKeyString: { get: () => string } };
+    token: { publicKeyString: { get: () => string }};
     balance: bigint;
   }[];
   permissions?: {
@@ -42,12 +42,12 @@ export async function listCreatedTokens(client: KeetaNet.UserClient, accountAddr
 
   if (!lowLevelClient.listACLsByPrincipalWithInfo) {
     secureLogger.warn('listACLsByPrincipalWithInfo not available on client; returning empty list.');
-    return ([]);
+    return([]);
   }
 
   const rows = await lowLevelClient.listACLsByPrincipalWithInfo(accountAddress);
 
-  return (rows
+  return(rows
     .filter((row) => row.entity.isToken())
     .map((row) => {
       const address = row.entity.publicKeyString.get();
@@ -65,7 +65,7 @@ export async function listCreatedTokens(client: KeetaNet.UserClient, accountAddr
         typeof rawDisplayName === 'string' && rawDisplayName.length > 0
           ? rawDisplayName
           : (typeof fallbackName === 'string' && fallbackName.length > 0 ? fallbackName : '');
-      let ticker = getTokenTicker(metadata) || row.info.name || displayName || '';
+      let ticker = getTokenTicker(metadata) ?? row.info.name ?? displayName ?? '';
 
       if (!displayName) {
         displayName = `Token ${address.slice(0, 8)}...`;
@@ -80,7 +80,7 @@ export async function listCreatedTokens(client: KeetaNet.UserClient, accountAddr
       const adminCount = row.permissions?.base?.flags?.includes('ADMIN') ? 1 : (row.permissions === undefined ? 1 : 0);
 
 
-      return ({
+      return({
         name: displayName,
         address,
         supply,
