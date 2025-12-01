@@ -45,12 +45,12 @@ function ensureMetadataSize(metadata: TokenMetadataV2): string {
   const metadataBase64 = encodeBase64(metadataJson);
 
   if (metadataBase64.length > MAX_METADATA_SIZE) {
-    throw (new Error(
+    throw(new Error(
       `Metadata too large (${metadataBase64.length} chars), exceeds Keeta limit of ${MAX_METADATA_SIZE}`
     ));
   }
 
-  return (metadataBase64);
+  return(metadataBase64);
 }
 
 /**
@@ -110,7 +110,7 @@ function buildMetadata(params: {
   }
 
   const metadataBase64 = ensureMetadataSize(metadata);
-  return { metadataBase64, metadata };
+  return({ metadataBase64, metadata });
 }
 
 export async function createTokenWithMetadata(params: CreateTokenParams): Promise<{ tokenAddress: string; transactionHash: string }> {
@@ -133,7 +133,7 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
       // Validate that the adminAddress is a valid Keeta account address
       KeetaNet.lib.Account.fromPublicKeyString(adminAddress);
     } catch {
-      throw new Error(`Invalid adminAddress: ${adminAddress}. Must be a valid Keeta account address.`);
+      throw(new Error(`Invalid adminAddress: ${adminAddress}. Must be a valid Keeta account address.`));
     }
   }
 
@@ -206,9 +206,9 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
   const transactionHash = extractPublishIdentifier(publishResult);
 
   // Return both the token address and hash for optimistic updates
-  return {
+  return({
     tokenAddress,
     transactionHash
-  };
+  });
 }
 

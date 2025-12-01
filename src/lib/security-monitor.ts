@@ -32,8 +32,8 @@ export type SecurityEventType =
 
 export interface SecurityMetrics {
   totalEvents: number;
-   
-  eventsByType: Partial<Record<SecurityEventType, number>>;
+
+  eventsByType: { [key in SecurityEventType]?: number };
   eventsBySeverity: { [key: string]: number };
   averageEventsPerHour: number;
   lastEventTimestamp: number;
@@ -162,8 +162,8 @@ class SecurityMonitor {
 
     const recentThreats = securityThreats.filter(e => e.timestamp > oneHourAgo);
 
-     
-    const eventsByType: Partial<Record<SecurityEventType, number>> = {};
+
+    const eventsByType: { [key in SecurityEventType]?: number } = {};
     const eventsBySeverity: { [key: string]: number } = {};
 
     for (const event of securityThreats) {

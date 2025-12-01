@@ -203,8 +203,56 @@ function dumbFuzzing() {
   }
 }
 
+function boundaryValidationTests() {
+  const negativeInputs = ['-1', '-0.1', ' -10 ', '-0001'];
+
+  for (const amount of negativeInputs) {
+    try {
+      const result = parseAndValidateAmount(amount, 9);
+      findings.push({
+        method: 'strategic fuzzing',
+        target: 'parseAndValidateAmount',
+        input: { amount, decimals: 9, observed: result.toString() },
+        observation: 'Negative amount string was accepted; expected rejection based on MIN_SAFE_AMOUNT >= 0.',
+        severity: 'high'
+      });
+    } catch (error) {
+      findings.push({
+        method: 'strategic fuzzing',
+        target: 'parseAndValidateAmount',
+        input: { amount, decimals: 9 },
+        observation: `Negative amount correctly rejected: ${formatError(error)}`,
+        severity: 'info'
+      });
+    }
+  }
+
+  const zeroPayloads = ['0x00', '0x0000', '00', '0000'];
+  for (const data of zeroPayloads) {
+    try {
+      validateTransactionData(data);
+      findings.push({
+        method: 'strategic fuzzing',
+        target: 'validateTransactionData',
+        input: data,
+        observation: 'All-zero transaction data payload was accepted; expected rejection.',
+        severity: 'high'
+      });
+    } catch (error) {
+      findings.push({
+        method: 'strategic fuzzing',
+        target: 'validateTransactionData',
+        input: data,
+        observation: `All-zero transaction data correctly rejected: ${formatError(error)}`,
+        severity: 'info'
+      });
+    }
+  }
+}
+
 strategicFuzzing();
 propertyBasedTesting();
 dumbFuzzing();
+boundaryValidationTests();
 
 console.log(JSON.stringify({ findings }, null, 2));

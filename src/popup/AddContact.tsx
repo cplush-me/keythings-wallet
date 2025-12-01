@@ -20,9 +20,9 @@ type AddContactProps = {
 
 type ContactNetwork = 'keeta' | 'base' | 'ethereum';
 
-const KEETA_NETWORK_ICON_URL = new URL('../../icons/TLEOfKos_400x400.jpg', import.meta.url).href;
-const BASE_NETWORK_ICON_URL = new URL('../../icons/baseNetworkLogo.png', import.meta.url).href;
-const ETHEREUM_NETWORK_ICON_URL = new URL('../../icons/ethLogo.png', import.meta.url).href;
+const KEETA_NETWORK_ICON_URL = new URL('../../icons/keeta-logo.jpg', import.meta.url).href;
+const BASE_NETWORK_ICON_URL = new URL('../../icons/base-network-logo.png', import.meta.url).href;
+const ETHEREUM_NETWORK_ICON_URL = new URL('../../icons/ethereum-logo.png', import.meta.url).href;
 
 const getNetworkIconUrl = (network: ContactNetwork): string | undefined => {
   if (network === 'keeta') return KEETA_NETWORK_ICON_URL;
@@ -153,7 +153,7 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
 
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     const sanitizedForm = sanitizeForm(form);
     const tampered = detectAndReportFormTampering(form, sanitizedForm, 'add-contact.form');
 
@@ -204,13 +204,13 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
           </div>
         </div>
       </div>
-      
+
       <div className="contacts-content">
         <div className="unified-page-header">
           <h1>Add Contact</h1>
           <p>Save a new contact to your address book</p>
         </div>
-        
+
         <section className="add-contact-section">
         <form className="add-contact-form" onSubmit={handleSubmit} noValidate>
           {errors.form ? (
@@ -218,7 +218,7 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
               {errors.form}
             </div>
           ) : null}
-          
+
           <div className="add-contact-label">
             <label htmlFor="contact-name">Name</label>
             <Input

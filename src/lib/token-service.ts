@@ -21,8 +21,8 @@ import { db, type TokenInfoCacheEntryDB } from './db';
  * Shorten a string for display
  */
 function short(s: string): string {
-  if (!s) { return (''); }
-  return (s.length <= 10 ? s : `${s.slice(0, 6)}...${s.slice(-6)}`);
+  if (!s) { return(''); }
+  return(s.length <= 10 ? s : `${s.slice(0, 6)}...${s.slice(-6)}`);
 }
 
 export type TokenFieldType = 'decimalPlaces';
@@ -61,14 +61,14 @@ const tokenInfoMemoryCache = new LRUCache<string, TokenInfoMap>({
 export function createDefaultTokenInfo(tokenAddress?: string): TokenInfo {
   if (!tokenAddress) {
     // Generic placeholder – no hardcoded assumptions
-    return ({
+    return({
       ticker: '',
       decimalPlaces: 0,
       fieldType: 'decimalPlaces'
     });
   }
 
-  return ({
+  return({
     ticker: short(tokenAddress),
     decimalPlaces: 0,
     fieldType: 'decimalPlaces'
@@ -99,20 +99,20 @@ type ParsedTokenMetadata = z.infer<typeof TokenMetadataSchema>;
 
 const extractTokenMetadata = (metadata: unknown): ParsedTokenMetadata => {
   if (!metadata) {
-    return ({});
+    return({});
   }
 
   if (typeof metadata === 'string') {
-    return ({ fullMetadata: metadata });
+    return({ fullMetadata: metadata });
   }
 
   const result = TokenMetadataSchema.safeParse(metadata);
   if (!result.success) {
     secureLogger.warn('TokenService.invalidMetadataShape', { issues: result.error.issues });
-    return ({});
+    return({});
   }
 
-  return (result.data);
+  return(result.data);
 };
 
 export async function processTokenMetadata(
@@ -122,12 +122,18 @@ export async function processTokenMetadata(
   baseTokenAddress?: string,
   getTokenMetadata?: (address: string) => Promise<TokenMetadata | null>
 ): Promise<ProcessedTokenData> {
-  let tokenData = {
+  let tokenData: {
+    decimalPlaces: number;
+    fieldType: TokenFieldType;
+    name: string;
+    ticker: string;
+    currencyCode: string | undefined;
+  } = {
     decimalPlaces: 0,
-    fieldType: 'decimalPlaces' as TokenFieldType,
+    fieldType: 'decimalPlaces',
     name: '',
     ticker: '',
-    currencyCode: undefined as string | undefined
+    currencyCode: undefined
   };
 
   let fullMetadata = balanceEntryMetadata ?? '';
@@ -220,7 +226,7 @@ export async function processTokenMetadata(
     }
   }
 
-  return (result);
+  return(result);
 }
 
 /**
@@ -228,14 +234,14 @@ export async function processTokenMetadata(
  * This is the single source of truth for amount formatting
  */
 export function formatTokenAmount(amount: bigint, tokenInfo: TokenInfo): string {
-  return (formatTokenAmountWithCommas(amount, tokenInfo.decimalPlaces, tokenInfo.fieldType));
+  return(formatTokenAmountWithCommas(amount, tokenInfo.decimalPlaces, tokenInfo.fieldType));
 }
 
 /**
  * Build a cache key for token metadata
  */
 export function buildTokenCacheKey(accountPublicKey: string, network: string): string {
-  return (`keeta.tokenMetadata.${accountPublicKey.toLowerCase()}.${network}`);
+  return(`keeta.tokenMetadata.${accountPublicKey.toLowerCase()}.${network}`);
 }
 
 /**
@@ -258,18 +264,18 @@ export async function hydrateTokenInfoFromCache(cacheKey: string): Promise<Token
   // Check memory cache first
   const memoryCache = tokenInfoMemoryCache.get(cacheKey);
   if (memoryCache) {
-    return (memoryCache);
+    return(memoryCache);
   }
 
   try {
     const entry = await db.tokenInfoCache.get(cacheKey);
     if (!entry) {
-      return ({});
+      return({});
     }
 
     const result = TokenInfoMapSchema.safeParse(entry.infoMap);
     if (!result.success) {
-      return ({});
+      return({});
     }
 
     const infoMap = result.data.infoMap;
@@ -278,10 +284,10 @@ export async function hydrateTokenInfoFromCache(cacheKey: string): Promise<Token
     // Store in memory cache
     tokenInfoMemoryCache.set(cacheKey, hydrated);
 
-    return (hydrated);
+    return(hydrated);
   } catch (error) {
     secureLogger.warn('TokenService.cacheHydrationFailed', error);
-    return ({});
+    return({});
   }
 }
 
@@ -312,7 +318,7 @@ export function useTokenService() {
   const accountPublicKey = account?.publicKeyString?.toString?.() ?? '';
   const baseTokenAddress = client?.baseToken?.publicKeyString?.toString() ?? '';
 
-  return ({
+  return({
     accountPublicKey,
     baseTokenAddress,
     network,
@@ -357,8 +363,8 @@ export function useBaseTokenInfo(): { decimalPlaces: number; fieldType: TokenFie
       }
     };
     void load();
-    return (() => { cancelled = true; });
+    return(() => { cancelled = true; });
   }, [baseTokenAddress, getTokenMetadata]);
 
-  return (info);
+  return(info);
 }

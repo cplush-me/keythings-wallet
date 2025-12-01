@@ -45,15 +45,15 @@ export const MintTokensPage: React.FC<MintTokensPageProps> = ({
   // Parse amount for fee calculation
   const amountBigInt = useMemo(() => {
     if (!amount) return undefined;
-    
+
     const userAmount = parseFloat(amount);
     if (isNaN(userAmount) || userAmount <= 0) return undefined;
-    
+
     // Convert to the smallest unit by multiplying by 10^decimals
     const decimalMultiplier = BigInt(10) ** BigInt(decimals);
     return BigInt(Math.floor(userAmount * Number(decimalMultiplier)));
   }, [amount, decimals]);
-  
+
   const { feeKta, loading: feeLoading, error: feeError, isEnabled: isFeeEnabled } = useTokenOperationFeeQuote({
     client,
     operation: 'mint',
@@ -63,11 +63,11 @@ export const MintTokensPage: React.FC<MintTokensPageProps> = ({
 
   const handlePercentageClick = (percentage: number) => {
     if (totalSupply === 0n) return;
-    
+
     const decimalMultiplier = BigInt(10) ** BigInt(decimals);
     const percentageAmount = (totalSupply * BigInt(percentage)) / 100n;
     const userAmount = Number(percentageAmount) / Number(decimalMultiplier);
-    
+
     setAmount(userAmount.toString());
     setError('');
   };
@@ -82,7 +82,7 @@ export const MintTokensPage: React.FC<MintTokensPageProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     // Parse the user input as a decimal number
     const userAmount = parseFloat(amount);
     if (isNaN(userAmount) || userAmount <= 0) {
@@ -93,7 +93,7 @@ export const MintTokensPage: React.FC<MintTokensPageProps> = ({
     // Convert to the smallest unit by multiplying by 10^decimals
     const decimalMultiplier = BigInt(10) ** BigInt(decimals);
     const rawAmount = BigInt(Math.floor(userAmount * Number(decimalMultiplier)));
-    
+
     if (rawAmount <= 0n) {
       setError('Amount must be greater than 0');
       return;

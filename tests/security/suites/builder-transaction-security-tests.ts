@@ -10,7 +10,7 @@
 
 import assert from 'node:assert/strict';
 
-import type { PendingDappRequest } from '../../../src/types/dapp-requests';
+import type { PendingDappRequest, PendingBuilderPublishRequest } from '../../../src/types/dapp-requests';
 
 const ORIGIN = 'http://localhost:3000';
 
@@ -144,9 +144,11 @@ async function runBuilderApprovalEnforcementTest(handler: Handler): Promise<void
   const afterRequests = await handler.listPendingDappRequests();
 
   const newRequests = afterRequests.slice(beforeCount);
-  const hasBuilderPublish = newRequests.some((req) => req.requestType === 'builderPublish');
+  const builderRequests = newRequests.filter(
+    (req): req is PendingBuilderPublishRequest => req.requestType === 'builderPublish',
+  );
 
-  if (!hasBuilderPublish) {
+  if (builderRequests.length === 0) {
     recordFinding({
       area: 'Builder',
       name: 'Builder send operation did not create a pending approval request',
@@ -154,6 +156,58 @@ async function runBuilderApprovalEnforcementTest(handler: Handler): Promise<void
       details: 'keeta_builder_publish should enqueue a PendingDappRequest for send operations',
     });
     return;
+  }
+
+  const pending = builderRequests[0];
+  const { summary } = pending;
+
+  // Basic transfer invariants: at least one entry and all entries have a type and non-empty amount
+  if (!summary.transfers.length) {
+    recordFinding({
+      area: 'Builder',
+      name: 'Builder transfer summary is empty despite send operations',
+      severity: 'medium',
+      details: 'Expected at least one transfer entry in summary.transfers',
+    });
+  } else {
+    const hasInvalidTransfer = summary.transfers.some((transfer) => {
+      if (!transfer) return true;
+      if (transfer.type !== 'send' && transfer.type !== 'receive') return true;
+      if (typeof transfer.amount !== 'string' || transfer.amount.trim().length === 0) return true;
+      return false;
+    });
+
+    if (hasInvalidTransfer) {
+      recordFinding({
+        area: 'Builder',
+        name: 'Builder transfer summary contained invalid entries',
+        severity: 'medium',
+        details: 'Transfers must be typed send/receive entries with non-empty amount strings.',
+      });
+    }
+  }
+
+  // Network fee invariants: when present, fieldType must be "decimalPlaces" and decimalPlaces non-negative
+  if (summary.networkFee) {
+    const { fieldType, decimalPlaces } = summary.networkFee;
+
+    if (fieldType !== 'decimalPlaces') {
+      recordFinding({
+        area: 'Builder',
+        name: 'Builder networkFee fieldType mismatch',
+        severity: 'medium',
+        details: `Expected fieldType "decimalPlaces", got "${String(fieldType)}"`,
+      });
+    }
+
+    if (typeof decimalPlaces !== 'number' || decimalPlaces < 0) {
+      recordFinding({
+        area: 'Builder',
+        name: 'Builder networkFee decimalPlaces invalid',
+        severity: 'medium',
+        details: `decimalPlaces must be a non-negative number, got ${String(decimalPlaces)}`,
+      });
+    }
   }
 
   recordFinding({

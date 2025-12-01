@@ -88,7 +88,7 @@ export function sendRuntimeMessage<Response = unknown>(
     }
 
     try {
-      chrome.runtime.sendMessage(message, (response) => {
+      chrome.runtime.sendMessage(message, (response: Response | undefined) => {
         const runtime = typeof chrome !== 'undefined' ? chrome.runtime : undefined;
         if (!runtime) {
           rejectOnce(new RuntimeMessagingUnavailableError());
@@ -99,7 +99,7 @@ export function sendRuntimeMessage<Response = unknown>(
           rejectOnce(new Error(lastError.message));
           return;
         }
-        resolveOnce(response as Response | undefined);
+        resolveOnce(response);
       });
     } catch (error) {
       rejectOnce(error);

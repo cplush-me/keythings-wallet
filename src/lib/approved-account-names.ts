@@ -33,10 +33,10 @@ const mapDb = (record: AccountNameDB): ApprovedAccountName => ({
 export async function getApprovedAccountNames(): Promise<ApprovedAccountName[]> {
   try {
     const records = await db.approvedAccountNames.toArray();
-    return records.map(mapDb);
+    return(records.map(mapDb));
   } catch (error) {
     secureLogger.error('Failed to load approved account names from storage', error);
-    return [];
+    return([]);
   }
 }
 
@@ -53,7 +53,7 @@ export async function saveApprovedAccountName(address: string, name: string): Pr
   const validation = ApprovedAccountNameSchema.safeParse(record);
   if (!validation.success) {
     secureLogger.error('Invalid approved account name payload', { issues: validation.error.issues });
-    throw new Error('Invalid approved account name input');
+    throw(new Error('Invalid approved account name input'));
   }
 
   try {
@@ -61,7 +61,7 @@ export async function saveApprovedAccountName(address: string, name: string): Pr
     secureLogger.debug('Saved approved account name', { address, name: record.name });
   } catch (error) {
     secureLogger.error('Failed to save approved account name', error);
-    throw error;
+    throw(error);
   }
 }
 
@@ -71,10 +71,10 @@ export async function saveApprovedAccountName(address: string, name: string): Pr
 export async function getApprovedAccountName(address: string): Promise<string | null> {
   try {
     const record = await db.approvedAccountNames.get(address);
-    return record ? record.name : null;
+    return(record ? record.name : null);
   } catch (error) {
     secureLogger.error('Failed to get approved account name', error);
-    return null;
+    return(null);
   }
 }
 
@@ -87,7 +87,7 @@ export async function removeApprovedAccountName(address: string): Promise<void> 
     secureLogger.debug('Removed approved account name', { address });
   } catch (error) {
     secureLogger.error('Failed to remove approved account name', error);
-    throw error;
+    throw(error);
   }
 }
 

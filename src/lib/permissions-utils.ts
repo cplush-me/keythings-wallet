@@ -37,31 +37,31 @@ const normaliseOffsets = (offsets: unknown): number[] =>
 
 export const toBaseFlagNames = (flags?: readonly string[] | null): BaseFlagNames => {
   if (!flags?.length) {
-    return ([] as BaseFlagNames);
+    return([] as BaseFlagNames);
   }
 
   const filtered = flags.filter(isBaseFlagName) as PermissionFlagNames;
-  return ([...filtered] as BaseFlagNames);
+  return([...filtered] as BaseFlagNames);
 };
 
 export const toOptionalBaseFlagNames = (
   flags?: readonly string[] | null
 ): BaseFlagNames | undefined => {
   const normalised = toBaseFlagNames(flags);
-  return (normalised.length ? normalised : undefined);
+  return(normalised.length ? normalised : undefined);
 };
 
 const coercePermissionsInput = (value: unknown): PermissionsInput | undefined => {
   if (value === undefined || value === null) {
-    return (undefined);
+    return(undefined);
   }
 
   if (value === false) {
-    return (false);
+    return(false);
   }
 
   if (value instanceof Permissions) {
-    return (value);
+    return(value);
   }
 
   if (Array.isArray(value)) {
@@ -71,28 +71,28 @@ const coercePermissionsInput = (value: unknown): PermissionsInput | undefined =>
 
       if (baseFlags.every((flag) => typeof flag === 'string')) {
         const normalisedFlags = toBaseFlagNames(baseFlags);
-        return ([normalisedFlags, normaliseOffsets(offsets)] as PermissionsInput);
+        return([normalisedFlags, normaliseOffsets(offsets)] as PermissionsInput);
       }
 
-      return (value as PermissionsInput);
+      return(value as PermissionsInput);
     }
 
     if (value.every((flag) => typeof flag === 'string')) {
-      return (toBaseFlagNames(value));
+      return(toBaseFlagNames(value));
     }
   }
 
-  return (value as PermissionsInput);
+  return(value as PermissionsInput);
 };
 
 export function normalizeDefaultPermission(value?: unknown): PermissionsInstance | undefined {
   const normalised = coercePermissionsInput(value);
-  return (permissionsFromAcceptedTypes(normalised));
+  return(permissionsFromAcceptedTypes(normalised));
 }
 
 export function ensureDefaultPermission(value?: unknown): PermissionsInstance {
   const normalised = coercePermissionsInput(value);
-  return (ensurePermissions(normalised));
+  return(ensurePermissions(normalised));
 }
 
 export { fetchAccountDefaultPermissions };

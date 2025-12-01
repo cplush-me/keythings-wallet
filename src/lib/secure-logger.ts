@@ -56,6 +56,9 @@ const SENSITIVE_KEYS = new Set([
   'authorization', 'apikey', 'apiKey', 'passphrase'
 ]);
 
+const isRecord = (value: unknown): value is { [key: string]: unknown } =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 /**
  * Aggressively sanitize error messages to prevent leaking sensitive data
  * This is more aggressive than redactString because error messages from external
@@ -192,22 +195,27 @@ const sanitiseValue = (value: unknown, seen: WeakSet<object>, key?: string): unk
     });
   }
 
-  if (value instanceof Uint8Array || value instanceof ArrayBuffer) {
+  if (value instanceof Uint8Array) {
     // Never log raw cryptographic material
-    return(`[${value.constructor.name} length=${value.byteLength || (value as Uint8Array).length}]`);
+    return(`[${value.constructor.name} length=${value.length}]`);
+  }
+
+  if (value instanceof ArrayBuffer) {
+    // Never log raw cryptographic material
+    return(`[${value.constructor.name} length=${value.byteLength}]`);
   }
 
   if (Array.isArray(value)) {
     return(value.map((item) => sanitiseValue(item, seen)));
   }
 
-  if (typeof value === 'object') {
+  if (isRecord(value)) {
     if (seen.has(value)) {
       return('[Circular]');
     }
 
     seen.add(value);
-    const entries = Object.entries(value as { [key: string]: unknown }).map(([objKey, val]) => [
+    const entries = Object.entries(value).map(([objKey, val]) => [
       objKey,
       sanitiseValue(val, seen, objKey)
     ]);

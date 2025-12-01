@@ -32,10 +32,10 @@ const mapDb = (record: AccountNameDB): BlockedAccountName => ({
 export async function getBlockedAccountNames(): Promise<BlockedAccountName[]> {
   try {
     const records = await db.blockedAccountNames.toArray();
-    return records.map(mapDb);
+    return(records.map(mapDb));
   } catch (error) {
     secureLogger.error('Failed to load blocked account names from storage', error);
-    return [];
+    return([]);
   }
 }
 
@@ -52,7 +52,7 @@ export async function saveBlockedAccountName(address: string, name: string): Pro
   const validation = BlockedAccountNameSchema.safeParse(record);
   if (!validation.success) {
     secureLogger.error('Invalid blocked account name payload', { issues: validation.error.issues });
-    throw new Error('Invalid blocked account name input');
+    throw(new Error('Invalid blocked account name input'));
   }
 
   try {
@@ -60,7 +60,7 @@ export async function saveBlockedAccountName(address: string, name: string): Pro
     secureLogger.debug('Saved blocked account name', { address, name: record.name });
   } catch (error) {
     secureLogger.error('Failed to save blocked account name', error);
-    throw error;
+    throw(error);
   }
 }
 
@@ -70,10 +70,10 @@ export async function saveBlockedAccountName(address: string, name: string): Pro
 export async function getBlockedAccountName(address: string): Promise<string | null> {
   try {
     const record = await db.blockedAccountNames.get(address);
-    return record ? record.name : null;
+    return(record ? record.name : null);
   } catch (error) {
     secureLogger.error('Failed to get blocked account name', error);
-    return null;
+    return(null);
   }
 }
 
@@ -86,7 +86,7 @@ export async function removeBlockedAccountName(address: string): Promise<void> {
     secureLogger.debug('Removed blocked account name', { address });
   } catch (error) {
     secureLogger.error('Failed to remove blocked account name', error);
-    throw error;
+    throw(error);
   }
 }
 

@@ -17,7 +17,7 @@ export default defineConfig({
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
-    bypassCSP: true,
+    bypassCSP: true
     // Store extension path for tests to use
     // extensionPath, // Commented out due to type incompatibility
   },
@@ -38,11 +38,11 @@ export default defineConfig({
             '--disable-setuid-sandbox',
             // Enable extension debugging
             '--enable-logging',
-            '--v=1',
-          ],
-        },
-      },
-    },
+            '--v=1'
+          ]
+        }
+      }
+    }
   ],
-  outputDir: 'tests/reports/playwright-test-results',
+  outputDir: 'tests/reports/playwright-test-results'
 });

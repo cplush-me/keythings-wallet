@@ -20,12 +20,11 @@ export function normalizeAccountPublicKey(value: unknown): string | null {
   }
 
   const { Account } = KeetaNet.lib;
-  type ToPublicKeyStringParameter = Parameters<(typeof Account)['toPublicKeyString']>[0];
 
   try {
-    const resolved = Account.toPublicKeyString(
-      value as ToPublicKeyStringParameter
-    );
+    const accountAny: any = Account;
+
+    const resolved = accountAny.toPublicKeyString(value);
     if (typeof resolved === 'string') {
       const trimmed = resolved.trim();
       return(trimmed.length > 0 ? trimmed : null);
@@ -38,7 +37,8 @@ export function normalizeAccountPublicKey(value: unknown): string | null {
   }
 
   if (isObject(value) && 'publicKeyString' in value) {
-    return(normalizeAccountPublicKey(value.publicKeyString));
+    const nested = value.publicKeyString;
+    return(normalizeAccountPublicKey(nested));
   }
 
   if (typeof value === 'string') {

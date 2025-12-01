@@ -359,9 +359,9 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
                 <div className="token-field-section">
                   <div className="send-section-header">
                     <span className="token-field-label">Recipient Address</span>
-                    <Button 
-                      type="button" 
-                      className="send-contacts-button" 
+                    <Button
+                      type="button"
+                      className="send-contacts-button"
                       onClick={toggleContactMenu}
                       disabled={isLoading}
                       variant="surface"
@@ -539,10 +539,10 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
             >
               <div className="send-contacts-menu-header">
                 <h3 className="send-contacts-menu-title">Select Contact</h3>
-                <Button 
-                  type="button" 
-                  className="send-contacts-menu-close" 
-                  onClick={toggleContactMenu} 
+                <Button
+                  type="button"
+                  className="send-contacts-menu-close"
+                  onClick={toggleContactMenu}
                   aria-label="Close contact menu"
                   variant="ghost"
                   size="compact"

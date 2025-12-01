@@ -74,14 +74,14 @@ const CountryFlag: React.FC<{ code: ISOCountryCode; size?: number }> = ({ code, 
         // Fallback: just show country code
         if (!cancelled) setSvgContent(null);
       });
-    return () => {
+    return() => {
       cancelled = true;
     };
   }, [code]);
 
   if (!svgContent) {
     // Fallback: show country code badge
-    return (
+    return(
       <span
         className="certificates-flag-fallback"
         style={{
@@ -100,7 +100,7 @@ const CountryFlag: React.FC<{ code: ISOCountryCode; size?: number }> = ({ code, 
     );
   }
 
-  return (
+  return(
     <span
       style={{
         display: 'inline-flex',
@@ -275,7 +275,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
   }
 
   React.useEffect(() => {
-    return () => {
+    return() => {
       stopVerificationPolling();
     };
   }, []);
@@ -323,7 +323,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
             secureLogger.debug('[Certificates] Failed to resolve KYC provider CA for display name', error);
           }
 
-          return {
+          return{
             id: String(p.id),
             name: displayName,
             webURL
@@ -459,7 +459,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
     void loadCertificates();
   };
 
-  return (
+  return(
     <div className="contacts-page">
       <div className="contacts-navbar">
         <div className="contacts-navbar-left">
@@ -555,7 +555,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                       const isValid = cert.isValid();
                       const expiringSoon = isValid && isCertificateExpiringSoon(cert.notAfter);
 
-                      return (
+                      return(
                         <div key={`${cert.issuerDN}-${index}`} className="token-card certificates-card">
                           <div className="token-card-icon certificates-card-icon">
                             <ShieldCheck
@@ -726,7 +726,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
                     {providers.map((provider) => {
                       const isActive = connecting && selectedProvider?.id === provider.id;
 
-                      return (
+                      return(
                         <Button
                           key={provider.id}
                           type="button"

@@ -105,7 +105,7 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onBack }) => {
           return true;
         }
         // Simple numeric JSON detection (e.g. "123", "-10.5")
-        return /^[+-]?[0-9.eE\s]+$/.test(candidate);
+        return/^[+-]?[0-9.eE\s]+$/.test(candidate);
       };
 
       const tryParse = (value: string): string | undefined => {
@@ -185,7 +185,7 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onBack }) => {
             const description = infoDescription || infoName;
             const metadata = deriveMetadata(info.metadata);
 
-            return {
+            return{
               address: entityAddress,
               name: displayName,
               description,
@@ -220,7 +220,7 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onBack }) => {
                 publicKeyString?: { toString?: () => string };
                 toString?: () => string;
               };
-              return (
+              return(
                 withAddress.publicKeyString?.toString?.() ||
                 withAddress.toString?.() ||
                 String(entity)
@@ -253,7 +253,7 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onBack }) => {
           const description = infoDescription || infoName;
           const metadata = deriveMetadata(info.metadata);
 
-          return {
+          return{
             address: entityAddress,
             name: displayName,
             description,
@@ -344,7 +344,7 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onBack }) => {
   );
 
   if (selectedStorageAddress) {
-    return (
+    return(
       <StorageDetail
         storageAddress={selectedStorageAddress}
         onBack={() => {
@@ -355,7 +355,7 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onBack }) => {
     );
   }
 
-  return (
+  return(
     <div className="developer-page contacts-page sliding-panel sliding-panel--current">
       <div className="contacts-navbar developer-navbar">
         <div className="contacts-navbar-left">

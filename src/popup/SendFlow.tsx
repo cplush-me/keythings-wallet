@@ -62,10 +62,10 @@ import type {
 const shortAddress = (value: string): string =>
   value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
 
-const PROCESSING_AVATAR_URL = new URL('../../icons/animated2.mp4', import.meta.url).href;
-const KEETA_NETWORK_ICON_URL = new URL('../../icons/TLEOfKos_400x400.jpg', import.meta.url).href;
-const BASE_NETWORK_ICON_URL = new URL('../../icons/baseNetworkLogo.png', import.meta.url).href;
-const ETHEREUM_NETWORK_ICON_URL = new URL('../../icons/ethLogo.png', import.meta.url).href;
+const PROCESSING_AVATAR_URL = new URL('../../icons/processing-animation.mp4', import.meta.url).href;
+const KEETA_NETWORK_ICON_URL = new URL('../../icons/keeta-logo.jpg', import.meta.url).href;
+const BASE_NETWORK_ICON_URL = new URL('../../icons/base-network-logo.png', import.meta.url).href;
+const ETHEREUM_NETWORK_ICON_URL = new URL('../../icons/ethereum-logo.png', import.meta.url).href;
 
 const TOKEN_SELECTION_ERROR = 'Select a token to send.';
 
@@ -174,7 +174,7 @@ const computeRisk = ({ amount, availableBalance, token, hasOtherHoldings = false
   let level: 'low' | 'medium' | 'high' | 'critical' = 'low';
 
   if (availableBalance === 0n || amount === 0n) {
-    return { riskLevel: 'low', riskMessages: ['Transaction appears safe.'] };
+    return{ riskLevel: 'low', riskMessages: ['Transaction appears safe.'] };
   }
 
   const basisPoints = Number((amount * 10000n) / availableBalance);
@@ -228,7 +228,7 @@ const computeRisk = ({ amount, availableBalance, token, hasOtherHoldings = false
     }
   }
 
-  return { riskLevel: level, riskMessages: warnings };
+  return{ riskLevel: level, riskMessages: warnings };
 };
 
 const isTokenRow = (token: TokenRow | null | undefined): token is TokenRow =>
@@ -259,7 +259,7 @@ export const prepareTipReviewData = (
   const remainingBalance = (selectedToken.amount ?? 0n) - parsedAmount;
   const remainingDisplay = formatTokenAmountWithCommas(remainingBalance, decimals, fieldType);
 
-  return {
+  return{
     to: toAddress.trim(),
     toName,
     token: selectedToken,
@@ -503,7 +503,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
     void loadBaseTokenMetadata();
 
-    return () => {
+    return() => {
       cancelled = true;
     };
   }, [baseTokenAddress, getTokenMetadata]);
@@ -563,10 +563,10 @@ const SendFlow: React.FC<SendFlowProps> = ({
       }
 
       if (normalizedNetwork === 'test') {
-        return { ...method, subtitle: 'Testnet' } as PayoutMethod;
+        return{ ...method, subtitle: 'Testnet' } as PayoutMethod;
       }
 
-      return { ...method, subtitle: undefined } as PayoutMethod;
+      return{ ...method, subtitle: undefined } as PayoutMethod;
     });
   }, [normalizedNetwork]);
 
@@ -661,7 +661,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
       if (!baseTokenInfo) return feeKta;
       const raw = BigInt(fee);
       const formatted = formatTokenAmountWithCommas(raw, baseTokenInfo.decimalPlaces, baseTokenInfo.fieldType);
-      return `${formatted} ${baseTokenInfo.ticker}`.trim();
+      return`${formatted} ${baseTokenInfo.ticker}`.trim();
     } catch {
       return feeKta;
     }
@@ -696,7 +696,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
       document.addEventListener('mousedown', handleClickOutside);
     }
 
-    return () => {
+    return() => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [isContactMenuOpen, isTokenMenuOpen, isPayoutMenuOpen, closeMenus]);
@@ -741,7 +741,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
     void loadName();
     void loadContacts();
 
-    return () => {
+    return() => {
       mounted = false;
     };
   }, [loadContacts]);
@@ -933,7 +933,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
       }
     }
 
-    return { parsedAmount, token: token ?? null, errors: nextErrors };
+    return{ parsedAmount, token: token ?? null, errors: nextErrors };
   }, [decimals, fieldType, selectedToken]);
 
   const handleReview = (event: React.FormEvent<HTMLFormElement>) => {
@@ -1350,7 +1350,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
     container?.addEventListener('click', dismiss);
 
-    return () => {
+    return() => {
       clearTimeout(timeoutId);
       container?.removeEventListener('click', dismiss);
     };
@@ -1376,10 +1376,10 @@ const SendFlow: React.FC<SendFlowProps> = ({
     const fallbackLabel = token.ticker?.slice(0, 2).toUpperCase() || 'T';
 
     if (src) {
-      return <img src={src} alt={`${token.ticker || 'Token'} icon`} />;
+      return<img src={src} alt={`${token.ticker || 'Token'} icon`} />;
     }
 
-    return (
+    return(
       <div className="send-token-fallback" aria-hidden="true">
         {fallbackLabel}
       </div>
@@ -1390,7 +1390,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
   const renderStep = (stepToRender: 'form' | 'review' | 'password' | 'processing' | 'result') => {
     if (stepToRender === 'form') {
-      return (
+      return(
         <div className="token-form-layout">
           <div className="unified-page-header token-form-header">
             <h1>Send Token</h1>
@@ -1520,7 +1520,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
     }
 
     if (stepToRender === 'review' && reviewData) {
-      return (
+      return(
         <div className="send-review">
           <header className="send-review-header">
             <h2 className="send-review-title">Review Transaction</h2>
@@ -1616,7 +1616,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
     }
 
     if (stepToRender === 'password') {
-      return (
+      return(
         <form className="send-password" onSubmit={handlePasswordSubmit}>
           <div className="send-password-content">
             <div className="send-password-center">
@@ -1686,7 +1686,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
     }
 
     if (stepToRender === 'processing') {
-      return (
+      return(
         <div className="send-processing" role="status" aria-live="polite">
           <div className="send-processing-content">
             <div className="send-processing-visual">
@@ -1719,7 +1719,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
     }
 
     if (stepToRender === 'result') {
-      return (
+      return(
         <div className="send-result" role="status" aria-live="polite">
           <div className="send-result-content">
             <div className="send-result-icon">
@@ -1741,27 +1741,27 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
   const getStepTitle = (step: SendStep) => {
     switch (step) {
-      case 'form': return 'Send Token';
-      case 'review': return 'Review Transaction';
-      case 'password': return 'Confirm Transaction';
-      case 'processing': return 'Processing';
-      case 'result': return 'Transaction Complete';
-      default: return 'Send Token';
+      case 'form': return'Send Token';
+      case 'review': return'Review Transaction';
+      case 'password': return'Confirm Transaction';
+      case 'processing': return'Processing';
+      case 'result': return'Transaction Complete';
+      default: return'Send Token';
     }
   };
 
   const getStepIcon = (step: SendStep) => {
     switch (step) {
-      case 'form': return <SendIcon size={16} />;
-      case 'review': return <Search size={16} />;
-      case 'password': return <LockKeyhole size={16} />;
-      case 'processing': return <Clock size={16} />;
-      case 'result': return <CheckCircle2 size={16} />;
-      default: return <SendIcon size={16} />;
+      case 'form': return<SendIcon size={16} />;
+      case 'review': return<Search size={16} />;
+      case 'password': return<LockKeyhole size={16} />;
+      case 'processing': return<Clock size={16} />;
+      case 'result': return<CheckCircle2 size={16} />;
+      default: return<SendIcon size={16} />;
     }
   };
 
-  return (
+  return(
     <div className="send-flow token-form-page" ref={containerRef}>
       <div className={`send-flow-navbar ${step === 'processing' ? 'send-flow-navbar--processing' : ''} ${step === 'result' ? 'send-flow-navbar--result' : ''}`}>
         <div className="send-flow-navbar-left">

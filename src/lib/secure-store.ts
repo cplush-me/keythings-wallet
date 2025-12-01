@@ -34,7 +34,7 @@ export type DecryptedSecret = {
 };
 
 // Type guard for checking if a value is a plain object (used for metadata parsing)
-const _isRecord = (value: unknown): value is { [key: string]: unknown } =>
+const isRecord = (value: unknown): value is { [key: string]: unknown } =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const encoder = new TextEncoder();
@@ -59,7 +59,12 @@ const toCryptoBuffer = (view: Uint8Array): ArrayBuffer => {
  * Performance impact: ~250-350ms on modern hardware, balancing
  * usability with strong offline protection.
  */
-const ARGON2_PARAMS = {
+const ARGON2_PARAMS: {
+  memoryKiB: number;
+  iterations: number;
+  parallelism: number;
+  dkLen: number;
+} = {
   /** Memory cost in kibibytes (32 MiB) */
   memoryKiB: 32768,
   /** Iteration count (time cost) */
@@ -68,7 +73,7 @@ const ARGON2_PARAMS = {
   parallelism: 1,
   /** Derived key length in bytes (256-bit AES key) */
   dkLen: 32
-} as const;
+};
 
 
 const toBase64 = (data: Uint8Array) => btoa(String.fromCharCode(...data));
@@ -78,15 +83,13 @@ const toTrimmedString = (value: unknown): string | null =>
   typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
 
 const normaliseStoredSecret = (candidate: unknown): NormalisedStoredSecret | null => {
-  if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
+  if (!isRecord(candidate)) {
     return(null);
   }
 
-  const record = candidate as Partial<StoredSecret> & { [key: string]: unknown };
-
-  const saltB64 = toTrimmedString(record.saltB64);
-  const ivB64 = toTrimmedString(record.ivB64);
-  const dataB64 = toTrimmedString(record.dataB64);
+  const saltB64 = toTrimmedString(candidate.saltB64);
+  const ivB64 = toTrimmedString(candidate.ivB64);
+  const dataB64 = toTrimmedString(candidate.dataB64);
 
   if (!saltB64 || !ivB64 || !dataB64) {
     return(null);
@@ -98,12 +101,12 @@ const normaliseStoredSecret = (candidate: unknown): NormalisedStoredSecret | nul
     dataB64
   };
 
-  if (typeof record.version === 'number' && Number.isFinite(record.version)) {
-    secret.version = record.version;
+  if (typeof candidate.version === 'number' && Number.isFinite(candidate.version)) {
+    secret.version = candidate.version;
   }
 
-  if (typeof (record as { [key: string]: unknown }).originalMnemonic === 'string') {
-    const value = String((record as { [key: string]: unknown }).originalMnemonic).trim();
+  if (typeof candidate.originalMnemonic === 'string') {
+    const value = String(candidate.originalMnemonic).trim();
     if (value.length > 0) {
       secret.legacyMnemonic = value;
     }
@@ -143,7 +146,7 @@ const openDatabase = (): Promise<IDBDatabase> => {
   }
 
   dbPromise = new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    const request: IDBOpenDBRequest = indexedDB.open(DB_NAME, DB_VERSION);
 
     request.onerror = () => {
       reject(request.error ?? new Error('Failed to open secure storage database'));
@@ -153,8 +156,8 @@ const openDatabase = (): Promise<IDBDatabase> => {
       resolve(request.result);
     };
 
-    request.onupgradeneeded = (event) => {
-      const db = (event.target as IDBOpenDBRequest).result;
+    request.onupgradeneeded = () => {
+      const db = request.result;
       if (!db.objectStoreNames.contains(SECRETS_STORE)) {
         db.createObjectStore(SECRETS_STORE, { keyPath: 'keyId' });
       }
@@ -167,7 +170,7 @@ const openDatabase = (): Promise<IDBDatabase> => {
   return(dbPromise);
 };
 
-const runRequest = <T>(request: IDBRequest<T>): Promise<T> =>
+const runRequest = (request: IDBRequest<unknown>): Promise<unknown> =>
   new Promise((resolve, reject) => {
     request.onerror = () => reject(request.error ?? new Error('Secure storage request failed'));
     request.onsuccess = () => resolve(request.result);
@@ -176,9 +179,13 @@ const runRequest = <T>(request: IDBRequest<T>): Promise<T> =>
 const getMasterKey = async (): Promise<CryptoKey> => {
   const db = await openDatabase();
 
-  const existing = await runRequest<MasterKeyRecord | undefined>(
-    db.transaction(KEYS_STORE, 'readonly').objectStore(KEYS_STORE).get(MASTER_KEY_ID) as IDBRequest<MasterKeyRecord | undefined>
+  const existingRaw = await runRequest(
+    db.transaction(KEYS_STORE, 'readonly').objectStore(KEYS_STORE).get(MASTER_KEY_ID)
   );
+
+  const existing = isRecord(existingRaw) && existingRaw.key instanceof CryptoKey
+    ? existingRaw as MasterKeyRecord
+    : null;
 
   if (existing?.key) {
     return(existing.key);
@@ -191,7 +198,12 @@ const getMasterKey = async (): Promise<CryptoKey> => {
 
   const tx = db.transaction(KEYS_STORE, 'readwrite');
   const store = tx.objectStore(KEYS_STORE);
-  store.put({ id: MASTER_KEY_ID, key, createdAt: Date.now() } satisfies MasterKeyRecord);
+  const record: MasterKeyRecord = {
+    id: MASTER_KEY_ID,
+    key,
+    createdAt: Date.now()
+  };
+  store.put(record);
   await new Promise<void>((resolve, reject) => {
     tx.onerror = () => reject(tx.error ?? new Error('Failed to store master key'));
     tx.oncomplete = () => resolve();
@@ -275,9 +287,22 @@ const storeSecretRecord = async (record: SecretRecord): Promise<void> => {
 
 const getSecretRecord = async (keyId: string): Promise<SecretRecord | undefined> => {
   const db = await openDatabase();
-  return(await runRequest<SecretRecord | undefined>(
-    db.transaction(SECRETS_STORE, 'readonly').objectStore(SECRETS_STORE).get(keyId) as IDBRequest<SecretRecord | undefined>
-  ));
+  const result = await runRequest(
+    db.transaction(SECRETS_STORE, 'readonly').objectStore(SECRETS_STORE).get(keyId)
+  );
+
+  if (!isRecord(result)) {
+    return(undefined);
+  }
+
+  if (typeof result.keyId !== 'string' ||
+    !(result.iv instanceof ArrayBuffer) ||
+    !(result.ciphertext instanceof ArrayBuffer) ||
+    typeof result.createdAt !== 'number') {
+    return(undefined);
+  }
+
+  return(result as SecretRecord);
 };
 
 const deleteSecretRecord = async (keyId: string): Promise<void> => {

@@ -49,10 +49,10 @@ const mapDbRecord = (record: ApprovedAccountDB): ApprovedAccountRecord => ({
 async function readApprovedAccounts(): Promise<ApprovedAccountRecord[]> {
   try {
     const records = await db.approvedAccounts.toArray();
-    return records.map(mapDbRecord);
+    return(records.map(mapDbRecord));
   } catch (error) {
     secureLogger.error('ApprovedAccounts.readFailed', error);
-    return [];
+    return([]);
   }
 }
 
@@ -60,14 +60,14 @@ async function writeApprovedAccount(record: ApprovedAccountRecord): Promise<void
   const validation = ApprovedAccountRecordSchema.safeParse(record);
   if (!validation.success) {
     secureLogger.error('ApprovedAccounts.writeValidationFailed', { issues: validation.error.issues });
-    throw new Error('Invalid approved account record');
+    throw(new Error('Invalid approved account record'));
   }
 
   try {
     await db.approvedAccounts.put(record);
   } catch (error) {
     secureLogger.error('ApprovedAccounts.writeFailed', error);
-    throw error;
+    throw(error);
   }
 }
 
@@ -76,17 +76,17 @@ async function deleteApprovedAccount(id: string): Promise<void> {
     await db.approvedAccounts.delete(id);
   } catch (error) {
     secureLogger.error('ApprovedAccounts.deleteFailed', error);
-    throw error;
+    throw(error);
   }
 }
 
 async function getApprovedAccountByAddressInternal(address: string): Promise<ApprovedAccountRecord | null> {
   try {
     const record = await db.approvedAccounts.where('address').equals(address).first();
-    return record ? mapDbRecord(record) : null;
+    return(record ? mapDbRecord(record) : null);
   } catch (error) {
     secureLogger.error('ApprovedAccounts.lookupFailed', error);
-    return null;
+    return(null);
   }
 }
 
@@ -134,11 +134,11 @@ export async function approveAccount(
     const publishResult = await userClient.publishBuilder(builder);
 
     secureLogger.info('Account approved successfully', { publishResult });
-    return (publishResult);
+    return(publishResult);
   } catch (error) {
     secureLogger.error('Failed to approve account via SDK', error);
     const reason = error instanceof Error ? error.message : String(error);
-    throw (new Error(`Failed to approve account: ${reason}`));
+    throw(new Error(`Failed to approve account: ${reason}`));
   }
 }
 
@@ -186,11 +186,11 @@ export async function unapproveAccount(
     const publishResult = await userClient.publishBuilder(builder);
 
     secureLogger.info('Account unapproved successfully', { publishResult });
-    return (publishResult);
+    return(publishResult);
   } catch (error) {
     secureLogger.error('Failed to unapprove account via SDK', error);
     const reason = error instanceof Error ? error.message : String(error);
-    throw (new Error(`Failed to unapprove account: ${reason}`));
+    throw(new Error(`Failed to unapprove account: ${reason}`));
   }
 }
 
@@ -198,7 +198,7 @@ export async function unapproveAccount(
  * Get all approved accounts
  */
 export async function getApprovedAccounts(): Promise<ApprovedAccountRecord[]> {
-  return (readApprovedAccounts());
+  return(await readApprovedAccounts());
 }
 
 /**
@@ -211,14 +211,14 @@ export async function addApprovedAccount(
 ): Promise<void> {
   const validation = ApprovedAccountInputSchema.safeParse(account);
   if (!validation.success) {
-    throw (new Error(validation.error.issues[0]?.message ?? 'Invalid approved account input'));
+    throw(new Error(validation.error.issues[0]?.message ?? 'Invalid approved account input'));
   }
 
   const normalizedAccount = validation.data;
 
   const duplicate = await getApprovedAccountByAddressInternal(normalizedAccount.address);
   if (duplicate) {
-    throw (new Error('Account is already approved'));
+    throw(new Error('Account is already approved'));
   }
 
   let normalizedTargetAccount: KeetaAccount | null = null;
@@ -228,7 +228,7 @@ export async function addApprovedAccount(
     secureLogger.warn('Attempted to add approved account with invalid address', {
       address: normalizedAccount.address
     });
-    throw (new Error('Invalid Keeta address format'));
+    throw(new Error('Invalid Keeta address format'));
   }
 
   if (userClient && tokenAddress && normalizedTargetAccount) {
@@ -258,7 +258,7 @@ export async function removeApprovedAccount(
   const accountToRemove = await db.approvedAccounts.get(accountId);
 
   if (!accountToRemove) {
-    throw (new Error('Approved account not found'));
+    throw(new Error('Approved account not found'));
   }
 
   if (userClient && tokenAddress) {
@@ -276,14 +276,14 @@ export async function removeApprovedAccount(
  */
 export async function isAccountApproved(address: string): Promise<boolean> {
   const record = await getApprovedAccountByAddressInternal(address);
-  return Boolean(record);
+  return(Boolean(record));
 }
 
 /**
  * Get approved account by address
  */
 export async function getApprovedAccountByAddress(address: string): Promise<ApprovedAccountRecord | null> {
-  return (getApprovedAccountByAddressInternal(address));
+  return(await getApprovedAccountByAddressInternal(address));
 }
 
 /**
@@ -293,7 +293,7 @@ export async function updateApprovedAccount(accountId: string, updates: Partial<
   const existing = await db.approvedAccounts.get(accountId);
 
   if (!existing) {
-    throw (new Error('Approved account not found'));
+    throw(new Error('Approved account not found'));
   }
 
   const updated: ApprovedAccountRecord = {

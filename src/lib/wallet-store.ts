@@ -14,43 +14,47 @@ type ActiveWalletStoragePayload = { [ACTIVE_KEY]?: unknown };
 
 type LocalStorageArea = chrome.storage.LocalStorageArea;
 
+declare const browser: { storage?: { local?: LocalStorageArea }} | undefined;
+
 const getLocalStorageArea = (): LocalStorageArea | null => {
   if (typeof chrome !== 'undefined' && chrome.storage?.local) {
     return(chrome.storage.local);
   }
 
-  const globalBrowser = (globalThis as typeof globalThis & {
-    browser?: { storage?: { local?: LocalStorageArea }};
-  }).browser;
+	if (browser?.storage?.local) {
+		return(browser.storage.local);
+	}
 
-  return(globalBrowser?.storage?.local ?? null);
+	return(null);
 };
 
 const isNonEmptyString = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0;
 
+const isRecord = (value: unknown): value is { [key: string]: unknown } =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 const normaliseWalletMeta = (candidate: unknown): WalletMeta | null => {
-  if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
+  if (!isRecord(candidate)) {
     return(null);
   }
 
-  const record = candidate as { [key: string]: unknown };
-  const id = isNonEmptyString(record.id) ? record.id.trim() : null;
-  const name = isNonEmptyString(record.name) ? record.name.trim() : null;
+  const id = isNonEmptyString(candidate.id) ? candidate.id.trim() : null;
+  const name = isNonEmptyString(candidate.name) ? candidate.name.trim() : null;
 
   if (!id || !name) {
     return(null);
   }
 
-  const address = isNonEmptyString(record.address) ? record.address.trim() : null;
+  const address = isNonEmptyString(candidate.address) ? candidate.address.trim() : null;
   if (!address) {
     return(null);
   }
 
   const wallet: WalletMeta = { id, name, address };
 
-  if (isNonEmptyString(record.network)) {
-    wallet.network = record.network.trim();
+  if (isNonEmptyString(candidate.network)) {
+    wallet.network = candidate.network.trim();
   }
 
   return(wallet);

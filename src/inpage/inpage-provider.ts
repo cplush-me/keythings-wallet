@@ -292,11 +292,11 @@ function setupInpageProvider(): void {
   };
 
   const provider: KeetaProvider = {
-    get isKeeta() {
-      return(true as const);
+    get isKeeta(): true {
+      return(true);
     },
-    get isAvailable() {
-      return(true as const);
+    get isAvailable(): true {
+      return(true);
     },
     get isConnected() {
       return(state.isConnected);
@@ -322,11 +322,7 @@ function setupInpageProvider(): void {
     },
     send(method, params) {
       if (isDev && !sendDeprecationWarned) {
-        try {
-          console.warn('Keeta provider.send is deprecated. Use provider.request instead.');
-        } catch {
-          // ignore logging issues
-        }
+        secureLogger.warn('Keeta provider.send is deprecated. Use provider.request instead.');
         sendDeprecationWarned = true;
       }
       return(provider.request({ method, params }));
@@ -612,16 +608,12 @@ function setupInpageProvider(): void {
         async publishBuilder(builder: { _operations?: unknown[] }) {
           const operations = builder._operations ?? [];
           if (isDev) {
-            try {
-              console.debug('[INPAGE_PROVIDER] Publishing builder with operations:', operations.length);
-              operations.forEach((op, index) => {
-                if (op && typeof op === 'object' && 'type' in (op as { [key: string]: unknown })) {
-                  console.debug(`[INPAGE_PROVIDER] Operation ${index}:`, (op as { [key: string]: unknown }).type);
-                }
-              });
-            } catch {
-              // ignore dev logging errors
-            }
+            secureLogger.debug('[INPAGE_PROVIDER] Publishing builder with operations:', operations.length);
+            operations.forEach((op, index) => {
+              if (op && typeof op === 'object' && 'type' in (op as { [key: string]: unknown })) {
+                secureLogger.debug(`[INPAGE_PROVIDER] Operation ${index}:`, (op as { [key: string]: unknown }).type);
+              }
+            });
           }
           return(await provider.request({ method: 'keeta_builder_publish', params: [operations] }));
         }
@@ -640,7 +632,7 @@ function setupInpageProvider(): void {
       const result = await provider.request({ method: 'keeta_getAccountInfo', params: [address] });
       return(result || null);
     }
-  } as KeetaProvider;
+  };
 
   Object.freeze(deprecatedSendTransaction);
 

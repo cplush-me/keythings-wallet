@@ -110,7 +110,7 @@ const AddBlockedAccount: React.FC<AddBlockedAccountProps> = ({ onComplete, initi
 
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     const sanitizedForm = sanitizeForm(form);
     const tampered = detectAndReportFormTampering(form, sanitizedForm, 'add-blocked-account.form');
 
@@ -169,7 +169,7 @@ const AddBlockedAccount: React.FC<AddBlockedAccountProps> = ({ onComplete, initi
                     {errors.form}
                   </div>
                 ) : null}
-                
+
                 <div className="add-contact-label">
                   <label htmlFor="blocked-account-name">Name</label>
                   <Input

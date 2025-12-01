@@ -8,7 +8,7 @@ interface SkeletonCardProps {
   amountSkeleton?: boolean;
 }
 
-export const SkeletonCard: React.FC<SkeletonCardProps> = ({ 
+export const SkeletonCard: React.FC<SkeletonCardProps> = ({
   className = "token-card token-card--skeleton",
   iconSkeleton = true,
   metaSkeletons = 1,

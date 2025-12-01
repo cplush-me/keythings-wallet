@@ -41,8 +41,12 @@ const WalletSettingsSchema = z.object({
   defaultLayout: z.enum(['popup', 'sidepanel']).default('popup')
 });
 
+const isRecord = (value: unknown): value is { [key: string]: unknown } =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 const normalizeSettings = (stored: unknown): WalletSettings => {
-  const merged = { ...DEFAULT_WALLET_SETTINGS, ...(stored as { [key: string]: unknown }) };
+  const base = isRecord(stored) ? stored : {};
+  const merged = { ...DEFAULT_WALLET_SETTINGS, ...base };
   const parsed = WalletSettingsSchema.safeParse(merged);
   if (!parsed.success) {
     secureLogger.warn('Invalid wallet settings detected, falling back to defaults.', parsed.error);

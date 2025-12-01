@@ -16,7 +16,7 @@ export default function NetworkStatusBanner({ className = '' }: NetworkStatusBan
   useEffect(() => {
     // Initialize network status checker
     NetworkStatusChecker.init();
-    
+
     // Listen for network status changes
     const removeListener = NetworkStatusChecker.addListener((online) => {
       setIsOnline(online);
@@ -104,21 +104,21 @@ export default function NetworkStatusBanner({ className = '' }: NetworkStatusBan
             <WifiOff size={16} className="text-red-500" />
           )}
         </div>
-        
+
         <div className="network-status-text">
           <div className="network-status-title">
             {isOnline ? 'Network Issues Detected' : 'No Internet Connection'}
           </div>
           <div className="network-status-message">
-            {isAPIError 
+            {isAPIError
               ? 'The Keeta test network may be experiencing issues. Please try again later.'
-              : isOnline 
+              : isOnline
                 ? 'Unable to connect to Keeta network. Please check your connection.'
                 : 'Please check your internet connection and try again.'
             }
           </div>
         </div>
-        
+
         <div className="network-status-actions">
           <Button
             onClick={handleRetry}

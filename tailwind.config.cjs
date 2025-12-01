@@ -6,7 +6,7 @@ module.exports = {
     'text-warning',
     'text-accent',
     'text-muted',
-    'text-text',
+    'text-text'
   ],
   theme: {
     extend: {
@@ -25,34 +25,34 @@ module.exports = {
           bg: 'var(--glass-bg)',
           border: 'var(--glass-border)',
           overlay: 'var(--glass-overlay)',
-          surface: 'var(--surface-glass)',
-        },
+          surface: 'var(--surface-glass)'
+        }
       },
       borderRadius: {
         xs: 'var(--radius-xs)',
         sm: 'var(--radius-sm)',
         md: 'var(--radius-md)',
-        pill: 'var(--radius-pill)',
+        pill: 'var(--radius-pill)'
       },
       spacing: {
         xs: 'var(--spacing-xs)',
         sm: 'var(--spacing-sm)',
         md: 'var(--spacing-md)',
         lg: 'var(--spacing-lg)',
-        xl: 'var(--spacing-xl)',
+        xl: 'var(--spacing-xl)'
       },
       boxShadow: {
         sm: 'var(--shadow-sm)',
         md: 'var(--shadow-md)',
-        lg: 'var(--shadow-lg)',
+        lg: 'var(--shadow-lg)'
       },
       fontFamily: {
         sans: 'var(--font-sans)',
-        mono: 'var(--font-mono)',
-      },
-    },
+        mono: 'var(--font-mono)'
+      }
+    }
   },
-  plugins: [],
+  plugins: []
 };
 
 

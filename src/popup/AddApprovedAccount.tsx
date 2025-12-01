@@ -122,7 +122,7 @@ const AddApprovedAccount: React.FC<AddApprovedAccountProps> = ({ onComplete, ini
 
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     const sanitizedForm = sanitizeForm(form);
     const tampered = detectAndReportFormTampering(form, sanitizedForm, 'add-approved-account.form');
 
@@ -145,11 +145,11 @@ const AddApprovedAccount: React.FC<AddApprovedAccountProps> = ({ onComplete, ini
     setErrors({});
     try {
       secureLogger.info('Adding approved account to blockchain ACL', { address: sanitizedForm.address.trim() });
-      
+
       // Grant ACCESS permission to the target account
       const targetAccount = KeetaNet.lib.Account.fromPublicKeyString(sanitizedForm.address.trim());
       const builder = userClient.initBuilder();
-      
+
       builder.updatePermissions(
         targetAccount,
         new KeetaNet.lib.Permissions(['ACCESS']),
@@ -157,12 +157,12 @@ const AddApprovedAccount: React.FC<AddApprovedAccountProps> = ({ onComplete, ini
         KeetaNet.lib.Block.AdjustMethod.ADD,
         { account: tokenAccount }
       );
-      
+
       await userClient.publishBuilder(builder);
-      
+
       // Save the account name locally for display purposes
       await saveApprovedAccountName(sanitizedForm.address.trim(), sanitizedForm.name.trim());
-      
+
       secureLogger.info('Approved account added to blockchain ACL successfully', {
         address: sanitizedForm.address.trim(),
         name: sanitizedForm.name.trim()
@@ -187,7 +187,7 @@ const AddApprovedAccount: React.FC<AddApprovedAccountProps> = ({ onComplete, ini
             <h1>Add Approved Account</h1>
             <p>Approve an account to access your wallet</p>
           </div>
-          
+
           <div className="token-form-body">
             <section className="add-contact-section">
               <form id={formId} className="add-contact-form" onSubmit={handleSubmit} noValidate>
@@ -196,7 +196,7 @@ const AddApprovedAccount: React.FC<AddApprovedAccountProps> = ({ onComplete, ini
                     {errors.form}
                   </div>
                 ) : null}
-                
+
                 <div className="add-contact-label">
                   <label htmlFor="approved-account-name">Name</label>
                   <Input

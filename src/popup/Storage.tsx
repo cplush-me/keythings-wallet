@@ -90,7 +90,7 @@ const Storage = React.memo(function Storage() {
           return true;
         }
         // Simple numeric JSON detection (e.g. "123", "-10.5")
-        return /^[+-]?[0-9.eE\s]+$/.test(candidate);
+        return/^[+-]?[0-9.eE\s]+$/.test(candidate);
       };
 
       const tryParse = (value: string): string | undefined => {
@@ -257,11 +257,11 @@ const Storage = React.memo(function Storage() {
             try {
               const accountRef = KeetaNet.lib.Account.fromPublicKeyString(row.address);
               const state = await client.state({ account: accountRef });
-              const info = (state as { info?: { name?: string; description?: string; metadata?: string } }).info;
+              const info = (state as { info?: { name?: string; description?: string; metadata?: string }}).info;
               const name = info?.description?.trim?.() || info?.name?.trim?.() || row.name;
               const description = info?.description?.trim?.() || info?.name?.trim?.() || row.description;
               const metadata = row.metadata ?? deriveMetadata(info?.metadata);
-              return { ...row, name, description, metadata };
+              return{ ...row, name, description, metadata };
             } catch (error) {
               secureLogger.warn('Storage: failed to hydrate info from state', { address: row.address, error });
               return row;
@@ -296,7 +296,7 @@ const Storage = React.memo(function Storage() {
   }, [network]);
 
   const StorageCardSkeleton: React.FC = () => (
-    <SkeletonCard 
+    <SkeletonCard
       className="token-card"
       iconSkeleton={true}
       metaSkeletons={2}
@@ -310,7 +310,7 @@ const Storage = React.memo(function Storage() {
         <div className="token-card-icon">
           <Database className="h-4 w-4 token-card-icon--storage" />
         </div>
-        
+
         <div className="token-card-meta token-card-meta--storage">
           <div className="token-card-name">{storage.name || 'Storage Account'}</div>
           {storage.description && (

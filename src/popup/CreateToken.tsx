@@ -112,7 +112,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
 
     checkOverflow();
     window.addEventListener('resize', checkOverflow);
-    return () => window.removeEventListener('resize', checkOverflow);
+    return() => window.removeEventListener('resize', checkOverflow);
   }, []);
 
   const tokenSupplyBaseUnits = React.useMemo(() => {
@@ -402,7 +402,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
     ]
   );
 
-  return (
+  return(
     <div className="developer-page contacts-page">
       <div className="contacts-navbar developer-navbar">
         <div className="contacts-navbar-left">
@@ -502,7 +502,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
                             isOverLimit = kisBase64Length > 5464;
                           }
 
-                          return (
+                          return(
                             <span className={`upload-metadata-size ${isOverLimit ? 'upload-metadata-size--error' : uploadedImage ? 'upload-metadata-size--success' : ''}`}>
                               {uploadedImage ? (isOverLimit ? 'Image exceeds limit' : 'Image uploaded') : 'No image uploaded'}
                             </span>

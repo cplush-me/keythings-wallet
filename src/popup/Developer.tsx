@@ -76,7 +76,7 @@ import { sanitizeUserInput } from '~/lib/ui-security';
 import { createDistributionSubmissionSchema } from '~/lib/validation/distribution';
 import { securityMonitor } from '~/lib/security-monitor';
 
-const PROCESSING_AVATAR_URL = new URL('../../icons/animated2.mp4', import.meta.url).href;
+const PROCESSING_AVATAR_URL = new URL('../../icons/processing-animation.mp4', import.meta.url).href;
 
 // Animation is now handled by Dashboard
 
@@ -460,11 +460,11 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 
   const _tokensResetKey = React.useMemo(() => {
     if (!deferredCreatedTokens.length) {
-      return 'empty';
+      return'empty';
     }
 
     const firstToken = deferredCreatedTokens[0];
-    return `${firstToken.address}:${firstToken.metadata ?? ''}`;
+    return`${firstToken.address}:${firstToken.metadata ?? ''}`;
   }, [deferredCreatedTokens]);
 
 
@@ -727,7 +727,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
     window.addEventListener('focus', handleVisibilityChange);
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
-    return () => {
+    return() => {
       window.removeEventListener('focus', handleVisibilityChange);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
@@ -875,7 +875,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
           const hasDuplicate = existingTokens.some((t) => {
             const existingTicker = (t.ticker || '').toString().toUpperCase();
             const existingName = getTokenDisplayName(t.metadata || '') || '';
-            return (
+            return(
               (tokenTicker && existingTicker === tokenTicker.toUpperCase()) ||
               (tokenName && existingName === tokenName)
             );
@@ -1092,7 +1092,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   const _renderCreateTokenView = () => {
     const formId = 'createTokenForm';
 
-    return (
+    return(
       <div className="contacts-content developer-content developer-content--create-token token-form-page">
         <div className="token-form-layout">
           <div className="unified-page-header token-form-header">
@@ -1314,7 +1314,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   // Render token detail view
   const renderTokenDetailView = () => {
     if (!selectedToken) {
-      return (
+      return(
         <div className="developer-container">
           <div className="contacts-content developer-content">
             <div className="unified-page-header">
@@ -1327,7 +1327,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
     }
 
 
-    return (
+    return(
       <div className="contacts-content developer-content">
         <div className="unified-page-header">
           <div className="token-overview-header-content">
@@ -1461,7 +1461,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                     ? `${Math.round(Number(unallocatedValue * 100n / supplyValue))}%`
                     : '0%';
 
-                  return (
+                  return(
                     <>
                       <div className="token-detail-supply-row">
                         <span className="token-detail-supply-label">Total:</span>
@@ -1502,7 +1502,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                   ? `${Number((supplySnapshot.unallocated * 10000n) / supplySnapshot.total) / 100}%`
                   : '0%';
 
-                return (
+                return(
                   <>
                     <div className="token-detail-supply-row">
                       <span className="token-detail-supply-label">Total:</span>
@@ -1871,7 +1871,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 
   const renderTokenSupplyView = () => {
     if (!selectedToken) {
-      return (
+      return(
         <div className="developer-container">
           <div className="contacts-content developer-content">
             <div className="unified-page-header">
@@ -1886,7 +1886,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
     const viewSupply = supplyState ?? tokenState?.supply ?? null;
     const isLoading = !viewSupply;
 
-    return (
+    return(
       <div className="developer-container">
         <div className="contacts-content developer-content">
           <div className="token-supply-container">
@@ -1915,7 +1915,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                         const distributedPercent = viewSupply.total > 0n
                           ? `${Number((viewSupply.distributed * 10000n) / viewSupply.total) / 100}%`
                           : '0%';
-                        return `${formattedDistributed} (${distributedPercent})`;
+                        return`${formattedDistributed} (${distributedPercent})`;
                       })()
                       : '—'}
                   </span>
@@ -1929,7 +1929,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                         const unallocatedPercent = viewSupply.total > 0n
                           ? `${Number((viewSupply.unallocated * 10000n) / viewSupply.total) / 100}%`
                           : '0%';
-                        return `${formattedUnallocated} (${unallocatedPercent})`;
+                        return`${formattedUnallocated} (${unallocatedPercent})`;
                       })()
                       : '—'}
                   </span>
@@ -1983,7 +1983,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 
   const renderTokenDetailEditView = () => {
     if (!selectedToken) {
-      return (
+      return(
         <div className="contacts-content developer-content">
           <div className="unified-page-header">
             <h1>Token Not Found</h1>
@@ -1993,7 +1993,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
       );
     }
 
-    return (
+    return(
       <div className="contacts-content developer-content developer-content--token-detail-edit">
         <div className="token-detail-edit-layout">
           <div className="unified-page-header token-detail-edit-header">
@@ -2186,7 +2186,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
                       return quotient.toString();
                     }
 
-                    return `${quotient}.${displayFractional}`;
+                    return`${quotient}.${displayFractional}`;
                   })() : ''}
                 </span>
               </div>
@@ -2304,7 +2304,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
     const isSuccess = !tokenCreationError && tokenResult;
     const isError = !!tokenCreationError;
 
-    return (
+    return(
       <div className="send-result" role="status" aria-live="polite">
         <div className="send-result-content">
           <div className="send-result-icon">
@@ -2343,7 +2343,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 
   // Render wallet access view
   const renderWalletAccessView = () => {
-    return (
+    return(
       <div className="contacts-content developer-content developer-content--token-form developer-content--wallet-access token-form-page">
         <div className="token-form-layout">
           <div className="unified-page-header token-form-header">
@@ -2469,7 +2469,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   const renderBlockedAccountsView = () => {
     const tokenAccount = safeTokenAddress(selectedToken?.address);
 
-    return (
+    return(
       <BlockedAccounts
         onAddBlockedAccount={() => navigateTo('add-blocked-account')}
         userClient={client || undefined}
@@ -2488,7 +2488,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   const renderAdminsView = () => {
     const tokenAccount = safeTokenAddress(selectedToken?.address);
 
-    return (
+    return(
       <Admins
         onAddAdmin={() => navigateTo('add-admin')}
         userClient={client || undefined}
@@ -2508,7 +2508,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   const renderAddAdminView = () => {
     const tokenAccount = safeTokenAddress(selectedToken?.address);
 
-    return (
+    return(
       <AddAdmin
         onClose={() =>
           navigateTo('admins', {
@@ -2535,7 +2535,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   const renderAddBlockedAccountView = () => {
     const tokenAccount = safeTokenAddress(selectedToken?.address);
 
-    return (
+    return(
       <AddBlockedAccount
         onComplete={() => {
           // Refresh token state when account is added
@@ -2554,7 +2554,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   const renderApprovedAccountsView = () => {
     const tokenAccount = safeTokenAddress(selectedToken?.address);
 
-    return (
+    return(
       <ApprovedAccounts
         onAddApprovedAccount={() => navigateTo('add-approved-account')}
         userClient={client || undefined}
@@ -2576,7 +2576,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   const renderAddApprovedAccountView = () => {
     const tokenAccount = safeTokenAddress(selectedToken?.address);
 
-    return (
+    return(
       <AddApprovedAccount
         onComplete={() => {
           // Refresh token state when account is added
@@ -2596,7 +2596,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   const renderBurnTokensView = () => {
     if (!selectedToken || !supplyState) return null;
 
-    return (
+    return(
       <BurnTokensPage
         selectedToken={selectedToken}
         supplyState={supplyState}
@@ -2615,7 +2615,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   const renderMintTokensView = () => {
     if (!selectedToken || !supplyState) return null;
 
-    return (
+    return(
       <MintTokensPage
         selectedToken={selectedToken}
         supplyState={supplyState}
@@ -2634,7 +2634,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   const renderDistributeTokensView = () => {
     if (!selectedToken || !supplyState) return null;
 
-    return (
+    return(
       <DistributeTokensPage
         selectedToken={selectedToken}
         supplyState={supplyState}
@@ -2661,7 +2661,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
       ? []
       : viewSupply.history;
 
-    return (
+    return(
       <div className="developer-container">
         {/* Content */}
         <div className="contacts-content developer-content">
@@ -2738,7 +2738,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
       case 'main':
         return renderMainView();
       case 'manage-storage':
-        return (
+        return(
           <ManageStorage
             onBack={() => navigateBack({ fallbackView: 'main' })}
           />
@@ -2760,7 +2760,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
       case 'wallet-access':
         return renderWalletAccessView();
       case 'create-storage':
-        return (
+        return(
           <CreateStorage
             onBack={() => navigateBack({ fallbackView: 'main' })}
           />
@@ -2939,7 +2939,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
       const handleClick = () => dismiss();
       document.addEventListener('click', handleClick);
 
-      return () => {
+      return() => {
         clearTimeout(timeoutId);
         document.removeEventListener('click', handleClick);
       };
@@ -2954,7 +2954,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
     stageClasses.push('sliding-stage--instant');
   }
 
-  return (
+  return(
     <div className="developer-page contacts-page">
       <div className={`contacts-navbar developer-navbar ${activeView === 'token-creation-processing' ? 'developer-navbar--processing' : ''} ${activeView === 'token-creation-result' ? 'developer-navbar--result' : ''}`}>
         <div className="contacts-navbar-left">

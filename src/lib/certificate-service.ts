@@ -38,7 +38,7 @@ export async function fetchAccountCertificates(
     const rawCertificates = await client.getCertificates(undefined);
 
     if (!rawCertificates) {
-      return [];
+      return([]);
     }
 
     const certificateList = Array.isArray(rawCertificates) ? rawCertificates : [rawCertificates];
@@ -51,19 +51,19 @@ export async function fetchAccountCertificates(
 
     const normalized = successes.map(({ data }) => {
       const cert = data.certificate;
-      return {
+      return({
         issuerDN: cert.issuer,
         subjectDN: cert.subject,
         notBefore: cert.notBefore,
         notAfter: cert.notAfter,
         isValid: () => cert.checkValid()
-      } satisfies Certificate;
+      } satisfies Certificate);
     });
 
-    return normalized.sort((a, b) => b.notBefore.getTime() - a.notBefore.getTime());
+    return(normalized.sort((a, b) => b.notBefore.getTime() - a.notBefore.getTime()));
   } catch (error) {
     secureLogger.error('[CertificateService] Failed to fetch certificates:', error);
-    return [];
+    return([]);
   }
 }
 
@@ -87,10 +87,10 @@ export async function fetchCertificatesForAccount(
     client = KeetaNet.UserClient.fromNetwork(network, null, { account });
 
     const certificates = await fetchAccountCertificates(client);
-    return certificates;
+    return(certificates);
   } catch (error) {
     secureLogger.error('[CertificateService] Failed to fetch certificates for account:', error);
-    return [];
+    return([]);
   } finally {
     if (client) {
       try {
@@ -123,13 +123,13 @@ export interface KYCProvider {
 export function parseIssuerName(issuerDN: string): string {
   // Extract CN (Common Name) from DN
   const cnMatch = issuerDN.match(/CN=([^,]+)/i);
-  if (cnMatch) { return cnMatch[1].trim(); }
+  if (cnMatch) { return(cnMatch[1].trim()); }
 
   // Extract O (Organization) as fallback
   const oMatch = issuerDN.match(/O=([^,]+)/i);
-  if (oMatch) { return oMatch[1].trim(); }
+  if (oMatch) { return(oMatch[1].trim()); }
 
-  return issuerDN;
+  return(issuerDN);
 }
 
 /**
@@ -146,7 +146,7 @@ export function parseSubjectInfo(subjectDN: string): { name?: string; email?: st
   const emailMatch = subjectDN.match(/(?:EMAIL|E)=([^,]+)/i);
   if (emailMatch) { info.email = emailMatch[1].trim(); }
 
-  return info;
+  return(info);
 }
 
 /**
@@ -162,7 +162,7 @@ export function formatCertificateValidity(notBefore: Date, notAfter: Date): stri
   const from = notBefore.toLocaleDateString(undefined, options);
   const to = notAfter.toLocaleDateString(undefined, options);
 
-  return `${from} - ${to}`;
+  return(`${from} - ${to}`);
 }
 
 /**
@@ -171,5 +171,5 @@ export function formatCertificateValidity(notBefore: Date, notAfter: Date): stri
 export function isCertificateExpiringSoon(notAfter: Date, daysThreshold = 30): boolean {
   const now = new Date();
   const threshold = new Date(now.getTime() + daysThreshold * 24 * 60 * 60 * 1000);
-  return notAfter <= threshold && notAfter > now;
+  return(notAfter <= threshold && notAfter > now);
 }

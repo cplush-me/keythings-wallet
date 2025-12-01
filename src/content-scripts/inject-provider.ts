@@ -89,7 +89,7 @@ function createInjectionScript(): HTMLScriptElement {
 
     // Log the error but don't break the extension if crx-client-preamble.js is missing
     if (event.target && (event.target as HTMLScriptElement).src.includes('crx-client-preamble.js')) {
-      console.warn('crx-client-preamble.js not found, but continuing without it');
+      secureLogger.warn('crx-client-preamble.js not found, but continuing without it');
       // Create a dummy script to prevent further errors
       const dummyScript = document.createElement('script');
       dummyScript.textContent = 'window.__CRX_PREAMBLE_LOADED__ = true;';
@@ -425,8 +425,8 @@ function setupBridge(): void {
   // Listen for debug messages from background script
   chrome.runtime.onMessage.addListener((message: { type: string; data?: { source: string; message: string; debugData?: unknown }}, _sender, _sendResponse) => {
     if (message.type === 'DEBUG_LOG') {
-      // Forward debug logs to browser console
-      console.debug(`🔐 [${message.data?.source}] ${message.data?.message}:`, message.data?.debugData);
+      // Forward debug logs using secure logger to avoid leaking sensitive values
+      secureLogger.debug(`[DEBUG_LOG][${message.data?.source}] ${message.data?.message}`, message.data?.debugData);
     }
   });
 }

@@ -134,7 +134,7 @@ const AddAdmin: React.FC<AddAdminProps> = ({
   })();
   const isAddressValid = !addressValidationError;
   const tokenAccountAddress = tokenAccount?.publicKeyString.get();
-  
+
   // Get selected permissions for fee calculation
   // Map UI permission IDs to KeetaNet SDK permission flags
   const keetaPermissions = useMemo(() => {
@@ -155,8 +155,8 @@ const AddAdmin: React.FC<AddAdminProps> = ({
 
   // Determine the adjust method based on permissions (same logic as actual operation)
   const adjustMethod = useMemo(() => {
-    return keetaPermissions.includes('ADMIN') 
-      ? KeetaNet.lib.Block.AdjustMethod.SET 
+    return keetaPermissions.includes('ADMIN')
+      ? KeetaNet.lib.Block.AdjustMethod.SET
       : KeetaNet.lib.Block.AdjustMethod.ADD;
   }, [keetaPermissions]);
 
@@ -230,21 +230,21 @@ const AddAdmin: React.FC<AddAdminProps> = ({
 
        // Initialize builder
        const builder = userClient.initBuilder();
-       
+
        // Update accounts context - use the explicit signer when available
        const signerAccount = userClient.signer ?? undefined;
        builder.updateAccounts({
          account: tokenAccount,
          ...(signerAccount ? { signer: signerAccount } : {})
        });
-      
+
        // Use the pre-mapped Keeta permissions from the memoized value
 
        // Check if we're trying to grant delegation permissions
        const hasDelegationPermissions = keetaPermissions.some(p =>
          p === 'PERMISSION_DELEGATE_ADD' || p === 'PERMISSION_DELEGATE_REMOVE'
        );
-       
+
        // If granting delegation permissions, we must also grant ADMIN
        // Delegation flags cannot be re-granted unless the grantor is an admin
        if (hasDelegationPermissions && !keetaPermissions.includes('ADMIN')) {
@@ -254,7 +254,7 @@ const AddAdmin: React.FC<AddAdminProps> = ({
        // Add the permissions using the SDK
        // The account context should be the token account, not the user account
        // Use the same adjust method as the fee calculation
-         
+
        builder.updatePermissions(
          targetAccount,
          new KeetaNet.lib.Permissions(keetaPermissions),
@@ -265,7 +265,7 @@ const AddAdmin: React.FC<AddAdminProps> = ({
 
       // Compute and publish the blocks
       await userClient.publishBuilder(builder);
-      
+
       secureLogger.info('Added admin account', {
         address,
         permissions: selectedPermissions.map(p => p.id),
@@ -275,7 +275,7 @@ const AddAdmin: React.FC<AddAdminProps> = ({
       if (onAdminAdded) {
         onAdminAdded();
       }
-      
+
       onClose();
     } catch (error) {
       secureLogger.error('Failed to add admin account', error);
@@ -298,16 +298,16 @@ const AddAdmin: React.FC<AddAdminProps> = ({
             <h1>Add Permissions</h1>
             <p>Grant administrative permissions to a Keeta address</p>
           </div>
-          
+
           <div className="token-form-body">
             <form className="token-form" id="addAdminForm" onSubmit={handleFormSubmit}>
               <div className="token-form-fields">
                 <div className="token-field-section">
                   <div className="send-section-header">
                     <span className="token-field-label">Give permission to</span>
-                    <Button 
-                      type="button" 
-                      className="send-contacts-button" 
+                    <Button
+                      type="button"
+                      className="send-contacts-button"
                       onClick={toggleContactMenu}
                       disabled={loading}
                       variant="surface"

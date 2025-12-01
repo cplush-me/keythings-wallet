@@ -74,15 +74,15 @@ const SetInfoRequest: FC<SetInfoRequestProps> = ({
   const handleReject = () => onDecision('reject');
 
   const infoFields: Array<{ label: string; value: string | null }> = [];
-  
+
   if (request.info.name && typeof request.info.name === 'string') {
     infoFields.push({ label: 'Name', value: request.info.name });
   }
-  
+
   if (request.info.description && typeof request.info.description === 'string') {
     infoFields.push({ label: 'Description', value: request.info.description });
   }
-  
+
   if (request.info.metadata && typeof request.info.metadata === 'string') {
     // Metadata is base64-encoded JSON, show a truncated version
     try {
@@ -92,7 +92,7 @@ const SetInfoRequest: FC<SetInfoRequestProps> = ({
           imageData: z.string().optional()
         }).optional()
       }).passthrough();
-      
+
       const parseResult = safeParseJson(base64Decoded, MetadataSchema, 'SetInfoRequest.metadata');
       if (parseResult.success) {
         const decoded = parseResult.data;

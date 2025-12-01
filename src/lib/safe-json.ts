@@ -93,10 +93,11 @@ export function safeParseJsonSimple(raw: string): unknown {
  * @param context - Context for logging
  * @returns The serialized object or null if serialization fails
  */
-export function safeSerialize<T>(obj: T, context: string): T | null {
+export function safeSerialize(obj: unknown, context: string): unknown | null {
   try {
+    let serialized: unknown;
     // eslint-disable-next-line no-restricted-syntax -- This is the safe wrapper that ensures serializability
-    const serialized = JSON.parse(JSON.stringify(obj, createJsonReplacer())) as T;
+    serialized = JSON.parse(JSON.stringify(obj, createJsonReplacer()));
     return(serialized);
   } catch (error) {
     secureLogger.error(`${context}: Failed to serialize object`, error);

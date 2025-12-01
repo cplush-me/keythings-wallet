@@ -586,7 +586,7 @@ Before committing code, AI agents must verify ALL items below:
 
 These rules are repeated here for reinforcement (primacy + recency effect):
 
-1. **Build ONCE** - Run `bun run build` only once after implementation
+1. **Build ONCE** - Run `bun run build` after implementation
 2. **Fix linting immediately** - Zero tolerance policy
 3. **Zod for validation** - Not try/catch
 4. **IndexedDB caching** - For browser extension

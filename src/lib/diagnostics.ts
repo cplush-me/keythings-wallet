@@ -55,7 +55,9 @@ export function drainDiagnosticEvents(): readonly DiagnosticEvent[] {
   return(snapshot);
 }
 
-if (import.meta.env.DEV) {
+const isDevelopmentEnv = import.meta.env.DEV;
+
+if (isDevelopmentEnv) {
   const globalObject = globalThis as typeof globalThis & {
     __KEETA_DIAGNOSTICS__?: {
       peek: () => readonly DiagnosticEvent[];

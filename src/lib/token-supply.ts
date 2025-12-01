@@ -125,7 +125,7 @@ export const executeSupplyOperation = async (
   token: TokenAddress,
   amount: bigint,
   action: 'mint' | 'burn',
-  _targetAccount?: GenericAccount
+  _ignoreTargetAccount?: GenericAccount
 ): Promise<void> => {
   const builder = client.initBuilder();
 

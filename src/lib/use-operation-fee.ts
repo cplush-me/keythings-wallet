@@ -10,6 +10,7 @@ import { processTokenMetadata, type TokenFieldType } from './token-service';
 import { secureLogger } from './secure-logger';
 import { setCachedNetworkFee } from './network-fee-cache';
 import type { BuilderNetworkFeeSummary } from '~/types/dapp-requests';
+import { normalizeAccountPublicKey } from './public-key-utils';
 
 export interface UseOperationFeeProps {
   client?: KeetaNet.UserClient;
@@ -226,9 +227,7 @@ export function useOperationFee({
         let summary: BuilderNetworkFeeSummary | null = null;
         const baseToken = client.baseToken;
         if (baseToken) {
-          const baseTokenAddress = (baseToken.publicKeyString?.toString?.() as string | undefined)
-            ?? (baseToken.publicKeyString?.get?.() as string | undefined)
-            ?? '';
+          const baseTokenAddress = normalizeAccountPublicKey(baseToken.publicKeyString) ?? '';
           const processed = await processTokenMetadata(
             baseTokenAddress,
             undefined,

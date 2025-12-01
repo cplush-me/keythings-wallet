@@ -27,8 +27,8 @@ const child = spawn(process.execPath, [tscPath, '--noEmit', '--pretty', '--incre
   stdio: 'inherit',
   env: {
     ...process.env,
-    FORCE_COLOR: process.env.FORCE_COLOR ?? '1',
-  },
+    FORCE_COLOR: process.env.FORCE_COLOR ?? '1'
+  }
 });
 
 child.on('error', (error) => {

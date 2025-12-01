@@ -3,10 +3,16 @@
   "compilerOptions": {
     "types": ["chrome", "vite/client"]
   },
-  "include": ["src"],
-  "exclude": ["tests", "dist", "node_modules"]
+  "include": [
+    "src",
+    "tests",
+    "scripts",
+    "inject-provider.ts",
+    "service-worker.ts",
+    "vite.config.ts"
+  ],
+  "exclude": ["dist", "node_modules", "packages/wallet-core"]
 }
-
 
 
 

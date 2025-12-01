@@ -57,29 +57,37 @@
 }
 
 .wallet-settings-section--export-hex {
-  width: 360px;
-  height: 600px;
+  width: 100%;
+  max-width: 600px;
+  height: auto;
+  min-height: 400px;
 }
 
 .wallet-settings-section--overview {
-  width: 360px;
-  height: 600px;
+  width: 100%;
+  max-width: 600px;
+  height: auto;
+  min-height: 400px;
 }
 
 .wallet-settings-section--export-seed {
-  width: 360px;
-  height: 600px;
+  width: 100%;
+  max-width: 600px;
+  height: auto;
+  min-height: 400px;
   overflow: hidden;
 }
 
 .wallet-settings-section--export-seed .wallet-settings-scroll {
-  height: 520px;
+  min-height: 300px;
   overflow-y: auto;
 }
 
 .wallet-settings-section--delete {
-  width: 360px;
-  height: 600px;
+  width: 100%;
+  max-width: 600px;
+  height: auto;
+  min-height: 400px;
 }
 
 .wallet-settings-section--delete .wallet-settings-scroll {
@@ -89,7 +97,7 @@
 .wallet-settings-shell {
   position: relative;
   width: 100%;
-  max-width: 360px;
+  max-width: 600px;
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -97,6 +105,8 @@
   max-height: 100%;
   min-height: 0;
   margin: 16px auto;
+  padding: 0 var(--page-padding-inline);
+  box-sizing: border-box;
 }
 
 .wallet-settings-stage {
@@ -134,33 +144,12 @@
   pointer-events: none;
 }
 
-.popup-root.side-panel-mode .wallet-settings-navbar {
+/* Responsive settings layout - no mode-specific overrides needed */
+.wallet-settings-navbar {
   width: 100%;
-  max-width: none;
-  padding: 0 var(--page-padding-inline);
-  justify-content: space-between;
 }
 
-.popup-root.side-panel-mode .wallet-settings-shell {
-  margin: 0 auto;
-  width: 100%;
-  max-width: none;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-.popup-root.side-panel-mode .wallet-settings-section,
-.popup-root.side-panel-mode .wallet-settings-section--overview,
-.popup-root.side-panel-mode .wallet-settings-section--export-hex,
-.popup-root.side-panel-mode .wallet-settings-section--export-seed,
-.popup-root.side-panel-mode .wallet-settings-section--delete {
-  width: 100%;
-  max-width: 960px;
-  height: auto;
-  margin: 0 auto;
-}
-
-.popup-root.side-panel-mode .wallet-settings-stage {
+.wallet-settings-stage {
   align-items: flex-start;
 }
 

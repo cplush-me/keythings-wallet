@@ -4,7 +4,6 @@
     "": {
       "name": "keythings-wallet",
       "dependencies": {
-        "@eslint/plugin-kit": "^0.5.0",
         "@keetanetwork/anchor": "^0.0.22",
         "@keetanetwork/currency-info": "^1.2.5",
         "@keetanetwork/keetanet-client": "0.14.12",
