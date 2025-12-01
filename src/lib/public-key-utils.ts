@@ -24,16 +24,16 @@ export function normalizeAccountPublicKey(value: unknown): AccountPublicKeyStrin
 
   const { Account } = KeetaNet.lib;
 
+  type AccountInstance = InstanceType<typeof Account>;
+  const candidate: string | AccountInstance | null | undefined =
+    typeof value === 'string'
+      ? value
+      : Account.isInstance?.(value)
+        ? value
+        : null;
+
   try {
     if (typeof Account.toPublicKeyString === 'function' && candidate !== null && candidate !== undefined) {
-      type AccountInstance = InstanceType<typeof Account>;
-      const candidate: string | AccountInstance | null | undefined =
-        typeof value === 'string'
-          ? value
-          : Account.isInstance?.(value)
-            ? value
-            : null;
-
       const resolved = Account.toPublicKeyString(candidate);
       if (typeof resolved === 'string') {
         const trimmed = resolved.trim();
