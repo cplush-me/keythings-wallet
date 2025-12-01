@@ -2,152 +2,8 @@
 .swap-module-container {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--spacing-xs);
   position: relative;
-}
-
-.swap-card {
-  background: var(--surface-overlay);
-  border: 1px solid var(--border-hairline);
-  border-radius: 12px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.swap-card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.swap-label {
-  font-size: var(--font-size-sm);
-  color: var(--text);
-  font-weight: 500;
-}
-
-.swap-token-pill {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 8px 4px 4px;
-  background: var(--pill-bg);
-  border: 1px solid var(--pill-border);
-  border-radius: 16px;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.swap-token-pill:hover {
-  background: var(--pill-bg-hover);
-  border-color: var(--border-mid);
-}
-
-.swap-token-icon {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.swap-token-icon img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.swap-token-symbol {
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  color: var(--text);
-}
-
-.swap-token-chevron {
-  color: var(--muted);
-  flex-shrink: 0;
-  width: 12px;
-  height: 12px;
-}
-
-.swap-input-row {
-  min-height: 32px;
-  display: flex;
-  align-items: center;
-}
-
-.swap-amount-display-wrapper {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-}
-
-.swap-amount-input {
-  width: 100%;
-  background: transparent;
-  border: none;
-  outline: none;
-  font-size: var(--font-size-lg);
-  font-weight: 500;
-  color: var(--text);
-  font-family: inherit;
-  padding: 0;
-}
-
-.swap-amount-input::placeholder {
-  color: var(--muted);
-}
-
-.swap-amount-display {
-  font-size: var(--font-size-lg);
-  font-weight: 500;
-  color: var(--text);
-}
-
-.swap-amount-subtext {
-  font-size: var(--font-size-xs);
-  color: var(--muted);
-}
-
-.swap-footer-row {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 10px;
-  min-height: 20px;
-}
-
-.swap-balance {
-  font-size: var(--font-size-xs);
-  color: var(--muted);
-  font-weight: 400;
-}
-
-.swap-percentage-controls {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.swap-percent-btn {
-  padding: 0;
-  background: transparent;
-  border: none;
-  font-size: var(--font-size-xs);
-  font-weight: 500;
-  color: var(--info, #6aa8ff);
-  cursor: pointer;
-  transition: opacity 0.15s ease;
-}
-
-.swap-percent-btn:hover {
-  opacity: 0.8;
 }
 
 /* Swap Direction Button - Centered between cards */
@@ -161,10 +17,10 @@
 }
 
 .swap-direction-btn {
-  width: 36px !important;
-  height: 36px !important;
-  min-width: 36px !important;
-  min-height: 36px !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
   padding: 0 !important;
   border-radius: 50% !important;
   background: var(--accent, #8b5cf6) !important;

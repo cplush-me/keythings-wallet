@@ -68,6 +68,8 @@ button.keeta-button.back-chip:active {
   white-space: nowrap;
   line-height: 1.5;
   position: relative;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .modern-tab:hover:not(.modern-tab--disabled) {
@@ -99,6 +101,8 @@ button.keeta-button.back-chip:active {
   opacity: 0.45;
   cursor: not-allowed;
   transform: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .settings-toggle-label {
@@ -857,4 +861,174 @@ textarea.send-input {
     animation: none;
     background: var(--skeleton-highlight);
   }
+}
+
+/* Swap Card Components */
+.swap-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+}
+
+.swap-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.swap-label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: var(--letter-spacing-wide);
+}
+
+.swap-balance {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  color: var(--text-muted);
+}
+
+.swap-balance--clickable {
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.swap-token-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: 6px 12px;
+  min-height: 32px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-border);
+  background: var(--surface-glass);
+  color: var(--text);
+  cursor: pointer;
+  transition: all var(--anim-short) ease;
+  flex-shrink: 0;
+  margin-left: auto; /* Anchor selector to the right edge consistently */
+}
+
+.swap-token-pill:hover {
+  background: var(--surface-glass-hover);
+  border-color: var(--border-strong);
+}
+
+.swap-token-icon {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.swap-token-icon-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.token-fallback-icon {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-overlay);
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.swap-token-symbol {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  flex-grow: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.swap-token-chevron {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: transform var(--anim-short) ease;
+}
+
+.swap-token-pill:hover .swap-token-chevron {
+  transform: rotate(180deg);
+}
+
+/* Ensure consistent input row alignment across input/display modes */
+.swap-input-row {
+  display: flex;
+  align-items: center;
+  height: 44px; /* Fixed height matching control-height + padding */
+  gap: var(--spacing-sm);
+}
+
+.swap-amount-input,
+.swap-amount-display {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--spacing-md);
+  border: none;
+  background: transparent;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text);
+  line-height: 1.2; /* Tight line-height for perfect centering */
+  display: flex;
+  align-items: center;
+  outline: none;
+  text-align: left;
+}
+
+.swap-amount-display-wrapper {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center; /* Center single line display */
+}
+
+.swap-amount-input::placeholder {
+  color: var(--text-muted);
+  font-weight: var(--font-weight-semibold);
+}
+
+.swap-footer-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 20px;
+  margin-top: 4px; /* Subtle lift from input row */
+}
+
+.swap-conversion-rate {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  color: var(--text-muted);
 }

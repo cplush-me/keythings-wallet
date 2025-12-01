@@ -250,7 +250,7 @@ bun audit
 
 ### CI baseline (GitHub Actions)
 
-- `.github/workflows/test.yml` runs on pushes to `main`, pull requests, and manual dispatch.
+- `.github/workflows/ci.yml` runs on pushes to `main`, pull requests, and manual dispatch.
 - Steps execute in order: `bun run lint` -> `bun run build` (once) -> `bun run check:bundle` ->
   `bun tests/validation/validate-manifest.js` -> Playwright browser install -> `bun run test:unit` ->
   `bun run test:integration` -> `bun run test:e2e` -> `bun audit`.
