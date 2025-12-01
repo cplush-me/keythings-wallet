@@ -3,7 +3,7 @@ import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { AccountKeyAlgorithm, assertSignerAccount } from './keeta-account-types';
 import { toBaseFlagNames } from './permissions-utils';
 import { secureLogger } from './secure-logger';
-import { safeParseJson } from './safe-json';
+import { safeParseJsonSimple } from './safe-json';
 
 export interface CreateStorageAccountParams {
   client: KeetaNet.UserClient;
@@ -31,7 +31,7 @@ const normaliseErrorMessage = (error: unknown): string => {
     }
 
     // Attempt to surface meaningful fields without leaking secrets
-    const serialised = safeParseJson(JSON.stringify(error), null);
+    const serialised = safeParseJsonSimple(JSON.stringify(error));
     if (serialised) {
       return (typeof serialised === 'string' ? serialised : JSON.stringify(serialised));
     }
@@ -64,7 +64,7 @@ export async function createStorageAccount({
   permissions
 }: CreateStorageAccountParams): Promise<string> {
   if (!client) {
-    throw(new Error('A connected wallet is required to create storage accounts.'));
+    throw (new Error('A connected wallet is required to create storage accounts.'));
   }
 
   const signerAccount = assertSignerAccount(client.account);
@@ -87,7 +87,7 @@ export async function createStorageAccount({
     const storageAccountCandidate = (pendingStorage as { account?: unknown }).account ?? pendingStorage;
 
     if (!storageAccountCandidate) {
-      throw(new Error('Unable to resolve storage account identifier.'));
+      throw (new Error('Unable to resolve storage account identifier.'));
     }
 
     const storageAddress = Account.toPublicKeyString(
@@ -114,17 +114,17 @@ export async function createStorageAccount({
 
     await client.publishBuilder(builder);
 
-    return(storageAddress ?? '');
+    return (storageAddress ?? '');
   } catch (error) {
     const message = normaliseErrorMessage(error);
     secureLogger.error('Failed to create storage account via user client', { message });
 
     // Check for voting conflict error
     if (message.includes('we have an existing vote for a successor') ||
-        message.includes('cannot vote for this block')) {
-      throw(new Error('Voting Conflict Error: The network has conflicting votes. Please try again in a few moments.'));
+      message.includes('cannot vote for this block')) {
+      throw (new Error('Voting Conflict Error: The network has conflicting votes. Please try again in a few moments.'));
     }
 
-    throw(new Error(`Failed to create storage account: ${message}`));
+    throw (new Error(`Failed to create storage account: ${message}`));
   }
 }

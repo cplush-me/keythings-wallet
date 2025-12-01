@@ -80,7 +80,23 @@ const Storage = React.memo(function Storage() {
         return undefined;
       }
 
+      const looksLikeJson = (value: string): boolean => {
+        const candidate = value.trim();
+        if (!candidate) {
+          return false;
+        }
+        const first = candidate[0];
+        if (first === '{' || first === '[' || first === '"') {
+          return true;
+        }
+        // Simple numeric JSON detection (e.g. "123", "-10.5")
+        return /^[+-]?[0-9.eE\s]+$/.test(candidate);
+      };
+
       const tryParse = (value: string): string | undefined => {
+        if (!looksLikeJson(value)) {
+          return undefined;
+        }
         const parsed = safeParseJsonSimple(value);
         if (typeof parsed === 'string') {
           return parsed;

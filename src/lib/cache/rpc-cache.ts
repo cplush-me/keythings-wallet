@@ -3,7 +3,7 @@
  * Provides specialized caching for read-only RPC methods to reduce network overhead
  */
 
-import { LRUCache } from './LRUCache';
+import { LRUCache } from './lru-cache';
 
 // Method-specific cache TTLs (in milliseconds)
 export const RPC_CACHE_TTL = {
