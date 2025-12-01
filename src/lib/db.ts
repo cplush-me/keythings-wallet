@@ -56,6 +56,12 @@ export interface TokenInfoCacheEntryDB {
   updatedAt: number;
 }
 
+export interface CreatedTokensCacheEntryDB {
+  cacheKey: string;
+  tokens: unknown;
+  updatedAt: number;
+}
+
 export class KeetaDatabase extends Dexie {
   history!: Table<HistoryEntryDB>;
   tokens!: Table<TokenInfoDB>;
@@ -65,6 +71,7 @@ export class KeetaDatabase extends Dexie {
   approvedAccountNames!: Table<AccountNameDB>;
   blockedAccountNames!: Table<AccountNameDB>;
   tokenInfoCache!: Table<TokenInfoCacheEntryDB>;
+  createdTokensCache!: Table<CreatedTokensCacheEntryDB>;
 
   constructor() {
     super('keeta-wallet-db');
@@ -92,6 +99,9 @@ export class KeetaDatabase extends Dexie {
       approvedAccountNames: 'address',
       blockedAccountNames: 'address',
       tokenInfoCache: '&cacheKey'
+    });
+    this.version(5).stores({
+      createdTokensCache: '&cacheKey'
     });
   }
 }

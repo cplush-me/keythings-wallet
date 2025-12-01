@@ -50,6 +50,15 @@ export const test = base.extend<ExtensionFixtures>({
     const logConsoleMessage = (source: string, message: ConsoleMessage): void => {
       const text = message.text();
       const type = message.type();
+      const suppressedSubstrings = [
+        'Video failed to load, showing fallback avatar',
+        'Failed to fetch KTA price data',
+        'Recipient validation failed for fee calculation'
+      ];
+
+      if (suppressedSubstrings.some((pattern) => text.includes(pattern))) {
+        return;
+      }
       // eslint-disable-next-line no-console
       console.log(`[pw:${source}:console:${type}] ${text}`);
     };
@@ -66,6 +75,25 @@ export const test = base.extend<ExtensionFixtures>({
     for (const page of context.pages()) {
       attachLogging(page, 'page');
     }
+
+    await context.route(
+      /https:\/\/api\.coingecko\.com\/api\/v3\/simple\/price.*ids=keeta/i,
+      (route) => {
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ keeta: { usd: 0.15, usd_24h_change: 0 } })
+        });
+      }
+    );
+
+    await context.route('**/processing-animation.mp4', (route) => {
+      route.fulfill({
+        status: 200,
+        contentType: 'video/mp4',
+        body: ''
+      });
+    });
 
     context.on('page', (page) => {
       attachLogging(page, 'page');
@@ -107,38 +135,40 @@ export const test = base.extend<ExtensionFixtures>({
     // Wait a bit for extension to initialize
     await new Promise(resolve => setTimeout(resolve, 1000));
     
-    // Try to get service worker
-    let serviceWorker = context.serviceWorkers()[0];
-    
-    // If not available, wait for it
-    if (!serviceWorker) {
-      try {
-        serviceWorker = await context.waitForEvent('serviceworker', { timeout: 5000 });
-      } catch {
-        // Service worker might not activate immediately
-        // Try getting it from a background page as fallback
-        const backgrounds = context.backgroundPages();
-        if (backgrounds.length > 0) {
-          const url = backgrounds[0].url();
-          const id = url.match(/chrome-extension:\/\/([^\/]+)/)?.[1];
-          if (id) {
-            await use(id);
-            return;
-          }
-        }
-        
-        throw new Error('Could not determine extension ID');
+    const extractId = (url: string | undefined): string | null =>
+      url ? url.match(/chrome-extension:\/\/([^/]+)/)?.[1] ?? null : null;
+
+    const deadline = Date.now() + 15000;
+    while (Date.now() < deadline) {
+      const serviceWorker = context.serviceWorkers()[0];
+      const workerId = extractId(serviceWorker?.url());
+      if (workerId) {
+        await use(workerId);
+        return;
       }
+
+      const background = context.backgroundPages()[0];
+      const bgId = extractId(background?.url());
+      if (bgId) {
+        await use(bgId);
+        return;
+      }
+
+      try {
+        const sw = await context.waitForEvent('serviceworker', { timeout: 500 });
+        const swId = extractId(sw?.url());
+        if (swId) {
+          await use(swId);
+          return;
+        }
+      } catch {
+        // ignore and retry until deadline
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 200));
     }
-    
-    const url = serviceWorker.url();
-    const id = url.match(/chrome-extension:\/\/([^\/]+)/)?.[1];
-    
-    if (!id) {
-      throw new Error('Could not extract extension ID from service worker URL');
-    }
-    
-    await use(id);
+
+    throw new Error('Could not determine extension ID');
   },
 
   extensionPage: async ({ page, extensionId }, use) => {

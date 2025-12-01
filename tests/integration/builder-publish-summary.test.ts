@@ -7,9 +7,25 @@ import type {
   PendingBuilderPublishRequest,
   PendingDappRequest
 } from '~/types/dapp-requests';
+import type { SessionStateSnapshot } from '~/lib/session-types';
 
 const ORIGIN = 'http://localhost:3000';
 const PAGE_URL = `${ORIGIN}/`;
+
+const defaultSessionState: SessionStateSnapshot = {
+  session: {
+    account: { publicKeyString: 'keeta_account' },
+    network: 'test',
+    isLocked: false,
+    failedAttempts: 0,
+    lockoutUntil: null,
+    nextAttemptAllowedAt: null,
+    walletId: null
+  },
+  lockTimeoutMs: 5 * 60 * 1000,
+  hasMnemonic: false,
+  hasUnlockedSeed: false
+};
 
 type Handler = {
   handleRuntimeMessage(
@@ -25,14 +41,33 @@ const deleteChromeGlobal = () => {
 };
 
 const setupChromeForBuilder = () => {
-  vi.stubGlobal('chrome', {
-    runtime: {
-      id: 'test-extension-id',
-      onMessage: { addListener: vi.fn() },
-      getURL: (url: string) => `chrome-extension://test-extension-id/${url}`
-    },
-    storage: {
-      local: {
+    vi.stubGlobal('chrome', {
+      runtime: {
+        id: 'test-extension-id',
+        onMessage: { addListener: vi.fn() },
+        sendMessage: vi.fn((_message: unknown, callback?: (response: unknown) => void) => {
+          let response: unknown = { ok: true };
+
+          if (_message && typeof _message === 'object' && 'type' in _message) {
+            const type = (_message as { type?: string }).type;
+            if (type === 'keeta:session:get-state') {
+              response = { ok: true, state: defaultSessionState };
+            } else if (type === 'keeta:session:get-secrets') {
+              response = { ok: true, state: defaultSessionState, secrets: { mnemonic: null, unlockedSeed: null } };
+            }
+          }
+
+          if (callback) {
+            queueMicrotask(() => callback(response));
+          }
+
+          return undefined;
+        }),
+        lastError: undefined,
+        getURL: (url: string) => `chrome-extension://test-extension-id/${url}`
+      },
+      storage: {
+        local: {
         get: vi.fn(async () => ({})),
         set: vi.fn(async () => undefined),
         remove: vi.fn(async () => undefined)
@@ -132,6 +167,7 @@ describe('WalletProviderHandler builder publish integration', () => {
         builder: unknown;
         generatedAccount: unknown;
       }>;
+      getKeetaTokenMetadata: (token: unknown) => Promise<unknown>;
     };
 
     vi.spyOn(handlerAny, 'assertOriginApproved').mockResolvedValue(undefined);
@@ -159,6 +195,7 @@ describe('WalletProviderHandler builder publish integration', () => {
       builder: {},
       generatedAccount: null
     });
+    vi.spyOn(handlerAny, 'getKeetaTokenMetadata').mockResolvedValue(null);
   });
 
   afterEach(() => {

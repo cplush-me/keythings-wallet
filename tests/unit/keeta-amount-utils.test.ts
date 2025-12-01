@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   extractDecimalsAndFieldTypeFromMetadata,
   formatTokenAmount,
@@ -11,6 +11,16 @@ const encodeMetadata = (metadata: Record<string, unknown>) =>
   Buffer.from(JSON.stringify(metadata), 'utf8').toString('base64');
 
 describe('keeta-amount-utils', () => {
+  let warnSpy: { mockRestore: () => void } | null = null;
+
+  beforeAll(() => {
+    warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterAll(() => {
+    warnSpy?.mockRestore();
+  });
+
   it('extracts decimalPlaces from metadata and formats amounts correctly', () => {
     const metadata = encodeMetadata({ decimalPlaces: 4, name: 'Test Token' });
     const { decimalPlaces, fieldType } = extractDecimalsAndFieldTypeFromMetadata(metadata);

@@ -1,4 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SessionStateSnapshot } from '~/lib/session-types';
+
+const defaultSessionState: SessionStateSnapshot = {
+  session: {
+    account: { publicKeyString: 'keeta_account' },
+    network: 'test',
+    isLocked: false,
+    failedAttempts: 0,
+    lockoutUntil: null,
+    nextAttemptAllowedAt: null,
+    walletId: null,
+  },
+  lockTimeoutMs: 5 * 60 * 1000,
+  hasMnemonic: false,
+  hasUnlockedSeed: false,
+};
 
 const deleteChromeGlobal = () => {
   // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
@@ -47,6 +63,25 @@ describe('WalletProviderHandler extension control security', () => {
       runtime: {
         id: 'test-extension-id',
         onMessage: { addListener: vi.fn() },
+        sendMessage: vi.fn((_message: unknown, callback?: (response: unknown) => void) => {
+          let response: unknown = { ok: true };
+
+          if (_message && typeof _message === 'object' && 'type' in _message) {
+            const type = (_message as { type?: string }).type;
+            if (type === 'keeta:session:get-state') {
+              response = { ok: true, state: defaultSessionState };
+            } else if (type === 'keeta:session:get-secrets') {
+              response = { ok: true, state: defaultSessionState, secrets: { mnemonic: null, unlockedSeed: null } };
+            }
+          }
+
+          if (callback) {
+            queueMicrotask(() => callback(response));
+          }
+
+          return undefined;
+        }),
+        lastError: undefined,
       },
       storage: {
         local: {

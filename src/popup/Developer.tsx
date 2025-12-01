@@ -636,9 +636,27 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
         hasLoadedTokensRef.current = true;
       }
     } catch (error) {
-      secureLogger.error('Failed to load created tokens:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      const errorName = error instanceof Error ? error.name : 'UnknownError';
+
+      secureLogger.error('Failed to load created tokens:', {
+        name: errorName,
+        message: errorMessage
+      });
+
       if (mountedRef.current && tokensRequestIdRef.current === requestId) {
-        setTokensError('Failed to load created tokens');
+        // Provide more specific error messages to users
+        let userFriendlyError = 'Failed to load created tokens';
+
+        if (errorMessage.includes('network') || errorMessage.includes('connection')) {
+          userFriendlyError = 'Network error - please check your connection';
+        } else if (errorMessage.includes('unauthorized') || errorMessage.includes('authentication')) {
+          userFriendlyError = 'Authentication error - please unlock your wallet';
+        } else if (errorMessage.includes('timeout')) {
+          userFriendlyError = 'Request timed out - please try again';
+        }
+
+        setTokensError(userFriendlyError);
       }
     } finally {
       if (tokensRequestIdRef.current === requestId) {

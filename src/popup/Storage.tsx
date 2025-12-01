@@ -155,41 +155,60 @@ const Storage = React.memo(function Storage() {
       let storageRows: StorageRow[];
 
       if (lowLevel.listACLsByPrincipalWithInfo && accountAddress) {
-        const rows = await lowLevel.listACLsByPrincipalWithInfo(accountAddress);
-        storageRows = rows
-          .filter((row) => {
-            try {
-              return typeof row.entity?.isStorage === 'function' ? row.entity.isStorage() : false;
-            } catch {
-              return false;
-            }
-          })
-          .map((acl) => {
-            const entityAddress = acl.entity?.publicKeyString?.get?.() ?? '';
-            const permissionFlags = Array.isArray(acl.permissions?.base?.flags)
-              ? acl.permissions?.base?.flags
-              : [];
+        try {
+          const method = lowLevel.listACLsByPrincipalWithInfo;
+          if (typeof method !== 'function') {
+            secureLogger.warn('listACLsByPrincipalWithInfo is not a function in Storage; returning empty list.');
+            storageRows = [];
+          } else {
+            const rows = await method.call(lowLevel, accountAddress);
+            storageRows = rows
+              .filter((row) => {
+                try {
+                  // Ensure isStorage is called with proper context
+                  const isStorageMethod = row.entity?.isStorage;
+                  if (typeof isStorageMethod !== 'function') {
+                    return false;
+                  }
+                  return isStorageMethod.call(row.entity);
+                } catch {
+                  return false;
+                }
+              })
+              .map((acl) => {
+                const entityAddress = acl.entity?.publicKeyString?.get?.() ?? '';
+                const permissionFlags = Array.isArray(acl.permissions?.base?.flags)
+                  ? acl.permissions?.base?.flags
+                  : [];
 
-            const parsedInfo = StorageInfoSchema.safeParse(acl.info ?? {});
-            const info = parsedInfo.success ? parsedInfo.data : {};
+                const parsedInfo = StorageInfoSchema.safeParse(acl.info ?? {});
+                const info = parsedInfo.success ? parsedInfo.data : {};
 
-            const infoName = info.name?.trim?.() ?? '';
-            const infoDescription = info.description?.trim?.() ?? '';
-            const displayName = infoDescription || infoName;
-            const description = infoDescription || infoName;
-            const metadata = deriveMetadata(info.metadata);
+                const infoName = info.name?.trim?.() ?? '';
+                const infoDescription = info.description?.trim?.() ?? '';
+                const displayName = infoDescription || infoName;
+                const description = infoDescription || infoName;
+                const metadata = deriveMetadata(info.metadata);
 
-            return{
-              address: entityAddress,
-              name: displayName,
-              description,
-              metadata,
-              permissions: {
-                allowDeposits: permissionFlags.includes('STORAGE_DEPOSIT'),
-                allowHolding: permissionFlags.includes('STORAGE_CAN_HOLD')
-              }
-            } satisfies StorageRow;
+                return{
+                  address: entityAddress,
+                  name: displayName,
+                  description,
+                  metadata,
+                  permissions: {
+                    allowDeposits: permissionFlags.includes('STORAGE_DEPOSIT'),
+                    allowHolding: permissionFlags.includes('STORAGE_CAN_HOLD')
+                  }
+                } satisfies StorageRow;
+              });
+          }
+        } catch (error) {
+          secureLogger.error('Storage.listACLsByPrincipalWithInfo failed:', {
+            name: error instanceof Error ? error.name : 'UnknownError',
+            message: error instanceof Error ? error.message : String(error)
           });
+          storageRows = [];
+        }
       } else {
         const acls = await client.listACLsByPrincipal();
         const storageACLs = acls.filter((acl) => {
