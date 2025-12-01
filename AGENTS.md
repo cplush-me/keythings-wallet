@@ -6,7 +6,7 @@ Welcome to the Keythings Wallet monorepo. Follow these rules whenever you modify
 
 These rules apply to EVERY code change. AI agents must memorize and follow these without exception.
 
-1. **RULE: Build Command** → Run `bun run build` ONLY ONCE after implementation (not multiple times)
+1. **RULE: Build Command** → Follow the Commands After Every Change; run the build step only once after implementation (not multiple times).
 2. **RULE: Linting** → Fix linting errors immediately (zero tolerance policy)
 3. **RULE: Zod Validation** → Use Zod for ALL input validation (not try/catch)
 4. **RULE: IndexedDB Caching** → Use IndexedDB for persistent caching in browser extension
@@ -16,14 +16,27 @@ These rules apply to EVERY code change. AI agents must memorize and follow these
 
 ## 🔍 Quick Reference
 
-**Need to build?** → Run `bun run build` ONCE after implementation  
-**Have linting errors?** → Stop and fix immediately before continuing  
+**Need to build?** → Follow the Commands After Every Change and ensure the build step passes.  
+**Have linting errors?** → Stop and fix immediately before continuing.  
 **Need to validate data?** → Use Zod schemas (not try/catch)  
 **Need to cache data?** → Use IndexedDB via service worker  
-**Have build errors?** → Fix them, then rerun `bun run build` once  
+**Have build errors?** → Fix them, then rerun the build step once.  
 **Changing security-critical code?** → Review security checklist at bottom
 
-## KeetaNet SDK Nomenclature (OSS-Ready)
+## Tooling & Enforcement
+
+- **ESLint and TypeScript enforce many of these rules automatically.** Treat `bun run lint` and `bun run typecheck` (see **Section 2 – Commands After Every Change**) as the source of truth for code issues.
+- **AGENTS.md defines the policy.** If ESLint flags something, fix the code or configuration so it aligns with these rules rather than working around the lints.
+- **Do not bypass tooling.** Never silence ESLint or TypeScript errors; update the implementation to satisfy both the tooling and AGENTS.md.
+
+## UI & Design System
+
+- **Use shared primitives** from `src/components/ui` (e.g. `Button`, `Input`, `Modal`, `Drawer`, `Banner`) instead of ad-hoc HTML + Tailwind.
+- **Tailwind is for layout and composition only** (flex, grid, spacing, alignment). Do not override `keeta-*` component colors, radii, or shadows with raw `bg-*` / `text-*` / `border-*` utilities.
+- **Accessibility comes from primitives**: rely on built-in ARIA wiring for inputs, checkboxes, radios, modals, drawers, and tabs.
+- For full rules and examples, see **`docs/ui-design-system.md`**.
+
+## KeetaNet SDK Nomenclature
 
 - **Canonical package**: Always use `@keetanetwork/keetanet-client` as the KeetaNet Client SDK package.
 - **Library naming in prose**:
@@ -41,7 +54,7 @@ These rules apply to EVERY code change. AI agents must memorize and follow these
   - Match SDK field names exactly (e.g. `decimalPlaces`, `ticker`).
   - When exposing higher-level helpers or types, keep SDK types visible in the surface API (e.g. `UserClient`, `TokenAddress`).
 
-## Anchor Nomenclature (OSS-Ready)
+## Anchor Nomenclature 
 
 - **Canonical package**: Always use `@keetanetwork/anchor` for Anchor services.
 - **Library naming in prose**:
@@ -60,50 +73,42 @@ These rules apply to EVERY code change. AI agents must memorize and follow these
 
 ---
 
-## ⚠️ CRITICAL: Build Command Usage - READ THIS FIRST
-
-**🚨 MANDATORY RULE**: The `bun run build` command should be run **ONLY ONCE** after completing your implementation, unless there are actual build errors that need to be fixed.
-
-### ✅ CORRECT Usage:
-- Run `bun run build` **ONCE** after finishing your code changes
-- Rerun `bun run build` **ONLY** if the first run failed with errors that you then fixed
-
-### ❌ INCORRECT Usage:
-- Running `bun run build` multiple times without errors
-- Running `bun run build` twice "just to be sure"
-- Running `bun run build` after every small change
-- Running `bun run build` as a verification step when no errors occurred
-
-**This rule prevents unnecessary build cycles and improves efficiency.**
-
----
-
 ## 🔍 INPUT VALIDATION & ERROR HANDLING
 
-**MANDATORY**: All input validation and data parsing must use Zod schemas. Try/catch blocks should be minimized and used only for truly exceptional cases.
+**MANDATORY**: All input validation and data parsing must use **Zod** schemas. Try/catch blocks are only for truly exceptional I/O or runtime failures.
 
-### Zod Validation Standards
+### Where to Use Zod
 
-**ALWAYS use Zod for:**
-- API response validation
-- User input validation
-- Environment variable validation
-- Configuration validation
-- Third-party data parsing (wallet provider responses, CoinGecko API, etc.)
-- Function parameter validation
-- Message validation (content scripts, background service)
+Always validate with Zod for:
 
-**Installation:**
-```bash
-bun add zod
-```
+- API responses (wallet providers, Anchor, third‑party APIs)
+- User input
+- Environment variables and configuration
+- Third‑party / untrusted data
+- Function parameters and options
+- Messages between extension contexts (content scripts, background, inpage)
 
-### ✅ CORRECT Approach - Using Zod
+### Allowed Try/Catch
+
+Use `try/catch` **only** for:
+
+- Network/fetch requests that may fail
+- File system or storage operations
+- Chrome extension APIs (`chrome.storage`, `chrome.runtime`, etc.)
+- Truly unexpected runtime errors
+
+After a successful `try`, always validate returned data with Zod.
+
+### JSON Parsing
+
+- ESLint **already forbids** direct `JSON.parse()` in application code via `no-restricted-syntax`.
+- Use `safeParseJson` / `safeParseJsonSimple` from `~/lib/safe-json` together with Zod schemas instead of calling `JSON.parse` directly.
+
+### Example Pattern (Correct)
 
 ```typescript
 import { z } from 'zod';
 
-// Define schema
 const WalletResponseSchema = z.object({
   accounts: z.array(z.string()),
   balance: z.string(),
@@ -113,223 +118,34 @@ const WalletResponseSchema = z.object({
   }),
 });
 
-// Validate data
 const result = WalletResponseSchema.safeParse(data);
 
 if (!result.success) {
   console.error('Invalid wallet response:', result.error);
-  // Handle validation error
   return null;
 }
 
-// TypeScript now knows result.data is valid
 const { accounts, balance, network } = result.data;
 ```
 
-### ❌ INCORRECT Approach - Using Try/Catch
-
-```typescript
-// BAD: Don't use try/catch for validation
-try {
-  const accounts = data.accounts; // No type checking
-  const balance = data.balance;   // Could be undefined
-  // ... more unvalidated access
-} catch (error) {
-  console.error('Error:', error);
-}
-```
-
-### Common Zod Patterns
-
-#### API Response Validation:
-```typescript
-const TokenMetadataSchema = z.object({
-  address: z.string(),
-  name: z.string().optional(),
-  ticker: z.string().optional(),
-  decimals: z.number().optional(),
-  metadata: z.string().optional(),
-});
-
-async function fetchTokenMetadata(address: string) {
-  const response = await provider.getTokenMetadata(address);
-  const result = TokenMetadataSchema.safeParse(response);
-  
-  if (!result.success) {
-    console.warn('Invalid token metadata:', result.error);
-    return null;
-  }
-  
-  return result.data;
-}
-```
-
-#### User Input Validation:
-```typescript
-const SendTransactionSchema = z.object({
-  to: z.string().min(1, 'Recipient address required'),
-  amount: z.string().regex(/^\d+(\.\d+)?$/, 'Invalid amount format'),
-  token: z.string().optional(),
-});
-
-function validateTransactionInput(input: unknown) {
-  return SendTransactionSchema.safeParse(input);
-}
-```
-
-#### Message Validation (Extension Specific):
-```typescript
-const ContentMessageSchema = z.object({
-  type: z.enum(['request', 'response', 'event']),
-  id: z.string(),
-  method: z.string().optional(),
-  params: z.array(z.unknown()).optional(),
-  result: z.unknown().optional(),
-  error: z.object({
-    code: z.number(),
-    message: z.string(),
-  }).optional(),
-});
-
-function validateMessage(message: unknown) {
-  return ContentMessageSchema.safeParse(message);
-}
-```
-
-#### Environment Variables:
-```typescript
-const EnvSchema = z.object({
-  NEXT_PUBLIC_SITE_URL: z.string().url().optional(),
-  NODE_ENV: z.enum(['development', 'production', 'test']),
-});
-
-const env = EnvSchema.parse(process.env);
-```
-
-#### Array Validation:
-```typescript
-const TokenListSchema = z.array(
-  z.object({
-    token: z.string(),
-    balance: z.string(),
-    metadata: z.string().optional(),
-  })
-);
-
-const tokens = TokenListSchema.safeParse(rawTokens);
-if (!tokens.success) {
-  console.error('Invalid token list');
-  return [];
-}
-```
-
-### When to Use Try/Catch
-
-**ONLY use try/catch for:**
-- Network requests that might fail
-- File system operations
-- External API calls (fetch, etc.)
-- Chrome extension API calls (chrome.storage, chrome.runtime, etc.)
-- Truly exceptional runtime errors
-
-**Example of Acceptable Try/Catch:**
-```typescript
-async function fetchFromApi(url: string) {
-  try {
-    const response = await fetch(url);
-    const data = await response.json();
-    
-    // Validate with Zod
-    const result = ApiResponseSchema.safeParse(data);
-    if (!result.success) {
-      return null;
-    }
-    
-    return result.data;
-  } catch (error) {
-    // Network error or parsing error
-    console.error('API request failed:', error);
-    return null;
-  }
-}
-```
+Apply this pattern to token metadata, transaction inputs, token lists, messages, environment variables, and any other untrusted data.
 
 ### Prohibited Patterns
 
-❌ **NEVER do this:**
-```typescript
-// BAD: Using try/catch for type checking
-try {
-  const value = data.field.subfield.value;
-} catch {
-  const value = null;
-}
+- ❌ Using `try/catch` as a substitute for validation instead of Zod.
+- ❌ Accessing nested fields on unknown data without validating first.
+- ❌ Ignoring the result of `.safeParse()` or continuing when `success === false`.
+- ❌ Silently suppressing validation or TypeScript errors instead of fixing them.
 
-// GOOD: Use Zod with optional chaining
-const schema = z.object({
-  field: z.object({
-    subfield: z.object({
-      value: z.string().optional(),
-    }).optional(),
-  }).optional(),
-});
-const validated = schema.safeParse(data);
-const value = validated.success ? validated.data.field?.subfield?.value : null;
-```
+### ESLint & Migration Guidance
 
-❌ **NEVER suppress validation errors:**
-```typescript
-// BAD: Silently ignoring validation errors
-const result = schema.safeParse(data);
-// Just continue without checking result.success
-
-// GOOD: Handle validation errors properly
-const result = schema.safeParse(data);
-if (!result.success) {
-  console.error('Validation failed:', result.error);
-  // Show user-friendly error or return fallback
-  return null;
-}
-```
-
-### Type Safety Benefits
-
-Using Zod provides:
-- ✅ **Runtime type checking** - Catch data errors at runtime
-- ✅ **TypeScript inference** - Automatic type inference from schemas
-- ✅ **Clear error messages** - Detailed validation error reports
-- ✅ **Self-documenting code** - Schema serves as documentation
-- ✅ **Prevents runtime crashes** - Invalid data caught before use
-
-### Integration with ESLint
-
-Add these ESLint rules to enforce Zod usage:
-
-```javascript
-// eslint.config.cjs
-{
-  rules: {
-    'no-restricted-syntax': [
-      'error',
-      {
-        selector: 'TryStatement > CatchClause > Identifier',
-        message: 'Use Zod validation instead of try/catch for data validation. Only use try/catch for network requests and external API calls.',
-      },
-    ],
-  },
-}
-```
-
-### Migration Checklist
-
-When refactoring existing code:
-- [ ] Identify all try/catch blocks used for validation
-- [ ] Create Zod schemas for the data being validated
-- [ ] Replace try/catch with `.safeParse()` calls
-- [ ] Add proper error handling for validation failures
-- [ ] Update TypeScript types to match Zod schemas
-- [ ] Test with invalid data to ensure validation works
-- [ ] Remove unnecessary try/catch blocks
+- ESLint already bans direct `JSON.parse()` calls (see `eslint.config.cjs`), and its rule message points to this document. Always route JSON parsing through `safeParseJson` / `safeParseJsonSimple` with Zod schemas.
+- When refactoring existing code:
+  - Identify `try/catch` blocks used for validation.
+  - Introduce Zod schemas and replace those blocks with `.safeParse()`.
+  - Handle validation failures explicitly (return fallback, surface user‑friendly errors, etc.).
+  - Update TypeScript types to align with Zod schemas.
+  - Remove now‑unnecessary validation `try/catch` blocks.
 
 ---
 
@@ -345,118 +161,64 @@ Run the following before committing changes:
 
 ---
 
-## 2. Required Commands After Every Task
-Run the following commands ONCE after completing your implementation:
+## 2. Commands After Every Change
+
+Run the following commands **at the end of any change** (once you believe the implementation is ready):
 
 ```bash
-bun run build        # Run ONCE after implementation (Bun-optimized build)
-bun audit            # Check for vulnerabilities
+bun run lint
+bun run typecheck
+bun run build
 ```
 
 **🚨 Build Command Rules:**
-- **MANDATORY**: Run `bun run build` **EXACTLY ONCE** after implementation
-- **ONLY RERUN** if the first run failed with errors that you then fixed
-- **NEVER RUN** multiple times "just to be sure" or for verification
-- **NEVER RUN** after every small change - wait until implementation is complete
-- All commands must finish with no errors or warnings before proceeding
+- **MANDATORY**: Run the build step (`bun run build`) **EXACTLY ONCE** per change.
+- **ONLY RERUN** if the first run failed with errors that you then fixed.
+- **NEVER RUN** multiple times "just to be sure" or for verification.
+- **NEVER RUN** after every small change – wait until implementation is complete.
+- All commands must finish with no errors or warnings before proceeding.
 
 ---
 
-## 2.1. MANDATORY: Immediate Warning and Linting Resolution
+## 2.1. MANDATORY: Linting & Warning Policy
 
-**🚨 ZERO TOLERANCE POLICY**: All warnings and linting issues must be addressed immediately upon detection. No warnings or linting errors should be left unresolved.
+**🚨 ZERO TOLERANCE POLICY**
 
-### Immediate Action Required:
-1. **Run `bun run lint`** after every code change to detect issues
-2. **Fix ALL warnings and errors** before proceeding with any other tasks
-3. **Never silence or ignore** warnings - they indicate real code quality issues
-4. **Address linting issues** as soon as they appear, not at the end
+- All warnings and linting issues must be fixed **immediately** when detected.
+- Never continue coding or commit with any warnings, linting errors, TypeScript errors, or build failures.
 
-### Warning Categories and Required Actions:
+### Commands
 
-#### 🚨 **Critical Issues (MUST FIX IMMEDIATELY)**
-- **TypeScript errors**: Type mismatches, missing types, compilation failures
-- **Security warnings**: Unsafe operations, exposed secrets, vulnerability alerts
-- **Build failures**: Code that prevents successful compilation
-- **Runtime errors**: Code that will crash at runtime
+See **Section 2 – Commands After Every Change** for the exact commands to run at the end of a change.
 
-#### ⚠️ **High Priority Warnings (FIX BEFORE CONTINUING)**
-- **ESLint errors**: Code style violations, unused variables, missing dependencies
-- **Import/export issues**: Missing imports, circular dependencies, unused exports
-- **Type safety warnings**: `any` types, missing type annotations, unsafe operations
-- **Performance warnings**: Memory leaks, inefficient operations, bundle size issues
+### Workflow (Every Change)
 
-#### 💡 **Code Quality Warnings (FIX BEFORE COMMIT)**
-- **Style inconsistencies**: Formatting, naming conventions, code organization
-- **Dead code**: Unused functions, variables, or imports
-- **Accessibility issues**: Missing ARIA labels, keyboard navigation problems
-- **Best practice violations**: React patterns, security practices, performance optimizations
+1. Make code changes.
+2. Run the commands in **Section 2 – Commands After Every Change**.
+3. Fix **all** warnings, errors, and failures.
+4. Re-run linting and typechecking until clean.
+5. Only re-run the build step if you fixed a build error.
 
-### Required Linting Commands:
-```bash
-# Check for linting issues in specific files
-bun run lint src/lib/keeta-amount-utils.ts src/components/Dashboard.tsx
+### Immediate Action Triggers
 
-# Check for all linting issues in the project
-bun run lint
+- Any lint warning or ESLint error → stop and fix immediately.
+- Any TypeScript error → stop and fix immediately.
+- Any build failure → stop and fix immediately.
+- Any security warning or vulnerability alert → stop and fix immediately.
 
-# Fix auto-fixable issues
-bun run lint --fix
-```
+### Prohibited Patterns & Workflows
 
-### Warning Resolution Process:
-1. **Detect**: Use `bun run lint` to identify all issues
-2. **Categorize**: Determine severity level (Critical/High/Quality)
-3. **Fix**: Address each issue with an appropriate solution
-4. **Verify**: Re-run `bun run lint` to confirm resolution
-5. **Build**: Run `bun run build` once to ensure no regressions
+- ❌ **NEVER** use `// eslint-disable` or similar comments to hide issues.
+- ❌ **NEVER** ignore TypeScript errors with `// @ts-ignore`.
+- ❌ **NEVER** leave unused imports, variables, or dead code.
+- ❌ **NEVER** continue coding or commit with warnings or linting errors.
 
-### Prohibited Actions:
-- ❌ **NEVER** use `// eslint-disable` comments to silence warnings
-- ❌ **NEVER** ignore TypeScript errors with `// @ts-ignore`
-- ❌ **NEVER** leave unused imports or variables
-- ❌ **NEVER** commit code with warnings or linting errors
-- ❌ **NEVER** suppress warnings without fixing the underlying issue
+### Quality Gate Requirements
 
-### Quality Gate Requirements:
-- **All linting errors must be resolved** before any commit
-- **All warnings must be addressed** before any commit
-- **Clean build output** with no warnings or errors
-- **All tests must pass** after fixing linting issues
-- **No new warnings introduced** by the changes
-
----
-
-## 2.2. MANDATORY: Warning and Linting Workflow
-
-**Every code change must follow this exact workflow to maintain a clean codebase:**
-
-### Step-by-Step Process:
-1. **Make Code Changes** - Implement the required functionality
-2. **Run `bun run lint`** - Check for any warnings or errors immediately
-3. **Fix ALL Issues** - Address every warning and error found
-4. **Re-run `bun run lint`** - Verify all issues are resolved
-5. **Run `bun run build`** - Verify clean compilation (once only)
-6. **Run `bun audit`** - Check for security vulnerabilities
-
-### Immediate Action Triggers:
-- **Any warning detected** → Stop current task, fix immediately
-- **Any linting error** → Stop current task, fix immediately  
-- **Any TypeScript error** → Stop current task, fix immediately
-- **Any build failure** → Stop current task, fix immediately
-
-### Prohibited Workflows:
-- ❌ **NEVER** continue coding with warnings present
-- ❌ **NEVER** commit code with any warnings or errors
-- ❌ **NEVER** ignore linting issues "for later"
-- ❌ **NEVER** use suppression comments instead of fixing issues
-
-### Quality Standards:
-- **Zero warnings** - All warnings must be resolved
-- **Zero errors** - All errors must be resolved
-- **Clean build** - No compilation warnings or errors
-- **Passing tests** - All tests must pass after fixes
-- **Clean audit** - No high-severity vulnerabilities
+- **Zero warnings** and **zero errors** before any commit.
+- **Clean build output** with no compilation warnings or errors.
+- **All tests pass** after fixes.
+- **No new high-severity vulnerabilities** introduced.
 
 ---
 
@@ -549,10 +311,8 @@ Feedback must be organized by priority:
 
 ### Quality Gate Verification
 Before final approval, confirm:
-- `bun run build` passes
-- `bun run lint` shows no warnings or errors (run after every change)
-- `bun run build` completed successfully without errors or warnings (run only once unless errors occurred)
-- `bun audit` reports no high-severity vulnerabilities.
+- Commands in **Section 2 – Commands After Every Change** have been run and completed successfully.
+- `bun run audit` reports no high-severity vulnerabilities.
 - No new security vulnerabilities introduced.
 - Follows established Keythings architectural and style patterns.
 
@@ -563,9 +323,8 @@ Before final approval, confirm:
 Before committing code, AI agents must verify ALL items below:
 
 ### Code Quality
-- [ ] Run `bun run lint` → ALL errors fixed (zero tolerance)
-- [ ] Run `bun run build` → ONCE only, no errors
-- [ ] Run `bun audit` → No critical vulnerabilities
+- [ ] Run commands in **Section 2 – Commands After Every Change** and ensure they pass (no warnings or errors).
+- [ ] Run `bun run audit` → No critical vulnerabilities.
 
 ### Golden Rules Compliance
 - [ ] Built only ONCE (not multiple times)?
@@ -579,17 +338,5 @@ Before committing code, AI agents must verify ALL items below:
 - [ ] External data validated with Zod?
 - [ ] No hardcoded secrets?
 - [ ] Using secure storage abstractions?
-
----
-
-## 🔄 SPACED REPETITION - Core Rules
-
-These rules are repeated here for reinforcement (primacy + recency effect):
-
-1. **Build ONCE** - Run `bun run build` after implementation
-2. **Fix linting immediately** - Zero tolerance policy
-3. **Zod for validation** - Not try/catch
-4. **IndexedDB caching** - For browser extension
-5. **Security first** - Never log secrets
 
 ---

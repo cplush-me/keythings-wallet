@@ -437,7 +437,7 @@ When a new reusable UI element is needed:
 
 ---
 
-## 10. Do & Donf Summary
+## 10. Do & Don’t Summary
 
 - **Do**
   - **Do** favor primitives from `src/components/ui` over custom HTML.
@@ -445,9 +445,9 @@ When a new reusable UI element is needed:
   - **Do** use `invalid`, `error`, and `InputMessage` for validation states.
   - **Do** rely on built-in ARIA handling instead of rewriting accessibility from scratch.
 
-- **Don 19t**
-  - **Dont** restyle primitives with conflicting `bg-*`, `text-*`, `border-*` Tailwind classes.
-  - **Dont** reimplement patterns already covered by `Banner`, `Button`, `Modal`, etc.
-  - **Dont** bypass the shared CSS tokens with hard-coded colors or radii.
+- **Don’t**
+  - **Don’t** restyle primitives with conflicting `bg-*`, `text-*`, `border-*` Tailwind classes.
+  - **Don’t** reimplement patterns already covered by `Banner`, `Button`, `Modal`, etc.
+  - **Don’t** bypass the shared CSS tokens with hard-coded colors or radii.
 
 By following these rules, new UI work stays visually consistent, accessible, and easy to maintain across the wallet.
