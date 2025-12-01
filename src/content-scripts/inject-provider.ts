@@ -423,7 +423,7 @@ function setupBridge(): void {
   });
 
   // Listen for debug messages from background script
-  chrome.runtime.onMessage.addListener((message: { type: string; data?: { source: string; message: string; debugData?: unknown }}, _sender, _sendResponse) => {
+  chrome.runtime.onMessage.addListener((message: { type: string; data?: { source: string; message: string; debugData?: unknown }}, _ignoreSender, _ignoreSendResponse) => {
     if (message.type === 'DEBUG_LOG') {
       // Forward debug logs using secure logger to avoid leaking sensitive values
       secureLogger.debug(`[DEBUG_LOG][${message.data?.source}] ${message.data?.message}`, message.data?.debugData);

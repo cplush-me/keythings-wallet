@@ -1,4 +1,4 @@
-import type { PermissionsInstance, PermissionsInput, PermissionFlagNames } from '@keetanetwork/wallet-core';
+import type { PermissionsInstance, PermissionsInput } from '@keetanetwork/wallet-core';
 import {
   Permissions,
   ensurePermissions,
@@ -37,11 +37,11 @@ const normaliseOffsets = (offsets: unknown): number[] =>
 
 export const toBaseFlagNames = (flags?: readonly string[] | null): BaseFlagNames => {
   if (!flags?.length) {
-    return([] as BaseFlagNames);
+    return([]);
   }
 
-  const filtered = flags.filter(isBaseFlagName) as PermissionFlagNames;
-  return([...filtered] as BaseFlagNames);
+  const filtered = flags.filter(isBaseFlagName);
+  return(filtered);
 };
 
 export const toOptionalBaseFlagNames = (
@@ -71,9 +71,10 @@ const coercePermissionsInput = (value: unknown): PermissionsInput | undefined =>
 
       if (baseFlags.every((flag) => typeof flag === 'string')) {
         const normalisedFlags = toBaseFlagNames(baseFlags);
-        return([normalisedFlags, normaliseOffsets(offsets)] as PermissionsInput);
+        return([normalisedFlags, normaliseOffsets(offsets)]);
       }
 
+      // Return as-is since we can't validate the structure further
       return(value as PermissionsInput);
     }
 
@@ -82,6 +83,7 @@ const coercePermissionsInput = (value: unknown): PermissionsInput | undefined =>
     }
   }
 
+  // Return as-is since we can't validate the structure further
   return(value as PermissionsInput);
 };
 

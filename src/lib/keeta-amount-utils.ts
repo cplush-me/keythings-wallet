@@ -13,6 +13,18 @@ import type { TokenFieldType } from '~/types/token';
 
 export type MetadataRecord = { [key: string]: unknown };
 
+export type KeetaTokenIcon = MetadataRecord & {
+  type: 'badge' | 'badge-square' | 'image';
+  letter?: string;
+  bgColor?: string;
+  textColor?: string;
+  shape?: 'circle' | 'square';
+  svg?: string;
+  imageData?: string;
+  format?: string;
+  mimeType?: string;
+};
+
 const isRecord = (value: unknown): value is MetadataRecord =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -83,12 +95,12 @@ export function extractDecimalsAndFieldTypeFromMetadata(metadata?: string): {
  * Divides by 10^decimalPlaces to convert from raw blockchain amount to display value
  * @param rawAmount - Raw BigInt amount from blockchain
  * @param decimalPlaces - Decimal places from token metadata (0 if not available)
- * @param _fieldType - Deprecated parameter, kept for API compatibility
+ * @param _ignoreFieldType - Deprecated parameter, kept for API compatibility
  */
 export function formatTokenAmount(
   rawAmount: bigint,
   decimalPlaces: number = 0,
-  _fieldType: 'decimalPlaces' = 'decimalPlaces'
+  _ignoreFieldType: 'decimalPlaces' = 'decimalPlaces'
 ): string {
   const amount = BigInt(rawAmount);
 
@@ -168,7 +180,7 @@ function trimImmaterialDecimalZeros(value: string): string {
 export function formatTokenAmountForDisplay(
   rawAmount: bigint,
   decimalPlaces: number = 0,
-  _fieldType: 'decimalPlaces' = 'decimalPlaces'
+  _ignoreFieldType: 'decimalPlaces' = 'decimalPlaces'
 ): string {
   return(formatTokenAmount(rawAmount, decimalPlaces));
 }
@@ -179,7 +191,7 @@ export function formatTokenAmountForDisplay(
 export function formatTokenAmountWithCommas(
   rawAmount: bigint,
   decimalPlaces: number = 0,
-  _fieldType: 'decimalPlaces' = 'decimalPlaces'
+  _ignoreFieldType: 'decimalPlaces' = 'decimalPlaces'
 ): string {
   const formatted = formatTokenAmount(rawAmount, decimalPlaces);
   const withCommas = formatNumberWithCommas(formatted);
@@ -245,7 +257,7 @@ const normaliseDecimalInput = (
 export function parseDecimalStringToBigInt(
   decimalString: string,
   decimalPlaces: number = 0,
-  _fieldType: 'decimalPlaces' = 'decimalPlaces'
+  _ignoreFieldType: 'decimalPlaces' = 'decimalPlaces'
 ): bigint {
   const normalised = normaliseDecimalInput(decimalString);
 
@@ -318,47 +330,6 @@ export function getTokenAccessModeFromMetadata(metadata?: string | null): 'priva
 /**
  * Keeta Token Icon Standard (KIS) utilities
  */
-export type KeetaTokenIcon = MetadataRecord & {
-  type: 'badge' | 'badge-square' | 'image';
-  letter?: string;
-  bgColor?: string;
-  textColor?: string;
-  shape?: 'circle' | 'square';
-  svg?: string;
-  imageData?: string;
-  format?: string;
-  mimeType?: string;
-};
-
-const isOptionalString = (value: unknown): value is string | undefined =>
-  value === undefined || typeof value === 'string';
-
-const isValidShape = (value: unknown): value is KeetaTokenIcon['shape'] =>
-  value === undefined || value === 'circle' || value === 'square';
-
-const _isKeetaTokenIcon = (icon: MetadataRecord): icon is KeetaTokenIcon => {
-  const type = icon.type;
-  if (type !== 'badge' && type !== 'badge-square' && type !== 'image') {
-    return(false);
-  }
-
-  if (!isValidShape(icon.shape)) {
-    return(false);
-  }
-
-  const optionalStringKeys = [
-    'letter',
-    'bgColor',
-    'textColor',
-    'svg',
-    'imageData',
-    'format',
-    'mimeType'
-  ] as const;
-
-  return(optionalStringKeys.every(key => isOptionalString(icon[key])));
-};
-
 /**
  * Retrieves token icon data from metadata
  * V2 format: SVG preferred (iconSvg), raster fallback (icon/iconType)
@@ -649,7 +620,7 @@ export function calculateKtaUsdValue(
   ktaAmount: bigint,
   ktaPrice: number,
   decimalPlaces: number = 9,
-  _fieldType: TokenFieldType = 'decimalPlaces'
+  _ignoreFieldType: TokenFieldType = 'decimalPlaces'
 ): number {
   // Convert KTA amount to decimal representation
   const divisor = 10n ** BigInt(decimalPlaces);
@@ -667,7 +638,7 @@ export function formatKtaWithUsdValue(
   ktaAmount: bigint,
   ktaPriceData: KtaPriceData | null,
   decimalPlaces: number = 9,
-  _fieldType: TokenFieldType = 'decimalPlaces'
+  _ignoreFieldType: TokenFieldType = 'decimalPlaces'
 ): { amount: string; usdValue: string; change24h: string; changeColor: string } {
   const formattedAmount = formatTokenAmountWithCommas(ktaAmount, decimalPlaces);
 

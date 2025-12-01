@@ -116,3 +116,6 @@ packages/wallet-core/docs/
 lint_output.txt
 lint_errors.txt
 lint-results.txt
+
+# Security fuzz test results (temporary artifacts)
+docs/security/*fuzz-results.json

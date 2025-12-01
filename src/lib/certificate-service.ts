@@ -51,13 +51,14 @@ export async function fetchAccountCertificates(
 
     const normalized = successes.map(({ data }) => {
       const cert = data.certificate;
-      return({
+      const certificate: Certificate = {
         issuerDN: cert.issuer,
         subjectDN: cert.subject,
         notBefore: cert.notBefore,
         notAfter: cert.notAfter,
         isValid: () => cert.checkValid()
-      } satisfies Certificate);
+      };
+      return certificate;
     });
 
     return(normalized.sort((a, b) => b.notBefore.getTime() - a.notBefore.getTime()));
@@ -94,7 +95,8 @@ export async function fetchCertificatesForAccount(
   } finally {
     if (client) {
       try {
-        const clientWithDestroy = client as UserClient & { destroy?: () => Promise<void> };
+        // Type guard for destroy method
+        const clientWithDestroy = client as { destroy?: () => Promise<void> };
         if (typeof clientWithDestroy.destroy === 'function') {
           await clientWithDestroy.destroy();
         }

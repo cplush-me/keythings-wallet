@@ -109,7 +109,6 @@ type BlockInstance = InstanceType<typeof KeetaNet.lib.Block>;
 function isObject(value: unknown): value is { [key: string]: unknown } {
   return(typeof value === 'object' && value !== null);
 }
-
 const toTrimmedString = (value: unknown): string | null => {
   if (typeof value === 'string') {
     const trimmed = value.trim();
@@ -345,13 +344,6 @@ type BuilderReceiveParams = Parameters<BuilderInstance['receive']>;
 type BuilderPermissionsParam = BuilderUpdatePermissionsParams[1];
 type BuilderOptionsParam = BuilderUpdatePermissionsParams[4];
 type AccountInstance = ReturnType<typeof KeetaNet.lib.Account.fromPublicKeyString>;
-type FilteredStapleMap = ReturnType<UserClientInstance['filterStapleOperations']>;
-type StapleEntry = FilteredStapleMap[keyof FilteredStapleMap] extends (infer Entry)[] ? Entry : never;
-type _StapleOperationRecord = StapleEntry extends { filteredOperations: infer Ops }
-  ? Ops extends (infer Operation)[]
-    ? Operation
-    : never
-  : never;
 
 const isPermissionFlagArray = (value: unknown): value is PermissionFlagNames =>
   Array.isArray(value) && value.every((flag) => typeof flag === 'string');
@@ -1035,6 +1027,24 @@ type BackgroundResponse = {
   error?: SerializedKeetaError;
 };
 
+const SerializedKeetaErrorSchema = z
+  .object({
+    name: z.string(),
+    message: z.string(),
+    stack: z.string().optional(),
+    code: z.number(),
+    data: z.unknown().optional()
+  })
+  .loose();
+
+const BackgroundResponseSchema = z
+  .object({
+    id: z.number(),
+    result: z.unknown().optional(),
+    error: SerializedKeetaErrorSchema.optional()
+  })
+  .loose();
+
 type BackgroundStateMessage = {
   target: typeof KEYTHINGS_CONTENT_BRIDGE_TARGET;
   type: 'state';
@@ -1705,6 +1715,8 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
   }
 }
 
+void _parsePendingRequest;
+
 function toTokenAddressString(value: unknown): string | null {
   return(toStringIfPossible(value));
 }
@@ -1895,20 +1907,28 @@ class WalletProviderHandler {
 
         // Force complete serialization before sending to prevent SDK object leakage
         const serialized = safeSerialize(response, 'RPC response serialization');
-        if (serialized) {
-          sendResponse(serialized);
-        } else {
+        if (!serialized) {
           secureLogger.error('Failed to serialize RPC response');
-          // Send minimal error response
-          interface RpcMessage {
-            id: number;
-          }
-          const rpcMessage = message as RpcMessage;
           sendResponse({
-            id: rpcMessage.id,
+            id: message.id,
             error: makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Response serialization failed')
           });
+          return;
         }
+
+        const validation = BackgroundResponseSchema.safeParse(serialized);
+        if (!validation.success) {
+          secureLogger.error('Failed to validate serialized RPC response', {
+            issues: validation.error.issues
+          });
+          sendResponse({
+            id: message.id,
+            error: makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Response serialization validation failed')
+          });
+          return;
+        }
+
+        sendResponse(validation.data);
         return;
       }
 
@@ -2137,8 +2157,6 @@ class WalletProviderHandler {
     pageUrl: string | null,
     request: PendingRequestInput
   ): Promise<PendingDappRequest> {
-    const _requests = await this.getPendingDappRequestsMap();
-
     const baseRequest = {
       id: this.generateRequestId(),
       origin,
@@ -2402,10 +2420,12 @@ class WalletProviderHandler {
   }> {
     const validated = BuilderOperationsSchema.safeParse(operations);
     if (!validated.success) {
-      throw(makeSerializedError(
-        KETA_ERROR_CODES.UNKNOWN_ERROR,
-        'Invalid builder operations payload'
-      ));
+      const error = new Error('Invalid builder operations payload');
+      Object.defineProperty(error, 'code', {
+        value: KETA_ERROR_CODES.UNKNOWN_ERROR,
+        enumerable: true
+      });
+      throw error;
     }
 
     const normalisedOperations = parseBuilderOperations(validated.data);
@@ -2456,7 +2476,7 @@ class WalletProviderHandler {
     );
 
     const transfers: BuilderTransferSummary[] = [];
-    sendOperations.forEach((entry, _index) => {
+    sendOperations.forEach((entry) => {
       transfers.push({
         id: transfers.length,
         type: 'send',
@@ -5120,7 +5140,6 @@ class WalletProviderHandler {
   private async getBalance(address: string): Promise<string> {
     try {
       const { client } = await this.getUserClient();
-      const _baseTokenAddress = toTokenAddressString(client.baseToken) ?? '';
       const token = toTokenAddressString(address) ?? toTokenAddressString(client.baseToken);
       if (!token) {
         return('0x0');
@@ -5631,7 +5650,7 @@ class WalletProviderHandler {
 
 
 
-  private async getKeetaHistory(_account: string): Promise<{ records: { [key: string]: unknown }[] }> {
+  private async getKeetaHistory(_ignoreAccount: string): Promise<{ records: { [key: string]: unknown }[] }> {
     try {
       const { client } = await this.getUserClient();
       const history = await client.history();

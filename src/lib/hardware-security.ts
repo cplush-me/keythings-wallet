@@ -3,13 +3,6 @@
  * Provides hardware-backed key storage for maximum security
  */
 
-type _HardwareKeyInfo = {
-  credentialId: string;
-  publicKey: Uint8Array;
-  createdAt: number;
-  keyType: 'wallet-seed' | 'encryption-key';
-};
-
 type HardwareSecurityOptions = {
   requireUserVerification?: boolean;
   authenticatorAttachment?: 'platform' | 'cross-platform';

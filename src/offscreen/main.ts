@@ -9,6 +9,7 @@ import {
   type NormalisedStoredSecret,
   type StoredSecret
 } from '../lib/secure-store';
+import { z } from 'zod';
 
 const SECURE_STORE_MESSAGE = 'keeta:secure-store:request';
 const SECURE_STORE_PING_MESSAGE = 'keeta:secure-store:ping';
@@ -42,15 +43,16 @@ type StructuredPayloadMap = {
 const isRecord = (value: unknown): value is { [key: string]: unknown } =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const isSecureStoreRequest = (value: unknown): value is SecureStoreRequest => {
-  if (!isRecord(value)) {
-    return(false);
-  }
+const SecureStoreRequestSchema = z.object({
+  type: z.string(),
+  requestId: z.string(),
+  operation: z.enum(['secureStoreGet', 'secureStoreSet', 'secureStoreRemove', 'encryptSeed', 'decryptSeed', 'migrateStoredSecret']),
+  payload: z.unknown()
+});
 
-  return(value.type === SECURE_STORE_MESSAGE &&
-    typeof value.requestId === 'string' &&
-    typeof value.operation === 'string' &&
-    typeof value.payload !== 'undefined');
+const isSecureStoreRequest = (value: unknown): value is SecureStoreRequest => {
+  const result = SecureStoreRequestSchema.safeParse(value);
+  return result.success && result.data.type === SECURE_STORE_MESSAGE;
 };
 
 type SecureStorePingMessage = { type: typeof SECURE_STORE_PING_MESSAGE };
@@ -112,21 +114,35 @@ const normalisePayload = (
   switch (operation) {
     case 'secureStoreGet':
     case 'secureStoreRemove': {
-      const { key } = payload;
+      const payloadRecord = payload as { key?: unknown };
+      const { key } = payloadRecord;
       if (typeof key !== 'string') {
         throw(new Error('Secure store key must be a string'));
       }
-      return({ key });
+      return({ key } as StructuredPayloadMap[typeof operation]);
     }
     case 'secureStoreSet': {
-      const { key, secret } = payload;
+      const payloadRecord = payload as { key?: unknown; secret?: unknown };
+      const { key, secret } = payloadRecord;
       if (typeof key !== 'string' || !isRecord(secret)) {
         throw(new Error('Invalid secure store set payload'));
       }
-      return({ key, secret: secret as StoredSecret });
+      // Validate with Zod instead of assertion
+      const StoredSecretSchema = z.object({
+        saltB64: z.string().min(1),
+        ivB64: z.string().min(1),
+        dataB64: z.string().min(1),
+        version: z.number().int().optional()
+      });
+      const secretParse = StoredSecretSchema.safeParse(secret);
+      if (!secretParse.success) {
+        throw(new Error('Invalid secret format'));
+      }
+      return({ key, secret: secretParse.data });
     }
     case 'encryptSeed': {
-      const { seed, password, mnemonic } = payload;
+      const payloadRecord = payload as { seed?: unknown; password?: unknown; mnemonic?: unknown };
+      const { seed, password, mnemonic } = payloadRecord;
       if (typeof password !== 'string') {
         throw(new Error('Password must be a string'));
       }
@@ -135,18 +151,41 @@ const normalisePayload = (
       return({ seed: seedBytes, password, mnemonic: normalisedMnemonic });
     }
     case 'decryptSeed': {
-      const { secret, password } = payload;
+      const payloadRecord = payload as { secret?: unknown; password?: unknown };
+      const { secret, password } = payloadRecord;
       if (!isRecord(secret) || typeof password !== 'string') {
         throw(new Error('Invalid decrypt payload'));
       }
-      return({ secret: secret as NormalisedStoredSecret, password });
+      const NormalisedStoredSecretSchema = z.object({
+        saltB64: z.string().min(1),
+        ivB64: z.string().min(1),
+        dataB64: z.string().min(1),
+        version: z.number().int().optional(),
+        legacyMnemonic: z.string().optional()
+      });
+      const secretParse = NormalisedStoredSecretSchema.safeParse(secret);
+      if (!secretParse.success) {
+        throw(new Error('Invalid secret format'));
+      }
+      return({ secret: secretParse.data, password });
     }
     case 'migrateStoredSecret': {
-      const { key, password, secret } = payload;
+      const payloadRecord = payload as { key?: unknown; password?: unknown; secret?: unknown };
+      const { key, password, secret } = payloadRecord;
       if (typeof key !== 'string' || typeof password !== 'string' || !isRecord(secret)) {
         throw(new Error('Invalid migrate payload'));
       }
-      const decrypted = secret as StructuredDecryptedSecret;
+      const StructuredDecryptedSecretSchema = z.object({
+        seed: z.union([z.instanceof(Uint8Array), z.array(z.number())]),
+        seedHex: z.string(),
+        mnemonic: z.string().optional(),
+        needsMigration: z.boolean()
+      });
+      const secretParse = StructuredDecryptedSecretSchema.safeParse(secret);
+      if (!secretParse.success) {
+        throw(new Error('Invalid decrypted secret format'));
+      }
+      const decrypted = secretParse.data;
       return({
         key,
         password,
@@ -168,30 +207,46 @@ const handleRequest = async (
 ): Promise<unknown> => {
   switch (operation) {
     case 'secureStoreGet': {
-      const { key } = payload as StructuredPayloadMap['secureStoreGet'];
+      const p = payload as StructuredPayloadMap['secureStoreGet'];
+      const { key } = p;
       return(await secureStoreGet(key));
     }
     case 'secureStoreSet': {
-      const { key, secret } = payload as StructuredPayloadMap['secureStoreSet'];
+      const p = payload as StructuredPayloadMap['secureStoreSet'];
+      const { key, secret } = p;
       await secureStoreSet(key, secret);
       return(undefined);
     }
     case 'secureStoreRemove': {
-      const { key } = payload as StructuredPayloadMap['secureStoreRemove'];
+      const p = payload as StructuredPayloadMap['secureStoreRemove'];
+      const { key } = p;
       await secureStoreRemove(key);
       return(undefined);
     }
     case 'encryptSeed': {
-      const { seed, password, mnemonic } = payload as StructuredPayloadMap['encryptSeed'];
+      const p = payload as StructuredPayloadMap['encryptSeed'];
+      const { seed, password, mnemonic } = p;
       return(await encryptSeed(new Uint8Array(seed), password, mnemonic));
     }
     case 'decryptSeed': {
-      const { secret, password } = payload as StructuredPayloadMap['decryptSeed'];
+      const p = payload as StructuredPayloadMap['decryptSeed'];
+      const { secret, password } = p;
       return(await decryptSeed(secret, password));
     }
     case 'migrateStoredSecret': {
-      const { key, password, secret } = payload as StructuredPayloadMap['migrateStoredSecret'];
-      await migrateStoredSecret(key, password, secret as DecryptedSecret);
+      const p = payload as StructuredPayloadMap['migrateStoredSecret'];
+      const { key, password, secret } = p;
+      const DecryptedSecretSchema = z.object({
+        seed: z.instanceof(Uint8Array),
+        seedHex: z.string(),
+        mnemonic: z.string().optional(),
+        needsMigration: z.boolean()
+      });
+      const secretParse = DecryptedSecretSchema.safeParse(secret);
+      if (!secretParse.success) {
+        throw(new Error('Invalid decrypted secret format'));
+      }
+      await migrateStoredSecret(key, password, secretParse.data);
       return(undefined);
     }
     default: {
@@ -201,9 +256,12 @@ const handleRequest = async (
 };
 chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
   // Handle test message
-  if (message && typeof message === 'object' && 'type' in message && (message as { type: string }).type === 'test-offscreen') {
-    sendResponse({ test: 'offscreen document is working' });
-    return(false);
+  if (message && typeof message === 'object' && 'type' in message) {
+    const msgType = (message as { type: string }).type;
+    if (msgType === 'test-offscreen') {
+      sendResponse({ test: 'offscreen document is working' });
+      return(false);
+    }
   }
 
   if (isSecureStorePing(message)) {

@@ -4,6 +4,7 @@ import { calculateOperationFee, getDefaultOperationFee, type OperationFeeResult 
 import { keetaApiCircuitBreaker } from './circuit-breaker';
 import type { TokenAddress } from './keeta-account-types';
 import { assertSignerAccount } from './keeta-account-types';
+import { type BaseFlagNames } from './permissions-utils';
 import { Account, quoteBuilderFee } from '@keetanetwork/wallet-core';
 import { formatTokenAmountWithCommas } from './keeta-amount-utils';
 import { processTokenMetadata, type TokenFieldType } from './token-service';
@@ -271,7 +272,7 @@ export function useOperationFee({
           recipient,
           accessMode,
           targetAccount,
-          permissionsRef.current,
+          permissionsRef.current as BaseFlagNames[] | undefined,
           adjustMethod
         );
         if (latestRequestIdRef.current === requestId) {
