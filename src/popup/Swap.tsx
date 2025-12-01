@@ -399,18 +399,6 @@ export default function Swap({
     const fieldType = toTokenRow.fieldType ?? 'decimalPlaces';
     return formatTokenAmountWithCommas(toTokenRow.amount, decimals, fieldType);
   }, [toTokenRow]);
-
-  const handleUseHalf = () => {
-    if (!fromTokenRow) {
-      return;
-    }
-    const decimals = fromTokenRow.decimalPlaces ?? 0;
-    const fieldType = fromTokenRow.fieldType ?? 'decimalPlaces';
-    const halfAmount = fromTokenRow.amount / 2n;
-    const display = formatTokenAmount(halfAmount, decimals, fieldType);
-    setAmount(display);
-  };
-
   const handleUseMax = () => {
     if (!fromTokenRow) {
       return;
@@ -1215,13 +1203,13 @@ export default function Swap({
   const renderStep = (stepToRender: SwapStep) => {
     if (stepToRender === 'form') {
       return(
-        <div className="token-form-layout" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+        <div className="token-form-layout" style={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
           <div className="unified-page-header token-form-header">
             <h1>Swap tokens</h1>
             <p>Exchange one token for another.</p>
           </div>
 
-          <div className="token-form-body" style={{ flex: 1, overflowY: 'auto', paddingBottom: '80px' }}>
+          <div className="token-form-body" style={{ flex: 1, paddingBottom: '80px' }}>
             <form id={formId} className="token-form" onSubmit={handleReviewSubmit}>
               {/* Resolver Section - First Step */}
               <div className="token-field-section swap-resolver-section">
@@ -1252,16 +1240,6 @@ export default function Swap({
 
               {/* Token Swap Module */}
               <div className="swap-module-container" style={{ position: 'relative' }}>
-                {/* Loading overlay when tokens are loading */}
-                {isTokensLoading && (
-                  <div className="absolute inset-0 bg-surface/80 flex items-center justify-center z-10 rounded-lg">
-                    <div className="flex items-center gap-2 text-text-secondary">
-                      <Clock size={16} className="animate-spin" />
-                      <span className="text-sm">Loading tokens...</span>
-                    </div>
-                  </div>
-                )}
-
                 <SwapCard
                   label="You Pay"
                   token={fromTokenRow}
@@ -1270,7 +1248,6 @@ export default function Swap({
                   amount={amount}
                   onTokenClick={() => openTokenMenu('from')}
                   onAmountChange={handleAmountChange}
-                  onHalfClick={handleUseHalf}
                   onMaxClick={handleUseMax}
                   renderTokenIcon={renderTokenIcon}
                 />
@@ -1304,14 +1281,15 @@ export default function Swap({
                   renderTokenIcon={renderTokenIcon}
                 />
 
-                {previewCostText && (
-                  <div className="swap-preview-info mt-2 px-3 py-2 bg-surface-secondary rounded-lg text-xs">
-                    <div className="flex justify-between items-center">
-                      <span className="text-text-secondary">Estimated Cost</span>
-                      <span className="font-medium text-text-primary">{previewCostText}</span>
-                    </div>
+                <div
+                  className="swap-preview-info mt-2 px-3 py-2 bg-surface-secondary rounded-lg text-xs"
+                  style={{ visibility: previewCostText ? 'visible' : 'hidden', minHeight: '32px' }}
+                >
+                  <div className="flex justify-between items-center">
+                    <span className="text-text-secondary">Estimated Cost</span>
+                    <span className="font-medium text-text-primary">{previewCostText || ''}</span>
                   </div>
-                )}
+                </div>
               </div>
 
             </form>

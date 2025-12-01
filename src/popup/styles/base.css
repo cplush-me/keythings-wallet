@@ -71,9 +71,18 @@
   flex-direction: column;
   justify-content: flex-start;
   overflow-x: hidden;
-  overflow-y: hidden;
+  overflow-y: auto;
   background: var(--bg);
   position: relative;
+  /* Smooth scrolling behavior */
+  scroll-behavior: smooth;
+  /* Hide scrollbar while maintaining functionality */
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+}
+
+.popup-root::-webkit-scrollbar {
+  display: none; /* Chrome, Safari and Opera */
 }
 
 /* Sidepanel mode: fluid dimensions */
