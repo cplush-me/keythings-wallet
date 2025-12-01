@@ -20,6 +20,15 @@ type StorageRow = {
   };
 };
 
+type StorageACLRow = {
+  entity?: unknown;
+  permissions?: {
+    base?: {
+      flags?: string[];
+    };
+  };
+};
+
 type StorageACLWithInfoRow = {
   entity: {
     isStorage: () => boolean;
@@ -189,39 +198,54 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onBack }) => {
           });
       } else {
         const acls = await client.listACLsByPrincipal();
-        const storageACLs = acls.filter((acl: { entity?: { isStorage?: () => boolean } }) => {
+        const storageACLs = acls.filter((acl: StorageACLRow) => {
           try {
-            return typeof acl.entity?.isStorage === 'function' ? acl.entity.isStorage() : false;
+            const { entity } = acl;
+            if (!entity || typeof entity !== 'object') {
+              return false;
+            }
+            const candidate = entity as { isStorage?: () => boolean };
+            return typeof candidate.isStorage === 'function' ? candidate.isStorage() : false;
           } catch {
             return false;
           }
         });
 
-        storageRows = storageACLs.map((acl: any) => {
-          const entityAddress =
-            acl.entity?.publicKeyString?.toString?.() || acl.entity?.toString?.() || String(acl.entity || '');
+        storageRows = storageACLs.map((acl: StorageACLRow) => {
+          const { entity } = acl;
 
-          const permissionFlags = Array.isArray(acl.permissions?.base?.flags)
-            ? acl.permissions?.base?.flags
-            : [];
+          const entityAddress = (() => {
+            if (entity && typeof entity === 'object') {
+              const withAddress = entity as {
+                publicKeyString?: { toString?: () => string };
+                toString?: () => string;
+              };
+              return (
+                withAddress.publicKeyString?.toString?.() ||
+                withAddress.toString?.() ||
+                String(entity)
+              );
+            }
+            return String(entity ?? '');
+          })();
 
           const rawInfo =
-            (typeof acl.entity === 'object' && acl.entity && 'info' in acl.entity
-              ? (acl.entity as { info?: unknown }).info
-              : undefined) ?? {};
+            entity && typeof entity === 'object' && 'info' in entity
+              ? (entity as { info?: unknown }).info
+              : undefined;
 
-          const parsedInfo = StorageInfoSchema.safeParse(rawInfo);
+          const parsedInfo = StorageInfoSchema.safeParse(rawInfo ?? {});
           const info = parsedInfo.success ? parsedInfo.data : {};
 
           const infoName =
             (info.name && typeof info.name === 'string' && info.name.trim()) ||
-            (typeof (rawInfo as { name?: unknown }).name === 'string'
+            (typeof (rawInfo as { name?: unknown })?.name === 'string'
               ? ((rawInfo as { name?: string }).name?.trim() ?? '')
               : '');
 
           const infoDescription =
             (info.description && typeof info.description === 'string' && info.description.trim()) ||
-            (typeof (rawInfo as { description?: unknown }).description === 'string'
+            (typeof (rawInfo as { description?: unknown })?.description === 'string'
               ? ((rawInfo as { description?: string }).description?.trim() ?? '')
               : '');
 
@@ -235,8 +259,12 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onBack }) => {
             description,
             metadata,
             permissions: {
-              allowDeposits: permissionFlags.includes('STORAGE_DEPOSIT'),
-              allowHolding: permissionFlags.includes('STORAGE_CAN_HOLD')
+              allowDeposits: Array.isArray(acl.permissions?.base?.flags)
+                ? acl.permissions?.base?.flags.includes('STORAGE_DEPOSIT')
+                : false,
+              allowHolding: Array.isArray(acl.permissions?.base?.flags)
+                ? acl.permissions?.base?.flags.includes('STORAGE_CAN_HOLD')
+                : false
             }
           } as StorageRow;
         });

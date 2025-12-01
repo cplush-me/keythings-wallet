@@ -163,34 +163,6 @@ function vectorizeToSvg(imageData: ImageData, maxColors: number): string {
 }
 
 /**
- * Compress image to WebP with progressive quality reduction
- */
-async function compressToWebP(
-  dataUrl: string,
-  maxSize: number,
-  maxDimension: number,
-  initialQuality: number
-): Promise<{ base64: string; size: number }> {
-  const compressionSteps = [
-    { dimension: maxDimension, quality: initialQuality },
-    { dimension: maxDimension, quality: initialQuality - 0.1 },
-    { dimension: Math.round(maxDimension * 0.75), quality: initialQuality },
-    { dimension: Math.round(maxDimension * 0.75), quality: initialQuality - 0.15 },
-    { dimension: Math.round(maxDimension * 0.5), quality: initialQuality - 0.1 },
-  ];
-
-  for (const { dimension, quality } of compressionSteps) {
-    const result = await compressOnce(dataUrl, dimension, quality);
-    if (result.size <= maxSize) {
-      return result;
-    }
-  }
-
-  // Last resort: smallest possible
-  return compressOnce(dataUrl, 32, 0.5);
-}
-
-/**
  * Single compression attempt
  */
 function compressOnce(
@@ -241,6 +213,34 @@ function compressOnce(
     img.onerror = () => reject(new Error('Failed to load image for compression'));
     img.src = dataUrl;
   });
+}
+
+/**
+ * Compress image to WebP with progressive quality reduction
+ */
+async function compressToWebP(
+  dataUrl: string,
+  maxSize: number,
+  maxDimension: number,
+  initialQuality: number
+): Promise<{ base64: string; size: number }> {
+  const compressionSteps = [
+    { dimension: maxDimension, quality: initialQuality },
+    { dimension: maxDimension, quality: initialQuality - 0.1 },
+    { dimension: Math.round(maxDimension * 0.75), quality: initialQuality },
+    { dimension: Math.round(maxDimension * 0.75), quality: initialQuality - 0.15 },
+    { dimension: Math.round(maxDimension * 0.5), quality: initialQuality - 0.1 },
+  ];
+
+  for (const { dimension, quality } of compressionSteps) {
+    const result = await compressOnce(dataUrl, dimension, quality);
+    if (result.size <= maxSize) {
+      return result;
+    }
+  }
+
+  // Last resort: smallest possible
+  return compressOnce(dataUrl, 32, 0.5);
 }
 
 /**

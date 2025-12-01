@@ -669,9 +669,11 @@ function setupInpageProvider(): void {
         switch (message.event) {
           case 'accountsChanged':
             if (Array.isArray(message.payload)) {
+              const accounts = message.payload as unknown[];
+              const first = accounts.length > 0 ? String(accounts[0]) : null;
               updateState({
-                isConnected: message.payload.length > 0,
-                selectedAddress: message.payload[0] ?? null
+                isConnected: accounts.length > 0,
+                selectedAddress: first
               });
             }
             emit('accountsChanged', message.payload);
@@ -724,39 +726,6 @@ function setupInpageProvider(): void {
 
   Object.defineProperty(globalObject, 'keeta', providerDescriptor);
   Object.freeze(provider);
-
-  Object.freeze(provider.request);
-
-  Object.freeze(provider.send);
-
-  Object.freeze(provider.on);
-
-  Object.freeze(provider.removeListener);
-
-  Object.freeze(provider.removeAllListeners);
-
-  Object.freeze(provider.getAccounts);
-
-  Object.freeze(provider.getBalance);
-
-  Object.freeze(provider.signMessage);
-
-  Object.freeze(provider.requestCapabilities);
-
-  Object.freeze(provider.refreshCapabilities);
-
-  Object.freeze(provider.getNetwork);
-
-  Object.freeze(provider.switchNetwork);
-
-  Object.freeze(provider.getUserClient);
-
-  Object.freeze(provider.createUserClient);
-
-  Object.freeze(provider.listStorageAccountsByOwner);
-
-  Object.freeze(provider.getAccountInfo);
-
 
   postToContentScript({ target: KEYTHINGS_CONTENT_BRIDGE_TARGET, type: 'init' });
 }

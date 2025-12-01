@@ -65,7 +65,7 @@ export function sendRuntimeMessage<Response = unknown>(
     };
 
     abortListener = () => {
-      const reason = signal?.reason;
+      const reason: unknown = signal?.reason;
       if (reason instanceof Error) {
         rejectOnce(reason);
         return;
