@@ -6,7 +6,7 @@
   flex-direction: column;
   width: 100%;
   height: 100%;
-  overflow: visible;
+  overflow-x: hidden;
   /* Don't clip fixed footer */
   position: relative;
   contain: layout style paint;
@@ -471,6 +471,7 @@
 .developer-content {
   max-width: 100% !important;
   width: 100% !important;
+  overflow-x: hidden;
 }
 
 /* Override all parent container constraints for developer content */

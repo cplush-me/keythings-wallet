@@ -1,4 +1,4 @@
-import type * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { z } from 'zod';
 import {
   extractDecimalsAndFieldTypeFromMetadata,
@@ -61,8 +61,26 @@ export async function hydrateCreatedTokensFromCache(cacheKey: string): Promise<T
       });
       return([]);
     }
+    const maybeTokens = parsed.data as TokenInfo[];
 
-    return(parsed.data as TokenInfo[]);
+    const filtered: TokenInfo[] = [];
+    for (const token of maybeTokens) {
+      try {
+        const account = KeetaNet.lib.Account.fromPublicKeyString(token.address);
+        if (!account.isToken()) {
+          continue;
+        }
+        filtered.push(token);
+      } catch (error) {
+        secureLogger.warn('listCreatedTokens.cacheEntryInvalidAddress', {
+          cacheKey,
+          address: token.address,
+          error
+        });
+      }
+    }
+
+    return(filtered);
   } catch (error) {
     secureLogger.warn('listCreatedTokens.cacheReadFailed', { cacheKey, error });
     return([]);
@@ -161,14 +179,35 @@ export async function listCreatedTokens(client: KeetaNet.UserClient, accountAddr
           return null;
         }
 
-        const entity = row.entity as {
-          isToken: () => boolean;
-          publicKeyString: { get: () => string };
-        };
-
         try {
           // Use the original SDK entity for address resolution
+          const entity = row.entity as {
+            isToken: () => boolean;
+            publicKeyString: { get: () => string };
+          };
+
           const address = entity.publicKeyString.get();
+
+          // Reconstruct a proper Account instance so SDK helpers like isToken()
+          // use the correct internal context. This avoids the `this.isKeyType is
+          // not a function` issue caused by calling detached methods.
+          let isTokenAccount = false;
+          try {
+            const account = KeetaNet.lib.Account.fromPublicKeyString(address);
+            isTokenAccount = account.isToken();
+          } catch (error) {
+            secureLogger.warn('listCreatedTokens.invalidEntityAddress; skipping', {
+              rowIndex: index,
+              address,
+              error
+            });
+            return null;
+          }
+
+          if (!isTokenAccount) {
+            // Skip non-token entities such as storage accounts
+            return null;
+          }
           const supply = row.info.supply ?? 0n;
 
           // Safely compute held balance from balances array while validating shape
