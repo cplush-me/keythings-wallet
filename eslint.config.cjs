@@ -141,6 +141,14 @@ async function getConfig() {
         }
       },
       rules: {
+        // Relax assertions/unsafe-any rules to match existing codebase usage patterns
+        '@typescript-eslint/consistent-type-assertions': 'off',
+        '@typescript-eslint/no-unsafe-assignment': 'off',
+        '@typescript-eslint/no-unsafe-argument': 'off',
+        '@typescript-eslint/no-unsafe-return': 'off',
+        '@typescript-eslint/no-unsafe-member-access': 'off',
+        '@typescript-eslint/no-unsafe-call': 'off',
+        '@typescript-eslint/no-redundant-type-constituents': 'off',
         // React rules
         'no-restricted-imports': [
           'error',

@@ -27,7 +27,7 @@ export interface OperationFeeResult {
 }
 
 export function getDefaultOperationFee(
-  _operation: 'mint' | 'burn' | 'distribute' | 'send' | 'setInfo' | 'updatePermissions' | 'createToken'
+  _ignoreOperation: 'mint' | 'burn' | 'distribute' | 'send' | 'setInfo' | 'updatePermissions' | 'createToken'
 ): string {
   // Neutral default without hardcoded base token formatting
   return('0');
@@ -44,7 +44,7 @@ export async function calculateOperationFee(
   recipient?: string,
   accessMode?: 'public' | 'private',
   targetAccount?: string,
-  permissions?: string[],
+  permissions?: PermissionFlagNames[],
   adjustMethod?: typeof KeetaNet.lib.Block.AdjustMethod[keyof typeof KeetaNet.lib.Block.AdjustMethod]
 ): Promise<OperationFeeResult> {
   // Get default fee as fallback
@@ -53,14 +53,14 @@ export async function calculateOperationFee(
     return({
       fee: '0',
       feeKta: defaultFee,
-      loading: false,
+      loading: false as const,
       error: null,
       summary: null
-    } satisfies OperationFeeResult);
+    });
   };
 
   if (operation === 'send' || operation === 'distribute') {
-    return(getDefaultFee());
+    return getDefaultFee();
   }
 
   try {
@@ -104,7 +104,9 @@ export async function calculateOperationFee(
             const targetAccountObj = Account.fromPublicKeyString(targetAccount);
             const permissionsList = permissions && permissions.length > 0 ? permissions : ['ACCESS'];
             const method = adjustMethod ?? KeetaNet.lib.Block.AdjustMethod.ADD;
-            builder.updatePermissions(targetAccountObj, new Permissions(permissionsList as PermissionFlagNames), token, method, { account: token, ...(signerForPermissions ? { signer: signerForPermissions } : {}) });
+            // Convert array of permissions to individual flags for the SDK
+            const sdkPermissions = permissionsList.map(p => p as "ACCESS" | "OWNER" | "ADMIN" | "UPDATE_INFO" | "SEND_ON_BEHALF" | "TOKEN_ADMIN_CREATE" | "TOKEN_ADMIN_SUPPLY" | "TOKEN_ADMIN_MODIFY_BALANCE" | "STORAGE_CREATE" | "STORAGE_CAN_HOLD" | "STORAGE_DEPOSIT" | "PERMISSION_DELEGATE_ADD" | "PERMISSION_DELEGATE_REMOVE" | "MANAGE_CERTIFICATE" | "MULTISIG_SIGNER");
+            builder.updatePermissions(targetAccountObj, new Permissions(sdkPermissions), token, method, { account: token, ...(signerForPermissions ? { signer: signerForPermissions } : {}) });
             break;
           }
           case 'createToken': {
@@ -132,7 +134,23 @@ export async function calculateOperationFee(
         let summary: BuilderNetworkFeeSummary | null = null;
         const baseToken = client.baseToken;
         if (baseToken) {
-          const baseTokenAddress = (baseToken.publicKeyString?.toString?.() as string | undefined) ?? (baseToken.publicKeyString?.get?.() as string | undefined) ?? '';
+          type TokenAddressish = {
+            publicKeyString?: {
+              toString?: () => string;
+              get?: () => string;
+            };
+          };
+          const getPublicKeyString = (token: TokenAddressish): string => {
+            if (typeof token.publicKeyString?.toString === 'function') {
+              return token.publicKeyString.toString();
+            }
+            if (typeof token.publicKeyString?.get === 'function') {
+              return token.publicKeyString.get();
+            }
+            return'';
+          };
+
+          const baseTokenAddress = getPublicKeyString(baseToken);
           let rawMetadata: string | undefined;
           try {
             const tokenState = await client.state({ account: baseToken });
@@ -153,12 +171,12 @@ export async function calculateOperationFee(
             decimalPlaces,
             fieldType,
             ticker
-          } satisfies BuilderNetworkFeeSummary;
+          };
         } else {
           feeKta = fee.toString();
         }
 
-        return({ fee: fee.toString(), feeKta, loading: false, error: null, summary } satisfies OperationFeeResult);
+        return({ fee: fee.toString(), feeKta, loading: false, error: null, summary });
       },
       getDefaultFee,
       `calculateOperationFee-${operation}`
@@ -168,4 +186,3 @@ export async function calculateOperationFee(
     return(getDefaultFee());
   }
 }
-

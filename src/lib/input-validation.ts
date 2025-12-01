@@ -314,9 +314,12 @@ export function parseAndValidateAmount(amount: string, decimals = 9): bigint {
       throw(new Error('Invalid amount format'));
     }
   } catch (error) {
+    const parseMessage = typeof error === 'object' && error !== null && 'message' in error && typeof (error as { message: unknown }).message === 'string'
+      ? (error as { message: string }).message
+      : 'Unknown error';
     throw(makeSerializedError(
       KETA_ERROR_CODES.UNKNOWN_ERROR,
-      `Failed to parse amount: ${error instanceof Error ? error.message : 'Unknown error'}`
+      `Failed to parse amount: ${parseMessage}`
     ));
   }
 

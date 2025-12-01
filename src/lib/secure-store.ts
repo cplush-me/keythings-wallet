@@ -176,6 +176,12 @@ const runRequest = (request: IDBRequest<unknown>): Promise<unknown> =>
     request.onsuccess = () => resolve(request.result);
   });
 
+const MasterKeyRecordSchema = z.object({
+  id: z.string(),
+  key: z.instanceof(CryptoKey),
+  createdAt: z.number()
+});
+
 const getMasterKey = async (): Promise<CryptoKey> => {
   const db = await openDatabase();
 
@@ -183,9 +189,8 @@ const getMasterKey = async (): Promise<CryptoKey> => {
     db.transaction(KEYS_STORE, 'readonly').objectStore(KEYS_STORE).get(MASTER_KEY_ID)
   );
 
-  const existing = isRecord(existingRaw) && existingRaw.key instanceof CryptoKey
-    ? existingRaw as MasterKeyRecord
-    : null;
+  const existingParse = MasterKeyRecordSchema.safeParse(existingRaw);
+  const existing = existingParse.success ? existingParse.data : null;
 
   if (existing?.key) {
     return(existing.key);
@@ -285,24 +290,24 @@ const storeSecretRecord = async (record: SecretRecord): Promise<void> => {
   });
 };
 
+const SecretRecordSchema = z.object({
+  keyId: z.string(),
+  iv: z.instanceof(ArrayBuffer),
+  ciphertext: z.instanceof(ArrayBuffer),
+  createdAt: z.number(),
+  metadata: z.object({
+    version: z.number().optional()
+  }).optional()
+});
+
 const getSecretRecord = async (keyId: string): Promise<SecretRecord | undefined> => {
   const db = await openDatabase();
   const result = await runRequest(
     db.transaction(SECRETS_STORE, 'readonly').objectStore(SECRETS_STORE).get(keyId)
   );
 
-  if (!isRecord(result)) {
-    return(undefined);
-  }
-
-  if (typeof result.keyId !== 'string' ||
-    !(result.iv instanceof ArrayBuffer) ||
-    !(result.ciphertext instanceof ArrayBuffer) ||
-    typeof result.createdAt !== 'number') {
-    return(undefined);
-  }
-
-  return(result as SecretRecord);
+  const resultParse = SecretRecordSchema.safeParse(result);
+  return resultParse.success ? resultParse.data : undefined;
 };
 
 const deleteSecretRecord = async (keyId: string): Promise<void> => {

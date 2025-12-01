@@ -1,4 +1,5 @@
 import type * as KeetaNet from '@keetanetwork/keetanet-client';
+import { z } from 'zod';
 import {
   extractDecimalsAndFieldTypeFromMetadata,
   getTokenAccessModeFromMetadata,
@@ -11,41 +12,53 @@ import { secureLogger } from './secure-logger';
 // Snapshot of the shape returned by the experimental listACLsByPrincipalWithInfo
 // SDK method. We keep the structure explicit here so downstream helpers do not
 // rely on `any` while we work with the SDK team on an official typed surface.
-type ACLWithInfoRow = {
-  entity: {
-    isToken: () => boolean;
-    publicKeyString: { get: () => string };
-  };
-  info: {
-    name?: string;
-    supply?: bigint;
-    metadata?: string;
-    description?: string;
-  };
-  balances: {
-    token: { publicKeyString: { get: () => string }};
-    balance: bigint;
-  }[];
-  permissions?: {
-    base?: {
-      flags?: string[];
-    };
-  };
-};
-
-type PrincipalWithInfoClient = KeetaNet.UserClient & {
-  listACLsByPrincipalWithInfo?: (account: string) => Promise<ACLWithInfoRow[]>;
-};
+const ACLWithInfoRowSchema = z.object({
+  entity: z.object({
+    isToken: z.function(),
+    publicKeyString: z.object({
+      get: z.function()
+    })
+  }),
+  info: z.object({
+    name: z.string().optional(),
+    supply: z.bigint().optional(),
+    metadata: z.string().optional(),
+    description: z.string().optional()
+  }),
+  balances: z.array(z.object({
+    token: z.object({
+      publicKeyString: z.object({
+        get: z.function()
+      })
+    }),
+    balance: z.bigint()
+  })),
+  permissions: z.object({
+    base: z.object({
+      flags: z.array(z.string()).optional()
+    }).optional()
+  }).optional()
+});
 
 export async function listCreatedTokens(client: KeetaNet.UserClient, accountAddress: string): Promise<TokenInfo[]> {
-  const lowLevelClient = client as PrincipalWithInfoClient;
+  const lowLevelClient = client as KeetaNet.UserClient & {
+    listACLsByPrincipalWithInfo?: (account: string) => Promise<unknown[]>;
+  };
 
   if (!lowLevelClient.listACLsByPrincipalWithInfo) {
     secureLogger.warn('listACLsByPrincipalWithInfo not available on client; returning empty list.');
     return([]);
   }
 
-  const rows = await lowLevelClient.listACLsByPrincipalWithInfo(accountAddress);
+  const rawRows = await lowLevelClient.listACLsByPrincipalWithInfo(accountAddress);
+  const rowsParse = z.array(ACLWithInfoRowSchema).safeParse(rawRows);
+
+  if (!rowsParse.success) {
+    secureLogger.error('Failed to parse ACL rows:', rowsParse.error);
+    return([]);
+  }
+
+  const rows = rowsParse.data;
 
   return(rows
     .filter((row) => row.entity.isToken())
@@ -53,7 +66,6 @@ export async function listCreatedTokens(client: KeetaNet.UserClient, accountAddr
       const address = row.entity.publicKeyString.get();
       const supply = row.info.supply ?? 0n;
       const held = row.balances.find((b) => b.token.publicKeyString.get() === address)?.balance ?? 0n;
-
 
       const metadata = row.info.metadata;
       const { decimalPlaces, fieldType } = extractDecimalsAndFieldTypeFromMetadata(metadata);
@@ -68,7 +80,7 @@ export async function listCreatedTokens(client: KeetaNet.UserClient, accountAddr
       let ticker = getTokenTicker(metadata) ?? row.info.name ?? displayName ?? '';
 
       if (!displayName) {
-        displayName = `Token ${address.slice(0, 8)}...`;
+        displayName = `Token ${(address as string).slice(0, 8)}...`;
       }
 
       if (!ticker) {
@@ -79,10 +91,9 @@ export async function listCreatedTokens(client: KeetaNet.UserClient, accountAddr
 
       const adminCount = row.permissions?.base?.flags?.includes('ADMIN') ? 1 : (row.permissions === undefined ? 1 : 0);
 
-
-      return({
+      const tokenInfo: TokenInfo = {
         name: displayName,
-        address,
+        address: address as string,
         supply,
         distributed: supply - held,
         ticker,
@@ -91,6 +102,8 @@ export async function listCreatedTokens(client: KeetaNet.UserClient, accountAddr
         fieldType,
         accessMode,
         metadata: row.info.metadata
-      } satisfies TokenInfo);
+      };
+
+      return(tokenInfo);
     }));
 }
