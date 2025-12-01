@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { z } from 'zod';
 import { RuntimeMessagingUnavailableError, sendRuntimeMessage } from '~/lib/runtime-messaging';
 import type {
   BuilderNetworkFeeSummary,
@@ -49,25 +50,41 @@ type RuntimeMessageListener = (
   sendResponse: (response?: unknown) => void,
 ) => void;
 
+const PendingRequestsResponseSchema = z.looseObject({
+  type: z.literal('keeta:pending-requests'),
+  requests: z.array(z.unknown())
+});
+
+const RequestProcessedResponseSchema = z.looseObject({
+  type: z.literal('keeta:request-processed'),
+  requestId: z.string()
+});
+
+const ExtensionErrorResponseSchema = z.looseObject({
+  type: z.literal('keeta:error'),
+  error: z.looseObject({
+    message: z.string()
+  })
+});
+
+const PendingRequestsUpdateMessageSchema = z.looseObject({
+  type: z.literal(PENDING_REQUESTS_UPDATE_MESSAGE)
+});
+
 const isObject = (value: unknown): value is { [key: string]: unknown } =>
   typeof value === 'object' && value !== null;
 
-const isPendingRequestsResponse = (value: unknown): value is PendingRequestsResponse => {
-  if (!isObject(value) || value.type !== 'keeta:pending-requests') {
-    return(false);
-  }
-
-  return(Array.isArray(value.requests));
-};
+const isPendingRequestsResponse = (value: unknown): value is PendingRequestsResponse =>
+  PendingRequestsResponseSchema.safeParse(value).success;
 
 const isRequestProcessedResponse = (value: unknown): value is RequestProcessedResponse =>
-  isObject(value) && value.type === 'keeta:request-processed' && typeof value.requestId === 'string';
+  RequestProcessedResponseSchema.safeParse(value).success;
 
 const isErrorResponse = (value: unknown): value is ExtensionErrorResponse =>
-  isObject(value) && value.type === 'keeta:error' && isObject(value.error) && typeof value.error.message === 'string';
+  ExtensionErrorResponseSchema.safeParse(value).success;
 
 const isUpdateMessage = (value: unknown): boolean =>
-  isObject(value) && value.type === PENDING_REQUESTS_UPDATE_MESSAGE;
+  PendingRequestsUpdateMessageSchema.safeParse(value).success;
 
 const BUILDER_WARNING_CODES: BuilderSummaryWarning['code'][] = [
   'TOKEN_METADATA_MISSING',
@@ -637,29 +654,42 @@ const parseBuilderPublishRequest = (
   });
 };
 
+const PendingRequestBaseSchema = z.looseObject({
+  id: z.string(),
+  origin: z.string(),
+  pageUrl: z.string().nullable().optional(),
+  createdAt: z.number(),
+  requestType: z.string()
+});
+
 const parsePendingRequest = (value: unknown): PendingDappRequest | null => {
-  if (!isObject(value)) {
+  const baseResult = PendingRequestBaseSchema.safeParse(value);
+  if (!baseResult.success) {
+    secureLogger.warn('[PENDING_REQUESTS] Invalid pending request payload', baseResult.error);
     return(null);
   }
 
-  const id = typeof value.id === 'string' ? value.id : null;
-  const origin = typeof value.origin === 'string' ? value.origin : null;
-  const createdAt = typeof value.createdAt === 'number' ? value.createdAt : null;
-  const pageUrl = typeof value.pageUrl === 'string' ? value.pageUrl : null;
-  const type = value.requestType;
+  const base = baseResult.data;
+  const baseRecord: { [key: string]: unknown; requestType: unknown } = base as {
+    [key: string]: unknown;
+    requestType: unknown;
+  };
 
-  if (!id || !origin || createdAt === null) {
-    return(null);
-  }
+  const common = {
+    id: base.id,
+    origin: base.origin,
+    createdAt: base.createdAt,
+    pageUrl: typeof base.pageUrl === 'string' ? base.pageUrl : null
+  };
 
-  const common = { id, origin, createdAt, pageUrl };
+  const type = baseRecord.requestType;
 
   if (type === 'transaction') {
-    const transaction = parseTransaction((value).transaction);
+    const transaction = parseTransaction(baseRecord.transaction);
     if (!transaction) {
       return(null);
     }
-    const risk = parseTransactionRisk((value).risk);
+    const risk = parseTransactionRisk(baseRecord.risk);
     return({
       ...common,
       requestType: 'transaction',
@@ -669,7 +699,7 @@ const parsePendingRequest = (value: unknown): PendingDappRequest | null => {
   }
 
   if (type === 'signMessage') {
-    const message = typeof value.message === 'string' ? value.message : null;
+    const message = typeof baseRecord.message === 'string' ? baseRecord.message : null;
     if (!message) {
       return(null);
     }
@@ -682,49 +712,49 @@ const parsePendingRequest = (value: unknown): PendingDappRequest | null => {
   }
 
   if (type === 'createToken') {
-    return(parseCreateTokenRequest(value, common));
+    return(parseCreateTokenRequest(baseRecord, common));
   }
 
   if (type === 'sendTokens') {
-    return(parseSendTokensRequest(value, common));
+    return(parseSendTokensRequest(baseRecord, common));
   }
 
   if (type === 'receiveTokens') {
-    return(parseReceiveTokensRequest(value, common));
+    return(parseReceiveTokensRequest(baseRecord, common));
   }
 
   if (type === 'modifyTokenSupply') {
-    return(parseModifyTokenSupplyRequest(value, common));
+    return(parseModifyTokenSupplyRequest(baseRecord, common));
   }
 
   if (type === 'modifyTokenBalance') {
-    return(parseModifyTokenBalanceRequest(value, common));
+    return(parseModifyTokenBalanceRequest(baseRecord, common));
   }
 
   if (type === 'updatePermissions') {
-    return(parseUpdatePermissionsRequest(value, common));
+    return(parseUpdatePermissionsRequest(baseRecord, common));
   }
 
   if (type === 'setInfo') {
-    return(parseSetInfoRequest(value, common));
+    return(parseSetInfoRequest(baseRecord, common));
   }
 
   if (type === 'createStorageAccount') {
-    return(parseCreateStorageAccountRequest(value, common));
+    return(parseCreateStorageAccountRequest(baseRecord, common));
   }
 
   if (type === 'switchNetwork') {
-    return(parseSwitchNetworkRequest(value, common));
+    return(parseSwitchNetworkRequest(baseRecord, common));
   }
 
   if (type === 'builderPublish') {
-    secureLogger.debug('[PARSE_REQUEST] Parsing builderPublish request:', value);
-    secureLogger.debug('[PARSE_REQUEST] Raw summary from storage:', (value)?.summary);
-    const summaryRaw = (value)?.summary;
+    secureLogger.debug('[PARSE_REQUEST] Parsing builderPublish request:', base);
+    secureLogger.debug('[PARSE_REQUEST] Raw summary from storage:', (base as { summary?: unknown })?.summary);
+    const summaryRaw = (base as { summary?: unknown })?.summary;
     secureLogger.debug('[PARSE_REQUEST] Raw sendOperations from storage:', summaryRaw && typeof summaryRaw === 'object' && 'sendOperations' in summaryRaw ? summaryRaw.sendOperations : null);
     secureLogger.debug('[PARSE_REQUEST] Raw receiveOperations from storage:', summaryRaw && typeof summaryRaw === 'object' && 'receiveOperations' in summaryRaw ? summaryRaw.receiveOperations : null);
     secureLogger.debug('[PARSE_REQUEST] Raw otherOperations from storage:', summaryRaw && typeof summaryRaw === 'object' && 'otherOperations' in summaryRaw ? summaryRaw.otherOperations : null);
-    const result = parseBuilderPublishRequest(value, common);
+    const result = parseBuilderPublishRequest(baseRecord, common);
     secureLogger.debug('[PARSE_REQUEST] builderPublish parse result:', result);
     secureLogger.debug('[PARSE_REQUEST] Parsed summary:', result?.summary);
     secureLogger.debug('[PARSE_REQUEST] Parsed sendOperations:', result?.summary?.sendOperations);

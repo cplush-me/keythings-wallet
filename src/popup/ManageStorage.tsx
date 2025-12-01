@@ -61,6 +61,12 @@ type ManageStorageProps = {
   onBack?: () => void;
 };
 
+const StorageInfoSchema = z.looseObject({
+  name: z.string().optional(),
+  description: z.string().optional(),
+  metadata: z.string().optional()
+});
+
 const ManageStorage: React.FC<ManageStorageProps> = ({ onBack }) => {
   const { client, account, network } = useUserClient();
   const [storageAccounts, setStorageAccounts] = useState<StorageRow[]>([]);
@@ -69,18 +75,6 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onBack }) => {
   const [selectedStorageAddress, setSelectedStorageAddress] = useState<string | null>(null);
 
   const accountAddress = account?.publicKeyString?.toString?.() ?? '';
-
-  const StorageInfoSchema = useMemo(
-    () =>
-      z
-        .object({
-          name: z.string().optional(),
-          description: z.string().optional(),
-          metadata: z.string().optional()
-        })
-        .passthrough(),
-    []
-  );
 
   const isPrintable = useCallback((value: string): boolean => {
     for (const char of value) {

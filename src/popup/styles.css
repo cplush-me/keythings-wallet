@@ -44,7 +44,7 @@
 @import './pages/settings.css';  /* Wallet settings */
 @import './pages/token-details.css';  /* Token detail view */
 @import './pages/token.css';  /* Token creation, developer tools, dialogs */
-@import './swap-styles.css';  /* TODO: Move to pages/swap.css */
+@import './pages/swap.css';  /* Swap page styles */
 
 /* Tailwind utilities (must be last) */
 @tailwind base;

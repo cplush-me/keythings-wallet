@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { z } from 'zod';
 import {
 
   SquareArrowOutUpRight,
@@ -16,7 +15,8 @@ import {
 import { numericToCanonicalOperationType } from '~/lib/keeta-sdk-service';
 
 import { db, type HistoryEntryDB } from '~/lib/db';
-import { useTokenService, processTokenMetadata, hydrateTokenInfoFromCache, persistTokenInfoToCache, createDefaultTokenInfo, type TokenInfoMap } from '~/lib/token-service';
+import { useTokenService, useBaseTokenInfo, processTokenMetadata, hydrateTokenInfoFromCache, persistTokenInfoToCache, createDefaultTokenInfo, type TokenInfoMap } from '~/lib/token-service';
+
 import { useTokenBalance } from '~/lib/use-token-balance';
 import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
 import { secureLogger } from '~/lib/secure-logger';
@@ -29,6 +29,19 @@ import {
   getBaseTokenIcon
 } from '~/lib/keeta-amount-utils';
 import SkeletonCard from './components/SkeletonCard';
+import {
+  AnchorFxSwapStatusSchema,
+  AnchorOutboundStatusSchema,
+  HistoryEntryDbSchema,
+  HistoryRecordSchema,
+  type AnchorFxSwapStatus,
+  type AnchorOutboundStatus,
+  type Direction,
+  type HistoryRecordData,
+  type HistoryRow,
+  type ValidatedHistoryEntry,
+  timeAgo
+} from '~/lib/history-types';
 
 const serializeForLog = (value: unknown, depth = 0): unknown => {
   if (depth > 3) {
@@ -536,112 +549,6 @@ const resolvePermissionsTargetFromRecord = (record: HistoryRecordData): string |
   return null;
 };
 
-const HistoryRecordSchema = z
-  .object({
-    id: z.string().optional(),
-    block: z.string().optional(),
-    to: z.unknown().optional(),
-    from: z.unknown().optional(),
-    amount: z.union([z.string(), z.number(), z.bigint()]).optional(),
-    token: z.unknown().optional(),
-    tokenAddress: z.unknown().optional(),
-    target: z.unknown().optional(),
-    account: z.unknown().optional(),
-    identifier: z.unknown().optional(),
-    method: z.unknown().optional(),
-    timestamp: z.number().optional(),
-    operationType: z.string().optional(),
-    type: z.unknown().optional(),
-    voteStaple: z.unknown().optional(),
-    effects: z.unknown().optional()
-  })
-  .strip();
-
-const HistoryEntryDbSchema: z.ZodType<HistoryEntryDB> = z
-  .object({
-    id: z.number().int().optional(),
-    network: z.enum(['test', 'main']),
-    accountAddress: z.string().min(1),
-    tokenAddress: z.string().optional(),
-    timestamp: z.number().int(),
-    data: z.unknown(),
-    fingerprint: z.string().min(1)
-  })
-  .strip();
-
-const AnchorOutboundStatusSchema = z
-  .object({
-    kind: z.literal('anchor-outbound-status'),
-    transferId: z.string(),
-    status: z.string(),
-    asset: z.string().optional(),
-    displayAmount: z.string().optional(),
-    ticker: z.string().optional(),
-    recipient: z.string().optional(),
-    evmTxHash: z.string().optional(),
-    from: z.unknown().optional(),
-    to: z.unknown().optional(),
-    fee: z.unknown().optional(),
-    updatedAt: z.number()
-  })
-  .strip();
-
-const AnchorFxSwapStatusSchema = z
-  .object({
-    kind: z.literal('anchor-fx-swap-status'),
-    exchangeId: z.string(),
-    status: z.string(),
-    fromToken: z.string(),
-    toToken: z.string(),
-    sendAmount: z.string(),
-    sendTicker: z.string().optional(),
-    receiveAmount: z.string(),
-    receiveTicker: z.string().optional(),
-    updatedAt: z.number()
-  })
-  .strip();
-
-type HistoryRecordData = z.infer<typeof HistoryRecordSchema>;
-type AnchorOutboundStatus = z.infer<typeof AnchorOutboundStatusSchema>;
-type AnchorFxSwapStatus = z.infer<typeof AnchorFxSwapStatusSchema>;
-
-interface ValidatedHistoryEntry extends HistoryEntryDB {
-  data: HistoryRecordData;
-}
-
-type Direction = 'in' | 'out' | 'neutral';
-
-interface HistoryRow {
-  id: string;
-  timestamp: number;
-  type: string;
-  label: string;
-  direction: Direction;
-  from: string;
-  to: string;
-  amountText: string;
-  tokenTicker: string;
-  tokenAddress: string | null;
-  block?: string;
-  age: string;
-  identifierAddress?: string | null;
-  identifierLabel?: string | null;
-  permissionsTarget?: string | null;
-  isSelfSend?: boolean;
-}
-
-const timeAgo = (ts: number): string => {
-  const diff = Date.now() - ts;
-  const sec = Math.floor(diff / 1000);
-  if (sec < 60) return`${sec}s`;
-  const min = Math.floor(sec / 60);
-  if (min < 60) return`${min}m`;
-  const hr = Math.floor(min / 60);
-  if (hr < 24) return`${hr}h`;
-  const day = Math.floor(hr / 24);
-  return`${day}d`;
-};
-
 const normaliseAnchorStatus = (
   status: string | undefined
 ): { label: string; tone: 'pending' | 'in_progress' | 'success' | 'error' | 'unknown' } => {
@@ -675,7 +582,6 @@ const normaliseAnchorStatus = (
 
   return{ label: raw, tone: 'unknown' };
 };
-
 
 const getOperationIcon = (operationType: string, incoming: boolean) => {
   switch (operationType) {
@@ -725,8 +631,29 @@ const resolveOperationType = (record: HistoryRecordData, _accountAddress?: strin
   return'UNKNOWN';
 };
 
-const resolveTokenAddressFromRecord = (record: HistoryRecordData, baseTokenAddress?: string, accountAddress?: string): string | null => {
+const resolveTokenAddressFromRecord = (
+  record: HistoryRecordData,
+  baseTokenAddress?: string,
+  accountAddress?: string,
+  baseTokenTicker?: string
+): string | null => {
   const opType = resolveOperationType(record, accountAddress);
+  const baseLower = baseTokenAddress?.toLowerCase() ?? null;
+  const baseTickerLower = baseTokenTicker?.toLowerCase() ?? null;
+
+  const normalizeTokenCandidate = (candidate: string | null): string | null => {
+    if (!candidate) {
+      return null;
+    }
+    const lower = candidate.toLowerCase();
+    if (baseLower && lower === baseLower) {
+      return baseTokenAddress ?? candidate;
+    }
+    if (baseTickerLower && lower === baseTickerLower) {
+      return baseTokenAddress ?? candidate;
+    }
+    return candidate;
+  };
 
   if (opType === 'CREATE_IDENTIFIER') {
     return null;
@@ -738,7 +665,7 @@ const resolveTokenAddressFromRecord = (record: HistoryRecordData, baseTokenAddre
 
   let resolved = resolveAddressLike(directCandidate);
   if (resolved) {
-    return resolved;
+    return normalizeTokenCandidate(resolved);
   }
 
   // Fallback: inspect effects payload for token-like fields
@@ -748,6 +675,7 @@ const resolveTokenAddressFromRecord = (record: HistoryRecordData, baseTokenAddre
       account?: unknown;
       target?: unknown;
       identifier?: unknown;
+      accounts?: unknown;
     })
     : undefined;
 
@@ -760,11 +688,11 @@ const resolveTokenAddressFromRecord = (record: HistoryRecordData, baseTokenAddre
 
     resolved = resolveAddressLike(tokenLike);
     if (resolved) {
-      return resolved;
+      return normalizeTokenCandidate(resolved);
     }
 
     // NEXT: inspect computed account balance effects for token keys
-    const accountsMap = (effects as { accounts?: unknown }).accounts;
+    const accountsMap = effects.accounts;
     if (accountsMap && typeof accountsMap === 'object') {
       const tokenKeys = new Set<string>();
 
@@ -800,14 +728,14 @@ const resolveTokenAddressFromRecord = (record: HistoryRecordData, baseTokenAddre
         if (baseTokenAddress && tokenKeys.has(baseTokenAddress) && tokenKeys.size > 1) {
           for (const candidateKey of tokenKeys) {
             if (candidateKey !== baseTokenAddress) {
-              return candidateKey;
+              return normalizeTokenCandidate(candidateKey);
             }
           }
         }
 
         const [firstTokenKey] = tokenKeys;
         if (firstTokenKey) {
-          return firstTokenKey;
+          return normalizeTokenCandidate(firstTokenKey);
         }
       }
     }
@@ -830,7 +758,7 @@ const resolveTokenAddressFromRecord = (record: HistoryRecordData, baseTokenAddre
 
         const resolvedBlock = resolveAddressLike(blockTokenLike);
         if (resolvedBlock) {
-          return resolvedBlock;
+          return normalizeTokenCandidate(resolvedBlock);
         }
 
         const operations = (stapleBlock as { operations?: unknown }).operations;
@@ -852,7 +780,7 @@ const resolveTokenAddressFromRecord = (record: HistoryRecordData, baseTokenAddre
           const tokenLike = opRecord.token ?? opRecord.tokenAddress ?? opRecord.identifier;
           const resolvedOp = resolveAddressLike(tokenLike);
           if (resolvedOp) {
-            return resolvedOp;
+            return normalizeTokenCandidate(resolvedOp);
           }
         }
       }
@@ -974,6 +902,7 @@ const HistoryCardSkeleton: React.FC = () => (
 
 const History: React.FC = () => {
   const { accountPublicKey, baseTokenAddress, network, getTokenMetadata, buildTokenCacheKey } = useTokenService();
+  const baseTokenInfo = useBaseTokenInfo();
   const { formatBalance } = useTokenBalance();
 
   const accountAddress = normalizeAccountPublicKey(accountPublicKey) ?? '';
@@ -1180,8 +1109,15 @@ const History: React.FC = () => {
       }
     }
 
+    const baseTokenTicker = baseTokenAddress ? tokenInfoMap[baseTokenAddress]?.ticker ?? 'KTA' : undefined;
+
     for (const entry of validatedEntries) {
-      const tokenAddress = resolveTokenAddressFromRecord(entry.data, baseTokenAddress ?? undefined, accountAddress);
+      const tokenAddress = resolveTokenAddressFromRecord(
+        entry.data,
+        baseTokenAddress ?? undefined,
+        accountAddress,
+        baseTokenTicker
+      );
       if (tokenAddress) {
         const existing = tokenInfoMap[tokenAddress];
         const isBase = Boolean(baseTokenAddress && tokenAddress === baseTokenAddress);
@@ -1255,6 +1191,7 @@ const History: React.FC = () => {
     }
 
     const accountLower = accountAddress.toLowerCase();
+    const baseTokenTicker = baseTokenAddress ? tokenInfoMap[baseTokenAddress]?.ticker ?? 'KTA' : undefined;
     const resolveDirectionFromEffects = (
       record: HistoryRecordData,
       tokenAddress: string | null,
@@ -1356,7 +1293,20 @@ const History: React.FC = () => {
       let fromAddress = resolveAddressLike((record as { from?: unknown }).from) ?? '';
       let toAddress = resolveAddressLike((record as { to?: unknown }).to) ?? '';
 
-      const tokenAddress = resolveTokenAddressFromRecord(record, baseTokenAddress ?? undefined, accountAddress);
+      let tokenAddress = resolveTokenAddressFromRecord(
+        record,
+        baseTokenAddress ?? undefined,
+        accountAddress,
+        baseTokenTicker
+      );
+
+      const isBaseTokenType =
+        baseTokenAddress &&
+        (canonicalType === 'Network Fees' || canonicalType === 'Token Creation Fee');
+
+      if (!tokenAddress && isBaseTokenType && baseTokenAddress) {
+        tokenAddress = baseTokenAddress;
+      }
 
       const fromMatchesAccount = accountLower && fromAddress && fromAddress.toLowerCase() === accountLower;
       const toMatchesAccount = accountLower && toAddress && toAddress.toLowerCase() === accountLower;
@@ -1423,7 +1373,17 @@ const History: React.FC = () => {
         }
       }
 
-      const tokenInfo = tokenAddress ? tokenInfoMap[tokenAddress] ?? createDefaultTokenInfo(tokenAddress) : createDefaultTokenInfo();
+      let tokenInfo = tokenAddress ? tokenInfoMap[tokenAddress] ?? createDefaultTokenInfo(tokenAddress) : createDefaultTokenInfo();
+
+      const isBaseTokenRow = Boolean(baseTokenAddress && tokenAddress && tokenAddress === baseTokenAddress);
+      if (isBaseTokenRow && baseTokenInfo) {
+        tokenInfo = {
+          ...tokenInfo,
+          decimalPlaces: baseTokenInfo.decimalPlaces,
+          fieldType: baseTokenInfo.fieldType,
+          ticker: baseTokenInfo.ticker || tokenInfo.ticker || 'KTA'
+        };
+      }
 
       let adminDelta: bigint | null = null;
       if ((canonicalType === 'TOKEN_ADMIN_MODIFY_BALANCE' || canonicalType === 'TOKEN_ADMIN_SUPPLY') && tokenAddress && record.effects) {
