@@ -59,7 +59,6 @@ async function getConfig() {
         '@typescript-eslint/return-await': 'off',
         '@typescript-eslint/prefer-nullish-coalescing': 'off',
         '@typescript-eslint/prefer-optional-chain': 'off',
-        '@typescript-eslint/prefer-includes': 'off',
         '@typescript-eslint/no-unused-vars': ['error', {
           argsIgnorePattern: '^_',
           varsIgnorePattern: '^_',
