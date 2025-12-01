@@ -21,7 +21,7 @@ import { parseSecretInput } from '~/lib/secret-parsing';
 import { copyTextToClipboardSecure, CLIPBOARD_CLEAR_DELAY_MS } from '~/lib/clipboard';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/useSlidingPanels';
 import { v4 as uuidv4 } from 'uuid';
-import { BackButton, Button, Input } from '~/components/ui';
+import { BackButton, Button, Input, Select } from '~/components/ui';
 import ActionButton from './components/ActionButton';
 
 import {
@@ -218,9 +218,8 @@ const PasswordInput: React.FC<{
         <div className={`password-strength ${strengthClass}`}>
           <div className="password-strength-bar">
             {strength && value ? (
-              <div className={`password-strength-fill password-strength-fill--${
-                strength.valid ? 'strong' : strength.score >= 3 ? 'medium' : 'weak'
-              }`} />
+              <div className={`password-strength-fill password-strength-fill--${strength.valid ? 'strong' : strength.score >= 3 ? 'medium' : 'weak'
+                }`} />
             ) : null}
           </div>
           <span>{strength && value ? strength.feedback : ''}</span>
@@ -1396,31 +1395,21 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
                   You do not have any saved wallets yet. Create or import one first.
                 </div>
               ) : (
-                <div className="wallet-list" role="list">
-                  {wallets.map((wallet) => (
-                    <Button
-                      key={wallet.id}
-                      type="button"
-                      className={`wallet-pill ${selectedWalletId === wallet.id ? 'wallet-pill--selected' : ''}`}
-                      onClick={() => setSelectedWalletId(wallet.id)}
-                      role="listitem"
-                      variant="surface"
-                      size="compact"
-                    >
-                      <div className="wallet-pill-content">
-                        <Wallet size={16} className="wallet-pill-icon" />
-                        <div className="wallet-pill-text">
-                          <span className="wallet-pill-name">{wallet.name}</span>
-                          <span className="wallet-pill-id">{shortIdentifier(wallet.address)}</span>
-                        </div>
-                        {selectedWalletId === wallet.id && (
-                          <div className="wallet-pill-check">
-                            <Check size={16} />
-                          </div>
-                        )}
-                      </div>
-                    </Button>
-                  ))}
+                <div className="journey-input-group">
+                  <label htmlFor="walletSelect">Select wallet</label>
+                  <Select
+                    id="walletSelect"
+                    value={selectedWalletId || ''}
+                    onChange={(e) => setSelectedWalletId(e.target.value)}
+                    className="input-full"
+                  >
+                    <option value="" disabled>Select a wallet...</option>
+                    {wallets.map((wallet) => (
+                      <option key={wallet.id} value={wallet.id}>
+                        {wallet.name} ({shortIdentifier(wallet.address)})
+                      </option>
+                    ))}
+                  </Select>
                 </div>
               )}
               <div className="journey-input-group journey-input-group--unlock-password">
@@ -1478,14 +1467,14 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
         </div>
       ) : null}
       <div className={stageClasses.join(' ')} data-direction={direction}>
-          <div className="journey-panel journey-panel--current sliding-panel sliding-panel--current">
-            {renderStepContent(currentStep)}
+        <div className="journey-panel journey-panel--current sliding-panel sliding-panel--current">
+          {renderStepContent(currentStep)}
+        </div>
+        {animating && previousStep ? (
+          <div className="journey-panel journey-panel--previous sliding-panel sliding-panel--previous">
+            {renderStepContent(previousStep)}
           </div>
-          {animating && previousStep ? (
-            <div className="journey-panel journey-panel--previous sliding-panel sliding-panel--previous">
-              {renderStepContent(previousStep)}
-            </div>
-          ) : null}
+        ) : null}
       </div>
     </div>
   );
