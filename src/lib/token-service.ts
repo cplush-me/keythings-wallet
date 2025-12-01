@@ -262,7 +262,7 @@ export async function hydrateTokenInfoFromCache(cacheKey: string): Promise<Token
   }
 
   try {
-    const entry = await db.tokenInfoCache.get(cacheKey) as TokenInfoCacheEntryDB | undefined;
+    const entry = await db.tokenInfoCache.get(cacheKey);
     if (!entry) {
       return ({});
     }
@@ -298,7 +298,7 @@ export function persistTokenInfoToCache(cacheKey: string, infoMap: TokenInfoMap)
     updatedAt: Date.now()
   };
 
-  void db.tokenInfoCache.put(record).catch((error) => {
+  void db.tokenInfoCache.put(record).catch((error: unknown) => {
     secureLogger.warn('TokenService.cachePersistError', error);
   });
 }

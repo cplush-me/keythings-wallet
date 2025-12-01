@@ -651,12 +651,13 @@ chrome.runtime.onMessage.addListener(
       void broadcastDebugLogToAllTabs('SERVICE_WORKER', 'TRANSACTION_SUBMITTED event stored', eventPayload);
 
       // Insert optimistic record if provided
-      if (runtimeMessage.optimisticRecord) {
-        void db.history.add(runtimeMessage.optimisticRecord).then(() => {
+      const optimisticRecord = runtimeMessage.optimisticRecord;
+      if (optimisticRecord) {
+        void db.history.add(optimisticRecord).then(() => {
           secureLogger.debug('SERVICE_WORKER optimistic history record inserted', {
-            fingerprint: runtimeMessage.optimisticRecord!.fingerprint
+            fingerprint: optimisticRecord.fingerprint
           });
-        }).catch((error) => {
+        }).catch((error: unknown) => {
           // Log but don't fail - it's okay if optimistic insert fails (e.g., duplicate)
           secureLogger.warn('SERVICE_WORKER failed to insert optimistic history record', error);
         });

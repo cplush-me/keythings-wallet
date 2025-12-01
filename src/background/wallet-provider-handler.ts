@@ -361,7 +361,7 @@ const normalizeBuilderTokenMetadata = (value: unknown): BuilderTokenMetadata | n
   }
 
   const decimalPlaces = typeof value.decimalPlaces === 'number' ? value.decimalPlaces : 9;
-  const fieldType = 'decimalPlaces' as const;
+  const fieldType = 'decimalPlaces';
   const name = typeof value.name === 'string' ? value.name : '';
   const ticker = typeof value.ticker === 'string' ? value.ticker : '';
   const fullMetadata = typeof value.fullMetadata === 'string' ? value.fullMetadata : undefined;
@@ -1641,25 +1641,37 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
           )
         : [];
 
-      const networkFee = isObject(summary.networkFee) && typeof summary.networkFee.amount === 'string'
-        ? (() => {
-            const feeFieldType = 'decimalPlaces' as const;
-            return({
-              amount: summary.networkFee.amount,
-              formatted: typeof summary.networkFee.formatted === 'string' ? summary.networkFee.formatted : summary.networkFee.amount,
-              token: typeof summary.networkFee.token === 'string' ? summary.networkFee.token : null,
-              decimalPlaces: typeof summary.networkFee.decimalPlaces === 'number' ? summary.networkFee.decimalPlaces : 9,
-              fieldType: feeFieldType,
-              ticker: typeof summary.networkFee.ticker === 'string' ? summary.networkFee.ticker : 'KTA'
-            });
-          })()
-        : null;
+      const networkFee: BuilderNetworkFeeSummary | null =
+        isObject(summary.networkFee) && typeof summary.networkFee.amount === 'string'
+          ? (() => {
+              const feeFieldType: BuilderNetworkFeeSummary['fieldType'] = 'decimalPlaces';
+
+              const decimalPlaces =
+                typeof summary.networkFee.decimalPlaces === 'number'
+                  ? summary.networkFee.decimalPlaces
+                  : 9;
+
+              const formatted =
+                typeof summary.networkFee.formatted === 'string'
+                  ? summary.networkFee.formatted
+                  : summary.networkFee.amount;
+
+              return({
+                amount: summary.networkFee.amount,
+                formatted,
+                token: typeof summary.networkFee.token === 'string' ? summary.networkFee.token : null,
+                decimalPlaces,
+                fieldType: feeFieldType,
+                ticker: typeof summary.networkFee.ticker === 'string' ? summary.networkFee.ticker : 'KTA'
+              } satisfies BuilderNetworkFeeSummary);
+            })()
+          : null;
 
       const warnings = Array.isArray(summary.warnings)
         ? (summary.warnings as BuilderSummaryWarning[]).filter((entry) =>
             typeof entry === 'object' &&
             entry !== null &&
-            isBuilderWarningCode((entry).code) &&
+            isBuilderWarningCode(entry.code) &&
             typeof entry.message === 'string'
           )
         : [];
@@ -1674,7 +1686,8 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
         summary: {
           hasSendOperations: Boolean(summary.hasSendOperations),
           hasReceiveOperations: Boolean(summary.hasReceiveOperations),
-          totalOperations: typeof summary.totalOperations === 'number' ? summary.totalOperations : 0,
+          totalOperations:
+            typeof summary.totalOperations === 'number' ? summary.totalOperations : 0,
           sendOperations: parseBuilderSendSummary(summary.sendOperations),
           receiveOperations: parseBuilderReceiveSummary(summary.receiveOperations),
           otherOperations: parseBuilderOtherSummary(summary.otherOperations),
@@ -1682,7 +1695,7 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
           networkFee,
           warnings
         }
-      });
+      } satisfies PendingBuilderPublishRequest);
     }
 
     default:
@@ -2529,7 +2542,7 @@ class WalletProviderHandler {
 
         const tokenAddress = toTokenAddressString(client.baseToken);
         let decimalPlaces = 9;
-        const fieldType = 'decimalPlaces' as const;
+        const fieldType = 'decimalPlaces';
         let ticker = 'KTA';
 
         if (tokenAddress) {
@@ -5718,8 +5731,9 @@ class WalletProviderHandler {
         return(null);
       }
 
-      const data = await response.json();
+      const data: unknown = await response.json();
       const parsed = CoinGeckoSimplePriceResponseSchema.safeParse(data);
+
       if (!parsed.success) {
         secureLogger.warn('Invalid CoinGecko price response', z.treeifyError(parsed.error));
         return(null);
@@ -6458,9 +6472,7 @@ class WalletProviderHandler {
         missing.add(capability);
         continue;
       }
-      // Type assertion is safe here because we checked for null/undefined above
-      const typedGrant = grant as OriginCapabilityGrant;
-      if (typedGrant.expiresAt !== null && typedGrant.expiresAt <= now) {
+      if (grant.expiresAt !== null && grant.expiresAt <= now) {
         missing.add(capability);
       }
     }
@@ -6549,8 +6561,7 @@ class WalletProviderHandler {
       if (!grant) {
         continue;
       }
-      const typedGrantCheck = grant as OriginCapabilityGrant;
-      if (typedGrantCheck.expiresAt !== null && typedGrantCheck.expiresAt <= now) {
+      if (grant.expiresAt !== null && grant.expiresAt <= now) {
         Reflect.deleteProperty(grants, capability);
         mutated = true;
         await this.deleteCapabilityTokenSecret(origin, capability);
@@ -6559,15 +6570,14 @@ class WalletProviderHandler {
 
       let resolvedToken: string | null = null;
 
-      const typedGrant = grant as OriginCapabilityGrant;
-      if (typeof typedGrant.token === 'string' && typedGrant.token.trim().length > 0 && !typedGrant.tokenHash) {
-        const legacyToken = typedGrant.token;
+      if (typeof grant.token === 'string' && grant.token.trim().length > 0 && !grant.tokenHash) {
+        const legacyToken = grant.token;
         try {
           const secretKey = await this.getCapabilitySecretKey(origin, capability);
           await this.storeCapabilityTokenSecret(secretKey, legacyToken);
           const tokenHash = await this.hashCapabilityToken(legacyToken);
-          typedGrant.tokenHash = tokenHash;
-          delete typedGrant.token;
+          grant.tokenHash = tokenHash;
+          delete grant.token;
           resolvedToken = legacyToken;
           mutated = true;
         } catch (error) {
@@ -6578,7 +6588,7 @@ class WalletProviderHandler {
           missingSecrets.add(capability);
           continue;
         }
-      } else if (typeof typedGrant.tokenHash === 'string' && typedGrant.tokenHash.trim().length > 0) {
+      } else if (typeof grant.tokenHash === 'string' && grant.tokenHash.trim().length > 0) {
         const secretKey = await this.getCapabilitySecretKey(origin, capability);
         const storedToken = await this.readCapabilityTokenSecret(secretKey);
         if (!storedToken) {
@@ -6590,7 +6600,7 @@ class WalletProviderHandler {
           continue;
         }
         const storedHash = await this.hashCapabilityToken(storedToken);
-        if (storedHash !== typedGrant.tokenHash) {
+        if (storedHash !== grant.tokenHash) {
           secureLogger.warn('Capability token hash mismatch; regenerating token', { origin, capability });
           Reflect.deleteProperty(grants, capability);
           mutated = true;
@@ -6615,8 +6625,8 @@ class WalletProviderHandler {
       tokens.push({
         capability,
         token: resolvedToken,
-        grantedAt: typedGrant.grantedAt,
-        expiresAt: typedGrant.expiresAt
+        grantedAt: grant.grantedAt,
+        expiresAt: grant.expiresAt
       });
     }
     if (mutated) {
@@ -6639,7 +6649,7 @@ class WalletProviderHandler {
 
     const now = Date.now();
     const capabilities: KeetaCapability[] = [];
-    for (const [key, value] of Object.entries(record.capabilities) as [string, OriginCapabilityGrant][]) {
+    for (const [key, value] of Object.entries(record.capabilities)) {
       if (!isCapability(key)) {
         continue;
       }
@@ -6682,15 +6692,14 @@ class WalletProviderHandler {
         needsPrompt.push(capability);
         continue;
       }
-      const typedGrant = grant as OriginCapabilityGrant;
-      if (typedGrant.expiresAt === null) {
+      if (grant.expiresAt === null) {
         continue;
       }
-      if (typedGrant.expiresAt <= now) {
+      if (grant.expiresAt <= now) {
         needsPrompt.push(capability);
         continue;
       }
-      if (typedGrant.expiresAt - now <= CAPABILITY_TOKEN_REFRESH_WINDOW_MS) {
+      if (grant.expiresAt - now <= CAPABILITY_TOKEN_REFRESH_WINDOW_MS) {
         refreshable.push(capability);
       }
     }
@@ -6717,24 +6726,23 @@ class WalletProviderHandler {
     if (!grant) {
       throw(makeSerializedError(KETA_ERROR_CODES.UNAUTHORIZED, `Missing ${capability} capability`));
     }
-    const typedGrant = grant as OriginCapabilityGrant;
-    if (typedGrant.expiresAt !== null && typedGrant.expiresAt <= Date.now()) {
+    if (grant.expiresAt !== null && grant.expiresAt <= Date.now()) {
       throw(makeSerializedError(KETA_ERROR_CODES.UNAUTHORIZED, `${capability} capability expired`));
     }
     if (!providedToken || providedToken.trim().length === 0) {
       throw(makeSerializedError(KETA_ERROR_CODES.UNAUTHORIZED, `${capability} capability token is required`));
     }
 
-    if (typeof typedGrant.tokenHash === 'string' && typedGrant.tokenHash.trim().length > 0) {
+    if (typeof grant.tokenHash === 'string' && grant.tokenHash.trim().length > 0) {
       const providedHash = await this.hashCapabilityToken(providedToken);
-      if (providedHash !== typedGrant.tokenHash) {
+      if (providedHash !== grant.tokenHash) {
         throw(makeSerializedError(KETA_ERROR_CODES.UNAUTHORIZED, `${capability} capability token is invalid`));
       }
       return;
     }
 
-    if (typeof typedGrant.token === 'string' && typedGrant.token.trim().length > 0) {
-      if (providedToken !== typedGrant.token) {
+    if (typeof grant.token === 'string' && grant.token.trim().length > 0) {
+      if (providedToken !== grant.token) {
         throw(makeSerializedError(KETA_ERROR_CODES.UNAUTHORIZED, `${capability} capability token is invalid`));
       }
 
@@ -6742,8 +6750,8 @@ class WalletProviderHandler {
         const secretKey = await this.getCapabilitySecretKey(origin, capability);
         await this.storeCapabilityTokenSecret(secretKey, providedToken);
         const tokenHash = await this.hashCapabilityToken(providedToken);
-        typedGrant.tokenHash = tokenHash;
-        delete typedGrant.token;
+        grant.tokenHash = tokenHash;
+        delete grant.token;
         await chrome.storage.local.set({ [ORIGIN_PERMISSIONS_KEY]: permissions });
       } catch (error) {
         secureLogger.warn('Failed to migrate capability token after validation', { origin, capability, error });

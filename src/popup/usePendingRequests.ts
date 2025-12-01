@@ -141,7 +141,8 @@ const parseBuilderNetworkFee = (value: unknown): BuilderNetworkFeeSummary | null
   const formatted = typeof value.formatted === 'string' ? value.formatted : amount;
   const token = typeof value.token === 'string' ? value.token : null;
   const decimalPlaces = typeof value.decimalPlaces === 'number' ? value.decimalPlaces : 0;
-  const fieldType = 'decimalPlaces' as const;
+  const fieldType = 'decimalPlaces';
+
   const ticker = typeof value.ticker === 'string' ? value.ticker : '';
 
   return({

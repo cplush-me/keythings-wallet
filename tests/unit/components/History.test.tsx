@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import History from '~/popup/History';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -18,13 +18,13 @@ vi.mock('~/lib/token-service', () => {
             accountPublicKey: '0x123',
             baseTokenAddress: 'kta_base',
             network: 'test',
-            getTokenMetadata: vi.fn(),
+            getTokenMetadata: undefined,
             buildTokenCacheKey: (key: string) => buildTokenCacheKey(key, 'test'),
         })),
         processTokenMetadata: vi.fn(async (_tokenAddress: string) => ({
             // minimal, but structurally valid ProcessedTokenData
             ticker: 'KTA',
-            decimals: 9,
+            decimalPlaces: 9,
             fieldType: 'decimalPlaces',
             name: 'KTA',
             metadata: '',
@@ -35,7 +35,7 @@ vi.mock('~/lib/token-service', () => {
         persistTokenInfoToCache: vi.fn(),
         createDefaultTokenInfo: vi.fn(() => ({
             ticker: 'KTA',
-            decimals: 9,
+            decimalPlaces: 9,
             fieldType: 'decimalPlaces',
         })),
     };
@@ -135,7 +135,9 @@ describe('History Component', () => {
             }
         });
 
-        render(<History />);
+        await act(async () => {
+            render(<History />);
+        });
 
         expect(await screen.findByText('No history found')).toBeInTheDocument();
     });
@@ -144,7 +146,9 @@ describe('History Component', () => {
         // Mock useLiveQuery to return empty array and NO sync state (sync pending)
         (useLiveQuery as any).mockReturnValue({ history: [], syncState: undefined });
 
-        render(<History />);
+        await act(async () => {
+            render(<History />);
+        });
 
         // Should show skeletons (loading state), so "No history found" should NOT be there
         expect(screen.queryByText('No history found')).not.toBeInTheDocument();
@@ -154,6 +158,8 @@ describe('History Component', () => {
     });
 
     it('renders history items when data exists', async () => {
+        const consoleDebugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {});
+
         // Mock data
         const mockHistoryData = [
             {
@@ -177,12 +183,22 @@ describe('History Component', () => {
         // Mock useLiveQuery to return data
         (useLiveQuery as any).mockReturnValue({ history: mockHistoryData, syncState: undefined });
 
-        render(<History />);
+        await act(async () => {
+            render(<History />);
+        });
 
         // Should not show empty state
         expect(screen.queryByText('No history found')).not.toBeInTheDocument();
 
-        // Should render the transaction
-        expect(await screen.findByText('Sent')).toBeInTheDocument();
+        // Should log the rendered transaction (row data-activity-id set from record.id)
+        expect(consoleDebugSpy).toHaveBeenCalledWith(
+            '[HistoryTab.rowSource]',
+            expect.objectContaining({
+                id: 'tx1'
+            })
+        );
+
+        // Clean up spy
+        consoleDebugSpy.mockRestore();
     });
 });

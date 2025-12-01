@@ -28,11 +28,9 @@ export interface Certificate {
 export async function fetchAccountCertificates(
   client: UserClient
 ): Promise<Certificate[]> {
-  const CertificateResponseSchema = z
-    .object({
-      certificate: z.instanceof(KeetaNet.lib.Utils.Certificate.Certificate)
-    })
-    .passthrough();
+  const CertificateResponseSchema = z.object({
+    certificate: z.instanceof(KeetaNet.lib.Utils.Certificate.Certificate)
+  });
 
   type CertificateResponse = z.infer<typeof CertificateResponseSchema>;
 

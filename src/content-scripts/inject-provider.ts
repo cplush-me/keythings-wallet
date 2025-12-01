@@ -156,21 +156,19 @@ function setupBridge(): void {
 
     // CRITICAL: Handle SDK objects with publicKeyString property
     if ('publicKeyString' in objWithKey && objWithKey.publicKeyString !== undefined) {
-      const pk = objWithKey.publicKeyString;
+      const pk: unknown = objWithKey.publicKeyString;
       let publicKeyString: string | null = null;
 
       if (typeof pk === 'string') {
         publicKeyString = pk;
       } else if (pk && typeof pk === 'object') {
         // Try .get() method
-        if ('get' in pk) {
+        const maybeGet = (pk as { get?: unknown }).get;
+        if (typeof maybeGet === 'function') {
           try {
-            const getFn = (pk as { get: unknown }).get;
-            if (typeof getFn === 'function') {
-              const result = getFn.call(pk);
-              if (typeof result === 'string') {
-                publicKeyString = result;
-              }
+            const value = (maybeGet as () => unknown).call(pk);
+            if (typeof value === 'string') {
+              publicKeyString = value;
             }
           } catch (err) {
             secureLogger.warn('[CONTENT SCRIPT] Failed to call .get() on publicKeyString', err);
@@ -178,17 +176,17 @@ function setupBridge(): void {
         }
 
         // Try .toString() method
-        if (!publicKeyString && 'toString' in pk) {
-          try {
-            const toStringFn = (pk as { toString: unknown }).toString;
-            if (typeof toStringFn === 'function') {
-              const result = toStringFn.call(pk);
-              if (typeof result === 'string' && result !== '[object Object]') {
-                publicKeyString = result;
+        if (!publicKeyString) {
+          const maybeToString = (pk as { toString?: unknown }).toString;
+          if (typeof maybeToString === 'function') {
+            try {
+              const value = (maybeToString as () => unknown).call(pk);
+              if (typeof value === 'string' && value !== '[object Object]') {
+                publicKeyString = value;
               }
+            } catch (err) {
+              secureLogger.warn('[CONTENT SCRIPT] Failed to call .toString() on publicKeyString', err);
             }
-          } catch (err) {
-            secureLogger.warn('[CONTENT SCRIPT] Failed to call .toString() on publicKeyString', err);
           }
         }
       }
@@ -214,9 +212,9 @@ function setupBridge(): void {
         // Try .get() first
         if ('get' in objWithKey) {
           try {
-            const getFn = objWithKey.get;
-            if (typeof getFn === 'function') {
-              const result = getFn.call(objWithKey);
+            const maybeGet: unknown = objWithKey.get;
+            if (typeof maybeGet === 'function') {
+              const result = (maybeGet as () => unknown).call(objWithKey);
               if (typeof result === 'string') {
                 secureLogger.debug('[CONTENT SCRIPT] Extracted string via .get():', result.slice(0, 8) + '...');
                 return(result);
@@ -230,9 +228,8 @@ function setupBridge(): void {
         // Try .toString()
         if ('toString' in objWithKey) {
           try {
-            const toStringFn = objWithKey.toString.bind(objWithKey);
-            if (typeof toStringFn === 'function') {
-              const result = toStringFn();
+            if (typeof objWithKey.toString === 'function') {
+              const result = objWithKey.toString.call(objWithKey);
               if (typeof result === 'string' && result !== '[object Object]') {
                 secureLogger.debug('[CONTENT SCRIPT] Extracted string via .toString():', result.slice(0, 8) + '...');
                 return(result);

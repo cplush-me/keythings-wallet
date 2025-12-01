@@ -117,9 +117,8 @@ export interface KeetaError extends Error {
   data?: unknown;
 }
 
-export interface SerializedKeetaError {
+export interface SerializedKeetaError extends Error {
   code: number;
-  message: string;
   data?: unknown;
 }
 
@@ -192,7 +191,12 @@ export function isSerializedError(value: unknown): value is SerializedKeetaError
 }
 
 export function makeSerializedError(code: number, message: string, data?: unknown): SerializedKeetaError {
-  return({ code, message, data });
+  const error = new Error(message) as SerializedKeetaError;
+  error.code = code;
+  if (data !== undefined) {
+    error.data = data;
+  }
+  return(error);
 }
 
 export function assertNever(value: never): never {
