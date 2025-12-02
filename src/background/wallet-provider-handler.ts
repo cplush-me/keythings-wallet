@@ -1830,9 +1830,16 @@ class WalletProviderHandler {
 
   constructor() {
     // Initialize IndexedDB store for dapp requests
-    void dappRequestStore.initialize().catch((error: unknown) => {
-      secureLogger.error('Failed to initialize dapp request store:', error);
-    });
+    const store = dappRequestStore as unknown as { initialize?: () => Promise<void> } | undefined;
+    if (store && typeof store.initialize === 'function') {
+      void store.initialize().catch((error: unknown) => {
+        secureLogger.error('Failed to initialize dapp request store:', error);
+      });
+    } else {
+      // In test environments or unusual contexts, the store may be stubbed or unavailable.
+      // Log a warning instead of throwing so origin allowlist and other tests can run.
+      secureLogger.warn('Dapp request store is not available; pending dapp request persistence is disabled in this context');
+    }
 
     chrome.runtime.onMessage.addListener(
       (
