@@ -1268,17 +1268,23 @@
   align-items: flex-start;
   gap: var(--spacing-sm);
   width: 100%;
-  padding: var(--spacing-sm);
+  padding: var(--spacing-md);
   background: var(--glass-surface);
   border: 1px solid var(--glass-border);
-  border-radius: 10px;
+  border-radius: 12px;
+  transition: all var(--anim-short) ease;
+}
+
+.receive-address-row:hover {
+  background: var(--glass-highlight);
+  border-color: var(--info-muted);
 }
 
 .receive-address-icon {
   flex-shrink: 0;
   width: 20px;
   height: 20px;
-  color: var(--muted);
+  color: var(--info);
   margin-top: 2px;
 }
 
@@ -1288,11 +1294,16 @@
   font-size: var(--font-size-xs);
   color: var(--text);
   word-break: break-all;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
 .receive-address-copy {
   flex-shrink: 0;
+  transition: all var(--anim-short) ease;
+}
+
+.receive-address-copy:hover {
+  transform: scale(1.05);
 }
 
 /* Tab panels with consistent min-height to prevent page shift */
@@ -1300,23 +1311,48 @@
   min-height: 320px;
 }
 
-/* Better QR code frame */
+/* Better QR code frame - Pop-up Mode (default) */
 .receive-payment-qr-frame {
-  width: 160px;
-  height: 160px;
-  border-radius: 12px;
-  border: 2px solid var(--accent-muted);
+  width: 220px;
+  height: 220px;
+  border-radius: 16px;
+  border: 2px solid var(--border);
   background: var(--white);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  padding: 10px;
+  box-shadow: var(--shadow-card-lg);
+  transition: all var(--anim-short) ease;
+}
+
+.receive-payment-qr-frame:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-xl);
+  border-color: var(--info-muted);
 }
 
 .receive-payment-qr-frame svg {
   width: 100% !important;
   height: 100% !important;
+  border-radius: 8px;
+}
+
+/* Side-panel Mode - Larger QR codes and spacing */
+.popup-root.side-panel-mode .receive-payment-qr-frame {
+  width: 260px;
+  height: 260px;
+  padding: 12px;
+  border-radius: 20px;
+}
+
+.popup-root.side-panel-mode .receive-address-row {
+  padding: var(--spacing-lg);
+  border-radius: 14px;
+}
+
+.popup-root.side-panel-mode .receive-modal .dashboard-tab-content {
+  min-height: 380px;
 }
 
 /* Payment request compact layout */
@@ -1324,8 +1360,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--spacing-md);
+  gap: var(--spacing-lg);
   padding: var(--spacing-md) 0;
+}
+
+.popup-root.side-panel-mode .receive-payment-content {
+  gap: var(--spacing-xl);
+  padding: var(--spacing-lg) 0;
 }
 
 .receive-payment-input-row {
@@ -1339,23 +1380,55 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--spacing-sm);
+  gap: var(--spacing-md);
+}
+
+.popup-root.side-panel-mode .receive-payment-qr-container {
+  gap: var(--spacing-lg);
 }
 
 .receive-payment-actions {
   display: flex;
   gap: var(--spacing-sm);
+  justify-content: center;
+}
+
+.popup-root.side-panel-mode .receive-payment-actions {
+  gap: var(--spacing-md);
+}
+
+.popup-root.side-panel-mode .receive-payment-actions button {
+  padding: 8px 14px !important;
+  height: 36px !important;
+  font-size: var(--font-size-sm);
 }
 
 .receive-qr-placeholder {
-  width: 140px;
-  height: 140px;
+  width: 200px;
+  height: 200px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--muted);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   text-align: center;
+  padding: var(--spacing-md);
+  background: var(--surface-subtle);
+  border: 2px dashed var(--border);
+  border-radius: 16px;
+  transition: all var(--anim-short) ease;
+}
+
+.popup-root.side-panel-mode .receive-qr-placeholder {
+  width: 240px;
+  height: 240px;
+  font-size: var(--font-size-md);
+  border-radius: 20px;
+}
+
+.receive-qr-placeholder:hover {
+  background: var(--glass-surface);
+  border-color: var(--info-muted);
 }
 
 /* Token Card Fixes */

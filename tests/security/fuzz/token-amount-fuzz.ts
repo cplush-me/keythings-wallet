@@ -370,6 +370,13 @@ const classifyRandomExpectation = (
     return { expectation: 'ok', expected: 0n };
   }
 
+  // Reject bare decimal separators (e.g. '.', or inputs like '.,' that normalise to '.')
+  // even if they technically match the numeric regex; these are not valid amounts
+  // according to the parser and should be treated as expected errors rather than failures.
+  if (unsigned === '.') {
+    return { expectation: 'error' };
+  }
+
   if (!/^\d*(?:\.\d*)?$/.test(unsigned)) {
     return { expectation: 'error' };
   }

@@ -2000,3 +2000,12 @@
   padding: 0 !important;
   box-sizing: border-box;
 }
+/* Hide scrollbar in add-contact-section */
+.add-contact-section {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.add-contact-section::-webkit-scrollbar {
+  display: none;
+}
