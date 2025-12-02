@@ -12,6 +12,7 @@ import {
   getTokenTicker,
   formatTokenAmountWithCommas
 } from './keeta-amount-utils';
+import { mergeTokenMetadata } from '@keetanetwork/wallet-core';
 import { secureLogger } from './secure-logger';
 import { z } from 'zod';
 import { LRUCache } from './cache/lru-cache';
@@ -122,111 +123,66 @@ export async function processTokenMetadata(
   baseTokenAddress?: string,
   getTokenMetadata?: (address: string) => Promise<TokenMetadata | null>
 ): Promise<ProcessedTokenData> {
-  let tokenData: {
-    decimalPlaces: number;
-    fieldType: TokenFieldType;
-    name: string;
-    ticker: string;
-    currencyCode: string | undefined;
-  } = {
-    decimalPlaces: 0,
-    fieldType: 'decimalPlaces',
-    name: '',
-    ticker: '',
-    currencyCode: undefined
-  };
+  let resolvedFetched = fetchedMetadata ?? null;
 
-  let fullMetadata = balanceEntryMetadata ?? '';
-
-  // First, try to extract metadata from balance entry
-  if (fullMetadata) {
-    const metadataFromBalance = extractDecimalsAndFieldTypeFromMetadata(fullMetadata);
-    tokenData = {
-      decimalPlaces: metadataFromBalance.decimalPlaces,
-      fieldType: metadataFromBalance.fieldType,
-      name: getTokenDisplayName(fullMetadata) || '',
-      ticker: getTokenTicker(fullMetadata) || '',
-      currencyCode: undefined
-    };
-  }
-
-  // Then, try to fetch additional metadata if getTokenMetadata is available
-  if (getTokenMetadata && !fetchedMetadata) {
+  // Fetch additional metadata if getTokenMetadata is available and no fetched metadata was provided
+  if (getTokenMetadata && !resolvedFetched) {
     try {
-      fetchedMetadata = await getTokenMetadata(tokenAddress);
+      resolvedFetched = await getTokenMetadata(tokenAddress);
     } catch (error) {
       secureLogger.warn('TokenService.tokenMetadataError', { tokenAddress, error });
-      fetchedMetadata = null;
+      resolvedFetched = null;
     }
   }
 
-  // Merge fetched metadata if available
-  if (fetchedMetadata) {
-    const parsedFetched = extractTokenMetadata(fetchedMetadata);
-    tokenData = {
-      decimalPlaces: parsedFetched.decimalPlaces ?? tokenData.decimalPlaces,
-      fieldType: parsedFetched.fieldType ?? tokenData.fieldType,
-      name: parsedFetched.name ?? tokenData.name,
-      ticker: parsedFetched.ticker ?? tokenData.ticker,
-      currencyCode: parsedFetched.currencyCode ?? tokenData.currencyCode
-    };
-    fullMetadata = parsedFetched.fullMetadata ?? fullMetadata;
-  }
+  const balanceSource = balanceEntryMetadata
+    ? (() => {
+        const decimalsAndFieldType = extractDecimalsAndFieldTypeFromMetadata(balanceEntryMetadata);
+        const name = getTokenDisplayName(balanceEntryMetadata) || undefined;
+        const ticker = getTokenTicker(balanceEntryMetadata) || undefined;
 
-  const parsedLocal = extractTokenMetadata(fullMetadata);
-  if (parsedLocal.decimalPlaces !== undefined) {
-    tokenData.decimalPlaces = parsedLocal.decimalPlaces;
-  }
-  if (parsedLocal.fieldType) {
-    tokenData.fieldType = parsedLocal.fieldType;
-  }
-  if (parsedLocal.name) {
-    tokenData.name = parsedLocal.name;
-  }
-  if (parsedLocal.ticker) {
-    tokenData.ticker = parsedLocal.ticker;
-  }
-  if (parsedLocal.currencyCode) {
-    tokenData.currencyCode = parsedLocal.currencyCode;
-  }
-  if (parsedLocal.fullMetadata) {
-    fullMetadata = parsedLocal.fullMetadata;
-  }
+        return({
+          decimalPlaces: decimalsAndFieldType.decimalPlaces,
+          fieldType: decimalsAndFieldType.fieldType,
+          name,
+          ticker,
+          metadata: balanceEntryMetadata
+        });
+      })()
+    : undefined;
 
-  // Handle base token special case, but prefer metadata-derived values when present
-  const isBaseToken = tokenAddress === baseTokenAddress;
+  const fetchedSource = resolvedFetched
+    ? (() => {
+        const parsed = extractTokenMetadata(resolvedFetched);
 
-  const hasProperMetadata = Boolean(tokenData.name && tokenData.ticker);
+        return({
+          decimalPlaces: parsed.decimalPlaces,
+          fieldType: parsed.fieldType,
+          name: parsed.name,
+          ticker: parsed.ticker,
+          currencyCode: parsed.currencyCode,
+          metadata: parsed.fullMetadata
+        });
+      })()
+    : undefined;
 
-  // For tokens without metadata, provide a generic fallback based on address
-  const fallbackName = `Token ${tokenAddress.slice(-8)}`;
-  const fallbackTicker = tokenAddress.slice(-4).toUpperCase();
+  const summary = mergeTokenMetadata({
+    tokenAddress,
+    baseTokenAddress,
+    balanceMetadata: balanceSource,
+    fetchedMetadata: fetchedSource
+  });
 
-  const result = {
-    ticker: tokenData.ticker || (isBaseToken ? '' : fallbackTicker),
-    currencyCode: tokenData.currencyCode,
-    decimalPlaces: tokenData.decimalPlaces,
-    fieldType: tokenData.fieldType,
-    name: tokenData.name || (isBaseToken ? '' : fallbackName),
-    metadata: fullMetadata,
-    isBaseToken,
-    isMalformed: !hasProperMetadata && !isBaseToken
-  };
-
-  // Provide sensible defaults for base token when metadata is incomplete
-  if (result.isBaseToken) {
-    // Default KTA formatting: 9 decimalPlaces
-    if (!result.decimalPlaces || result.decimalPlaces < 0) {
-      result.decimalPlaces = 9;
-      result.fieldType = 'decimalPlaces';
-    }
-    // Ensure ticker is present for display (e.g., operation fee rows)
-    if (!result.ticker) {
-      result.ticker = 'KTA';
-    }
-  }
-
-  return(result);
+  return({
+    ticker: summary.ticker,
+    currencyCode: summary.currencyCode,
+    decimalPlaces: summary.decimalPlaces,
+    fieldType: summary.fieldType,
+    name: summary.name,
+    metadata: summary.metadata,
+    isBaseToken: summary.isBaseToken,
+    isMalformed: summary.isMalformed
+  });
 }
 
 /**

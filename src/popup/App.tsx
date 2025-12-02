@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Eye, EyeOff, KeySquare, Loader2, ArrowRightLeft, Clock, CheckCircle2, ShieldAlert, XCircle } from 'lucide-react';
-import keythingsLogo from '../../icons/keythings-logo.png';
+import keythingsLogo from '/icons/keythings-logo.png';
 
 const PROCESSING_AVATAR_URL = new URL('../../icons/processing-animation.mp4', import.meta.url).href;
 import { KeetaProvider, useKeeta } from '~/lib/keeta-provider';
