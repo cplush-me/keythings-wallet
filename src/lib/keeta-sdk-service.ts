@@ -23,7 +23,8 @@ export type {
   HistoryPageOptions,
   HistoryPageResult,
   UserClientBootstrapResult,
-  CreateUserClientOptions
+  CreateUserClientOptions,
+  NormalizedBalance
 } from '../../packages/wallet-core/src/keeta-sdk';
 
 export { Account, Permissions } from '../../packages/wallet-core/src/keeta-sdk';
@@ -42,7 +43,8 @@ export const {
   normaliseBalances,
   destroyUserClient,
   recoverFromVotingConflict,
-  quoteBuilderFee
+  quoteBuilderFee,
+  getNormalizedBalances
 } = CoreSDK;
 
 // Wrappers

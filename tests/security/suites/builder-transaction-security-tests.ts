@@ -8,11 +8,43 @@
  * - No capability or token operations bypass the approval pipeline
  */
 
+import 'fake-indexeddb/auto';
 import assert from 'node:assert/strict';
 
 import type { PendingDappRequest, PendingBuilderPublishRequest } from '../../../src/types/dapp-requests';
+import { dappRequestStore } from '../../../src/lib/dapp-request-store';
 
 const ORIGIN = 'http://localhost:3000';
+
+interface MutableDappRequestStore {
+  initialize: () => Promise<void>;
+  addRequest: (request: PendingDappRequest) => Promise<void>;
+  getAllRequests: () => Promise<PendingDappRequest[]>;
+  removeRequest: (id: string) => Promise<void>;
+  clearAll: () => Promise<void>;
+}
+
+const inMemoryPendingRequests = new Map<string, PendingDappRequest>();
+
+const mutableStore = dappRequestStore as unknown as MutableDappRequestStore;
+
+mutableStore.initialize = async () => {
+  // No-op initialiser for this suite: we use in-memory storage instead of IndexedDB
+};
+
+mutableStore.addRequest = async (request: PendingDappRequest) => {
+  inMemoryPendingRequests.set(request.id, request);
+};
+
+mutableStore.getAllRequests = async () => Array.from(inMemoryPendingRequests.values());
+
+mutableStore.removeRequest = async (id: string) => {
+  inMemoryPendingRequests.delete(id);
+};
+
+mutableStore.clearAll = async () => {
+  inMemoryPendingRequests.clear();
+};
 
 interface SecurityFinding {
   area: string;
@@ -63,6 +95,12 @@ type Handler = {
   listPendingDappRequests(): Promise<PendingDappRequest[]>;
 };
 
+type RpcEnvelope = {
+  id?: unknown;
+  result?: unknown;
+  error?: { code?: unknown; message?: unknown } | null;
+};
+
 const sendRpc = async (handler: Handler, method: string, params: unknown[]): Promise<unknown> => {
   const chromeGlobal = globalThis.chrome as typeof chrome;
   const message = {
@@ -77,19 +115,46 @@ const sendRpc = async (handler: Handler, method: string, params: unknown[]): Pro
 
   const sender = makeSender(chromeGlobal.runtime.id);
 
-  return new Promise((resolve) => {
+  const envelope = await new Promise<unknown>((resolve) => {
     void handler
       .handleRuntimeMessage(message as never, sender, (response?: unknown) => resolve(response))
       .catch((error: unknown) => resolve(error));
   });
+
+  if (envelope && typeof envelope === 'object') {
+    const candidate = envelope as RpcEnvelope;
+
+    if (candidate.error) {
+      const messageText = typeof candidate.error.message === 'string'
+        ? candidate.error.message
+        : 'Unknown RPC error';
+      const error = new Error(messageText) as Error & { code?: unknown };
+      if (typeof candidate.error.code === 'number') {
+        error.code = candidate.error.code;
+      }
+      return(error);
+    }
+
+    if ('result' in candidate) {
+      return(candidate.result);
+    }
+  }
+
+  return(envelope);
 };
 
 async function runStorageCreationInterceptionTest(handler: Handler): Promise<void> {
   const operations: Array<Record<string, unknown>> = [
     {
+      type: 'generateIdentifier',
+      algorithm: 'STORAGE',
+    },
+    {
       type: 'setInfo',
-      info: { name: 'Storage Account', description: 'Test storage', metadata: '{}' },
-      account: { publicKeyString: 'keeta_storage_account_placeholder' },
+      // Intentionally omit metadata so that extractStorageCreationRequestFromBuilder
+      // treats this as a storage creation attempt with unsupported shape and forces
+      // the dedicated createStorageAccount flow instead of a generic publish.
+      info: { name: 'Storage Account', description: 'Test storage', metadata: '' },
     },
   ];
 

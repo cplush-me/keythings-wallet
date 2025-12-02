@@ -1016,3 +1016,40 @@
   font-weight: 600;
   color: var(--text);
 }
+/* Storage Card Specific Styles */
+.token-card-permissions {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.token-card-description {
+  font-size: var(--font-size-xs);
+  color: var(--muted);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.token-card-explorer-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  color: var(--muted);
+  transition: color 0.2s ease;
+  border-radius: 4px;
+}
+
+.token-card-explorer-button:hover {
+  color: var(--text);
+  background: var(--surface-veil);
+}
+
+.token-card-explorer-icon {
+  width: 16px;
+  height: 16px;
+}

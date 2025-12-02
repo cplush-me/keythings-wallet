@@ -7,6 +7,32 @@
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import 'fake-indexeddb/auto'; // This automatically sets globalThis.indexedDB
+
+// Mock chrome API for security tests running in Node.js environment
+globalThis.chrome = {
+  runtime: {
+    id: 'test-extension-id',
+    getManifest: () => ({ version: '1.0.0' }),
+    onMessage: {
+      addListener: () => {},
+      removeListener: () => {},
+    },
+    sendMessage: () => {},
+  },
+  tabs: {
+    query: () => Promise.resolve([]),
+  },
+  storage: {
+    local: {
+      get: () => Promise.resolve({}),
+      set: () => Promise.resolve(),
+      remove: () => Promise.resolve(),
+      clear: () => Promise.resolve(),
+    },
+  },
+} as unknown as typeof chrome;
+
 
 interface TestResult {
   suite: string;

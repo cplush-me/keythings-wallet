@@ -7,6 +7,7 @@
  * - Not persisted in plaintext storage
  */
 
+import 'fake-indexeddb/auto';
 import assert from 'node:assert/strict';
 
 interface SecurityFinding {
@@ -76,11 +77,21 @@ async function main(): Promise<void> {
         set: async () => undefined,
         remove: async () => undefined,
       },
+      session: {
+        get: async () => ({}),
+        set: async () => undefined,
+        remove: async () => undefined,
+      },
     },
     alarms: {
       clear: async () => true,
       create: () => undefined,
       onAlarm: { addListener: () => undefined },
+    },
+    tabs: {
+      query: async () => [],
+      sendMessage: async () => undefined,
+      onRemoved: { addListener: () => undefined },
     },
   } as unknown as typeof chrome;
 

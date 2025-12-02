@@ -90,7 +90,7 @@ const Storage = React.memo(function Storage() {
           return true;
         }
         // Simple numeric JSON detection (e.g. "123", "-10.5")
-        return/^[+-]?[0-9.eE\s]+$/.test(candidate);
+        return(/^[+-]?[0-9.eE\s]+$/.test(candidate));
       };
 
       const tryParse = (value: string): string | undefined => {
@@ -190,7 +190,7 @@ const Storage = React.memo(function Storage() {
                 const description = infoDescription || infoName;
                 const metadata = deriveMetadata(info.metadata);
 
-                return{
+                return({
                   address: entityAddress,
                   name: displayName,
                   description,
@@ -199,7 +199,7 @@ const Storage = React.memo(function Storage() {
                     allowDeposits: permissionFlags.includes('STORAGE_DEPOSIT'),
                     allowHolding: permissionFlags.includes('STORAGE_CAN_HOLD')
                   }
-                } satisfies StorageRow;
+                } satisfies StorageRow);
               });
           }
         } catch (error) {
@@ -251,7 +251,7 @@ const Storage = React.memo(function Storage() {
           const description = infoDescription || infoName;
           const metadata = deriveMetadata(info.metadata);
 
-          return{
+          return({
             address: entityAddress,
             name: displayName,
             description,
@@ -260,7 +260,7 @@ const Storage = React.memo(function Storage() {
               allowDeposits: permissionFlags.includes('STORAGE_DEPOSIT'),
               allowHolding: permissionFlags.includes('STORAGE_CAN_HOLD')
             }
-          } satisfies StorageRow;
+          } satisfies StorageRow);
         });
       }
 
@@ -327,10 +327,10 @@ const Storage = React.memo(function Storage() {
     return(
       <div key={storage.address} className="token-card">
         <div className="token-card-icon">
-          <Database className="h-4 w-4 token-card-icon--storage" />
+          <Database className="h-4 w-4" />
         </div>
 
-        <div className="token-card-meta token-card-meta--storage">
+        <div className="token-card-meta">
           <div className="token-card-name">{storage.name || 'Storage Account'}</div>
           {storage.description && (
             <div className="token-card-description">
@@ -339,12 +339,12 @@ const Storage = React.memo(function Storage() {
           )}
           <div className="token-card-permissions">
             {storage.permissions?.allowDeposits && (
-              <span className="token-card-permission-tag">
+              <span className="permission-tag permission-tag--mint">
                 DEPOSIT
               </span>
             )}
             {storage.permissions?.allowHolding && (
-              <span className="token-card-permission-tag">
+              <span className="permission-tag permission-tag--distribute">
                 HOLD
               </span>
             )}

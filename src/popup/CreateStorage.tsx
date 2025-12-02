@@ -238,14 +238,14 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated }) => {
                   ) : null}
 
                   <div className="token-field-section">
-                    <h3 className="send-section-title">Storage name</h3>
-                    <div className={`tip-input-wrapper ${errors.name ? 'input-error' : ''}`}>
-                      <input
+                    <div className={`token-input-wrapper ${errors.name ? 'input-error' : ''}`}>
+                      <span className="token-field-label">Storage name</span>
+                      <Input
                         value={formState.name}
                         onChange={(event) => updateField('name', event.target.value)}
                         placeholder="DEX Storage Account"
                         disabled={isSubmitting}
-                        className={`tip-input ${errors.name ? 'input-error-text' : ''}`}
+                        className={errors.name ? 'input-error-text' : ''}
                         autoComplete="off"
                       />
                     </div>
@@ -253,14 +253,14 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated }) => {
                   </div>
 
                   <div className="token-field-section">
-                    <h3 className="send-section-title">Description</h3>
-                    <div className={`tip-input-wrapper ${errors.description ? 'input-error' : ''}`}>
-                      <input
+                    <div className={`token-input-wrapper ${errors.description ? 'input-error' : ''}`}>
+                      <span className="token-field-label">Description</span>
+                      <Input
                         value={formState.description}
                         onChange={(event) => updateField('description', event.target.value)}
                         placeholder="Describe how this storage account will be used"
                         disabled={isSubmitting}
-                        className={`tip-input ${errors.description ? 'input-error-text' : ''}`}
+                        className={errors.description ? 'input-error-text' : ''}
                         autoComplete="off"
                       />
                     </div>
@@ -268,14 +268,14 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated }) => {
                   </div>
 
                   <div className="token-field-section">
-                    <h3 className="send-section-title">Metadata (optional)</h3>
-                    <div className={`tip-input-wrapper ${errors.metadata ? 'input-error' : ''}`}>
-                      <textarea
+                    <div className={`token-input-wrapper ${errors.metadata ? 'input-error' : ''}`}>
+                      <span className="token-field-label">Metadata (optional)</span>
+                      <Textarea
                         value={formState.metadata}
                         onChange={(event) => updateField('metadata', event.target.value)}
                         placeholder="Add structured metadata for dApps"
                         disabled={isSubmitting}
-                        className={`tip-input ${errors.metadata ? 'input-error-text' : ''}`}
+                        className={errors.metadata ? 'input-error-text' : ''}
                         rows={4}
                       />
                     </div>
@@ -283,8 +283,8 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated }) => {
                   </div>
 
                   <div className="token-field-section">
-                    <div className="send-section-header">
-                      <h3 className="send-section-title">Default permissions</h3>
+                    <div className="unified-section-header">
+                      <h3>Default permissions</h3>
                     </div>
                     <div className="permissions-list">
                       {PERMISSION_OPTIONS.map((permission) => (
