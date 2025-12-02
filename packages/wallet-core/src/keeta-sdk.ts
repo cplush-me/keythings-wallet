@@ -228,6 +228,112 @@ export interface NormalizedBalance {
   raw: Record<string, unknown>;
 }
 
+export interface TokenMetadataSource {
+  decimalPlaces?: number;
+  fieldType?: 'decimalPlaces';
+  name?: string;
+  ticker?: string;
+  currencyCode?: string;
+  metadata?: string;
+}
+
+export interface TokenMetadataSummary {
+  ticker: string;
+  currencyCode?: string;
+  decimalPlaces: number;
+  fieldType: 'decimalPlaces';
+  name: string;
+  metadata: string;
+  isBaseToken: boolean;
+  isMalformed: boolean;
+}
+
+export interface MergeTokenMetadataOptions {
+  tokenAddress: string;
+  baseTokenAddress?: string;
+  balanceMetadata?: TokenMetadataSource | null | undefined;
+  fetchedMetadata?: TokenMetadataSource | null | undefined;
+}
+
+const TokenMetadataSourceSchema = z
+  .object({
+    decimalPlaces: z.number().optional(),
+    fieldType: z.literal('decimalPlaces').optional(),
+    name: z.string().optional(),
+    ticker: z.string().optional(),
+    currencyCode: z.string().optional(),
+    metadata: z.string().optional(),
+  })
+  .partial();
+
+export function mergeTokenMetadata(options: MergeTokenMetadataOptions): TokenMetadataSummary {
+  const { tokenAddress, baseTokenAddress, balanceMetadata, fetchedMetadata } = options;
+
+  const baseToken = (baseTokenAddress ?? '').toString();
+  const token = tokenAddress.toString();
+  const isBaseToken = Boolean(baseToken) && token === baseToken;
+
+  const balance = balanceMetadata ? TokenMetadataSourceSchema.parse(balanceMetadata) : {};
+  const fetched = fetchedMetadata ? TokenMetadataSourceSchema.parse(fetchedMetadata) : {};
+
+  let decimalPlaces = 0;
+  let fieldType: 'decimalPlaces' = 'decimalPlaces';
+  let name = '';
+  let ticker = '';
+  let currencyCode: string | undefined;
+  let metadata = '';
+
+  // Baseline from balance metadata, if present
+  if (balance.decimalPlaces !== undefined) decimalPlaces = balance.decimalPlaces;
+  if (balance.fieldType) fieldType = balance.fieldType;
+  if (balance.name) name = balance.name;
+  if (balance.ticker) ticker = balance.ticker;
+  if (balance.currencyCode) currencyCode = balance.currencyCode;
+  if (balance.metadata) metadata = balance.metadata;
+
+  // Fetched metadata overrides balance metadata when present
+  if (fetched.decimalPlaces !== undefined) decimalPlaces = fetched.decimalPlaces;
+  if (fetched.fieldType) fieldType = fetched.fieldType;
+  if (fetched.name) name = fetched.name;
+  if (fetched.ticker) ticker = fetched.ticker;
+  if (fetched.currencyCode) currencyCode = fetched.currencyCode;
+  if (fetched.metadata) metadata = fetched.metadata;
+
+  const hasProperMetadata = Boolean(name && ticker);
+
+  const fallbackName = `Token ${token.slice(-8)}`;
+  const fallbackTicker = token.slice(-4).toUpperCase();
+
+  let finalName = name || (isBaseToken ? '' : fallbackName);
+  let finalTicker = ticker || (isBaseToken ? '' : fallbackTicker);
+
+  if (isBaseToken) {
+    if (!Number.isFinite(decimalPlaces) || decimalPlaces < 0) {
+      decimalPlaces = 0;
+    }
+    // Default KTA formatting: 9 decimalPlaces
+    if (!decimalPlaces || decimalPlaces < 0) {
+      decimalPlaces = 9;
+      fieldType = 'decimalPlaces';
+    }
+    // Ensure ticker is present for display (e.g., operation fee rows)
+    if (!finalTicker) {
+      finalTicker = 'KTA';
+    }
+  }
+
+  return {
+    ticker: finalTicker,
+    currencyCode,
+    decimalPlaces,
+    fieldType,
+    name: finalName,
+    metadata,
+    isBaseToken,
+    isMalformed: !hasProperMetadata && !isBaseToken,
+  };
+}
+
 const toBigIntSafe = (value: unknown): bigint | null => {
   if (typeof value === 'bigint') return value;
   if (typeof value === 'number' && Number.isInteger(value)) return BigInt(value);
