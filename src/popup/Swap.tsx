@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpDown, CheckCircle2, ChevronDown, Clock, LockKeyhole, Search, Settings, UserRoundPlus, Plus } from 'lucide-react';
-import keythingsLogo from '/icons/keythings-logo.png';
+import keythingsLogo from '../../icons/keythings-logo.png';
 import { FX, lib as AnchorLib } from '@keetanetwork/anchor';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { z } from 'zod';
