@@ -25,6 +25,8 @@ export type KeetaTokenIcon = MetadataRecord & {
   mimeType?: string;
 };
 
+const MAX_DECIMAL_PLACES = 100; // Cap decimal places to prevent excessive string operations
+
 const isRecord = (value: unknown): value is MetadataRecord =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -83,11 +85,12 @@ export function extractDecimalsAndFieldTypeFromMetadata(metadata?: string): {
   const decimalPlaces = 'decimalPlaces' in metadataObj
     ? coerceNumber(metadataObj.decimalPlaces)
     : null;
-  if (decimalPlaces !== null && decimalPlaces >= 0) {
-    return({ decimalPlaces, fieldType: 'decimalPlaces' });
-  }
 
-  return({ decimalPlaces: 0, fieldType: 'decimalPlaces' });
+  const safeDecimalPlaces = (decimalPlaces !== null && decimalPlaces >= 0 && decimalPlaces <= MAX_DECIMAL_PLACES)
+    ? decimalPlaces
+    : 0;
+
+  return({ decimalPlaces: safeDecimalPlaces, fieldType: 'decimalPlaces' });
 }
 
 /**
@@ -102,15 +105,18 @@ export function formatTokenAmount(
   decimalPlaces: number = 0,
   _ignoreFieldType: 'decimalPlaces' = 'decimalPlaces'
 ): string {
+  // Cap decimalPlaces to prevent excessive string operations
+  const safeDecimalPlaces = Math.min(Math.max(0, decimalPlaces), MAX_DECIMAL_PLACES);
+
   const amount = BigInt(rawAmount);
 
-  if (decimalPlaces === 0) {
+  if (safeDecimalPlaces === 0) {
     return(amount.toString());
   }
 
-  // Divide by 10^decimalPlaces
-  // Example: 14896999999 with decimalPlaces=9 → 14.896999999
-  const divisor = 10n ** BigInt(decimalPlaces);
+  // Divide by 10^safeDecimalPlaces
+  // Example: 14896999999 with safeDecimalPlaces=9 → 14.896999999
+  const divisor = 10n ** BigInt(safeDecimalPlaces);
   const quotient = amount / divisor;
   const remainder = amount % divisor;
 
@@ -119,7 +125,7 @@ export function formatTokenAmount(
   }
 
   // Format with proper decimal places
-  const remainderStr = remainder.toString().padStart(decimalPlaces, '0');
+  const remainderStr = remainder.toString().padStart(safeDecimalPlaces, '0');
   const displayFractional = remainderStr.replace(/0+$/, '');
 
   if (displayFractional === '') {
@@ -259,6 +265,9 @@ export function parseDecimalStringToBigInt(
   decimalPlaces: number = 0,
   _ignoreFieldType: 'decimalPlaces' = 'decimalPlaces'
 ): bigint {
+  // Cap decimalPlaces to prevent excessive string/BigInt operations
+  const safeDecimalPlaces = Math.min(Math.max(0, decimalPlaces), MAX_DECIMAL_PLACES);
+
   const normalised = normaliseDecimalInput(decimalString);
 
   if (!normalised) {
@@ -267,18 +276,18 @@ export function parseDecimalStringToBigInt(
 
   const { sign, integerPart, fractionalPart } = normalised;
 
-  if (decimalPlaces >= 0) {
-    const overflow = fractionalPart.slice(decimalPlaces);
+  if (safeDecimalPlaces >= 0) {
+    const overflow = fractionalPart.slice(safeDecimalPlaces);
     const hasPrecisionOverflow = overflow.replace(/0+$/u, '').length > 0;
     if (hasPrecisionOverflow) {
       throw(new Error('Input exceeds token precision'));
     }
   }
 
-  const multiplier = 10n ** BigInt(decimalPlaces);
-  const truncatedFraction = fractionalPart.slice(0, decimalPlaces);
-  const paddedFraction = truncatedFraction.padEnd(decimalPlaces, '0');
-  const fractionalValue = decimalPlaces === 0 || paddedFraction === '' ? 0n : BigInt(paddedFraction);
+  const multiplier = 10n ** BigInt(safeDecimalPlaces);
+  const truncatedFraction = fractionalPart.slice(0, safeDecimalPlaces);
+  const paddedFraction = truncatedFraction.padEnd(safeDecimalPlaces, '0');
+  const fractionalValue = safeDecimalPlaces === 0 || paddedFraction === '' ? 0n : BigInt(paddedFraction);
   return(sign * (BigInt(integerPart) * multiplier + fractionalValue));
 }
 

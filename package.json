@@ -92,6 +92,7 @@
     "@vitejs/plugin-react": "5.1.0",
     "@vitest/ui": "3.2.4",
     "autoprefixer": "10.4.21",
+    "baseline-browser-mapping": "^2.8.32",
     "esbuild": "0.25.10",
     "eslint": "9.13.0",
     "eslint-plugin-jsx-a11y": "6.10.2",

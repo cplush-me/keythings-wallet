@@ -89,20 +89,20 @@ const HistoryEntryDbSchema: z.ZodType<HistoryEntryDB> = z
 const timeAgo = (ts: number): string => {
   const diff = Date.now() - ts;
   const sec = Math.floor(diff / 1000);
-  if (sec < 60) return`${sec}s`;
+  if (sec < 60) return(`${sec}s`);
   const min = Math.floor(sec / 60);
-  if (min < 60) return`${min}m`;
+  if (min < 60) return(`${min}m`);
   const hr = Math.floor(min / 60);
-  if (hr < 24) return`${hr}h`;
+  if (hr < 24) return(`${hr}h`);
   const day = Math.floor(hr / 24);
-  return`${day}d`;
+  return(`${day}d`);
 };
 
 const resolveOperationType = (record: HistoryRecordData): string => {
   if (typeof record.operationType === 'string') {
     const trimmed = record.operationType.trim();
     if (!trimmed) {
-      return'UNKNOWN';
+      return('UNKNOWN');
     }
     if (/^\d+$/.test(trimmed)) {
       return numericToCanonicalOperationType(Number.parseInt(trimmed, 10));
@@ -118,7 +118,7 @@ const resolveOperationType = (record: HistoryRecordData): string => {
     return numericToCanonicalOperationType(Number.parseInt(record.type, 10));
   }
 
-  return'UNKNOWN';
+  return('UNKNOWN');
 };
 
 const toAmountString = (candidate: unknown): string | null => {
@@ -152,14 +152,14 @@ const shortenAddress = (value: string): string =>
   value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
 
 const buildLabel = (canonicalType: string): string => {
-  if (canonicalType === 'SEND') return'Sent';
-  if (canonicalType === 'RECEIVE') return'Received';
+  if (canonicalType === 'SEND') return('Sent');
+  if (canonicalType === 'RECEIVE') return('Received');
   if (canonicalType === 'MODIFY_PERMISSIONS' || canonicalType === 'UPDATE_PERMISSIONS') {
-    return'Modified Permissions';
+    return('Modified Permissions');
   }
-  if (canonicalType === 'SET_INFO') return'Updated Info';
-  if (canonicalType === 'CREATE_IDENTIFIER') return'Created Identifier';
-  return canonicalType || 'UNKNOWN';
+  if (canonicalType === 'SET_INFO') return('Updated Info');
+  if (canonicalType === 'CREATE_IDENTIFIER') return('Created Identifier');
+  return(canonicalType || 'UNKNOWN');
 };
 
 const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack }) => {
@@ -194,7 +194,7 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
   const storageHistory = useLiveQuery(
     async () => {
       if (!normalizedNetwork || !walletAddress || !storageAddress) {
-        return[] as HistoryEntryDB[];
+        return([] as HistoryEntryDB[]);
       }
 
       const history = await db.history
@@ -221,7 +221,7 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 
   const activityRows = useMemo(() => {
     if (!storageHistory || !storageHistory.length) {
-      return[] as {
+      return([] as {
         id: string;
         timestamp: number;
         type: string;
@@ -229,7 +229,7 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
         method?: string;
         amountText?: string;
         tokenAddress?: string;
-      }[];
+      }[]);
     }
 
     const rows: {
@@ -365,7 +365,7 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
         if (prev.includes(permission)) {
           return prev;
         }
-        return[...prev, permission];
+        return([...prev, permission]);
       }
       return prev.filter((flag) => flag !== permission);
     });
@@ -676,12 +676,12 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
                   <div className="unified-section-header">
                     <h3>Current default permissions</h3>
                   </div>
-                  <div className="token-card-permissions" style={{ marginTop: 4 }}>
+                  <div className="token-card-permissions">
                     {defaultFlags.length === 0 ? (
-                      <span className="token-card-permission-tag">NONE</span>
+                      <span className="permission-tag permission-tag--custom">NONE</span>
                     ) : (
                       defaultFlags.map((flag) => (
-                        <span key={flag} className="token-card-permission-tag">
+                        <span key={flag} className="permission-tag permission-tag--admin">
                           {flag}
                         </span>
                       ))

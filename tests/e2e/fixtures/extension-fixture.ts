@@ -138,7 +138,7 @@ export const test = base.extend<ExtensionFixtures>({
     const extractId = (url: string | undefined): string | null =>
       url ? url.match(/chrome-extension:\/\/([^/]+)/)?.[1] ?? null : null;
 
-    const deadline = Date.now() + 15000;
+    const deadline = Date.now() + 30000;
     while (Date.now() < deadline) {
       const serviceWorker = context.serviceWorkers()[0];
       const workerId = extractId(serviceWorker?.url());

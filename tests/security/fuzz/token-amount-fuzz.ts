@@ -182,6 +182,7 @@ const runPropertyBased = () => {
       hasDecimalPoint,
       fractionalPart,
     }) => {
+      const effectiveFractional = hasDecimalPoint ? fractionalPart : '';
       const decimalSegment = hasDecimalPoint ? `.${fractionalPart}` : '';
       const input = `${leadingWhitespace}${sign}${integerPart}${decimalSegment}${trailingWhitespace}`;
       const expected = computeExpectedValue(
@@ -189,7 +190,7 @@ const runPropertyBased = () => {
         decimals,
         sign,
         integerPart,
-        hasDecimalPoint ? fractionalPart : '',
+        effectiveFractional,
       );
 
       return {
@@ -199,23 +200,32 @@ const runPropertyBased = () => {
         note: hasDecimalPoint
           ? 'Generated numeric string with optional fractional component'
           : 'Generated whole number string',
+        sign,
+        integerPart,
+        fractionalPart: effectiveFractional,
         expected,
       };
     });
 
   const samples = fc.sample(decimalRecord, sampleCount);
   for (const sample of samples) {
+    const overflow = sample.fractionalPart.slice(sample.decimals);
+    const hasPrecisionOverflow = overflow.replace(/0+$/u, '').length > 0;
+    const expectation: Expectation = hasPrecisionOverflow ? 'error' : 'ok';
+
     safeParse(propertySummary, {
       technique: 'property-based',
       input: sample.input,
       decimals: sample.decimals,
       fieldType: sample.fieldType,
       note: sample.note,
-      expectation: 'ok',
-      validator: (value) => ({
-        ok: value === sample.expected,
-        message: `Expected ${sample.expected.toString()} but received ${value.toString()}`,
-      }),
+      expectation,
+      validator: expectation === 'ok'
+        ? (value) => ({
+            ok: value === sample.expected,
+            message: `Expected ${sample.expected.toString()} but received ${value.toString()}`,
+          })
+        : undefined,
     });
   }
 };
@@ -310,21 +320,8 @@ const strategicCases: ParseTestCase[] = [
     input: '1234567890123456789012345678901234567890.12345678901234567890',
     decimals: 5,
     fieldType: 'decimalPlaces',
-    note: 'Fractional digits beyond configured precision should be truncated safely',
-    expectation: 'ok',
-    validator: (value) => {
-      const expected = computeExpectedValue(
-        'decimalPlaces',
-        5,
-        '',
-        '1234567890123456789012345678901234567890',
-        '12345',
-      );
-      return {
-        ok: value === expected,
-        message: `Expected ${expected.toString()} but received ${value.toString()}`,
-      };
-    },
+    note: 'Fractional digits beyond configured precision should be rejected with a precision error',
+    expectation: 'error',
   },
   {
     technique: 'strategic',

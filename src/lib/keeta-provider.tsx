@@ -8,6 +8,7 @@ import {
   accountFromSeed,
   deriveAccountPublicKeys,
   fetchHistoryPage,
+  getNormalizedBalances,
   hexStringToBytes,
   seedBytesToString,
   seedToBytes,
@@ -17,9 +18,10 @@ import {
   type HistoryRecord,
   type GenericAccount,
   type NonIdentifierAccount,
-  type TokenAddress
+  type TokenAddress,
+  type NormalizedBalance
 } from './keeta-sdk-service';
-import { normaliseSeedString, normaliseBalances } from './keeta-utils';
+import { normaliseSeedString } from './keeta-utils';
 import { extractDecimalsAndFieldTypeFromMetadata, getTokenDisplayName, getTokenTicker } from './keeta-amount-utils';
 import { sessionManager } from './session-manager';
 import { loadWallets, getActiveId, type WalletMeta } from './wallet-store';
@@ -36,60 +38,10 @@ export type TokenMetadata = {
   ticker: string;
   fullMetadata?: string;
 };
-
-export interface RawBalanceRecord extends Record<string, unknown> {
-  balance?: unknown;
-  amount?: unknown;
-  token?: unknown;
-  metadata?: unknown;
-}
-
 type AccountInstance = NonIdentifierAccount;
 
-export interface NormalizedBalance {
-  token: string;
-  balance: bigint;
-  tokenInstance?: GenericAccount;
-  metadata?: string;
-  raw: RawBalanceRecord;
-}
-
 // Re-export SDK types for convenience (no aliasing)
-export type { HistoryRecord, HistoryPageOptions, HistoryPageResult };
-
-const hasAllBalances = (
-  candidate: UserClient
-): candidate is UserClient & { allBalances: () => unknown } =>
-  typeof (candidate as unknown as Record<string, unknown>).allBalances === 'function';
-
-const isGenericAccountInstance = (value: unknown): value is GenericAccount =>
-  KeetaNet.lib.Account.isInstance?.(value) ?? false;
-
-const mapHistoryToNormalizedBalances = (records: HistoryRecord[]): NormalizedBalance[] => {
-  const normalized: NormalizedBalance[] = [];
-
-  records.forEach((record) => {
-    const data = record as Record<string, unknown>;
-    const { token, balance, raw } = data;
-
-    if (typeof token !== 'string' || typeof balance !== 'bigint' || typeof raw !== 'object' || raw === null) {
-      return;
-    }
-
-    const metadata = typeof data.metadata === 'string' ? data.metadata : undefined;
-    const tokenInstance = isGenericAccountInstance(data.tokenAccount) ? data.tokenAccount : undefined;
-
-    normalized.push({
-      token,
-      balance,
-      tokenInstance,
-      metadata,
-      raw: raw as RawBalanceRecord
-    });
-  });
-
-  return normalized;
-};
+export type { HistoryRecord, HistoryPageOptions, HistoryPageResult, NormalizedBalance };
 
 // Map internal network values to KeetaNet SDK expected values
 type KeetaActions = {
@@ -550,18 +502,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const allBalances = useCallback(async (): Promise<NormalizedBalance[]> => {
     try {
       if (!clientRef.current) return[];
-
-      if (hasAllBalances(clientRef.current)) {
-        const response = await clientRef.current.allBalances();
-        const parsed = mapHistoryToNormalizedBalances(normaliseBalances(response));
-        if (parsed.length > 0) {
-          return parsed;
-        }
-      }
-
-      const bal = await clientRef.current.balance(clientRef.current.baseToken);
-      const fallbackRecord: RawBalanceRecord = { balance: bal, token: clientRef.current.baseToken };
-      return mapHistoryToNormalizedBalances(normaliseBalances([fallbackRecord]));
+      return await getNormalizedBalances(clientRef.current);
     } catch (e) {
       secureLogger.warn('allBalances error', e);
       return[];

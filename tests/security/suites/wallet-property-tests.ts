@@ -84,7 +84,7 @@ await runProperty(
 
 const nonMatchingAclArb = fc.record({
   principal: fc.constant({
-    publicKeyString: { get: () => 'other-account' },
+    publicKeyString: 'other-account',
   }),
   permissions: fc.constant({ base: { flags: ['OWNER'] } }),
 });
@@ -139,7 +139,7 @@ await runProperty(
     async (others, flags) => {
       const accountAddress = 'keeta-account';
       const matchingAcl = {
-        principal: { publicKeyString: { get: () => accountAddress } },
+        principal: { publicKeyString: accountAddress },
         permissions: { base: { flags } },
       } as const;
 

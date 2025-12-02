@@ -220,6 +220,14 @@ export interface HistoryPageResult {
   hasMore: boolean;
 }
 
+export interface NormalizedBalance {
+  token: string;
+  balance: bigint;
+  tokenAccount?: GenericAccount;
+  metadata?: string;
+  raw: Record<string, unknown>;
+}
+
 const toBigIntSafe = (value: unknown): bigint | null => {
   if (typeof value === 'bigint') return value;
   if (typeof value === 'number' && Number.isInteger(value)) return BigInt(value);
@@ -385,6 +393,61 @@ const normaliseBalancesPayload = (payload: unknown): HistoryRecord[] => {
  * response shapes in a consistent way.
  */
 export const normaliseBalances = (payload: unknown): HistoryRecord[] => normaliseBalancesPayload(payload);
+
+const isGenericAccountInstance = (value: unknown): value is GenericAccount =>
+  KeetaNet.lib.Account.isInstance?.(value) ?? false;
+
+export const mapHistoryToNormalizedBalances = (records: HistoryRecord[]): NormalizedBalance[] => {
+  const normalized: NormalizedBalance[] = [];
+
+  for (const record of records) {
+    const data = record as Record<string, unknown>;
+    const token = typeof data.token === 'string' ? data.token : null;
+    const balance = data.balance;
+    const raw = data.raw;
+
+    if (!token || typeof balance !== 'bigint' || typeof raw !== 'object' || raw === null) {
+      continue;
+    }
+
+    const metadata = typeof data.metadata === 'string' ? data.metadata : undefined;
+    const tokenAccount = isGenericAccountInstance(data.tokenAccount) ? data.tokenAccount : undefined;
+
+    normalized.push({
+      token,
+      balance,
+      tokenAccount,
+      metadata,
+      raw: raw as Record<string, unknown>,
+    });
+  }
+
+  return normalized;
+};
+
+export async function getNormalizedBalances(client: UserClient): Promise<NormalizedBalance[]> {
+  if (!client.baseToken) {
+    return [];
+  }
+
+  const candidate = client as unknown as { allBalances?: () => unknown };
+
+  if (typeof candidate.allBalances === 'function') {
+    const response = await candidate.allBalances();
+    const records = normaliseBalances(response);
+    if (records.length > 0) {
+      return mapHistoryToNormalizedBalances(records);
+    }
+  }
+
+  const bal = await client.balance(client.baseToken);
+  const fallback: Record<string, unknown> = {
+    balance: bal,
+    token: client.baseToken,
+  };
+  const records = normaliseBalances([fallback]);
+  return mapHistoryToNormalizedBalances(records);
+}
 
 /**
  * Convert a numeric operation type from the underlying protocol into a stable

@@ -106,7 +106,7 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onBack }) => {
           return true;
         }
         // Simple numeric JSON detection (e.g. "123", "-10.5")
-        return/^[+-]?[0-9.eE\s]+$/.test(candidate);
+        return(/^[+-]?[0-9.eE\s]+$/.test(candidate));
       };
 
       const tryParse = (value: string): string | undefined => {
@@ -189,14 +189,14 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onBack }) => {
                 const total = info?.supply ?? 0n;
                 const distributed = total - held;
 
-                return{
+                return({
                   address: entityAddress,
                   name: info?.name || `Storage ${entityAddress.slice(0, 8)}...`,
                   supply: total,
                   distributed,
                   held,
                   metadata: info?.metadata
-                };
+                });
               });
           }
         } catch (error) {
@@ -263,7 +263,7 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onBack }) => {
           const description = infoDescription || infoName;
           const metadata = deriveMetadata(info.metadata);
 
-          return{
+          return({
             address: entityAddress,
             name: displayName,
             description,
@@ -276,7 +276,7 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onBack }) => {
                 ? acl.permissions?.base?.flags.includes('STORAGE_CAN_HOLD')
                 : false
             }
-          } as StorageRow;
+          } as StorageRow);
         });
       }
 
@@ -319,15 +319,14 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onBack }) => {
         }}
       >
         <div className="token-card-icon">
-          <Database className="h-4 w-4 token-card-icon--storage" />
+          <Database className="h-4 w-4" />
         </div>
-        <div className="token-card-meta token-card-meta--storage">
+        <div className="token-card-meta">
           <div className="token-card-name">{storage.name || 'Storage Account'}</div>
           {storage.description && <div className="token-card-description">{storage.description}</div>}
-          {storage.metadata && <div className="token-card-description token-card-description--metadata">{storage.metadata}</div>}
           <div className="token-card-permissions">
-            {storage.permissions?.allowDeposits && <span className="token-card-permission-tag">DEPOSIT</span>}
-            {storage.permissions?.allowHolding && <span className="token-card-permission-tag">HOLD</span>}
+            {storage.permissions?.allowDeposits && <span className="permission-tag permission-tag--mint">DEPOSIT</span>}
+            {storage.permissions?.allowHolding && <span className="permission-tag permission-tag--distribute">HOLD</span>}
           </div>
         </div>
         <div className="token-card-amount">
@@ -337,8 +336,9 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onBack }) => {
             rel="noopener noreferrer"
             className="token-card-explorer-button"
             title="View storage details"
+            onClick={(e) => e.stopPropagation()}
           >
-            <ExternalLink className="h-4 w-4 token-card-explorer-icon" />
+            <ExternalLink className="h-4 w-4" />
           </a>
         </div>
       </div>
@@ -367,23 +367,6 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onBack }) => {
 
   return(
     <div className="developer-page contacts-page sliding-panel sliding-panel--current">
-      <div className="contacts-navbar developer-navbar">
-        <div className="contacts-navbar-left">
-          {onBack ? (
-            <BackButton onClick={onBack} icon={<ArrowLeft size={14} />}>
-              Back
-            </BackButton>
-          ) : null}
-        </div>
-        <div className="contacts-navbar-center" />
-        <div className="contacts-navbar-right">
-          <div className="contacts-navbar-title developer-navbar-title">
-            <HardDrive size={16} />
-            <span>Manage Storage</span>
-          </div>
-        </div>
-      </div>
-
       <div className="contacts-content developer-content developer-content--manage-tokens">
         <div className="unified-page-header">
           <h1>Manage Storage</h1>
@@ -414,13 +397,13 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onBack }) => {
         )}
 
         <div className="virtualized-card-list developer-manage-tokens-list" aria-busy={loading} aria-live="polite">
-          <div className="activity-card-list">
+          <div className="token-card-list">
             {shouldShowSkeleton
               ? skeletonItems
               : storageAccounts.length === 0
                 ? (
                   <div className="virtual-table-empty">No storage accounts found.</div>
-                  )
+                )
                 : storageAccounts.map((row) => renderStorageCard(row))}
           </div>
         </div>
