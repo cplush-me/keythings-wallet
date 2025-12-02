@@ -1732,7 +1732,7 @@ export default function Dashboard() {
                     <div className="receive-payment-qr-frame">
                       <QRCode
                         value={address || ' '}
-                        size={140}
+                        size={200}
                         id="receive-address-qr"
                       />
                     </div>
@@ -1829,7 +1829,7 @@ export default function Dashboard() {
                       {showPaymentQr ? (
                         <QRCode
                           value={generatePaymentRequestValue() || address || ' '}
-                          size={140}
+                          size={200}
                           id="receive-payment-qr"
                         />
                       ) : (
@@ -1932,7 +1932,7 @@ export default function Dashboard() {
                             <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                               <QRCode
                                 value={anchorDepositAddress}
-                                size={180}
+                                size={200}
                               />
                             </div>
                           </div>

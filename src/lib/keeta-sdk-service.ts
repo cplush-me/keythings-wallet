@@ -1,11 +1,11 @@
 import type { UserClient } from '@keetanetwork/keetanet-client';
-import * as CoreSDK from '../../packages/wallet-core/src/keeta-sdk';
+import * as WalletCore from '@keetanetwork/wallet-core';
 
 import type { KeetaNetworkName } from './wallet-provider';
 import { mapNetworkToSDK } from './network-utils';
 import { secureLogger } from './secure-logger';
 
-// Re-export types
+// Re-export types from wallet-core so extension code keeps a stable surface
 export type {
   AccountClass,
   PermissionsClass,
@@ -25,9 +25,9 @@ export type {
   UserClientBootstrapResult,
   CreateUserClientOptions,
   NormalizedBalance
-} from '../../packages/wallet-core/src/keeta-sdk';
+} from '@keetanetwork/wallet-core';
 
-export { Account, Permissions } from '../../packages/wallet-core/src/keeta-sdk';
+export { Account, Permissions } from '@keetanetwork/wallet-core';
 
 // Re-export constants/simple functions
 export const {
@@ -45,38 +45,38 @@ export const {
   recoverFromVotingConflict,
   quoteBuilderFee,
   getNormalizedBalances
-} = CoreSDK;
+} = WalletCore;
 
 // Wrappers
 
 export async function fetchAccountDefaultPermissions(
   client: UserClient,
-  account: CoreSDK.GenericAccount | string
-): Promise<CoreSDK.PermissionsInstance> {
+  account: WalletCore.GenericAccount | string
+): Promise<WalletCore.PermissionsInstance> {
   try {
-    return(await CoreSDK.fetchAccountDefaultPermissions(client, account));
+    return(await WalletCore.fetchAccountDefaultPermissions(client, account));
   } catch (error) {
     secureLogger.warn('[KeetaSDKService] Failed to fetch account default permissions', error);
-    return(CoreSDK.ensurePermissions(undefined));
+    return(WalletCore.ensurePermissions(undefined));
   }
 }
 
 export async function fetchHistoryPage(
   client: UserClient,
-  options: CoreSDK.HistoryPageOptions = {}
-): Promise<CoreSDK.HistoryPageResult> {
+  options: WalletCore.HistoryPageOptions = {}
+): Promise<WalletCore.HistoryPageResult> {
   secureLogger.debug('[PAGINATION] fetchHistoryPage request (via Core)', {
     depth: options.depth,
     cursor: options.cursor
   });
-  return(await CoreSDK.fetchHistoryPage(client, options));
+  return(await WalletCore.fetchHistoryPage(client, options));
 }
 
 export async function createUserClientForSeed(
   network: KeetaNetworkName,
   seed: string | Uint8Array | ArrayBuffer,
-  options: CoreSDK.CreateUserClientOptions = {}
-): Promise<CoreSDK.UserClientBootstrapResult> {
+  options: WalletCore.CreateUserClientOptions = {}
+): Promise<WalletCore.UserClientBootstrapResult> {
   const sdkNetwork = mapNetworkToSDK(network);
-  return(await CoreSDK.createUserClientForSeed(sdkNetwork, seed, options));
+  return(await WalletCore.createUserClientForSeed(sdkNetwork, seed, options));
 }

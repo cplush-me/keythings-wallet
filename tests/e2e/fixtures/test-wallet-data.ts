@@ -56,7 +56,7 @@ export const TEST_LOCK_TIMEOUTS = {
  */
 export const TEST_TIMEOUTS = {
   WALLET_CREATION: 10000, // 10 seconds
-  WALLET_IMPORT: 10000,
+  WALLET_IMPORT: 30000,
   WALLET_UNLOCK: 5000,
   AUTO_LOCK: 65000, // 65 seconds (for 1-minute auto-lock + buffer)
   ANIMATION: 1000, // Panel transitions

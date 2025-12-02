@@ -3,9 +3,8 @@ import type * as KeetaNet from '@keetanetwork/keetanet-client';
 import { calculateOperationFee, getDefaultOperationFee, type OperationFeeResult } from './operation-fee-calculator';
 import { keetaApiCircuitBreaker } from './circuit-breaker';
 import type { TokenAddress } from './keeta-account-types';
-import { assertSignerAccount } from './keeta-account-types';
 import { type BaseFlagNames } from './permissions-utils';
-import { Account, quoteBuilderFee } from '@keetanetwork/wallet-core';
+import { quoteOperationFee } from '@keetanetwork/wallet-core';
 import { formatTokenAmountWithCommas } from './keeta-amount-utils';
 import { processTokenMetadata, type TokenFieldType } from './token-service';
 import { secureLogger } from './secure-logger';
@@ -193,37 +192,13 @@ export function useOperationFee({
           return;
         }
 
-        const builder = client.initBuilder();
-        const accountContext = client.account;
-        if (!accountContext) {
-          setResultSafely({
-            fee: '0',
-            feeKta: getDefaultOperationFee(operation),
-            loading: false,
-            error: 'Missing client account',
-            summary: null
-          });
-          return;
-        }
-
-        const signer = client.signer ?? assertSignerAccount(accountContext);
-        builder.updateAccounts({ account: accountContext, signer });
-
-        const toAccount = Account.fromPublicKeyString(recipient);
-        const tokenForSend = operation === 'send' ? (token ?? client.baseToken) : token;
-        if (!tokenForSend) {
-          setResultSafely({
-            fee: '0',
-            feeKta: getDefaultOperationFee(operation),
-            loading: false,
-            error: null,
-            summary: null
-          });
-          return;
-        }
-
-        builder.send(toAccount, amount, tokenForSend);
-        const feeValue = await quoteBuilderFee(client, builder);
+        const feeValue = await quoteOperationFee({
+          client,
+          operation,
+          token,
+          amount,
+          recipient
+        });
         let formattedKta: string;
         let summary: BuilderNetworkFeeSummary | null = null;
         const baseToken = client.baseToken;

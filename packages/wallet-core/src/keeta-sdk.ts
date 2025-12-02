@@ -495,8 +495,8 @@ type StapleGroup = FilteredStapleMap[keyof FilteredStapleMap];
 type StapleEntry = StapleGroup extends Array<infer Entry> ? Entry : never;
 type StapleOperation = StapleEntry extends { filteredOperations: infer Ops }
   ? Ops extends Array<infer Operation>
-    ? Operation
-    : never
+  ? Operation
+  : never
   : never;
 
 type VoteStaple = UserClientHistoryEntry['voteStaple'];
@@ -879,7 +879,7 @@ export async function fetchHistoryPage(
 
   return {
     records: historyRecords,
-    cursor,
+    cursor: hasMore ? cursor : null,
     hasMore,
   };
 }
@@ -1137,4 +1137,249 @@ export async function quoteBuilderFee(
   }
 
   return amounts.reduce((lowest: bigint, current: bigint) => (current < lowest ? current : lowest));
+}
+
+export type OperationFeeOperation =
+  | 'mint'
+  | 'burn'
+  | 'distribute'
+  | 'send'
+  | 'setInfo'
+  | 'updatePermissions'
+  | 'createToken';
+
+export interface QuoteOperationFeeOptions {
+  client: UserClient;
+  operation: OperationFeeOperation;
+  token?: TokenAddress;
+  amount?: bigint;
+  recipient?: string;
+  accessMode?: 'public' | 'private';
+  targetAccount?: string;
+  permissions?: PermissionFlagNames[];
+  adjustMethod?: (typeof KeetaNet.lib.Block.AdjustMethod)[keyof typeof KeetaNet.lib.Block.AdjustMethod];
+}
+
+const getSignerAccountForFee = (client: UserClient): GenericAccount => {
+  const candidate = client as unknown as { signer?: GenericAccount | null | undefined; account?: GenericAccount | null | undefined };
+
+  if (candidate.signer) {
+    return candidate.signer;
+  }
+
+  if (candidate.account && typeof (candidate.account as { assertAccount?: () => GenericAccount }).assertAccount === 'function') {
+    return (candidate.account as { assertAccount: () => GenericAccount }).assertAccount();
+  }
+
+  throw new Error('Client signer or account is required for fee quoting');
+};
+
+const encodePlaceholderMetadataForCreateToken = (accessMode: 'public' | 'private' | undefined): string => {
+  const payload = {
+    ticker: 'TKN',
+    decimalPlaces: 8,
+    accessMode: accessMode ?? 'public',
+    v: '2'
+  };
+
+  const encoder = new TextEncoder();
+  const bytes = encoder.encode(JSON.stringify(payload));
+
+  return KeetaNet.lib.Utils.Buffer.EncodeBase64(bytes.buffer);
+};
+
+export async function quoteOperationFee(options: QuoteOperationFeeOptions): Promise<bigint> {
+  const { client, operation, token, amount, recipient, accessMode, targetAccount, permissions, adjustMethod } = options;
+
+  const builder = client.initBuilder();
+  const signerAccount = getSignerAccountForFee(client);
+  const builderAccounts = builder as unknown as {
+    updateAccounts: (options: { account?: unknown; signer?: unknown }) => void;
+  };
+  const builderOps = builder as unknown as {
+    modifyTokenSupply: (value: bigint, options?: { account?: unknown; signer?: unknown }) => void;
+    setInfo: (info: unknown, options?: { account?: unknown; signer?: unknown }) => void;
+    updatePermissions: (
+      principal: unknown,
+      permissions: unknown,
+      target?: unknown,
+      method?: unknown,
+      options?: { account?: unknown; signer?: unknown }
+    ) => void;
+    send: (recipient: unknown, value: bigint, token: unknown) => void;
+  };
+
+  switch (operation) {
+    case 'mint': {
+      if (amount === undefined) {
+        throw new Error('Amount is required for mint operation');
+      }
+      if (!token) {
+        throw new Error('Token is required for mint operation');
+      }
+
+      builderAccounts.updateAccounts({ account: token, signer: signerAccount });
+      builderOps.modifyTokenSupply(amount, { account: token, signer: signerAccount });
+      break;
+    }
+    case 'burn': {
+      if (amount === undefined) {
+        throw new Error('Amount is required for burn operation');
+      }
+      if (!token) {
+        throw new Error('Token is required for burn operation');
+      }
+
+      builderAccounts.updateAccounts({ account: token, signer: signerAccount });
+      builderOps.modifyTokenSupply(-amount, { account: token, signer: signerAccount });
+      break;
+    }
+    case 'setInfo': {
+      if (!token) {
+        throw new Error('Token is required for setInfo operation');
+      }
+
+      builderAccounts.updateAccounts({ account: token, signer: signerAccount });
+
+      let defaultPermission: PermissionsInstance;
+      if (accessMode === 'public') {
+        defaultPermission = new Permissions(['ACCESS']);
+      } else if (accessMode === 'private') {
+        defaultPermission = new Permissions([]);
+      } else {
+        defaultPermission = await fetchAccountDefaultPermissions(client, token);
+      }
+
+      builderOps.setInfo(
+        {
+          name: 'TOKEN_UPDATE_PLACEHOLDER',
+          description: 'Temporary description for fee calculation',
+          metadata: '',
+          defaultPermission
+        },
+        { account: token, signer: signerAccount }
+      );
+      break;
+    }
+    case 'updatePermissions': {
+      if (!token) {
+        throw new Error('Token is required for updatePermissions operation');
+      }
+      if (!targetAccount) {
+        throw new Error('Target account is required for updatePermissions operation');
+      }
+
+      builderAccounts.updateAccounts({ account: token, signer: signerAccount });
+
+      const targetAccountObj = Account.fromPublicKeyString(targetAccount) as GenericAccount;
+      const permissionsList = permissions && permissions.length > 0 ? permissions : ['ACCESS'];
+      const method = adjustMethod ?? KeetaNet.lib.Block.AdjustMethod.ADD;
+
+      const sdkPermissions = permissionsList.map(
+        (p) =>
+          p as
+            | 'ACCESS'
+            | 'OWNER'
+            | 'ADMIN'
+            | 'UPDATE_INFO'
+            | 'SEND_ON_BEHALF'
+            | 'TOKEN_ADMIN_CREATE'
+            | 'TOKEN_ADMIN_SUPPLY'
+            | 'TOKEN_ADMIN_MODIFY_BALANCE'
+            | 'STORAGE_CREATE'
+            | 'STORAGE_CAN_HOLD'
+            | 'STORAGE_DEPOSIT'
+            | 'PERMISSION_DELEGATE_ADD'
+            | 'PERMISSION_DELEGATE_REMOVE'
+            | 'MANAGE_CERTIFICATE'
+            | 'MULTISIG_SIGNER'
+      );
+
+      builderOps.updatePermissions(
+        targetAccountObj,
+        new Permissions(sdkPermissions),
+        token,
+        method,
+        { account: token, signer: signerAccount }
+      );
+      break;
+    }
+    case 'createToken': {
+      const accountContext = (client as unknown as { account?: GenericAccount | null | undefined }).account;
+      if (!accountContext) {
+        throw new Error('Client account is required for createToken operation');
+      }
+
+      const ownerAccount = signerAccount;
+
+      builderAccounts.updateAccounts({ account: ownerAccount, signer: ownerAccount });
+      const builderIds = builder as unknown as {
+        generateIdentifier: (type: unknown, options?: { account?: unknown; signer?: unknown }) => { account: unknown };
+      };
+
+      const pendingToken = builderIds.generateIdentifier(
+        KeetaNet.lib.Account.AccountKeyAlgorithm.TOKEN,
+        { account: ownerAccount, signer: ownerAccount }
+      );
+
+      await builder.computeBlocks();
+
+      const defaultPermission = accessMode === 'private' ? new Permissions([]) : new Permissions(['ACCESS']);
+      const placeholderMetadata = encodePlaceholderMetadataForCreateToken(accessMode);
+
+      builderOps.setInfo(
+        {
+          name: 'TOKEN_CREATE_PLACEHOLDER',
+          description: 'Temporary token creation for fee calculation',
+          metadata: placeholderMetadata,
+          defaultPermission
+        },
+        { account: pendingToken.account, signer: ownerAccount }
+      );
+
+      if (amount !== undefined && amount > 0n) {
+        builderOps.modifyTokenSupply(amount, { account: pendingToken.account, signer: ownerAccount });
+      }
+
+      builderOps.updatePermissions(
+        ownerAccount,
+        new Permissions(['OWNER', 'ADMIN', 'UPDATE_INFO', 'TOKEN_ADMIN_MODIFY_BALANCE', 'TOKEN_ADMIN_SUPPLY']),
+        undefined,
+        undefined,
+        { account: pendingToken.account, signer: ownerAccount }
+      );
+      break;
+    }
+    case 'send':
+    case 'distribute': {
+      if (amount === undefined) {
+        throw new Error('Amount is required for send/distribute operation');
+      }
+      if (!recipient) {
+        throw new Error('Recipient is required for send/distribute operation');
+      }
+
+      const accountContext = (client as unknown as { account?: GenericAccount | null | undefined }).account;
+      if (!accountContext) {
+        throw new Error('Client account is required for send/distribute operation');
+      }
+
+      builderAccounts.updateAccounts({ account: accountContext, signer: signerAccount });
+
+      const toAccount = Account.fromPublicKeyString(recipient) as GenericAccount;
+      const baseToken = (client as unknown as { baseToken?: TokenAddress | null | undefined }).baseToken;
+      const tokenForSend = operation === 'send' ? (token ?? baseToken) : token;
+
+      if (!tokenForSend) {
+        throw new Error('Token is required for send/distribute operation');
+      }
+
+      builderOps.send(toAccount, amount, tokenForSend);
+      break;
+    }
+    default:
+      throw new Error(`Unsupported operation: ${operation}`);
+  }
+
+  return quoteBuilderFee(client, builder);
 }

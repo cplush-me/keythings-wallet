@@ -20,18 +20,65 @@ npm install @keetanetwork/wallet-core
 ## Usage (example)
 
 ```ts
-import { createWalletClient } from "@keetanetwork/wallet-core";
+import { createWalletCore, createUserClientForSeed } from '@keetanetwork/wallet-core';
 
-async function bootstrapWallet(seedPhrase: string) {
-  const client = await createWalletClient({ seedPhrase });
+const walletCore = createWalletCore({
+  adapters: {
+    storage: myStorageAdapter,
+    secureStorage: mySecureStorageAdapter,
+    crypto: myCryptoAdapter,
+    network: myNetworkAdapter,
+    messaging: myMessagingAdapter,
+  },
+  onEvent(event) {
+    console.log('[wallet-core event]', event);
+  },
+});
 
-  const accounts = await client.listAccounts();
-  const primary = accounts[0];
-
-  // Use the client to fetch balances, submit transactions, etc.
-  return { client, primary };
-}
+const { client } = await createUserClientForSeed('main', seedBytes);
+const balances = await walletCore.balances.getNormalizedBalances(client);
+const history = await walletCore.history.fetchPage(client, { depth: 10 });
 ```
+
+- `createWalletCore` returns a single-threaded instance with strongly-typed `history`, `balances`, and `events` helpers.
+- All configuration is validated via Zod up front—callers get `WalletCoreError` with compact `code` values (`validation`, `network`, `policy`, `security`, `internal`).
+- Security/policy events are emitted through the optional `onEvent` handler so hosts can log or forward them.
+
+See `examples/node-host/` for a minimal Node reference host that wires JSON-file storage, Node crypto, and fetch to `createWalletCore`.
+
+### Core helpers (selected)
+
+- `getNormalizedBalances(client)`: normalises the underlying SDK balance response into a stable `NormalizedBalance[]` shape.
+- `fetchHistoryPage(client, options)`: produces canonical wallet history with fee-only operations filtered out and cursor-based pagination.
+- `createUserClientForSeed(network, seed, options?)`: bootstraps a `UserClient` and derived account from a hex seed or mnemonic.
+- `quoteBuilderFee(client, builder)`: computes the lowest available network fee across vote quotes for a prepared builder.
+- `destroyUserClient(client)`: safely tears down a `UserClient` instance, ignoring double-destroy errors.
+- `recoverFromVotingConflict(client)`: attempts to recover a client from a voting-conflict state with a clear error message on failure.
+
+## Adapter test helpers
+
+Wallet hosts can quickly validate their adapter implementations using the exported helpers:
+
+```ts
+import {
+  testStorageAdapter,
+  testSecureStorageAdapter,
+  testCryptoAdapter,
+  testNetworkAdapter,
+  testMessagingAdapter,
+} from '@keetanetwork/wallet-core';
+
+await testStorageAdapter(myStorageAdapter);
+await testSecureStorageAdapter(mySecureStorageAdapter);
+await testCryptoAdapter(myCryptoAdapter, { length: 64 });
+await testNetworkAdapter(myNetworkAdapter);
+await testMessagingAdapter(myMessagingAdapter, {
+  request: { method: 'wallet_ping' },
+  expectedResponse: { ok: true },
+});
+```
+
+Each helper enforces simple invariants (read-after-write, encrypted round-trips, randomness quality, JSON fetch sanity, messaging responses) and throws `WalletCoreError` with context if the adapter violates expectations.
 
 For more advanced patterns (permissions, history pagination, fee quoting, etc.), see the Keythings Wallet repository documentation.
 

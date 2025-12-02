@@ -1,8 +1,7 @@
 import React from 'react';
 import { ArrowLeft, CheckCircle2, HardDrive, Loader2 } from 'lucide-react';
 import { z } from 'zod';
-import { BackButton, Button, Checkbox, Input, Textarea } from '~/components/ui';
-import ActionButton from './components/ActionButton';
+import { Button, Checkbox, Input, Textarea } from '~/components/ui';
 import { useUserClient } from '~/lib/use-user-client';
 import { useMountedRef } from '~/lib/use-mounted-ref';
 import { sanitizeAndReportInput } from '~/lib/ui-security';
@@ -202,171 +201,184 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated }) => {
   );
 
   return(
-    <div className="developer-page contacts-page">
-      <div className="contacts-navbar developer-navbar">
-        <div className="contacts-navbar-left">
+    <div className="add-contact-page">
+      <div className="add-contact-navbar">
+        <div className="add-contact-navbar-left">
           {onBack ? (
-            <BackButton onClick={onBack} icon={<ArrowLeft size={14} />}>
-              Back
-            </BackButton>
+            <Button type="button" className="back-chip" onClick={onBack} variant="ghost" size="compact">
+              <ArrowLeft size={14} />
+              <span>Back</span>
+            </Button>
           ) : null}
         </div>
-        <div className="contacts-navbar-center" />
-        <div className="contacts-navbar-right">
-          <div className="contacts-navbar-title">
+        <div className="add-contact-navbar-center" />
+        <div className="add-contact-navbar-right">
+          <div className="add-contact-navbar-title">
             <HardDrive size={16} />
             <span>Create Storage</span>
           </div>
         </div>
       </div>
 
-      <div className="developer-container">
-        <div className="contacts-content developer-content developer-content--token-form developer-content--create-token token-form-page">
-          <div className="token-form-layout">
-            <div className="unified-page-header token-form-header">
-              <h1>Create Storage</h1>
-              <p>Provision a storage account using the KeetaNet SDK.</p>
-            </div>
-
-            <div className="token-form-body">
-              <form id="createStorageForm" className="developer-form token-form" onSubmit={handleSubmit}>
-                <div className="token-form-fields">
-                  {errors.form ? (
-                    <p className="field-error" role="alert">
-                      {errors.form}
-                    </p>
-                  ) : null}
-
-                  <div className="token-field-section">
-                    <div className={`token-input-wrapper ${errors.name ? 'input-error' : ''}`}>
-                      <span className="token-field-label">Storage name</span>
-                      <Input
-                        value={formState.name}
-                        onChange={(event) => updateField('name', event.target.value)}
-                        placeholder="DEX Storage Account"
-                        disabled={isSubmitting}
-                        className={errors.name ? 'input-error-text' : ''}
-                        autoComplete="off"
-                      />
-                    </div>
-                    {errors.name ? <p className="field-error">{errors.name}</p> : null}
-                  </div>
-
-                  <div className="token-field-section">
-                    <div className={`token-input-wrapper ${errors.description ? 'input-error' : ''}`}>
-                      <span className="token-field-label">Description</span>
-                      <Input
-                        value={formState.description}
-                        onChange={(event) => updateField('description', event.target.value)}
-                        placeholder="Describe how this storage account will be used"
-                        disabled={isSubmitting}
-                        className={errors.description ? 'input-error-text' : ''}
-                        autoComplete="off"
-                      />
-                    </div>
-                    {errors.description ? <p className="field-error">{errors.description}</p> : null}
-                  </div>
-
-                  <div className="token-field-section">
-                    <div className={`token-input-wrapper ${errors.metadata ? 'input-error' : ''}`}>
-                      <span className="token-field-label">Metadata (optional)</span>
-                      <Textarea
-                        value={formState.metadata}
-                        onChange={(event) => updateField('metadata', event.target.value)}
-                        placeholder="Add structured metadata for dApps"
-                        disabled={isSubmitting}
-                        className={errors.metadata ? 'input-error-text' : ''}
-                        rows={4}
-                      />
-                    </div>
-                    {errors.metadata ? <p className="field-error">{errors.metadata}</p> : null}
-                  </div>
-
-                  <div className="token-field-section">
-                    <div className="unified-section-header">
-                      <h3>Default permissions</h3>
-                    </div>
-                    <div className="permissions-list">
-                      {PERMISSION_OPTIONS.map((permission) => (
-                        <div key={permission.id} className="permission-item">
-                          <Checkbox
-                            className="permission-checkbox"
-                            checked={selectedPermissions.includes(permission.id)}
-                            onCheckedChange={(value) => togglePermission(permission.id, value)}
-                            disabled={isSubmitting}
-                            label={
-                              <div className="permission-description">
-                                <div className="permission-title">{permission.label}</div>
-                                <div className="permission-subtitle">{permission.description}</div>
-                              </div>
-                            }
-                          />
-                        </div>
-                      ))}
-                    </div>
-                    {errors.permissions ? <p className="field-error">{errors.permissions}</p> : null}
-                  </div>
-
-                  {createdAddress ? (
-                    <div className="journey-wallet-summary" role="status" aria-live="polite">
-                      <div className="journey-wallet-address">
-                        <CheckCircle2 size={16} className="mr-2" />
-                        <span>Storage created:</span>
-                      </div>
-                      <div className="journey-wallet-address">{createdAddress}</div>
-                      <div className="token-card-actions" style={{ marginTop: 8 }}>
-                        <Button
-                          type="button"
-                          variant="surface"
-                          size="compact"
-                          onClick={() => {
-                            if (navigator?.clipboard?.writeText) {
-                              void navigator.clipboard.writeText(createdAddress).catch(() => {
-                                // clipboard failures are non-critical; no-op
-                              });
-                            }
-                          }}
-                          disabled={isSubmitting}
-                        >
-                          Copy address
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="surface"
-                          size="compact"
-                          onClick={() => {
-                            if (typeof window !== 'undefined') {
-                              window.open(`${explorerBase}${createdAddress}`, '_blank', 'noopener,noreferrer');
-                            }
-                          }}
-                          disabled={!createdAddress}
-                        >
-                          View on Explorer
-                        </Button>
-                      </div>
-                    </div>
-                  ) : null}
-                </div>
-              </form>
-            </div>
-
-            <div className="pinned-actions token-form-actions">
-              <div className="operation-fee-row">
-                <span className="operation-fee-label">Operation Fee:</span>
-                <span className="operation-fee-value">~0.001 KIS</span>
-              </div>
-              <ActionButton
-                type="submit"
-                form="createStorageForm"
-                label={isSubmitting ? 'Creating...' : 'Create storage'}
-                icon={isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <HardDrive size={16} />}
-                variant="primary"
-                fullWidth
-                disabled={isSubmitting || !formState.name.trim()}
-              />
-            </div>
-          </div>
+      <div className="contacts-content">
+        <div className="unified-page-header">
+          <h1>Create Storage</h1>
+          <p>Provision a storage account using the KeetaNet SDK.</p>
         </div>
+
+        <section className="add-contact-section">
+          <form className="add-contact-form" id="createStorageForm" onSubmit={handleSubmit} noValidate>
+            {errors.form ? (
+              <div className="add-contact-form-error" role="alert">
+                {errors.form}
+              </div>
+            ) : null}
+
+            <div className="add-contact-label">
+              <label htmlFor="storage-name">Storage name</label>
+              <Input
+                id="storage-name"
+                type="text"
+                className="add-contact-input"
+                value={formState.name}
+                onChange={(event) => updateField('name', event.target.value)}
+                placeholder="DEX Storage Account"
+                disabled={isSubmitting}
+              />
+              {errors.name ? (
+                <span className="add-contact-field-error" role="alert">
+                  {errors.name}
+                </span>
+              ) : null}
+            </div>
+
+            <div className="add-contact-label">
+              <label htmlFor="storage-description">Description</label>
+              <Input
+                id="storage-description"
+                type="text"
+                className="add-contact-input"
+                value={formState.description}
+                onChange={(event) => updateField('description', event.target.value)}
+                placeholder="Describe how this storage account will be used"
+                disabled={isSubmitting}
+              />
+              {errors.description ? (
+                <span className="add-contact-field-error" role="alert">
+                  {errors.description}
+                </span>
+              ) : null}
+            </div>
+
+            <div className="add-contact-label">
+              <label htmlFor="storage-metadata">Metadata (optional)</label>
+              <Textarea
+                id="storage-metadata"
+                className="add-contact-textarea"
+                value={formState.metadata}
+                onChange={(event) => updateField('metadata', event.target.value)}
+                placeholder="Add structured metadata for dApps"
+                disabled={isSubmitting}
+                rows={4}
+              />
+              {errors.metadata ? (
+                <span className="add-contact-field-error" role="alert">
+                  {errors.metadata}
+                </span>
+              ) : null}
+            </div>
+
+            <div className="add-contact-label">
+              <label>Default permissions</label>
+              <div className="permissions-list">
+                {PERMISSION_OPTIONS.map((permission) => (
+                  <div key={permission.id} className="permission-item">
+                    <Checkbox
+                      className="permission-checkbox"
+                      checked={selectedPermissions.includes(permission.id)}
+                      onCheckedChange={(value) => togglePermission(permission.id, value)}
+                      disabled={isSubmitting}
+                      label={
+                        <div className="permission-description">
+                          <div className="permission-title">{permission.label}</div>
+                          <div className="permission-subtitle">{permission.description}</div>
+                        </div>
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+              {errors.permissions ? (
+                <span className="add-contact-field-error" role="alert">
+                  {errors.permissions}
+                </span>
+              ) : null}
+            </div>
+
+            {createdAddress ? (
+              <div className="journey-wallet-summary" role="status" aria-live="polite" style={{ marginTop: 16 }}>
+                <div className="journey-wallet-address">
+                  <CheckCircle2 size={16} className="mr-2" />
+                  <span>Storage created:</span>
+                </div>
+                <div className="journey-wallet-address">{createdAddress}</div>
+                <div className="token-card-actions" style={{ marginTop: 8 }}>
+                  <Button
+                    type="button"
+                    variant="surface"
+                    size="compact"
+                    onClick={() => {
+                      if (navigator?.clipboard?.writeText) {
+                        void navigator.clipboard.writeText(createdAddress).catch(() => {
+                          // clipboard failures are non-critical; no-op
+                        });
+                      }
+                    }}
+                    disabled={isSubmitting}
+                  >
+                    Copy address
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="surface"
+                    size="compact"
+                    onClick={() => {
+                      if (typeof window !== 'undefined') {
+                        window.open(`${explorerBase}${createdAddress}`, '_blank', 'noopener,noreferrer');
+                      }
+                    }}
+                    disabled={!createdAddress}
+                  >
+                    View on Explorer
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+
+            <div className="mt-2 mb-2">
+              <span className="text-sm text-muted-foreground">Operation Fee: ~0.001 KIS</span>
+            </div>
+
+            <Button
+              type="submit"
+              className="add-contact-submit"
+              disabled={isSubmitting || !formState.name.trim()}
+              variant="primary"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" />
+                  <span>Creating...</span>
+                </>
+              ) : (
+                <>
+                  <HardDrive size={16} />
+                  <span>Create storage</span>
+                </>
+              )}
+            </Button>
+          </form>
+        </section>
       </div>
     </div>
   );

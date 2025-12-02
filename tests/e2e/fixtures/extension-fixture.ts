@@ -110,6 +110,13 @@ export const test = base.extend<ExtensionFixtures>({
       });
     });
 
+    context.on('requestfailed', (request) => {
+      if (request.failure()?.errorText === 'net::ERR_FILE_NOT_FOUND') {
+        // eslint-disable-next-line no-console
+        console.error(`[pw:requestfailed] ${request.url()} - ${request.failure()?.errorText}`);
+      }
+    });
+
     context.on('console', (msg) => {
       const page = msg?.page();
       if (page) {

@@ -63,7 +63,7 @@ export default defineConfig(({ mode }) => {
   const isDevelopment = mode === 'development';
 
   return {
-    base: './',
+    base: '/',
     plugins: [react(), crx({ manifest: manifest as any })],
     build: {
       sourcemap: isDevelopment,

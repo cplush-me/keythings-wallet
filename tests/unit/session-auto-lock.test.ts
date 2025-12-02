@@ -102,8 +102,6 @@ describe('session auto-lock behaviour', () => {
   let alarmsClear: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2024-01-01T00:00:00Z'));
     vi.resetModules();
     deleteChromeGlobal();
     broadcastLockChange.mockClear();
@@ -148,7 +146,6 @@ describe('session auto-lock behaviour', () => {
 
   afterEach(() => {
     deleteChromeGlobal();
-    vi.useRealTimers();
   });
 
   it('locks the session immediately when a persisted expiry is already past', async () => {
