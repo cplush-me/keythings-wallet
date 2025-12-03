@@ -12,7 +12,7 @@ export type ModalProps = {
 	role?: 'dialog' | 'alertdialog';
 };
 
-export const Modal: React.FC<ModalProps> = ({
+export const Modal = React.forwardRef<HTMLDivElement, ModalProps>(({ 
 	open,
 	onClose,
 	title,
@@ -21,7 +21,7 @@ export const Modal: React.FC<ModalProps> = ({
 	className,
 	dialogClassName,
 	role = 'dialog'
-}) => {
+}, ref) => {
 	const instanceId = React.useId();
 	const titleId = title ? `${instanceId}-title` : undefined;
 	const descriptionId = description ? `${instanceId}-description` : undefined;
@@ -48,6 +48,7 @@ export const Modal: React.FC<ModalProps> = ({
 	return(
 		<div className={cn('keeta-modal__overlay', className)} role="presentation" onClick={onClose}>
 			<div
+				ref={ref}
 				role={role}
 				aria-modal="true"
 				aria-labelledby={titleId}
@@ -92,4 +93,7 @@ export const Modal: React.FC<ModalProps> = ({
 			</div>
 		</div>
 	);
-};
+});
+
+Modal.displayName = 'Modal';
+

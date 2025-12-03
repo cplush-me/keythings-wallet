@@ -9,7 +9,7 @@ export type CheckboxProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, 't
 	error?: React.ReactNode;
 };
 
-export const Checkbox: React.FC<CheckboxProps> = ({
+export const Checkbox = React.forwardRef<HTMLLabelElement, CheckboxProps>(({ 
 	checked,
 	onCheckedChange,
 	label,
@@ -22,7 +22,7 @@ export const Checkbox: React.FC<CheckboxProps> = ({
 	value,
 	'aria-describedby': ariaDescribedBy,
 	...rest
-}) => {
+}, ref) => {
 	const generatedId = React.useId();
 	const controlId = id ?? generatedId;
 	const descriptionId = description ? `${controlId}-description` : undefined;
@@ -32,6 +32,7 @@ export const Checkbox: React.FC<CheckboxProps> = ({
 
 	return(
 		<label
+			ref={ref}
 			className={cn('keeta-checkbox', disabled ? 'keeta-checkbox--disabled' : null, className)}
 			htmlFor={controlId}
 		>
@@ -72,4 +73,7 @@ export const Checkbox: React.FC<CheckboxProps> = ({
 			</span>
 		</label>
 	);
-};
+});
+
+Checkbox.displayName = 'Checkbox';
+

@@ -13,7 +13,7 @@ export type DrawerProps = {
 	panelClassName?: string;
 };
 
-export const Drawer: React.FC<DrawerProps> = ({
+export const Drawer = React.forwardRef<HTMLElement, DrawerProps>(({ 
 	open,
 	onClose,
 	side = 'right',
@@ -21,7 +21,7 @@ export const Drawer: React.FC<DrawerProps> = ({
 	children,
 	className,
 	panelClassName
-}) => {
+}, ref) => {
 	const instanceId = React.useId();
 	const titleId = title ? `${instanceId}-title` : undefined;
 
@@ -47,6 +47,7 @@ export const Drawer: React.FC<DrawerProps> = ({
 	return(
 		<div className={cn('keeta-drawer__overlay', className)} role="presentation" onClick={onClose}>
 			<aside
+				ref={ref}
 				className={cn('keeta-drawer', `keeta-drawer--${side}`, panelClassName)}
 				role="dialog"
 				aria-modal="true"
@@ -74,4 +75,7 @@ export const Drawer: React.FC<DrawerProps> = ({
 			</aside>
 		</div>
 	);
-};
+});
+
+Drawer.displayName = 'Drawer';
+

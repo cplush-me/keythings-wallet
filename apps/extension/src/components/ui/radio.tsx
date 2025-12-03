@@ -9,7 +9,7 @@ export type RadioProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type
 	error?: React.ReactNode;
 };
 
-export const Radio: React.FC<RadioProps> = ({
+export const Radio = React.forwardRef<HTMLLabelElement, RadioProps>(({ 
 	checked,
 	onCheckedChange,
 	label,
@@ -22,7 +22,7 @@ export const Radio: React.FC<RadioProps> = ({
 	value,
 	'aria-describedby': ariaDescribedBy,
 	...rest
-}) => {
+}, ref) => {
 	const generatedId = React.useId();
 	const controlId = id ?? generatedId;
 	const descriptionId = description ? `${controlId}-description` : undefined;
@@ -32,6 +32,7 @@ export const Radio: React.FC<RadioProps> = ({
 
 	return(
 		<label
+			ref={ref}
 			className={cn('keeta-radio', disabled ? 'keeta-radio--disabled' : null, className)}
 			htmlFor={controlId}
 		>
@@ -74,4 +75,7 @@ export const Radio: React.FC<RadioProps> = ({
 			</span>
 		</label>
 	);
-};
+});
+
+Radio.displayName = 'Radio';
+
