@@ -11,8 +11,8 @@
 import 'fake-indexeddb/auto';
 import assert from 'node:assert/strict';
 
-import type { PendingDappRequest, PendingBuilderPublishRequest } from '../../../src/types/dapp-requests';
-import { dappRequestStore } from '../../../src/lib/dapp-request-store';
+import type { PendingDappRequest, PendingBuilderPublishRequest } from '../../../apps/extension/src/types/dapp-requests';
+import { dappRequestStore } from '../../../apps/extension/src/lib/dapp-request-store';
 
 const ORIGIN = 'http://localhost:3000';
 
@@ -236,9 +236,10 @@ async function runBuilderApprovalEnforcementTest(handler: Handler): Promise<void
     });
   } else {
     const hasInvalidTransfer = summary.transfers.some((transfer) => {
-      if (!transfer) return true;
-      if (transfer.type !== 'send' && transfer.type !== 'receive') return true;
-      if (typeof transfer.amount !== 'string' || transfer.amount.trim().length === 0) return true;
+      const entry = transfer as { type?: unknown; amount?: unknown } | undefined;
+      if (!entry) return true;
+      if (entry.type !== 'send' && entry.type !== 'receive') return true;
+      if (typeof entry.amount !== 'string' || entry.amount.trim().length === 0) return true;
       return false;
     });
 
@@ -315,7 +316,7 @@ async function main(): Promise<void> {
     },
   } as unknown as typeof chrome;
 
-  const { walletProviderHandler } = await import('../../../src/background/wallet-provider-handler');
+  const { walletProviderHandler } = await import('../../../apps/extension/src/background/wallet-provider-handler');
   const handler = walletProviderHandler as unknown as Handler;
 
   // Run tests

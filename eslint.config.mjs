@@ -1,0 +1,230 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+import tsParser from '@typescript-eslint/parser';
+import reactPlugin from 'eslint-plugin-react';
+import reactHooksPlugin from 'eslint-plugin-react-hooks';
+import jsxA11yPlugin from 'eslint-plugin-jsx-a11y';
+import keetaConfig from '@keetanetwork/eslint-config-typescript';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+const baseConfig = {
+	languageOptions: {
+		globals: {
+			...globals.browser,
+			...globals.node,
+			...globals.webextensions
+		},
+		parserOptions: {
+			ecmaVersion: 'latest',
+			sourceType: 'module',
+			project: [
+				'./tsconfig.eslint.json',
+				'./tsconfig.json',
+				'./tsconfig.app.json',
+				'./packages/wallet-core/tsconfig.eslint.json'
+			],
+			tsconfigRootDir: __dirname
+		}
+	}
+};
+
+export default [
+	{
+		ignores: [
+			'dist/**',
+			'node_modules/**',
+			'packages/wallet-core/dist/**',
+			'**/scripts/**',
+			'vite.config.ts',
+			'tests/**'
+		]
+	},
+	...keetaConfig,
+	baseConfig,
+	{
+		files: ['**/*.{ts,tsx,js,cjs,mjs}'],
+		plugins: {
+			'@typescript-eslint': tseslint.plugin
+		},
+		rules: {
+			'no-console': ['error'],
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector:
+						'CallExpression[callee.object.name="JSON"][callee.property.name="parse"]',
+					message:
+						'Direct JSON.parse() is not allowed. Use safeParseJson() with Zod schema validation for runtime type safety. See AGENTS.md for guidelines.'
+				}
+			],
+			'@typescript-eslint/consistent-type-assertions': [
+				'error',
+				{
+					assertionStyle: 'as',
+					objectLiteralTypeAssertions: 'allow'
+				}
+			]
+		}
+	},
+	{
+		files: ['**/*.d.ts'],
+		rules: {
+			'no-unused-vars': 'off'
+		}
+	},
+	{
+		files: ['apps/extension/src/**/*.{ts,tsx}'],
+		languageOptions: {
+			parser: tsParser,
+			parserOptions: {
+				ecmaVersion: 'latest',
+				sourceType: 'module',
+				project: [
+					path.join(__dirname, 'tsconfig.json'),
+					path.join(__dirname, 'tsconfig.eslint.json')
+				],
+				tsconfigRootDir: __dirname
+			},
+			globals: {
+				...globals.browser,
+				...globals.node,
+				...globals.webextensions
+			}
+		},
+		plugins: {
+			react: reactPlugin,
+			'react-hooks': reactHooksPlugin,
+			'jsx-a11y': jsxA11yPlugin
+		},
+		settings: {
+			react: {
+				version: 'detect'
+			}
+		},
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					paths: [
+						{
+							name: '~/styles/ui-primitives.css',
+							message:
+                'Import UI primitives via ~/components/ui/styles.css; do not pull ui-primitives.css directly from feature code.'
+						},
+						{
+							name: '../../styles/ui-primitives.css',
+							message:
+                'Import UI primitives via ~/components/ui/styles.css; do not pull ui-primitives.css directly from feature code.'
+						},
+						{
+							name: '../styles/ui-primitives.css',
+							message:
+                'Import UI primitives via ~/components/ui/styles.css; do not pull ui-primitives.css directly from feature code.'
+						}
+					],
+					patterns: [
+						{
+							group: [
+								'react-bootstrap',
+								'bootstrap',
+								'@mui/*',
+								'@material-ui/*',
+								'antd',
+								'@chakra-ui/*',
+								'@nextui-org/*'
+							],
+							message:
+                'Use shared primitives from ~/components/ui instead of third-party UI kits.'
+						},
+						{
+							group: ['~/components/**'],
+							importNames: ['*'],
+							message:
+                'Import shared primitives from ~/components/ui. Feature-scoped components should live under src/popup/components/** and be imported relatively.'
+						}
+					]
+				}
+			],
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector: 'JSXElement OpeningElement[name.name="button"]',
+					message:
+						'Use shared Button from ~/components/ui instead of raw <button> in src/popup/**'
+				},
+				{
+					selector: 'JSXElement OpeningElement[name.name="input"]',
+					message:
+						'Use shared Input from ~/components/ui instead of raw <input> in src/popup/**'
+				},
+				{
+					selector: 'JSXElement OpeningElement[name.name="textarea"]',
+					message:
+						'Use shared Textarea from ~/components/ui instead of raw <textarea> in src/popup/**'
+				},
+				{
+					selector: 'Literal[value=/var\\(--/]',
+					message:
+						'Use Tailwind token utilities (text-text, bg-surface, etc.) instead of inline var(...) strings in JSX.'
+				}
+			]
+		}
+	},
+	{
+		files: ['apps/extension/src/lib/safe-json.ts'],
+		rules: {
+			'no-restricted-syntax': 'off'
+		}
+	},
+	{
+		files: [
+			'apps/extension/src/background/wallet-provider-handler.ts',
+			'apps/extension/src/lib/secure-logger.ts'
+		],
+		rules: {
+			'no-console': 'off'
+		}
+	},
+	{
+		files: [
+			'packages/wallet-core/src/**/*.{ts,tsx}',
+			'packages/wallet-core/examples/**/*.{ts,tsx}'
+		],
+		languageOptions: {
+			parser: tsParser,
+			parserOptions: {
+				ecmaVersion: 'latest',
+				sourceType: 'module',
+				project: path.join(
+					__dirname,
+					'packages/wallet-core/tsconfig.eslint.json'
+				),
+				tsconfigRootDir: __dirname
+			},
+			globals: {
+				...globals.node
+			}
+		},
+		rules: {
+			'no-console': ['error', { allow: ['warn', 'error'] }]
+		}
+	},
+	{
+		files: ['packages/wallet-core/examples/node-host/index.ts'],
+		rules: {
+			'no-console': 'off',
+			'no-restricted-syntax': 'off',
+			'@typescript-eslint/no-unsafe-assignment': 'off',
+			'@typescript-eslint/no-unsafe-argument': 'off',
+			'@typescript-eslint/no-unsafe-return': 'off',
+			'@typescript-eslint/no-unsafe-member-access': 'off',
+			'@typescript-eslint/no-unsafe-call': 'off',
+			'@typescript-eslint/no-dynamic-delete': 'off',
+			'@typescript-eslint/use-unknown-in-catch-callback-variable': 'off'
+		}
+	}
+];

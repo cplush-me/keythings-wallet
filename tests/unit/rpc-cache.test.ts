@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { RPCCache, CACHEABLE_METHODS, RPC_CACHE_TTL } from '../../src/lib/cache/rpc-cache';
+import { RPCCache, CACHEABLE_METHODS, RPC_CACHE_TTL } from '../../apps/extension/src/lib/cache/rpc-cache';
 
 describe('RPCCache', () => {
     let cache: RPCCache;

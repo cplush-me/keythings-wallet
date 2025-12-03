@@ -7,7 +7,7 @@
 
 import assert from 'node:assert/strict';
 
-import { secureLogger } from '../../../src/lib/secure-logger';
+import { secureLogger } from '../../../apps/extension/src/lib/secure-logger';
 
 interface SecurityFinding {
   area: string;
@@ -30,7 +30,7 @@ const recordFinding = (finding: SecurityFinding) => {
 };
 
 async function runNetworkLeakTest(): Promise<void> {
-  const { sessionController } = await import('../../../src/background/session-controller');
+  const { sessionController } = await import('../../../apps/extension/src/background/session-controller');
   const capturedBodies: unknown[] = [];
 
   globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
@@ -56,7 +56,7 @@ async function runNetworkLeakTest(): Promise<void> {
 }
 
 async function runLoggerLeakTest(): Promise<void> {
-  const { sessionController } = await import('../../../src/background/session-controller');
+  const { sessionController } = await import('../../../apps/extension/src/background/session-controller');
 
   const originalWarn = secureLogger.warn.bind(secureLogger);
   const captured: string[] = [];

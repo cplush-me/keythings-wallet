@@ -1,2 +1,2 @@
-import './src/content-scripts/inject-provider.ts';
+import '@/content-scripts/inject-provider.ts';
 export {};

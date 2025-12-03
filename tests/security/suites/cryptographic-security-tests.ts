@@ -9,11 +9,11 @@
 import assert from 'node:assert/strict';
 import { entropyToMnemonic, mnemonicToEntropy, validateMnemonic } from '@scure/bip39';
 import { wordlist as english } from '@scure/bip39/wordlists/english.js';
-import { BIP39_ENTROPY_BYTE_LENGTHS } from '../../../src/lib/bip39-entropy';
+import { BIP39_ENTROPY_BYTE_LENGTHS } from '../../../apps/extension/src/lib/bip39-entropy';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 
-import { parseSecretInput } from '../../../src/lib/secret-parsing';
-import { secureLogger } from '../../../src/lib/secure-logger';
+import { parseSecretInput } from '../../../apps/extension/src/lib/secret-parsing';
+import { secureLogger } from '../../../apps/extension/src/lib/secure-logger';
 
 interface CryptoFinding {
   testType: 'key-generation' | 'entropy' | 'mnemonic' | 'signature' | 'encryption' | 'randomness' | 'timing' | 'side-channel';

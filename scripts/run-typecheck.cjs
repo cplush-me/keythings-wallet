@@ -23,13 +23,17 @@ if (!existsSync(tsconfigPath)) {
 
 const cliArgs = process.argv.slice(2);
 
-const child = spawn(process.execPath, [tscPath, '--noEmit', '--pretty', '--incremental', ...cliArgs], {
-  stdio: 'inherit',
-  env: {
-    ...process.env,
-    FORCE_COLOR: process.env.FORCE_COLOR ?? '1'
+const child = spawn(
+  process.execPath,
+  [tscPath, '-b', tsconfigPath, '--noEmit', '--pretty', '--incremental', ...cliArgs],
+  {
+    stdio: 'inherit',
+    env: {
+      ...process.env,
+      FORCE_COLOR: process.env.FORCE_COLOR ?? '1'
+    }
   }
-});
+);
 
 child.on('error', (error) => {
   console.error('[typecheck] Failed to run TypeScript compiler:', error);

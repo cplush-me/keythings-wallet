@@ -21,17 +21,17 @@ import fc from 'fast-check';
 import { performance } from 'node:perf_hooks';
 import { entropyToMnemonic, mnemonicToEntropy, validateMnemonic } from '@scure/bip39';
 import { wordlist as english } from '@scure/bip39/wordlists/english.js';
-import { BIP39_ENTROPY_BYTE_LENGTHS } from '../../../src/lib/bip39-entropy';
+import { BIP39_ENTROPY_BYTE_LENGTHS } from '../../../apps/extension/src/lib/bip39-entropy';
 
-import { parseSecretInput } from '../../../src/lib/secret-parsing';
+import { parseSecretInput } from '../../../apps/extension/src/lib/secret-parsing';
 import { 
   MAX_SAFE_AMOUNT, 
   parseAndValidateAmount, 
   validateTransactionData,
   validateKeetaAddress 
-} from '../../../src/lib/input-validation';
-import { RateLimiter } from '../../../src/lib/rate-limiter';
-import { secureLogger } from '../../../src/lib/secure-logger';
+} from '../../../apps/extension/src/lib/input-validation';
+import { RateLimiter } from '../../../apps/extension/src/lib/rate-limiter';
+import { secureLogger } from '../../../apps/extension/src/lib/secure-logger';
 
 interface SecurityFinding {
   testType: 'differential' | 'mutation' | 'chaos' | 'adversarial' | 'timing' | 'memory' | 'side-channel' | 'crypto-diff';
