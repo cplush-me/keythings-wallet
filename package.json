@@ -92,7 +92,7 @@
     "@vitejs/plugin-react": "5.1.0",
     "@vitest/ui": "3.2.4",
     "autoprefixer": "10.4.21",
-    "baseline-browser-mapping": "^2.9.0",
+    "baseline-browser-mapping": "2.9.0",
     "class-variance-authority": "0.7.0",
     "clsx": "2.1.1",
     "esbuild": "0.25.10",
