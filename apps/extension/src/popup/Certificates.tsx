@@ -1,0 +1,803 @@
+import React from 'react';
+import {
+	ArrowLeft,
+	Check,
+	Loader2,
+	Search,
+	FileText,
+	ExternalLink,
+	ShieldCheck,
+	AlertCircle,
+	Clock,
+	RefreshCw,
+	Plus,
+	ChevronRight
+} from 'lucide-react';
+import { Button, Input, Card } from '~/components/ui';
+import { z } from 'zod';
+import { useUserClient } from '~/lib/use-user-client';
+import {
+	fetchAccountCertificates,
+	parseIssuerName,
+	parseSubjectInfo,
+	formatCertificateValidity,
+	isCertificateExpiringSoon,
+	type Certificate
+} from '~/lib/certificate-service';
+import { secureLogger } from '~/lib/secure-logger';
+import { getFlagSvg, type ISOCountryCode } from '@keetanetwork/currency-info';
+import { KYC } from '@keetanetwork/anchor';
+
+type CertificatesProps = {
+	onBack: () => void;
+};
+
+type CertificatesStep = 'list' | 'region' | 'provider' | 'connected';
+
+type Region = {
+	code: ISOCountryCode;
+	name: string;
+};
+
+type Provider = {
+	id: string;
+	name: string;
+	webURL: string;
+};
+
+type KYCProviderInstance = Awaited<
+	ReturnType<InstanceType<typeof KYC.Client>['createVerification']>
+>[number];
+
+type KYCVerificationInstance = Awaited<ReturnType<KYCProviderInstance['startVerification']>>;
+
+const KYCProviderCertificateSchema = z
+	.object({
+		issuerDN: z.string().optional(),
+		subjectDN: z.string().optional()
+	})
+	.passthrough();
+
+/**
+ * Flag component that renders country flag SVG from @keetanetwork/currency-info
+ */
+const CountryFlag: React.FC<{ code: ISOCountryCode; size?: number }> = ({ code, size = 20 }) => {
+	const [svgContent, setSvgContent] = React.useState<string | null>(null);
+
+	React.useEffect(() => {
+		let cancelled = false;
+		getFlagSvg(code)
+			.then((svg) => {
+				if (!cancelled) setSvgContent(svg);
+			})
+			.catch(() => {
+				// Fallback: just show country code
+				if (!cancelled) setSvgContent(null);
+			});
+		return() => {
+			cancelled = true;
+		};
+	}, [code]);
+
+	if (!svgContent) {
+		// Fallback: show country code badge
+		return(
+			<span
+				className="certificates-flag-fallback"
+				style={{
+					display: 'inline-flex',
+					alignItems: 'center',
+					justifyContent: 'center',
+					width: size,
+					height: size * 0.75,
+					fontSize: 10,
+					fontWeight: 600,
+					borderRadius: 3
+				}}
+			>
+				{code}
+			</span>
+		);
+	}
+
+	return(
+		<span
+			style={{
+				display: 'inline-flex',
+				alignItems: 'center',
+				justifyContent: 'center',
+				width: size,
+				height: size * 0.75,
+				borderRadius: 2,
+				overflow: 'hidden'
+			}}
+			dangerouslySetInnerHTML={{ __html: svgContent }}
+		/>
+	);
+};
+
+const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
+	const { client } = useUserClient();
+
+	// Certificate state
+	const [certificates, setCertificates] = React.useState<Certificate[]>([]);
+	const [loadingCertificates, setLoadingCertificates] = React.useState(true);
+	const [certificateError, setCertificateError] = React.useState<string | null>(null);
+
+	// Regions state (fetched from SDK)
+	const [regions, setRegions] = React.useState<Region[]>([]);
+	const [loadingRegions, setLoadingRegions] = React.useState(false);
+	const [regionsError, setRegionsError] = React.useState<string | null>(null);
+
+	// Providers state (fetched from SDK)
+	const [providers, setProviders] = React.useState<Provider[]>([]);
+	const [loadingProviders, setLoadingProviders] = React.useState(false);
+	const [providersError, setProvidersError] = React.useState<string | null>(null);
+
+	// Onboarding flow state
+	const [step, setStep] = React.useState<CertificatesStep>('list');
+	const [selectedRegion, setSelectedRegion] = React.useState<Region | null>(null);
+	const [selectedProvider, setSelectedProvider] = React.useState<Provider | null>(null);
+	const [searchQuery, setSearchQuery] = React.useState('');
+	const [connecting, setConnecting] = React.useState(false);
+
+	// KYC Client ref
+	const kycClientRef = React.useRef<InstanceType<typeof KYC.Client> | null>(null);
+
+	/**
+   * Initialize KYC client when user client is available
+   */
+	React.useEffect(() => {
+		if (client && !kycClientRef.current) {
+			kycClientRef.current = new KYC.Client(client);
+		}
+	}, [client]);
+
+	/**
+   * Fetch certificates from the SDK on mount and when client changes
+   */
+	const loadCertificates = React.useCallback(async () => {
+		if (!client) {
+			setCertificates([]);
+			setLoadingCertificates(false);
+			return;
+		}
+
+		setLoadingCertificates(true);
+		setCertificateError(null);
+
+		try {
+			const certs = await fetchAccountCertificates(client);
+			setCertificates(certs);
+		} catch (error) {
+			secureLogger.error('[Certificates] Failed to fetch certificates:', error);
+			setCertificateError('Failed to load certificates. Please try again.');
+		} finally {
+			setLoadingCertificates(false);
+		}
+	}, [client]);
+
+	React.useEffect(() => {
+		void loadCertificates();
+	}, [loadCertificates]);
+
+	/**
+   * Fetch supported countries/regions from the SDK
+   */
+	const loadRegions = React.useCallback(async () => {
+		if (!kycClientRef.current) {
+			setRegionsError('Wallet not connected');
+			return;
+		}
+
+		setLoadingRegions(true);
+		setRegionsError(null);
+
+		try {
+			const supportedCountries = await kycClientRef.current.getSupportedCountries();
+			const regionList: Region[] = supportedCountries.map((country) => ({
+				code: country.code as ISOCountryCode,
+				name: country.name
+			}));
+			// Sort alphabetically by name
+			regionList.sort((a, b) => a.name.localeCompare(b.name));
+			setRegions(regionList);
+		} catch (error) {
+			secureLogger.error('[Certificates] Failed to fetch supported countries:', error);
+			setRegionsError('Failed to load supported regions.');
+		} finally {
+			setLoadingRegions(false);
+		}
+	}, []);
+
+	// Store raw KYC providers from SDK for verification flow
+	const kycProvidersRef = React.useRef<KYCProviderInstance[]>([]);
+	const activeVerificationRef = React.useRef<KYCVerificationInstance | null>(null);
+	const verificationPollTimeoutRef = React.useRef<number | null>(null);
+	const verificationPollAttemptsRef = React.useRef(0);
+	const [verificationError, setVerificationError] = React.useState<string | null>(null);
+
+	function stopVerificationPolling() {
+		if (verificationPollTimeoutRef.current !== null) {
+			window.clearTimeout(verificationPollTimeoutRef.current);
+			verificationPollTimeoutRef.current = null;
+		}
+		activeVerificationRef.current = null;
+		verificationPollAttemptsRef.current = 0;
+	}
+
+	function startVerificationPolling() {
+		const verification = activeVerificationRef.current;
+		if (!verification) {
+			return;
+		}
+
+		verificationPollAttemptsRef.current = 0;
+		setVerificationError(null);
+
+		const poll = async () => {
+			const currentVerification = activeVerificationRef.current;
+			if (!currentVerification) {
+				return;
+			}
+
+			verificationPollAttemptsRef.current += 1;
+
+			// Stop polling after a reasonable number of attempts to avoid hanging forever
+			if (verificationPollAttemptsRef.current > 60) {
+				secureLogger.warn('[Certificates] KYC polling exceeded maximum attempts; stopping verification polling.');
+				setVerificationError('We could not confirm certificate issuance from the verification provider. If you completed verification, your certificate may appear later once the provider finishes processing.');
+				stopVerificationPolling();
+				return;
+			}
+
+			try {
+				const response = await currentVerification.getCertificates();
+
+				if ((response as { ok?: boolean }).ok) {
+					// Certificates issued: refresh and return to list
+					handleClose();
+					return;
+				}
+
+				const retryAfterRaw = (response as { retryAfter?: number }).retryAfter;
+				const retryAfter = typeof retryAfterRaw === 'number' && retryAfterRaw > 0 ? retryAfterRaw : 1000;
+
+				verificationPollTimeoutRef.current = window.setTimeout(poll, retryAfter);
+			} catch (error) {
+				secureLogger.error('[Certificates] Failed to poll KYC certificates:', error);
+				setVerificationError('Failed to contact verification provider. Certificates may not appear until the provider resolves the issue.');
+				stopVerificationPolling();
+			}
+		};
+
+		verificationPollTimeoutRef.current = window.setTimeout(poll, 1000);
+	}
+
+	React.useEffect(() => {
+		return() => {
+			stopVerificationPolling();
+		};
+	}, []);
+
+	/**
+   * Fetch providers for a specific region from the SDK
+   */
+	const loadProviders = React.useCallback(async (region: Region) => {
+		if (!kycClientRef.current || !client?.account) {
+			setProvidersError('Wallet not connected');
+			return;
+		}
+
+		setLoadingProviders(true);
+		setProvidersError(null);
+		setProviders([]);
+
+		try {
+			// Create verification request to get providers for this region
+			const kycProviders = await kycClientRef.current.createVerification({
+				account: client.account,
+				countryCodes: [region.code]
+			});
+
+			kycProvidersRef.current = kycProviders;
+
+			const providerList: Provider[] = await Promise.all(
+				kycProviders.map(async (p) => {
+					let displayName = String(p.id);
+					let webURL = '';
+
+					try {
+						const caCertificate = await p.ca();
+						const parsed = KYCProviderCertificateSchema.safeParse(caCertificate);
+
+						if (parsed.success) {
+							const dn = parsed.data.issuerDN ?? parsed.data.subjectDN;
+							if (dn) {
+								displayName = parseIssuerName(dn);
+							}
+						} else {
+							secureLogger.debug('[Certificates] Unexpected KYC provider CA format', parsed.error);
+						}
+					} catch (error) {
+						secureLogger.debug('[Certificates] Failed to resolve KYC provider CA for display name', error);
+					}
+
+					return{
+						id: String(p.id),
+						name: displayName,
+						webURL
+					};
+				})
+			);
+
+			setProviders(providerList);
+		} catch (error) {
+			secureLogger.error('[Certificates] Failed to fetch providers:', error);
+			setProvidersError('No providers available for this region.');
+		} finally {
+			setLoadingProviders(false);
+		}
+	}, [client?.account]);
+
+	const handleStartAddCertificate = () => {
+		stopVerificationPolling();
+		setStep('region');
+		setSelectedRegion(null);
+		setSelectedProvider(null);
+		setSearchQuery('');
+		setConnecting(false);
+		// Load regions when starting the flow
+		void loadRegions();
+	};
+
+	const handleRegionSelect = (region: Region) => {
+		setSelectedRegion(region);
+		setStep('provider');
+		setSelectedProvider(null);
+		setConnecting(false);
+		// Load providers for this region
+		void loadProviders(region);
+	};
+
+	const handleProviderSelect = async (provider: Provider) => {
+		setSelectedProvider(provider);
+		setConnecting(true);
+		setProvidersError(null);
+
+		const kycProvider = kycProvidersRef.current.find((p) => String(p.id) === provider.id);
+
+		if (!kycProvider) {
+			secureLogger.error('[Certificates] Selected KYC provider not found in reference list');
+			setProvidersError('Unable to start verification for this provider. Please try again.');
+			setConnecting(false);
+			return;
+		}
+
+		try {
+			const verification = await kycProvider.startVerification();
+			activeVerificationRef.current = verification;
+
+			const webURL = verification.webURL.toString();
+
+			setSelectedProvider({
+				...provider,
+				webURL
+			});
+
+			setConnecting(false);
+			setStep('connected');
+		} catch (error) {
+			secureLogger.error('[Certificates] Failed to start KYC verification:', error);
+			setProvidersError('Failed to start verification. Please try again.');
+			setConnecting(false);
+		}
+	};
+
+	const handleConnectedContinue = () => {
+		if (!selectedProvider?.webURL) {
+			return;
+		}
+
+		try {
+			window.open(selectedProvider.webURL, '_blank', 'noopener,noreferrer');
+		} catch {
+			// ignore open failures
+		}
+
+		startVerificationPolling();
+	};
+
+	const filteredRegions = React.useMemo(() => {
+		const query = searchQuery.trim().toLowerCase();
+		if (!query) return regions;
+		return regions.filter((region: Region) =>
+			region.name.toLowerCase().includes(query) || region.code.toLowerCase().includes(query)
+		);
+	}, [searchQuery, regions]);
+
+	const handleClose = () => {
+		stopVerificationPolling();
+		setStep('list');
+		setSelectedRegion(null);
+		setSelectedProvider(null);
+		setSearchQuery('');
+		setConnecting(false);
+		// Refresh certificates in case the user completed KYC externally
+		void loadCertificates();
+	};
+
+	const handleNavbarBack = () => {
+		if (step === 'list') {
+			onBack();
+			return;
+		}
+
+		if (step === 'region') {
+			// Cancel the add-certificate flow and return to the list
+			handleClose();
+			return;
+		}
+
+		if (step === 'provider') {
+			// Go back to region selection, preserve loaded regions
+			setStep('region');
+			setSelectedProvider(null);
+			setConnecting(false);
+			return;
+		}
+
+		if (step === 'connected') {
+			// Go back to provider selection for the current region
+			setStep('provider');
+			setConnecting(false);
+			return;
+		}
+	};
+
+	const handleRefresh = () => {
+		void loadCertificates();
+	};
+
+	return(
+		<div className="contacts-page">
+			<div className="contacts-navbar">
+				<div className="contacts-navbar-left">
+					<Button type="button" className="back-chip" onClick={handleNavbarBack} variant="ghost" size="compact">
+						<ArrowLeft size={14} />
+						<span>Back</span>
+					</Button>
+				</div>
+				<div className="contacts-navbar-center" />
+				<div className="contacts-navbar-right">
+					<div className="contacts-navbar-title">
+						<FileText size={16} />
+						<span>Certificates</span>
+					</div>
+				</div>
+			</div>
+
+			<div className="unified-page-header">
+				<h1>Certificates</h1>
+				<p>Manage identity certificates connected to your Keeta account.</p>
+			</div>
+
+			<div className="contacts-content">
+				{step === 'list' && (
+					<>
+						{/* Loading State */}
+						{loadingCertificates && (
+							<div className="contacts-empty">
+								<Loader2 size={18} className="animate-spin" />
+								<span>Loading certificates </span>
+							</div>
+						)}
+
+						{/* Error State */}
+						{!loadingCertificates && certificateError && (
+							<div className="contacts-empty">
+								<AlertCircle size={18} />
+								<p>{certificateError}</p>
+								<Button type="button" variant="surface" size="compact" onClick={handleRefresh}>
+									<RefreshCw size={14} />
+									<span>Retry</span>
+								</Button>
+							</div>
+						)}
+
+						{/* Empty State */}
+						{!loadingCertificates && !certificateError && certificates.length === 0 && (
+							<div className="contacts-empty">
+								<p>
+									Connect an identity certificate so dapps and services can trust that this Keeta account really
+									belongs to you.
+								</p>
+								<Button type="button" variant="primary" onClick={handleStartAddCertificate}>
+									<Plus size={16} />
+									<span>Get verified</span>
+								</Button>
+							</div>
+						)}
+
+						{/* Certificate List */}
+						{!loadingCertificates && !certificateError && certificates.length > 0 && (
+							<div className="certificates-section">
+								<div className="unified-section-header certificates-section-header">
+									<h3>Linked certificates</h3>
+									<div className="certificates-section-actions">
+										<Button
+											type="button"
+											variant="surface"
+											size="compact"
+											onClick={handleRefresh}
+											aria-label="Refresh certificates"
+										>
+											<RefreshCw size={14} />
+										</Button>
+										<Button type="button" variant="primary" size="compact" onClick={handleStartAddCertificate}>
+											<Plus size={14} />
+											<span>Add certificate</span>
+										</Button>
+									</div>
+								</div>
+								<div className="certificates-section-meta">
+									<span>
+										{certificates.length} certificate{certificates.length !== 1 ? 's' : ''}
+									</span>
+								</div>
+
+								<div className="virtualized-card-list certificates-list-container">
+									<div className="token-card-list">
+										{certificates.map((cert, index) => {
+											const issuerName = parseIssuerName(cert.issuerDN);
+											const subjectInfo = parseSubjectInfo(cert.subjectDN);
+											const validity = formatCertificateValidity(cert.notBefore, cert.notAfter);
+											const isValid = cert.isValid();
+											const expiringSoon = isValid && isCertificateExpiringSoon(cert.notAfter);
+
+											return(
+												<div key={`${cert.issuerDN}-${index}`} className="token-card certificates-card">
+													<div className="token-card-icon certificates-card-icon">
+														<ShieldCheck
+															size={16}
+															className={isValid ? 'status-icon--success' : 'status-icon--danger'}
+														/>
+													</div>
+													<div className="token-card-meta certificates-card-meta">
+														<span className="token-card-name">
+															{subjectInfo.name || 'Identity certificate'}
+														</span>
+														<span className="certificates-card-issuer">Issued by {issuerName}</span>
+														{subjectInfo.email && (
+															<span className="certificates-card-email">{subjectInfo.email}</span>
+														)}
+														<span className="certificates-card-validity">{validity}</span>
+													</div>
+													<div className="certificates-card-status">
+														{isValid ? (
+															<span
+																className={`status-badge ${expiringSoon ? 'status-badge--warning' : 'status-badge--success'
+																}`}
+															>
+																{expiringSoon ? (
+																	<>
+																		<Clock size={12} />
+																		<span>Expiring soon</span>
+																	</>
+																) : (
+																	<>
+																		<Check size={12} />
+																		<span>Valid</span>
+																	</>
+																)}
+															</span>
+														) : (
+															<span className="status-badge status-badge--danger">
+																<AlertCircle size={12} />
+																<span>Expired</span>
+															</span>
+														)}
+													</div>
+												</div>
+											);
+										})}
+									</div>
+								</div>
+							</div>
+						)}
+					</>
+				)}
+
+				{step === 'region' && (
+					<div style={{ padding: '0 12px' }}>
+						{/* Loading state */}
+						{loadingRegions && (
+							<div
+								style={{
+									display: 'flex',
+									flexDirection: 'column',
+									alignItems: 'center',
+									padding: '40px 16px',
+									gap: 12
+								}}
+							>
+								<Loader2 size={24} className="animate-spin certificates-region-loading-icon" />
+								<p className="certificates-region-loading-text">Loading regions...</p>
+							</div>
+						)}
+
+						{/* Error state */}
+						{!loadingRegions && regionsError && (
+							<div
+								style={{
+									display: 'flex',
+									flexDirection: 'column',
+									alignItems: 'center',
+									padding: '40px 16px',
+									gap: 12
+								}}
+							>
+								<AlertCircle size={24} className="certificates-region-error-icon" />
+								<p className="certificates-region-error-text">{regionsError}</p>
+								<Button type="button" variant="surface" size="compact" onClick={() => void loadRegions()}>
+									<RefreshCw size={14} style={{ marginRight: 6 }} />
+									Retry
+								</Button>
+							</div>
+						)}
+
+						{/* Region list */}
+						{!loadingRegions && !regionsError && regions.length > 0 && (
+							<>
+								<div style={{ position: 'relative', marginBottom: 16 }}>
+									<Input
+										type="text"
+										placeholder="Search country..."
+										value={searchQuery}
+										onChange={(event) => setSearchQuery(event.target.value)}
+										style={{ paddingLeft: 36 }}
+									/>
+									<Search size={16} className="certificates-region-search-icon" />
+								</div>
+								<Card padded={false} className="certificates-region-card">
+									<div
+										style={{
+											maxHeight: 320,
+											overflowY: 'auto'
+										}}
+									>
+										{filteredRegions.map((region) => (
+											<Button
+												key={region.code}
+												type="button"
+												variant="surface"
+												size="compact"
+												onClick={() => handleRegionSelect(region)}
+												className="certificates-region-button"
+											>
+												<div className="certificates-region-button-main">
+													<CountryFlag code={region.code} size={24} />
+													<span className="certificates-region-name">{region.name}</span>
+												</div>
+												<ChevronRight size={16} className="certificates-region-chevron" />
+											</Button>
+										))}
+									</div>
+								</Card>
+							</>
+						)}
+					</div>
+				)}
+
+				{step === 'provider' && (
+					<div className="certificates-provider-step">
+						{selectedRegion && (
+							<div className="certificates-region-summary">
+								<CountryFlag code={selectedRegion.code} size={20} />
+								<span>{selectedRegion.name}</span>
+							</div>
+						)}
+
+						{/* Loading state */}
+						{loadingProviders && (
+							<div className="contacts-empty">
+								<Loader2 size={18} className="animate-spin" />
+								<span>Loading providers…</span>
+							</div>
+						)}
+
+						{/* Error state */}
+						{!loadingProviders && providersError && (
+							<div className="contacts-empty">
+								<AlertCircle size={18} />
+								<p>{providersError}</p>
+							</div>
+						)}
+
+						{/* Provider list */}
+						{!loadingProviders && !providersError && providers.length > 0 && (
+							<div className="certificates-section">
+								<div className="unified-section-header certificates-section-header">
+									<h3>Select provider</h3>
+								</div>
+								<p className="certificates-section-subtitle">Choose an identity provider for this region.</p>
+								<div className="virtualized-card-list certificates-list-container">
+									<div className="token-card-list">
+										{providers.map((provider) => {
+											const isActive = connecting && selectedProvider?.id === provider.id;
+
+											return(
+												<Button
+													key={provider.id}
+													type="button"
+													variant="surface"
+													size="compact"
+													className="token-card token-card--clickable certificates-provider-card"
+													onClick={() => {
+														if (!connecting) {
+															void handleProviderSelect(provider);
+														}
+													}}
+												>
+													<div className="token-card-icon certificates-card-icon">
+														<ShieldCheck size={16} />
+													</div>
+													<div className="token-card-meta">
+														<span className="token-card-name">{provider.name}</span>
+														<span className="token-card-symbol">
+															{isActive ? 'Connecting…' : 'Identity provider'}
+														</span>
+													</div>
+													<div className="token-card-amount">
+														{isActive ? (
+															<Loader2 size={16} className="animate-spin" />
+														) : (
+															<ChevronRight size={16} />
+														)}
+													</div>
+												</Button>
+											);
+										})}
+									</div>
+								</div>
+								{providers.length === 1 && (
+									<p className="certificates-section-note">Only one provider available in this region.</p>
+								)}
+							</div>
+						)}
+					</div>
+				)}
+
+				{step === 'connected' && (
+					<div className="contacts-content" style={{ paddingTop: 0 }}>
+						<div
+							style={{
+								display: 'flex',
+								flexDirection: 'column',
+								alignItems: 'center',
+								justifyContent: 'center',
+								padding: '40px 16px',
+								textAlign: 'center',
+								gap: 16
+							}}
+						>
+							<p className="certificates-connected-copy">
+								We&apos;ll open the provider&apos;s verification page in a new tab. Complete their process to receive your
+								identity certificate.
+							</p>
+							<Button type="button" variant="primary" onClick={handleConnectedContinue}>
+								<ExternalLink size={16} style={{ marginRight: 6 }} />
+								Continue to Provider
+							</Button>
+							{verificationError && (
+								<p className="certificates-connected-error">{verificationError}</p>
+							)}
+						</div>
+					</div>
+				)}
+			</div>
+		</div>
+	);
+};
+
+export default Certificates;

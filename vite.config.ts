@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { crx } from '@crxjs/vite-plugin';
-import manifest from './src/manifest';
+import manifest from './apps/extension/src/manifest';
 import { resolve } from 'path';
 import type { OutputChunk } from 'rollup';
 
@@ -83,11 +83,11 @@ export default defineConfig(({ mode }) => {
       // Reduce memory usage
       rollupOptions: {
         input: {
-          popup: 'src/popup/index.html',
-          'inject-provider': 'inject-provider.ts',
-          'inpage-provider': 'src/inpage/inpage-provider.ts',
-          'service-worker': 'service-worker.ts',
-          offscreen: 'src/offscreen/index.html',
+          popup: 'apps/extension/src/popup/index.html',
+          'inject-provider': 'apps/extension/inject-provider.ts',
+          'inpage-provider': 'apps/extension/src/inpage/inpage-provider.ts',
+          'service-worker': 'apps/extension/service-worker.ts',
+          offscreen: 'apps/extension/src/offscreen/index.html',
         },
         output: {
           entryFileNames: '[name].js',
@@ -140,9 +140,11 @@ export default defineConfig(({ mode }) => {
     },
     resolve: {
       alias: {
+        // shadcn compatibility
+        '@': resolve(__dirname, './apps/extension/src'),
         // ensure CRXJS can find the background worker
-        '~background': '/src/background',
-        '~': '/src',
+        '~background': '/apps/extension/src/background',
+        '~': '/apps/extension/src',
         // Force use of browser build for keetanet-client
         '@keetanetwork/keetanet-client': resolve(__dirname, 'node_modules/@keetanetwork/keetanet-client/client/index-browser.js'),
         // Use local workspace build for wallet-core

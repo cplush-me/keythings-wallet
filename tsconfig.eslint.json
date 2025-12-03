@@ -1,23 +1,32 @@
 {
-  "extends": "./tsconfig.json",
+  "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "types": ["chrome", "vite/client"]
+    "types": [
+      "chrome",
+      "vite/client"
+    ],
+    "paths": {
+      "@/*": [
+        "apps/extension/src/*"
+      ],
+      "~/*": [
+        "apps/extension/src/*"
+      ]
+    }
   },
   "include": [
-    "src",
+    "apps/extension/src",
     "tests",
     "scripts",
-    "inject-provider.ts",
-    "service-worker.ts",
-    "vite.config.ts"
+    "vite.config.ts",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    "apps/extension/inject-provider.ts",
+    "apps/extension/service-worker.ts",
+    "packages/wallet-core/src"
   ],
-  "exclude": ["dist", "node_modules", "packages/wallet-core"]
+  "exclude": [
+    "dist",
+    "node_modules"
+  ]
 }
-
-
-
-
-
-
-
-

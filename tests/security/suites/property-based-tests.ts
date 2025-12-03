@@ -3,14 +3,14 @@ import fc from 'fast-check';
 import { entropyToMnemonic, mnemonicToEntropy, validateMnemonic } from '@scure/bip39';
 import { wordlist as english } from '@scure/bip39/wordlists/english.js';
 
-import { parseSecretInput } from '../../../src/lib/secret-parsing';
-import { MAX_SAFE_AMOUNT, parseAndValidateAmount, validateTransactionData } from '../../../src/lib/input-validation';
-import { RateLimiter } from '../../../src/lib/rate-limiter';
+import { parseSecretInput } from '../../../apps/extension/src/lib/secret-parsing';
+import { MAX_SAFE_AMOUNT, parseAndValidateAmount, validateTransactionData } from '../../../apps/extension/src/lib/input-validation';
+import { RateLimiter } from '../../../apps/extension/src/lib/rate-limiter';
 import {
   BIP39_ENTROPY_BYTE_LENGTHS,
   assertValidBip39Entropy,
   isValidBip39EntropyLength,
-} from '../../../src/lib/bip39-entropy';
+} from '../../../apps/extension/src/lib/bip39-entropy';
 
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
 

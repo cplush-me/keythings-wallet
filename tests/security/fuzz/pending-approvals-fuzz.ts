@@ -4,8 +4,8 @@ import {
   normaliseCapabilities,
   parsePendingApproval,
   normaliseApprovals,
-} from '../../../src/popup/usePendingApprovals';
-import type { PendingOriginApproval } from '../../../src/types/approvals';
+} from '../../../apps/extension/src/popup/usePendingApprovals';
+import type { PendingOriginApproval } from '../../../apps/extension/src/types/approvals';
 
 type Technique = 'property-based' | 'strategic' | 'dumb';
 

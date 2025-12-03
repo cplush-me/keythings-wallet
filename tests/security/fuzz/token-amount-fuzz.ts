@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import fc from 'fast-check';
-import { parseDecimalStringToBigInt } from '../../../src/lib/keeta-amount-utils';
+import { parseDecimalStringToBigInt } from '../../../apps/extension/src/lib/keeta-amount-utils';
 
 type FieldType = 'decimalPlaces';
 

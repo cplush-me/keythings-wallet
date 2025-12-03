@@ -1,8 +1,8 @@
 import fc from 'fast-check';
 
-import { normaliseCapabilityTokens } from '../../../src/inpage/capability-token-utils';
-import { getTokenPermissionSummary } from '../../../src/lib/token-permissions';
-import { loadWallets } from '../../../src/lib/wallet-store';
+import { normaliseCapabilityTokens } from '../../../apps/extension/src/inpage/capability-token-utils';
+import { getTokenPermissionSummary } from '../../../apps/extension/src/lib/token-permissions';
+import { loadWallets } from '../../../apps/extension/src/lib/wallet-store';
 
 interface TestResult {
   area: string;
@@ -159,7 +159,7 @@ await runProperty(
 
       return (
         summary.hasPermissions === true &&
-        summary.permissions.every((flag) => typeof flag === 'string') &&
+        summary.permissions.every((flag: unknown) => typeof flag === 'string') &&
         summary.permissions.length === flags.length
       );
     },
@@ -196,15 +196,17 @@ await runProperty(
 
     try {
       const wallets = await loadWallets();
-      return wallets.every(
-        (wallet) =>
-          typeof wallet.id === 'string' &&
-          wallet.id.length > 0 &&
-          typeof wallet.name === 'string' &&
-          wallet.name.length > 0 &&
-          typeof wallet.address === 'string' &&
-          wallet.address.length > 0,
-      );
+      return wallets.every((wallet) => {
+        const entry = wallet as { id?: unknown; name?: unknown; address?: unknown };
+        return (
+          typeof entry.id === 'string' &&
+          entry.id.length > 0 &&
+          typeof entry.name === 'string' &&
+          entry.name.length > 0 &&
+          typeof entry.address === 'string' &&
+          entry.address.length > 0
+        );
+      });
     } finally {
       globalThis.chrome = originalChrome;
     }

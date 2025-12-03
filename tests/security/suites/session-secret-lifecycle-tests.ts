@@ -31,7 +31,7 @@ const recordFinding = (finding: SecurityFinding) => {
 };
 
 async function runLockZeroisationTest(): Promise<void> {
-  const { sessionController } = await import('../../../src/background/session-controller');
+  const { sessionController } = await import('../../../apps/extension/src/background/session-controller');
   await sessionController.saveSession('keeta_address', 'test', 'deadbeef', 'test mnemonic', 'wallet-id');
   const unlocked = await sessionController.getState();
   assert.equal(unlocked.session?.isLocked, false, 'Session should be unlocked after saveSession');

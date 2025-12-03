@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { z } from 'zod';
-import { DEFAULT_WALLET_SETTINGS, type WalletSettings } from '../../src/lib/settings';
+import { DEFAULT_WALLET_SETTINGS, type WalletSettings } from '../../apps/extension/src/lib/settings';
 
 // Re-create the schema here for testing purposes if not exported, 
 // or import it if it was exported. 

@@ -1,0 +1,40 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+
+    "lib": [
+      "DOM",
+      "ES2021"
+    ],
+    "types": [
+      "vitest",
+      "vitest/globals",
+      "@testing-library/jest-dom",
+      "chrome",
+      "vite/client"
+    ],
+    "paths": {
+      "@/*": [
+        "apps/extension/src/*"
+      ],
+      "~/*": [
+        "apps/extension/src/*"
+      ]
+    },
+
+    "composite": true
+  },
+  "include": [
+    "apps/extension/src",
+    "tests",
+    "scripts",
+
+    "docs/testing-strategy.md",
+    "vite.config.ts",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    "manifest.json",
+    "apps/extension/inject-provider.ts",
+    "apps/extension/service-worker.ts"
+  ]
+}

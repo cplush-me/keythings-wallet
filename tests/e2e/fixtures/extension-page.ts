@@ -17,7 +17,7 @@ export class ExtensionPage {
    * Navigate to the extension popup
    */
   async goto(): Promise<void> {
-    await this.page.goto(`chrome-extension://${this.extensionId}/src/popup/index.html`);
+    await this.page.goto(`chrome-extension://${this.extensionId}/apps/extension/src/popup/index.html`);
     await this.page.waitForLoadState('domcontentloaded');
   }
 

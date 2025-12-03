@@ -3,13 +3,13 @@ import fc from 'fast-check';
 import { entropyToMnemonic, mnemonicToEntropy, validateMnemonic } from '@scure/bip39';
 import { wordlist as english } from '@scure/bip39/wordlists/english.js';
 
-import { parseSecretInput } from '../../../src/lib/secret-parsing';
-import { normaliseMnemonic, seedBytesToString } from '../../../src/lib/keeta-utils';
+import { parseSecretInput } from '../../../apps/extension/src/lib/secret-parsing';
+import { normaliseMnemonic, seedBytesToString } from '../../../apps/extension/src/lib/keeta-utils';
 import {
   BIP39_ENTROPY_BYTE_LENGTHS,
   isValidBip39EntropyLength,
   type Bip39EntropyByteLength,
-} from '../../../src/lib/bip39-entropy';
+} from '../../../apps/extension/src/lib/bip39-entropy';
 
 type Technique = 'property-based' | 'strategic' | 'dumb';
 

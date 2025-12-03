@@ -1,2 +1,2 @@
-import './src/background/service-worker.ts';
+import '@/background/service-worker.ts';
 export {};

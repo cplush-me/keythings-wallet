@@ -3,7 +3,7 @@ import {
   MAX_SAFE_AMOUNT,
   parseAndValidateAmount,
   validateTransactionData
-} from '../../../src/lib/input-validation';
+} from '../../../apps/extension/src/lib/input-validation';
 
 interface TestFinding {
   method: 'strategic fuzzing' | 'property-based testing' | 'dumb fuzzing';

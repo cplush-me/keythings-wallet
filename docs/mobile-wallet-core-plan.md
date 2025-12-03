@@ -69,23 +69,22 @@ You already have a Bun workspace monorepo skeleton (package.json has workspaces:
 - No `apps/` separation (extension sits at root).
 - No shared `tsconfig.base.json`/project references.
 - Lint/typecheck skip packages.
-- Build/test scripts aren’t scoped per app/package.
+- Build/test scripts arent scoped per app/package.
 - The hard alias to `dist` couples the extension to the built core instead of the workspace source.
 
-### Suggested path before adding a mobile wallet
+### Implementation checklist (remaining work)
 
-1. **Carve out an apps layer:** move the extension to `apps/extension` (adjust `vite.config.ts` input paths and the `~` alias) and plan `apps/mobile` for React Native/Expo. Keep shared libraries under `packages/`.
-2. **Introduce a shared tsconfig:** create `tsconfig.base.json` and per-package/app `tsconfig.json` that extend it; switch `scripts/run-typecheck.cjs` to run project references so both apps and packages get typechecked.
-3. **Broaden linting:** drop the `packages/wallet-core/**` ignore in `eslint.config.cjs` and add per-package overrides so shared code gets the same enforcement (or a minimal `eslint.config` inside each package).
-4. **Make workspace-aware scripts:** e.g., `bun run build --cwd packages/wallet-core`, `bun run build --cwd apps/extension`, and future `apps/mobile`; add a root `build:all` that sequences them once. Same idea for lint/test.
-5. **Relax the hard dist alias:** prefer resolving `@keetanetwork/wallet-core` to the workspace source (or a built output via package exports) so local changes don’t require manual rebuilds when developing the extension and mobile side by side.
-6. **Keep shared domain logic flowing:** continue moving logic into `packages/wallet-core` per the existing plan so the mobile app can stay thin and platform-specific adapters live outside the core.
+This checklist tracks **remaining** work items only. Earlier steps (core API + adapters, pilot balances/history slice, extension wiring, and the Node host example) are already implemented in `packages/wallet-core`.
 
-## Next steps
-1. Design the core API surface and adapter interfaces in `packages/wallet-core` for storage, crypto, fetch, and messaging/IO.
-2. Extract a **pilot vertical slice** (read-only balances + token metadata/history) into `packages/wallet-core`, then move the remaining listed modules incrementally, stripping Chrome/React specifics and adding tests in core to mirror current extension behavior.
-3. Update extension imports to consume the new core exports; validate with lint/typecheck/build and fix any regressions.
-4. Scaffold Android/iOS bindings that implement the adapters and connect native UI to the shared core.
+- [ ] **Carve out an apps layer:** move the extension to `apps/extension` (adjust `vite.config.ts` input paths and the `~` alias) and plan `apps/mobile` for React Native/Expo. Keep shared libraries under `packages/`.
+- [ ] **Introduce a shared tsconfig:** create `tsconfig.base.json` and per-package/app `tsconfig.json` that extend it; switch `scripts/run-typecheck.cjs` to run project references so both apps and packages get typechecked.
+- [ ] **Broaden linting:** drop the `packages/wallet-core/**` ignore in `eslint.config.cjs` and add per-package overrides so shared code gets the same enforcement (or a minimal `eslint.config` inside each package).
+- [ ] **Make workspace-aware scripts:** e.g., `bun run build --cwd packages/wallet-core`, `bun run build --cwd apps/extension`, and future `apps/mobile`; add a root `build:all` that sequences them once. Same idea for lint/test.
+- [ ] **Relax the hard dist alias:** prefer resolving `@keetanetwork/wallet-core` to the workspace source (or a built output via package exports) so local changes dont require manual rebuilds when developing the extension and mobile side by side.
+- [ ] **Keep shared domain logic flowing:** continue moving logic into `packages/wallet-core` per the existing plan so the mobile app can stay thin and platform-specific adapters live outside the core.
+- [ ] **Introduce shared state/UI/i18n packages:** create `packages/wallet-state`, `packages/ui-tokens`, and `packages/i18n` as described in Phase 3 below, and migrate shared state, design tokens, and translations into them.
+- [ ] **Implement React Native adapters:** build `StorageAdapter`, `SecureStorageAdapter`, `CryptoAdapter`, `NetworkAdapter`, and `MessagingAdapter` implementations for React Native and verify them with the adapter test helpers.
+- [ ] **Scaffold mobile host app:** scaffold Android/iOS bindings that implement the adapters and connect native UI to `createWalletCore`, based on the React Native host example sketch.
 
 ## Phase 3: Maximum Sharing Strategy (The "Thick" Core)
 
