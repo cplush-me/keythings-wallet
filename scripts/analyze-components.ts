@@ -21,7 +21,7 @@ interface ComponentAnalysis {
     issues: string[];
 }
 
-const COMPONENTS_DIR = join(process.cwd(), 'src/components/ui');
+const COMPONENTS_DIR = join(process.cwd(), 'apps/extension/src/components/ui');
 
 function analyzeComponent(filePath: string): ComponentAnalysis {
     const content = readFileSync(filePath, 'utf-8');

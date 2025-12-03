@@ -12,8 +12,10 @@ This guide provides step-by-step instructions for migrating from our custom comp
 - [x] Installed dependencies (`clsx`, `class-variance-authority`)
 - [x] Created migration documentation
 
-### 🔄 Phase 2: Component Standardization (PENDING)
-Refactor existing components to use shadcn patterns without changing functionality.
+  **Current config:** `components.json` is wired to `apps/extension/src/popup/styles.css` as the Tailwind entry used by shadcn's CLI.
+
+### ✅ Phase 2: Component Standardization (COMPLETE)
+All core primitives in `apps/extension/src/components/ui` follow shadcn-style patterns (e.g. `React.forwardRef`, `displayName`, `cn`, and `cva` where appropriate) without changing functionality.
 
 ### ⏳ Phase 3: Final Migration (NOT STARTED)
 Replace custom components with shadcn, migrate CSS token system.
@@ -120,7 +122,7 @@ Use this checklist when migrating each component:
 
 2. **Create adapter** (if custom props needed)
    ```typescript
-   // src/components/ui/button.tsx
+   // apps/extension/src/components/ui/button.tsx
    import { Button as ShadcnButton } from "@/components/ui/shadcn/button"
    
    export const Button = ShadcnButton
@@ -136,7 +138,7 @@ Use this checklist when migrating each component:
 
 5. **Move old implementation to `_legacy/`**
    ```bash
-   mv src/components/ui/button.tsx src/components/ui/_legacy/button.tsx
+   mv apps/extension/src/components/ui/button.tsx apps/extension/src/components/ui/_legacy/button.tsx
    ```
 
 6. **Update documentation**

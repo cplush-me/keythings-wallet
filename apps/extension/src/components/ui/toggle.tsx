@@ -8,7 +8,7 @@ export type ToggleProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'typ
 	className?: string;
 };
 
-export const Toggle: React.FC<ToggleProps> = ({
+export const Toggle = React.forwardRef<HTMLLabelElement, ToggleProps>(({ 
 	checked,
 	onCheckedChange,
 	'aria-label': ariaLabel,
@@ -20,7 +20,7 @@ export const Toggle: React.FC<ToggleProps> = ({
 	'aria-labelledby': ariaLabelledby,
 	'aria-describedby': ariaDescribedBy,
 	...rest
-}) => {
+}, ref) => {
 	const switchClasses = cn(
 		'settings-toggle-switch',
 		checked ? 'settings-toggle-switch--on' : null,
@@ -28,7 +28,7 @@ export const Toggle: React.FC<ToggleProps> = ({
 	);
 
 	return(
-		<label className={cn('settings-toggle-label', className)} htmlFor={id}>
+		<label ref={ref} className={cn('settings-toggle-label', className)} htmlFor={id}>
 			<input
 				id={id}
 				name={name}
@@ -54,4 +54,7 @@ export const Toggle: React.FC<ToggleProps> = ({
 			</span>
 		</label>
 	);
-};
+});
+
+Toggle.displayName = 'Toggle';
+

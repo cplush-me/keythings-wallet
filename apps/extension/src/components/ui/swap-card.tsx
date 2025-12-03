@@ -18,7 +18,7 @@ export interface SwapCardProps {
 	renderTokenIcon: (token: TokenRow) => React.ReactNode;
 }
 
-export function SwapCard({
+export const SwapCard = React.forwardRef<HTMLDivElement, SwapCardProps>(({ 
 	label,
 	token,
 	balance,
@@ -31,9 +31,9 @@ export function SwapCard({
 	onAmountChange,
 	onMaxClick,
 	renderTokenIcon
-}: SwapCardProps) {
+}, ref) => {
 	return(
-		<div className="swap-card">
+		<div ref={ref} className="swap-card">
 			<div className="swap-card-header">
 				<span className="swap-label">{label}</span>
 				{isInput && onMaxClick ? (
@@ -87,4 +87,7 @@ export function SwapCard({
 			</div>
 		</div>
 	);
-}
+});
+
+SwapCard.displayName = 'SwapCard';
+
