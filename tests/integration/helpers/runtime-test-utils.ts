@@ -2,103 +2,105 @@ import { vi } from 'vitest';
 import { z } from 'zod';
 
 export const deleteChromeGlobal = () => {
-  // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-  delete (globalThis as Record<string, unknown>).chrome;
+
+	delete (globalThis as { [key: string]: unknown }).chrome;
 };
 
 export type QueuedRuntimeResponse =
-  | unknown
-  | ((callback: (response?: unknown) => void) => void);
+	| { [key: string]: unknown }
+	| ((callback: (response?: unknown) => void) => void);
 
 export const createChromeRuntimeHarness = () => {
-  const queuedResponses: QueuedRuntimeResponse[] = [];
-  const sentMessages: unknown[] = [];
+	const queuedResponses: QueuedRuntimeResponse[] = [];
+	const sentMessages: unknown[] = [];
 
-  const sendMessage = vi.fn(
-    (message: unknown, callback?: (response?: unknown) => void) => {
-      sentMessages.push(message);
-      const next = queuedResponses.shift();
+	const sendMessage = vi.fn(
+		(message: unknown, callback?: (response?: unknown) => void) => {
+			sentMessages.push(message);
+			const next = queuedResponses.shift();
 
-      if (callback) {
-        if (typeof next === 'function') {
-          (next as (cb: (response?: unknown) => void) => void)(callback);
-          return;
-        }
-        callback(next);
-      }
-    },
-  );
+			if (callback) {
+				if (typeof next === 'function') {
+					(next as (cb: (response?: unknown) => void) => void)(callback);
+					return;
+				}
+				callback(next);
+			}
+		}
+	);
 
-  const install = () => {
-    const mockRuntime = {
-      sendMessage,
-      lastError: undefined as chrome.runtime.LastError | undefined,
-    };
+	const install = () => {
+		const mockRuntime = {
+			sendMessage,
+			lastError: undefined as chrome.runtime.LastError | undefined
+		};
 
-    vi.stubGlobal('chrome', {
-      runtime: mockRuntime,
-    });
-  };
+		vi.stubGlobal('chrome', {
+			runtime: mockRuntime
+		});
+	};
 
-  const teardown = () => {
-    deleteChromeGlobal();
-    vi.restoreAllMocks();
-  };
+	const teardown = () => {
+		deleteChromeGlobal();
+		vi.restoreAllMocks();
+	};
 
-  const queueResponse = (response: QueuedRuntimeResponse) => {
-    queuedResponses.push(response);
-  };
+	const queueResponse = (response: QueuedRuntimeResponse) => {
+		queuedResponses.push(response);
+	};
 
-  const queueRuntimeError = (message: string) => {
-    queueResponse((callback: (response?: unknown) => void) => {
-      // We need to access the global chrome object that we stubbed
-      const runtime = (globalThis as any).chrome.runtime;
-      runtime.lastError = { message };
-      callback(undefined);
-      runtime.lastError = undefined;
-    });
-  };
+	const queueRuntimeError = (message: string) => {
+		queueResponse((callback: (response?: unknown) => void) => {
+			// We need to access the global chrome object that we stubbed
+			const chromeGlobal = globalThis as { chrome?: { runtime?: { lastError?: { message: string }}}};
+			if (chromeGlobal.chrome?.runtime) {
+				chromeGlobal.chrome.runtime.lastError = { message };
+				callback(undefined);
+				chromeGlobal.chrome.runtime.lastError = undefined;
+			}
+		});
+	};
 
-  return {
-    install,
-    teardown,
-    sendMessage,
-    queueResponse,
-    queueRuntimeError,
-    sentMessages,
-  };
+	return({
+		install,
+		teardown,
+		sendMessage,
+		queueResponse,
+		queueRuntimeError,
+		sentMessages
+	});
 };
 
 const JsonRpcSuccessSchema = z.object({
-  jsonrpc: z.literal('2.0'),
-  id: z.number(),
-  result: z.unknown(),
+	jsonrpc: z.literal('2.0'),
+	id: z.number(),
+	result: z.unknown()
 });
 
 const JsonRpcErrorSchema = z.object({
-  jsonrpc: z.literal('2.0'),
-  id: z.number(),
-  error: z.object({
-    code: z.number(),
-    message: z.string(),
-    data: z.unknown().optional(),
-  }),
+	jsonrpc: z.literal('2.0'),
+	id: z.number(),
+	error: z.object({
+		code: z.number(),
+		message: z.string(),
+		data: z.unknown().optional()
+	})
 });
 
 export type JsonRpcResponse =
-  | z.infer<typeof JsonRpcSuccessSchema>
-  | z.infer<typeof JsonRpcErrorSchema>;
+	| z.infer<typeof JsonRpcSuccessSchema>
+	| z.infer<typeof JsonRpcErrorSchema>;
 
 export const parseJsonRpcResponse = (response: unknown): JsonRpcResponse => {
-  const success = JsonRpcSuccessSchema.safeParse(response);
-  if (success.success && Object.prototype.hasOwnProperty.call(success.data, 'result')) {
-    return success.data;
-  }
+	const success = JsonRpcSuccessSchema.safeParse(response);
+	if (success.success && Object.prototype.hasOwnProperty.call(success.data, 'result')) {
+		return(success.data);
+	}
 
-  const failure = JsonRpcErrorSchema.safeParse(response);
-  if (failure.success && Object.prototype.hasOwnProperty.call(failure.data, 'error')) {
-    return failure.data;
-  }
+	const failure = JsonRpcErrorSchema.safeParse(response);
+	if (failure.success && Object.prototype.hasOwnProperty.call(failure.data, 'error')) {
+		return(failure.data);
+	}
 
-  throw new Error('Invalid JSON-RPC response: missing result and error properties');
+	throw(new Error('Invalid JSON-RPC response: missing result and error properties'));
 };

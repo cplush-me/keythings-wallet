@@ -50,7 +50,6 @@ import ActionButton from './components/ActionButton';
 import AutoFitText from './components/AutoFitText';
 import { FromSelector } from './components/FromSelector';
 import { PayoutMethodSelector } from './components/PayoutMethodSelector';
-import { PopupShellAction } from './components/PopupShellAction';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/useSlidingPanels';
 import { secureLogger } from '~/lib/secure-logger';
 import type {
@@ -1391,41 +1390,18 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 	const renderStep = (stepToRender: 'form' | 'review' | 'password' | 'processing' | 'result') => {
 		if (stepToRender === 'form') {
-			const formFooter = (
-				<>
-					<div className="operation-fee-row">
-						<span className="operation-fee-label">Operation Fee:</span>
-						<span className="operation-fee-value">
-							{!isFeeEnabled
-								? '-'
-								: feeLoading
-									? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
-									: feeError
-										? 'Error'
-										: (displayFee ?? feeKta ?? '—')}
-						</span>
-					</div>
-
-					<ActionButton
-						label="Review Transaction"
-						icon={<SendIcon size={18} />}
-						variant="primary"
-						fullWidth
-						type="submit"
-						form="send-form"
-						disabled={!canReview}
-					/>
-				</>
-			);
-
 			return(
-				<PopupShellAction
-					title="Send Tokens"
-					titleIcon={<SendIcon size={16} />}
-					onBack={handleBack}
-					footer={formFooter}
-				>
+				<div className="token-form-layout">
 					<div className="unified-page-header token-form-header">
+						<div className="send-form-header">
+							<BackButton onClick={handleBack} icon={<ArrowLeft size={14} />}>
+								Back
+							</BackButton>
+							<div className="send-flow-navbar-title">
+								{getStepIcon(stepToRender)}
+								<span>{getStepTitle(stepToRender)}</span>
+							</div>
+						</div>
 						<h1>Send Token</h1>
 						<p>Transfer tokens to another Keeta address</p>
 					</div>
@@ -1521,7 +1497,31 @@ const SendFlow: React.FC<SendFlowProps> = ({
 							</div>
 						</form>
 					</div>
-				</PopupShellAction>
+
+					<div className="pinned-actions token-form-actions">
+						<div className="operation-fee-row">
+							<span className="operation-fee-label">Operation Fee:</span>
+							<span className="operation-fee-value">
+								{!isFeeEnabled
+									? '-'
+									: feeLoading
+										? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
+										: feeError
+											? 'Error'
+											: (displayFee ?? feeKta ?? '—')}
+							</span>
+						</div>
+						<ActionButton
+							label="Review Transaction"
+							icon={<SendIcon size={18} />}
+							variant="primary"
+							fullWidth
+							type="submit"
+							form="send-form"
+							disabled={!canReview}
+						/>
+					</div>
+				</div>
 			);
 		}
 
@@ -1769,22 +1769,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 	return(
 		<div className="send-flow token-form-page" ref={containerRef}>
-			<div className={`send-flow-navbar ${step === 'processing' ? 'send-flow-navbar--processing' : ''} ${step === 'result' ? 'send-flow-navbar--result' : ''}`}>
-				<div className="send-flow-navbar-left">
-					{step !== 'processing' && step !== 'result' ? (
-						<BackButton onClick={handleBack} icon={<ArrowLeft size={14} />}>
-							Back
-						</BackButton>
-					) : null}
-				</div>
-				<div className="send-flow-navbar-center" />
-				<div className="send-flow-navbar-right">
-					<div className="send-flow-navbar-title">
-						{getStepIcon(step)}
-						<span>{getStepTitle(step)}</span>
-					</div>
-				</div>
-			</div>
 			<div className={stageClasses.join(' ')} data-direction={stepDirection}>
 				<div className="send-flow-panel send-flow-panel--current sliding-panel sliding-panel--current">
 					{renderStep(step)}

@@ -40,8 +40,7 @@ export default [
 			'node_modules/**',
 			'packages/wallet-core/dist/**',
 			'**/scripts/**',
-			'vite.config.ts',
-			'tests/**'
+			'vite.config.ts'
 		]
 	},
 	...keetaConfig,
@@ -75,6 +74,41 @@ export default [
 		files: ['**/*.d.ts'],
 		rules: {
 			'no-unused-vars': 'off'
+		}
+	},
+	{
+		files: ['tests/**/*.{ts,tsx}'],
+		languageOptions: {
+			parser: tsParser,
+			parserOptions: {
+				ecmaVersion: 'latest',
+				sourceType: 'module',
+				project: [
+					path.join(__dirname, 'tsconfig.eslint.json')
+				],
+				tsconfigRootDir: __dirname
+			},
+			globals: {
+				...globals.node
+			}
+		},
+		rules: {
+			'no-console': 'off'
+		}
+	},
+	{
+		files: ['tests/**/*.{js,cjs,mjs}'],
+		languageOptions: {
+			parserOptions: {
+				ecmaVersion: 'latest',
+				sourceType: 'module'
+			},
+			globals: {
+				...globals.node
+			}
+		},
+		rules: {
+			'no-console': 'off'
 		}
 	},
 	{
@@ -226,6 +260,23 @@ export default [
 			'@typescript-eslint/no-unsafe-call': 'off',
 			'@typescript-eslint/no-dynamic-delete': 'off',
 			'@typescript-eslint/use-unknown-in-catch-callback-variable': 'off'
+		}
+	},
+	{
+		files: [
+			'tests/validation/check-bundle-size.js',
+			'tests/validation/validate-manifest.js',
+			'tests/security/tools/run-penetration-suite.mjs',
+			'tests/tools/test-fx-resolver.mjs'
+		],
+		languageOptions: {
+			parserOptions: {
+				ecmaVersion: 'latest',
+				sourceType: 'module'
+			}
+		},
+		rules: {
+			'no-restricted-syntax': 'off'
 		}
 	}
 ];

@@ -5,219 +5,215 @@ import { getTokenPermissionSummary } from '../../../apps/extension/src/lib/token
 import { loadWallets } from '../../../apps/extension/src/lib/wallet-store';
 
 interface TestResult {
-  area: string;
-  name: string;
-  status: 'pass' | 'fail';
-  details?: string;
+	area: string;
+	name: string;
+	status: 'pass' | 'fail';
+	details?: string;
 }
 
 const results: TestResult[] = [];
 
 const recordResult = (result: TestResult) => {
-  results.push(result);
-  const prefix = result.status === 'pass' ? '\u2705' : '\u274c';
-  const summary = `${prefix} [${result.area}] ${result.name}`;
-  if (result.status === 'pass') {
-    console.log(summary);
-  } else {
-    console.error(summary);
-    if (result.details) {
-      console.error(`    ${result.details}`);
-    }
-  }
+	results.push(result);
+	const prefix = result.status === 'pass' ? '\u2705' : '\u274c';
+	const summary = `${prefix} [${result.area}] ${result.name}`;
+	if (result.status === 'pass') {
+		console.log(summary);
+	} else {
+		console.error(summary);
+		if (result.details) {
+			console.error(`    ${result.details}`);
+		}
+	}
 };
 
 const runProperty = async (
-  area: string,
-  name: string,
-  property: fc.IAsyncProperty<unknown> | fc.IProperty<unknown>,
-  options: fc.Parameters<unknown> = {},
+	area: string,
+	name: string,
+	property: fc.IAsyncProperty<unknown> | fc.IProperty<unknown>,
+	options: fc.Parameters<unknown> = {}
 ): Promise<void> => {
-  try {
-    await fc.assert(property, { numRuns: 300, ...options });
-    recordResult({ area, name, status: 'pass' });
-  } catch (error) {
-    recordResult({
-      area,
-      name,
-      status: 'fail',
-      details: error instanceof Error ? error.message : String(error),
-    });
-  }
+	try {
+		await fc.assert(property, { numRuns: 300, ...options });
+		recordResult({ area, name, status: 'pass' });
+	} catch (error) {
+		recordResult({
+			area,
+			name,
+			status: 'fail',
+			details: error instanceof Error ? error.message : String(error)
+		});
+	}
 };
 
 await runProperty(
-  'Connect Wallet',
-  'Ignore capability tokens with invalid expiration',
-  fc.property(
-    fc.integer({ min: 0, max: Number.MAX_SAFE_INTEGER }).map((value) => value >>> 0),
-    fc.anything().filter((value) => typeof value !== 'number' && value !== null),
-    (grantedAt, invalidExpiry) => {
-      const tokens = normaliseCapabilityTokens([
-        { capability: 'read', token: ' abc ', grantedAt, expiresAt: invalidExpiry },
-      ]);
-      return tokens.length === 0;
-    },
-  ),
+	'Connect Wallet',
+	'Ignore capability tokens with invalid expiration',
+	fc.property(
+		fc.integer({ min: 0, max: Number.MAX_SAFE_INTEGER }).map((value) => value >>> 0),
+		fc.anything().filter((value) => typeof value !== 'number' && value !== null),
+		(grantedAt, invalidExpiry) => {
+			const tokens = normaliseCapabilityTokens([
+				{ capability: 'read', token: ' abc ', grantedAt, expiresAt: invalidExpiry }
+			]);
+			return(tokens.length === 0);
+		}
+	)
 );
 
 await runProperty(
-  'Connect Wallet',
-  'Preserve valid capability tokens',
-  fc.property(
-    fc.constantFrom<'read' | 'sign' | 'transact'>('read', 'sign', 'transact'),
-    fc.integer({ min: 0, max: Number.MAX_SAFE_INTEGER }).map((value) => value >>> 0),
-    fc.integer({ min: 1, max: Number.MAX_SAFE_INTEGER }).map((value) => value >>> 0),
-    (capability, grantedAt, offset) => {
-      const now = grantedAt;
-      const expiresAt = grantedAt + offset + 1;
-      const tokens = normaliseCapabilityTokens(
-        [
-          { capability, token: 'token-value', grantedAt, expiresAt },
-        ],
-        { now: () => now },
-      );
-      return tokens.length === 1 && tokens[0].capability === capability && tokens[0].expiresAt === expiresAt;
-    },
-  ),
+	'Connect Wallet',
+	'Preserve valid capability tokens',
+	fc.property(
+		fc.constantFrom<'read' | 'sign' | 'transact'>('read', 'sign', 'transact'),
+		fc.integer({ min: 0, max: Number.MAX_SAFE_INTEGER }).map((value) => value >>> 0),
+		fc.integer({ min: 1, max: Number.MAX_SAFE_INTEGER }).map((value) => value >>> 0),
+		(capability, grantedAt, offset) => {
+			const now = grantedAt;
+			const expiresAt = grantedAt + offset + 1;
+			const tokens = normaliseCapabilityTokens(
+				[
+					{ capability, token: 'token-value', grantedAt, expiresAt }
+				],
+				{ now: () => now }
+			);
+			return(tokens.length === 1 && tokens[0].capability === capability && tokens[0].expiresAt === expiresAt);
+		}
+	)
 );
 
 const nonMatchingAclArb = fc.record({
-  principal: fc.constant({
-    publicKeyString: 'other-account',
-  }),
-  permissions: fc.constant({ base: { flags: ['OWNER'] } }),
+	principal: fc.constant({
+		publicKeyString: 'other-account'
+	}),
+	permissions: fc.constant({ base: { flags: ['OWNER'] }})
 });
 
 await runProperty(
-  'Connect Wallet',
-  'Handle malformed permission flags',
-  fc.asyncProperty(fc.array(nonMatchingAclArb, { maxLength: 3 }), async (others) => {
-    const accountAddress = 'keeta-account';
-    const malformedAcl = {
-      principal: { publicKeyString: { get: () => accountAddress } },
-      permissions: { base: { flags: { unexpected: true } } },
-    } as const;
+	'Connect Wallet',
+	'Handle malformed permission flags',
+	fc.asyncProperty(fc.array(nonMatchingAclArb, { maxLength: 3 }), async (others) => {
+		const accountAddress = 'keeta-account';
+		const malformedAcl = {
+			principal: { publicKeyString: { get: () => accountAddress }},
+			permissions: { base: { flags: { unexpected: true }}}
+		} as const;
 
-    const client = {
-      listACLsByEntity: async () => [...others, malformedAcl],
-    } as const;
+		const client = {
+			listACLsByEntity: async () => [...others, malformedAcl]
+		} as const;
 
-    const token = {
-      publicKeyString: { get: () => 'token-account' },
-    } as const;
+		const token = {
+			publicKeyString: { get: () => 'token-account' }
+		} as const;
 
-    const summary = await getTokenPermissionSummary({
-      client: client as unknown as Parameters<typeof getTokenPermissionSummary>[0]['client'],
-      token: token as unknown as Parameters<typeof getTokenPermissionSummary>[0]['token'],
-      accountAddress,
-    });
+		const summary = await getTokenPermissionSummary({
+			client: client as unknown as Parameters<typeof getTokenPermissionSummary>[0]['client'],
+			token: token as unknown as Parameters<typeof getTokenPermissionSummary>[0]['token'],
+			accountAddress
+		});
 
-    return summary.hasPermissions === false && summary.permissions.length === 0;
-  }),
+		return(!summary.hasPermissions && summary.permissions.length === 0);
+	})
 );
 
 const validPermissionFlagArb = fc.array(
-  fc.constantFrom(
-    'ACCESS',
-    'OWNER',
-    'ADMIN',
-    'UPDATE_INFO',
-    'SEND_ON_BEHALF',
-    'TOKEN_ADMIN_CREATE',
-    'TOKEN_ADMIN_SUPPLY',
-  ),
-  { minLength: 1, maxLength: 5 },
+	fc.constantFrom(
+		'ACCESS',
+		'OWNER',
+		'ADMIN',
+		'UPDATE_INFO',
+		'SEND_ON_BEHALF',
+		'TOKEN_ADMIN_CREATE',
+		'TOKEN_ADMIN_SUPPLY'
+	),
+	{ minLength: 1, maxLength: 5 }
 );
 
 await runProperty(
-  'Connect Wallet',
-  'Preserve valid permission summaries',
-  fc.asyncProperty(
-    fc.array(nonMatchingAclArb, { maxLength: 3 }),
-    validPermissionFlagArb,
-    async (others, flags) => {
-      const accountAddress = 'keeta-account';
-      const matchingAcl = {
-        principal: { publicKeyString: accountAddress },
-        permissions: { base: { flags } },
-      } as const;
+	'Connect Wallet',
+	'Preserve valid permission summaries',
+	fc.asyncProperty(
+		fc.array(nonMatchingAclArb, { maxLength: 3 }),
+		validPermissionFlagArb,
+		async (others, flags) => {
+			const accountAddress = 'keeta-account';
+			const matchingAcl = {
+				principal: { publicKeyString: accountAddress },
+				permissions: { base: { flags }}
+			} as const;
 
-    const client = {
-      listACLsByEntity: async () => [...others, matchingAcl],
-    } as const;
+			const client = {
+				listACLsByEntity: async () => [...others, matchingAcl]
+			} as const;
 
-    const token = {
-      publicKeyString: { get: () => 'token-account' },
-    } as const;
+			const token = {
+				publicKeyString: { get: () => 'token-account' }
+			} as const;
 
-      const summary = await getTokenPermissionSummary({
-        client: client as unknown as Parameters<typeof getTokenPermissionSummary>[0]['client'],
-        token: token as unknown as Parameters<typeof getTokenPermissionSummary>[0]['token'],
-        accountAddress,
-      });
+			const summary = await getTokenPermissionSummary({
+				client: client as unknown as Parameters<typeof getTokenPermissionSummary>[0]['client'],
+				token: token as unknown as Parameters<typeof getTokenPermissionSummary>[0]['token'],
+				accountAddress
+			});
 
-      return (
-        summary.hasPermissions === true &&
+			return(summary.hasPermissions &&
         summary.permissions.every((flag: unknown) => typeof flag === 'string') &&
-        summary.permissions.length === flags.length
-      );
-    },
-  ),
+        summary.permissions.length === flags.length);
+		}
+	)
 );
 
 const walletListEntryArb = fc.oneof(
-  fc.record(
-    {
-      id: fc.string({ minLength: 0, maxLength: 12 }),
-      name: fc.string({ minLength: 0, maxLength: 12 }),
-      address: fc.string({ minLength: 0, maxLength: 64 }),
-      network: fc.oneof(fc.string({ minLength: 0, maxLength: 12 }), fc.constant(null), fc.constant(undefined)),
-    },
-  ),
-  fc.anything(),
+	fc.record(
+		{
+			id: fc.string({ minLength: 0, maxLength: 12 }),
+			name: fc.string({ minLength: 0, maxLength: 12 }),
+			address: fc.string({ minLength: 0, maxLength: 64 }),
+			network: fc.oneof(fc.string({ minLength: 0, maxLength: 12 }), fc.constant(null), fc.constant(undefined))
+		}
+	),
+	fc.anything()
 );
 
 await runProperty(
-  'Storage',
-  'Wallet loader sanitises stored entries',
-  fc.asyncProperty(fc.array(walletListEntryArb, { maxLength: 6 }), async (storedEntries) => {
-    const originalChrome = globalThis.chrome;
+	'Storage',
+	'Wallet loader sanitises stored entries',
+	fc.asyncProperty(fc.array(walletListEntryArb, { maxLength: 6 }), async (storedEntries) => {
+		const originalChrome = globalThis.chrome;
 
-    const fakeStorage = {
-      async get() {
-        return { 'keeta.wallets.v1': storedEntries };
-      },
-    };
+		const fakeStorage = {
+			async get() {
+				return({ 'keeta.wallets.v1': storedEntries });
+			}
+		};
 
-    globalThis.chrome = {
-      storage: { local: fakeStorage },
-    } as unknown as typeof chrome;
+		globalThis.chrome = {
+			storage: { local: fakeStorage }
+		} as unknown as typeof chrome;
 
-    try {
-      const wallets = await loadWallets();
-      return wallets.every((wallet) => {
-        const entry = wallet as { id?: unknown; name?: unknown; address?: unknown };
-        return (
-          typeof entry.id === 'string' &&
+		try {
+			const wallets = await loadWallets();
+			return(wallets.every((wallet) => {
+				const entry = wallet as { id?: unknown; name?: unknown; address?: unknown };
+				return(typeof entry.id === 'string' &&
           entry.id.length > 0 &&
           typeof entry.name === 'string' &&
           entry.name.length > 0 &&
           typeof entry.address === 'string' &&
-          entry.address.length > 0
-        );
-      });
-    } finally {
-      globalThis.chrome = originalChrome;
-    }
-  }),
+          entry.address.length > 0);
+			}));
+		} finally {
+			globalThis.chrome = originalChrome;
+		}
+	})
 );
 
 const failures = results.filter((result) => result.status === 'fail');
 
 if (failures.length > 0) {
-  console.error('\nProperty-based testing detected potential issues.');
-  process.exitCode = 1;
+	console.error('\nProperty-based testing detected potential issues.');
+	process.exitCode = 1;
 } else {
-  console.log('\nAll property-based tests passed.');
+	console.log('\nAll property-based tests passed.');
 }

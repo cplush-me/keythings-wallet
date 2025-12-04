@@ -1,9 +1,9 @@
 .popup-shell-action {
-    width: 360px;
-    height: 600px;
+    width: 100%;
+    height: 100%;
     display: flex;
     flex-direction: column;
-    background: var(--surface);
+    background: transparent;
     position: relative;
     overflow: hidden;
     /* Prevent outer scroll */
@@ -19,7 +19,7 @@
     height: var(--journey-navbar-height, 60px);
     flex-shrink: 0;
     z-index: 10;
-    background: var(--surface);
+    background: transparent;
     border-bottom: 1px solid var(--glass-border);
 }
 
@@ -79,7 +79,7 @@
 
 .popup-shell-action-footer {
     flex-shrink: 0;
-    background: var(--surface);
+    background: linear-gradient(180deg, transparent, var(--bg) 20%);
     border-top: 1px solid var(--glass-border);
     padding: var(--spacing-md) 12px;
     /* Match side padding */

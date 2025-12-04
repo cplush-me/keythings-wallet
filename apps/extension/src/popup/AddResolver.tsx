@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { ArrowLeft, Loader2, Plus, Server } from 'lucide-react';
+import { Loader2, Plus, Server } from 'lucide-react';
 import { Button, Input, Textarea } from '~/components/ui';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { z } from 'zod';
@@ -13,7 +13,6 @@ import {
 
 
 type AddResolverProps = {
-	onBack: () => void;
 	onComplete: () => void;
 	initialAddress?: string | null;
 };
@@ -81,7 +80,7 @@ const validateResolverForm = (state: ResolverFormState): ResolverFormErrors => {
 	const addressResult = KeetaAddressSchema.safeParse(address);
 	if (!addressResult.success) {
 		newErrors.address =
-      addressResult.error.issues[0]?.message ?? 'Enter a valid Keeta public address.';
+			addressResult.error.issues[0]?.message ?? 'Enter a valid Keeta public address.';
 	}
 
 	if (tokens && tokens.trim().length > 0) {
@@ -90,8 +89,8 @@ const validateResolverForm = (state: ResolverFormState): ResolverFormErrors => {
 			const tokenResult = KeetaAddressSchema.safeParse(entries[index]);
 			if (!tokenResult.success) {
 				newErrors.tokens =
-          tokenResult.error.issues[0]?.message ??
-          `Enter a valid Keeta token address on line ${index + 1}.`;
+					tokenResult.error.issues[0]?.message ??
+					`Enter a valid Keeta token address on line ${index + 1}.`;
 				break;
 			}
 		}
@@ -100,7 +99,11 @@ const validateResolverForm = (state: ResolverFormState): ResolverFormErrors => {
 	return newErrors;
 };
 
-const AddResolver: React.FC<AddResolverProps> = ({ onBack, onComplete, initialAddress }) => {
+/**
+ * AddResolver content component - displays resolver form.
+ * Note: Header/navbar is provided by PopupShellAction at the Dashboard layer.
+ */
+const AddResolver: React.FC<AddResolverProps> = ({ onComplete, initialAddress }) => {
 	const [form, setForm] = useState<ResolverFormState>(defaultFormState(initialAddress));
 	const [errors, setErrors] = useState<ResolverFormErrors>({});
 	const [isSubmitting, setIsSubmitting] = useState(false);
@@ -177,115 +180,98 @@ const AddResolver: React.FC<AddResolverProps> = ({ onBack, onComplete, initialAd
 	}, [form, onComplete, sanitizeForm, validateForm]);
 
 	return(
-		<div className="add-contact-page">
-			<div className="add-contact-navbar">
-				<div className="add-contact-navbar-left">
-					<Button type="button" className="back-chip" onClick={onBack} variant="ghost" size="compact">
-						<ArrowLeft size={14} />
-						<span>Back</span>
-					</Button>
-				</div>
-				<div className="add-contact-navbar-center" />
-				<div className="add-contact-navbar-right">
-					<div className="add-contact-navbar-title">
-						<Server size={16} />
-						<span>Add Resolver</span>
-					</div>
-				</div>
+		<div className="add-resolver-content">
+			<div className="unified-page-header">
+				<h1>Add Resolver</h1>
+				<p>Save a new resolver to your list</p>
 			</div>
 
-			<div className="contacts-content">
-				<div className="unified-page-header">
-					<h1>Add Resolver</h1>
-					<p>Save a new resolver to your list</p>
-				</div>
-
-				<section className="add-contact-section">
-					<form className="add-contact-form" onSubmit={handleSubmit} noValidate>
-						{errors.form ? (
-							<div className="add-contact-form-error" role="alert">
-								{errors.form}
-							</div>
-						) : null}
-
-						<div className="add-contact-label">
-							<label htmlFor="resolver-name">Name</label>
-							<Input
-								id="resolver-name"
-								type="text"
-								className="add-contact-input"
-								placeholder="Resolver Name"
-								value={form.name}
-								onChange={handleInputChange('name')}
-								disabled={isSubmitting}
-							/>
-							{errors.name ? (
-								<span className="add-contact-field-error" role="alert">
-									{errors.name}
-								</span>
-							) : null}
+			<section className="add-contact-section">
+				<form className="add-contact-form" onSubmit={handleSubmit} noValidate>
+					{errors.form ? (
+						<div className="add-contact-form-error" role="alert">
+							{errors.form}
 						</div>
+					) : null}
 
-						<div className="add-contact-label">
-							<label htmlFor="resolver-address">Keeta address</label>
-							<Textarea
-								id="resolver-address"
-								className="add-contact-textarea"
-								placeholder="Paste a Keeta public key"
-								value={form.address}
-								onChange={handleInputChange('address')}
-								disabled={isSubmitting}
-								rows={3}
-							/>
-							{errors.address ? (
-								<span className="add-contact-field-error" role="alert">
-									{errors.address}
-								</span>
-							) : null}
-						</div>
-
-						<div className="add-contact-label">
-							<label htmlFor="resolver-tokens">Tradable tokens (optional)</label>
-							<Textarea
-								id="resolver-tokens"
-								className="add-contact-textarea"
-								placeholder="One Keeta token address per line"
-								value={form.tokens}
-								onChange={handleInputChange('tokens')}
-								disabled={isSubmitting}
-								rows={3}
-							/>
-							{errors.tokens ? (
-								<span className="add-contact-field-error" role="alert">
-									{errors.tokens}
-								</span>
-							) : null}
-						</div>
-
-						<Button
-							type="submit"
-							className="add-contact-submit"
+					<div className="add-contact-label">
+						<label htmlFor="resolver-name">Name</label>
+						<Input
+							id="resolver-name"
+							type="text"
+							className="add-contact-input"
+							placeholder="Resolver Name"
+							value={form.name}
+							onChange={handleInputChange('name')}
 							disabled={isSubmitting}
-							variant="primary"
-						>
-							{isSubmitting ? (
-								<>
-									<Loader2 size={16} className="animate-spin" />
-									<span>Adding resolver...</span>
-								</>
-							) : (
-								<>
-									<Plus size={16} />
-									<span>Add resolver</span>
-								</>
-							)}
-						</Button>
-					</form>
-				</section>
-			</div>
+						/>
+						{errors.name ? (
+							<span className="add-contact-field-error" role="alert">
+								{errors.name}
+							</span>
+						) : null}
+					</div>
+
+					<div className="add-contact-label">
+						<label htmlFor="resolver-address">Keeta address</label>
+						<Textarea
+							id="resolver-address"
+							className="add-contact-textarea"
+							placeholder="Paste a Keeta public key"
+							value={form.address}
+							onChange={handleInputChange('address')}
+							disabled={isSubmitting}
+							rows={3}
+						/>
+						{errors.address ? (
+							<span className="add-contact-field-error" role="alert">
+								{errors.address}
+							</span>
+						) : null}
+					</div>
+
+					<div className="add-contact-label">
+						<label htmlFor="resolver-tokens">Tradable tokens (optional)</label>
+						<Textarea
+							id="resolver-tokens"
+							className="add-contact-textarea"
+							placeholder="One Keeta token address per line"
+							value={form.tokens}
+							onChange={handleInputChange('tokens')}
+							disabled={isSubmitting}
+							rows={3}
+						/>
+						{errors.tokens ? (
+							<span className="add-contact-field-error" role="alert">
+								{errors.tokens}
+							</span>
+						) : null}
+					</div>
+
+					<Button
+						type="submit"
+						className="add-contact-submit"
+						disabled={isSubmitting}
+						variant="primary"
+					>
+						{isSubmitting ? (
+							<>
+								<Loader2 size={16} className="animate-spin" />
+								<span>Adding resolver...</span>
+							</>
+						) : (
+							<>
+								<Plus size={16} />
+								<span>Add resolver</span>
+							</>
+						)}
+					</Button>
+				</form>
+			</section>
 		</div>
 	);
 };
 
 export default AddResolver;
+
 

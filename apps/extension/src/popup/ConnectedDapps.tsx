@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Globe2, Loader2, PlugZap } from 'lucide-react';
+import { Globe2, Loader2, PlugZap } from 'lucide-react';
 import { Button } from '~/components/ui';
 import './components/contacts-row.css';
 import { useMountedRef } from '~/lib/use-mounted-ref';
@@ -26,10 +26,6 @@ const formatTimestamp = (value: number | null): string => {
 	}
 };
 
-type ConnectedDappsProps = {
-	onBack: () => void;
-};
-
 type ConnectedOriginsResponse =
 	| { type: 'keeta:connected-origins'; origins: ConnectedDappInfo[] }
 	| { type: 'keeta:error'; error: { message?: string }}
@@ -40,7 +36,11 @@ type DisconnectOriginResponse =
 	| { type: 'keeta:error'; error: { message?: string }}
 	| undefined;
 
-const ConnectedDapps: React.FC<ConnectedDappsProps> = ({ onBack }) => {
+/**
+ * ConnectedDapps content component - displays connected dApps list.
+ * Note: Header/navbar is provided by PopupShellAction at the Dashboard layer.
+ */
+const ConnectedDapps: React.FC = () => {
 	const [loading, setLoading] = React.useState(true);
 	const [dapps, setDapps] = React.useState<ConnectedDappInfo[]>([]);
 	const [error, setError] = React.useState<string | null>(null);
@@ -153,23 +153,7 @@ const ConnectedDapps: React.FC<ConnectedDappsProps> = ({ onBack }) => {
 	);
 
 	return(
-		<div className="connected-dapps-page contacts-page">
-			<div className="contacts-navbar">
-				<div className="contacts-navbar-left">
-					<Button type="button" className="back-chip" onClick={onBack} variant="ghost" size="compact">
-						<ArrowLeft size={14} />
-						<span>Back</span>
-					</Button>
-				</div>
-				<div className="contacts-navbar-center" />
-				<div className="contacts-navbar-right">
-					<div className="contacts-navbar-title">
-						<Globe2 size={16} />
-						<span>Connected dapps</span>
-					</div>
-				</div>
-			</div>
-
+		<div className="connected-dapps-content">
 			<div className="unified-page-header">
 				<h1>Connected dapps</h1>
 				<p>
@@ -177,7 +161,7 @@ const ConnectedDapps: React.FC<ConnectedDappsProps> = ({ onBack }) => {
 				</p>
 			</div>
 
-			<div className="contacts-content connected-dapps-content">
+			<div className="connected-dapps-list">
 				{error ? (
 					<div className="connected-dapps-error" role="alert">
 						{error}
@@ -246,3 +230,4 @@ const ConnectedDapps: React.FC<ConnectedDappsProps> = ({ onBack }) => {
 };
 
 export default ConnectedDapps;
+
