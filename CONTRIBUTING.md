@@ -66,7 +66,7 @@ For deeper verification, you can also run the test and security suites described
 
 Repository admins can set required status checks for `main` with:
 ```
-scripts/ci/set-required-checks.sh
+tools/scripts/ci/set-required-checks.sh
 ```
 This uses the GitHub CLI to enforce `CI / Quality and Tests` as a required check.
 
@@ -122,9 +122,9 @@ We try to review contributions promptly, but response times can vary. Feel free 
 Certain files are protected and require maintainer approval to modify. These include:
 
 - **CI/CD workflows** (`.github/workflows/`)
-- **Linting & code quality configs** (`eslint.config.mjs`, `tsconfig.json`)
-- **Test configuration** (`vitest.config.ts`, `playwright.config.ts`, `tests/setup/`, `tests/security/`)
-- **Build configuration** (`vite.config.ts`, `tailwind.config.cjs`)
+- **Linting & code quality configs** (`config/eslint.config.mjs`, `tsconfig.json`)
+- **Test configuration** (`config/vitest.config.ts`, `config/playwright.config.ts`, `tests/setup/`, `tests/security/`)
+- **Build configuration** (`config/vite.config.ts`, `tailwind.config.cjs`)
 - **Package manifests** (`package.json`, lock files)
 - **Security documentation** (`SECURITY.md`, `docs/security/`)
 - **Core security code** (`apps/extension/src/background/session-controller.ts`, `packages/wallet-core/`)

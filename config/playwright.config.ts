@@ -1,10 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 import path from 'path';
 
-const extensionPath = path.join(__dirname, 'apps', 'extension', 'dist');
+const extensionPath = path.join(__dirname, '..', 'apps', 'extension', 'dist');
 
 export default defineConfig({
-	testDir: './tests/e2e',
+	testDir: '../tests/e2e',
 	fullyParallel: false, // Run tests sequentially for extension tests
 	forbidOnly: Boolean(process.env.CI),
 	retries: process.env.CI ? 1 : 0,

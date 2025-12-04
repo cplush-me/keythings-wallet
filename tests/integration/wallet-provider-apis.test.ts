@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { KeetaCapability, CapabilityToken, KeetaNetwork, KeetaNetworkName } from '~/lib/wallet-provider';
 import {
 	createChromeRuntimeHarness,
-	deleteChromeGlobal,
 	parseJsonRpcResponse
 } from './helpers/runtime-test-utils';
 
@@ -12,6 +11,10 @@ declare global {
 		chrome: typeof chrome;
 	}
 }
+
+const deleteChromeGlobal = () => {
+	delete (globalThis as { [key: string]: unknown }).chrome;
+};
 
 describe('Wallet Provider API Integration Tests', () => {
 	let harness: ReturnType<typeof createChromeRuntimeHarness>;
@@ -36,13 +39,13 @@ describe('Wallet Provider API Integration Tests', () => {
 
 	beforeEach(() => {
 		vi.resetModules();
-		deleteChromeGlobal();
+		delete (globalThis as { [key: string]: unknown }).chrome;
 		harness = createChromeRuntimeHarness();
 		harness.install();
 	});
 
 	afterEach(() => {
-		harness.teardown();
+		harness?.teardown();
 	});
 
 	describe('Account Management APIs', () => {

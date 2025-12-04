@@ -22,10 +22,10 @@ const baseConfig = {
 			ecmaVersion: 'latest',
 			sourceType: 'module',
 			project: [
-				'./tsconfig.eslint.json',
-				'./tsconfig.json',
-				'./tsconfig.app.json',
-				'./packages/wallet-core/tsconfig.eslint.json'
+				'../tsconfig.eslint.json',
+				'../tsconfig.json',
+				'../tsconfig.app.json',
+				'../packages/wallet-core/tsconfig.eslint.json'
 			],
 			tsconfigRootDir: __dirname
 		}
@@ -38,9 +38,7 @@ export default [
 			'dist/**',
 			'apps/extension/dist/**',
 			'node_modules/**',
-			'packages/wallet-core/dist/**',
-			'**/scripts/**',
-			'vite.config.ts'
+			'packages/wallet-core/dist/**'
 		]
 	},
 	...keetaConfig,
@@ -84,7 +82,7 @@ export default [
 				ecmaVersion: 'latest',
 				sourceType: 'module',
 				project: [
-					path.join(__dirname, 'tsconfig.eslint.json')
+					path.join(__dirname, '..', 'tsconfig.eslint.json')
 				],
 				tsconfigRootDir: __dirname
 			},
@@ -119,8 +117,8 @@ export default [
 				ecmaVersion: 'latest',
 				sourceType: 'module',
 				project: [
-					path.join(__dirname, 'tsconfig.json'),
-					path.join(__dirname, 'tsconfig.eslint.json')
+					path.join(__dirname, '..', 'tsconfig.json'),
+					path.join(__dirname, '..', 'tsconfig.eslint.json')
 				],
 				tsconfigRootDir: __dirname
 			},
@@ -216,6 +214,12 @@ export default [
 		}
 	},
 	{
+		files: ['tools/scripts/**/*.{js,cjs,ts}'],
+		rules: {
+			'no-console': 'off'
+		}
+	},
+	{
 		files: [
 			'apps/extension/src/background/wallet-provider-handler.ts',
 			'apps/extension/src/lib/secure-logger.ts'
@@ -236,6 +240,7 @@ export default [
 				sourceType: 'module',
 				project: path.join(
 					__dirname,
+					'..',
 					'packages/wallet-core/tsconfig.eslint.json'
 				),
 				tsconfigRootDir: __dirname

@@ -56,8 +56,8 @@ You already have a Bun workspace monorepo skeleton (package.json has workspaces:
 ### Structure today
 - Extension app lives at root.
 - Shared core lives in `packages/wallet-core`.
-- Vite hard-aliases the core to its built output (`vite.config.ts` → `@keetanetwork/wallet-core` → `packages/wallet-core/dist/index.js`).
-- Lint/typecheck configs target only the extension (`eslint.config.mjs` ignores `packages/wallet-core/**`; `tsconfig.json`/`tsconfig.eslint.json` don’t include package code).
+- Vite hard-aliases the core to its built output (`config/vite.config.ts` → `@keetanetwork/wallet-core` → `packages/wallet-core/dist/index.js`).
+- Lint/typecheck configs target only the extension (`config/eslint.config.mjs` ignores `packages/wallet-core/**`; `tsconfig.json`/`tsconfig.eslint.json` don’t include package code).
 - Build script runs `build:wallet-core` then the extension.
 
 ### Ready signals
@@ -77,7 +77,7 @@ You already have a Bun workspace monorepo skeleton (package.json has workspaces:
 This checklist tracks **remaining** work items only. Earlier steps (core API + adapters, pilot balances/history slice, extension wiring, and the Node host example) are already implemented in `packages/wallet-core`.
 
 - [ ] **Carve out an apps layer:** move the extension to `apps/extension` (adjust `vite.config.ts` input paths and the `~` alias) and plan `apps/mobile` for React Native/Expo. Keep shared libraries under `packages/`.
-- [ ] **Introduce a shared tsconfig:** create `tsconfig.base.json` and per-package/app `tsconfig.json` that extend it; switch `scripts/run-typecheck.cjs` to run project references so both apps and packages get typechecked.
+- [ ] **Introduce a shared tsconfig:** create `tsconfig.base.json` and per-package/app `tsconfig.json` that extend it; switch `tools/scripts/run-typecheck.cjs` to run project references so both apps and packages get typechecked.
 - [ ] **Broaden linting:** drop the `packages/wallet-core/**` ignore in `eslint.config.cjs` and add per-package overrides so shared code gets the same enforcement (or a minimal `eslint.config` inside each package).
 - [ ] **Make workspace-aware scripts:** e.g., `bun run build --cwd packages/wallet-core`, `bun run build --cwd apps/extension`, and future `apps/mobile`; add a root `build:all` that sequences them once. Same idea for lint/test.
 - [ ] **Relax the hard dist alias:** prefer resolving `@keetanetwork/wallet-core` to the workspace source (or a built output via package exports) so local changes dont require manual rebuilds when developing the extension and mobile side by side.
