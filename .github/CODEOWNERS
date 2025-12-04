@@ -14,7 +14,7 @@
 # ============================================
 # Linting & Code Quality Configuration
 # ============================================
-/eslint.config.cjs @keythings/maintainers
+/eslint.config.mjs @keythings/maintainers
 /.eslintrc* @keythings/maintainers
 /tsconfig.json @keythings/maintainers
 /tsconfig.*.json @keythings/maintainers

@@ -5,6 +5,7 @@ const path = require('node:path');
 
 async function loadManifest() {
   const candidates = [
+    path.resolve(process.cwd(), 'apps/extension/dist/manifest.json'),
     path.resolve(process.cwd(), 'dist/manifest.json'),
     path.resolve(process.cwd(), 'manifest.json'),
     path.resolve(process.cwd(), 'src/manifest.json'),

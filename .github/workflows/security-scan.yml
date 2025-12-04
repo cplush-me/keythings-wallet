@@ -56,6 +56,6 @@ jobs:
             bun run lint
             bun run build
             bun audit
-            node ./scripts/security/run-penetration-suite.mjs
+            bun run security:pentest
             ;;
         esac

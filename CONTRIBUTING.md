@@ -33,9 +33,11 @@ By participating in this project, you agree to follow our [Code of Conduct](./CO
 
 > Only rerun `bun run build` if the initial build fails and you need to validate a fix.
 
+If you use AI-assisted tooling (copilots, agents, etc.), please also review [`AGENTS.md`](./AGENTS.md), which defines repository-specific rules and workflows for automated assistants.
+
 ## Monorepo Layout
 
-- `src/` – Keythings Wallet browser extension (popup UI, background/service worker, content scripts, etc.).
+- `apps/extension/` – Keythings Wallet browser extension app. The main extension source lives under `apps/extension/src/` (popup UI, background/service worker, content scripts, in-page provider, styles, etc.).
 - `packages/wallet-core/` – `@keetanetwork/wallet-core` reusable library, published as a standalone package.
 
 The root `package.json` declares a workspace and depends on `@keetanetwork/wallet-core`, so the extension consumes the library just like any external integrator would.
@@ -120,12 +122,12 @@ We try to review contributions promptly, but response times can vary. Feel free 
 Certain files are protected and require maintainer approval to modify. These include:
 
 - **CI/CD workflows** (`.github/workflows/`)
-- **Linting & code quality configs** (`eslint.config.cjs`, `tsconfig.json`)
+- **Linting & code quality configs** (`eslint.config.mjs`, `tsconfig.json`)
 - **Test configuration** (`vitest.config.ts`, `playwright.config.ts`, `tests/setup/`, `tests/security/`)
 - **Build configuration** (`vite.config.ts`, `tailwind.config.cjs`)
 - **Package manifests** (`package.json`, lock files)
 - **Security documentation** (`SECURITY.md`, `docs/security/`)
-- **Core security code** (`src/background/session-controller.ts`, `packages/wallet-core/`)
+- **Core security code** (`apps/extension/src/background/session-controller.ts`, `packages/wallet-core/`)
 
 See [`.github/CODEOWNERS`](./.github/CODEOWNERS) for the complete list. PRs touching these files will automatically request review from `@keythings/maintainers`.
 

@@ -4,6 +4,10 @@
 
 This guide provides step-by-step instructions for migrating from our custom component library to shadcn/ui. The migration follows a **3-phase approach** to minimize risk and ensure smooth transition.
 
+> **Note:** As of the v0.5.x wallet releases, the extension UI uses first-party primitives and native CSS tokens rather than shadcn/ui. This document is kept for historical context and for teams who want to experiment with shadcn locally.
+>
+> The root `components.json` file remains as an optional generator configuration for the shadcn CLI. It is **not** required for normal development and does not imply that shadcn is an active runtime dependency of the wallet.
+
 ## Migration Phases
 
 ### ✅ Phase 1: Foundation (COMPLETE)

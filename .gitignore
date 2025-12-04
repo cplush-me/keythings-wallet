@@ -5,6 +5,7 @@ node_modules/
 
 # Production builds
 dist/
+apps/extension/dist/
 build/
 
 # Environment variables
@@ -35,7 +36,6 @@ coverage/
 
 # Test artifacts and reports
 **/reports/
-tests/**/reports/
 
 # Dependency directories
 jspm_packages/
@@ -73,7 +73,6 @@ jspm_packages/
 
 # Nuxt.js build / generate output
 .nuxt
-dist
 
 # Gatsby files
 .cache/
