@@ -28,9 +28,9 @@ export default defineConfig({
 			reportsDirectory: 'coverage'
 		},
 		alias: {
-			'~': resolve(__dirname, 'apps/extension/src'),
-			'@': resolve(__dirname, 'apps/extension/src'),
-			'~background': resolve(__dirname, 'apps/extension/src/background')
+			'~': resolve(__dirname, '../apps/extension/src'),
+			'@': resolve(__dirname, '../apps/extension/src'),
+			'~background': resolve(__dirname, '../apps/extension/src/background')
 		},
 		unstubGlobals: true
 	}

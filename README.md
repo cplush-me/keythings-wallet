@@ -157,11 +157,11 @@ A consistent workflow keeps the extension stable and secure:
 
 | Command | Description |
 | --- | --- |
-| `bun run lint` | Runs ESLint across the `src` directory. |
+| `bun run lint` | Runs ESLint across the `src` directory (via `config/eslint.config.mjs`). |
 | `bun run build` | Produces a production build of the extension. Run once after completing changes. |
 | `bun run check:bundle` | Checks key bundle and asset size budgets in `apps/extension/dist/` after a build. |
 | `bun tests/validation/validate-manifest.js` | Validates `manifest.json` for MV3 compatibility and disallowed configuration. |
-| `bun run docs:wallet-core` | Generates Typedoc HTML docs for `@keetanetwork/wallet-core` into `packages/wallet-core/docs`. |
+| `bun run docs:wallet-core` | Generates Typedoc HTML docs for `@keetanetwork/wallet-core` into `packages/wallet-core/docs` (using `config/typedoc.wallet-core.json`). |
 | `bun run hooks:install` | Opt-in: installs local `simple-git-hooks` to run lint + fast tests before commits/pushes. |
 | `bun audit` | Audits installed dependencies for known vulnerabilities. |
 | `bun run security:pentest` or `bun tests/security/tools/run-penetration-suite.mjs` | Executes the retire.js dependency scan and OWASP ZAP Docker scan as defined in `tests/security/config/security.config.json`. |
@@ -255,7 +255,7 @@ bun audit
   `bun tests/validation/validate-manifest.js` -> Playwright browser install -> `bun run test:unit` ->
   `bun run test:integration` -> `bun run test:e2e` -> `bun audit`.
 - The job caches `~/.bun` and `node_modules` to speed reruns, and keeps the manifest validation and bundle budget checks as required gates.
-- Repo admins can set branch protection required checks with `scripts/ci/set-required-checks.sh` (uses gh CLI): `CI / Quality and Tests`.
+- Repo admins can set branch protection required checks with `tools/scripts/ci/set-required-checks.sh` (uses gh CLI): `CI / Quality and Tests`.
 
 ### Docker Example
 
@@ -344,7 +344,7 @@ At the root, the repository is configured as a Bun workspace/monorepo via the `w
  - `.github/` - CI workflows and repository automation.
  - `icons/` - Shared logo and branding assets that are bundled into the extension build.
  - `tailwind.config.cjs` and `postcss.config.cjs` - Styling pipeline configuration.
- - `vite.config.ts`, `vitest.config.ts`, `playwright.config.ts` - Build and test tooling configuration.
+ - `config/vite.config.ts`, `config/vitest.config.ts`, `config/playwright.config.ts`, `config/eslint.config.mjs` - Build, test, and lint tooling configuration.
  - `apps/extension/dist/` - Generated browser extension bundle output (created by `bun run build` and ignored in version control).
 
 ### Intentional .js files

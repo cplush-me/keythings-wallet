@@ -17,10 +17,10 @@
   "include": [
     "apps/extension/src",
     "tests",
-    "scripts",
-    "vite.config.ts",
-    "vitest.config.ts",
-    "playwright.config.ts",
+    "tools/scripts",
+    "config/vite.config.ts",
+    "config/vitest.config.ts",
+    "config/playwright.config.ts",
     "apps/extension/inject-provider.ts",
     "apps/extension/service-worker.ts",
     "packages/wallet-core/src"

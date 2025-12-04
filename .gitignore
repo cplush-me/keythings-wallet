@@ -86,6 +86,9 @@ public
 tmp/
 temp/
 
+# Local developer-only stubs (e.g., types/@keetanetwork__wallet-core/)
+types/
+
 # Editor directories and files
 .vscode/
 .idea/

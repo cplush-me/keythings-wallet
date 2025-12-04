@@ -14,7 +14,7 @@
 # ============================================
 # Linting & Code Quality Configuration
 # ============================================
-/eslint.config.mjs @keythings/maintainers
+/config/eslint.config.mjs @keythings/maintainers
 /.eslintrc* @keythings/maintainers
 /tsconfig.json @keythings/maintainers
 /tsconfig.*.json @keythings/maintainers
@@ -24,6 +24,8 @@
 # ============================================
 /vitest.config.ts @keythings/maintainers
 /playwright.config.ts @keythings/maintainers
+/config/vitest.config.ts @keythings/maintainers
+/config/playwright.config.ts @keythings/maintainers
 /tests/setup/ @keythings/maintainers
 /tests/security/ @keythings/maintainers
 
@@ -31,6 +33,7 @@
 # Build & Bundler Configuration
 # ============================================
 /vite.config.ts @keythings/maintainers
+/config/vite.config.ts @keythings/maintainers
 /tailwind.config.cjs @keythings/maintainers
 /postcss.config.cjs @keythings/maintainers
 
