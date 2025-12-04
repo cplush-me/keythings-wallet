@@ -1,12 +1,10 @@
 import React from 'react';
 import {
-	ArrowLeft,
 	Loader2,
 	Sparkles,
 	Upload,
 	Trash2,
-	ChevronDown,
-	Plus
+	ChevronDown
 } from 'lucide-react';
 import { z } from 'zod';
 import { useUserClient } from '~/lib/use-user-client';
@@ -14,7 +12,7 @@ import { useMountedRef } from '~/lib/use-mounted-ref';
 import { createTokenWithMetadata } from '~/lib/token-creation';
 import { compressImageForMetadata } from '~/lib/image-compression';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
-import { BackButton, Button } from '~/components/ui';
+import { Button } from '~/components/ui';
 import ActionButton from './components/ActionButton';
 import { secureLogger } from '~/lib/secure-logger';
 
@@ -34,6 +32,7 @@ type TokenCreationMetadataDraft = {
 
 type CreateTokenProps = {
 	onBack?: () => void;
+	onFooterChange?: (footer: React.ReactNode) => void;
 };
 
 const TokenCreationFormSchema = z.object({
@@ -63,7 +62,12 @@ const TokenCreationFormSchema = z.object({
 	access: z.enum(['private', 'public'])
 });
 
-const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
+/**
+ * CreateToken content component - displays token creation form.
+ * Note: Header/navbar is provided by PopupShellAction at the Dashboard layer.
+ * Footer is exposed via onFooterChange callback.
+ */
+const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange }) => {
 	const { client } = useUserClient();
 	const mountedRef = useMountedRef();
 
@@ -402,298 +406,288 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
 		]
 	);
 
-	return(
-		<div className="developer-page contacts-page">
-			<div className="contacts-navbar developer-navbar">
-				<div className="contacts-navbar-left">
-					{onBack ? (
-						<BackButton onClick={onBack} icon={<ArrowLeft size={14} />}>
-							Back
-						</BackButton>
-					) : null}
-				</div>
-				<div className="contacts-navbar-center" />
-				<div className="contacts-navbar-right">
-					<div className="contacts-navbar-title">
-						<Plus size={16} />
-						<span>Create Token</span>
-					</div>
-				</div>
+	// Build footer content and pass to parent
+	const footerContent = React.useMemo(() => (
+		<>
+			<div className="operation-fee-row">
+				<span className="operation-fee-label">Operation Fee:</span>
+				<span className="operation-fee-value">
+					{!isFeeEnabled
+						? '-'
+						: feeLoading
+							? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
+							: feeError
+								? 'Error'
+								: (feeKta ?? '—')}
+				</span>
 			</div>
+			<ActionButton
+				type="submit"
+				form={formId}
+				label={tokenLoading ? 'Creating...' : 'Create token'}
+				icon={tokenLoading ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
+				variant="primary"
+				fullWidth
+				disabled={tokenLoading || !tokenName || !tokenTicker || !tokenSupply}
+			/>
+		</>
+	), [isFeeEnabled, feeLoading, feeError, feeKta, tokenLoading, tokenName, tokenTicker, tokenSupply]);
 
-			<div className="developer-container">
-				<div className="contacts-content developer-content developer-content--token-form developer-content--create-token token-form-page">
-					<div className="token-form-layout">
-						<div className="unified-page-header token-form-header">
-							<h1>Create Token</h1>
-							<p>Deploy a new token on the Keeta network</p>
-						</div>
+	// Effect to pass footer to parent
+	React.useEffect(() => {
+		if (onFooterChange) {
+			onFooterChange(footerContent);
+		}
+	}, [onFooterChange, footerContent]);
 
-						<div className="token-form-body">
-							<form
-								id={formId}
-								className="developer-form token-form"
-								onSubmit={handleCreateToken}
-								ref={formRef}
-							>
-								<div className="token-form-fields">
-									{/* Upload Preview Row - Integrated Design */}
-									<div className="upload-preview-row">
-										<div className="upload-preview-container">
-											{/* Clickable Icon Circle */}
-											<button
-												type="button"
-												className="icon-circle icon-circle--clickable"
-												onClick={handleImageButtonClick}
-												disabled={tokenLoading}
-												aria-label={uploadedImage ? "Delete token icon" : "Upload token icon"}
-											>
-												{uploadedImage ? (
-													<>
-														<img
-															src={uploadedImage}
-															alt="Token icon preview"
-															className="uploaded-image"
-														/>
-														<div className="icon-circle-overlay">
-															<Trash2 size={24} />
-														</div>
-													</>
-												) : (
-													<div className="upload-placeholder-wrapper">
-														<Upload size={24} className="upload-placeholder" />
-													</div>
-												)}
-											</button>
+	return(
+		<div className="create-token-content">
+			<div className="token-form-layout">
+				<div className="unified-page-header token-form-header">
+					<h1>Create Token</h1>
+					<p>Deploy a new token on the Keeta network</p>
+				</div>
 
-											{/* Hidden file input */}
-											<input
-												ref={fileInputRef}
-												type="file"
-												accept="image/*"
-												onChange={handleImageUpload}
-												disabled={tokenLoading}
-												className="hidden-file-input"
-												aria-label="Token icon image upload"
-											/>
-
-											{/* Upload info and metadata size below circle */}
-											<div className="upload-info-container">
-												<span className="upload-info-text">Upload square image</span>
-
-												{/* KIS Data Size Indicator */}
-												{(() => {
-													let kisBase64Length = 0;
-													let isOverLimit = false;
-
-													if (uploadedImage) {
-														const rawBase64Data = uploadedImage.split(',')[1];
-														// V2 Metadata Size Check
-														const metadataV2 = {
-															ticker: tokenTicker || 'TICK',
-															decimalPlaces: Number(tokenDecimals) || 8,
-															accessMode: tokenAccess,
-															v: '2',
-															icon: rawBase64Data,
-															iconType: uploadedImage.split(';')[0].split(':')[1] || 'image/webp'
-														};
-														const metadataJson = JSON.stringify(metadataV2);
-														kisBase64Length = btoa(metadataJson).length;
-														isOverLimit = kisBase64Length > 5464;
-													}
-
-													return(
-														<span className={`upload-metadata-size ${isOverLimit ? 'upload-metadata-size--error' : uploadedImage ? 'upload-metadata-size--success' : ''}`}>
-															{uploadedImage ? (isOverLimit ? 'Image exceeds limit' : 'Image uploaded') : 'No image uploaded'}
-														</span>
-													);
-												})()}
-											</div>
-										</div>
-									</div>
-
-									{/* Error Display */}
-									{tokenImageError ? (
-										<p className="field-error" role="alert">{tokenImageError}</p>
-									) : null}
-
-									{/* Token Name and Symbol Row */}
-									{errors.form ? (
-										<p className="field-error" role="alert">{errors.form}</p>
-									) : null}
-									<div className="create-token-row">
-										<div className="create-token-field create-token-field--name">
-											<h3 className="send-section-title">Token Name</h3>
-											<div className={`tip-input-wrapper ${errors.name ? 'input-error' : ''}`}>
-												<input
-													value={tokenName}
-													onChange={(e) => {
-														setTokenName(e.target.value);
-														clearFieldError('name');
-													}}
-													disabled={tokenLoading}
-													placeholder="Enter token name"
-													className={`tip-input ${errors.name ? 'input-error-text' : ''}`}
+				<div className="token-form-body">
+					<form
+						id={formId}
+						className="developer-form token-form"
+						onSubmit={handleCreateToken}
+						ref={formRef}
+					>
+						<div className="token-form-fields">
+							{/* Upload Preview Row - Integrated Design */}
+							<div className="upload-preview-row">
+								<div className="upload-preview-container">
+									{/* Clickable Icon Circle */}
+									<button
+										type="button"
+										className="icon-circle icon-circle--clickable"
+										onClick={handleImageButtonClick}
+										disabled={tokenLoading}
+										aria-label={uploadedImage ? "Delete token icon" : "Upload token icon"}
+									>
+										{uploadedImage ? (
+											<>
+												<img
+													src={uploadedImage}
+													alt="Token icon preview"
+													className="uploaded-image"
 												/>
+												<div className="icon-circle-overlay">
+													<Trash2 size={24} />
+												</div>
+											</>
+										) : (
+											<div className="upload-placeholder-wrapper">
+												<Upload size={24} className="upload-placeholder" />
 											</div>
-											{errors.name && (
-												<p className="field-error">{errors.name}</p>
-											)}
-										</div>
+										)}
+									</button>
 
-										<div className="create-token-field create-token-field--ticker">
-											<h3 className="send-section-title">Token Ticker</h3>
-											<div className={`tip-input-wrapper ${errors.ticker ? 'input-error' : ''}`}>
-												<input
-													value={tokenTicker}
-													onChange={(e) => {
-														const upperValue = e.target.value.toUpperCase();
-														// Restrict input to uppercase alphanumeric characters for compatibility
-														const filteredValue = upperValue.replace(/[^A-Z0-9]/g, '');
-														setTokenTicker(filteredValue);
+									{/* Hidden file input */}
+									<input
+										ref={fileInputRef}
+										type="file"
+										accept="image/*"
+										onChange={handleImageUpload}
+										disabled={tokenLoading}
+										className="hidden-file-input"
+										aria-label="Token icon image upload"
+									/>
 
-														if (/[0-9]/.test(filteredValue)) {
-															setErrors(prev => ({ ...prev, ticker: "Token ticker must be letters only (A-Z)." }));
-														} else {
-															clearFieldError('ticker');
-														}
-													}}
-													onBlur={() => {
-														// Re-run sanitization on blur to catch pasted characters
-														const filteredValue = tokenTicker.replace(/[^A-Z0-9]/g, '');
-														if (filteredValue !== tokenTicker) {
-															setTokenTicker(filteredValue);
-														}
-													}}
-													maxLength={4}
-													disabled={tokenLoading}
-													placeholder="DEMO"
-													className={`tip-input ${errors.ticker ? 'input-error-text' : ''}`}
-												/>
-											</div>
-											{errors.ticker && (
-												<p className="field-error">{errors.ticker}</p>
-											)}
-										</div>
-									</div>
+									{/* Upload info and metadata size below circle */}
+									<div className="upload-info-container">
+										<span className="upload-info-text">Upload square image</span>
 
-									{/* Supply and Decimals Row */}
-									<div className="create-token-row">
-										<div className="create-token-field create-token-field--supply">
-											<h3 className="send-section-title">Supply</h3>
-											<div className={`tip-input-wrapper ${errors.supply ? 'input-error' : ''}`}>
-												<input
-													type="text"
-													inputMode="decimal"
-													pattern="[0-9,]*\.?[0-9]*"
-													value={tokenSupply.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-													onChange={(e) => {
-														const rawValue = e.target.value.replace(/,/g, '').replace(/[^0-9.]/g, '');
-														setTokenSupply(rawValue);
-														clearFieldError('supply');
-													}}
-													disabled={tokenLoading}
-													placeholder="Total amount of tokens to be created"
-													className={`tip-input ${errors.supply ? 'input-error-text' : ''}`}
-												/>
-											</div>
-											{errors.supply && (
-												<p className="field-error">{errors.supply}</p>
-											)}
-										</div>
+										{/* KIS Data Size Indicator */}
+										{(() => {
+											let kisBase64Length = 0;
+											let isOverLimit = false;
 
-										<div className="create-token-field create-token-field--decimals">
-											<h3 className="send-section-title">Decimal Places</h3>
-											<div className={`tip-input-wrapper ${errors.decimals ? 'input-error' : ''}`}>
-												<input
-													type="number"
-													value={tokenDecimals}
-													onChange={(e) => {
-														setTokenDecimals(e.target.value);
-														clearFieldError('decimals');
-													}}
-													disabled={tokenLoading}
-													placeholder="8"
-													min="0"
-													max="18"
-													className={`tip-input ${errors.decimals ? 'input-error-text' : ''}`}
-												/>
-											</div>
-											{errors.decimals && (
-												<p className="field-error">{errors.decimals}</p>
-											)}
-										</div>
-									</div>
+											if (uploadedImage) {
+												const rawBase64Data = uploadedImage.split(',')[1];
+												// V2 Metadata Size Check
+												const metadataV2 = {
+													ticker: tokenTicker || 'TICK',
+													decimalPlaces: Number(tokenDecimals) || 8,
+													accessMode: tokenAccess,
+													v: '2',
+													icon: rawBase64Data,
+													iconType: uploadedImage.split(';')[0].split(':')[1] || 'image/webp'
+												};
+												const metadataJson = JSON.stringify(metadataV2);
+												kisBase64Length = btoa(metadataJson).length;
+												isOverLimit = kisBase64Length > 5464;
+											}
 
-									{/* Divider */}
-									<div className="create-token-divider" />
-
-									{/* Access Mode */}
-									<div className="access-mode-section">
-										<label className="access-mode-label">Access Mode</label>
-										<div className="access-mode-toggle">
-											<div className={`toggle-background ${tokenAccess === 'private' ? 'toggle-left' : 'toggle-right'}`} />
-											<Button
-												type="button"
-												onClick={() => setTokenAccess('private')}
-												disabled={tokenLoading}
-												className={`toggle-button ${tokenAccess === 'private' ? 'toggle-active' : 'toggle-inactive'}`}
-												variant="surface"
-												size="compact"
-											>
-												Private
-											</Button>
-											<Button
-												type="button"
-												onClick={() => setTokenAccess('public')}
-												disabled={tokenLoading}
-												className={`toggle-button ${tokenAccess === 'public' ? 'toggle-active' : 'toggle-inactive'}`}
-												variant="surface"
-												size="compact"
-											>
-												Public
-											</Button>
-										</div>
+											return(
+												<span className={`upload-metadata-size ${isOverLimit ? 'upload-metadata-size--error' : uploadedImage ? 'upload-metadata-size--success' : ''}`}>
+													{uploadedImage ? (isOverLimit ? 'Image exceeds limit' : 'Image uploaded') : 'No image uploaded'}
+												</span>
+											);
+										})()}
 									</div>
 								</div>
-							</form>
-						</div>
-
-						<div className="pinned-actions token-form-actions">
-							<div className="operation-fee-row">
-								<span className="operation-fee-label">Operation Fee:</span>
-								<span className="operation-fee-value">
-									{!isFeeEnabled
-										? '-'
-										: feeLoading
-											? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
-											: feeError
-												? 'Error'
-												: (feeKta ?? '—')}
-								</span>
 							</div>
-							<ActionButton
-								type="submit"
-								form={formId}
-								label={tokenLoading ? 'Creating...' : 'Create token'}
-								icon={tokenLoading ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
-								variant="primary"
-								fullWidth
-								disabled={tokenLoading || !tokenName || !tokenTicker || !tokenSupply}
-							/>
-						</div>
 
-						{/* Scroll hint arrow */}
-						{showScrollHint && (
-							<div className="scroll-hint-arrow">
-								<ChevronDown size={20} />
+							{/* Error Display */}
+							{tokenImageError ? (
+								<p className="field-error" role="alert">{tokenImageError}</p>
+							) : null}
+
+							{/* Token Name and Symbol Row */}
+							{errors.form ? (
+								<p className="field-error" role="alert">{errors.form}</p>
+							) : null}
+							<div className="create-token-row">
+								<div className="create-token-field create-token-field--name">
+									<h3 className="send-section-title">Token Name</h3>
+									<div className={`tip-input-wrapper ${errors.name ? 'input-error' : ''}`}>
+										<input
+											value={tokenName}
+											onChange={(e) => {
+												setTokenName(e.target.value);
+												clearFieldError('name');
+											}}
+											disabled={tokenLoading}
+											placeholder="Enter token name"
+											className={`tip-input ${errors.name ? 'input-error-text' : ''}`}
+										/>
+									</div>
+									{errors.name && (
+										<p className="field-error">{errors.name}</p>
+									)}
+								</div>
+
+								<div className="create-token-field create-token-field--ticker">
+									<h3 className="send-section-title">Token Ticker</h3>
+									<div className={`tip-input-wrapper ${errors.ticker ? 'input-error' : ''}`}>
+										<input
+											value={tokenTicker}
+											onChange={(e) => {
+												const upperValue = e.target.value.toUpperCase();
+												// Restrict input to uppercase alphanumeric characters for compatibility
+												const filteredValue = upperValue.replace(/[^A-Z0-9]/g, '');
+												setTokenTicker(filteredValue);
+
+												if (/[0-9]/.test(filteredValue)) {
+													setErrors(prev => ({ ...prev, ticker: "Token ticker must be letters only (A-Z)." }));
+												} else {
+													clearFieldError('ticker');
+												}
+											}}
+											onBlur={() => {
+												// Re-run sanitization on blur to catch pasted characters
+												const filteredValue = tokenTicker.replace(/[^A-Z0-9]/g, '');
+												if (filteredValue !== tokenTicker) {
+													setTokenTicker(filteredValue);
+												}
+											}}
+											maxLength={4}
+											disabled={tokenLoading}
+											placeholder="DEMO"
+											className={`tip-input ${errors.ticker ? 'input-error-text' : ''}`}
+										/>
+									</div>
+									{errors.ticker && (
+										<p className="field-error">{errors.ticker}</p>
+									)}
+								</div>
 							</div>
-						)}
-					</div>
+
+							{/* Supply and Decimals Row */}
+							<div className="create-token-row">
+								<div className="create-token-field create-token-field--supply">
+									<h3 className="send-section-title">Supply</h3>
+									<div className={`tip-input-wrapper ${errors.supply ? 'input-error' : ''}`}>
+										<input
+											type="text"
+											inputMode="decimal"
+											pattern="[0-9,]*\.?[0-9]*"
+											value={tokenSupply.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+											onChange={(e) => {
+												const rawValue = e.target.value.replace(/,/g, '').replace(/[^0-9.]/g, '');
+												setTokenSupply(rawValue);
+												clearFieldError('supply');
+											}}
+											disabled={tokenLoading}
+											placeholder="Total amount of tokens to be created"
+											className={`tip-input ${errors.supply ? 'input-error-text' : ''}`}
+										/>
+									</div>
+									{errors.supply && (
+										<p className="field-error">{errors.supply}</p>
+									)}
+								</div>
+
+								<div className="create-token-field create-token-field--decimals">
+									<h3 className="send-section-title">Decimal Places</h3>
+									<div className={`tip-input-wrapper ${errors.decimals ? 'input-error' : ''}`}>
+										<input
+											type="number"
+											value={tokenDecimals}
+											onChange={(e) => {
+												setTokenDecimals(e.target.value);
+												clearFieldError('decimals');
+											}}
+											disabled={tokenLoading}
+											placeholder="8"
+											min="0"
+											max="18"
+											className={`tip-input ${errors.decimals ? 'input-error-text' : ''}`}
+										/>
+									</div>
+									{errors.decimals && (
+										<p className="field-error">{errors.decimals}</p>
+									)}
+								</div>
+							</div>
+
+							{/* Divider */}
+							<div className="create-token-divider" />
+
+							{/* Access Mode */}
+							<div className="access-mode-section">
+								<label className="access-mode-label">Access Mode</label>
+								<div className="access-mode-toggle">
+									<div className={`toggle-background ${tokenAccess === 'private' ? 'toggle-left' : 'toggle-right'}`} />
+									<Button
+										type="button"
+										onClick={() => setTokenAccess('private')}
+										disabled={tokenLoading}
+										className={`toggle-button ${tokenAccess === 'private' ? 'toggle-active' : 'toggle-inactive'}`}
+										variant="surface"
+										size="compact"
+									>
+										Private
+									</Button>
+									<Button
+										type="button"
+										onClick={() => setTokenAccess('public')}
+										disabled={tokenLoading}
+										className={`toggle-button ${tokenAccess === 'public' ? 'toggle-active' : 'toggle-inactive'}`}
+										variant="surface"
+										size="compact"
+									>
+										Public
+									</Button>
+								</div>
+							</div>
+						</div>
+					</form>
 				</div>
+
+				{/* Scroll hint arrow */}
+				{showScrollHint && (
+					<div className="scroll-hint-arrow">
+						<ChevronDown size={20} />
+					</div>
+				)}
 			</div>
 		</div>
 	);
 };
 
 export default CreateToken;
+

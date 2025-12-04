@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, CheckCircle2, HardDrive, Loader2 } from 'lucide-react';
+import { CheckCircle2, HardDrive, Loader2 } from 'lucide-react';
 import { z } from 'zod';
 import { Button, Checkbox, Input, Textarea } from '~/components/ui';
 import { useUserClient } from '~/lib/use-user-client';
@@ -64,9 +64,10 @@ const PERMISSION_OPTIONS: { id: StoragePermission; label: string; description: s
 type CreateStorageProps = {
 	onBack?: () => void;
 	onCreated?: (address: string) => void;
+	onFooterChange?: (footer: React.ReactNode) => void;
 };
 
-const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated }) => {
+const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFooterChange }) => {
 	const { client, network } = useUserClient();
 	const mountedRef = useMountedRef();
 
@@ -200,26 +201,44 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated }) => {
 		[client, formState.description, formState.metadata, formState.name, mountedRef, onCreated, selectedPermissions]
 	);
 
-	return(
-		<div className="add-contact-page">
-			<div className="add-contact-navbar">
-				<div className="add-contact-navbar-left">
-					{onBack ? (
-						<Button type="button" className="back-chip" onClick={onBack} variant="ghost" size="compact">
-							<ArrowLeft size={14} />
-							<span>Back</span>
-						</Button>
-					) : null}
-				</div>
-				<div className="add-contact-navbar-center" />
-				<div className="add-contact-navbar-right">
-					<div className="add-contact-navbar-title">
-						<HardDrive size={16} />
-						<span>Create Storage</span>
-					</div>
-				</div>
+	// Build footer content
+	const footerContent = React.useMemo(() => (
+		<div className="pinned-actions">
+			<div className="mt-2 mb-2 text-center">
+				<span className="text-sm text-muted-foreground">Operation Fee: ~0.001 KIS</span>
 			</div>
 
+			<Button
+				type="submit"
+				form="createStorageForm"
+				className="add-contact-submit w-full"
+				disabled={isSubmitting || !formState.name.trim()}
+				variant="primary"
+			>
+				{isSubmitting ? (
+					<>
+						<Loader2 size={16} className="animate-spin mr-2" />
+						<span>Creating...</span>
+					</>
+				) : (
+					<>
+						<HardDrive size={16} className="mr-2" />
+						<span>Create storage</span>
+					</>
+				)}
+			</Button>
+		</div>
+	), [isSubmitting, formState.name]);
+
+	// Pass footer to parent
+	React.useEffect(() => {
+		if (onFooterChange) {
+			onFooterChange(footerContent);
+		}
+	}, [onFooterChange, footerContent]);
+
+	return(
+		<div className="create-storage-content">
 			<div className="contacts-content">
 				<div className="unified-page-header">
 					<h1>Create Storage</h1>
@@ -354,29 +373,6 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated }) => {
 								</div>
 							</div>
 						) : null}
-
-						<div className="mt-2 mb-2">
-							<span className="text-sm text-muted-foreground">Operation Fee: ~0.001 KIS</span>
-						</div>
-
-						<Button
-							type="submit"
-							className="add-contact-submit"
-							disabled={isSubmitting || !formState.name.trim()}
-							variant="primary"
-						>
-							{isSubmitting ? (
-								<>
-									<Loader2 size={16} className="animate-spin" />
-									<span>Creating...</span>
-								</>
-							) : (
-								<>
-									<HardDrive size={16} />
-									<span>Create storage</span>
-								</>
-							)}
-						</Button>
 					</form>
 				</section>
 			</div>

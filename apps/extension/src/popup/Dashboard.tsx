@@ -26,10 +26,18 @@ import {
 	Minimize2,
 	ArrowLeftRight,
 	CreditCard,
+	Coffee,
 	Copy,
 	Download,
+	Globe2,
+	Server,
 	Share2,
-	Wallet
+	Wallet,
+	UserRoundPlus,
+	Plus,
+	HardDrive,
+	Coins,
+	Database
 } from 'lucide-react';
 import QRCode from 'react-qr-code';
 import {
@@ -49,6 +57,7 @@ import { saveWalletSettings, type WalletDefaultLayout } from '~/lib/settings';
 import { sanitizeAndReportInput } from '~/lib/ui-security';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION, type SlideDirection } from './hooks/useSlidingPanels';
 import ActionButton from './components/ActionButton';
+import { PopupShellAction } from './components/PopupShellAction';
 import SkeletonCard from './components/SkeletonCard';
 import Profile from './Profile';
 import Certificates from './Certificates';
@@ -59,6 +68,7 @@ import ContactsPage from './Contacts';
 import AddContact from './AddContact';
 import AddResolver from './AddResolver';
 import ConnectedDapps from './ConnectedDapps';
+import ManageStorage from './ManageStorage';
 import DeveloperTools from './Developer';
 import History from './History';
 import ManageTokens from './ManageTokens';
@@ -88,6 +98,7 @@ type DashboardView =
 	| 'overview'
 	| 'manage-tokens'
 	| 'create-token'
+	| 'manage-storage'
 	| 'create-storage'
 	| 'settings'
 	| 'preferences'
@@ -107,6 +118,7 @@ const VIEW_HIERARCHY: readonly DashboardView[] = [
 	'overview',
 	'manage-tokens',
 	'create-token',
+	'manage-storage',
 	'create-storage',
 	'certificates',
 	'buy-coffee',
@@ -238,6 +250,11 @@ export default function Dashboard() {
 	const [anchorTransactionsError, setAnchorTransactionsError] = useState<string | null>(null);
 
 	const [developerInitialView, setDeveloperInitialView] = useState<'main' | 'manage-storage' | null>(null);
+	const [buyCoffeeFooter, setBuyCoffeeFooter] = useState<React.ReactNode>(null);
+	const [createTokenFooter, setCreateTokenFooter] = useState<React.ReactNode>(null);
+	const [createStorageFooter, setCreateStorageFooter] = useState<React.ReactNode>(null);
+	const [manageTokensFooter, setManageTokensFooter] = useState<React.ReactNode>(null);
+	const [manageStorageFooter, setManageStorageFooter] = useState<React.ReactNode>(null);
 
 	const activeAccountKey = React.useMemo(() => {
 		const accountKey = account?.publicKeyString?.toString?.() ?? 'anonymous';
@@ -1317,7 +1334,10 @@ export default function Dashboard() {
 	}, [goToView]);
 
 	const handleShowManageStorage = useCallback(() => {
-		setDeveloperInitialView('manage-storage');
+		goToView('manage-storage');
+	}, [goToView]);
+
+	const handleManageStorageBack = useCallback(() => {
 		goToView('developer');
 	}, [goToView]);
 
@@ -1548,7 +1568,15 @@ export default function Dashboard() {
 		}
 
 		if (view === 'contacts') {
-			return<ContactsPage onBack={handleContactsBack} onAddContact={() => goToView('add-contact')} />;
+			return(
+				<PopupShellAction
+					title="Contacts"
+					titleIcon={<UserRoundPlus size={16} />}
+					onBack={handleContactsBack}
+				>
+					<ContactsPage onAddContact={() => goToView('add-contact')} />
+				</PopupShellAction>
+			);
 		}
 
 		if (view === 'certificates') {
@@ -1556,26 +1584,61 @@ export default function Dashboard() {
 		}
 
 		if (view === 'connected-dapps') {
-			return<ConnectedDapps onBack={handleConnectedDappsBack} />;
+			return(
+				<PopupShellAction
+					title="Connected dapps"
+					titleIcon={<Globe2 size={16} />}
+					onBack={handleConnectedDappsBack}
+				>
+					<ConnectedDapps />
+				</PopupShellAction>
+			);
 		}
 
 
 		if (view === 'add-contact') {
 			return(
-				<AddContact
+				<PopupShellAction
+					title="Add Contact"
+					titleIcon={<UserRoundPlus size={16} />}
 					onBack={handleAddContactBack}
-					onComplete={handleAddContactComplete}
-					initialAddress={contactPrefillAddress}
-				/>
+				>
+					<AddContact
+						onComplete={handleAddContactComplete}
+						initialAddress={contactPrefillAddress}
+					/>
+				</PopupShellAction>
 			);
 		}
 
 		if (view === 'buy-fiat') {
-			return<BuyOnRamp onBack={handleBuyFiatBack} />;
+			return(
+				<PopupShellAction
+					title="Buy crypto"
+					titleIcon={<CreditCard size={16} />}
+					onBack={handleBuyFiatBack}
+				>
+					<BuyOnRamp />
+				</PopupShellAction>
+			);
 		}
 
 		if (view === 'buy-coffee') {
-			return<BuyCoffee onBack={handleBuyCoffeeBack} onSubmitTip={handleSubmitTip} client={client || undefined} baseTokenAddress={baseTokenAddress} />;
+			return(
+				<PopupShellAction
+					title="Send a tip"
+					titleIcon={<Coffee size={16} />}
+					onBack={handleBuyCoffeeBack}
+					footer={buyCoffeeFooter}
+				>
+					<BuyCoffee
+						onSubmitTip={handleSubmitTip}
+						client={client || undefined}
+						baseTokenAddress={baseTokenAddress}
+						onFooterChange={setBuyCoffeeFooter}
+					/>
+				</PopupShellAction>
+			);
 		}
 
 		if (view === 'send') {
@@ -1617,30 +1680,80 @@ export default function Dashboard() {
 
 		if (view === 'add-resolver') {
 			return(
-				<AddResolver
+				<PopupShellAction
+					title="Add Resolver"
+					titleIcon={<Server size={16} />}
 					onBack={() => goToView('swap', { direction: 'backward' })}
-					onComplete={() => goToView('swap', { direction: 'backward' })}
-					initialAddress={null}
-				/>
+				>
+					<AddResolver
+						onComplete={() => goToView('swap', { direction: 'backward' })}
+						initialAddress={null}
+					/>
+				</PopupShellAction>
 			);
 		}
 
 		if (view === 'manage-tokens') {
 			return(
-				<ManageTokens
+				<PopupShellAction
+					title="Manage Tokens"
+					titleIcon={<Coins size={16} />}
 					onBack={handleManageTokensBack}
-					onNavigateToTokenDetail={handleNavigateToTokenDetail}
-					onSendToken={handleSendToken}
-				/>
+					footer={manageTokensFooter}
+				>
+					<ManageTokens
+						onNavigateToTokenDetail={handleNavigateToTokenDetail}
+						onSendToken={handleSendToken}
+						onCreateToken={() => goToView('create-token')}
+						onFooterChange={setManageTokensFooter}
+					/>
+				</PopupShellAction>
 			);
 		}
 
 		if (view === 'create-token') {
-			return<CreateToken onBack={handleCreateTokenBack} />;
+			return(
+				<PopupShellAction
+					title="Create Token"
+					titleIcon={<Plus size={16} />}
+					onBack={handleCreateTokenBack}
+					footer={createTokenFooter}
+				>
+					<CreateToken onBack={handleCreateTokenBack} onFooterChange={setCreateTokenFooter} />
+				</PopupShellAction>
+			);
 		}
 
 		if (view === 'create-storage') {
-			return<CreateStorage onBack={handleCreateStorageBack} />;
+			return(
+				<PopupShellAction
+					title="Create Storage"
+					titleIcon={<HardDrive size={16} />}
+					onBack={handleCreateStorageBack}
+					footer={createStorageFooter}
+				>
+					<CreateStorage
+						onBack={handleCreateStorageBack}
+						onFooterChange={setCreateStorageFooter}
+					/>
+				</PopupShellAction>
+			);
+		}
+
+		if (view === 'manage-storage') {
+			return(
+				<PopupShellAction
+					title="Manage Storage"
+					titleIcon={<Database size={16} />}
+					onBack={handleManageStorageBack}
+					footer={manageStorageFooter}
+				>
+					<ManageStorage
+						onCreateStorage={() => goToView('create-storage')}
+						onFooterChange={setManageStorageFooter}
+					/>
+				</PopupShellAction>
+			);
 		}
 
 		if (view === 'developer') {

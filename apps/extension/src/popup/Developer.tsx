@@ -2757,9 +2757,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
   			return renderMainView();
   		case 'manage-storage':
   			return(
-  				<ManageStorage
-  					onBack={() => navigateBack({ fallbackView: 'main' })}
-  				/>
+  				<ManageStorage />
   			);
   		case 'token-detail':
   			return renderTokenDetailView();

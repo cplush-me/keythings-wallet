@@ -1,6 +1,6 @@
 import React from 'react';
-import { AlertTriangle, Coins, ArrowLeft } from 'lucide-react';
-import { BackButton, Button } from '~/components/ui';
+import { AlertTriangle, Coins, Plus } from 'lucide-react';
+import { Button } from '~/components/ui';
 import ActionButton from './components/ActionButton';
 import { SkeletonCard } from './components/SkeletonCard';
 import { useProgressiveList } from '~/lib/use-progressive-list';
@@ -23,12 +23,13 @@ import { secureLogger } from '~/lib/secure-logger';
 
 type ManageTokensProps = {
 	onTokenSelect?: (token: TokenInfo) => void;
-	onBack?: () => void;
 	onNavigateToTokenDetail?: (token: TokenInfo) => void;
 	onSendToken?: (token: TokenInfo) => void;
+	onCreateToken?: () => void;
+	onFooterChange?: (footer: React.ReactNode) => void;
 };
 
-export default function ManageTokens({ onTokenSelect, onBack, onNavigateToTokenDetail, onSendToken }: ManageTokensProps) {
+export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, onSendToken, onCreateToken, onFooterChange }: ManageTokensProps) {
 	const { account, client, network } = useKeeta(
 		state => ({ account: state.account, client: state.client, network: state.network }),
 		shallow
@@ -247,130 +248,131 @@ export default function ManageTokens({ onTokenSelect, onBack, onNavigateToTokenD
 		}
 	};
 
+	// Footer
+	const footerContent = React.useMemo(() => (
+		<div className="pinned-actions">
+			<ActionButton
+				label="Add new token"
+				icon={<Plus size={16} />}
+				onClick={onCreateToken}
+				variant="primary"
+				fullWidth
+				disabled={!onCreateToken}
+			/>
+		</div>
+	), [onCreateToken]);
+
+	React.useEffect(() => {
+		if (onFooterChange) {
+			onFooterChange(footerContent);
+		}
+	}, [onFooterChange, footerContent]);
+
 	return(
-		<div className="developer-page contacts-page sliding-panel sliding-panel--current">
-			<div className="contacts-navbar developer-navbar">
-				<div className="contacts-navbar-left">
-					{onBack ? (
-						<BackButton onClick={onBack} icon={<ArrowLeft size={14} />}>
-							Back
-						</BackButton>
-					) : null}
-				</div>
-				<div className="contacts-navbar-center" />
-				<div className="contacts-navbar-right">
-					<div className="contacts-navbar-title developer-navbar-title">
-						<Coins size={16} />
-						<span>Manage Tokens</span>
-					</div>
-				</div>
+		<div className="manage-tokens-content">
+			<div className="unified-page-header">
+				<h1>Manage Tokens</h1>
+				<p>View and manage your created tokens</p>
 			</div>
 
-			<div className="contacts-content developer-content developer-content--manage-tokens">
-				<div className="unified-page-header">
-					<h1>Manage Tokens</h1>
-					<p>View and manage your created tokens</p>
-				</div>
-
-				<div className="developer-manage-tokens">
-					{tokensError ? (
-						<div className="developer-error" role="alert">
-							<AlertTriangle size={24} />
-							<p>{tokensError}</p>
-							<ActionButton
-								label="Retry"
-								icon={<Coins size={16} />}
-								variant="primary"
-								onClick={() => {
-									void loadCreatedTokens({ showSkeleton: true, force: true });
-								}}
-							/>
+			<div className="developer-manage-tokens">
+				{tokensError ? (
+					<div className="developer-error" role="alert">
+						<AlertTriangle size={24} />
+						<p>{tokensError}</p>
+						<ActionButton
+							label="Retry"
+							icon={<Coins size={16} />}
+							variant="primary"
+							onClick={() => {
+								void loadCreatedTokens({ showSkeleton: true, force: true });
+							}}
+						/>
+					</div>
+				) : tokensLoading && (!createdTokens || createdTokens.length === 0) ? (
+					<div className="virtualized-card-list developer-manage-tokens-list" aria-busy="true" aria-live="polite">
+						<div className="token-card-list">
+							{manageTokenSkeletons}
 						</div>
-					) : tokensLoading && (!createdTokens || createdTokens.length === 0) ? (
-						<div className="virtualized-card-list developer-manage-tokens-list" aria-busy="true" aria-live="polite">
-							<div className="token-card-list">
-								{manageTokenSkeletons}
-							</div>
-						</div>
-					) : (
-						<div className="virtualized-card-list developer-manage-tokens-list" ref={manageTokensContainerRef}>
-							<div
-								className="token-card-list"
-								aria-live="polite"
-								data-refreshing={tokensRefreshing ? 'true' : undefined}
-							>
-								{!createdTokens || createdTokens.length === 0 ? (
-									<div className="token-card-list-empty" role="status" aria-live="polite">
-										No tokens found
-									</div>
-								) : (
-									<>
-										{visibleTokens.map((token) => {
-											const iconSrc = getTokenIconSrc(token);
-											const fallbackLabel = token.ticker?.substring(0, 2).toUpperCase() || 'T';
+					</div>
+				) : (
+					<div className="virtualized-card-list developer-manage-tokens-list" ref={manageTokensContainerRef}>
+						<div
+							className="token-card-list"
+							aria-live="polite"
+							data-refreshing={tokensRefreshing ? 'true' : undefined}
+						>
+							{!createdTokens || createdTokens.length === 0 ? (
+								<div className="token-card-list-empty" role="status" aria-live="polite">
+									No tokens found
+								</div>
+							) : (
+								<>
+									{visibleTokens.map((token) => {
+										const iconSrc = getTokenIconSrc(token);
+										const fallbackLabel = token.ticker?.substring(0, 2).toUpperCase() || 'T';
 
-											return(
-												<div
-													key={token.address}
-													className="token-card token-card--clickable"
-													onClick={() => handleTokenClick(token)}
-													role="button"
-													tabIndex={0}
-													onKeyDown={(e) => {
-														if (e.key === 'Enter' || e.key === ' ') {
-															e.preventDefault();
-															handleTokenClick(token);
-														}
-													}}
-												>
-													<div className="token-card-icon">
-														{iconSrc ? (
-															<img src={iconSrc} alt={`${token.ticker || 'Token'} icon`} />
-														) : (
-															<div className="token-card-fallback">
-																<span>{fallbackLabel}</span>
-															</div>
-														)}
-													</div>
-
-													<div className="token-card-meta">
-														<span className={`token-card-name ${token.ticker === 'KTA' ? 'text-yellow-400' : ''}`}>
-															{token.name === 'KeetaNet Base Token for the Network' ? 'Keeta' : token.name}
-														</span>
-														{token.ticker ? <span className="token-card-symbol">{token.ticker}</span> : null}
-													</div>
-
-													<div className="token-card-amount">
-														<span className="token-card-amount-value">{formatTokenSupply(token)}</span>
-														{token.ticker ? <span className="token-card-amount-ticker">{token.ticker}</span> : null}
-													</div>
+										return(
+											<div
+												key={token.address}
+												className="token-card token-card--clickable"
+												onClick={() => handleTokenClick(token)}
+												role="button"
+												tabIndex={0}
+												onKeyDown={(e) => {
+													if (e.key === 'Enter' || e.key === ' ') {
+														e.preventDefault();
+														handleTokenClick(token);
+													}
+												}}
+											>
+												<div className="token-card-icon">
+													{iconSrc ? (
+														<img src={iconSrc} alt={`${token.ticker || 'Token'} icon`} />
+													) : (
+														<div className="token-card-fallback">
+															<span>{fallbackLabel}</span>
+														</div>
+													)}
 												</div>
-											);
-										})}
-										{hasMoreTokens ? (
-											<>
-												{isLoadingMoreTokens ? (
-													<SkeletonCard className="token-card token-card--skeleton" />
-												) : null}
-												<div ref={manageTokensSentinelRef} className="virtualized-list-sentinel" aria-hidden="true" />
-												<Button
-													type="button"
-													className="virtualized-load-more"
-													onClick={loadMoreTokens}
-													disabled={isLoadingMoreTokens}
-													variant="surface"
-													size="compact"
-												>
-													{isLoadingMoreTokens ? 'Loading more tokens…' : 'Load more tokens'}
-												</Button>
-											</>
-										) : null}
-									</>
-								)}
-							</div>
+
+												<div className="token-card-meta">
+													<span className={`token-card-name ${token.ticker === 'KTA' ? 'text-yellow-400' : ''}`}>
+														{token.name === 'KeetaNet Base Token for the Network' ? 'Keeta' : token.name}
+													</span>
+													{token.ticker ? <span className="token-card-symbol">{token.ticker}</span> : null}
+												</div>
+
+												<div className="token-card-amount">
+													<span className="token-card-amount-value">{formatTokenSupply(token)}</span>
+													{token.ticker ? <span className="token-card-amount-ticker">{token.ticker}</span> : null}
+												</div>
+											</div>
+										);
+									})}
+									{hasMoreTokens ? (
+										<>
+											{isLoadingMoreTokens ? (
+												<SkeletonCard className="token-card token-card--skeleton" />
+											) : null}
+											<div ref={manageTokensSentinelRef} className="virtualized-list-sentinel" aria-hidden="true" />
+											<Button
+												type="button"
+												className="virtualized-load-more"
+												onClick={loadMoreTokens}
+												disabled={isLoadingMoreTokens}
+												variant="surface"
+												size="compact"
+											>
+												{isLoadingMoreTokens ? 'Loading more tokens…' : 'Load more tokens'}
+											</Button>
+										</>
+									) : null}
+								</>
+							)}
 						</div>
-					)}
-				</div>
+					</div>
+				)}
 			</div>
 		</div>
 	);

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Coffee } from 'lucide-react';
+import { Coffee } from 'lucide-react';
 import { Button, Input } from '~/components/ui';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import ActionButton from './components/ActionButton';
@@ -15,10 +15,11 @@ export const KEYTHINGS_TIP_ADDRESS =
 const QUICK_AMOUNTS = ['1', '10', '100'];
 
 type BuyCoffeeProps = {
-	onBack: () => void;
 	onSubmitTip: (amount: string) => void;
 	client?: KeetaNet.UserClient;
 	baseTokenAddress?: string;
+	/** Callback to provide footer content for shell integration */
+	onFooterChange?: (footer: React.ReactNode) => void;
 };
 
 const formatAddress = (value: string): string =>
@@ -42,7 +43,12 @@ const sanitizeAmount = (value: string): string => {
 	return`${safeWhole}.${safeFractional}`.replace(/\.$/, '');
 };
 
-export default function BuyCoffee({ onBack, onSubmitTip, client, baseTokenAddress: _baseTokenAddress }: BuyCoffeeProps) {
+/**
+ * BuyCoffee content component - displays tip form.
+ * Note: Header/navbar is provided by PopupShellAction at the Dashboard layer.
+ * Footer is exposed via renderFooter for shell integration.
+ */
+export default function BuyCoffee({ onSubmitTip, client, baseTokenAddress: _baseTokenAddress, onFooterChange }: BuyCoffeeProps) {
 	const [selectedQuickAmount, setSelectedQuickAmount] = useState<string | null>(null);
 	const [customAmount, setCustomAmount] = useState('');
 
@@ -148,133 +154,125 @@ export default function BuyCoffee({ onBack, onSubmitTip, client, baseTokenAddres
 
 	const formId = 'tip-form';
 
-	return(
-		<div className="contacts-page tip-page token-form-page">
-			<div className="contacts-navbar tip-navbar">
-				<div className="contacts-navbar-left">
-					<button type="button" className="back-chip" onClick={onBack}>
-						<ArrowLeft size={14} />
-						<span>Back</span>
-					</button>
-				</div>
-				<div className="contacts-navbar-center" />
-				<div className="contacts-navbar-right">
-					<div className="contacts-navbar-title">
-						<Coffee size={16} />
-						<span>Send a tip</span>
-					</div>
-				</div>
+	// Expose footer content via onFooterChange for shell integration
+	const footerContent = (
+		<>
+			<div className="operation-fee-row">
+				<span className="operation-fee-label">Operation Fee:</span>
+				<span className="operation-fee-value">
+					{!isFeeEnabled
+						? '-'
+						: feeLoading
+							? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
+							: feeError
+								? '—'
+								: (feeKta ?? '—')}
+				</span>
 			</div>
+			<ActionButton
+				type="submit"
+				form={formId}
+				label={`Tip ${selectedAmount || '0'} KTA`}
+				icon={<Coffee size={18} />}
+				variant="primary"
+				fullWidth
+				disabled={!hasValidAmount}
+			/>
+		</>
+	);
 
-			<div className="contacts-content tip-content">
-				<div className="token-form-layout">
-					<div className="unified-page-header token-form-header">
-						<h1>Send a tip</h1>
-						<p>Support keythings.xyz with a quick KTA tip</p>
-					</div>
+	useEffect(() => {
+		if (onFooterChange) {
+			onFooterChange(footerContent);
+		}
+	}, [onFooterChange, footerContent]);
 
-					<div className="token-form-body">
-						<form id={formId} className="token-form" onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}>
-							<div className="token-form-fields">
-								<div className="token-field-section">
-									<h3 id="tip-recipient-heading" className="send-section-title">
-										Tip recipient
-									</h3>
-									<div className="tip-recipient-card">
-										<div className="tip-recipient-avatar">
-											<Coffee size={20} />
-										</div>
-										<div className="tip-recipient-details">
-											<span className="tip-recipient-name">keythings.xyz</span>
-											<div className="tip-recipient-address-container">
-												<span
-													className="tip-recipient-address"
-													role="button"
-													tabIndex={0}
-													onClick={handleCopyAddress}
-													onKeyDown={(event) => {
-														if (event.key === 'Enter' || event.key === ' ') {
-															event.preventDefault();
-															void handleCopyAddress();
-														}
-													}}
-												>
-													{formatAddress(KEYTHINGS_TIP_ADDRESS)}
-												</span>
-											</div>
-										</div>
+	return(
+		<div className="tip-content">
+			<div className="token-form-layout">
+				<div className="unified-page-header token-form-header">
+					<h1>Send a tip</h1>
+					<p>Support keythings.xyz with a quick KTA tip</p>
+				</div>
+
+				<div className="token-form-body">
+					<form id={formId} className="token-form" onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}>
+						<div className="token-form-fields">
+							<div className="token-field-section">
+								<h3 id="tip-recipient-heading" className="send-section-title">
+									Tip recipient
+								</h3>
+								<div className="tip-recipient-card">
+									<div className="tip-recipient-avatar">
+										<Coffee size={20} />
 									</div>
-								</div>
-
-								<div className="token-field-section">
-									<h3 id="tip-quick-amounts-heading" className="send-section-title">
-										Quick amounts
-									</h3>
-									<div className="tip-quick-amounts">
-										{QUICK_AMOUNTS.map((amount) => {
-											const isActive = selectedQuickAmount === amount && !customAmount;
-											return(
-												<Button
-													key={amount}
-													type="button"
-													className={`tip-quick-amount${isActive ? ' tip-quick-amount--active' : ''}`}
-													onClick={() => handleQuickAmountClick(amount)}
-													variant="surface"
-													size="compact"
-												>
-													{amount} KTA
-												</Button>
-											);
-										})}
-									</div>
-								</div>
-
-								<div className="token-field-section">
-									<h3 id="tip-custom-amount-heading" className="send-section-title">
-										Custom amount
-									</h3>
-									<div className="tip-input-wrapper">
-										<Input
-											type="text"
-											inputMode="decimal"
-											pattern="[0-9]*[.,]?[0-9]*"
-											placeholder="Enter custom amount"
-											className="tip-input"
-											value={customAmount}
-											onChange={handleCustomAmountChange}
-										/>
-										<span className="tip-input-suffix">KTA</span>
+									<div className="tip-recipient-details">
+										<span className="tip-recipient-name">keythings.xyz</span>
+										<div className="tip-recipient-address-container">
+											<span
+												className="tip-recipient-address"
+												role="button"
+												tabIndex={0}
+												onClick={handleCopyAddress}
+												onKeyDown={(event) => {
+													if (event.key === 'Enter' || event.key === ' ') {
+														event.preventDefault();
+														void handleCopyAddress();
+													}
+												}}
+											>
+												{formatAddress(KEYTHINGS_TIP_ADDRESS)}
+											</span>
+										</div>
 									</div>
 								</div>
 							</div>
-						</form>
-					</div>
 
-					<div className="pinned-actions token-form-actions">
-						<div className="operation-fee-row">
-							<span className="operation-fee-label">Operation Fee:</span>
-							<span className="operation-fee-value">
-								{!isFeeEnabled
-									? '-'
-									: feeLoading
-										? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
-										: feeError
-											? '—'
-											: (feeKta ?? '—')}
-							</span>
+							<div className="token-field-section">
+								<h3 id="tip-quick-amounts-heading" className="send-section-title">
+									Quick amounts
+								</h3>
+								<div className="tip-quick-amounts">
+									{QUICK_AMOUNTS.map((amount) => {
+										const isActive = selectedQuickAmount === amount && !customAmount;
+										return(
+											<Button
+												key={amount}
+												type="button"
+												className={`tip-quick-amount${isActive ? ' tip-quick-amount--active' : ''}`}
+												onClick={() => handleQuickAmountClick(amount)}
+												variant="surface"
+												size="compact"
+											>
+												{amount} KTA
+											</Button>
+										);
+									})}
+								</div>
+							</div>
+
+							<div className="token-field-section">
+								<h3 id="tip-custom-amount-heading" className="send-section-title">
+									Custom amount
+								</h3>
+								<div className="tip-input-wrapper">
+									<Input
+										type="text"
+										inputMode="decimal"
+										pattern="[0-9]*[.,]?[0-9]*"
+										placeholder="Enter custom amount"
+										className="tip-input"
+										value={customAmount}
+										onChange={handleCustomAmountChange}
+									/>
+									<span className="tip-input-suffix">KTA</span>
+								</div>
+							</div>
 						</div>
-						<ActionButton
-							type="submit"
-							form={formId}
-							label={`Tip ${selectedAmount || '0'} KTA`}
-							icon={<Coffee size={18} />}
-							variant="primary"
-							fullWidth
-							disabled={!hasValidAmount}
-						/>
-					</div>
+					</form>
 				</div>
 			</div>
 		</div>
 	);
 }
+

@@ -2,70 +2,70 @@ import { test, expect } from './fixtures/extension-fixture';
 import { TEST_WALLETS, TEST_TIMEOUTS } from './fixtures/test-wallet-data';
 
 test.describe('Wallet Creation Flow', () => {
-  test.beforeEach(async ({ extensionHarness }) => {
-    await extensionHarness.resetExtension();
-  });
+	test.beforeEach(async ({ extensionHarness }) => {
+		await extensionHarness.resetExtension();
+	});
 
-  test('creates new wallet and displays recovery phrase', async ({ extensionPage }) => {
-    const { name, password } = TEST_WALLETS.PRIMARY;
+	test('creates new wallet and displays recovery phrase', async ({ extensionPage }) => {
+		const { name, password } = TEST_WALLETS.PRIMARY;
 
-    // Click "New wallet"
-    await extensionPage.clickNewWallet();
+		// Click "New wallet"
+		await extensionPage.clickNewWallet();
 
-    // Fill creation form
-    await extensionPage.fillCreationForm(name, password);
+		// Fill creation form
+		await extensionPage.fillCreationForm(name, password);
 
-    // Generate recovery phrase
-    await extensionPage.generateRecoveryPhrase();
+		// Generate recovery phrase
+		await extensionPage.generateRecoveryPhrase();
 
-    // Verify recovery phrase screen appears
-    await expect(extensionPage.page.locator('.mnemonic-table')).toBeVisible({
-      timeout: TEST_TIMEOUTS.ANIMATION,
-    });
+		// Verify recovery phrase screen appears
+		await expect(extensionPage.page.locator('.mnemonic-table')).toBeVisible({
+			timeout: TEST_TIMEOUTS.ANIMATION
+		});
 
-    // Verify 24 words are displayed
-    const words = await extensionPage.getMnemonicWords();
-    expect(words.length).toBe(24);
-    
-    // Verify each word is not empty
-    for (const word of words) {
-      expect(word.trim()).toBeTruthy();
-    }
-  });
+		// Verify 24 words are displayed
+		const words = await extensionPage.getMnemonicWords();
+		expect(words.length).toBe(24);
 
-  test('validates password strength during creation', async ({ extensionPage }) => {
-    const { name } = TEST_WALLETS.PRIMARY;
-    const weakPassword = 'weak123';
+		// Verify each word is not empty
+		for (const word of words) {
+			expect(word.trim()).toBeTruthy();
+		}
+	});
 
-    await extensionPage.clickNewWallet();
-    await extensionPage.page.fill('#createName', name);
-    await extensionPage.page.fill('#createPassword', weakPassword);
-    await extensionPage.page.fill('#createConfirm', weakPassword);
+	test('validates password strength during creation', async ({ extensionPage }) => {
+		const { name } = TEST_WALLETS.PRIMARY;
+		const weakPassword = 'weak123';
 
-    // Generate button should be disabled for weak password
-    const generateButton = extensionPage.page.locator('text=Generate recovery phrase');
+		await extensionPage.clickNewWallet();
+		await extensionPage.page.fill('#createName', name);
+		await extensionPage.page.fill('#createPassword', weakPassword);
+		await extensionPage.page.fill('#createConfirm', weakPassword);
 
-    // Check if button is disabled or shows weak password indicator
-    const passwordStrength = extensionPage.page.locator('.password-strength');
-    // Weak password shows missing requirements like "8+ chars, uppercase, symbol"
-    await expect(passwordStrength).toBeVisible();
-    await expect(generateButton).toBeDisabled();
-  });
+		// Generate button should be disabled for weak password
+		const generateButton = extensionPage.page.locator('text=Generate recovery phrase');
 
-  test('validates passwords match during creation', async ({ extensionPage }) => {
-    const { name, password } = TEST_WALLETS.PRIMARY;
+		// Check if button is disabled or shows weak password indicator
+		const passwordStrength = extensionPage.page.locator('.password-strength');
+		// Weak password shows missing requirements like "8+ chars, uppercase, symbol"
+		await expect(passwordStrength).toBeVisible();
+		await expect(generateButton).toBeDisabled();
+	});
 
-    await extensionPage.clickNewWallet();
-    await extensionPage.page.fill('#createName', name);
-    await extensionPage.page.fill('#createPassword', password);
-    await extensionPage.page.fill('#createConfirm', 'DifferentPassword123!');
+	test('validates passwords match during creation', async ({ extensionPage }) => {
+		const { name, password } = TEST_WALLETS.PRIMARY;
 
-    // Should show mismatch message
-    await expect(extensionPage.page.locator('text=Password not matching')).toBeVisible();
-    
-    // Generate button should be disabled
-    const generateButton = extensionPage.page.locator('text=Generate recovery phrase');
-    await expect(generateButton).toBeDisabled();
-  });
+		await extensionPage.clickNewWallet();
+		await extensionPage.page.fill('#createName', name);
+		await extensionPage.page.fill('#createPassword', password);
+		await extensionPage.page.fill('#createConfirm', 'DifferentPassword123!');
+
+		// Should show mismatch message
+		await expect(extensionPage.page.locator('text=Password not matching')).toBeVisible();
+
+		// Generate button should be disabled
+		const generateButton = extensionPage.page.locator('text=Generate recovery phrase');
+		await expect(generateButton).toBeDisabled();
+	});
 });
 

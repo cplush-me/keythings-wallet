@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { ArrowLeft, ChevronDown, Loader2, Plus, UserRoundPlus } from 'lucide-react';
+import { ChevronDown, Loader2, Plus, UserRoundPlus } from 'lucide-react';
 import { Button, Input, Textarea } from '~/components/ui';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { z } from 'zod';
@@ -13,7 +13,6 @@ import {
 
 
 type AddContactProps = {
-	onBack: () => void;
 	onComplete: () => void;
 	initialAddress?: string | null;
 };
@@ -113,7 +112,11 @@ const validateContactForm = (state: ContactFormState): ContactFormErrors => {
 	return newErrors;
 };
 
-const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddress }) => {
+/**
+ * AddContact content component - displays contact form.
+ * Note: Header/navbar is provided by PopupShellAction at the Dashboard layer.
+ */
+const AddContact: React.FC<AddContactProps> = ({ onComplete, initialAddress }) => {
 	const [form, setForm] = useState<ContactFormState>(defaultFormState(initialAddress));
 	const [errors, setErrors] = useState<ContactFormErrors>({});
 	const [isSubmitting, setIsSubmitting] = useState(false);
@@ -188,182 +191,165 @@ const AddContact: React.FC<AddContactProps> = ({ onBack, onComplete, initialAddr
 	}, [form, onComplete, sanitizeForm, validateForm]);
 
 	return(
-		<div className="add-contact-page">
-			<div className="add-contact-navbar">
-				<div className="add-contact-navbar-left">
-					<Button type="button" className="back-chip" onClick={onBack} variant="ghost" size="compact">
-						<ArrowLeft size={14} />
-						<span>Back</span>
-					</Button>
-				</div>
-				<div className="add-contact-navbar-center" />
-				<div className="add-contact-navbar-right">
-					<div className="add-contact-navbar-title">
-						<UserRoundPlus size={16} />
-						<span>Add Contact</span>
-					</div>
-				</div>
+		<div className="add-contact-content">
+			<div className="unified-page-header">
+				<h1>Add Contact</h1>
+				<p>Save a new contact to your address book</p>
 			</div>
 
-			<div className="contacts-content">
-				<div className="unified-page-header">
-					<h1>Add Contact</h1>
-					<p>Save a new contact to your address book</p>
-				</div>
+			<section className="add-contact-section">
+				<form className="add-contact-form" onSubmit={handleSubmit} noValidate>
+					{errors.form ? (
+						<div className="add-contact-form-error" role="alert">
+							{errors.form}
+						</div>
+					) : null}
 
-				<section className="add-contact-section">
-					<form className="add-contact-form" onSubmit={handleSubmit} noValidate>
-						{errors.form ? (
-							<div className="add-contact-form-error" role="alert">
-								{errors.form}
+					<div className="add-contact-label">
+						<label htmlFor="contact-name">Name</label>
+						<Input
+							id="contact-name"
+							type="text"
+							className="add-contact-input"
+							placeholder="Keeta Labs"
+							value={form.name}
+							onChange={handleInputChange('name')}
+							disabled={isSubmitting}
+						/>
+						{errors.name ? (
+							<span className="add-contact-field-error" role="alert">
+								{errors.name}
+							</span>
+						) : null}
+					</div>
+
+					<div className="add-contact-label">
+						<label htmlFor="contact-network">Network</label>
+						<div className="add-contact-network-control">
+							<div className="add-contact-network-icon" aria-hidden="true">
+								{(() => {
+									const iconUrl = getNetworkIconUrl(form.network);
+									if (!iconUrl) {
+										return(
+											<span className="add-contact-network-fallback">
+												{form.network === 'ethereum' ? 'ETH' : '??'}
+											</span>
+										);
+									}
+									return<img src={iconUrl} alt="" className="add-contact-network-icon-image" />;
+								})()}
+							</div>
+							<button
+								id="contact-network"
+								type="button"
+								className="add-contact-network-select"
+								onClick={() => setIsNetworkMenuOpen((open) => !open)}
+								aria-haspopup="listbox"
+								aria-expanded={isNetworkMenuOpen}
+								disabled={isSubmitting}
+							>
+								<span className="add-contact-network-select-label">
+									{NETWORK_OPTIONS.find((option) => option.value === form.network)?.label ?? 'Select network'}
+								</span>
+								<ChevronDown size={14} className="add-contact-network-select-chevron" />
+							</button>
+						</div>
+						{isNetworkMenuOpen ? (
+							<div className="add-contact-network-menu" role="listbox" aria-label="Network">
+								{NETWORK_OPTIONS.map((option) => (
+									<button
+										key={option.value}
+										type="button"
+										className={`add-contact-network-menu-item${form.network === option.value ? ' add-contact-network-menu-item--active' : ''
+										}`}
+										role="option"
+										aria-selected={form.network === option.value}
+										onClick={() => {
+											setForm((prev) => ({ ...prev, network: option.value }));
+											if (errors.network) {
+												setErrors((prev) => ({ ...prev, network: undefined }));
+											}
+											setIsNetworkMenuOpen(false);
+										}}
+									>
+										<div className="add-contact-network-menu-item-icon" aria-hidden="true">
+											{(() => {
+												const iconUrl = getNetworkIconUrl(option.value);
+												if (!iconUrl) {
+													return(
+														<span className="add-contact-network-fallback">
+															{option.value === 'ethereum' ? 'ETH' : '??'}
+														</span>
+													);
+												}
+												return<img src={iconUrl} alt="" className="add-contact-network-icon-image" />;
+											})()}
+										</div>
+										<span className="add-contact-network-menu-item-label">{option.label}</span>
+									</button>
+								))}
 							</div>
 						) : null}
+						{errors.network ? (
+							<span className="add-contact-field-error" role="alert">
+								{errors.network}
+							</span>
+						) : null}
+					</div>
 
-						<div className="add-contact-label">
-							<label htmlFor="contact-name">Name</label>
-							<Input
-								id="contact-name"
-								type="text"
-								className="add-contact-input"
-								placeholder="Keeta Labs"
-								value={form.name}
-								onChange={handleInputChange('name')}
-								disabled={isSubmitting}
-							/>
-							{errors.name ? (
-								<span className="add-contact-field-error" role="alert">
-									{errors.name}
-								</span>
-							) : null}
-						</div>
-
-						<div className="add-contact-label">
-							<label htmlFor="contact-network">Network</label>
-							<div className="add-contact-network-control">
-								<div className="add-contact-network-icon" aria-hidden="true">
-									{(() => {
-										const iconUrl = getNetworkIconUrl(form.network);
-										if (!iconUrl) {
-											return(
-												<span className="add-contact-network-fallback">
-													{form.network === 'ethereum' ? 'ETH' : '??'}
-												</span>
-											);
-										}
-										return<img src={iconUrl} alt="" className="add-contact-network-icon-image" />;
-									})()}
-								</div>
-								<button
-									id="contact-network"
-									type="button"
-									className="add-contact-network-select"
-									onClick={() => setIsNetworkMenuOpen((open) => !open)}
-									aria-haspopup="listbox"
-									aria-expanded={isNetworkMenuOpen}
-									disabled={isSubmitting}
-								>
-									<span className="add-contact-network-select-label">
-										{NETWORK_OPTIONS.find((option) => option.value === form.network)?.label ?? 'Select network'}
-									</span>
-									<ChevronDown size={14} className="add-contact-network-select-chevron" />
-								</button>
-							</div>
-							{isNetworkMenuOpen ? (
-								<div className="add-contact-network-menu" role="listbox" aria-label="Network">
-									{NETWORK_OPTIONS.map((option) => (
-										<button
-											key={option.value}
-											type="button"
-											className={`add-contact-network-menu-item${form.network === option.value ? ' add-contact-network-menu-item--active' : ''
-											}`}
-											role="option"
-											aria-selected={form.network === option.value}
-											onClick={() => {
-												setForm((prev) => ({ ...prev, network: option.value }));
-												if (errors.network) {
-													setErrors((prev) => ({ ...prev, network: undefined }));
-												}
-												setIsNetworkMenuOpen(false);
-											}}
-										>
-											<div className="add-contact-network-menu-item-icon" aria-hidden="true">
-												{(() => {
-													const iconUrl = getNetworkIconUrl(option.value);
-													if (!iconUrl) {
-														return(
-															<span className="add-contact-network-fallback">
-																{option.value === 'ethereum' ? 'ETH' : '??'}
-															</span>
-														);
-													}
-													return<img src={iconUrl} alt="" className="add-contact-network-icon-image" />;
-												})()}
-											</div>
-											<span className="add-contact-network-menu-item-label">{option.label}</span>
-										</button>
-									))}
-								</div>
-							) : null}
-							{errors.network ? (
-								<span className="add-contact-field-error" role="alert">
-									{errors.network}
-								</span>
-							) : null}
-						</div>
-
-						<div className="add-contact-label">
-							<label htmlFor="contact-address">
-								{form.network === 'keeta'
-									? 'Keeta address'
+					<div className="add-contact-label">
+						<label htmlFor="contact-address">
+							{form.network === 'keeta'
+								? 'Keeta address'
+								: form.network === 'base'
+									? 'Base address'
+									: 'Ethereum address'}
+						</label>
+						<Textarea
+							id="contact-address"
+							className="add-contact-textarea"
+							placeholder={
+								form.network === 'keeta'
+									? 'Paste a Keeta public key'
 									: form.network === 'base'
-										? 'Base address'
-										: 'Ethereum address'}
-							</label>
-							<Textarea
-								id="contact-address"
-								className="add-contact-textarea"
-								placeholder={
-									form.network === 'keeta'
-										? 'Paste a Keeta public key'
-										: form.network === 'base'
-											? 'Paste a Base address (0x...)'
-											: 'Paste an Ethereum address (0x...)'
-								}
-								value={form.address}
-								onChange={handleInputChange('address')}
-								disabled={isSubmitting}
-								rows={3}
-							/>
-							{errors.address ? (
-								<span className="add-contact-field-error" role="alert">
-									{errors.address}
-								</span>
-							) : null}
-						</div>
-
-						<Button
-							type="submit"
-							className="add-contact-submit"
+										? 'Paste a Base address (0x...)'
+										: 'Paste an Ethereum address (0x...)'
+							}
+							value={form.address}
+							onChange={handleInputChange('address')}
 							disabled={isSubmitting}
-							variant="primary"
-						>
-							{isSubmitting ? (
-								<>
-									<Loader2 size={16} className="animate-spin" />
-									<span>Adding contact...</span>
-								</>
-							) : (
-								<>
-									<Plus size={16} />
-									<span>Add contact</span>
-								</>
-							)}
-						</Button>
-					</form>
-				</section>
-			</div>
+							rows={3}
+						/>
+						{errors.address ? (
+							<span className="add-contact-field-error" role="alert">
+								{errors.address}
+							</span>
+						) : null}
+					</div>
+
+					<Button
+						type="submit"
+						className="add-contact-submit"
+						disabled={isSubmitting}
+						variant="primary"
+					>
+						{isSubmitting ? (
+							<>
+								<Loader2 size={16} className="animate-spin" />
+								<span>Adding contact...</span>
+							</>
+						) : (
+							<>
+								<Plus size={16} />
+								<span>Add contact</span>
+							</>
+						)}
+					</Button>
+				</form>
+			</section>
 		</div>
 	);
 };
 
 export default AddContact;
+

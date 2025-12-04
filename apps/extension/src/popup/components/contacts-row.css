@@ -120,6 +120,18 @@
   border-color: var(--checkbox-checked-border);
 }
 
+/* New modifiers for redesigned Contacts buttons using contacts-row-action */
+.contacts-row-action--success {
+  color: var(--accent);
+  border-color: var(--input-border-hover);
+  background: var(--surface-veil-bold);
+}
+
+.contacts-row-action--danger {
+  color: var(--danger);
+  border-color: var(--checkbox-checked-border);
+}
+
 .contacts-row-btn:disabled,
 .contacts-row-action:disabled {
   opacity: 0.6;

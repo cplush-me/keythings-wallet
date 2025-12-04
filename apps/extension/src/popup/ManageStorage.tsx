@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Database, ExternalLink, HardDrive, Loader2 } from 'lucide-react';
-import { BackButton, Button } from '~/components/ui';
+import { AlertTriangle, Database, ExternalLink, HardDrive, Loader2, Plus } from 'lucide-react';
+import { Button } from '~/components/ui';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import { SkeletonCard } from './components/SkeletonCard';
@@ -58,7 +58,8 @@ type ClientWithStorageInfo = {
 };
 
 type ManageStorageProps = {
-	onBack?: () => void;
+	onCreateStorage?: () => void;
+	onFooterChange?: (footer: React.ReactNode) => void;
 };
 
 const StorageInfoSchema = z.looseObject({
@@ -67,7 +68,7 @@ const StorageInfoSchema = z.looseObject({
 	metadata: z.string().optional()
 });
 
-const ManageStorage: React.FC<ManageStorageProps> = ({ onBack }) => {
+const ManageStorage: React.FC<ManageStorageProps> = ({ onCreateStorage, onFooterChange }) => {
 	const { client, account, network } = useUserClient();
 	const [storageAccounts, setStorageAccounts] = useState<StorageRow[]>([]);
 	const [loading, setLoading] = useState(false);
@@ -365,47 +366,67 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onBack }) => {
 		);
 	}
 
+	// Footer
+	const footerContent = React.useMemo(() => (
+		<div className="pinned-actions">
+			<Button
+				type="button"
+				className="w-full"
+				onClick={onCreateStorage}
+				variant="primary"
+				disabled={!onCreateStorage}
+			>
+				<Plus size={16} className="mr-2" />
+				<span>Create Storage</span>
+			</Button>
+		</div>
+	), [onCreateStorage]);
+
+	React.useEffect(() => {
+		if (onFooterChange) {
+			onFooterChange(footerContent);
+		}
+	}, [onFooterChange, footerContent]);
+
 	return(
-		<div className="developer-page contacts-page sliding-panel sliding-panel--current">
-			<div className="contacts-content developer-content developer-content--manage-tokens">
-				<div className="unified-page-header">
-					<h1>Manage Storage</h1>
-					<p>View your storage accounts and their permissions.</p>
+		<div className="manage-storage-content">
+			<div className="unified-page-header">
+				<h1>Manage Storage</h1>
+				<p>View your storage accounts and their permissions.</p>
+			</div>
+
+			{!accountAddress || !client ? (
+				<div className="developer-error" role="alert">
+					<AlertTriangle size={24} />
+					<p>Unlock your wallet to manage storage accounts.</p>
 				</div>
+			) : null}
 
-				{!accountAddress || !client ? (
-					<div className="developer-error" role="alert">
-						<AlertTriangle size={24} />
-						<p>Unlock your wallet to manage storage accounts.</p>
-					</div>
-				) : null}
+			{error && (
+				<div className="developer-error" role="alert">
+					<p>{error}</p>
+					<Button
+						type="button"
+						variant="surface"
+						size="compact"
+						onClick={() => {
+							void loadStorageAccounts();
+						}}
+					>
+						Retry
+					</Button>
+				</div>
+			)}
 
-				{error && (
-					<div className="developer-error" role="alert">
-						<p>{error}</p>
-						<Button
-							type="button"
-							variant="surface"
-							size="compact"
-							onClick={() => {
-								void loadStorageAccounts();
-							}}
-						>
-							Retry
-						</Button>
-					</div>
-				)}
-
-				<div className="virtualized-card-list developer-manage-tokens-list" aria-busy={loading} aria-live="polite">
-					<div className="token-card-list">
-						{shouldShowSkeleton
-							? skeletonItems
-							: storageAccounts.length === 0
-								? (
-									<div className="virtual-table-empty">No storage accounts found.</div>
-								)
-								: storageAccounts.map((row) => renderStorageCard(row))}
-					</div>
+			<div className="virtualized-card-list developer-manage-tokens-list" aria-busy={loading} aria-live="polite">
+				<div className="token-card-list">
+					{shouldShowSkeleton
+						? skeletonItems
+						: storageAccounts.length === 0
+							? (
+								<div className="virtual-table-empty">No storage accounts found.</div>
+							)
+							: storageAccounts.map((row) => renderStorageCard(row))}
 				</div>
 			</div>
 		</div>

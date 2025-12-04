@@ -105,6 +105,19 @@
   /* Isolate content layout */
 }
 
+/* When Contacts is rendered inside PopupShellAction, let the shell own
+   the horizontal padding and scroll behavior to avoid double-padding and
+   nested scroll containers. */
+.popup-shell-action .contacts-page {
+  height: 100%;
+}
+
+.popup-shell-action .contacts-content {
+  padding: 0;
+  overflow-y: visible;
+  max-height: none;
+}
+
 .tip-content {
   display: flex;
   flex-direction: column;

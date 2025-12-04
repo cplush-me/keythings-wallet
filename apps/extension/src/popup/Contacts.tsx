@@ -1,5 +1,5 @@
 ﻿import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Copy, Loader2, Plus, Trash2, UserRoundPlus } from 'lucide-react';
+import { Copy, Loader2, Plus, Trash2, UserRoundPlus } from 'lucide-react';
 import { Button } from '~/components/ui';
 import './components/contacts-row.css';
 import { getContacts, removeContact, type ContactRecord } from '~/lib/contacts';
@@ -19,8 +19,6 @@ const getContactNetworkIconUrl = (network?: ContactRecord['network']): string =>
 };
 
 type ContactsProps = {
-	onBack: () => void;
-	initialAddress?: string | null;
 	onAddContact?: () => void;
 };
 
@@ -65,7 +63,7 @@ const ContactRow: React.FC<{
 			<div className="contacts-row-actions">
 				<Button
 					type="button"
-					className={`contacts-row-btn ${copied ? 'contacts-row-btn--success' : ''}`}
+					className={`contacts-row-action ${copied ? 'contacts-row-action--success' : ''}`}
 					onClick={async () => {
 						try {
 							await copyTextToClipboardSecure(contact.address);
@@ -78,25 +76,25 @@ const ContactRow: React.FC<{
 					variant="surface"
 					size="compact"
 				>
-					<Copy size={16} />
+					<Copy size={18} />
 				</Button>
 				<Button
 					type="button"
-					className="contacts-row-btn contacts-row-btn--danger"
+					className="contacts-row-action contacts-row-action--danger"
 					onClick={() => onRemove(contact)}
 					aria-label={`Remove ${contact.name}`}
 					disabled={removing}
-					variant="danger"
+					variant="surface"
 					size="compact"
 				>
-					{removing ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+					{removing ? <Loader2 size={18} className="animate-spin" /> : <Trash2 size={18} />}
 				</Button>
 			</div>
 		</div>
 	);
 };
 
-const Contacts: React.FC<ContactsProps> = ({ onBack, onAddContact }) => {
+const Contacts: React.FC<ContactsProps> = ({ onAddContact }) => {
 	const [loading, setLoading] = useState(true);
 	const [contacts, setContacts] = useState<ContactRecord[]>([]);
 	const [removeState, setRemoveState] = useState<RemoveState>({ contactId: null, processing: false });
@@ -148,21 +146,6 @@ const Contacts: React.FC<ContactsProps> = ({ onBack, onAddContact }) => {
 
 	return(
 		<div className="contacts-page">
-			<div className="contacts-navbar">
-				<div className="contacts-navbar-left">
-					<Button type="button" className="back-chip" onClick={onBack} variant="ghost" size="compact">
-						<ArrowLeft size={14} />
-						<span>Back</span>
-					</Button>
-				</div>
-				<div className="contacts-navbar-center" />
-				<div className="contacts-navbar-right">
-					<div className="contacts-navbar-title">
-						<UserRoundPlus size={16} />
-						<span>Contacts</span>
-					</div>
-				</div>
-			</div>
 			<div className="unified-page-header">
 				<h1>Contacts</h1>
 				<p>Manage your saved Keeta addresses and contacts</p>
