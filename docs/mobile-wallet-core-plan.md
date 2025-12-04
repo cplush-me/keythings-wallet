@@ -57,7 +57,7 @@ You already have a Bun workspace monorepo skeleton (package.json has workspaces:
 - Extension app lives at root.
 - Shared core lives in `packages/wallet-core`.
 - Vite hard-aliases the core to its built output (`vite.config.ts` → `@keetanetwork/wallet-core` → `packages/wallet-core/dist/index.js`).
-- Lint/typecheck configs target only the extension (`eslint.config.cjs` ignores `packages/wallet-core/**`; `tsconfig.json`/`tsconfig.eslint.json` don’t include package code).
+- Lint/typecheck configs target only the extension (`eslint.config.mjs` ignores `packages/wallet-core/**`; `tsconfig.json`/`tsconfig.eslint.json` don’t include package code).
 - Build script runs `build:wallet-core` then the extension.
 
 ### Ready signals

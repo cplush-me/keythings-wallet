@@ -1,5 +1,5 @@
 module.exports = {
-	content: ['./src/**/*.{html,js,ts,jsx,tsx}'],
+	content: ['./apps/extension/src/**/*.{html,js,ts,jsx,tsx}'],
 	safelist: [
 		'text-danger',
 		'text-success',

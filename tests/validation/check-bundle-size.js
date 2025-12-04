@@ -4,14 +4,14 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 
 const budgets = [
-  { file: 'dist/keeta-sdk.js', maxBytes: 1_900_000, label: 'KeetaNet SDK bundle' },
-  { file: 'dist/vendor.js', maxBytes: 550_000, label: 'Shared vendor chunk' },
-  { file: 'dist/popup.js', maxBytes: 520_000, label: 'Popup UI bundle' },
-  { file: 'dist/service-worker.js', maxBytes: 200_000, label: 'Service worker bundle' },
+  { file: 'apps/extension/dist/keeta-sdk.js', maxBytes: 1_900_000, label: 'KeetaNet SDK bundle' },
+  { file: 'apps/extension/dist/vendor.js', maxBytes: 550_000, label: 'Shared vendor chunk' },
+  { file: 'apps/extension/dist/popup.js', maxBytes: 520_000, label: 'Popup UI bundle' },
+  { file: 'apps/extension/dist/service-worker.js', maxBytes: 200_000, label: 'Service worker bundle' },
   // Updated budget for popup styles to account for current Tailwind/CSS footprint
-  { file: 'dist/popup.css', maxBytes: 300_000, label: 'Popup styles' },
-  { file: 'dist/processing-animation.mp4', maxBytes: 800_000, label: 'Onboarding animation asset' },
-  { file: 'dist/keythings-logo.png', maxBytes: 1_600_000, label: 'Primary logo asset' },
+  { file: 'apps/extension/dist/popup.css', maxBytes: 300_000, label: 'Popup styles' },
+  { file: 'apps/extension/dist/processing-animation.mp4', maxBytes: 800_000, label: 'Onboarding animation asset' },
+  { file: 'apps/extension/dist/keythings-logo.png', maxBytes: 1_600_000, label: 'Primary logo asset' },
 ];
 
 const aggregateBudget = {
@@ -41,12 +41,12 @@ const collectFiles = async (root) => {
 };
 
 const main = async () => {
-  const distDir = path.resolve(process.cwd(), 'dist');
+  const distDir = path.resolve(process.cwd(), 'apps/extension/dist');
 
   try {
     await fs.access(distDir);
   } catch (error) {
-    throw new Error('Missing dist/. Run bun run build before checking bundle budgets.');
+    throw new Error('Missing apps/extension/dist/. Run bun run build before checking bundle budgets.');
   }
 
   const files = await collectFiles(distDir);

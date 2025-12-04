@@ -6,12 +6,12 @@ Official site: https://keythings.xyz
 
 This repository is a Bun workspace/monorepo that contains:
 
-- The **Keythings Wallet** browser extension app (under `src/`).
+- The **Keythings Wallet** browser extension app (under `apps/extension/src/`).
 - The reusable **`@keetanetwork/wallet-core`** library (under `packages/wallet-core`), which can be consumed independently in other applications.
 
 ## Release Status & Security
 
-- **Current version:** `0.5.0` (Chrome Web Store / `dist/manifest.json`).
+- **Current version:** `0.5.0` (Chrome Web Store / `apps/extension/dist/manifest.json`).
 - **Non-custodial:** The wallet never holds user funds or private keys; all sensitive material stays in the browser.
 - **Audit status:** v0.5.0 is an early, unaudited release intended for testing and developer experimentation while the Keythings brand and ecosystem are being established.
 - **Usage guidance:** Do **not** rely on this version for high-value mainnet holdings or mission-critical production flows yet. Treat the `0.5.x` line as **beta** until a formal third-party security audit has been completed.
@@ -61,7 +61,7 @@ Ensure the following tools are installed locally before working with the project
    location that Tailwind expects, so the WASM transformer is always available.
    Running the provided script ensures compatibility across Node and Bun
    versions without requiring manual environment tweaks.
-3. Load the generated `dist/` directory as described in [Loading the Extension](#loading-the-extension).
+3. Load the generated `apps/extension/dist/` directory as described in [Loading the Extension](#loading-the-extension).
 
 ## Cross-Platform Build Configuration
 
@@ -125,13 +125,13 @@ bun run build
 1. Navigate to `chrome://extensions/`
 2. Enable "Developer mode" (toggle in top right)
 3. Click "Load unpacked"
-4. Select the `dist/` directory
+4. Select the `apps/extension/dist/` directory
 
 ### Firefox
 
 1. Navigate to `about:debugging#/runtime/this-firefox`
 2. Click "Load Temporary Add-on"
-3. Select any file in the `dist/` directory
+3. Select any file in the `apps/extension/dist/` directory
 
 ## Development Workflow
 
@@ -159,7 +159,7 @@ A consistent workflow keeps the extension stable and secure:
 | --- | --- |
 | `bun run lint` | Runs ESLint across the `src` directory. |
 | `bun run build` | Produces a production build of the extension. Run once after completing changes. |
-| `bun run check:bundle` | Checks key bundle and asset size budgets in `dist/` after a build. |
+| `bun run check:bundle` | Checks key bundle and asset size budgets in `apps/extension/dist/` after a build. |
 | `bun tests/validation/validate-manifest.js` | Validates `manifest.json` for MV3 compatibility and disallowed configuration. |
 | `bun run docs:wallet-core` | Generates Typedoc HTML docs for `@keetanetwork/wallet-core` into `packages/wallet-core/docs`. |
 | `bun run hooks:install` | Opt-in: installs local `simple-git-hooks` to run lint + fast tests before commits/pushes. |
@@ -272,7 +272,7 @@ RUN bun run build \
   && bun run check:bundle \
   && bun tests/validation/validate-manifest.js
 
-# The built extension will be in ./dist
+# The built extension will be in ./apps/extension/dist
 ```
 
 ## Troubleshooting
@@ -318,7 +318,7 @@ For build issues:
 ## Project Structure
 
 ```text
-src/
+apps/extension/src/
 --- background/              # MV3 service worker entry point and wallet provider handlers
 --- content-scripts/         # Scripts injected into web pages and communication helpers
 --- inpage/                  # In-page provider that injects window.keeta into web pages
@@ -330,27 +330,29 @@ src/
 --- vite-env.d.ts            # Vite type definitions
 ```
 
-At the root, the repository is configured as a Bun workspace/monorepo via the `workspaces` field in `package.json`. Workspace packages live under `packages/*`:
+At the root, the repository is configured as a Bun workspace/monorepo via the `workspaces` field in `package.json`. Workspace packages live under `packages/*`, and the extension source lives under `apps/extension/`:
 
-- `src/` contains the Keythings Wallet MV3 browser extension.
+- `apps/extension/src/` contains the Keythings Wallet MV3 browser extension.
 - `packages/wallet-core/` contains the reusable `@keetanetwork/wallet-core` TypeScript library, which wraps common KeetaNet SDK patterns (account derivation, history normalisation, history pagination, permission handling, user client bootstrapping, and fee quoting) so other applications can integrate without depending directly on private `@keetanetwork/keetanet-client` internals.
 
  Key top-level files and directories include:
 
- - `src/` - Keythings Wallet MV3 browser extension source (popup UI, background, content scripts, in-page provider, styles).
+ - `apps/extension/` - Keythings Wallet MV3 browser extension app (entrypoints plus `src/` for popup UI, background, content scripts, in-page provider, and styles).
  - `packages/wallet-core/` - Reusable `@keetanetwork/wallet-core` TypeScript library.
  - `tests/` - Unit, integration, end-to-end, security, and validation test suites.
  - `docs/` - Architecture decision records (ADRs) and security documentation.
  - `.github/` - CI workflows and repository automation.
+ - `icons/` - Shared logo and branding assets that are bundled into the extension build.
  - `tailwind.config.cjs` and `postcss.config.cjs` - Styling pipeline configuration.
  - `vite.config.ts`, `vitest.config.ts`, `playwright.config.ts` - Build and test tooling configuration.
+ - `apps/extension/dist/` - Generated browser extension bundle output (created by `bun run build` and ignored in version control).
 
 ### Intentional .js files
 
  While the extension and libraries are written primarily in TypeScript, a small number of `.js` files are intentionally kept:
 
  - `service-worker-loader.js` - Minimal MV3 service worker entry shim that imports the TypeScript `service-worker.ts` implementation. This keeps the manifest `background.service_worker` path as a `.js` file while allowing Vite/CRX to bundle the real worker from TypeScript.
- - `tests/validation/check-bundle-size.js` - Node.js validation script that enforces bundle size budgets on `dist/` artifacts during CI and local runs.
+ - `tests/validation/check-bundle-size.js` - Node.js validation script that enforces bundle size budgets on `apps/extension/dist/` artifacts during CI and local runs.
  - `tests/validation/validate-manifest.js` - Node.js validation script that checks the generated `manifest.json` for MV3 compatibility and disallowed configuration.
 
 ## KeetaNet SDK Integration

@@ -36,6 +36,7 @@ export default [
 	{
 		ignores: [
 			'dist/**',
+			'apps/extension/dist/**',
 			'node_modules/**',
 			'packages/wallet-core/dist/**',
 			'**/scripts/**',

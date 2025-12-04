@@ -32,7 +32,7 @@
     "check:bundle": "bun tests/validation/check-bundle-size.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "lint:watch": "eslint src inject-provider.ts service-worker.ts --cache",
+    "lint:watch": "eslint apps/extension/src apps/extension/inject-provider.ts apps/extension/service-worker.ts --cache",
     "typecheck": "node scripts/run-typecheck.cjs",
     "typecheck:watch": "node scripts/run-typecheck.cjs --watch",
     "check": "bun run lint && bun run typecheck",
@@ -56,8 +56,8 @@
     "audit": "bun audit",
     "docs:wallet-core": "typedoc --options typedoc.wallet-core.json",
     "hooks:install": "simple-git-hooks",
-    "clean:build": "rimraf dist && rimraf node_modules/.vite",
-    "clean:all": "rimraf dist && rimraf node_modules/.vite && rimraf node_modules/.cache"
+    "clean:build": "rimraf apps/extension/dist && rimraf dist && rimraf node_modules/.vite",
+    "clean:all": "rimraf apps/extension/dist && rimraf dist && rimraf node_modules/.vite && rimraf node_modules/.cache"
   },
   "simple-git-hooks": {
     "pre-commit": "bun run lint && bun run test:unit",

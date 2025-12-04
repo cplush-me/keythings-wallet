@@ -31,7 +31,7 @@ type ExtensionFixtures = {
 export const test = base.extend<ExtensionFixtures>({
   // Override context to use persistent context with extension
   context: async ({}, use) => {
-    const extensionPath = path.join(__dirname, '..', '..', '..', 'dist');
+    const extensionPath = path.join(__dirname, '..', '..', '..', 'apps', 'extension', 'dist');
     
     // Create temporary user data directory
     const userDataDir = await mkdtemp(path.join(tmpdir(), 'playwright-extension-'));

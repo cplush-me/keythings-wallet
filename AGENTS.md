@@ -139,7 +139,7 @@ Apply this pattern to token metadata, transaction inputs, token lists, messages,
 
 ### ESLint & Migration Guidance
 
-- ESLint already bans direct `JSON.parse()` calls (see `eslint.config.cjs`), and its rule message points to this document. Always route JSON parsing through `safeParseJson` / `safeParseJsonSimple` with Zod schemas.
+- ESLint already bans direct `JSON.parse()` calls (see `eslint.config.mjs`), and its rule message points to this document. Always route JSON parsing through `safeParseJson` / `safeParseJsonSimple` with Zod schemas.
 - When refactoring existing code:
   - Identify `try/catch` blocks used for validation.
   - Introduce Zod schemas and replace those blocks with `.safeParse()`.

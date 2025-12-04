@@ -68,6 +68,7 @@ export default defineConfig(({ mode }) => {
     build: {
       sourcemap: isDevelopment,
       chunkSizeWarningLimit: 5000,
+      outDir: 'apps/extension/dist',
       // Memory optimization settings
       minify: 'terser',
       terserOptions: {

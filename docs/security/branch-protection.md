@@ -28,7 +28,7 @@ The `.github/CODEOWNERS` file enforces mandatory review for security-critical fi
 | Category | Files | Rationale |
 |----------|-------|-----------|
 | CI/CD | `.github/workflows/*` | Prevent workflow injection attacks |
-| Linting | `eslint.config.cjs`, `tsconfig*.json` | Maintain code quality standards |
+| Linting | `eslint.config.mjs`, `tsconfig*.json` | Maintain code quality standards |
 | Tests | `vitest.config.ts`, `playwright.config.ts`, `tests/setup/`, `tests/security/` | Prevent test weakening |
 | Build | `vite.config.ts`, `tailwind.config.cjs` | Prevent supply chain attacks |
 | Dependencies | `package.json`, `*.lock` | Prevent dependency confusion |
