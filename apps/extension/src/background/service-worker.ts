@@ -29,8 +29,7 @@ import { AssetMovement } from '@keetanetwork/anchor';
 import type {
 	MovableAsset,
 	AssetLocationLike,
-	KeetaAssetMovementTransaction,
-	KeetaAssetMovementAnchorGetTransferStatusResponse
+	KeetaAssetMovementTransaction
 } from '@keetanetwork/anchor/services/asset-movement/common.js';
 
 type AnchorTransferToDetails = {
@@ -452,96 +451,94 @@ const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTra
 		let lastStatus: string | null = null;
 
 		for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-			let response: KeetaAssetMovementAnchorGetTransferStatusResponse;
 			try {
-				response = await provider.getTransferStatus({ id: payload.transferId });
+				const response = await provider.getTransferStatus({ id: payload.transferId });
+				const transaction = response.transaction;
+
+				if (!transaction) {
+					secureLogger.warn('Anchor tracking: getTransferStatus returned response without transaction', {
+						transferId: payload.transferId,
+						response
+					});
+					break;
+				}
+
+				const status = transaction.status;
+
+				if (status !== lastStatus) {
+					lastStatus = status;
+					const timestamp = Date.now();
+
+					const toDetails = transaction.to as AnchorTransferToDetails;
+
+					const withdrawTx = toDetails?.transactions?.withdraw;
+					const evmTxHash =
+						withdrawTx && typeof withdrawTx.id === 'string' && withdrawTx.id.trim().length > 0
+							? withdrawTx.id.trim()
+							: undefined;
+
+					const payloadRecipient =
+						typeof payload.recipient === 'string' && payload.recipient.trim().length > 0
+							? payload.recipient.trim()
+							: undefined;
+
+					const toRecipient =
+						typeof toDetails?.recipient === 'string' && toDetails.recipient.trim().length > 0
+							? toDetails.recipient.trim()
+							: typeof toDetails?.userAddress === 'string' && toDetails.userAddress.trim().length > 0
+								? toDetails.userAddress.trim()
+								: undefined;
+
+					const recipient = payloadRecipient ?? toRecipient;
+
+					const toValue = typeof toDetails?.value === 'string' && toDetails.value.trim().length > 0
+						? toDetails.value.trim()
+						: undefined;
+
+					const displayAmount =
+						typeof payload.displayAmount === 'string' && payload.displayAmount.trim().length > 0
+							? payload.displayAmount.trim()
+							: toValue;
+
+					const eventPayload = {
+						kind: 'anchor-outbound-status',
+						transferId: transaction.id,
+						status: transaction.status,
+						asset: payload.asset,
+						displayAmount,
+						ticker:
+							typeof payload.ticker === 'string' && payload.ticker.trim().length > 0
+								? payload.ticker.trim()
+								: undefined,
+						recipient,
+						evmTxHash,
+						from: transaction.from,
+						to: transaction.to,
+						fee: transaction.fee,
+						updatedAt: timestamp
+					};
+
+					void chrome.storage.local.set({
+						lastAnchorOutboundStatus: eventPayload,
+						lastActivityEvent: eventPayload
+					});
+
+					secureLogger.debug('SERVICE_WORKER anchor outbound status stored', eventPayload);
+					void broadcastDebugLogToAllTabs('SERVICE_WORKER', 'ANCHOR_OUTBOUND_STATUS', eventPayload);
+				}
+
+				if (isAnchorTransferFinal(transaction)) {
+					secureLogger.debug('Anchor tracking: transfer reached final status, stopping polling', {
+						transferId: payload.transferId,
+						status: transaction.status
+					});
+					break;
+				}
 			} catch (error) {
 				secureLogger.warn('Anchor tracking: getTransferStatus request failed', {
 					transferId: payload.transferId,
 					attempt,
 					error
-				});
-				break;
-			}
-
-			if (!response.ok || !response.transaction) {
-				secureLogger.warn('Anchor tracking: getTransferStatus returned non-ok response', {
-					transferId: payload.transferId,
-					response
-				});
-				break;
-			}
-
-			const transaction = response.transaction;
-			const status = transaction.status;
-
-			if (status !== lastStatus) {
-				lastStatus = status;
-				const timestamp = Date.now();
-
-				const toDetails = transaction.to as AnchorTransferToDetails;
-
-				const withdrawTx = toDetails?.transactions?.withdraw;
-				const evmTxHash =
-          withdrawTx && typeof withdrawTx.id === 'string' && withdrawTx.id.trim().length > 0
-          	? withdrawTx.id.trim()
-          	: undefined;
-
-
-				const payloadRecipient =
-          typeof payload.recipient === 'string' && payload.recipient.trim().length > 0
-          	? payload.recipient.trim()
-          	: undefined;
-
-				const toRecipient =
-          typeof toDetails?.recipient === 'string' && toDetails.recipient.trim().length > 0
-          	? toDetails.recipient.trim()
-          	: typeof toDetails?.userAddress === 'string' && toDetails.userAddress.trim().length > 0
-          		? toDetails.userAddress.trim()
-          		: undefined;
-
-				const recipient = payloadRecipient ?? toRecipient;
-
-				const toValue = typeof toDetails?.value === 'string' && toDetails.value.trim().length > 0
-					? toDetails.value.trim()
-					: undefined;
-
-				const displayAmount =
-          typeof payload.displayAmount === 'string' && payload.displayAmount.trim().length > 0
-          	? payload.displayAmount.trim()
-          	: toValue;
-
-				const eventPayload = {
-					kind: 'anchor-outbound-status',
-					transferId: transaction.id,
-					status: transaction.status,
-					asset: payload.asset,
-					displayAmount,
-					ticker:
-            typeof payload.ticker === 'string' && payload.ticker.trim().length > 0
-            	? payload.ticker.trim()
-            	: undefined,
-					recipient,
-					evmTxHash,
-					from: transaction.from,
-					to: transaction.to,
-					fee: transaction.fee,
-					updatedAt: timestamp
-				};
-
-				void chrome.storage.local.set({
-					lastAnchorOutboundStatus: eventPayload,
-					lastActivityEvent: eventPayload
-				});
-
-				secureLogger.debug('SERVICE_WORKER anchor outbound status stored', eventPayload);
-				void broadcastDebugLogToAllTabs('SERVICE_WORKER', 'ANCHOR_OUTBOUND_STATUS', eventPayload);
-			}
-
-			if (isAnchorTransferFinal(transaction)) {
-				secureLogger.debug('Anchor tracking: transfer reached final status, stopping polling', {
-					transferId: payload.transferId,
-					status: transaction.status
 				});
 				break;
 			}

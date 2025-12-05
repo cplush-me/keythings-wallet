@@ -501,21 +501,7 @@ export default function Preferences({ onClose }: PreferencesProps) {
 
 	return(
 		<div className="wallet-settings">
-			<div className="wallet-settings-navbar">
-				<div className="wallet-settings-navbar-left">
-					<Button type="button" className="back-chip" onClick={handleBack} variant="ghost" size="compact">
-						<ArrowLeft size={14} />
-						<span>Back</span>
-					</Button>
-				</div>
-				<div className="wallet-settings-navbar-center" />
-				<div className="wallet-settings-navbar-right">
-					<div className="wallet-settings-navbar-title">
-						<Settings size={16} />
-						<span>Preferences</span>
-					</div>
-				</div>
-			</div>
+
 
 			{feedback.type !== 'info' && feedback.message ? (
 				<div className={`journey-feedback journey-feedback--${feedback.type}`} role="status">

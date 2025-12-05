@@ -55,7 +55,7 @@ import { secureLogger } from '~/lib/secure-logger';
 import type {
 	MovableAsset,
 	AssetLocationLike,
-	KeetaAssetMovementAnchorInitiateTransferRequest,
+	KeetaAssetMovementAnchorInitiateTransferClientRequest,
 	AssetTransferInstructions
 } from '@keetanetwork/anchor/services/asset-movement/common.js';
 
@@ -315,6 +315,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		tokenAddress: selectedTokenAddress || baseTokenAddress || null,
 		payoutMethodId: DEFAULT_PAYOUT_METHOD_ID
 	});
+	const canReview = Boolean(form.to.trim() && form.amount.trim() && form.tokenAddress);
 	const [errors, setErrors] = useState<SendFormErrors>({});
 	const { getTokenMetadata } = useTokenService();
 	const [baseTokenRow, setBaseTokenRow] = useState<TokenRow | null>(null);
@@ -1158,7 +1159,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 					const provider = providers[0];
 
-					const initiateRequest: KeetaAssetMovementAnchorInitiateTransferRequest = {
+					const initiateRequest: KeetaAssetMovementAnchorInitiateTransferClientRequest = {
 						asset: tokenAddress as MovableAsset,
 						from: { location: fromLocation },
 						to: {
@@ -1356,6 +1357,98 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		};
 	}, [step]);
 
+	// --- Footer Hoisting Logic ---
+
+	const footerContent = useMemo(() => {
+		if (step === 'form') {
+			return(
+				<>
+					<div className="operation-fee-row">
+						<span className="operation-fee-label">Operation Fee:</span>
+						<span className="operation-fee-value">
+							{!isFeeEnabled
+								? '-'
+								: feeLoading
+									? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
+									: feeError
+										? 'Error'
+										: (displayFee ?? feeKta ?? '—')}
+						</span>
+					</div>
+					<ActionButton
+						label="Review Transaction"
+						icon={<SendIcon size={18} />}
+						variant="primary"
+						fullWidth
+						type="submit"
+						form="send-form"
+						disabled={!canReview}
+					/>
+				</>
+			);
+		}
+
+		if (step === 'review') {
+			return(
+				<ActionButton
+					label="Sign & Send"
+					icon={<CheckCircle2 size={18} />}
+					variant="primary"
+					fullWidth
+					onClick={handleSign}
+					disabled={sending}
+				/>
+			);
+		}
+
+		if (step === 'password') {
+			return(
+				<ActionButton
+					label={sending ? 'Unlocking...' : 'Unlock & Send'}
+					icon={sending ? <Loader2 size={18} className="animate-spin" /> : <LockKeyhole size={18} />}
+					variant="primary"
+					fullWidth
+					type="submit"
+					form="password-form"
+					disabled={sending || !password.trim()}
+				/>
+			);
+		}
+
+		if (step === 'processing') {
+			return null; // No footer actions during processing
+		}
+
+		if (step === 'result') {
+			return(
+				<Button
+					type="button"
+					variant="primary"
+					className="w-full"
+					onClick={handleClose}
+				>
+					Close
+				</Button>
+			);
+		}
+
+		return null;
+	}, [
+		step,
+		isFeeEnabled,
+		feeLoading,
+		feeError,
+		displayFee,
+		feeKta,
+		canReview,
+		handleSign,
+		sending,
+		password,
+		handleClose
+	]);
+
+	// Footer rendered internally - no hoisting
+
 	const handleBack = () => {
 		if (step === 'review') {
 			invalidateReviewIntegrity();
@@ -1386,26 +1479,12 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		);
 	};
 
-	const canReview = Boolean(form.to.trim() && form.amount.trim() && form.tokenAddress);
+
 
 	const renderStep = (stepToRender: 'form' | 'review' | 'password' | 'processing' | 'result') => {
 		if (stepToRender === 'form') {
 			return(
 				<div className="token-form-layout">
-					<div className="unified-page-header token-form-header">
-						<div className="send-form-header">
-							<BackButton onClick={handleBack} icon={<ArrowLeft size={14} />}>
-								Back
-							</BackButton>
-							<div className="send-flow-navbar-title">
-								{getStepIcon(stepToRender)}
-								<span>{getStepTitle(stepToRender)}</span>
-							</div>
-						</div>
-						<h1>Send Token</h1>
-						<p>Transfer tokens to another Keeta address</p>
-					</div>
-
 					<div className="token-form-body">
 						<form id="send-form" className="send-form token-form" onSubmit={handleReview} noValidate>
 							<div className="token-form-fields">
@@ -1498,29 +1577,14 @@ const SendFlow: React.FC<SendFlowProps> = ({
 						</form>
 					</div>
 
-					<div className="pinned-actions token-form-actions">
-						<div className="operation-fee-row">
-							<span className="operation-fee-label">Operation Fee:</span>
-							<span className="operation-fee-value">
-								{!isFeeEnabled
-									? '-'
-									: feeLoading
-										? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
-										: feeError
-											? 'Error'
-											: (displayFee ?? feeKta ?? '—')}
-							</span>
+					{/* Internal Footer for Form Step */}
+					{stepToRender === 'form' && footerContent && (
+						<div className="pinned-actions pinned-actions--footer token-form-actions">
+							<div className="pinned-actions-inner">
+								{footerContent}
+							</div>
 						</div>
-						<ActionButton
-							label="Review Transaction"
-							icon={<SendIcon size={18} />}
-							variant="primary"
-							fullWidth
-							type="submit"
-							form="send-form"
-							disabled={!canReview}
-						/>
-					</div>
+					)}
 				</div>
 			);
 		}
@@ -1528,11 +1592,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		if (stepToRender === 'review' && reviewData) {
 			return(
 				<div className="send-review">
-					<header className="send-review-header">
-						<h2 className="send-review-title">Review Transaction</h2>
-						<p className="send-review-subtitle">Please review the details before signing</p>
-					</header>
-
 					<div className="send-review-container">
 						<section className="send-review-section">
 							<div className="send-review-list">
@@ -1603,7 +1662,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 						</section>
 					</div>
 
-					<div className="pinned-actions pinned-actions--footer">
+					<div className="pinned-actions pinned-actions--footer token-form-actions">
 						<div className="pinned-actions-inner">
 							<div className="send-review-actions">
 								<ActionButton
@@ -1769,6 +1828,11 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 	return(
 		<div className="send-flow token-form-page" ref={containerRef}>
+			<div className="unified-page-header token-form-header">
+				<h1>Send</h1>
+				<p>Send tokens from your wallet.</p>
+			</div>
+
 			<div className={stageClasses.join(' ')} data-direction={stepDirection}>
 				<div className="send-flow-panel send-flow-panel--current sliding-panel sliding-panel--current">
 					{renderStep(step)}

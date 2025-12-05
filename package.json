@@ -121,7 +121,7 @@
     "whatwg-fetch": "3.6.20"
   },
   "dependencies": {
-    "@keetanetwork/anchor": "0.0.22",
+    "@keetanetwork/anchor": "0.0.29",
     "@keetanetwork/currency-info": "1.2.5",
     "@keetanetwork/keetanet-client": "0.14.12",
     "@keetanetwork/wallet-core": "0.0.1",

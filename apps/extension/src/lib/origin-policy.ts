@@ -45,18 +45,13 @@ export type OriginRule =
 /**
  * Default allowlist combining dev origins and production wildcards.
  * Used when no custom VITE_APP_ORIGIN_ALLOWLIST is provided.
+ *
+ * NOTE: Intentionally empty so that HTTPS origins are allowed by default and
+ * HTTP origins are limited to the explicit DEV_ORIGINS set. This mirrors common
+ * wallet behavior: wide HTTPS compatibility for dapps, opt-in HTTP only for
+ * local development.
  */
-export const DEFAULT_ORIGIN_ALLOWLIST = [
-	// Development origins (same as DEV_ORIGINS)
-	'http://localhost:3000',
-	'http://127.0.0.1:3000',
-	'http://localhost:3001',
-	'http://127.0.0.1:3001',
-	'http://localhost:5173',
-	'http://127.0.0.1:5173',
-	// Production wildcards
-	'https://*.keeta.com'
-].join(',');
+export const DEFAULT_ORIGIN_ALLOWLIST = '';
 
 /**
  * Parse a comma-separated allowlist string into structured rules.
@@ -172,12 +167,14 @@ export function isOriginAllowlisted(origin: string, rules: OriginRule[]): boolea
 		return(true);
 	}
 
-	// Check against explicit rules (env-provided or default)
+	// Check against explicit rules (env-provided or default). This remains an
+	// optional tightening mechanism for enterprise builds.
 	if (rules.length > 0 && matchesOriginRules(origin, rules)) {
 		return(true);
 	}
 
-	// Fallback: allow any HTTPS origin (standard consumer wallet behavior)
+	// Fallback: allow any HTTPS origin (standard consumer wallet behavior to
+	// preserve broad dapp compatibility while keeping HTTP locked to dev).
 	if (protocol === 'https:') {
 		return(true);
 	}

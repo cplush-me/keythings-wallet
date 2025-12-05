@@ -25,6 +25,7 @@ import {
 	PanelRight,
 	Minimize2,
 	ArrowLeftRight,
+	ArrowUpDown,
 	CreditCard,
 	Coffee,
 	Copy,
@@ -250,8 +251,6 @@ export default function Dashboard() {
 	const [anchorTransactionsError, setAnchorTransactionsError] = useState<string | null>(null);
 
 	const [developerInitialView, setDeveloperInitialView] = useState<'main' | 'manage-storage' | null>(null);
-	const [buyCoffeeFooter, setBuyCoffeeFooter] = useState<React.ReactNode>(null);
-	const [createTokenFooter, setCreateTokenFooter] = useState<React.ReactNode>(null);
 	const [createStorageFooter, setCreateStorageFooter] = useState<React.ReactNode>(null);
 	const [manageTokensFooter, setManageTokensFooter] = useState<React.ReactNode>(null);
 	const [manageStorageFooter, setManageStorageFooter] = useState<React.ReactNode>(null);
@@ -930,8 +929,14 @@ export default function Dashboard() {
 				sourceLocation: baseLocation
 			});
 
-			if (!response || !response.ok) {
+			if (!response) {
 				setAnchorError('Failed to create anchor deposit address.');
+				setAnchorDepositAddress(null);
+				return;
+			}
+
+			if (typeof response.address !== 'string') {
+				setAnchorError('Invalid anchor deposit address received.');
 				setAnchorDepositAddress(null);
 				return;
 			}
@@ -992,7 +997,7 @@ export default function Dashboard() {
 				}
 			});
 
-			if (!response || !response.ok) {
+			if (!response) {
 				setAnchorTransactions(null);
 				setAnchorTransactionsError('Failed to load recent anchor transfers.');
 				setAnchorTransactionsLoading(false);
@@ -1629,13 +1634,11 @@ export default function Dashboard() {
 					title="Send a tip"
 					titleIcon={<Coffee size={16} />}
 					onBack={handleBuyCoffeeBack}
-					footer={buyCoffeeFooter}
 				>
 					<BuyCoffee
 						onSubmitTip={handleSubmitTip}
 						client={client || undefined}
 						baseTokenAddress={baseTokenAddress}
-						onFooterChange={setBuyCoffeeFooter}
 					/>
 				</PopupShellAction>
 			);
@@ -1643,38 +1646,50 @@ export default function Dashboard() {
 
 		if (view === 'send') {
 			return(
-				<SendFlow
-					accountAddress={address}
-					tokens={tokens}
-					malformedTokens={malformedTokens}
-					baseTokenAddress={baseTokenAddress}
-					selectedTokenAddress={selectedTokenForSend}
-					initialToAddress={sendPrefill?.to}
-					initialToName={sendPrefill?.name}
-					initialAmount={sendPrefill?.amount}
-					initialStep={sendPrefill?.initialStep}
-					initialReviewData={sendPrefill?.reviewData as ReviewData | undefined}
-					onInitialDataApplied={() => setSendPrefill(null)}
-					onClose={handleCloseSendFlow}
-					onComplete={async () => {
-						lastWalletEventTimestampRef.current = Date.now();
-						await loadTokenData({ force: true });
-					}}
-					onNavigateToAddContact={handleNavigateToAddContact}
-					onNavigateToSettings={() => goToView('settings')}
-				/>
+				<PopupShellAction
+					title="Send"
+					titleIcon={<Send size={16} />}
+					onBack={handleCloseSendFlow}
+				>
+					<SendFlow
+						accountAddress={address}
+						tokens={tokens}
+						malformedTokens={malformedTokens}
+						baseTokenAddress={baseTokenAddress}
+						selectedTokenAddress={selectedTokenForSend}
+						initialToAddress={sendPrefill?.to}
+						initialToName={sendPrefill?.name}
+						initialAmount={sendPrefill?.amount}
+						initialStep={sendPrefill?.initialStep}
+						initialReviewData={sendPrefill?.reviewData as ReviewData | undefined}
+						onInitialDataApplied={() => setSendPrefill(null)}
+						onClose={handleCloseSendFlow}
+						onComplete={async () => {
+							lastWalletEventTimestampRef.current = Date.now();
+							await loadTokenData({ force: true });
+						}}
+						onNavigateToAddContact={handleNavigateToAddContact}
+						onNavigateToSettings={() => goToView('settings')}
+					/>
+				</PopupShellAction>
 			);
 		}
 
 		if (view === 'swap') {
 			return(
-				<Swap
+				<PopupShellAction
+					title="Swap"
+					titleIcon={<ArrowUpDown size={16} />}
 					onBack={() => goToView('overview', { direction: 'backward' })}
-					tokens={tokens}
-					baseTokenAddress={baseTokenAddress}
-					onNavigateToAddResolver={() => goToView('add-resolver')}
-					onNavigateToSettings={() => goToView('settings')}
-				/>
+				>
+					<Swap
+						onBack={() => goToView('overview', { direction: 'backward' })}
+						tokens={tokens}
+						baseTokenAddress={baseTokenAddress}
+						onNavigateToAddResolver={() => goToView('add-resolver')}
+						onNavigateToSettings={() => goToView('settings')}
+					/>
+				</PopupShellAction>
 			);
 		}
 
@@ -1717,9 +1732,8 @@ export default function Dashboard() {
 					title="Create Token"
 					titleIcon={<Plus size={16} />}
 					onBack={handleCreateTokenBack}
-					footer={createTokenFooter}
 				>
-					<CreateToken onBack={handleCreateTokenBack} onFooterChange={setCreateTokenFooter} />
+					<CreateToken onBack={handleCreateTokenBack} />
 				</PopupShellAction>
 			);
 		}

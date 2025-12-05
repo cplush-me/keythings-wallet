@@ -18,7 +18,7 @@ type BuyCoffeeProps = {
 	onSubmitTip: (amount: string) => void;
 	client?: KeetaNet.UserClient;
 	baseTokenAddress?: string;
-	/** Callback to provide footer content for shell integration */
+	/** Optional callback to provide footer content for shell integration */
 	onFooterChange?: (footer: React.ReactNode) => void;
 };
 
@@ -45,8 +45,7 @@ const sanitizeAmount = (value: string): string => {
 
 /**
  * BuyCoffee content component - displays tip form.
- * Note: Header/navbar is provided by PopupShellAction at the Dashboard layer.
- * Footer is exposed via renderFooter for shell integration.
+ * Renders its own page header and footer; optionally exposes the footer for shell integration.
  */
 export default function BuyCoffee({ onSubmitTip, client, baseTokenAddress: _baseTokenAddress, onFooterChange }: BuyCoffeeProps) {
 	const [selectedQuickAmount, setSelectedQuickAmount] = useState<string | null>(null);
@@ -271,8 +270,15 @@ export default function BuyCoffee({ onSubmitTip, client, baseTokenAddress: _base
 						</div>
 					</form>
 				</div>
+
+				{!onFooterChange && footerContent && (
+					<div className="pinned-actions pinned-actions--footer token-form-actions">
+						<div className="pinned-actions-inner">
+							{footerContent}
+						</div>
+					</div>
+				)}
 			</div>
 		</div>
 	);
 }
-

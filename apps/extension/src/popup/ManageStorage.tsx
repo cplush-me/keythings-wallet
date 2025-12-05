@@ -382,11 +382,13 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onCreateStorage, onFooter
 		</div>
 	), [onCreateStorage]);
 
-	React.useEffect(() => {
+	useEffect(() => {
 		if (onFooterChange) {
 			onFooterChange(footerContent);
 		}
 	}, [onFooterChange, footerContent]);
+
+	// Footer rendered internally - no hoisting
 
 	return(
 		<div className="manage-storage-content">
@@ -429,6 +431,13 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onCreateStorage, onFooter
 							: storageAccounts.map((row) => renderStorageCard(row))}
 				</div>
 			</div>
+
+			{/* Internal Footer */}
+			{!onFooterChange && footerContent && (
+				<div className="pinned-actions pinned-actions--footer">
+					{footerContent}
+				</div>
+			)}
 		</div>
 	);
 };

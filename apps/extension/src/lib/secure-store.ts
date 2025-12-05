@@ -51,27 +51,22 @@ const toCryptoBuffer = (view: Uint8Array): ArrayBuffer => {
 /**
  * Argon2id Key Derivation Parameters
  *
- * Configured for optimal security-performance balance:
- * - Memory: 32 MiB (32768 KiB) for browser compatibility
- * - Iterations: 2 passes for reasonable speed
- * - Parallelism: 1 to avoid browser thread contention
- *
- * Performance impact: ~250-350ms on modern hardware, balancing
- * usability with strong offline protection.
+ * Configured for balanced security and responsiveness on extension unlock.
+ * Mirrors the v0.4.0 baseline: 32 MiB, 2 iterations, single-threaded.
  */
-const ARGON2_PARAMS: {
+type Argon2Params = {
 	memoryKiB: number;
 	iterations: number;
 	parallelism: number;
 	dkLen: number;
-} = {
+};
+
+const ARGON2_PARAMS: Argon2Params = {
 	/** Memory cost in kibibytes (32 MiB) */
 	memoryKiB: 32768,
 	/** Iteration count (time cost) */
 	iterations: 2,
-	/** Parallelism factor */
 	parallelism: 1,
-	/** Derived key length in bytes (256-bit AES key) */
 	dkLen: 32
 };
 
@@ -485,4 +480,3 @@ export async function secureStoreGet(key: string): Promise<NormalisedStoredSecre
 export async function secureStoreRemove(key: string) {
 	await deleteSecretRecord(`${STORAGE_KEY_PREFIX}${key}`);
 }
-

@@ -609,6 +609,14 @@
   padding: 0;
 }
 
+.popup-shell-action-content .token-form-layout {
+  padding: 0;
+}
+
+.send-flow .token-form-layout {
+  min-height: auto;
+}
+
 .token-form-header {
   width: 100%;
   padding-top: var(--spacing-md);

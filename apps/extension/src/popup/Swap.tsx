@@ -221,6 +221,10 @@ export default function Swap({
 		order: ['form', 'review', 'password', 'processing', 'result'],
 		duration: SLIDING_PANEL_TRANSITION_DURATION
 	});
+	const isSidePanel = useMemo(() => {
+		if (typeof window === 'undefined') return false;
+		return new URLSearchParams(window.location.search).get('view') === 'sidepanel';
+	}, []);
 
 	const goToStep = useCallback((next: SwapStep) => goToStepInternal(next), [goToStepInternal]);
 
@@ -1296,27 +1300,29 @@ export default function Swap({
 					</div>
 
 					{/* Pinned Action Button */}
-					<div className="pinned-actions token-form-actions sticky bottom-0 bg-surface px-4 py-3">
-						{/* Error messages inside pinned area */}
-						{client && fromTokenOptions.length > 0 && allTradeableToTokens.length === 0 && !isTokensLoading && (
-							<div className="text-xs text-text-secondary mb-2 text-center">
-								No tradeable pairs available for selected resolver.
-							</div>
-						)}
-						{swapError && (
-							<div className="text-xs text-red-500 mb-2 text-center">
-								{swapError}
-							</div>
-						)}
-						<ActionButton
-							type="submit"
-							form={formId}
-							label="Review swap"
-							icon={<ArrowUpDown size={18} />}
-							variant="primary"
-							fullWidth
-							disabled={!hasValidForm || isTokensLoading}
-						/>
+					<div className="pinned-actions pinned-actions--footer token-form-actions">
+						<div className="pinned-actions-inner">
+							{/* Error messages inside pinned area */}
+							{client && fromTokenOptions.length > 0 && allTradeableToTokens.length === 0 && !isTokensLoading && (
+								<div className="text-xs text-text-secondary mb-2 text-center">
+									No tradeable pairs available for selected resolver.
+								</div>
+							)}
+							{swapError && (
+								<div className="text-xs text-red-500 mb-2 text-center">
+									{swapError}
+								</div>
+							)}
+							<ActionButton
+								type="submit"
+								form={formId}
+								label="Review swap"
+								icon={<ArrowUpDown size={18} />}
+								variant="primary"
+								fullWidth
+								disabled={!hasValidForm || isTokensLoading}
+							/>
+						</div>
 					</div>
 				</div>
 			);
@@ -1366,15 +1372,19 @@ export default function Swap({
 								</section>
 							</div>
 
-							<div className="send-review-actions pinned-actions pinned-actions--footer">
-								<ActionButton
-									label="Sign swap"
-									icon={<ArrowUpDown size={18} />}
-									variant="primary"
-									fullWidth
-									onClick={handleSign}
-									disabled={sending}
-								/>
+							<div className="pinned-actions pinned-actions--footer token-form-actions">
+								<div className="pinned-actions-inner">
+									<div className="send-review-actions">
+										<ActionButton
+											label="Sign swap"
+											icon={<ArrowUpDown size={18} />}
+											variant="primary"
+											fullWidth
+											onClick={handleSign}
+											disabled={sending}
+										/>
+									</div>
+								</div>
 							</div>
 						</div>
 					</div>
@@ -1419,16 +1429,20 @@ export default function Swap({
 								</span>
 							)}
 						</div>
-						<div className="send-password-actions pinned-actions pinned-actions--footer">
-							<ActionButton
-								type="submit"
-								label={sending ? 'Unlocking…' : 'Unlock & sign'}
-								icon={sending ? <Clock size={18} className="animate-spin" /> : <LockKeyhole size={18} />}
-								variant="primary"
-								fullWidth
-								align="center"
-								disabled={!password.trim() || sending}
-							/>
+						<div className="pinned-actions pinned-actions--footer token-form-actions">
+							<div className="pinned-actions-inner">
+								<div className="send-password-actions">
+									<ActionButton
+										type="submit"
+										label={sending ? 'Unlocking…' : 'Unlock & sign'}
+										icon={sending ? <Clock size={18} className="animate-spin" /> : <LockKeyhole size={18} />}
+										variant="primary"
+										fullWidth
+										align="center"
+										disabled={!password.trim() || sending}
+									/>
+								</div>
+							</div>
 						</div>
 					</div>
 				</form>
@@ -1487,24 +1501,26 @@ export default function Swap({
 
 	return(
 		<div className="send-flow token-form-page" ref={containerRef}>
-			<div
-				className={`send-flow-navbar ${
-					step === 'processing' ? 'send-flow-navbar--processing' : ''
-				} ${step === 'result' ? 'send-flow-navbar--result' : ''}`}
-			>
-				<div className="send-flow-navbar-left">
-					{step !== 'processing' && step !== 'result' ? (
-						<BackButton onClick={handleBack} icon={<ArrowLeft size={14} />}>Back</BackButton>
-					) : null}
-				</div>
-				<div className="send-flow-navbar-center" />
-				<div className="send-flow-navbar-right">
-					<div className="send-flow-navbar-title">
-						{getStepIcon(step)}
-						<span>{getStepTitle(step)}</span>
+			{isSidePanel && (
+				<div
+					className={`send-flow-navbar ${
+						step === 'processing' ? 'send-flow-navbar--processing' : ''
+					} ${step === 'result' ? 'send-flow-navbar--result' : ''}`}
+				>
+					<div className="send-flow-navbar-left">
+						{step !== 'processing' && step !== 'result' ? (
+							<BackButton onClick={handleBack} icon={<ArrowLeft size={14} />}>Back</BackButton>
+						) : null}
+					</div>
+					<div className="send-flow-navbar-center" />
+					<div className="send-flow-navbar-right">
+						<div className="send-flow-navbar-title">
+							{getStepIcon(step)}
+							<span>{getStepTitle(step)}</span>
+						</div>
 					</div>
 				</div>
-			</div>
+			)}
 
 			<div className={stageClasses.join(' ')} data-direction={stepDirection}>
 				<div className="send-flow-panel send-flow-panel--current sliding-panel sliding-panel--current">
