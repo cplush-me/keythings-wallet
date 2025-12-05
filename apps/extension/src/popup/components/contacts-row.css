@@ -102,6 +102,12 @@
   transition: background var(--anim-short) ease, border-color var(--anim-short) ease, color var(--anim-short) ease;
 }
 
+.contacts-row-action svg,
+.contacts-row-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
 .contacts-row-btn:hover,
 .contacts-row-action:hover {
   background: var(--surface);

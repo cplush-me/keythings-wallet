@@ -17,8 +17,8 @@ test.describe('Send Flow', () => {
 		// Open the Send flow from the dashboard primary action buttons
 		await extensionPage.page.click('text=Send');
 
-		// Ensure the Send Token form is visible (unique heading selector to avoid strict-mode issues)
-		const sendHeading = extensionPage.page.getByRole('heading', { name: 'Send Token' });
+		// Ensure the Send form is visible (unique heading selector to avoid strict-mode issues)
+		const sendHeading = extensionPage.page.getByRole('heading', { name: 'Send' });
 		await expect(sendHeading).toBeVisible({
 			timeout: TEST_TIMEOUTS.ANIMATION
 		});
@@ -34,7 +34,7 @@ test.describe('Send Flow', () => {
 		await extensionPage.expectDashboardVisible(TEST_TIMEOUTS.WALLET_IMPORT);
 		await extensionPage.page.click('text=Send');
 
-		const sendHeading = extensionPage.page.getByRole('heading', { name: 'Send Token' });
+		const sendHeading = extensionPage.page.getByRole('heading', { name: 'Send' });
 		await expect(sendHeading).toBeVisible({
 			timeout: TEST_TIMEOUTS.ANIMATION
 		});
@@ -66,7 +66,7 @@ test.describe('Send Flow', () => {
 		await extensionPage.expectDashboardVisible(TEST_TIMEOUTS.WALLET_IMPORT);
 		await extensionPage.page.click('text=Send');
 
-		const sendHeading = extensionPage.page.getByRole('heading', { name: 'Send Token' });
+		const sendHeading = extensionPage.page.getByRole('heading', { name: 'Send' });
 		await expect(sendHeading).toBeVisible({
 			timeout: TEST_TIMEOUTS.ANIMATION
 		});
