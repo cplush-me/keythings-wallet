@@ -1,16 +1,16 @@
+import * as KeetaNet from '@keetanetwork/keetanet-client';
 import {
-	Account,
 	accountFromSeed,
 	deriveAccountPublicKeys,
 	hexStringToBytes,
 	normaliseBalances,
 	seedBytesToString,
-	seedToBytes,
-	type GenericAccount,
-	type TokenAddress
+	seedToBytes
 } from '@keetanetwork/wallet-core';
+import type { GenericAccount, TokenAddress } from './keeta-account-types';
+import { AccountKeyAlgorithm } from './keeta-account-types';
 
-const { AccountKeyAlgorithm } = Account;
+const { Account } = KeetaNet.lib;
 
 const isTokenAddress = (account: GenericAccount): account is TokenAddress =>
 	account.keyType === AccountKeyAlgorithm.TOKEN;
@@ -50,5 +50,4 @@ export function normaliseSeedString(input: string): string {
 	const bytes = hexStringToBytes(input);
 	return(seedBytesToString(bytes));
 }
-
 
