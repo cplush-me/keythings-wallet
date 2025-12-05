@@ -542,12 +542,6 @@
   min-height: 0;
 }
 
-.popup-shell-action .create-token-content .token-form-body,
-.popup-shell-action-content .create-token-content .token-form-body {
-  overflow: visible;
-  padding-bottom: var(--spacing-md);
-}
-
 /* Shared layout for token form pages */
 .token-form-page {
   display: flex;
@@ -630,7 +624,7 @@
 /* Compact access mode section */
 .developer-content--create-token .access-mode-section {
   margin-top: var(--spacing-xs);
-  margin-bottom: var(--spacing-sm);
+  margin-bottom: 0;
 }
 
 .token-form-layout {
