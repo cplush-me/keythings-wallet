@@ -81,6 +81,9 @@
 }
 
 .popup-shell-action-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
@@ -96,4 +99,14 @@
     padding: 0;
     background: transparent;
     border: none;
+}
+
+/* Standardize form spacing for pages that use token-form layouts inside the shell */
+.popup-shell-action .token-form-body {
+    overflow: visible;
+    padding-bottom: 0;
+}
+
+.popup-shell-action .token-form {
+    padding-bottom: 0;
 }
