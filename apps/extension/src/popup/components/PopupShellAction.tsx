@@ -4,7 +4,6 @@ import './PopupShellAction.css';
 
 interface PopupShellActionProps {
 	title?: string;
-	subtitle?: React.ReactNode;
 	titleIcon?: React.ReactNode;
 	onBack?: () => void;
 	footer?: React.ReactNode;
@@ -14,7 +13,6 @@ interface PopupShellActionProps {
 
 export const PopupShellAction: React.FC<PopupShellActionProps> = ({
 	title,
-	subtitle,
 	titleIcon,
 	onBack,
 	footer,
@@ -35,7 +33,7 @@ export const PopupShellAction: React.FC<PopupShellActionProps> = ({
 	return(
 		<div className={`popup-shell-action ${className || ''}`}>
 			{/* Universal Navbar */}
-			{(title || subtitle || onBack) && (
+			{(title || onBack) && (
 				<header className="popup-shell-action-navbar">
 					<div className="popup-shell-action-navbar-left">
 						{onBack && (
@@ -46,13 +44,12 @@ export const PopupShellAction: React.FC<PopupShellActionProps> = ({
 						)}
 					</div>
 					<div className="popup-shell-action-navbar-right">
-						{(title || subtitle) && (
+						{title && (
 							<div className="popup-page-title">
 								<div className="popup-page-title-main">
 									{titleIcon && <span className="popup-title-icon">{titleIcon}</span>}
 									{title && <span>{title}</span>}
 								</div>
-								{subtitle ? <p className="popup-page-subtitle">{subtitle}</p> : null}
 							</div>
 						)}
 					</div>
