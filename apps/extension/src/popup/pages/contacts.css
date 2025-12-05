@@ -542,6 +542,12 @@
   min-height: 0;
 }
 
+.popup-shell-action .create-token-content .token-form-body,
+.popup-shell-action-content .create-token-content .token-form-body {
+  overflow-y: visible;
+  padding-bottom: 0;
+}
+
 /* Shared layout for token form pages */
 .token-form-page {
   display: flex;

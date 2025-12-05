@@ -21,10 +21,15 @@
 .dashboard-stage {
   flex: 1;
   height: 100%;
-  padding-bottom: 72px;
-  /* Space for bottom navbar */
+  padding-bottom: 0;
+  /* Base case (popup mode) has no reserved bottom space */
   overflow: hidden;
   /* Prevent double scrollbars */
+}
+
+/* In side-panel mode, reserve space at the bottom for the BottomNavbar */
+.popup-root.side-panel-mode .dashboard-stage {
+  padding-bottom: 72px;
 }
 
 /* Panel takes full height */
