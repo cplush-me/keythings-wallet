@@ -1733,7 +1733,6 @@ export default function Dashboard() {
 				<PopupShellAction
 					title="Create Token"
 					titleIcon={<Plus size={16} />}
-					subtitle="Define supply, precision, and access controls."
 					onBack={handleCreateTokenBack}
 					footer={createTokenFooter}
 				>
