@@ -124,6 +124,11 @@
     box-sizing: border-box;
 }
 
+.popup-shell-action-content .token-form-actions {
+    padding-left: 0;
+    padding-right: 0;
+}
+
 .popup-shell-action .pinned-actions-inner,
 .popup-shell-action .pinned-actions--footer .pinned-actions-inner,
 .popup-shell-action .pinned-actions--fixed .pinned-actions-inner {

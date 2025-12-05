@@ -45,7 +45,7 @@
 
 .dashboard-navbar {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: 1fr auto;
   align-items: center;
   padding: 0;
   gap: var(--spacing-md);
@@ -60,6 +60,8 @@
   justify-content: flex-end;
   align-items: center;
   position: relative;
+  justify-self: end;
+  gap: var(--spacing-sm);
 }
 
 .dashboard-overview-scroll {
@@ -233,7 +235,7 @@
 
 .dashboard-navbar {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: 1fr auto;
   align-items: center;
   padding: 0;
   gap: var(--spacing-md);
@@ -248,6 +250,8 @@
   justify-content: flex-end;
   align-items: center;
   position: relative;
+  justify-self: end;
+  gap: var(--spacing-sm);
 }
 
 .dashboard-overview-scroll {
