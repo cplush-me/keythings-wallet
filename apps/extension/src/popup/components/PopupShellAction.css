@@ -97,8 +97,8 @@
 .popup-shell-action-footer {
     flex-shrink: 0;
     padding: 0;
-    background: var(--bg);
-    border-top: 1px solid var(--glass-border);
+    background: inherit;
+    border-top: none;
 }
 
 /* Standardize form spacing for pages that use token-form layouts inside the shell */
