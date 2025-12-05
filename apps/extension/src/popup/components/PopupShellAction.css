@@ -116,10 +116,8 @@
 .popup-shell-action .pinned-actions--footer,
 .popup-shell-action .pinned-actions--fixed,
 .popup-shell-action .token-form-actions {
-    /* Keep horizontal padding, but let the footer sit flush to the bottom */
-    padding: 0 12px;
-    padding-top: var(--spacing-xs);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding: var(--spacing-sm) 12px;
+    padding-bottom: calc(var(--spacing-sm) + env(safe-area-inset-bottom, 0px));
     margin: 0;
     width: 100%;
     max-width: none;

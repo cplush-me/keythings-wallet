@@ -123,8 +123,8 @@
   flex-direction: column;
   gap: 0;
   width: 100%;
-  padding: var(--spacing-xs) 12px;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding: var(--spacing-sm) 12px;
+  padding-bottom: calc(var(--spacing-sm) + env(safe-area-inset-bottom, 0px));
   margin: 0 auto;
   margin-top: auto;
   flex-shrink: 0;
@@ -137,9 +137,9 @@
   left: 0;
   right: 0;
   z-index: 50;
-  background: linear-gradient(180deg, transparent, var(--bg) 12%);
-  padding: var(--spacing-xs) 12px;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: linear-gradient(180deg, transparent, var(--bg) 20%);
+  padding: var(--spacing-sm) 12px;
+  padding-bottom: calc(var(--spacing-sm) + env(safe-area-inset-bottom, 0px));
 }
 
 .pinned-actions--fixed .pinned-actions-inner {
@@ -156,8 +156,8 @@
   bottom: 0;
   z-index: 5;
   background: var(--bg);
-  padding: var(--spacing-xs) 12px;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding: var(--spacing-sm) 12px;
+  padding-bottom: calc(var(--spacing-sm) + env(safe-area-inset-bottom, 0px));
 }
 
 .pinned-actions--footer .pinned-actions-inner {
@@ -183,12 +183,12 @@
   display: flex;
   flex-direction: column;
   gap: 0;
-  padding: var(--spacing-xs) 12px;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding: var(--spacing-sm) 12px;
+  padding-bottom: calc(var(--spacing-sm) + env(safe-area-inset-bottom, 0px));
 }
 
 .token-form-actions .operation-fee-row {
-  margin-bottom: var(--spacing-2xs);
+  margin-bottom: var(--spacing-xs);
   padding: 0;
   border-bottom: none;
 }
