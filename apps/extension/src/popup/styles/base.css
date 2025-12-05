@@ -64,7 +64,11 @@
   box-sizing: border-box;
   /* Fixed dimensions for popup mode */
   width: var(--popup-width);
+  min-width: var(--popup-width);
+  max-width: var(--popup-width);
   height: 600px;
+  min-height: 600px;
+  max-height: 600px;
   margin: 0 auto;
   font-family: var(--font-sans);
   display: flex;
