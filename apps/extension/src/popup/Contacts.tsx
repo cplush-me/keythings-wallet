@@ -39,10 +39,10 @@ const ContactRow: React.FC<{
 			return;
 		}
 		const timeout = window.setTimeout(() => setCopied(false), 1200);
-		return() => window.clearTimeout(timeout);
+		return () => window.clearTimeout(timeout);
 	}, [copied]);
 
-	return(
+	return (
 		<div className="contacts-row">
 			<div className="contacts-row-avatar" aria-hidden="true">
 				<UserRoundPlus size={18} />
@@ -61,7 +61,7 @@ const ContactRow: React.FC<{
 				</div>
 			</div>
 			<div className="contacts-row-actions">
-				<Button
+				<button
 					type="button"
 					className={`contacts-row-action ${copied ? 'contacts-row-action--success' : ''}`}
 					onClick={async () => {
@@ -73,22 +73,18 @@ const ContactRow: React.FC<{
 						}
 					}}
 					aria-label={`Copy ${contact.name} address`}
-					variant="surface"
-					size="compact"
 				>
-					<Copy size={18} />
-				</Button>
-				<Button
+					<Copy size={16} />
+				</button>
+				<button
 					type="button"
 					className="contacts-row-action contacts-row-action--danger"
 					onClick={() => onRemove(contact)}
 					aria-label={`Remove ${contact.name}`}
 					disabled={removing}
-					variant="surface"
-					size="compact"
 				>
-					{removing ? <Loader2 size={18} className="animate-spin" /> : <Trash2 size={18} />}
-				</Button>
+					{removing ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+				</button>
 			</div>
 		</div>
 	);
@@ -144,7 +140,7 @@ const Contacts: React.FC<ContactsProps> = ({ onAddContact }) => {
 		}
 	};
 
-	return(
+	return (
 		<div className="contacts-page">
 			<div className="unified-page-header">
 				<h1>Contacts</h1>

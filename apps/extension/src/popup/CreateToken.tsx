@@ -434,7 +434,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
 	// Footer rendered internally - no hoisting needed
 
 	return(
-		<div className="create-token-content">
+		<div className="create-token-content developer-content--create-token">
 			<div className="token-form-layout">
 				<div className="unified-page-header token-form-header">
 					<h1>Create Token</h1>
@@ -491,8 +491,6 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
 
 									{/* Upload info and metadata size below circle */}
 									<div className="upload-info-container">
-										<span className="upload-info-text">Upload square image</span>
-
 										{/* KIS Data Size Indicator */}
 										{(() => {
 											let kisBase64Length = 0;
