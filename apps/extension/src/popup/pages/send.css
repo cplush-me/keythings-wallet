@@ -35,11 +35,6 @@
 }
 
 /* Ensure fixed positioned tip button is not affected by sliding animations */
-.sliding-stage--animating .pinned-actions--footer {
-  transform: translateZ(0);
-  isolation: isolate;
-}
-
 /* Ensure token form action footers are not affected by sliding animations */
 .sliding-stage--animating .token-form-actions {
   transform: translateZ(0) !important;
