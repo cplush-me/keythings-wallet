@@ -437,6 +437,16 @@ When a new reusable UI element is needed:
 
 ---
 
+## Token Icon Metadata Contract
+
+- **Limit**: Base64-encoded token metadata must be ≤ 5,464 characters; measure with `metadata-budget.ts` helpers and drop the icon instead of failing creation.
+- **Schema**: Use `TokenMetadataV2` (`v: '2'`, `ticker`, numeric `decimalPlaces`, `accessMode`, optional `name`).
+- **Icon keys**: Prefer `iconSvg` (raw SVG string). Raster fallback uses `icon` (base64 payload only, no `data:` prefix) + `iconType` (e.g., `image/webp`).
+- **Pipeline**: Run uploads through `convertImageSmart` (SVG-first, WebP fallback) with deterministic size tiers and metadata budget checks; preview with `getIconUrlFromResult`.
+- **Fallback**: If an icon still cannot fit, omit it and rely on the generated letter/avatar badge rather than blocking token creation.
+
+---
+
 ## 10. Do & Don’t Summary
 
 - **Do**

@@ -3,7 +3,7 @@
  * Ensures images fit within the 5,464 character metadata limit
  */
 
-const METADATA_CHAR_LIMIT = 5464;
+import { METADATA_CHAR_LIMIT } from './metadata-budget';
 const RESERVED_METADATA_OVERHEAD = 200;
 
 export interface CompressionOptions {
@@ -114,15 +114,13 @@ export function compressImageForMetadata(
 				};
 
 				let metadataSize = calculateActualMetadataSize(base64Data);
-				const MAX_METADATA_SIZE = 5464;  // Keeta blockchain limit
-
 				// Progressive compression: reduce quality first, then dimensions
 				let attempts = 0;
 				let currentWidth = width;
 				let currentHeight = height;
 				const maxAttempts = 20;
 
-				while (metadataSize > MAX_METADATA_SIZE && attempts < maxAttempts) {
+				while (metadataSize > METADATA_CHAR_LIMIT && attempts < maxAttempts) {
 					attempts++;
 
 					// First 10 attempts: aggressively reduce quality
@@ -131,7 +129,7 @@ export function compressImageForMetadata(
 						compressedDataUrl = canvas.toDataURL('image/webp', quality);
 						base64Data = compressedDataUrl.split(',')[1];
 						metadataSize = calculateActualMetadataSize(base64Data);
-						if (metadataSize <= MAX_METADATA_SIZE) { break; }
+						if (metadataSize <= METADATA_CHAR_LIMIT) { break; }
 					}
 
 					// After quality is very low, start reducing dimensions

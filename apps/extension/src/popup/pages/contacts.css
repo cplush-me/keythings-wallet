@@ -531,6 +531,23 @@
   padding-bottom: 120px;
 }
 
+/* When rendered inside PopupShellAction, rely on shell scroll + footer to avoid nested scrollbars */
+.popup-shell-action .create-token-content,
+.popup-shell-action-content .create-token-content {
+  height: auto;
+}
+
+.popup-shell-action .create-token-content .token-form-layout,
+.popup-shell-action-content .create-token-content .token-form-layout {
+  min-height: 0;
+}
+
+.popup-shell-action .create-token-content .token-form-body,
+.popup-shell-action-content .create-token-content .token-form-body {
+  overflow: visible;
+  padding-bottom: var(--spacing-md);
+}
+
 /* Shared layout for token form pages */
 .token-form-page {
   display: flex;

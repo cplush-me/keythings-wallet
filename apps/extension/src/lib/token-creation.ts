@@ -3,6 +3,7 @@ import { encodeBase64 } from './base64';
 import { assertSignerAccount } from './keeta-account-types';
 import { extractPublishIdentifier } from './token-access-control';
 import type { TokenMetadataV2 } from '~/types/token';
+import { METADATA_CHAR_LIMIT } from './metadata-budget';
 
 export type TokenCreationAccessMode = 'private' | 'public';
 
@@ -38,15 +39,14 @@ export interface CreateTokenParams {
 	icon?: TokenCreationIconData;
 }
 
-const MAX_METADATA_SIZE = 5464;
-
 function ensureMetadataSize(metadata: TokenMetadataV2): string {
 	const metadataJson = JSON.stringify(metadata);
 	const metadataBase64 = encodeBase64(metadataJson);
+	const size = metadataBase64.length;
 
-	if (metadataBase64.length > MAX_METADATA_SIZE) {
+	if (metadataBase64.length > METADATA_CHAR_LIMIT || size > METADATA_CHAR_LIMIT) {
 		throw(new Error(
-			`Metadata too large (${metadataBase64.length} chars), exceeds Keeta limit of ${MAX_METADATA_SIZE}`
+			`Metadata too large (${metadataBase64.length} chars), exceeds Keeta limit of ${METADATA_CHAR_LIMIT}`
 		));
 	}
 
@@ -211,4 +211,3 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
 		transactionHash
 	});
 }
-

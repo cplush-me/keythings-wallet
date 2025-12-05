@@ -39,7 +39,7 @@ import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
 import { getWalletSettings } from '~/lib/settings';
 import { sendRuntimeMessage } from '~/lib/runtime-messaging';
-import { TokenInfo } from '~/types/token';
+import { TokenInfo, type TokenMetadataV2 } from '~/types/token';
 import { getTokenIconFromMetadata, getTokenIconDataUrl, createFallbackTokenIcon, getTokenDisplayName } from '~/lib/keeta-amount-utils';
 import { formatTokenAmount } from '~/lib/token-service';
 import { secureLogger } from '~/lib/secure-logger';
@@ -50,10 +50,11 @@ import { setTokenAccess as setTokenAccessSDK } from '~/lib/token-access-control'
 import { getBlockedAccountsFromSDK, getAccountsWithAccess } from '~/lib/blocked-accounts';
 import { updateTokenInfo as updateTokenInfoHelper } from '~/lib/token-metadata';
 import { createTokenWithMetadata } from '~/lib/token-creation';
-import { compressImageForMetadata } from '~/lib/image-compression';
 import { assertTokenPublicKeyString, isTokenPublicKeyString } from '~/lib/keeta-utils';
 import { NetworkErrorHandler, retryNetworkOperation } from '~/lib/network-error-handler';
 import { safeParseJson } from '~/lib/safe-json';
+import { convertImageSmart, getIconUrlFromResult } from '~/lib/image-to-svg';
+import { METADATA_CHAR_LIMIT, calculateMetadataSize, buildMetadataWithIcon, calculateIconBudget } from '~/lib/metadata-budget';
 import ActionButton from './components/ActionButton';
 import SkeletonCard from './components/SkeletonCard';
 import BlockedAccounts from './BlockedAccounts';
@@ -121,10 +122,11 @@ const TokenCreationMetadataSchema = z
 	.object({
 		v: z.literal('2').optional(),
 		ticker: z.string(),
-		decimalPlaces: z.string(),
-		supply: z.string(),
-		access: z.enum(['private', 'public']),
-		name: z.string(),
+		decimalPlaces: z.number(),
+		accessMode: z.enum(['private', 'public']),
+		name: z.string().optional(),
+		// Optional local-only fields preserved for draft flows
+		supply: z.string().optional(),
 		// V2: SVG preferred, raster fallback
 		iconSvg: z.string().optional(),   // SVG string (most efficient)
 		icon: z.string().optional(),      // Base64 raster data (fallback)
@@ -134,6 +136,10 @@ const TokenCreationMetadataSchema = z
 
 type TokenCreationMetadata = z.infer<typeof TokenCreationMetadataSchema>;
 
+type TokenIconPayload =
+	| { format: 'svg'; data: string }
+	| { format: 'raster'; data: string; mimeType?: string };
+
 type PendingTokenCreation = {
 	id: string;
 	tokenInfo: {
@@ -141,6 +147,7 @@ type PendingTokenCreation = {
 		description: string;
 		metadata: string;
 		defaultPermission: string[];
+		supply: string;
 	};
 	adminAddress: string;
 	createdAt: number;
@@ -767,6 +774,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 	const [tokenDecimals, setTokenDecimals] = React.useState('8');
 	const [tokenAccess, setTokenAccess] = React.useState<'private' | 'public'>('public');
 	const [uploadedImage, setUploadedImage] = React.useState<string | null>(null);
+	const [uploadedIconPayload, setUploadedIconPayload] = React.useState<TokenIconPayload | null>(null);
 	const [tokenImageError, setTokenImageError] = React.useState<string | null>(null);
 	const fileInputRef = React.useRef<HTMLInputElement>(null);
 	const [errors, setErrors] = React.useState<{
@@ -775,6 +783,51 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 		supply?: string;
 		decimalPlaces?: string;
 	}>({});
+
+	// Build a metadata base payload using the latest form values (without icon/supply)
+	const buildTokenMetadataBase = React.useCallback((): TokenMetadataV2 => {
+		const decimalsNumber = Number.parseInt(tokenDecimals, 10);
+		const safeDecimals = Number.isNaN(decimalsNumber) || decimalsNumber < 0 ? 0 : decimalsNumber;
+
+		const metadata: TokenMetadataV2 = {
+			v: '2',
+			ticker: tokenTicker || 'TOKEN',
+			decimalPlaces: safeDecimals,
+			accessMode: tokenAccess
+		};
+
+		const trimmedName = tokenName.trim();
+		if (trimmedName) {
+			metadata.name = trimmedName;
+		}
+
+		return metadata;
+	}, [tokenAccess, tokenDecimals, tokenName, tokenTicker]);
+
+	const calculateIconBudgetForDraft = React.useCallback((): number => {
+		const metadataBase = buildTokenMetadataBase();
+		return Math.max(64, calculateIconBudget(metadataBase));
+	}, [buildTokenMetadataBase]);
+
+	const doesIconFitMetadata = React.useCallback(
+		(metadataBase: TokenMetadataV2, icon?: TokenIconPayload) => {
+			const candidate = icon
+				? buildMetadataWithIcon(
+					metadataBase,
+					icon.format === 'svg'
+						? { format: 'svg', data: icon.data }
+						: { format: 'raster', data: icon.data, iconType: icon.mimeType }
+				)
+				: buildMetadataWithIcon(metadataBase, undefined);
+
+			return({
+				fits: candidate.fits,
+				size: candidate.size,
+				metadata: candidate.metadata
+			});
+		},
+		[]
+	);
 
 
 	const pendingTokenMetadata = React.useMemo<TokenCreationMetadata | null>(() => {
@@ -854,29 +907,29 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 				// This means we need to mint 900000000 raw units (9 * 10^8)
 				const actualSupply = BigInt(tokenSupply) * (BigInt(10) ** BigInt(decimalsNumber));
 
-				// Create metadata object with ticker and basic fields
-				const metadata: TokenCreationMetadata = {
-					ticker: tokenTicker,
-					decimalPlaces: decimalsNumber.toString(), // Use decimalPlaces for proper token formatting
-					supply: actualSupply.toString(), // Store the calculated supply amount
-					access: tokenAccess,
-					name: tokenName  // Also store name in metadata for consistency
+				// Create metadata object with ticker and basic fields (V2 schema)
+				const metadataBase = buildTokenMetadataBase();
+				const metadata: TokenMetadataV2 = {
+					...metadataBase,
+					decimalPlaces: decimalsNumber
 				};
 
-
-
-				// V2: Attach icon metadata when available (raster-only, WebP)
-				if (uploadedImage) {
-					try {
-						const rawBase64 = uploadedImage.split(',')[1];
-						const mimeType = uploadedImage.split(';')[0].split(':')[1] || 'image/webp';
-						if (rawBase64 && rawBase64.length > 0) {
-							metadata.icon = rawBase64;
-							metadata.iconType = mimeType;
-						}
-					} catch (error) {
-						secureLogger.warn('Failed to process image for metadata:', error);
+				// V2: Attach icon metadata when available (SVG preferred, raster fallback)
+				if (uploadedIconPayload) {
+					if (uploadedIconPayload.format === 'svg') {
+						metadata.iconSvg = uploadedIconPayload.data;
+					} else {
+						metadata.icon = uploadedIconPayload.data;
+						metadata.iconType = uploadedIconPayload.mimeType ?? 'image/webp';
 					}
+				}
+
+				// Guardrail: ensure metadata fits within the on-chain limit before proceeding
+				const metadataSize = calculateMetadataSize(metadata);
+				if (metadataSize > METADATA_CHAR_LIMIT) {
+					setErrors({ name: 'Token metadata exceeds the 5,464-character limit. Please use a smaller icon.' });
+					setTokenLoading(false);
+					return;
 				}
 
 				// Set default permissions based on access mode
@@ -916,7 +969,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 						name: tokenName,
 						description: '',
 						metadata: JSON.stringify(metadata),
-						defaultPermission: defaultPermissions
+						defaultPermission: defaultPermissions,
+						supply: actualSupply.toString()
 					},
 					adminAddress,
 					createdAt: Date.now()
@@ -948,10 +1002,11 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 			tokenSupply,
 			tokenDecimals,
 			tokenAccess,
-			uploadedImage,
+			uploadedIconPayload,
 			client,
 			mountedRef,
-			navigateTo
+			navigateTo,
+			buildTokenMetadataBase
 		]
 	);
 
@@ -963,44 +1018,6 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 	};
 
 	// Handle image file upload
-	const compressImage = async (file: File, maxWidth = 500, quality = 0.85): Promise<string> => {
-		return new Promise<string>((resolve, reject) => {
-			const img = new Image();
-			img.onload = () => {
-				try {
-					const ratio = img.width > maxWidth ? maxWidth / img.width : 1;
-					const canvas = document.createElement('canvas');
-					canvas.width = Math.round(img.width * ratio);
-					canvas.height = Math.round(img.height * ratio);
-					const ctx = canvas.getContext('2d');
-					if (!ctx) return reject(new Error('Canvas context unavailable'));
-					ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-					// Prefer webp if supported, fallback to jpeg
-					let dataUrl: string;
-					try {
-						dataUrl = canvas.toDataURL('image/webp', quality);
-						if (!dataUrl || dataUrl.indexOf('data:') !== 0) throw new Error('webp failed');
-					} catch {
-						dataUrl = canvas.toDataURL('image/jpeg', quality);
-					}
-					resolve(dataUrl);
-				} catch (err) {
-					reject(err);
-				}
-			};
-			img.onerror = () => reject(new Error('Failed to load image for compression'));
-
-			const reader = new FileReader();
-			reader.onload = (e) => {
-				const result = e.target?.result as string | ArrayBuffer | null;
-				if (!result || typeof result !== 'string') return reject(new Error('Invalid file data'));
-				img.src = result;
-			};
-			reader.onerror = () => reject(new Error('Failed to read file for compression'));
-			reader.readAsDataURL(file);
-		});
-	};
-
 	const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
 		const file = event.target.files?.[0];
 		if (!file) return;
@@ -1021,14 +1038,65 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 		}
 
 		try {
-			const compressedBase64 = await compressImageForMetadata(file);
-			const compressedDataUrl = `data:image/webp;base64,${compressedBase64}`;
+			const dataUrl = await new Promise<string>((resolve, reject) => {
+				const reader = new FileReader();
+				reader.onload = (e) => {
+					const result = e.target?.result;
+					if (!result || typeof result !== 'string') {
+						reject(new Error('Invalid file data'));
+						return;
+					}
+					resolve(result);
+				};
+				reader.onerror = () => reject(new Error('Failed to read image file'));
+				reader.readAsDataURL(file);
+			});
 
-			setUploadedImage(compressedDataUrl);
+			const metadataBase = buildTokenMetadataBase();
+			const iconBudget = calculateIconBudgetForDraft();
+
+			const conversionAttempts = [
+				{ maxDimension: 128, webpQuality: 0.75 },
+				{ maxDimension: 96, webpQuality: 0.65 },
+				{ maxDimension: 72, webpQuality: 0.55 },
+				{ maxDimension: 48, webpQuality: 0.45 }
+			];
+
+			let chosenIcon: TokenIconPayload | null = null;
+			let chosenResult: Awaited<ReturnType<typeof convertImageSmart>> | null = null;
+
+			for (const options of conversionAttempts) {
+				try {
+					const result = await convertImageSmart(dataUrl, { ...options, maxSize: iconBudget });
+					const payload: TokenIconPayload = result.format === 'svg'
+						? { format: 'svg', data: result.data }
+						: { format: 'raster', data: result.data, mimeType: 'image/webp' };
+
+					const { fits } = doesIconFitMetadata(metadataBase, payload);
+					if (fits) {
+						chosenResult = result;
+						chosenIcon = payload;
+						break;
+					}
+				} catch (conversionError) {
+					secureLogger.warn('Icon conversion attempt failed', conversionError);
+				}
+			}
+
+			if (!chosenIcon || !chosenResult) {
+				setTokenImageError('Image is too large to fit in token metadata. Using generated fallback.');
+				setUploadedImage(null);
+				setUploadedIconPayload(null);
+				return;
+			}
+
+			setUploadedImage(getIconUrlFromResult(chosenResult));
+			setUploadedIconPayload(chosenIcon);
 			setTokenImageError(null);
 		} catch (error) {
 			secureLogger.error('Failed to process uploaded image:', error);
 			setUploadedImage(null);
+			setUploadedIconPayload(null);
 			setTokenImageError('Failed to process uploaded image');
 		}
 	};
@@ -1036,6 +1104,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 	// Remove uploaded image
 	const removeImage = () => {
 		setUploadedImage(null);
+		setUploadedIconPayload(null);
 		if (fileInputRef.current) {
 			fileInputRef.current.value = '';
 		}
@@ -1178,7 +1247,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 										<p className="field-error" role="alert">{tokenImageError}</p>
 									) : null}
 
-									{/* Image compression is handled automatically by compressImageForMetadata */}
+									{/* Icon optimization is handled automatically to fit the metadata size limit */}
 								</div>
 
 								{/* Token Name */}
@@ -2182,8 +2251,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 								<span className="send-review-label">Supply</span>
 								<span className="send-review-value">
 									{pendingTokenMetadata ? (() => {
-										const rawSupply = BigInt(pendingTokenMetadata.supply || '0');
-										const decimalPlaces = Number.parseInt(pendingTokenMetadata.decimalPlaces || '0', 10);
+										const rawSupply = BigInt(pendingTokenCreation?.tokenInfo.supply || '0');
+										const decimalPlaces = pendingTokenMetadata.decimalPlaces ?? 0;
 
 										// Convert back to user-friendly format
 										if (decimalPlaces === 0) {
@@ -2218,7 +2287,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 						<div className="send-review-grid-row">
 							<div className="send-review-grid-item">
 								<span className="send-review-label">Access Mode</span>
-								<span className="send-review-value">{pendingTokenMetadata ? (pendingTokenMetadata.access === 'public' ? 'PUBLIC' : 'PRIVATE') : ''}</span>
+								<span className="send-review-value">{pendingTokenMetadata ? (pendingTokenMetadata.accessMode === 'public' ? 'PUBLIC' : 'PRIVATE') : ''}</span>
 							</div>
 							<div className="send-review-grid-item">
 								<span className="send-review-label">Default Permissions</span>
@@ -2833,8 +2902,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 				throw new Error('Token metadata is unavailable or invalid');
 			}
 
-			const supply = BigInt(metadata.supply || '0');
-			const decimals = Number.parseInt(metadata.decimalPlaces || '8', 10); // Default to 8 if not specified
+			const supply = BigInt(pendingTokenCreation.tokenInfo.supply || '0');
+			const decimals = metadata.decimalPlaces ?? 8; // Default to 8 if not specified
 			const validDecimals = Number.isNaN(decimals) ? 8 : decimals; // Ensure we have a valid number
 
 			// V2: Extract icon data - SVG preferred, raster fallback
@@ -2882,7 +2951,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 				initialSupply: supply,
 				ticker: metadata.ticker,
 				decimalPlaces: validDecimals,
-				accessMode: metadata.access,
+				accessMode: metadata.accessMode,
 				icon: iconData
 				// kisMetadata removed to force V2 generation in createTokenWithMetadata
 			});
