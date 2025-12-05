@@ -1637,6 +1637,11 @@
   z-index: 5;
 }
 
+/* Reduce excess bottom padding on send form to align with pinned footer height */
+.send-flow .token-form-body {
+  padding-bottom: 80px;
+}
+
 .send-review-section {
   display: flex;
   flex-direction: column;
