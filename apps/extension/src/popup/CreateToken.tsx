@@ -779,7 +779,6 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange }) => 
 									<input
 										type="text"
 										inputMode="decimal"
-										pattern="[0-9,]*\\.?[0-9]*"
 										value={tokenSupply.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
 										onChange={(e) => {
 											const rawValue = e.target.value

@@ -304,7 +304,6 @@
   /* Override margin-top: auto from .pinned-actions */
 }
 
-/* Style tip page footer to match token form pages */
 .tip-page .pinned-actions.token-form-actions {
   position: fixed !important;
   bottom: 0;
@@ -340,6 +339,10 @@
   isolation: isolate;
   contain: layout style paint;
   will-change: transform;
+}
+
+.developer-content--create-token .pinned-actions.token-form-actions {
+  background: var(--background);
 }
 
 /* Action footer styles in components/action-footer.css */

@@ -2,7 +2,6 @@ import React from 'react';
 import {
 	Check,
 	ChevronDown,
-	ArrowLeft,
 	Clock,
 	FileCode2,
 	FileText,
@@ -27,6 +26,7 @@ import type { WalletMeta } from '~/lib/wallet-store';
 import { secureLogger } from '~/lib/secure-logger';
 import { Button, Checkbox, Input, Toggle } from '~/components/ui';
 import ActionButton from './components/ActionButton';
+import { PopupShellAction } from './components/PopupShellAction';
 import './pages/settings.css';
 
 const AUTO_LOCK_OPTIONS = [1, 5, 10, 30, 60];
@@ -1092,42 +1092,46 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 	};
 
 	return(
-		<div className="wallet-settings">
-
-
-			{feedback.type !== 'info' && feedback.message ? (
-				<div className={`journey-feedback journey-feedback--${feedback.type}`} role="status">
-					{feedback.message}
-				</div>
-			) : null}
-
-			<section
-				className={`wallet-settings-section ${view === 'export-hex'
-					? 'wallet-settings-section--export-hex'
-					: view === 'overview'
-						? 'wallet-settings-section--overview'
-						: view === 'export-seed'
-							? 'wallet-settings-section--export-seed'
-							: view === 'delete'
-								? 'wallet-settings-section--delete'
-								: ''
-				}`}
-				aria-label="Wallet settings"
-			>
-				<div className="wallet-settings-shell">
-					<div
-						className={`wallet-settings-stage ${animating ? 'wallet-settings-stage--animating' : ''
-						}`}
-						data-direction={animating ? direction : undefined}
-					>
-						<div className="wallet-settings-panel wallet-settings-panel--current">{renderView(view)}</div>
-						{previousView ? (
-							<div className="wallet-settings-panel wallet-settings-panel--previous">{renderView(previousView)}</div>
-						) : null}
+		<PopupShellAction
+			title="Wallet settings"
+			titleIcon={<Settings size={16} />}
+			onBack={handleBack}
+		>
+			<div className="wallet-settings">
+				{feedback.type !== 'info' && feedback.message ? (
+					<div className={`journey-feedback journey-feedback--${feedback.type}`} role="status">
+						{feedback.message}
 					</div>
-				</div>
-			</section>
-		</div>
+				) : null}
+
+				<section
+					className={`wallet-settings-section ${view === 'export-hex'
+						? 'wallet-settings-section--export-hex'
+						: view === 'overview'
+							? 'wallet-settings-section--overview'
+							: view === 'export-seed'
+								? 'wallet-settings-section--export-seed'
+								: view === 'delete'
+									? 'wallet-settings-section--delete'
+									: ''
+					}`}
+					aria-label="Wallet settings"
+				>
+					<div className="wallet-settings-shell">
+						<div
+							className={`wallet-settings-stage ${animating ? 'wallet-settings-stage--animating' : ''
+							}`}
+							data-direction={animating ? direction : undefined}
+						>
+							<div className="wallet-settings-panel wallet-settings-panel--current">{renderView(view)}</div>
+							{previousView ? (
+								<div className="wallet-settings-panel wallet-settings-panel--previous">{renderView(previousView)}</div>
+							) : null}
+						</div>
+					</div>
+				</section>
+			</div>
+		</PopupShellAction>
 	);
 };
 

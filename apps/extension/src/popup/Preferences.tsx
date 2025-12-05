@@ -3,7 +3,6 @@ import {
 	Settings,
 	Languages,
 	Type,
-	ArrowLeft,
 	Loader2,
 	ChevronDown,
 	PanelLeft
@@ -22,6 +21,7 @@ import {
 import { secureLogger } from '~/lib/secure-logger';
 import { Button } from '~/components/ui';
 import { applyWalletPreferencesToDom } from './applyWalletPreferences';
+import { PopupShellAction } from './components/PopupShellAction';
 import './pages/settings.css';
 
 type PreferencesProps = {
@@ -500,33 +500,37 @@ export default function Preferences({ onClose }: PreferencesProps) {
 	);
 
 	return(
-		<div className="wallet-settings">
+		<PopupShellAction
+			title="Preferences"
+			titleIcon={<Settings size={16} />}
+			onBack={handleBack}
+		>
+			<div className="wallet-settings">
+				{feedback.type !== 'info' && feedback.message ? (
+					<div className={`journey-feedback journey-feedback--${feedback.type}`} role="status">
+						{feedback.message}
+					</div>
+				) : null}
 
-
-			{feedback.type !== 'info' && feedback.message ? (
-				<div className={`journey-feedback journey-feedback--${feedback.type}`} role="status">
-					{feedback.message}
-				</div>
-			) : null}
-
-			<section className="wallet-settings-section wallet-settings-section--overview" aria-label="Preferences">
-				<div className="wallet-settings-shell">
-					<div className="wallet-settings-stage">
-						<div className="wallet-settings-panel wallet-settings-panel--current">
-							<div className="wallet-settings-scroll">
-								{loading ? (
-									<div className="wallet-settings-loading">
-										<Loader2 size={20} className="animate-spin" aria-hidden="true" />
-										<span>Loading preferences...</span>
-									</div>
-								) : (
-									renderPreferenceGroups()
-								)}
+				<section className="wallet-settings-section wallet-settings-section--overview" aria-label="Preferences">
+					<div className="wallet-settings-shell">
+						<div className="wallet-settings-stage">
+							<div className="wallet-settings-panel wallet-settings-panel--current">
+								<div className="wallet-settings-scroll">
+									{loading ? (
+										<div className="wallet-settings-loading">
+											<Loader2 size={20} className="animate-spin" aria-hidden="true" />
+											<span>Loading preferences...</span>
+										</div>
+									) : (
+										renderPreferenceGroups()
+									)}
+								</div>
 							</div>
 						</div>
 					</div>
-				</div>
-			</section>
-		</div>
+				</section>
+			</div>
+		</PopupShellAction>
 	);
 }
