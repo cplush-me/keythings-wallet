@@ -19,19 +19,13 @@ export const PopupShellAction: React.FC<PopupShellActionProps> = ({
 	children,
 	className
 }) => {
-	// Detect sidepanel mode
 	const isSidePanel = React.useMemo(() => {
 		if (typeof window === 'undefined') return false;
 		return new URLSearchParams(window.location.search).get('view') === 'sidepanel';
 	}, []);
 
-	// If in sidepanel mode, render children directly (bypass shell)
-	if (isSidePanel) {
-		return<>{children}</>;
-	}
-
 	return(
-		<div className={`popup-shell-action ${className || ''}`}>
+		<div className={`popup-shell-action ${isSidePanel ? 'popup-shell-action--sidepanel' : ''} ${className || ''}`}>
 			{/* Universal Navbar */}
 			{(title || onBack) && (
 				<header className="popup-shell-action-navbar">

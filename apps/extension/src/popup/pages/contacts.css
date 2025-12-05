@@ -322,25 +322,6 @@
   will-change: transform;
 }
 
-/* Style send flow footer to match token form pages */
-.send-flow .pinned-actions.token-form-actions {
-  position: fixed !important;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: var(--background);
-  z-index: 1000;
-  padding: var(--spacing-md) 12px calc(var(--spacing-md) + env(safe-area-inset-bottom, 0px));
-  margin: 0;
-  transform: translate3d(0, 0, 0);
-  backface-visibility: hidden;
-  -webkit-transform: translate3d(0, 0, 0);
-  -webkit-backface-visibility: hidden;
-  isolation: isolate;
-  contain: layout style paint;
-  will-change: transform;
-}
-
 .developer-content--create-token .pinned-actions.token-form-actions {
   background: var(--background);
 }
@@ -463,7 +444,6 @@
 
 /* Add Blocked Account page now uses standard padding */
 
-/* Comprehensive fix for ALL developer content pages */
 .contacts-content.developer-content {
   max-width: 100% !important;
   width: 100% !important;
@@ -483,7 +463,6 @@
   width: 100% !important;
 }
 
-/* GLOBAL FIX: Override ALL max-width constraints for developer content */
 .developer-content {
   max-width: 100% !important;
   width: 100% !important;
@@ -653,10 +632,6 @@
 
 .popup-shell-action-content .token-form-layout {
   padding: 0;
-}
-
-.send-flow .token-form-layout {
-  min-height: auto;
 }
 
 .token-form-header {

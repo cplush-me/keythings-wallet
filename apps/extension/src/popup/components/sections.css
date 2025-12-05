@@ -1,8 +1,3 @@
-/* ============================================
-   SECTION & CONTAINER COMPONENT SYSTEM
-   Unified styles for page sections, cards, and containers
-   ============================================ */
-
 /* Glass Section - Standard container with glass effect */
 .glass-section {
   padding: var(--spacing-md);

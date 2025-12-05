@@ -165,7 +165,6 @@ const Storage = React.memo(function Storage() {
 						storageRows = rows
 							.filter((row) => {
 								try {
-									// Ensure isStorage is called with proper context
 									const isStorageMethod = row.entity?.isStorage;
 									if (typeof isStorageMethod !== 'function') {
 										return false;

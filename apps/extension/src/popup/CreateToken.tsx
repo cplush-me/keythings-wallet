@@ -858,11 +858,6 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange }) => 
 				</form>
 			</div>
 
-			{!onFooterChange && footerContent && (
-				<div className="pinned-actions pinned-actions--footer token-form-actions">
-					<div className="pinned-actions-inner">{footerContent}</div>
-				</div>
-			)}
 		</div>
 	);
 };

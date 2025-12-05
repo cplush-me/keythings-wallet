@@ -271,13 +271,6 @@ export default function BuyCoffee({ onSubmitTip, client, baseTokenAddress: _base
 					</form>
 				</div>
 
-				{!onFooterChange && footerContent && (
-					<div className="pinned-actions pinned-actions--footer token-form-actions">
-						<div className="pinned-actions-inner">
-							{footerContent}
-						</div>
-					</div>
-				)}
 			</div>
 		</div>
 	);

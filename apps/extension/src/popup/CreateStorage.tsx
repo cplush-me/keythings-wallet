@@ -377,12 +377,6 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 					</form>
 				</section>
 
-				{/* Internal Footer */}
-				{!onFooterChange && footerContent && (
-					<div className="pinned-actions pinned-actions--footer">
-						{footerContent}
-					</div>
-				)}
 			</div>
 		</div>
 	);

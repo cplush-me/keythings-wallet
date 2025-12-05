@@ -34,15 +34,28 @@
   animation: none !important;
 }
 
-/* Ensure fixed positioned tip button is not affected by sliding animations */
-/* Ensure token form action footers are not affected by sliding animations */
 .sliding-stage--animating .token-form-actions {
   transform: translateZ(0) !important;
   isolation: isolate;
 }
 
 .send-flow .pinned-actions.pinned-actions--footer.token-form-actions {
+  position: sticky;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--bg);
   padding: var(--spacing-sm) 0 calc(var(--spacing-sm) + env(safe-area-inset-bottom, 0px));
+  margin: 0 auto;
+  width: 100%;
+  max-width: var(--popup-width);
+  z-index: 5;
+}
+
+.send-flow .pinned-actions--footer .pinned-actions-inner {
+  width: 100%;
+  max-width: var(--popup-width);
+  margin: 0 auto;
 }
 
 /* Send flow */
@@ -1485,7 +1498,6 @@
   color: var(--text);
 }
 
-/* Ensure Available balance text default is muted and remove hover warp from shared button styles */
 .keeta-theme .send-max-button {
   color: var(--muted) !important;
   background: transparent !important;
@@ -1582,7 +1594,6 @@
   color: var(--text) !important;
 }
 
-/* Ensure contacts button hover always brightens, even if nested elements set color */
 .send-contacts-button:hover,
 .send-contacts-button:focus-visible {
   color: var(--text) !important;
