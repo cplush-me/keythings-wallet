@@ -116,8 +116,8 @@
 .popup-shell-action .pinned-actions--footer,
 .popup-shell-action .pinned-actions--fixed,
 .popup-shell-action .token-form-actions {
-    padding: var(--spacing-sm) 12px;
-    padding-bottom: calc(var(--spacing-sm) + env(safe-area-inset-bottom, 0px));
+    padding: var(--spacing-md) 12px;
+    padding-bottom: calc(var(--spacing-md) + env(safe-area-inset-bottom, 0px));
     margin: 0;
     width: 100%;
     max-width: none;
