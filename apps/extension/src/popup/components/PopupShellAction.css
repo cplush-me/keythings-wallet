@@ -110,3 +110,24 @@
 .popup-shell-action .token-form {
     padding-bottom: 0;
 }
+
+/* Normalize pinned action bars when rendered inside the shell */
+.popup-shell-action .pinned-actions,
+.popup-shell-action .pinned-actions--footer,
+.popup-shell-action .pinned-actions--fixed,
+.popup-shell-action .token-form-actions {
+    padding: var(--spacing-xs) 12px;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+}
+
+.popup-shell-action .pinned-actions-inner,
+.popup-shell-action .pinned-actions--footer .pinned-actions-inner,
+.popup-shell-action .pinned-actions--fixed .pinned-actions-inner {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+}
