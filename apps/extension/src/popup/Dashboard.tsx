@@ -251,6 +251,7 @@ export default function Dashboard() {
 	const [anchorTransactionsError, setAnchorTransactionsError] = useState<string | null>(null);
 
 	const [developerInitialView, setDeveloperInitialView] = useState<'main' | 'manage-storage' | null>(null);
+	const [createTokenFooter, setCreateTokenFooter] = useState<React.ReactNode>(null);
 	const [createStorageFooter, setCreateStorageFooter] = useState<React.ReactNode>(null);
 	const [manageTokensFooter, setManageTokensFooter] = useState<React.ReactNode>(null);
 	const [manageStorageFooter, setManageStorageFooter] = useState<React.ReactNode>(null);
@@ -1318,6 +1319,7 @@ export default function Dashboard() {
 	}, [goToView]);
 
 	const handleCreateTokenBack = useCallback(() => {
+		setCreateTokenFooter(null);
 		goToView('overview');
 	}, [goToView]);
 
@@ -1731,9 +1733,14 @@ export default function Dashboard() {
 				<PopupShellAction
 					title="Create Token"
 					titleIcon={<Plus size={16} />}
+					subtitle="Define supply, precision, and access controls."
 					onBack={handleCreateTokenBack}
+					footer={createTokenFooter}
 				>
-					<CreateToken onBack={handleCreateTokenBack} />
+					<CreateToken
+						onBack={handleCreateTokenBack}
+						onFooterChange={setCreateTokenFooter}
+					/>
 				</PopupShellAction>
 			);
 		}
