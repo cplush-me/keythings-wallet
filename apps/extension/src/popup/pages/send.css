@@ -41,6 +41,10 @@
   isolation: isolate;
 }
 
+.send-flow .pinned-actions.pinned-actions--footer.token-form-actions {
+  padding: var(--spacing-sm) 0 calc(var(--spacing-sm) + env(safe-area-inset-bottom, 0px));
+}
+
 /* Send flow */
 .send-flow {
   display: flex;
