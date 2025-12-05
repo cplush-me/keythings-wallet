@@ -268,6 +268,8 @@ export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, o
 		}
 	}, [onFooterChange, footerContent]);
 
+	// Footer rendered internally - no hoisting
+
 	return(
 		<div className="manage-tokens-content">
 			<div className="unified-page-header">
@@ -374,6 +376,13 @@ export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, o
 					</div>
 				)}
 			</div>
+
+			{/* Internal Footer */}
+			{!onFooterChange && footerContent && (
+				<div className="pinned-actions pinned-actions--footer">
+					{footerContent}
+				</div>
+			)}
 		</div>
 	);
 }

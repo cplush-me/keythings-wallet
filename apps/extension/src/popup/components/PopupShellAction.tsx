@@ -62,7 +62,11 @@ export const PopupShellAction: React.FC<PopupShellActionProps> = ({
 			{/* Pinned Footer */}
 			{footer && (
 				<footer className="popup-shell-action-footer">
-					{footer}
+					<div className="pinned-actions pinned-actions--footer token-form-actions">
+						<div className="pinned-actions-inner">
+							{footer}
+						</div>
+					</div>
 				</footer>
 			)}
 		</div>

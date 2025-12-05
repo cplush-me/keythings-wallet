@@ -79,10 +79,7 @@
 
 .popup-shell-action-footer {
     flex-shrink: 0;
-    background: linear-gradient(180deg, transparent, var(--bg) 20%);
-    border-top: 1px solid var(--glass-border);
-    padding: var(--spacing-md) 12px;
-    /* Match side padding */
-    z-index: 10;
-    box-sizing: border-box;
+    padding: 0;
+    background: transparent;
+    border: none;
 }

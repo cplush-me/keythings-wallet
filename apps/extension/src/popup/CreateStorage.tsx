@@ -230,12 +230,13 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 		</div>
 	), [isSubmitting, formState.name]);
 
-	// Pass footer to parent
 	React.useEffect(() => {
 		if (onFooterChange) {
 			onFooterChange(footerContent);
 		}
 	}, [onFooterChange, footerContent]);
+
+	// Footer rendered internally
 
 	return(
 		<div className="create-storage-content">
@@ -375,6 +376,13 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 						) : null}
 					</form>
 				</section>
+
+				{/* Internal Footer */}
+				{!onFooterChange && footerContent && (
+					<div className="pinned-actions pinned-actions--footer">
+						{footerContent}
+					</div>
+				)}
 			</div>
 		</div>
 	);

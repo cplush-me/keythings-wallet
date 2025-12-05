@@ -461,27 +461,10 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 
 	return(
 		<div className="contacts-page">
-			<div className="contacts-navbar">
-				<div className="contacts-navbar-left">
-					<Button type="button" className="back-chip" onClick={handleNavbarBack} variant="ghost" size="compact">
-						<ArrowLeft size={14} />
-						<span>Back</span>
-					</Button>
-				</div>
-				<div className="contacts-navbar-center" />
-				<div className="contacts-navbar-right">
-					<div className="contacts-navbar-title">
-						<FileText size={16} />
-						<span>Certificates</span>
-					</div>
-				</div>
-			</div>
-
 			<div className="unified-page-header">
 				<h1>Certificates</h1>
-				<p>Manage identity certificates connected to your Keeta account.</p>
+				<p>Manage the identity certificates linked to this Keeta account.</p>
 			</div>
-
 			<div className="contacts-content">
 				{step === 'list' && (
 					<>

@@ -54,13 +54,10 @@ Ensure the following tools are installed locally before working with the project
    supported `--max-old-space-size` flag. Older documentation recommended
    passing `--gc-interval`, but that option has been removed from modern Node
    releases (v20.12+), which caused the build to terminate before Vite could
-   start. The project now bundles the Linux x64 Rollup native binary and forces
-   Lightning CSS to fall back to its WASM implementation, so the command works
-   reliably even when Bun skips optional dependencies.
-   A `postinstall` script links the `lightningcss-wasm` package into the
-   location that Tailwind expects, so the WASM transformer is always available.
-   Running the provided script ensures compatibility across Node and Bun
-   versions without requiring manual environment tweaks.
+   start. The tooling stack relies on the official Rollup and Lightning CSS
+   packages, so the command works reliably even when Bun skips native optional
+   dependencies. No additional `postinstall` wiring or manual linking is
+   required; `bun run build` is sufficient on supported Node and Bun versions.
 3. Load the generated `apps/extension/dist/` directory as described in [Loading the Extension](#loading-the-extension).
 
 ## Cross-Platform Build Configuration
@@ -68,15 +65,6 @@ Ensure the following tools are installed locally before working with the project
 ### Handling Optional Dependencies
 
 This project uses Vite with Rollup, which includes platform-specific optional dependencies (e.g., `@rollup/rollup-linux-x64-gnu`, `@rollup/rollup-darwin-arm64`). These are **optional** and the build will work without them.
-
-The repository includes an `.npmrc` file that configures package managers to handle these optional dependencies gracefully:
-
-```ini
-# .npmrc
-legacy-peer-deps=false
-fund=false
-audit=true
-```
 
 ### Build Issues: "Cannot find module @rollup/rollup-*"
 
@@ -102,14 +90,7 @@ bun run build
 ```
 
 **Solution 3: Use package manager configuration** (recommended)
-The project includes an `.npmrc` file that handles optional dependencies gracefully:
-```ini
-# .npmrc handles optional dependencies automatically
-optional=true
-omit=optional
-```
-
-> **Note:** You may see package manager warnings about optional dependencies - these are **informational only** and don't indicate problems. The build will work correctly with or without optional dependencies.
+Configure your package manager (npm, pnpm, Bun, or Yarn) to treat platform-specific Rollup binaries as optional dependencies. Warnings about optional dependency install failures are typically **informational only** and do not block this project from building, since the bundler can fall back to JS/WASM implementations.
 
 **Solution 4: Manual override for specific environments**
 ```bash
@@ -344,7 +325,7 @@ At the root, the repository is configured as a Bun workspace/monorepo via the `w
  - `.github/` - CI workflows and repository automation.
  - `icons/` - Shared logo and branding assets that are bundled into the extension build.
  - `tailwind.config.cjs` and `postcss.config.cjs` - Styling pipeline configuration.
- - `config/vite.config.ts`, `config/vitest.config.ts`, `config/playwright.config.ts`, `config/eslint.config.mjs` - Build, test, and lint tooling configuration.
+ - `config/vite.config.ts`, `config/vitest.config.ts`, `config/playwright.config.ts`, `config/eslint.config.mjs`, `config/typedoc.wallet-core.json` - Build, test, docs, and lint tooling configuration.
  - `apps/extension/dist/` - Generated browser extension bundle output (created by `bun run build` and ignored in version control).
 
 ### Intentional .js files
@@ -357,7 +338,7 @@ At the root, the repository is configured as a Bun workspace/monorepo via the `w
 
 ## KeetaNet SDK Integration
 
-The wallet talks directly to the official `@keetanetwork/keetanet-client` package (the KeetaNet Client SDK). SDK interactions are consolidated in [`src/lib/keeta-sdk-service.ts`](./src/lib/keeta-sdk-service.ts), which wraps seed handling, account derivation, and history pagination using the public entry point (`@keetanetwork/keetanet-client`). The service also re-exports account and token types derived from the SDK so downstream modules can depend on a single integration surface instead of reaching into private `/lib` paths. Downstream modules import helpers from this service so we avoid scattering bespoke wrappers or deep `/lib` imports throughout the codebase.
+The wallet talks directly to the official `@keetanetwork/keetanet-client` package (the KeetaNet Client SDK). SDK interactions are consolidated in [`apps/extension/src/lib/keeta-sdk-service.ts`](./apps/extension/src/lib/keeta-sdk-service.ts), which wraps seed handling, account derivation, and history pagination using the public entry point (`@keetanetwork/keetanet-client`). The service also re-exports account and token types derived from the SDK so downstream modules can depend on a single integration surface instead of reaching into private `/lib` paths. Downstream modules import helpers from this service so we avoid scattering bespoke wrappers or deep `/lib` imports throughout the codebase.
 
 Recent clean-ups added normalised permission helpers, user-client bootstrap utilities, and fee quote wrappers to the shared service. Background code and fee calculators now call these helpers instead of instantiating SDK clients or builders manually, ensuring we lean on the official API surface everywhere.
 

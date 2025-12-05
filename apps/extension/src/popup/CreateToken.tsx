@@ -32,7 +32,6 @@ type TokenCreationMetadataDraft = {
 
 type CreateTokenProps = {
 	onBack?: () => void;
-	onFooterChange?: (footer: React.ReactNode) => void;
 };
 
 const TokenCreationFormSchema = z.object({
@@ -64,10 +63,9 @@ const TokenCreationFormSchema = z.object({
 
 /**
  * CreateToken content component - displays token creation form.
- * Note: Header/navbar is provided by PopupShellAction at the Dashboard layer.
- * Footer is exposed via onFooterChange callback.
+ * Renders its own page header; footer is pinned within the form.
  */
-const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange }) => {
+const CreateToken: React.FC<CreateTokenProps> = ({ onBack }) => {
 	const { client } = useUserClient();
 	const mountedRef = useMountedRef();
 
@@ -433,19 +431,14 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange }) => 
 		</>
 	), [isFeeEnabled, feeLoading, feeError, feeKta, tokenLoading, tokenName, tokenTicker, tokenSupply]);
 
-	// Effect to pass footer to parent
-	React.useEffect(() => {
-		if (onFooterChange) {
-			onFooterChange(footerContent);
-		}
-	}, [onFooterChange, footerContent]);
+	// Footer rendered internally - no hoisting needed
 
 	return(
 		<div className="create-token-content">
 			<div className="token-form-layout">
 				<div className="unified-page-header token-form-header">
 					<h1>Create Token</h1>
-					<p>Deploy a new token on the Keeta network</p>
+					<p>Define supply, precision, and access controls.</p>
 				</div>
 
 				<div className="token-form-body">
@@ -682,6 +675,15 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange }) => 
 				{showScrollHint && (
 					<div className="scroll-hint-arrow">
 						<ChevronDown size={20} />
+					</div>
+				)}
+
+				{/* Internal Footer */}
+				{footerContent && (
+					<div className="pinned-actions pinned-actions--footer token-form-actions">
+						<div className="pinned-actions-inner">
+							{footerContent}
+						</div>
 					</div>
 				)}
 			</div>
