@@ -255,6 +255,8 @@ export default function Dashboard() {
 	const [createStorageFooter, setCreateStorageFooter] = useState<React.ReactNode>(null);
 	const [manageTokensFooter, setManageTokensFooter] = useState<React.ReactNode>(null);
 	const [manageStorageFooter, setManageStorageFooter] = useState<React.ReactNode>(null);
+	const [sendFooter, setSendFooter] = useState<React.ReactNode>(null);
+	const [swapFooter, setSwapFooter] = useState<React.ReactNode>(null);
 
 	const activeAccountKey = React.useMemo(() => {
 		const accountKey = account?.publicKeyString?.toString?.() ?? 'anonymous';
@@ -282,7 +284,6 @@ export default function Dashboard() {
 			}, 3000);
 		} catch (error) {
 			secureLogger.error('Failed to recover from voting conflict:', error);
-			// Optionally show an error message
 		} finally {
 			setRecoveryLoading(false);
 		}
@@ -1208,7 +1209,13 @@ export default function Dashboard() {
 	const handleCloseSendFlow = useCallback(() => {
 		setSelectedTokenForSend(null);
 		setSendPrefill(null);
+		setSendFooter(null);
 		goToView('overview');
+	}, [goToView]);
+
+	const handleSwapBack = useCallback(() => {
+		setSwapFooter(null);
+		goToView('overview', { direction: 'backward' });
 	}, [goToView]);
 
 	const handleNavigateToAddContact = useCallback(
@@ -1651,6 +1658,7 @@ export default function Dashboard() {
 					title="Send"
 					titleIcon={<Send size={16} />}
 					onBack={handleCloseSendFlow}
+					footer={sendFooter}
 				>
 					<SendFlow
 						accountAddress={address}
@@ -1671,6 +1679,7 @@ export default function Dashboard() {
 						}}
 						onNavigateToAddContact={handleNavigateToAddContact}
 						onNavigateToSettings={() => goToView('settings')}
+						onFooterChange={setSendFooter}
 					/>
 				</PopupShellAction>
 			);
@@ -1681,14 +1690,16 @@ export default function Dashboard() {
 				<PopupShellAction
 					title="Swap"
 					titleIcon={<ArrowUpDown size={16} />}
-					onBack={() => goToView('overview', { direction: 'backward' })}
+					onBack={handleSwapBack}
+					footer={swapFooter}
 				>
 					<Swap
-						onBack={() => goToView('overview', { direction: 'backward' })}
+						onBack={handleSwapBack}
 						tokens={tokens}
 						baseTokenAddress={baseTokenAddress}
 						onNavigateToAddResolver={() => goToView('add-resolver')}
 						onNavigateToSettings={() => goToView('settings')}
+						onFooterChange={setSwapFooter}
 					/>
 				</PopupShellAction>
 			);
@@ -2302,12 +2313,9 @@ export default function Dashboard() {
 				goToView('overview');
 				break;
 			case 'inbox':
-				// Placeholder for Inbox - mapping to contacts for now or just staying on current view with a toast?
-				// For now, let's map to contacts as a placeholder or maybe 'connected-dapps'
 				goToView('contacts');
 				break;
 			case 'profile':
-				// Mapping Profile to Developer tools for now as it contains account-level management
 				goToView('developer');
 				break;
 			case 'settings':

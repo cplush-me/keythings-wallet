@@ -133,6 +133,7 @@ type SwapProps = {
 	baseTokenAddress?: string;
 	onNavigateToAddResolver?: () => void;
 	onNavigateToSettings?: () => void;
+	onFooterChange?: (footer: React.ReactNode) => void;
 };
 
 // Type helper for FX client token parameters - the FX client accepts token address strings
@@ -170,7 +171,8 @@ export default function Swap({
 	tokens,
 	baseTokenAddress,
 	onNavigateToAddResolver,
-	onNavigateToSettings
+	onNavigateToSettings,
+	onFooterChange
 }: SwapProps) {
 	const { client, accountAddress } = useUserClient();
 	const { unlockSession, getTokenMetadata } = useKeeta((state) => ({
@@ -1093,6 +1095,82 @@ export default function Swap({
 		}
 	};
 
+	const footerContent = useMemo(() => {
+		if (step === 'form') {
+			return(
+				<>
+					{client && fromTokenOptions.length > 0 && allTradeableToTokens.length === 0 && !isTokensLoading ? (
+						<div className="text-xs text-text-secondary mb-2 text-center">
+							No tradeable pairs available for selected resolver.
+						</div>
+					) : null}
+					{swapError ? (
+						<div className="text-xs text-red-500 mb-2 text-center">
+							{swapError}
+						</div>
+					) : null}
+					<ActionButton
+						type="submit"
+						form={formId}
+						label="Review swap"
+						icon={<ArrowUpDown size={18} />}
+						variant="primary"
+						fullWidth
+						disabled={!hasValidForm || isTokensLoading}
+					/>
+				</>
+			);
+		}
+
+		if (step === 'review') {
+			return(
+				<ActionButton
+					label="Sign swap"
+					icon={<ArrowUpDown size={18} />}
+					variant="primary"
+					fullWidth
+					onClick={handleSign}
+					disabled={sending}
+				/>
+			);
+		}
+
+		if (step === 'password') {
+			return(
+				<ActionButton
+					type="submit"
+					form="swap-password-form"
+					label={sending ? 'Unlocking...' : 'Unlock & sign'}
+					icon={sending ? <Clock size={18} className="animate-spin" /> : <LockKeyhole size={18} />}
+					variant="primary"
+					fullWidth
+					align="center"
+					disabled={!password.trim() || sending}
+				/>
+			);
+		}
+
+		return null;
+	}, [
+		step,
+		client,
+		fromTokenOptions.length,
+		allTradeableToTokens.length,
+		isTokensLoading,
+		swapError,
+		formId,
+		hasValidForm,
+		handleSign,
+		sending,
+		password
+	]);
+
+	useEffect(() => {
+		if (onFooterChange) {
+			onFooterChange(footerContent);
+		}
+	}, [onFooterChange, footerContent]);
+
 	const renderTokenIcon = (token: TokenRow) => {
 		const tokenIcon = token.metadata ? getTokenIconFromMetadata(token.metadata) : null;
 		const icon = tokenIcon || (token.ticker === 'KTA' ? getBaseTokenIcon() : null);
@@ -1299,31 +1377,6 @@ export default function Swap({
 						</form>
 					</div>
 
-					{/* Pinned Action Button */}
-					<div className="pinned-actions pinned-actions--footer token-form-actions">
-						<div className="pinned-actions-inner">
-							{/* Error messages inside pinned area */}
-							{client && fromTokenOptions.length > 0 && allTradeableToTokens.length === 0 && !isTokensLoading && (
-								<div className="text-xs text-text-secondary mb-2 text-center">
-									No tradeable pairs available for selected resolver.
-								</div>
-							)}
-							{swapError && (
-								<div className="text-xs text-red-500 mb-2 text-center">
-									{swapError}
-								</div>
-							)}
-							<ActionButton
-								type="submit"
-								form={formId}
-								label="Review swap"
-								icon={<ArrowUpDown size={18} />}
-								variant="primary"
-								fullWidth
-								disabled={!hasValidForm || isTokensLoading}
-							/>
-						</div>
-					</div>
 				</div>
 			);
 		}
@@ -1371,21 +1424,6 @@ export default function Swap({
 									</div>
 								</section>
 							</div>
-
-							<div className="pinned-actions pinned-actions--footer token-form-actions">
-								<div className="pinned-actions-inner">
-									<div className="send-review-actions">
-										<ActionButton
-											label="Sign swap"
-											icon={<ArrowUpDown size={18} />}
-											variant="primary"
-											fullWidth
-											onClick={handleSign}
-											disabled={sending}
-										/>
-									</div>
-								</div>
-							</div>
 						</div>
 					</div>
 				</div>
@@ -1394,7 +1432,7 @@ export default function Swap({
 
 		if (stepToRender === 'password') {
 			return(
-				<form className="send-password" onSubmit={handlePasswordSubmit}>
+				<form className="send-password" onSubmit={handlePasswordSubmit} id="swap-password-form">
 					<div className="send-password-content">
 						<header className="send-review-header">
 							<h2 className="send-review-title">Confirm password</h2>
@@ -1428,21 +1466,6 @@ export default function Swap({
 									{swapError}
 								</span>
 							)}
-						</div>
-						<div className="pinned-actions pinned-actions--footer token-form-actions">
-							<div className="pinned-actions-inner">
-								<div className="send-password-actions">
-									<ActionButton
-										type="submit"
-										label={sending ? 'Unlocking…' : 'Unlock & sign'}
-										icon={sending ? <Clock size={18} className="animate-spin" /> : <LockKeyhole size={18} />}
-										variant="primary"
-										fullWidth
-										align="center"
-										disabled={!password.trim() || sending}
-									/>
-								</div>
-							</div>
 						</div>
 					</div>
 				</form>
@@ -1664,3 +1687,6 @@ export default function Swap({
 		</div>
 	);
 }
+
+
+

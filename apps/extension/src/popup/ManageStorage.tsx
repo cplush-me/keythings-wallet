@@ -432,12 +432,6 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onCreateStorage, onFooter
 				</div>
 			</div>
 
-			{/* Internal Footer */}
-			{!onFooterChange && footerContent && (
-				<div className="pinned-actions pinned-actions--footer">
-					{footerContent}
-				</div>
-			)}
 		</div>
 	);
 };

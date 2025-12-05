@@ -128,6 +128,7 @@ type SendFlowProps = {
 	onComplete: () => Promise<void>;
 	onNavigateToAddContact: (prefillAddress?: string) => void;
 	onNavigateToSettings: () => void;
+	onFooterChange?: (footer: React.ReactNode) => void;
 };
 
 type SendFormState = {
@@ -290,7 +291,8 @@ const SendFlow: React.FC<SendFlowProps> = ({
 	onClose,
 	onComplete,
 	onNavigateToAddContact,
-	onNavigateToSettings
+	onNavigateToSettings,
+	onFooterChange
 }) => {
 	const {
 		sendTokens,
@@ -1447,7 +1449,11 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		handleClose
 	]);
 
-	// Footer rendered internally - no hoisting
+	useEffect(() => {
+		if (onFooterChange) {
+			onFooterChange(footerContent);
+		}
+	}, [onFooterChange, footerContent]);
 
 	const handleBack = () => {
 		if (step === 'review') {
@@ -1577,14 +1583,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 						</form>
 					</div>
 
-					{/* Internal Footer for Form Step */}
-					{stepToRender === 'form' && footerContent && (
-						<div className="pinned-actions pinned-actions--footer token-form-actions">
-							<div className="pinned-actions-inner">
-								{footerContent}
-							</div>
-						</div>
-					)}
 				</div>
 			);
 		}
@@ -1662,27 +1660,13 @@ const SendFlow: React.FC<SendFlowProps> = ({
 						</section>
 					</div>
 
-					<div className="pinned-actions pinned-actions--footer token-form-actions">
-						<div className="pinned-actions-inner">
-							<div className="send-review-actions">
-								<ActionButton
-									label="Sign transaction"
-									icon={<SendIcon size={18} />}
-									variant="primary"
-									fullWidth
-									onClick={handleSign}
-									disabled={sending}
-								/>
-							</div>
-						</div>
-					</div>
 				</div>
 			);
 		}
 
 		if (stepToRender === 'password') {
 			return(
-				<form className="send-password" onSubmit={handlePasswordSubmit}>
+				<form className="send-password" onSubmit={handlePasswordSubmit} id="password-form">
 					<div className="send-password-content">
 						<div className="send-password-center">
 							<div className="send-password-input-wrapper">
@@ -1731,22 +1715,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 										{errors.password}
 									</span>
 								) : null}
-
-								<div className="pinned-actions pinned-actions--footer token-form-actions">
-									<div className="pinned-actions-inner">
-										<div className="send-password-actions">
-											<ActionButton
-												type="submit"
-												label={sending ? 'Unlocking…' : 'Unlock & sign'}
-												icon={sending ? <Loader2 size={18} className="animate-spin" /> : <LockKeyhole size={18} />}
-												variant="primary"
-												fullWidth
-												align="center"
-												disabled={!password.trim() || sending}
-											/>
-										</div>
-									</div>
-								</div>
 							</div>
 						</div>
 					</div>
@@ -2067,3 +2035,4 @@ const SendFlow: React.FC<SendFlowProps> = ({
 };
 
 export default SendFlow;
+

@@ -377,12 +377,6 @@ export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, o
 				)}
 			</div>
 
-			{/* Internal Footer */}
-			{!onFooterChange && footerContent && (
-				<div className="pinned-actions pinned-actions--footer">
-					{footerContent}
-				</div>
-			)}
 		</div>
 	);
 }
