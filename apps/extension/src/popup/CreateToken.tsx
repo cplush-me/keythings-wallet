@@ -16,12 +16,14 @@ import {
 	METADATA_CHAR_LIMIT
 } from "~/lib/metadata-budget";
 import type { TokenMetadataV2 } from "~/types/token";
+import { formatTokenAmountWithCommas } from "~/lib/keeta-amount-utils";
+import { useBaseTokenInfo } from "~/lib/token-service";
 
 type TokenCreationMetadataDraft = TokenMetadataV2;
 
 type TokenIconPayload =
-  | { format: "svg"; data: string }
-  | { format: "raster"; data: string; mimeType?: string };
+	| { format: "svg"; data: string }
+	| { format: "raster"; data: string; mimeType?: string };
 
 type CreateTokenProps = {
 	onBack?: () => void;
@@ -60,7 +62,6 @@ const TokenCreationFormSchema = z.object({
 
 /**
  * CreateToken content component - displays token creation form.
- * Footer can be hoisted via onFooterChange for the PopupShellAction.
  */
 const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange }) => {
 	const { client } = useUserClient();
@@ -76,7 +77,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange }) => 
 	);
 	const [uploadedImage, setUploadedImage] = React.useState<string | null>(null);
 	const [uploadedIconPayload, setUploadedIconPayload] =
-    React.useState<TokenIconPayload | null>(null);
+		React.useState<TokenIconPayload | null>(null);
 	const [tokenImageError, setTokenImageError] = React.useState<string | null>(
 		null
 	);
@@ -106,27 +107,27 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange }) => 
 	}, []);
 
 	const buildTokenMetadataBase =
-    React.useCallback((): TokenCreationMetadataDraft => {
-    	const decimalsNumber = Number.parseInt(tokenDecimals, 10);
-    	const safeDecimals =
-        Number.isNaN(decimalsNumber) || decimalsNumber < 0
-        	? 0
-        	: Math.min(decimalsNumber, 18);
+		React.useCallback((): TokenCreationMetadataDraft => {
+			const decimalsNumber = Number.parseInt(tokenDecimals, 10);
+			const safeDecimals =
+				Number.isNaN(decimalsNumber) || decimalsNumber < 0
+					? 0
+					: Math.min(decimalsNumber, 18);
 
-    	const metadata: TokenCreationMetadataDraft = {
-    		v: "2",
-    		ticker: tokenTicker || "TOKEN",
-    		decimalPlaces: safeDecimals,
-    		accessMode: tokenAccess
-    	};
+			const metadata: TokenCreationMetadataDraft = {
+				v: "2",
+				ticker: tokenTicker || "TOKEN",
+				decimalPlaces: safeDecimals,
+				accessMode: tokenAccess
+			};
 
-    	const trimmedName = tokenName.trim();
-    	if (trimmedName) {
-    		metadata.name = trimmedName;
-    	}
+			const trimmedName = tokenName.trim();
+			if (trimmedName) {
+				metadata.name = trimmedName;
+			}
 
-    	return metadata;
-    }, [tokenAccess, tokenDecimals, tokenName, tokenTicker]);
+			return metadata;
+		}, [tokenAccess, tokenDecimals, tokenName, tokenTicker]);
 
 	const doesIconFitMetadata = React.useCallback(
 		(metadataBase: TokenCreationMetadataDraft, icon?: TokenIconPayload) => {
@@ -174,8 +175,8 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange }) => 
 		const decimalsNumber = Number.parseInt(tokenDecimals, 10);
 		if (
 			!Number.isFinite(decimalsNumber) ||
-      decimalsNumber < 0 ||
-      decimalsNumber > 18
+			decimalsNumber < 0 ||
+			decimalsNumber > 18
 		) {
 			return undefined;
 		}
@@ -195,6 +196,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange }) => 
 
 	// Operation fee calculation
 	const {
+		fee,
 		feeKta,
 		loading: feeLoading,
 		error: feeError,
@@ -207,6 +209,20 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange }) => 
 		enabled: Boolean(client),
 		requireTokenAddress: false
 	});
+
+	const baseTokenInfo = useBaseTokenInfo();
+
+	const displayFee = React.useMemo(() => {
+		if (feeLoading || feeError) return null;
+		try {
+			if (!baseTokenInfo || !fee) return feeKta;
+			const raw = BigInt(fee);
+			const formatted = formatTokenAmountWithCommas(raw, baseTokenInfo.decimalPlaces, baseTokenInfo.fieldType);
+			return`${formatted} ${baseTokenInfo.ticker}`.trim();
+		} catch {
+			return feeKta;
+		}
+	}, [fee, feeLoading, feeError, feeKta, baseTokenInfo]);
 
 	// Handle image upload
 	const handleImageUpload = async (
@@ -254,7 +270,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange }) => 
 
 			let chosenIcon: TokenIconPayload | null = null;
 			let chosenResult: Awaited<ReturnType<typeof convertImageSmart>> | null =
-        null;
+				null;
 
 			for (const options of conversionAttempts) {
 				try {
@@ -263,9 +279,9 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange }) => 
 						maxSize: iconBudget
 					});
 					const payload: TokenIconPayload =
-            result.format === "svg"
-            	? { format: "svg", data: result.data }
-            	: { format: "raster", data: result.data, mimeType: "image/webp" };
+						result.format === "svg"
+							? { format: "svg", data: result.data }
+							: { format: "raster", data: result.data, mimeType: "image/webp" };
 
 					const { fits } = doesIconFitMetadata(metadataBase, payload);
 					if (fits) {
@@ -351,9 +367,9 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange }) => 
 						const field = issue.path[0];
 						if (
 							field === "name" ||
-              field === "ticker" ||
-              field === "supply" ||
-              field === "decimals"
+							field === "ticker" ||
+							field === "supply" ||
+							field === "decimals"
 						) {
 							nextErrors[field] = issue.message;
 						}
@@ -363,7 +379,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange }) => 
 				}
 
 				const { name, ticker, supply, decimals, access } =
-          validationResult.data;
+					validationResult.data;
 
 				// Convert the user-entered supply to base units by applying the decimals
 				const actualSupply = BigInt(supply) * BigInt(10) ** BigInt(decimals);
@@ -377,9 +393,9 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange }) => 
 				};
 
 				let iconDataForCreate:
-          | { type: "svg"; svgData: string }
-          | { type: "image"; imageData: string }
-          | undefined;
+					| { type: "svg"; svgData: string }
+					| { type: "image"; imageData: string }
+					| undefined;
 
 				if (uploadedIconPayload) {
 					const { fits, size } = doesIconFitMetadata(
@@ -518,7 +534,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange }) => 
 		]
 	);
 
-	// Build footer content and pass to parent
+	// Build footer content
 	const footerContent = React.useMemo(
 		() => (
 			<>
@@ -536,7 +552,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange }) => 
 						) : feeError ? (
 							"Error"
 						) : (
-							feeKta ?? "ƒ?"
+							displayFee ?? "—"
 						)}
 					</span>
 				</div>
@@ -561,7 +577,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange }) => 
 			isFeeEnabled,
 			feeLoading,
 			feeError,
-			feeKta,
+			displayFee,
 			tokenLoading,
 			tokenName,
 			tokenTicker,
@@ -571,18 +587,10 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange }) => 
 	);
 
 	React.useEffect(() => {
-		if (!onFooterChange) return;
-		onFooterChange(footerContent);
-	}, [footerContent, onFooterChange]);
-
-	React.useEffect(
-		() => () => {
-			if (onFooterChange) {
-				onFooterChange(null);
-			}
-		},
-		[onFooterChange]
-	);
+		if (onFooterChange) {
+			onFooterChange(footerContent);
+		}
+	}, [onFooterChange, footerContent]);
 
 	return(
 		<div className="create-token-content developer-content--create-token token-form-layout">
@@ -657,8 +665,8 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange }) => 
 												v: "2",
 												icon: rawBase64Data,
 												iconType:
-                          uploadedImage.split(";")[0].split(":")[1] ||
-                          "image/webp"
+													uploadedImage.split(";")[0].split(":")[1] ||
+													"image/webp"
 											};
 											const metadataJson = JSON.stringify(metadataV2);
 											kisBase64Length = btoa(metadataJson).length;

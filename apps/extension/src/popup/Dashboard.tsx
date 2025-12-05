@@ -1319,7 +1319,6 @@ export default function Dashboard() {
 	}, [goToView]);
 
 	const handleCreateTokenBack = useCallback(() => {
-		setCreateTokenFooter(null);
 		goToView('overview');
 	}, [goToView]);
 
