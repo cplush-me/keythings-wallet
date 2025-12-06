@@ -61,7 +61,7 @@ body,
   flex-direction: column;
   min-width: 0;
   width: 100%;
-  overflow-x: hidden;
+  /* overflow-x: hidden; */
 }
 
 .sliding-panel--current {

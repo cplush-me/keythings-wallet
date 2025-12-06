@@ -48,6 +48,7 @@ import { securityMonitor } from '~/lib/security-monitor';
 import { BackButton, Button, Input } from '~/components/ui';
 import ActionButton from './components/ActionButton';
 import AutoFitText from './components/AutoFitText';
+import { PopupPageHeader } from './components/PopupPageHeader';
 import { FromSelector } from './components/FromSelector';
 import { PayoutMethodSelector } from './components/PayoutMethodSelector';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/useSlidingPanels';
@@ -175,7 +176,7 @@ const computeRisk = ({ amount, availableBalance, token, hasOtherHoldings = false
 	let level: 'low' | 'medium' | 'high' | 'critical' = 'low';
 
 	if (availableBalance === 0n || amount === 0n) {
-		return{ riskLevel: 'low', riskMessages: ['Transaction appears safe.'] };
+		return { riskLevel: 'low', riskMessages: ['Transaction appears safe.'] };
 	}
 
 	const basisPoints = Number((amount * 10000n) / availableBalance);
@@ -229,7 +230,7 @@ const computeRisk = ({ amount, availableBalance, token, hasOtherHoldings = false
 		}
 	}
 
-	return{ riskLevel: level, riskMessages: warnings };
+	return { riskLevel: level, riskMessages: warnings };
 };
 
 const isTokenRow = (token: TokenRow | null | undefined): token is TokenRow =>
@@ -260,7 +261,7 @@ export const prepareTipReviewData = (
 	const remainingBalance = (selectedToken.amount ?? 0n) - parsedAmount;
 	const remainingDisplay = formatTokenAmountWithCommas(remainingBalance, decimals, fieldType);
 
-	return{
+	return {
 		to: toAddress.trim(),
 		toName,
 		token: selectedToken,
@@ -506,7 +507,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 		void loadBaseTokenMetadata();
 
-		return() => {
+		return () => {
 			cancelled = true;
 		};
 	}, [baseTokenAddress, getTokenMetadata]);
@@ -566,10 +567,10 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			}
 
 			if (normalizedNetwork === 'test') {
-				return{ ...method, subtitle: 'Testnet' } as PayoutMethod;
+				return { ...method, subtitle: 'Testnet' } as PayoutMethod;
 			}
 
-			return{ ...method, subtitle: undefined } as PayoutMethod;
+			return { ...method, subtitle: undefined } as PayoutMethod;
 		});
 	}, [normalizedNetwork]);
 
@@ -664,7 +665,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			if (!baseTokenInfo) return feeKta;
 			const raw = BigInt(fee);
 			const formatted = formatTokenAmountWithCommas(raw, baseTokenInfo.decimalPlaces, baseTokenInfo.fieldType);
-			return`${formatted} ${baseTokenInfo.ticker}`.trim();
+			return `${formatted} ${baseTokenInfo.ticker}`.trim();
 		} catch {
 			return feeKta;
 		}
@@ -699,7 +700,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			document.addEventListener('mousedown', handleClickOutside);
 		}
 
-		return() => {
+		return () => {
 			document.removeEventListener('mousedown', handleClickOutside);
 		};
 	}, [isContactMenuOpen, isTokenMenuOpen, isPayoutMenuOpen, closeMenus]);
@@ -744,7 +745,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		void loadName();
 		void loadContacts();
 
-		return() => {
+		return () => {
 			mounted = false;
 		};
 	}, [loadContacts]);
@@ -936,7 +937,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			}
 		}
 
-		return{ parsedAmount, token: token ?? null, errors: nextErrors };
+		return { parsedAmount, token: token ?? null, errors: nextErrors };
 	}, [decimals, fieldType, selectedToken]);
 
 	const handleReview = (event: React.FormEvent<HTMLFormElement>) => {
@@ -1375,7 +1376,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 		container?.addEventListener('click', dismiss);
 
-		return() => {
+		return () => {
 			clearTimeout(timeoutId);
 			container?.removeEventListener('click', dismiss);
 		};
@@ -1385,7 +1386,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 	const footerContent = useMemo(() => {
 		if (step === 'form') {
-			return(
+			return (
 				<>
 					<div className="operation-fee-row">
 						<span className="operation-fee-label">Operation Fee:</span>
@@ -1413,7 +1414,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 
 		if (step === 'review') {
-			return(
+			return (
 				<ActionButton
 					label="Sign & Send"
 					icon={<CheckCircle2 size={18} />}
@@ -1426,7 +1427,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 
 		if (step === 'password') {
-			return(
+			return (
 				<ActionButton
 					label={sending ? 'Unlocking...' : 'Unlock & Send'}
 					icon={sending ? <Loader2 size={18} className="animate-spin" /> : <LockKeyhole size={18} />}
@@ -1444,7 +1445,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 
 		if (step === 'result') {
-			return(
+			return (
 				<Button
 					type="button"
 					variant="primary"
@@ -1497,10 +1498,10 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		const fallbackLabel = token.ticker?.slice(0, 2).toUpperCase() || 'T';
 
 		if (src) {
-			return<img src={src} alt={`${token.ticker || 'Token'} icon`} />;
+			return <img src={src} alt={`${token.ticker || 'Token'} icon`} />;
 		}
 
-		return(
+		return (
 			<div className="send-token-fallback" aria-hidden="true">
 				{fallbackLabel}
 			</div>
@@ -1511,14 +1512,14 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 	const renderStep = (stepToRender: 'form' | 'review' | 'password' | 'processing' | 'result') => {
 		if (stepToRender === 'form') {
-			return(
+			return (
 				<div className="token-form-layout">
 					<div className="token-form-body">
 						<form id="send-form" className="send-form token-form" onSubmit={handleReview} noValidate>
-							<div className="unified-page-header">
-								<h1>Send tokens</h1>
-								<p>Send tokens from your wallet</p>
-							</div>
+							<PopupPageHeader
+								title="Send tokens"
+								subtitle="Send tokens from your wallet"
+							/>
 							<div className="token-form-fields">
 								<div className="token-field-section">
 									<h3 className="send-section-title">Payout Method</h3>
@@ -1614,12 +1615,12 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 
 		if (stepToRender === 'review' && reviewData) {
-			return(
+			return (
 				<div className="send-review">
-					<div className="unified-page-header">
-						<h1>Review Transaction</h1>
-						<p>Double check the details before sending.</p>
-					</div>
+					<PopupPageHeader
+						title="Review Transaction"
+						subtitle="Double check the details before sending."
+					/>
 					<div className="send-review-container">
 						<section className="send-review-section">
 							<div className="send-review-list">
@@ -1695,29 +1696,31 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 
 		if (stepToRender === 'password') {
-			return(
+			return (
 				<form className="send-password" onSubmit={handlePasswordSubmit} id="password-form">
 					<div className="send-password-content">
 						<div className="send-password-center">
 							<div className="send-password-input-wrapper">
-								<div className="send-password-header">
-									<h2 className="send-review-title">Confirm password</h2>
-									<p className="send-review-subtitle">
-										This extra step is required because "Password per transaction" is enabled in your wallet settings.
-										<br />
-										To change this, click{' '}
-										<Button
-											type="button"
-											className="send-settings-link"
-											onClick={onNavigateToSettings}
-											variant="surface"
-											size="compact"
-										>
-											<Settings size={14} />
-											Settings
-										</Button>
-									</p>
-								</div>
+								<PopupPageHeader
+									title="Confirm password"
+									subtitle={
+										<>
+											This extra step is required because "Password per transaction" is enabled in your wallet settings.
+											<br />
+											To change this, click{' '}
+											<Button
+												type="button"
+												className="send-settings-link"
+												onClick={onNavigateToSettings}
+												variant="surface"
+												size="compact"
+											>
+												<Settings size={14} />
+												Settings
+											</Button>
+										</>
+									}
+								/>
 
 								<h3 className="send-section-title">Password</h3>
 								<div className="password-input-container">
@@ -1753,7 +1756,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 
 		if (stepToRender === 'processing') {
-			return(
+			return (
 				<div className="send-processing" role="status" aria-live="polite">
 					<div className="send-processing-content">
 						<div className="send-processing-visual">
@@ -1786,7 +1789,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 
 		if (stepToRender === 'result') {
-			return(
+			return (
 				<div className="send-result" role="status" aria-live="polite">
 					<div className="send-result-content">
 						<div className="send-result-icon">
@@ -1808,27 +1811,27 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 	const getStepTitle = (step: SendStep) => {
 		switch (step) {
-			case 'form': return'Send Token';
-			case 'review': return'Review Transaction';
-			case 'password': return'Confirm Transaction';
-			case 'processing': return'Processing';
-			case 'result': return'Transaction Complete';
-			default: return'Send Token';
+			case 'form': return 'Send Token';
+			case 'review': return 'Review Transaction';
+			case 'password': return 'Confirm Transaction';
+			case 'processing': return 'Processing';
+			case 'result': return 'Transaction Complete';
+			default: return 'Send Token';
 		}
 	};
 
 	const getStepIcon = (step: SendStep) => {
 		switch (step) {
-			case 'form': return<SendIcon size={16} />;
-			case 'review': return<Search size={16} />;
-			case 'password': return<LockKeyhole size={16} />;
-			case 'processing': return<Clock size={16} />;
-			case 'result': return<CheckCircle2 size={16} />;
-			default: return<SendIcon size={16} />;
+			case 'form': return <SendIcon size={16} />;
+			case 'review': return <Search size={16} />;
+			case 'password': return <LockKeyhole size={16} />;
+			case 'processing': return <Clock size={16} />;
+			case 'result': return <CheckCircle2 size={16} />;
+			default: return <SendIcon size={16} />;
 		}
 	};
 
-	return(
+	return (
 		<div className="send-flow token-form-page" ref={containerRef}>
 
 

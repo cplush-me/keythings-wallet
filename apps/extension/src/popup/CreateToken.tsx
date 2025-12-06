@@ -14,6 +14,7 @@ import ActionButton from "./components/ActionButton";
 import AutoFitText from "./components/AutoFitText";
 import { secureLogger } from "~/lib/secure-logger";
 import { convertImageSmart, getIconUrlFromResult } from "~/lib/image-to-svg";
+import { PopupPageHeader } from "./components/PopupPageHeader";
 import {
 	buildMetadataWithIcon,
 	calculateIconBudget,
@@ -215,7 +216,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 				)
 				: buildMetadataWithIcon(metadataBase, undefined);
 
-			return{
+			return {
 				fits: candidate.fits,
 				size: candidate.size,
 				metadata: candidate.metadata
@@ -238,7 +239,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 
 		checkOverflow();
 		window.addEventListener("resize", checkOverflow);
-		return() => window.removeEventListener("resize", checkOverflow);
+		return () => window.removeEventListener("resize", checkOverflow);
 	}, []);
 
 	React.useEffect(() => {
@@ -260,7 +261,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 
 		void loadSettingsAndName();
 
-		return() => {
+		return () => {
 			mounted = false;
 		};
 	}, []);
@@ -317,7 +318,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 			if (!baseTokenInfo || !fee) return feeKta;
 			const raw = BigInt(fee);
 			const formatted = formatTokenAmountWithCommas(raw, baseTokenInfo.decimalPlaces, baseTokenInfo.fieldType);
-			return`${formatted} ${baseTokenInfo.ticker}`.trim();
+			return `${formatted} ${baseTokenInfo.ticker}`.trim();
 		} catch {
 			return feeKta;
 		}
@@ -543,7 +544,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 		};
 
 		setErrors({});
-		return{ payload, review };
+		return { payload, review };
 	}, [
 		client,
 		tokenName,
@@ -724,7 +725,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 	// Build footer content
 	const footerContent = React.useMemo(() => {
 		if (step === "form") {
-			return(
+			return (
 				<>
 					<div className="operation-fee-row">
 						<span className="operation-fee-label">Operation Fee:</span>
@@ -758,7 +759,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 		}
 
 		if (step === "review") {
-			return(
+			return (
 				<ActionButton
 					label="Create token"
 					icon={tokenLoading ? <Loader2 size={18} className="animate-spin" /> : <CheckCircle2 size={18} />}
@@ -771,7 +772,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 		}
 
 		if (step === "password") {
-			return(
+			return (
 				<ActionButton
 					label={tokenLoading ? "Unlocking..." : "Unlock & Create"}
 					icon={tokenLoading ? <Loader2 size={18} className="animate-spin" /> : <LockKeyhole size={18} />}
@@ -789,7 +790,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 		}
 
 		if (step === "success") {
-			return(
+			return (
 				<ActionButton
 					label="View in Manage Tokens"
 					icon={<CheckCircle2 size={18} />}
@@ -823,7 +824,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 
 	const renderStep = (stepToRender: CreateTokenStep) => {
 		if (stepToRender === "form") {
-			return(
+			return (
 				<div className="token-form-layout">
 					<div className="token-form-body">
 						<form
@@ -832,10 +833,10 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 							onSubmit={handleReview}
 							ref={formRef}
 						>
-							<div className="unified-page-header">
-								<h1>Create Token</h1>
-								<p>Define supply, precision and access controls</p>
-							</div>
+							<PopupPageHeader
+								title="Create Token"
+								subtitle="Define supply, precision and access controls"
+							/>
 							<div className="token-form-fields">
 								{/* Upload Preview Row - Integrated Design */}
 								<div className="upload-preview-row">
@@ -1053,12 +1054,12 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 		}
 
 		if (stepToRender === "review" && reviewData) {
-			return(
+			return (
 				<div className="send-review">
-					<div className="unified-page-header">
-						<h1>Review Token</h1>
-						<p>Review token details before creating</p>
-					</div>
+					<PopupPageHeader
+						title="Review Token"
+						subtitle="Review token details before creating"
+					/>
 					<div className="send-review-container">
 						<section className="send-review-section">
 							<div className="send-review-list">
@@ -1153,12 +1154,12 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 		}
 
 		if (stepToRender === "password") {
-			return(
+			return (
 				<form className="send-password" onSubmit={handlePasswordSubmit} id="password-form">
-					<div className="unified-page-header">
-						<h1>Confirm Password</h1>
-						<p>Enter your password to continue</p>
-					</div>
+					<PopupPageHeader
+						title="Confirm Password"
+						subtitle="Enter your password to continue"
+					/>
 					<div className="send-password-content">
 						<div className="send-password-center">
 							<div className="send-password-input-wrapper">
@@ -1203,7 +1204,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 		}
 
 		if (stepToRender === "processing") {
-			return(
+			return (
 				<div className="send-processing" role="status" aria-live="polite">
 					<div className="send-processing-content">
 						<div className="send-processing-visual">
@@ -1232,7 +1233,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 		}
 
 		if (stepToRender === "success") {
-			return(
+			return (
 				<div className="send-result" role="status" aria-live="polite">
 					<div className="send-result-content">
 						<div className="send-result-icon">
@@ -1252,32 +1253,32 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 	const getStepTitle = (value: CreateTokenStep): string => {
 		switch (value) {
 			case "review":
-				return"Review Token";
+				return "Review Token";
 			case "password":
-				return"Confirm Password";
+				return "Confirm Password";
 			case "processing":
-				return"Creating Token";
+				return "Creating Token";
 			case "success":
-				return"Token Created";
+				return "Token Created";
 			case "form":
 			default:
-				return"Create Token";
+				return "Create Token";
 		}
 	};
 
 	const getStepSubtitle = (value: CreateTokenStep): string => {
 		switch (value) {
 			case "review":
-				return"Review token details before creating.";
+				return "Review token details before creating.";
 			case "password":
-				return"Enter your password to continue.";
+				return "Enter your password to continue.";
 			case "processing":
-				return"Please wait while your token is being created.";
+				return "Please wait while your token is being created.";
 			case "success":
-				return"You can manage this token from the dashboard.";
+				return "You can manage this token from the dashboard.";
 			case "form":
 			default:
-				return"Define supply, precision, and access controls.";
+				return "Define supply, precision, and access controls.";
 		}
 	};
 
@@ -1290,7 +1291,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 	const previousTitle = previousStep ? getStepTitle(previousStep) : currentTitle;
 	const previousSubtitle = previousStep ? getStepSubtitle(previousStep) : currentSubtitle;
 
-	return(
+	return (
 		<div className="create-token-content developer-content--create-token token-form-layout">
 			<div className={stageClasses.join(" ")} data-direction={stepDirection}>
 				<div className="sliding-panel sliding-panel--current">

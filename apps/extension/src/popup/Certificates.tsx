@@ -13,6 +13,7 @@ import {
 	Plus,
 	ChevronRight
 } from 'lucide-react';
+import { PopupShellAction } from '~/popup/components/PopupShellAction';
 import { Button, Input, Card } from '~/components/ui';
 import { z } from 'zod';
 import { useUserClient } from '~/lib/use-user-client';
@@ -28,6 +29,8 @@ import { secureLogger } from '~/lib/secure-logger';
 import { getFlagSvg, type ISOCountryCode } from '@keetanetwork/currency-info';
 import { KYC } from '@keetanetwork/anchor';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
+import { safeParseJsonSimple } from '~/lib/safe-json';
+import { generateSignedData } from '@keetanetwork/anchor/services/kyc/common.js';
 
 type CertificatesProps = {
 	onBack: () => void;
@@ -51,6 +54,7 @@ type KYCProviderInstance = Awaited<
 >[number];
 
 type KYCVerificationInstance = Awaited<ReturnType<KYCProviderInstance['startVerification']>>;
+type GetCertificatesRequest = Parameters<InstanceType<typeof KYC.Client>['getCertificates']>[1];
 
 const KYCProviderCertificateSchema = z
 	.object({
@@ -58,6 +62,15 @@ const KYCProviderCertificateSchema = z
 		subjectDN: z.string().optional()
 	})
 	.passthrough();
+const PENDING_VERIFICATION_STORAGE_KEY = 'keythings:certificates:pending-verification';
+const PendingVerificationSchema = z.object({
+	providerId: z.string(),
+	regionCode: z.string(),
+	requestId: z.string(),
+	webURL: z.string().optional(),
+	timestamp: z.number(),
+	attemptCount: z.number().min(0).max(10)
+});
 
 /**
  * Flag component that renders country flag SVG from @keetanetwork/currency-info
@@ -119,6 +132,58 @@ const CountryFlag: React.FC<{ code: ISOCountryCode; size?: number }> = ({ code, 
 
 const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 	const { client } = useUserClient();
+
+	const persistPendingVerification = React.useCallback((payload: z.infer<typeof PendingVerificationSchema>) => {
+		if (typeof window === 'undefined') {
+			return;
+		}
+
+		try {
+			window.localStorage.setItem(
+				PENDING_VERIFICATION_STORAGE_KEY,
+				JSON.stringify({
+					...payload,
+					timestamp: payload.timestamp ?? Date.now(),
+					attemptCount: payload.attemptCount ?? 0
+				})
+			);
+		} catch (error) {
+			secureLogger.debug('[Certificates] Failed to persist pending verification', error);
+		}
+	}, []);
+
+	const clearPendingVerification = React.useCallback(() => {
+		if (typeof window === 'undefined') {
+			return;
+		}
+
+		try {
+			window.localStorage.removeItem(PENDING_VERIFICATION_STORAGE_KEY);
+		} catch (error) {
+			secureLogger.debug('[Certificates] Failed to clear pending verification', error);
+		}
+	}, []);
+
+	const getPendingVerification = React.useCallback((): z.infer<typeof PendingVerificationSchema> | null => {
+		if (typeof window === 'undefined') {
+			return null;
+		}
+
+		const raw = window.localStorage.getItem(PENDING_VERIFICATION_STORAGE_KEY);
+		if (!raw) {
+			return null;
+		}
+
+		const parsed = safeParseJsonSimple(raw);
+		const result = PendingVerificationSchema.safeParse(parsed);
+
+		if (!result.success) {
+			secureLogger.debug('[Certificates] Ignoring invalid persisted verification payload', result.error);
+			return null;
+		}
+
+		return result.data;
+	}, []);
 
 	// Certificate state
 	const [certificates, setCertificates] = React.useState<Certificate[]>([]);
@@ -260,16 +325,22 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 				}
 
 				await loadCertificates();
+				clearPendingVerification();
 				return(true);
 			} catch (error) {
 				secureLogger.error('[Certificates] Failed to publish KYC certificates on-chain', error);
 				setVerificationError('We received your certificate but could not save it on-chain. Please retry.');
+				clearPendingVerification();
+				setStep('list');
+				setSelectedRegion(null);
+				setSelectedProvider(null);
+				setConnecting(false);
 				return(false);
 			} finally {
 				setPublishingCertificates(false);
 			}
 		},
-		[VerificationResultsSchema, client, loadCertificates]
+		[VerificationResultsSchema, client, clearPendingVerification, loadCertificates]
 	);
 
 	function stopVerificationPolling() {
@@ -446,6 +517,16 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 			activeVerificationRef.current = verification;
 
 			const webURL = verification.webURL.toString();
+			const requestId = String(verification.id ?? '');
+
+			persistPendingVerification({
+				providerId: String(kycProvider.id),
+				regionCode: selectedRegion?.code ?? '',
+				requestId,
+				webURL,
+				timestamp: Date.now(),
+				attemptCount: 0
+			});
 
 			setSelectedProvider({
 				...provider,
@@ -491,6 +572,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 		setSearchQuery('');
 		setConnecting(false);
 		setPublishingCertificates(false);
+		clearPendingVerification();
 		// Refresh certificates in case the user completed KYC externally
 		void loadCertificates();
 	};
@@ -519,6 +601,80 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 			secureLogger.error('[Certificates] Immediate KYC poll on visibility failed', error);
 		}
 	}, [applyIssuedCertificates, handleClose, publishingCertificates]);
+
+	React.useEffect(() => {
+		const pending = getPendingVerification();
+		if (!pending || !client || !kycClientRef.current) {
+			return;
+		}
+
+		// Expire stale pending verifications after 10 minutes to prevent lockups
+		const isStale = Date.now() - pending.timestamp > 10 * 60 * 1000;
+		if (isStale || pending.attemptCount >= 3) {
+			clearPendingVerification();
+			return;
+		}
+
+		const resume = async () => {
+			try {
+				const account = client.account?.assertAccount?.();
+				if (!account) {
+					return;
+				}
+
+				const signed = await generateSignedData(account);
+				const request: GetCertificatesRequest = {
+					account: account.publicKeyString.get(),
+					countryCodes: [pending.regionCode as ISOCountryCode] as GetCertificatesRequest['countryCodes'],
+					signed,
+					id: pending.requestId as GetCertificatesRequest['id']
+				};
+
+				// Increment attempts to avoid infinite retries if a verifier is down
+				persistPendingVerification({
+					...pending,
+					attemptCount: pending.attemptCount + 1,
+					timestamp: Date.now()
+				});
+
+				const resumedVerification = {
+					getCertificates: () =>
+						kycClientRef.current?.getCertificates(
+							pending.providerId as unknown as Parameters<typeof kycClientRef.current['getCertificates']>[0],
+							request
+						) ?? Promise.reject(new Error('KYC client unavailable'))
+				} as unknown as KYCVerificationInstance;
+
+				activeVerificationRef.current = resumedVerification;
+				const matchedRegion = regions.find((region) => region.code === pending.regionCode);
+				const derivedRegion: Region = matchedRegion ?? {
+					code: pending.regionCode as ISOCountryCode,
+					name: pending.regionCode
+				};
+				setSelectedRegion(derivedRegion);
+				setSelectedProvider({
+					id: pending.providerId,
+					name: 'Verification in progress',
+					webURL: pending.webURL ?? ''
+				});
+				setStep('connected');
+				startVerificationPolling();
+				void pollActiveVerificationImmediately();
+			} catch (error) {
+				secureLogger.error('[Certificates] Failed to resume pending verification', error);
+				clearPendingVerification();
+			}
+		};
+
+		void resume();
+	}, [
+		clearPendingVerification,
+		client,
+		getPendingVerification,
+		pollActiveVerificationImmediately,
+		regions,
+		startVerificationPolling
+	]);
 
 	React.useEffect(() => {
 		const handleVisibilityResume = () => {
@@ -577,10 +733,14 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 	};
 
 	return(
-		<div className="contacts-page">
-			<div className="unified-page-header">
-				<h1>Certificates</h1>
-				<p>Manage the identity certificates linked to this Keeta account.</p>
+		<PopupShellAction
+			className="contacts-page"
+			title="Certificates"
+			titleIcon={<ShieldCheck size={20} />}
+			onBack={handleNavbarBack}
+		>
+			<div className="p-4 pt-0">
+				<p className="text-muted-foreground text-sm mb-4">Manage the identity certificates linked to this Keeta account.</p>
 			</div>
 			<div className="contacts-content">
 				{step === 'list' && (
@@ -676,7 +836,8 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 													<div className="certificates-card-status">
 														{isValid ? (
 															<span
-																className={`status-badge ${expiringSoon ? 'status-badge--warning' : 'status-badge--success'
+																className={`status-badge ${
+																	expiringSoon ? 'status-badge--warning' : 'status-badge--success'
 																}`}
 															>
 																{expiringSoon ? (
@@ -907,7 +1068,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 					</div>
 				)}
 			</div>
-		</div>
+		</PopupShellAction>
 	);
 };
 

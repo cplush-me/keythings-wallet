@@ -43,3 +43,9 @@
   width: 16px;
   height: 16px;
 }
+
+/* Remove scrollbar gutter to prevent unwanted padding */
+.token-form {
+  scrollbar-color: transparent transparent;
+  scrollbar-gutter: auto;
+}
