@@ -1494,7 +1494,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 			: 'Loading distribution...';
 
 		return(
-			<PopupShell>
+			<>
 				{/* Token Header Card */}
 				<div
 					style={{
@@ -1632,7 +1632,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 						})}
 					/>
 				</div>
-			</PopupShell>
+			</>
 		);
 	};
 

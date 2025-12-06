@@ -17,23 +17,23 @@ const extractHost = (origin: string): string => {
 
 const formatTimestamp = (value: number | null): string => {
 	if (typeof value !== 'number' || Number.isNaN(value) || value <= 0) {
-		return 'Unknown';
+		return'Unknown';
 	}
 	try {
 		return new Date(value).toLocaleString();
 	} catch {
-		return 'Unknown';
+		return'Unknown';
 	}
 };
 
 type ConnectedOriginsResponse =
 	| { type: 'keeta:connected-origins'; origins: ConnectedDappInfo[] }
-	| { type: 'keeta:error'; error: { message?: string } }
+	| { type: 'keeta:error'; error: { message?: string }}
 	| undefined;
 
 type DisconnectOriginResponse =
 	| { type: 'keeta:origin-disconnected'; origin: string }
-	| { type: 'keeta:error'; error: { message?: string } }
+	| { type: 'keeta:error'; error: { message?: string }}
 	| undefined;
 
 /**
@@ -152,7 +152,7 @@ const ConnectedDapps: React.FC = () => {
 		[disconnectingOrigin, loadConnectedDapps, mountedRef]
 	);
 
-	return (
+	return(
 		<div className="connected-dapps-content">
 			<div className="unified-page-header">
 				<h1>Connected dapps</h1>
@@ -188,7 +188,7 @@ const ConnectedDapps: React.FC = () => {
 								const approvedLabel = formatTimestamp(entry.approvedAt);
 								const lastUsedLabel = formatTimestamp(entry.lastUsed);
 
-								return (
+								return(
 									<div key={entry.origin} className="contacts-row connected-dapps-row">
 										<div className="contacts-row-avatar connected-dapps-avatar" aria-hidden="true">
 											<Globe2 size={18} />
