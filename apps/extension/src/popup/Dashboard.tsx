@@ -254,7 +254,6 @@ export default function Dashboard() {
 	const [developerInitialView, setDeveloperInitialView] = useState<'main' | 'manage-storage' | null>(null);
 	const [createTokenFooter, setCreateTokenFooter] = useState<React.ReactNode>(null);
 	const [createStorageFooter, setCreateStorageFooter] = useState<React.ReactNode>(null);
-	const [manageTokensFooter, setManageTokensFooter] = useState<React.ReactNode>(null);
 	const [manageStorageFooter, setManageStorageFooter] = useState<React.ReactNode>(null);
 	const [sendFooter, setSendFooter] = useState<React.ReactNode>(null);
 	const [swapFooter, setSwapFooter] = useState<React.ReactNode>(null);
@@ -1736,13 +1735,10 @@ export default function Dashboard() {
 					title="Manage Tokens"
 					titleIcon={<Coins size={16} />}
 					onBack={handleManageTokensBack}
-					footer={manageTokensFooter}
 				>
 					<ManageTokens
 						onNavigateToTokenDetail={handleNavigateToTokenDetail}
 						onSendToken={handleSendToken}
-						onCreateToken={() => goToView('create-token')}
-						onFooterChange={setManageTokensFooter}
 						initialTokenAddress={initialCreatedTokenAddress}
 						onInitialTokenHandled={handleInitialTokenHandled}
 					/>
@@ -1753,8 +1749,6 @@ export default function Dashboard() {
 		if (view === 'create-token') {
 			return(
 				<PopupShellAction
-					title="Create Token"
-					titleIcon={<Plus size={16} />}
 					onBack={handleCreateTokenBack}
 					footer={createTokenFooter}
 				>

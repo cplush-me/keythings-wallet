@@ -27,6 +27,7 @@ import {
 import { secureLogger } from '~/lib/secure-logger';
 import { getFlagSvg, type ISOCountryCode } from '@keetanetwork/currency-info';
 import { KYC } from '@keetanetwork/anchor';
+import * as KeetaNet from '@keetanetwork/keetanet-client';
 
 type CertificatesProps = {
 	onBack: () => void;
@@ -140,6 +141,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 	const [selectedProvider, setSelectedProvider] = React.useState<Provider | null>(null);
 	const [searchQuery, setSearchQuery] = React.useState('');
 	const [connecting, setConnecting] = React.useState(false);
+	const [publishingCertificates, setPublishingCertificates] = React.useState(false);
 
 	// KYC Client ref
 	const kycClientRef = React.useRef<InstanceType<typeof KYC.Client> | null>(null);
@@ -217,6 +219,59 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 	const verificationPollAttemptsRef = React.useRef(0);
 	const [verificationError, setVerificationError] = React.useState<string | null>(null);
 
+	const VerificationResultSchema = z.object({
+		certificate: z.instanceof(KeetaNet.lib.Utils.Certificate.Certificate),
+		intermediates: z
+			.set(z.instanceof(KeetaNet.lib.Utils.Certificate.Certificate))
+			.optional()
+	});
+
+	const VerificationResultsSchema = z.array(VerificationResultSchema);
+
+	const applyIssuedCertificates = React.useCallback(
+		async (results: unknown): Promise<boolean> => {
+			if (!client) {
+				setVerificationError('Wallet not connected');
+				return(false);
+			}
+
+			const parsed = VerificationResultsSchema.safeParse(results);
+
+			if (!parsed.success) {
+				secureLogger.error('[Certificates] Invalid certificate payload from verification provider', parsed.error);
+				setVerificationError('Verification succeeded but returned an invalid certificate payload.');
+				return(false);
+			}
+
+			setPublishingCertificates(true);
+
+			try {
+				for (const entry of parsed.data) {
+					const bundle =
+						entry.intermediates && entry.intermediates.size > 0
+							? new KeetaNet.lib.Utils.Certificate.Certificate.Bundle(entry.intermediates)
+							: null;
+
+					await client.modifyCertificate(
+						KeetaNet.lib.Block.AdjustMethod.ADD,
+						entry.certificate,
+						bundle
+					);
+				}
+
+				await loadCertificates();
+				return(true);
+			} catch (error) {
+				secureLogger.error('[Certificates] Failed to publish KYC certificates on-chain', error);
+				setVerificationError('We received your certificate but could not save it on-chain. Please retry.');
+				return(false);
+			} finally {
+				setPublishingCertificates(false);
+			}
+		},
+		[VerificationResultsSchema, client, loadCertificates]
+	);
+
 	function stopVerificationPolling() {
 		if (verificationPollTimeoutRef.current !== null) {
 			window.clearTimeout(verificationPollTimeoutRef.current);
@@ -255,8 +310,15 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 				const response = await currentVerification.getCertificates();
 
 				if ((response as { ok?: boolean }).ok) {
-					// Certificates issued: refresh and return to list
-					handleClose();
+					const published = await applyIssuedCertificates((response as { results?: unknown }).results ?? []);
+
+					if (published) {
+						// Certificates issued: refresh and return to list
+						handleClose();
+						return;
+					}
+
+					stopVerificationPolling();
 					return;
 				}
 
@@ -423,6 +485,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 		setSelectedProvider(null);
 		setSearchQuery('');
 		setConnecting(false);
+		setPublishingCertificates(false);
 		// Refresh certificates in case the user completed KYC externally
 		void loadCertificates();
 	};
@@ -768,10 +831,21 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 								We&apos;ll open the provider&apos;s verification page in a new tab. Complete their process to receive your
 								identity certificate.
 							</p>
-							<Button type="button" variant="primary" onClick={handleConnectedContinue}>
+							<Button
+								type="button"
+								variant="primary"
+								onClick={handleConnectedContinue}
+								disabled={publishingCertificates}
+							>
 								<ExternalLink size={16} style={{ marginRight: 6 }} />
 								Continue to Provider
 							</Button>
+							{publishingCertificates && (
+								<div className="certificates-connected-status">
+									<Loader2 size={16} className="animate-spin" aria-hidden="true" />
+									<p className="certificates-connected-copy">Saving your certificate on-chain...</p>
+								</div>
+							)}
 							{verificationError && (
 								<p className="certificates-connected-error">{verificationError}</p>
 							)}

@@ -3095,25 +3095,34 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 	};
 
 	return(
-		<PopupShellAction
-			title={getPageTitle(activeView)}
-			titleIcon={getPageIcon(activeView)}
-			onBack={activeView !== 'token-creation-processing' && activeView !== 'token-creation-result' ? handleBackButtonClick : undefined}
-			className="developer-page"
-		>
-			<div className="developer-content" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-				<div className={stageClasses.join(' ')} data-direction={viewDirection} style={{ flex: 1 }}>
-					<div className="developer-panel developer-panel--current sliding-panel sliding-panel--current">
+		<div className={stageClasses.join(' ')} data-direction={viewDirection}>
+			<div className="developer-panel developer-panel--current sliding-panel sliding-panel--current">
+				<PopupShellAction
+					title={getPageTitle(activeView)}
+					titleIcon={getPageIcon(activeView)}
+					onBack={activeView !== 'token-creation-processing' && activeView !== 'token-creation-result' ? handleBackButtonClick : undefined}
+					className="developer-page"
+				>
+					<div className="developer-content" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
 						{renderView(activeView)}
 					</div>
-					{isViewAnimating && previousView ? (
-						<div className="developer-panel developer-panel--previous sliding-panel sliding-panel--previous">
+				</PopupShellAction>
+			</div>
+			{isViewAnimating && previousView ? (
+				<div className="developer-panel developer-panel--previous sliding-panel sliding-panel--previous">
+					<PopupShellAction
+						title={getPageTitle(previousView)}
+						titleIcon={getPageIcon(previousView)}
+						onBack={previousView !== 'token-creation-processing' && previousView !== 'token-creation-result' ? handleBackButtonClick : undefined}
+						className="developer-page"
+					>
+						<div className="developer-content" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
 							{renderView(previousView)}
 						</div>
-					) : null}
+					</PopupShellAction>
 				</div>
-			</div>
-		</PopupShellAction>
+			) : null}
+		</div>
 	);
 };
 

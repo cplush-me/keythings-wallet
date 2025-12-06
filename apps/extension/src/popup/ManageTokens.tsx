@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, Coins, Plus } from 'lucide-react';
+import { AlertTriangle, Coins } from 'lucide-react';
 import { Button } from '~/components/ui';
 import ActionButton from './components/ActionButton';
 import { SkeletonCard } from './components/SkeletonCard';
@@ -25,13 +25,11 @@ type ManageTokensProps = {
 	onTokenSelect?: (token: TokenInfo) => void;
 	onNavigateToTokenDetail?: (token: TokenInfo) => void;
 	onSendToken?: (token: TokenInfo) => void;
-	onCreateToken?: () => void;
-	onFooterChange?: (footer: React.ReactNode) => void;
 	initialTokenAddress?: string | null;
 	onInitialTokenHandled?: () => void;
 };
 
-export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, onSendToken, onCreateToken, onFooterChange, initialTokenAddress, onInitialTokenHandled }: ManageTokensProps) {
+export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, onSendToken, initialTokenAddress, onInitialTokenHandled }: ManageTokensProps) {
 	const { account, client, network } = useKeeta(
 		state => ({ account: state.account, client: state.client, network: state.network }),
 		shallow
@@ -280,27 +278,6 @@ export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, o
 	);
 
 	// Footer
-	const footerContent = React.useMemo(() => (
-		<div className="pinned-actions">
-			<ActionButton
-				label="Add new token"
-				icon={<Plus size={16} />}
-				onClick={onCreateToken}
-				variant="primary"
-				fullWidth
-				disabled={!onCreateToken}
-			/>
-		</div>
-	), [onCreateToken]);
-
-	React.useEffect(() => {
-		if (onFooterChange) {
-			onFooterChange(footerContent);
-		}
-	}, [onFooterChange, footerContent]);
-
-	// Footer rendered internally - no hoisting
-
 	return(
 		<div className="manage-tokens-content">
 			<div className="unified-page-header">
