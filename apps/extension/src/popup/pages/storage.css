@@ -6,6 +6,8 @@
     flex-direction: column;
     gap: var(--spacing-md);
     width: 100%;
+    flex: 1;
+    min-height: 0;
 }
 
 /* Storage list container - layout only */
@@ -232,8 +234,6 @@
     font-size: var(--font-size-xs);
 }
 
-
-
 .storage-detail-sections {
     display: flex;
     flex-direction: column;
@@ -246,6 +246,9 @@
     flex-direction: column;
     width: 100%;
     padding-bottom: var(--spacing-md);
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .storage-detail-actions-inline {

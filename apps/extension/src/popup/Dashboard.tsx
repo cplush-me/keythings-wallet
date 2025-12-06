@@ -27,7 +27,7 @@ import {
 	ArrowLeftRight,
 	ArrowUpDown,
 	CreditCard,
-	Coffee,
+
 	Copy,
 	Download,
 	Globe2,
@@ -64,7 +64,7 @@ import Profile from './Profile';
 import Certificates from './Certificates';
 import SettingsPanel from './Settings';
 import Preferences from './Preferences';
-import SendFlow, { prepareTipReviewData, type ReviewData } from './SendFlow';
+import SendFlow, { type ReviewData } from './SendFlow';
 import ContactsPage from './Contacts';
 import AddContact from './AddContact';
 import AddResolver from './AddResolver';
@@ -74,7 +74,6 @@ import DeveloperTools from './Developer';
 import History from './History';
 import ManageTokens from './ManageTokens';
 import CreateToken from './CreateToken';
-import BuyCoffee, { KEYTHINGS_TIP_ADDRESS } from './BuyCoffee';
 import BuyOnRamp from './BuyOnRamp';
 import Swap from './Swap';
 import CreateStorage from './CreateStorage';
@@ -113,8 +112,8 @@ type DashboardView =
 	| 'swap'
 	| 'add-contact'
 	| 'add-resolver'
-	| 'buy-fiat'
-	| 'buy-coffee';
+	| 'add-resolver'
+	| 'buy-fiat';
 
 const TOKEN_SKELETON_COUNT = 6;
 const DASHBOARD_VIEW_STORAGE_KEY = 'keythings:popup:last-view';
@@ -127,7 +126,6 @@ const StoredDashboardViewSchema = z.object({
 		'manage-storage',
 		'create-storage',
 		'certificates',
-		'buy-coffee',
 		'contacts',
 		'connected-dapps',
 		'developer',
@@ -155,7 +153,6 @@ const VIEW_HIERARCHY: readonly DashboardView[] = [
 	'manage-storage',
 	'create-storage',
 	'certificates',
-	'buy-coffee',
 	'contacts',
 	'connected-dapps',
 	'developer',
@@ -1370,51 +1367,13 @@ export default function Dashboard() {
 		goToView('buy-fiat');
 	}, [goToView]);
 
-	const handleOpenBuyCoffee = useCallback(() => {
-		setSendPrefill(null);
-		goToView('buy-coffee');
-	}, [goToView]);
 
-	const handleSubmitTip = useCallback(
-		(amount: string) => {
-			// Find the base token for the tip
-			const baseToken = tokens.find(token => token.token === baseTokenAddress);
-			if (!baseToken) {
-				secureLogger.error('Base token not found for tip');
-				return;
-			}
-
-			// Prepare review data for the tip
-			const tipReviewData = prepareTipReviewData(
-				KEYTHINGS_TIP_ADDRESS,
-				'keythings.xyz',
-				amount,
-				baseToken,
-				baseTokenAddress || ''
-			);
-
-			// Set the review data and go directly to review step
-			setSendPrefill({
-				to: KEYTHINGS_TIP_ADDRESS,
-				name: 'keythings.xyz',
-				amount,
-				reviewData: tipReviewData,
-				initialStep: 'review' as const
-			});
-			setSelectedTokenForSend(baseTokenAddress || null);
-			goToView('send');
-		},
-		[baseTokenAddress, goToView, tokens]
-	);
 
 	const handleBuyFiatBack = useCallback(() => {
 		goToView('overview', { direction: 'backward' });
 	}, [goToView]);
 
-	const handleBuyCoffeeBack = useCallback(() => {
-		setSendPrefill(null);
-		goToView('overview', { direction: 'backward' });
-	}, [goToView]);
+
 
 
 
@@ -1741,21 +1700,7 @@ export default function Dashboard() {
 			);
 		}
 
-		if (view === 'buy-coffee') {
-			return(
-				<PopupShellAction
-					title="Send a tip"
-					titleIcon={<Coffee size={16} />}
-					onBack={handleBuyCoffeeBack}
-				>
-					<BuyCoffee
-						onSubmitTip={handleSubmitTip}
-						client={client || undefined}
-						baseTokenAddress={baseTokenAddress}
-					/>
-				</PopupShellAction>
-			);
-		}
+
 
 		if (view === 'send') {
 			return(
@@ -2237,7 +2182,7 @@ export default function Dashboard() {
 							onSelectLock={() => {
 								lockSession();
 							}}
-							onSelectBuyCoffee={handleOpenBuyCoffee}
+
 							onSelectLogout={() => {
 								disconnect();
 							}}

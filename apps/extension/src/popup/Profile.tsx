@@ -32,7 +32,6 @@ type ProfileProps = {
 	onSelectManageStorage?: () => void;
 	onSelectCertificates?: () => void;
 	onSelectLock?: () => void;
-	onSelectBuyCoffee?: () => void;
 	onSelectLogout?: () => void;
 	onRecoverFromVotingConflict?: () => Promise<void>;
 	recoveryLoading?: boolean;
@@ -50,7 +49,6 @@ export default function Profile({
 	onSelectManageStorage,
 	onSelectCertificates,
 	onSelectLock,
-	onSelectBuyCoffee,
 	onSelectLogout,
 	onRecoverFromVotingConflict,
 	recoveryLoading = false,
@@ -263,17 +261,6 @@ export default function Profile({
 									</span>
 								</Button>
 							)}
-							<Button
-								type="button"
-								variant="surface"
-								className="account-menu-item hover-accent"
-								onClick={() => handleSelect(onSelectBuyCoffee)}
-								role="menuitem"
-							>
-								<Coffee size={16} />
-								<span>Send a tip</span>
-							</Button>
-
 							{/* Divider between Group 2 and Group 3 */}
 							<div className="account-menu-divider" />
 
