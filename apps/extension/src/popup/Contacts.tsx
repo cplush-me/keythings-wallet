@@ -1,6 +1,7 @@
 ﻿import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, Loader2, Plus, Trash2, UserRoundPlus } from 'lucide-react';
 import { Button } from '~/components/ui';
+import { PopupPageHeader } from './components/PopupPageHeader';
 import './components/contacts-row.css';
 import { getContacts, removeContact, type ContactRecord } from '~/lib/contacts';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
@@ -39,10 +40,10 @@ const ContactRow: React.FC<{
 			return;
 		}
 		const timeout = window.setTimeout(() => setCopied(false), 1200);
-		return() => window.clearTimeout(timeout);
+		return () => window.clearTimeout(timeout);
 	}, [copied]);
 
-	return(
+	return (
 		<div className="contacts-row">
 			<div className="contacts-row-avatar" aria-hidden="true">
 				<UserRoundPlus size={18} />
@@ -140,12 +141,12 @@ const Contacts: React.FC<ContactsProps> = ({ onAddContact }) => {
 		}
 	};
 
-	return(
+	return (
 		<div className="contacts-page">
-			<div className="unified-page-header">
-				<h1>Contacts</h1>
-				<p>Manage your saved Keeta addresses and contacts</p>
-			</div>
+			<PopupPageHeader
+				title="Contacts"
+				subtitle="Manage your saved Keeta addresses and contacts"
+			/>
 			<div className="contacts-content">
 				<div className="unified-section-header">
 					<h3>Saved addresses</h3>

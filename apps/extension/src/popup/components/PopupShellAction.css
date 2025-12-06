@@ -83,16 +83,15 @@
 .popup-shell-action-content {
     display: flex;
     flex-direction: column;
-    gap: 0;
+    gap: var(--spacing-md);
     flex: 1;
     overflow-y: auto;
     /* Use clip to avoid horizontal scrollbars without reserving gutter space */
     overflow-x: clip;
     /* Prevent horizontal overflow */
     position: relative;
-    /* Pull content to the edge while keeping inner padding */
+    /* Enforce 12px side padding */
     padding: 0 12px;
-    margin-right: -12px;
     /* Enforce 12px side padding while neutralizing any reserved scrollbar gutter */
     box-sizing: border-box;
     scrollbar-width: none;
@@ -100,6 +99,52 @@
     /* Keep the gutter overlayed and fully hidden */
     scrollbar-gutter: none;
     -ms-overflow-style: none;
+}
+
+.popup-shell-action-content h1 {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    color: var(--text);
+    margin: 0;
+    line-height: 1.2;
+}
+
+.popup-shell-action-content h2 {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+    color: var(--text);
+    margin: 0;
+    line-height: 1.3;
+}
+
+.popup-shell-action-content h3 {
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-medium);
+    color: var(--text);
+    margin: 0;
+    line-height: 1.4;
+}
+
+.popup-shell-action-content p {
+    font-size: var(--font-size-sm);
+    color: var(--muted);
+    margin: 0;
+    line-height: 1.5;
+}
+
+.popup-shell-action-content b,
+.popup-shell-action-content strong {
+    font-weight: var(--font-weight-bold);
+    color: var(--text);
+}
+
+.popup-shell-action-content i,
+.popup-shell-action-content em {
+    font-style: italic;
+}
+
+.popup-shell-action-content .muted {
+    color: var(--muted);
 }
 
 .popup-shell-action-content::-webkit-scrollbar {
@@ -110,7 +155,7 @@
 
 .popup-shell-action-footer {
     flex-shrink: 0;
-    padding: 0;
+    padding: 0 12px;
     background: inherit;
     border-top: none;
 }
@@ -119,31 +164,37 @@
 .popup-shell-action .token-form-body {
     overflow: visible;
     padding-bottom: 0;
-}
-
-.popup-shell-action .token-form {
-    padding-bottom: 0;
-}
-
-/* Normalize pinned action bars when rendered inside the shell */
-.popup-shell-action .pinned-actions,
-.popup-shell-action .pinned-actions--footer,
-.popup-shell-action .pinned-actions--fixed,
-.popup-shell-action .token-form-actions {
-    padding: var(--spacing-md) 12px;
-    padding-bottom: calc(var(--spacing-md) + env(safe-area-inset-bottom, 0px));
     margin: 0;
-    width: 100%;
-    max-width: none;
-    box-sizing: border-box;
+    padding: 0;
 }
 
-.popup-shell-action-content .token-form-actions {
-    padding-left: 0;
-    padding-right: 0;
+.popup-shell-action .token-form,
+.popup-shell-action .developer-form,
+.popup-shell-action .token-form-layout,
+.popup-shell-action .create-token-content,
+.popup-shell-action .developer-content--create-token {
+    padding: 0;
+    margin: 0;
+    overflow: visible;
+    width: 100%;
+    /* Override any specific max-width constraints */
+    max-width: 100% !important;
 }
 
 .popup-shell-action .pinned-actions-inner,
+.popup-shell-action .token-form-actions {
+    padding-left: 0;
+    padding-right: 0;
+    width: 100%;
+}
+
+.popup-shell-action-content .token-form-actions {
+    /* Ensure actions inside content don't have double padding */
+    padding-left: 0;
+    padding-right: 0;
+    margin: 0;
+}
+
 .popup-shell-action .pinned-actions--footer .pinned-actions-inner,
 .popup-shell-action .pinned-actions--fixed .pinned-actions-inner {
     width: 100%;

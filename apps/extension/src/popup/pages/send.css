@@ -74,11 +74,10 @@
   /* Inherits background from parent Dashboard card wrapper - no double glassmorphism */
 }
 
-.send-flow.token-form-page {
-  /* Use overlay inputs for Send Token while keeping full-page layout */
+/* .send-flow.token-form-page {
   --input-bg: var(--surface-overlay);
   --input-border: var(--border-hairline);
-}
+} */
 
 .send-flow-navbar {
   display: grid;
@@ -1648,9 +1647,9 @@
 }
 
 /* Reduce excess bottom padding on send form to align with pinned footer height */
-.send-flow .token-form-body {
+/* .send-flow .token-form-body {
   padding-bottom: 80px;
-}
+} */
 
 .send-review-section {
   display: flex;

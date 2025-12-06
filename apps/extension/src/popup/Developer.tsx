@@ -198,7 +198,7 @@ const DEVELOPER_VIEW_ORDER: readonly DeveloperView[] = [
 	'past-distribution'
 ];
 
-const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', selectedToken: propselectedToken, onNavigateToAddContact }) => {
+const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-detail', selectedToken: propselectedToken, onNavigateToAddContact }) => {
 	const { account, client, network } = useUserClient();
 	const { unlockSession } = useKeeta(state => ({ unlockSession: state.unlockSession }), shallow);
 	const mountedRef = useMountedRef();

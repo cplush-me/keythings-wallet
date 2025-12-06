@@ -80,6 +80,8 @@ import Swap from './Swap';
 import CreateStorage from './CreateStorage';
 import type { BottomNavView } from './components/BottomNavbar';
 const BottomNavbar = React.lazy(() => import('./components/BottomNavbar'));
+import { safeParseJsonSimple } from '~/lib/safe-json';
+import { z } from 'zod';
 
 
 const VIEW_TRANSITION_DURATION = SLIDING_PANEL_TRANSITION_DURATION;
@@ -115,6 +117,37 @@ type DashboardView =
 	| 'buy-coffee';
 
 const TOKEN_SKELETON_COUNT = 6;
+const DASHBOARD_VIEW_STORAGE_KEY = 'keythings:popup:last-view';
+const PENDING_VERIFICATION_STORAGE_KEY = 'keythings:certificates:pending-verification';
+const StoredDashboardViewSchema = z.object({
+	view: z.enum([
+		'overview',
+		'manage-tokens',
+		'create-token',
+		'manage-storage',
+		'create-storage',
+		'certificates',
+		'buy-coffee',
+		'contacts',
+		'connected-dapps',
+		'developer',
+		'add-contact',
+		'send',
+		'swap',
+		'add-resolver',
+		'preferences',
+		'settings',
+		'buy-fiat'
+	])
+});
+
+const PendingCertificateSchema = z.object({
+	providerId: z.string(),
+	regionCode: z.string(),
+	requestId: z.string(),
+	timestamp: z.number().optional(),
+	attemptCount: z.number().optional()
+});
 const VIEW_HIERARCHY: readonly DashboardView[] = [
 	'overview',
 	'manage-tokens',
@@ -175,6 +208,33 @@ export default function Dashboard() {
 	const { baseTokenAddress, getTokenMetadata } = useTokenService();
 	const { formatBalance } = useTokenBalance();
 	const [balance, setBalance] = React.useState<string>('—');
+	const initialDashboardView = React.useMemo<DashboardView>(() => {
+		if (typeof window === 'undefined') {
+			return'overview';
+		}
+
+		const pendingRaw = window.localStorage.getItem(PENDING_VERIFICATION_STORAGE_KEY);
+		if (pendingRaw) {
+			const pendingParsed = PendingCertificateSchema.safeParse(safeParseJsonSimple(pendingRaw));
+			if (pendingParsed.success) {
+				return'certificates';
+			}
+		}
+
+		const raw = window.localStorage.getItem(DASHBOARD_VIEW_STORAGE_KEY);
+		if (!raw) {
+			return'overview';
+		}
+
+		const parsed = safeParseJsonSimple(raw);
+		const result = StoredDashboardViewSchema.safeParse(parsed);
+
+		if (!result.success) {
+			return'overview';
+		}
+
+		return result.data.view;
+	}, []);
 	const [activeTab, setActiveTab] = React.useState<'tokens' | 'storage' | 'history'>('tokens');
 	const {
 		active: activeView,
@@ -183,7 +243,7 @@ export default function Dashboard() {
 		animating: isViewAnimating,
 		goTo: goToViewInternal
 	} = useSlidingPanels<DashboardView>({
-		initial: 'overview',
+		initial: initialDashboardView,
 		order: VIEW_HIERARCHY,
 		duration: VIEW_TRANSITION_DURATION
 	});
@@ -772,6 +832,42 @@ export default function Dashboard() {
 			}),
 		[addContactSource, goToViewInternal]
 	);
+
+	React.useEffect(() => {
+		if (typeof window === 'undefined') {
+			return;
+		}
+
+		try {
+			window.localStorage.setItem(
+				DASHBOARD_VIEW_STORAGE_KEY,
+				JSON.stringify({ view: activeView })
+			);
+		} catch (error) {
+			secureLogger.debug('[Dashboard] Failed to persist view', error);
+		}
+	}, [activeView]);
+
+	// Auto-return to Certificates if a pending KYC verification was left mid-flow (e.g., popup closed)
+	React.useEffect(() => {
+		if (typeof window === 'undefined') {
+			return;
+		}
+
+		const pendingRaw = window.localStorage.getItem(PENDING_VERIFICATION_STORAGE_KEY);
+		if (!pendingRaw) {
+			return;
+		}
+
+		const pendingParsed = PendingCertificateSchema.safeParse(safeParseJsonSimple(pendingRaw));
+		if (!pendingParsed.success) {
+			return;
+		}
+
+		if (activeView !== 'certificates') {
+			goToView('certificates', { direction: 'forward' });
+		}
+	}, [activeView, goToView]);
 
 	const handleOpenSendFlow = useCallback(() => {
 		setContactPrefillAddress(null);
@@ -1799,7 +1895,7 @@ export default function Dashboard() {
 				<DeveloperTools
 					key={`developer-${isPrevious ? 'previous' : 'current'}`}
 					onBack={handleDeveloperBack}
-					initialView={developerInitialView ?? (!isPrevious && selectedToken ? 'token-detail' : 'main')}
+					initialView={'token-detail'}
 					selectedToken={!isPrevious ? selectedToken : null}
 					onNavigateToAddContact={handleNavigateToAddContact}
 				/>
@@ -2323,7 +2419,7 @@ export default function Dashboard() {
 				goToView('contacts');
 				break;
 			case 'profile':
-				goToView('developer');
+				goToView('overview');
 				break;
 			case 'settings':
 				goToView('settings');
