@@ -28,8 +28,8 @@ import { shallow } from "zustand/vanilla/shallow";
 type TokenCreationMetadataDraft = TokenMetadataV2;
 
 type TokenIconPayload =
-        | { format: "svg"; data: string }
-        | { format: "raster"; data: string; mimeType?: string };
+	| { format: "svg"; data: string }
+	| { format: "raster"; data: string; mimeType?: string };
 
 const shortAddress = (value: string): string =>
 	value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
@@ -122,7 +122,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 	);
 	const [uploadedImage, setUploadedImage] = React.useState<string | null>(null);
 	const [uploadedIconPayload, setUploadedIconPayload] =
-                React.useState<TokenIconPayload | null>(null);
+		React.useState<TokenIconPayload | null>(null);
 	const [tokenImageError, setTokenImageError] = React.useState<string | null>(
 		null
 	);
@@ -459,9 +459,9 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 				const field = issue.path[0];
 				if (
 					field === "name" ||
-                                        field === "ticker" ||
-                                        field === "supply" ||
-                                        field === "decimals"
+					field === "ticker" ||
+					field === "supply" ||
+					field === "decimals"
 				) {
 					nextErrors[field] = issue.message;
 				}
@@ -487,9 +487,9 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 		}
 
 		let iconDataForCreate:
-                        | { type: "svg"; svgData: string }
-                        | { type: "image"; imageData: string }
-                        | undefined;
+			| { type: "svg"; svgData: string }
+			| { type: "image"; imageData: string }
+			| undefined;
 
 		if (uploadedIconPayload) {
 			const { fits, size } = doesIconFitMetadata(metadataBase, uploadedIconPayload);
@@ -832,6 +832,10 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 							onSubmit={handleReview}
 							ref={formRef}
 						>
+							<div className="unified-page-header">
+								<h1>Create Token</h1>
+								<p>Define supply, precision and access controls</p>
+							</div>
 							<div className="token-form-fields">
 								{/* Upload Preview Row - Integrated Design */}
 								<div className="upload-preview-row">
@@ -983,16 +987,17 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 											className={`tip-input-wrapper ${errors.decimals ? "input-error" : ""}`}
 										>
 											<input
-												type="number"
+												type="text"
+												inputMode="numeric"
+												pattern="[0-9]*"
 												value={tokenDecimals}
 												onChange={(e) => {
-													setTokenDecimals(e.target.value);
+													const val = e.target.value.replace(/[^0-9]/g, "");
+													setTokenDecimals(val);
 													clearFieldError("decimals");
 												}}
 												disabled={tokenLoading}
 												placeholder="8"
-												min="0"
-												max="18"
 												className={`tip-input ${errors.decimals ? "input-error-text" : ""}`}
 											/>
 										</div>
@@ -1050,11 +1055,15 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 		if (stepToRender === "review" && reviewData) {
 			return(
 				<div className="send-review">
+					<div className="unified-page-header">
+						<h1>Review Token</h1>
+						<p>Review token details before creating</p>
+					</div>
 					<div className="send-review-container">
 						<section className="send-review-section">
 							<div className="send-review-list">
 								<div className="send-review-list-item">
-									<span className="send-review-label">From</span>
+									<span className="send-review-label">Owner</span>
 									<div className="send-review-value-group">
 										<span className="send-review-value">{walletName}</span>
 										<div className="send-review-address">
@@ -1086,7 +1095,6 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 									<span className="send-review-label">Supply</span>
 									<div className="send-review-value-group">
 										<span className="send-review-value send-review-value--number">{reviewData.supply}</span>
-										<span className="send-review-subvalue">Base units: {reviewData.supplyBaseUnits.toString()}</span>
 									</div>
 								</div>
 
@@ -1101,7 +1109,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 									<span className="send-review-label">Access</span>
 									<div className="send-review-value-group">
 										<span className="send-review-value">
-											{reviewData.access === "private" ? "Private (restricted)" : "Public (anyone can hold)"}
+											{reviewData.access === "private" ? "Private (restricted)" : "Public"}
 										</span>
 									</div>
 								</div>
@@ -1134,7 +1142,6 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 													</div>
 												)}
 											</div>
-											<span className="send-review-value">{reviewData.ticker}</span>
 										</div>
 									</div>
 								</div>
@@ -1148,6 +1155,10 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 		if (stepToRender === "password") {
 			return(
 				<form className="send-password" onSubmit={handlePasswordSubmit} id="password-form">
+					<div className="unified-page-header">
+						<h1>Confirm Password</h1>
+						<p>Enter your password to continue</p>
+					</div>
 					<div className="send-password-content">
 						<div className="send-password-center">
 							<div className="send-password-input-wrapper">
@@ -1215,10 +1226,6 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 								</video>
 							)}
 						</div>
-						<h2 className="send-processing-title">Creating token</h2>
-						<p className="send-processing-description">
-							Please wait while your token is being created...
-						</p>
 					</div>
 				</div>
 			);
@@ -1242,24 +1249,60 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 		return null;
 	};
 
+	const getStepTitle = (value: CreateTokenStep): string => {
+		switch (value) {
+			case "review":
+				return"Review Token";
+			case "password":
+				return"Confirm Password";
+			case "processing":
+				return"Creating Token";
+			case "success":
+				return"Token Created";
+			case "form":
+			default:
+				return"Create Token";
+		}
+	};
+
+	const getStepSubtitle = (value: CreateTokenStep): string => {
+		switch (value) {
+			case "review":
+				return"Review token details before creating.";
+			case "password":
+				return"Enter your password to continue.";
+			case "processing":
+				return"Please wait while your token is being created.";
+			case "success":
+				return"You can manage this token from the dashboard.";
+			case "form":
+			default:
+				return"Define supply, precision, and access controls.";
+		}
+	};
+
 	const stageClasses = ["send-flow-stage", "sliding-stage"];
 	if (isStepAnimating) stageClasses.push("send-flow-stage--animating", "sliding-stage--animating");
 	if (isInstant) stageClasses.push("sliding-stage--instant");
 
+	const currentTitle = getStepTitle(step);
+	const currentSubtitle = getStepSubtitle(step);
+	const previousTitle = previousStep ? getStepTitle(previousStep) : currentTitle;
+	const previousSubtitle = previousStep ? getStepSubtitle(previousStep) : currentSubtitle;
+
 	return(
 		<div className="create-token-content developer-content--create-token token-form-layout">
-			<div className="unified-page-header token-form-header">
-				<h1>Create Token</h1>
-				<p>Define supply, precision, and access controls.</p>
-			</div>
-
 			<div className={stageClasses.join(" ")} data-direction={stepDirection}>
 				<div className="sliding-panel sliding-panel--current">
-					{renderStep(step)}
+					<div className="create-token-shell">
+						{renderStep(step)}
+					</div>
 				</div>
 				{isStepAnimating && previousStep ? (
 					<div className="sliding-panel sliding-panel--previous">
-						{renderStep(previousStep)}
+						<div className="create-token-shell">
+							{renderStep(previousStep)}
+						</div>
 					</div>
 				) : null}
 			</div>

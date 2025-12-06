@@ -1935,14 +1935,6 @@
   overflow: hidden;
 }
 
-.developer-stage--animating[data-direction="forward"] .developer-panel--current {
-  animation: slideInCurrent 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.developer-stage--animating[data-direction="forward"] .developer-panel--previous {
-  animation: slideOutPrevious 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
 .developer-panel {
   position: absolute;
   top: 0;
@@ -1955,77 +1947,8 @@
   will-change: transform, opacity;
 }
 
-.developer-panel--current {
-  z-index: 2;
-}
-
 .developer-panel--previous {
   z-index: 1;
-}
-
-@keyframes slideInCurrent {
-  from {
-    transform: translateX(100%);
-    opacity: 0;
-  }
-
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-@keyframes slideOutPrevious {
-  from {
-    transform: translateX(0);
-    opacity: 1;
-  }
-
-  to {
-    transform: translateX(-100%);
-    opacity: 0;
-  }
-}
-
-/* Backward navigation animations */
-.developer-stage--animating[data-direction="backward"] .developer-panel--current {
-  animation: slideInBackward 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.developer-stage--animating[data-direction="backward"] .developer-panel--previous {
-  animation: slideOutForward 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.developer-stage--animating .developer-panel {
-  animation-fill-mode: forwards;
-}
-
-.developer-stage--animating .developer-panel--previous {
-  pointer-events: none;
-}
-
-@keyframes slideInBackward {
-  from {
-    transform: translateX(-100%);
-    opacity: 0;
-  }
-
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-@keyframes slideOutForward {
-  from {
-    transform: translateX(0);
-    opacity: 1;
-  }
-
-  to {
-    transform: translateX(100%);
-    opacity: 0;
-  }
 }
 
 .developer-form-header {

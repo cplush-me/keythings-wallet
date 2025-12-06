@@ -992,7 +992,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		goToStep('review');
 	};
 
-	const notifyActivityOfTransaction = useCallback((transactionHash?: string | null) => {
+	const notifyActivityOfTransaction = useCallback((transactionHash?: string | null, optimisticRecord?: Record<string, unknown>) => {
 		if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
 			return;
 		}
@@ -1002,7 +1002,8 @@ const SendFlow: React.FC<SendFlowProps> = ({
 				{
 					type: 'TRANSACTION_SUBMITTED',
 					transactionHash: transactionHash ?? undefined,
-					timestamp: Date.now()
+					timestamp: Date.now(),
+					optimisticRecord: optimisticRecord
 				},
 				() => {
 					const runtimeError = chrome.runtime.lastError;
@@ -1237,7 +1238,28 @@ const SendFlow: React.FC<SendFlowProps> = ({
 					}
 				}
 
-				notifyActivityOfTransaction(transactionHash);
+
+				let optimisticRecord: Record<string, unknown> | undefined;
+
+				if (transactionHash && normalizedNetwork) {
+					optimisticRecord = {
+						network: normalizedNetwork,
+						accountAddress,
+						tokenAddress: reviewData.token.token,
+						timestamp: Date.now(),
+						data: {
+							hash: transactionHash,
+							timestamp: Date.now(),
+							type: 1, // SEND
+							amount: reviewData.amount.toString(),
+							token: reviewData.token.token,
+							to: reviewData.to
+						},
+						fingerprint: transactionHash
+					};
+				}
+
+				notifyActivityOfTransaction(transactionHash, optimisticRecord);
 
 				// Wait a bit for the transaction to propagate before refreshing balances
 				await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -1493,6 +1515,10 @@ const SendFlow: React.FC<SendFlowProps> = ({
 				<div className="token-form-layout">
 					<div className="token-form-body">
 						<form id="send-form" className="send-form token-form" onSubmit={handleReview} noValidate>
+							<div className="unified-page-header">
+								<h1>Send tokens</h1>
+								<p>Send tokens from your wallet</p>
+							</div>
 							<div className="token-form-fields">
 								<div className="token-field-section">
 									<h3 className="send-section-title">Payout Method</h3>
@@ -1579,17 +1605,21 @@ const SendFlow: React.FC<SendFlowProps> = ({
 								>
 									{errors.form ?? ''}
 								</div>
-							</div>
-						</form>
-					</div>
+							</div >
+						</form >
+					</div >
 
-				</div>
+				</div >
 			);
 		}
 
 		if (stepToRender === 'review' && reviewData) {
 			return(
 				<div className="send-review">
+					<div className="unified-page-header">
+						<h1>Review Transaction</h1>
+						<p>Double check the details before sending.</p>
+					</div>
 					<div className="send-review-container">
 						<section className="send-review-section">
 							<div className="send-review-list">
@@ -1800,10 +1830,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 	return(
 		<div className="send-flow token-form-page" ref={containerRef}>
-			<div className="unified-page-header token-form-header">
-				<h1>Send</h1>
-				<p>Send tokens from your wallet.</p>
-			</div>
+
 
 			<div className={stageClasses.join(' ')} data-direction={stepDirection}>
 				<div className="send-flow-panel send-flow-panel--current sliding-panel sliding-panel--current">

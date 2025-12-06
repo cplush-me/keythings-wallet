@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUpDown, CheckCircle2, ChevronDown, Clock, LockKeyhole, Search, Settings, UserRoundPlus, Plus } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, CheckCircle2, ChevronDown, Clock, LockKeyhole, Search, Settings, UserRoundPlus, Plus, Wallet } from 'lucide-react';
 import keythingsLogo from '../../../../icons/keythings-logo.png';
 import { FX, lib as AnchorLib } from '@keetanetwork/anchor';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
@@ -210,7 +210,7 @@ export default function Swap({
 	const [requirePasswordPerTransaction, setRequirePasswordPerTransaction] = useState(false);
 	const containerRef = useRef<HTMLDivElement | null>(null);
 	const [processingVideoError, setProcessingVideoError] = useState(false);
-	const handleCloseRef = useRef<() => void>(() => {});
+	const handleCloseRef = useRef<() => void>(() => { });
 
 	const {
 		active: step,
@@ -615,7 +615,7 @@ export default function Swap({
 			}
 
 			const fallback =
-        filteredToTokens.find((token) => token.token !== fromToken) ?? filteredToTokens[0];
+				filteredToTokens.find((token) => token.token !== fromToken) ?? filteredToTokens[0];
 			return fallback.token;
 		});
 	}, [filteredToTokens, fromToken]);
@@ -872,10 +872,10 @@ export default function Swap({
 			const fromFieldType = from.fieldType ?? 'decimalPlaces';
 			const sendDisplay = formatTokenAmountWithCommas(parsedAmount, fromDecimals, fromFieldType);
 			const receiveDisplay =
-        estimatedReceive ??
-        (receiveAmountPreview && to.ticker
-        	? `${receiveAmountPreview} ${to.ticker}`.trim()
-        	: null);
+				estimatedReceive ??
+				(receiveAmountPreview && to.ticker
+					? `${receiveAmountPreview} ${to.ticker}`.trim()
+					: null);
 
 			const review: SwapReviewData = {
 				fromToken: from,
@@ -1011,14 +1011,14 @@ export default function Swap({
 					);
 
 					const sendTickerSafe =
-            typeof from.ticker === 'string' && from.ticker.trim().length > 0
-            	? from.ticker.trim()
-            	: undefined;
+						typeof from.ticker === 'string' && from.ticker.trim().length > 0
+							? from.ticker.trim()
+							: undefined;
 
 					const receiveTickerSafe =
-            typeof to.ticker === 'string' && to.ticker.trim().length > 0
-            	? to.ticker.trim()
-            	: undefined;
+						typeof to.ticker === 'string' && to.ticker.trim().length > 0
+							? to.ticker.trim()
+							: undefined;
 
 					await sendRuntimeMessage({
 						type: 'ANCHOR_FX_SWAP_STATUS',
@@ -1281,18 +1281,16 @@ export default function Swap({
 			onBack();
 		}
 	};
-
 	const renderStep = (stepToRender: SwapStep) => {
 		if (stepToRender === 'form') {
 			return(
 				<div className="token-form-layout" style={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
-					<div className="unified-page-header token-form-header">
-						<h1>Swap tokens</h1>
-						<p>Exchange one token for another.</p>
-					</div>
-
 					<div className="token-form-body" style={{ flex: 1, paddingBottom: '80px' }}>
 						<form id={formId} className="token-form" onSubmit={handleReviewSubmit}>
+							<div className="unified-page-header token-form-header">
+								<h1>Swap tokens</h1>
+								<p>Exchange one token for another.</p>
+							</div>
 							{/* Resolver Section - First Step */}
 							<div className="token-field-section swap-resolver-section">
 								<div className="send-section-header">
@@ -1372,12 +1370,12 @@ export default function Swap({
 										<span className="font-medium text-text-primary">{previewCostText || ''}</span>
 									</div>
 								</div>
-							</div>
+							</div >
 
-						</form>
-					</div>
+						</form >
+					</div >
 
-				</div>
+				</div >
 			);
 		}
 
@@ -1386,38 +1384,50 @@ export default function Swap({
 				<div className="token-form-layout">
 					<div className="token-form-body">
 						<div className="send-review">
-							<header className="send-review-header">
-								<h2 className="send-review-title">Review Swap</h2>
-								<p className="send-review-subtitle">Please review the details before signing</p>
-							</header>
+							<div className="unified-page-header">
+								<h1>Review Swap</h1>
+								<p>Please review the details before signing.</p>
+							</div>
 
 							<div className="send-review-container">
 								<section className="send-review-section">
-									<div className="send-review-grid">
-										<div className="send-review-grid-row">
-											<div className="send-review-grid-item">
-												<span className="send-review-label">From</span>
+									<div className="send-review-list">
+										{/* From */}
+										<div className="send-review-list-item">
+											<span className="send-review-label">From</span>
+											<div className="send-review-value-group">
 												<span className="send-review-value">Your wallet</span>
 												{accountAddress ? (
 													<div className="send-review-address">
+														<Wallet size={14} className="wallet-icon" />
 														<span className="send-review-subvalue">{shortAddress(accountAddress)}</span>
 													</div>
 												) : null}
 											</div>
-											<div className="send-review-grid-item">
-												<span className="send-review-label">Swap Pair</span>
+										</div>
+
+										{/* Swap Pair */}
+										<div className="send-review-list-item">
+											<span className="send-review-label">Swap Pair</span>
+											<div className="send-review-value-group">
 												<span className="send-review-value">
 													{reviewData.fromToken.ticker || 'Token'} → {reviewData.toToken.ticker || 'Token'}
 												</span>
 											</div>
 										</div>
-										<div className="send-review-grid-row">
-											<div className="send-review-grid-item">
-												<span className="send-review-label">You Pay</span>
+
+										{/* You Pay */}
+										<div className="send-review-list-item">
+											<span className="send-review-label">You Pay</span>
+											<div className="send-review-value-group">
 												<span className="send-review-value">{reviewData.sendDisplay}</span>
 											</div>
-											<div className="send-review-grid-item">
-												<span className="send-review-label">You Receive</span>
+										</div>
+
+										{/* You Receive */}
+										<div className="send-review-list-item">
+											<span className="send-review-label">You Receive</span>
+											<div className="send-review-value-group">
 												<span className="send-review-value">{reviewData.receiveDisplay ?? estimatedReceive ?? 'Calculating…'}</span>
 											</div>
 										</div>
@@ -1526,8 +1536,7 @@ export default function Swap({
 		<div className="send-flow token-form-page" ref={containerRef}>
 			{isSidePanel && (
 				<div
-					className={`send-flow-navbar ${
-						step === 'processing' ? 'send-flow-navbar--processing' : ''
+					className={`send-flow-navbar ${step === 'processing' ? 'send-flow-navbar--processing' : ''
 					} ${step === 'result' ? 'send-flow-navbar--result' : ''}`}
 				>
 					<div className="send-flow-navbar-left">
