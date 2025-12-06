@@ -225,18 +225,18 @@ export default function Dashboard() {
 		fieldType: TokenFieldType;
 		ticker: string;
 	} | null>(null);
-        const [contactPrefillAddress, setContactPrefillAddress] = useState<string | null>(null);
-        const [sendPrefill, setSendPrefill] = useState<{
-                to?: string;
-                name?: string;
-                amount?: string;
+	const [contactPrefillAddress, setContactPrefillAddress] = useState<string | null>(null);
+	const [sendPrefill, setSendPrefill] = useState<{
+		to?: string;
+		name?: string;
+		amount?: string;
 		reviewData?: unknown; // ReviewData type from SendFlow
-                initialStep?: 'form' | 'review';
-        } | null>(null);
-        const [historyMounted, setHistoryMounted] = useState(false);
-        const [selectedTokenForSend, setSelectedTokenForSend] = useState<string | null>(null);
-        const [selectedToken, setSelectedToken] = useState<TokenInfo | null>(null);
-        const [receiveCopied, setReceiveCopied] = useState(false);
+		initialStep?: 'form' | 'review';
+	} | null>(null);
+	const [historyMounted, setHistoryMounted] = useState(false);
+	const [selectedTokenForSend, setSelectedTokenForSend] = useState<string | null>(null);
+	const [selectedToken, setSelectedToken] = useState<TokenInfo | null>(null);
+	const [receiveCopied, setReceiveCopied] = useState(false);
 	const [recoveryLoading, setRecoveryLoading] = useState(false);
 	const [recoveryCompleted, setRecoveryCompleted] = useState(false);
 	const [showReceiveModal, setShowReceiveModal] = useState(false);
@@ -252,13 +252,13 @@ export default function Dashboard() {
 	const [anchorTransactionsError, setAnchorTransactionsError] = useState<string | null>(null);
 
 	const [developerInitialView, setDeveloperInitialView] = useState<'main' | 'manage-storage' | null>(null);
-        const [createTokenFooter, setCreateTokenFooter] = useState<React.ReactNode>(null);
-        const [createStorageFooter, setCreateStorageFooter] = useState<React.ReactNode>(null);
-        const [manageTokensFooter, setManageTokensFooter] = useState<React.ReactNode>(null);
-        const [manageStorageFooter, setManageStorageFooter] = useState<React.ReactNode>(null);
-        const [sendFooter, setSendFooter] = useState<React.ReactNode>(null);
-        const [swapFooter, setSwapFooter] = useState<React.ReactNode>(null);
-        const [initialCreatedTokenAddress, setInitialCreatedTokenAddress] = useState<string | null>(null);
+	const [createTokenFooter, setCreateTokenFooter] = useState<React.ReactNode>(null);
+	const [createStorageFooter, setCreateStorageFooter] = useState<React.ReactNode>(null);
+	const [manageTokensFooter, setManageTokensFooter] = useState<React.ReactNode>(null);
+	const [manageStorageFooter, setManageStorageFooter] = useState<React.ReactNode>(null);
+	const [sendFooter, setSendFooter] = useState<React.ReactNode>(null);
+	const [swapFooter, setSwapFooter] = useState<React.ReactNode>(null);
+	const [initialCreatedTokenAddress, setInitialCreatedTokenAddress] = useState<string | null>(null);
 
 	const activeAccountKey = React.useMemo(() => {
 		const accountKey = account?.publicKeyString?.toString?.() ?? 'anonymous';
@@ -1327,19 +1327,19 @@ export default function Dashboard() {
 		goToView('create-token');
 	}, [goToView]);
 
-        const handleCreateTokenBack = useCallback(() => {
-                goToView('overview');
-        }, [goToView]);
+	const handleCreateTokenBack = useCallback(() => {
+		goToView('overview');
+	}, [goToView]);
 
-        const handleCreateTokenSuccess = useCallback((tokenAddress: string) => {
-                setSelectedToken(null);
-                setInitialCreatedTokenAddress(tokenAddress);
-                goToView('manage-tokens');
-        }, [goToView]);
+	const handleCreateTokenSuccess = useCallback((tokenAddress: string) => {
+		setSelectedToken(null);
+		setInitialCreatedTokenAddress(tokenAddress);
+		goToView('manage-tokens');
+	}, [goToView]);
 
-        const handleInitialTokenHandled = useCallback(() => {
-                setInitialCreatedTokenAddress(null);
-        }, []);
+	const handleInitialTokenHandled = useCallback(() => {
+		setInitialCreatedTokenAddress(null);
+	}, []);
 
 	const handleShowCreateStorage = useCallback(() => {
 		goToView('create-storage');
@@ -1366,10 +1366,10 @@ export default function Dashboard() {
 		goToView('developer');
 	}, [goToView]);
 
-        const handleNavigateToTokenDetail = useCallback((token: TokenInfo) => {
-                setSelectedToken(token);
-                goToView('developer');
-        }, [goToView]);
+	const handleNavigateToTokenDetail = useCallback((token: TokenInfo) => {
+		setSelectedToken(token);
+		goToView('developer');
+	}, [goToView]);
 
 	// Navigate directly to SendFlow when a created token is clicked
 	const handleSendToken = useCallback((token: TokenInfo) => {
@@ -1738,34 +1738,34 @@ export default function Dashboard() {
 					onBack={handleManageTokensBack}
 					footer={manageTokensFooter}
 				>
-                                        <ManageTokens
-                                                onNavigateToTokenDetail={handleNavigateToTokenDetail}
-                                                onSendToken={handleSendToken}
-                                                onCreateToken={() => goToView('create-token')}
-                                                onFooterChange={setManageTokensFooter}
-                                                initialTokenAddress={initialCreatedTokenAddress}
-                                                onInitialTokenHandled={handleInitialTokenHandled}
-                                        />
-                                </PopupShellAction>
-                        );
-                }
+					<ManageTokens
+						onNavigateToTokenDetail={handleNavigateToTokenDetail}
+						onSendToken={handleSendToken}
+						onCreateToken={() => goToView('create-token')}
+						onFooterChange={setManageTokensFooter}
+						initialTokenAddress={initialCreatedTokenAddress}
+						onInitialTokenHandled={handleInitialTokenHandled}
+					/>
+				</PopupShellAction>
+			);
+		}
 
-                if (view === 'create-token') {
-                        return(
-                                <PopupShellAction
-                                        title="Create Token"
-                                        titleIcon={<Plus size={16} />}
-                                        onBack={handleCreateTokenBack}
-                                        footer={createTokenFooter}
-                                >
-                                        <CreateToken
-                                                onBack={handleCreateTokenBack}
-                                                onFooterChange={setCreateTokenFooter}
-                                                onSuccess={handleCreateTokenSuccess}
-                                        />
-                                </PopupShellAction>
-                        );
-                }
+		if (view === 'create-token') {
+			return(
+				<PopupShellAction
+					title="Create Token"
+					titleIcon={<Plus size={16} />}
+					onBack={handleCreateTokenBack}
+					footer={createTokenFooter}
+				>
+					<CreateToken
+						onBack={handleCreateTokenBack}
+						onFooterChange={setCreateTokenFooter}
+						onSuccess={handleCreateTokenSuccess}
+					/>
+				</PopupShellAction>
+			);
+		}
 
 		if (view === 'create-storage') {
 			return(

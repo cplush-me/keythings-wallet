@@ -596,6 +596,21 @@
   margin-bottom: var(--spacing-xs);
 }
 
+/* Align Create Token field labels and helper hints */
+.developer-content--create-token .token-detail-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-xs);
+}
+
+.developer-content--create-token .token-detail-helper {
+  margin-left: auto;
+  text-align: right;
+  font-size: var(--font-size-xs);
+  color: var(--muted);
+}
+
 /* Compact KIS data indicator */
 .developer-content--create-token .token-kis-stack {
   margin-top: var(--spacing-xs);
