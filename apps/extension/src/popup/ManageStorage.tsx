@@ -1,13 +1,23 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Database, ExternalLink, HardDrive, Loader2, Plus } from 'lucide-react';
+import { AlertTriangle, Database, ExternalLink } from 'lucide-react';
 import { Button } from '~/components/ui';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
+import { PopupPageHeader } from './components/PopupPageHeader';
 import { SkeletonCard } from './components/SkeletonCard';
 import StorageDetail from './StorageDetail';
 import { decodeBase64 } from '../lib/base64';
 import { safeParseJsonSimple } from '../lib/safe-json';
 import { z } from 'zod';
+import { useProgressiveList } from '~/lib/use-progressive-list';
+import './pages/storage.css';
+
+const truncateAddress = (address: string, startChars = 6, endChars = 4): string => {
+	if (!address || address.length <= startChars + endChars + 3) {
+		return address;
+	}
+	return`${address.slice(0, startChars)}...${address.slice(-endChars)}`;
+};
 
 type StorageRow = {
 	address: string;
@@ -68,7 +78,7 @@ const StorageInfoSchema = z.looseObject({
 	metadata: z.string().optional()
 });
 
-const ManageStorage: React.FC<ManageStorageProps> = ({ onCreateStorage, onFooterChange }) => {
+const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange }) => {
 	const { client, account, network } = useUserClient();
 	const [storageAccounts, setStorageAccounts] = useState<StorageRow[]>([]);
 	const [loading, setLoading] = useState(false);
@@ -300,50 +310,74 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onCreateStorage, onFooter
 		[network]
 	);
 
+	const {
+		visibleItems: visibleStorage,
+		hasMore: hasMoreStorage,
+		isLoadingMore: isLoadingMoreStorage,
+		containerRef: storageContainerRef,
+		sentinelRef: storageSentinelRef,
+		loadMore: loadMoreStorage
+	} = useProgressiveList(storageAccounts, {
+		initialCount: 20
+	});
+
 	const StorageCardSkeleton: React.FC = () => (
-		<SkeletonCard className="token-card" iconSkeleton metaSkeletons={2} amountSkeleton={false} />
+		<SkeletonCard className="storage-card storage-card--skeleton" iconSkeleton metaSkeletons={2} amountSkeleton={false} />
 	);
 
 	const renderStorageCard = useCallback(
-		(storage: StorageRow) => (
-			<div
-				key={storage.address}
-				className="token-card token-card--clickable"
-				onClick={() => setSelectedStorageAddress(storage.address)}
-				role="button"
-				tabIndex={0}
-				onKeyDown={(event) => {
-					if (event.key === 'Enter' || event.key === ' ') {
-						event.preventDefault();
-						setSelectedStorageAddress(storage.address);
-					}
-				}}
-			>
-				<div className="token-card-icon">
-					<Database className="h-4 w-4" />
-				</div>
-				<div className="token-card-meta">
-					<div className="token-card-name">{storage.name || 'Storage Account'}</div>
-					{storage.description && <div className="token-card-description">{storage.description}</div>}
-					<div className="token-card-permissions">
-						{storage.permissions?.allowDeposits && <span className="permission-tag permission-tag--mint">DEPOSIT</span>}
-						{storage.permissions?.allowHolding && <span className="permission-tag permission-tag--distribute">HOLD</span>}
+		(storage: StorageRow) => {
+			const displayName = storage.name || 'Unnamed Storage';
+			const truncatedAddr = truncateAddress(storage.address);
+			const hasPermissions = storage.permissions?.allowDeposits || storage.permissions?.allowHolding;
+
+			return(
+				<div
+					key={storage.address}
+					className="storage-card"
+					onClick={() => setSelectedStorageAddress(storage.address)}
+					role="button"
+					tabIndex={0}
+					onKeyDown={(event) => {
+						if (event.key === 'Enter' || event.key === ' ') {
+							event.preventDefault();
+							setSelectedStorageAddress(storage.address);
+						}
+					}}
+				>
+					<div className="storage-card-icon">
+						<Database size={18} />
 					</div>
-				</div>
-				<div className="token-card-amount">
+					<div className="storage-card-content">
+						<div className="storage-card-name">{displayName}</div>
+						<div className="storage-card-address">{truncatedAddr}</div>
+						{storage.metadata && (
+							<div className="storage-card-metadata">{storage.metadata}</div>
+						)}
+						{hasPermissions && (
+							<div className="storage-card-badges">
+								{storage.permissions?.allowDeposits && (
+									<span className="storage-badge storage-badge--deposit">Deposit</span>
+								)}
+								{storage.permissions?.allowHolding && (
+									<span className="storage-badge storage-badge--hold">Hold</span>
+								)}
+							</div>
+						)}
+					</div>
 					<a
 						href={`${explorerBase}${storage.address}`}
 						target="_blank"
 						rel="noopener noreferrer"
-						className="token-card-explorer-button"
-						title="View storage details"
+						className="storage-card-action"
+						title="View in explorer"
 						onClick={(e) => e.stopPropagation()}
 					>
-						<ExternalLink className="h-4 w-4" />
+						<ExternalLink size={16} />
 					</a>
 				</div>
-			</div>
-		),
+			);
+		},
 		[explorerBase]
 	);
 
@@ -353,6 +387,13 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onCreateStorage, onFooter
 		() => Array.from({ length: 3 }, (_, index) => <StorageCardSkeleton key={`storage-skeleton-${index}`} />),
 		[]
 	);
+
+	// Clear footer - no Create Storage button
+	useEffect(() => {
+		if (onFooterChange) {
+			onFooterChange(null);
+		}
+	}, [onFooterChange]);
 
 	if (selectedStorageAddress) {
 		return(
@@ -366,46 +407,22 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onCreateStorage, onFooter
 		);
 	}
 
-	// Footer
-	const footerContent = React.useMemo(() => (
-		<div className="pinned-actions">
-			<Button
-				type="button"
-				className="w-full"
-				onClick={onCreateStorage}
-				variant="primary"
-				disabled={!onCreateStorage}
-			>
-				<Plus size={16} className="mr-2" />
-				<span>Create Storage</span>
-			</Button>
-		</div>
-	), [onCreateStorage]);
-
-	useEffect(() => {
-		if (onFooterChange) {
-			onFooterChange(footerContent);
-		}
-	}, [onFooterChange, footerContent]);
-
-	// Footer rendered internally - no hoisting
-
 	return(
 		<div className="manage-storage-content">
-			<div className="unified-page-header">
-				<h1>Manage Storage</h1>
-				<p>View your storage accounts and their permissions.</p>
-			</div>
+			<PopupPageHeader
+				title="Manage Storage"
+				subtitle="View your storage accounts and their permissions."
+			/>
 
+			{/* Error State */}
 			{!accountAddress || !client ? (
 				<div className="developer-error" role="alert">
 					<AlertTriangle size={24} />
 					<p>Unlock your wallet to manage storage accounts.</p>
 				</div>
-			) : null}
-
-			{error && (
+			) : error ? (
 				<div className="developer-error" role="alert">
+					<AlertTriangle size={24} />
 					<p>{error}</p>
 					<Button
 						type="button"
@@ -418,20 +435,43 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onCreateStorage, onFooter
 						Retry
 					</Button>
 				</div>
-			)}
-
-			<div className="virtualized-card-list developer-manage-tokens-list" aria-busy={loading} aria-live="polite">
-				<div className="token-card-list">
-					{shouldShowSkeleton
-						? skeletonItems
-						: storageAccounts.length === 0
-							? (
-								<div className="virtual-table-empty">No storage accounts found.</div>
-							)
-							: storageAccounts.map((row) => renderStorageCard(row))}
+			) : (
+				/* Virtualized List Container */
+				<div className="virtualized-card-list" aria-busy={loading} aria-live="polite" ref={storageContainerRef}>
+					<div className="storage-list">
+						{shouldShowSkeleton
+							? skeletonItems
+							: storageAccounts.length === 0
+								? (
+									<div className="storage-empty">No storage accounts found.</div>
+								)
+								: (
+									<>
+										{visibleStorage.map((row) => renderStorageCard(row))}
+										{hasMoreStorage && (
+											<>
+												{isLoadingMoreStorage && (
+													<SkeletonCard className="storage-card storage-card--skeleton" />
+												)}
+												<div ref={storageSentinelRef} className="virtualized-list-sentinel" aria-hidden="true" />
+												<Button
+													type="button"
+													className="virtualized-load-more"
+													onClick={loadMoreStorage}
+													disabled={isLoadingMoreStorage}
+													variant="surface"
+													size="compact"
+												>
+													{isLoadingMoreStorage ? 'Loading more...' : 'Load more'}
+												</Button>
+											</>
+										)}
+									</>
+								)
+						}
+					</div>
 				</div>
-			</div>
-
+			)}
 		</div>
 	);
 };
