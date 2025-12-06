@@ -5,6 +5,7 @@ import {
 	ArrowRight,
 	CheckCircle,
 	Code2,
+	Coins,
 	Flame,
 	Globe,
 	Globe2,
@@ -77,6 +78,7 @@ import { sanitizeUserInput } from '~/lib/ui-security';
 import { createDistributionSubmissionSchema } from '~/lib/validation/distribution';
 import { securityMonitor } from '~/lib/security-monitor';
 import { PopupShellAction } from './components/PopupShellAction';
+import { PopupShell } from './components/PopupShell';
 
 const PROCESSING_AVATAR_URL = new URL('../../../../icons/processing-animation.mp4', import.meta.url).href;
 
@@ -1401,234 +1403,236 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 			);
 		}
 
+		// Helper to render a compact detail card (horizontal layout)
+		const DetailCard = ({
+			icon,
+			title,
+			value,
+			subValue,
+			onClick,
+			className
+		}: {
+			icon: React.ReactNode;
+			title: string;
+			value: React.ReactNode;
+			subValue?: React.ReactNode;
+			onClick?: () => void;
+			className?: string;
+		}) => (
+			<div
+				className={`token-card ${onClick ? 'token-card--clickable' : ''} ${className || ''}`}
+				onClick={onClick}
+				role={onClick ? 'button' : undefined}
+				tabIndex={onClick ? 0 : undefined}
+				style={{
+					height: '44px',
+					minHeight: '44px',
+					padding: '0 12px',
+					gap: '10px'
+				}}
+			>
+				<div className="token-card-icon" style={{ width: '28px', height: '28px', flexShrink: 0 }}>
+					{icon}
+				</div>
+				<div
+					style={{
+						display: 'flex',
+						alignItems: 'center',
+						justifyContent: 'space-between',
+						flex: 1,
+						minWidth: 0,
+						gap: '8px'
+					}}
+				>
+					<span
+						className="text-text"
+						style={{
+							fontSize: '13px',
+							fontWeight: '500',
+							whiteSpace: 'nowrap'
+						}}
+					>
+						{title}
+					</span>
+					<div
+						className="text-muted"
+						style={{
+							display: 'flex',
+							alignItems: 'center',
+							gap: '4px',
+							fontSize: '13px',
+							fontWeight: '500',
+							whiteSpace: 'nowrap',
+							overflow: 'hidden',
+							textOverflow: 'ellipsis'
+						}}
+					>
+						{value}
+						{subValue && (
+							<span style={{ opacity: 0.7 }}>
+								• {subValue}
+							</span>
+						)}
+					</div>
+				</div>
+				{onClick && (
+					<ArrowRight size={14} className="text-muted" style={{ flexShrink: 0 }} />
+				)}
+			</div>
+		);
+
+		// Get supply details
+		const supplySnapshot = tokenState?.supply ?? supplyState;
+		const totalFormatted = supplySnapshot
+			? formatSupplyAmount(supplySnapshot.total, supplySnapshot.decimalPlaces, supplySnapshot.fieldType)
+			: selectedToken.supply
+				? formatTokenAmount(selectedToken.supply, { decimalPlaces: selectedToken.decimalPlaces ?? 0, fieldType: selectedToken.fieldType ?? 'decimalPlaces', ticker: selectedToken.ticker ?? '' })
+				: '0';
+
+		const supplyPercent = supplySnapshot && supplySnapshot.total > 0n
+			? `${Number((supplySnapshot.distributed * 10000n) / supplySnapshot.total) / 100}% Distributed`
+			: 'Loading distribution...';
 
 		return(
-			<div className="contacts-content developer-content">
-				<div className="unified-page-header">
-					<div className="token-overview-header-content">
-						<div className="token-overview-title-group">
-							<h1>{selectedToken.name}</h1>
-							<p>{selectedToken.ticker} • Token Overview</p>
-						</div>
-						<Button
-							className="token-overview-edit-btn"
-							title="Edit token details"
-							onClick={() => navigateTo('token-detail-edit')}
-							variant="surface"
-							size="compact"
-						>
-							<ArrowRight size={16} />
-						</Button>
+			<PopupShell>
+				{/* Token Header Card */}
+				<div
+					style={{
+						display: 'flex',
+						flexDirection: 'column',
+						alignItems: 'center',
+						padding: '20px 0 24px', // Reduced padding
+						gap: '12px' // Reduced gap
+					}}
+				>
+					<div
+						className="bg-glass-surface"
+						style={{
+							width: '80px',
+							height: '80px',
+							borderRadius: '50%',
+							overflow: 'hidden',
+							boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+							display: 'flex',
+							alignItems: 'center',
+							justifyContent: 'center'
+						}}
+					>
+						<img
+							src={_getTokenIconSrc(selectedToken) || ''}
+							alt={selectedToken.name}
+							style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+						/>
 					</div>
+					<div style={{ textAlign: 'center' }}>
+						<h1
+							className="text-text"
+							style={{
+								fontSize: '24px',
+								fontWeight: '700',
+								margin: '0 0 4px 0'
+							}}
+						>
+							{getTokenDisplayName(selectedToken.metadata)}
+						</h1>
+						<div
+							className="inline-flex items-center gap-[6px] text-muted bg-surface text-[14px] font-medium rounded-[20px] px-[10px] py-[4px]"
+						>
+							<span>{selectedToken.ticker}</span>
+							<span>•</span>
+							<span>Token Overview</span>
+						</div>
+					</div>
+
+					<Button
+						variant="surface"
+						size="compact"
+						className="gap-2"
+						onClick={() => navigateTo('token-detail-edit')}
+					>
+						<Settings size={14} />
+						Edit Metadata
+					</Button>
 				</div>
-				<div className="token-detail-container">
+
+				<div className="token-card-list" style={{ gap: '8px' }}>
+					<h3
+						className="text-muted"
+						style={{
+							fontSize: '12px',
+							fontWeight: '600',
+							textTransform: 'uppercase',
+							letterSpacing: '0.05em',
+							marginBottom: '4px', // Reduced margin
+							paddingLeft: '4px'
+						}}
+					>
+						Configuration
+					</h3>
 
 					{/* Access Control */}
-					<div className="token-detail-section-header">
-						<h3>Access Control</h3>
-						<Button
-							className="token-detail-edit-btn"
-							title="Edit access control settings"
-							onClick={() => navigateTo('wallet-access')}
-							variant="surface"
-							size="compact"
-						>
-							<ArrowRight size={14} />
-						</Button>
-					</div>
-					<div className="token-detail-section-content">
-						<span className="token-detail-access-status">
-							{tokenState?.accessMode === 'private' ? 'Restricted' : 'No restrictions'}
-						</span>
-					</div>
+					<DetailCard
+						icon={tokenState?.accessMode === 'private' ? <Lock size={16} /> : <Globe size={16} />}
+						title="Access Control"
+						value={tokenState?.accessMode === 'private' ? 'Private' : 'Public'}
+						onClick={() => navigateTo('wallet-access')}
+					/>
 
-					<div className="token-detail-divider"></div>
-
-					{/* Dynamic Access Management */}
+					{/* Blocked / Approved Accounts */}
 					{tokenState?.accessMode === 'private' ? (
-						/* Approved Accounts - for Private Mode */
-						<>
-							<div className="token-detail-section-header">
-								<h3>Approved Accounts</h3>
-								<Button
-									className="token-detail-edit-btn"
-									title="Edit approved accounts"
-									onClick={() => navigateTo('approved-accounts')}
-									variant="surface"
-									size="compact"
-								>
-									<ArrowRight size={14} />
-								</Button>
-							</div>
-							<div className="token-detail-section-content">
-								<span className="token-detail-access-status">
-									{approvedAccountsCountLoading ? (
-										<div className="token-detail-loading">
-											<Loader2 size={14} className="animate-spin" />
-											<span>Loading approved accounts...</span>
-										</div>
-									) : (
-										`${approvedAccountsCount} Approved`
-									)}
-								</span>
-							</div>
-						</>
+						<DetailCard
+							icon={<CheckCircle size={16} />}
+							title="Approved"
+							value={approvedAccountsCountLoading ? '...' : `${approvedAccountsCount}`}
+							onClick={() => navigateTo('approved-accounts')}
+						/>
 					) : (
-						/* Blocked Accounts - for Public Mode */
-						<>
-							<div className="token-detail-section-header">
-								<h3>Blocked Accounts</h3>
-								<Button
-									className="token-detail-edit-btn"
-									title="Edit blocked accounts"
-									onClick={() => navigateTo('blocked-accounts')}
-									variant="surface"
-									size="compact"
-								>
-									<ArrowRight size={14} />
-								</Button>
-							</div>
-							<div className="token-detail-section-content">
-								<span className="token-detail-access-status">
-									{tokenState?.blockedAccounts.length || 0} Blocked
-								</span>
-							</div>
-						</>
+						<DetailCard
+							icon={<UserX size={16} />}
+							title="Blocked"
+							value={`${tokenState?.blockedAccounts.length || 0}`}
+							onClick={() => navigateTo('blocked-accounts')}
+						/>
 					)}
 
-					<div className="token-detail-divider"></div>
-
-					{/* Supply Section */}
-					<div className="token-detail-section-header">
-						<h3>Supply</h3>
-						<Button
-							className="token-detail-edit-btn"
-							title="View supply details"
-							type="button"
-							onClick={() => navigateTo('token-supply', {
-								skipHistory: true,
-								duration: VIEW_TRANSITION_DURATION
-							})}
-							variant="surface"
-							size="compact"
-						>
-							<ArrowRight size={14} />
-						</Button>
-					</div>
-					<div className="token-detail-section-content">
-						<div className="token-detail-supply">
-							{(() => {
-								const supplySnapshot = tokenState?.supply ?? supplyState;
-								if (!supplySnapshot) {
-									const supplyValue = selectedToken.supply ?? 0n;
-									const decimals = selectedToken.decimalPlaces ?? 0;
-									const distributedValue = selectedToken.distributed ?? 0n;
-									const unallocatedValue = supplyValue - distributedValue;
-
-									const formattedTotal = (Number(supplyValue) / Math.pow(10, decimals || 0)).toLocaleString();
-									const formattedDistributed = (Number(distributedValue) / Math.pow(10, decimals || 0)).toLocaleString();
-									const formattedUnallocated = (Number(unallocatedValue) / Math.pow(10, decimals || 0)).toLocaleString();
-
-									const distributedPercent = supplyValue > 0n
-										? `${Math.round(Number(distributedValue * 100n / supplyValue))}%`
-										: '0%';
-									const unallocatedPercent = supplyValue > 0n
-										? `${Math.round(Number(unallocatedValue * 100n / supplyValue))}%`
-										: '0%';
-
-									return(
-										<>
-											<div className="token-detail-supply-row">
-												<span className="token-detail-supply-label">Total:</span>
-												<span className="token-detail-supply-value">{formattedTotal}</span>
-											</div>
-											<div className="token-detail-supply-row">
-												<span className="token-detail-supply-label">Distributed:</span>
-												<span className="token-detail-supply-value">{formattedDistributed} ({distributedPercent})</span>
-											</div>
-											<div className="token-detail-supply-row">
-												<span className="token-detail-supply-label">Unallocated:</span>
-												<span className="token-detail-supply-value">{formattedUnallocated} ({unallocatedPercent})</span>
-											</div>
-										</>
-									);
-								}
-
-								const formattedTotal = formatSupplyAmount(
-									supplySnapshot.total,
-									supplySnapshot.decimalPlaces,
-									supplySnapshot.fieldType
-								);
-								const formattedDistributed = formatSupplyAmount(
-									supplySnapshot.distributed,
-									supplySnapshot.decimalPlaces,
-									supplySnapshot.fieldType
-								);
-								const formattedUnallocated = formatSupplyAmount(
-									supplySnapshot.unallocated,
-									supplySnapshot.decimalPlaces,
-									supplySnapshot.fieldType
-								);
-
-								const distributedPercent = supplySnapshot.total > 0n
-									? `${Number((supplySnapshot.distributed * 10000n) / supplySnapshot.total) / 100}%`
-									: '0%';
-								const unallocatedPercent = supplySnapshot.total > 0n
-									? `${Number((supplySnapshot.unallocated * 10000n) / supplySnapshot.total) / 100}%`
-									: '0%';
-
-								return(
-									<>
-										<div className="token-detail-supply-row">
-											<span className="token-detail-supply-label">Total:</span>
-											<span className="token-detail-supply-value">{formattedTotal}</span>
-										</div>
-										<div className="token-detail-supply-row">
-											<span className="token-detail-supply-label">Distributed:</span>
-											<span className="token-detail-supply-value">{formattedDistributed} ({distributedPercent})</span>
-										</div>
-										<div className="token-detail-supply-row">
-											<span className="token-detail-supply-label">Unallocated:</span>
-											<span className="token-detail-supply-value">{formattedUnallocated} ({unallocatedPercent})</span>
-										</div>
-									</>
-								);
-							})()}
-						</div>
-					</div>
-
-					<div className="token-detail-divider"></div>
-
-					{/* Admins Section */}
-					<div className="token-detail-section-header">
-						<h3>Admins</h3>
-						<Button
-							className="token-detail-edit-btn"
-							title="Edit admins"
-							onClick={() => navigateTo('admins', {
-								skipHistory: true,
-								duration: VIEW_TRANSITION_DURATION
-							})}
-							variant="surface"
-							size="compact"
-						>
-							<ArrowRight size={14} />
-						</Button>
-					</div>
-					<div className="token-detail-section-content">
-						<div className="token-detail-admins">
-							{adminCountLoading ? (
-								<div className="token-detail-loading">
-									<Loader2 size={14} className="animate-spin" />
-									<span>Loading admins...</span>
-								</div>
-							) : (
-								`${adminCount} Admin${adminCount !== 1 ? 's' : ''}`
-							)}
-						</div>
-					</div>
+					{/* Admins */}
+					<DetailCard
+						icon={<ShieldCheck size={16} />}
+						title="Admins"
+						value={adminCountLoading ? '...' : `${adminCount}`}
+						onClick={() => navigateTo('admins')}
+					/>
 				</div>
-			</div>
+
+
+				<div className="token-card-list" style={{ marginTop: '4px', gap: '8px' }}>
+					<h3
+						className="text-muted"
+						style={{
+							fontSize: '12px',
+							fontWeight: '600',
+							textTransform: 'uppercase',
+							letterSpacing: '0.05em',
+							marginBottom: '4px', // Reduced margin
+							paddingLeft: '4px'
+						}}
+					>
+						Economics
+					</h3>
+
+					{/* Supply */}
+					<DetailCard
+						icon={<Coins size={16} />}
+						title="Total Supply"
+						value={totalFormatted}
+						subValue={supplyPercent}
+						onClick={() => navigateTo('token-supply', {
+							skipHistory: true,
+							duration: VIEW_TRANSITION_DURATION
+						})}
+					/>
+				</div>
+			</PopupShell>
 		);
 	};
 

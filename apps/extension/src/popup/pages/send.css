@@ -69,7 +69,8 @@
   max-height: 100%;
   overflow-y: hidden;
   position: relative;
-  contain: layout style paint;
+  position: relative;
+  /* contain: layout style paint; - Removed to allow fixed overlays to cover viewport */
   /* Isolate send flow layout - matches contacts-page */
   /* Inherits background from parent Dashboard card wrapper - no double glassmorphism */
 }
@@ -860,6 +861,8 @@
   position: fixed;
   inset: 0;
   background: var(--overlay-scrim);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   z-index: 60;
   display: flex;
   align-items: center;
@@ -948,6 +951,8 @@
   position: fixed;
   inset: 0;
   background: var(--overlay-scrim);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   z-index: 60;
   display: flex;
   align-items: center;
