@@ -85,6 +85,8 @@
     flex-direction: column;
     gap: var(--spacing-md);
     flex: 1;
+    min-height: 0;
+    /* Required for flex children to shrink and enable overflow */
     overflow-y: auto;
     /* Use clip to avoid horizontal scrollbars without reserving gutter space */
     overflow-x: clip;
