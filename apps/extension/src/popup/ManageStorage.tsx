@@ -3,7 +3,9 @@ import { AlertTriangle, Database, ExternalLink } from 'lucide-react';
 import { Button } from '~/components/ui';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
+import { PopupShellAction } from './components/PopupShellAction';
 import { PopupPageHeader } from './components/PopupPageHeader';
+import { Skeleton } from '~/components/ui';
 import { SkeletonCard } from './components/SkeletonCard';
 import StorageDetail from './StorageDetail';
 import { decodeBase64 } from '../lib/base64';
@@ -70,6 +72,7 @@ type ClientWithStorageInfo = {
 type ManageStorageProps = {
 	onCreateStorage?: () => void;
 	onFooterChange?: (footer: React.ReactNode) => void;
+	onBack?: () => void;
 };
 
 const StorageInfoSchema = z.looseObject({
@@ -78,7 +81,7 @@ const StorageInfoSchema = z.looseObject({
 	metadata: z.string().optional()
 });
 
-const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange }) => {
+const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack }) => {
 	const { client, account, network } = useUserClient();
 	const [storageAccounts, setStorageAccounts] = useState<StorageRow[]>([]);
 	const [loading, setLoading] = useState(false);
@@ -322,7 +325,16 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange }) => {
 	});
 
 	const StorageCardSkeleton: React.FC = () => (
-		<SkeletonCard className="storage-card storage-card--skeleton" iconSkeleton metaSkeletons={2} amountSkeleton={false} />
+		<div className="storage-card storage-card--skeleton">
+			<div className="storage-card-icon">
+				<Skeleton className="w-[18px] h-[18px] rounded-full" />
+			</div>
+			<div className="storage-card-content">
+				<Skeleton className="h-4 w-32 mb-1" />
+				<Skeleton className="h-3 w-24 mb-1" />
+				<Skeleton className="h-3 w-48" />
+			</div>
+		</div>
 	);
 
 	const renderStorageCard = useCallback(
@@ -408,71 +420,77 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange }) => {
 	}
 
 	return(
-		<div className="manage-storage-content">
-			<PopupPageHeader
-				title="Manage Storage"
-				subtitle="View your storage accounts and their permissions."
-			/>
+		<PopupShellAction
+			title="Manage Storage"
+			titleIcon={<Database size={16} />}
+			onBack={onBack}
+		>
+			<div className="manage-storage-content">
+				<PopupPageHeader
+					title="Manage Storage"
+					subtitle="View your storage accounts and their permissions."
+				/>
 
-			{/* Error State */}
-			{!accountAddress || !client ? (
-				<div className="developer-error" role="alert">
-					<AlertTriangle size={24} />
-					<p>Unlock your wallet to manage storage accounts.</p>
-				</div>
-			) : error ? (
-				<div className="developer-error" role="alert">
-					<AlertTriangle size={24} />
-					<p>{error}</p>
-					<Button
-						type="button"
-						variant="surface"
-						size="compact"
-						onClick={() => {
-							void loadStorageAccounts();
-						}}
-					>
-						Retry
-					</Button>
-				</div>
-			) : (
-				/* Virtualized List Container */
-				<div className="virtualized-card-list" aria-busy={loading} aria-live="polite" ref={storageContainerRef}>
-					<div className="storage-list">
-						{shouldShowSkeleton
-							? skeletonItems
-							: storageAccounts.length === 0
-								? (
-									<div className="storage-empty">No storage accounts found.</div>
-								)
-								: (
-									<>
-										{visibleStorage.map((row) => renderStorageCard(row))}
-										{hasMoreStorage && (
-											<>
-												{isLoadingMoreStorage && (
-													<SkeletonCard className="storage-card storage-card--skeleton" />
-												)}
-												<div ref={storageSentinelRef} className="virtualized-list-sentinel" aria-hidden="true" />
-												<Button
-													type="button"
-													className="virtualized-load-more"
-													onClick={loadMoreStorage}
-													disabled={isLoadingMoreStorage}
-													variant="surface"
-													size="compact"
-												>
-													{isLoadingMoreStorage ? 'Loading more...' : 'Load more'}
-												</Button>
-											</>
-										)}
-									</>
-								)
-						}
+				{/* Error State */}
+				{!accountAddress || !client ? (
+					<div className="developer-error" role="alert">
+						<AlertTriangle size={24} />
+						<p>Unlock your wallet to manage storage accounts.</p>
 					</div>
-				</div>
-			)}
-		</div>
+				) : error ? (
+					<div className="developer-error" role="alert">
+						<AlertTriangle size={24} />
+						<p>{error}</p>
+						<Button
+							type="button"
+							variant="surface"
+							size="compact"
+							onClick={() => {
+								void loadStorageAccounts();
+							}}
+						>
+							Retry
+						</Button>
+					</div>
+				) : (
+					/* Virtualized List Container */
+					<div className="virtualized-card-list" aria-busy={loading} aria-live="polite" ref={storageContainerRef}>
+						<div className="storage-list">
+							{shouldShowSkeleton
+								? skeletonItems
+								: storageAccounts.length === 0
+									? (
+										<div className="storage-empty">No storage accounts found.</div>
+									)
+									: (
+										<>
+											{visibleStorage.map((row) => renderStorageCard(row))}
+											{hasMoreStorage && (
+												<>
+													{isLoadingMoreStorage && (
+														<StorageCardSkeleton />
+													)}
+													<div ref={storageSentinelRef} className="virtualized-list-sentinel" aria-hidden="true" />
+													<Button
+														type="button"
+														className="virtualized-load-more"
+														onClick={loadMoreStorage}
+														disabled={isLoadingMoreStorage}
+														variant="surface"
+														size="compact"
+													>
+														{isLoadingMoreStorage ? 'Loading more...' : 'Load more'}
+													</Button>
+												</>
+											)}
+										</>
+									)
+							}
+						</div>
+					</div>
+				)}
+			</div>
+		</PopupShellAction>
 	);
 };
 
