@@ -22,6 +22,7 @@ import { secureLogger } from '~/lib/secure-logger';
 import { Button } from '~/components/ui';
 import { applyWalletPreferencesToDom } from './applyWalletPreferences';
 import { PopupShellAction } from './components/PopupShellAction';
+import { PopupPageHeader } from './components/PopupPageHeader';
 import './pages/settings.css';
 
 type PreferencesProps = {
@@ -501,11 +502,14 @@ export default function Preferences({ onClose }: PreferencesProps) {
 
 	return(
 		<PopupShellAction
-			title="Preferences"
-			titleIcon={<Settings size={16} />}
 			onBack={handleBack}
 		>
 			<div className="wallet-settings">
+				<PopupPageHeader
+					title="Preferences"
+					subtitle="Manage your wallet settings"
+				/>
+
 				{feedback.type !== 'info' && feedback.message ? (
 					<div className={`journey-feedback journey-feedback--${feedback.type}`} role="status">
 						{feedback.message}

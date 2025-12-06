@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Database, ExternalLink, HardDrive, Loader2, Send } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Database, ExternalLink, HardDrive, Loader2, Send, Copy, Check, Info } from 'lucide-react';
+import { PopupShellAction } from './components/PopupShellAction';
+import { PopupPageHeader } from './components/PopupPageHeader';
 import { z } from 'zod';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -10,6 +12,7 @@ import { toBaseFlagNames, ensureDefaultPermission, toOptionalBaseFlagNames } fro
 import { sanitizeAndReportInput } from '../lib/ui-security';
 import { db, type HistoryEntryDB } from '../lib/db';
 import { numericToCanonicalOperationType } from '../lib/keeta-sdk-service';
+import './pages/storage.css';
 
 type StorageDetailProps = {
 	storageAddress: string;
@@ -548,38 +551,27 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 	}, [client, storageAddress, withdrawForm, loadState]);
 
 	const hasAccessToManage = !!account && !!client;
+	const [addressCopied, setAddressCopied] = useState(false);
 
 	return(
-		<div className="developer-page contacts-page sliding-panel sliding-panel--current">
-			<div className="contacts-navbar developer-navbar">
-				<div className="contacts-navbar-left">
-					{onBack ? (
-						<BackButton onClick={onBack} icon={<ArrowLeft size={14} />}>
-							Back
-						</BackButton>
-					) : null}
-				</div>
-				<div className="contacts-navbar-center" />
-				<div className="contacts-navbar-right">
-					<div className="contacts-navbar-title developer-navbar-title">
-						<HardDrive size={16} />
-						<span>Storage Details</span>
-					</div>
-				</div>
-			</div>
+		<PopupShellAction
+			title="Storage Details"
+			titleIcon={<HardDrive size={16} />}
+			onBack={onBack}
+			className="storage-detail-page"
+		>
+			<div className="manage-storage-content">
+				<PopupPageHeader
+					title="Storage Account"
+					subtitle="Inspect and manage this storage account."
+				/>
 
-			<div className="contacts-content developer-content developer-content--manage-tokens">
-				<div className="unified-page-header">
-					<h1>Storage Details</h1>
-					<p>Inspect and manage this storage account using the KeetaNet SDK.</p>
-				</div>
-
-				{!hasAccessToManage ? (
+				{!hasAccessToManage && (
 					<div className="developer-error" role="alert">
 						<AlertTriangle size={24} />
 						<p>Unlock your wallet to manage this storage account.</p>
 					</div>
-				) : null}
+				)}
 
 				{error && (
 					<div className="developer-error" role="alert">
@@ -588,270 +580,244 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 							type="button"
 							variant="surface"
 							size="compact"
-							onClick={() => {
-								void loadState();
-							}}
+							onClick={() => void loadState()}
 						>
 							Retry
 						</Button>
 					</div>
 				)}
 
-				<div className="developer-container" aria-busy={loading} aria-live="polite">
-					<div className="token-form-layout">
-						<div className="token-form-body">
-							<div className="token-form-fields">
-								<div className="token-field-section">
-									<span className="token-field-label">Storage address</span>
-									<div className="journey-wallet-summary" style={{ marginTop: 4 }}>
-										<div className="journey-wallet-address">{storageAddress}</div>
-										<div className="token-card-actions" style={{ marginTop: 8 }}>
-											<Button
-												type="button"
-												variant="surface"
-												size="compact"
-												onClick={() => {
-													if (navigator?.clipboard?.writeText) {
-														void navigator.clipboard.writeText(storageAddress).catch(() => {
-															// clipboard failures are non-critical; no-op
-														});
-													}
-												}}
-											>
-												Copy address
-											</Button>
-											<Button
-												type="button"
-												variant="surface"
-												size="compact"
-												onClick={() => {
-													if (typeof window !== 'undefined') {
-														window.open(`${explorerBase}${storageAddress}`, '_blank', 'noopener,noreferrer');
-													}
-												}}
-											>
-												View on Explorer
-											</Button>
-										</div>
-									</div>
-								</div>
+				<div className="manage-storage-scroll-container" aria-busy={loading} aria-live="polite">
+					{/* Compact Address Section */}
+					<div className="storage-card storage-detail-card">
+						<div className="storage-card-icon">
+							<Database size={20} />
+						</div>
+						<div className="storage-card-content">
+							<div className="storage-card-name">
+								Storage Address
+							</div>
+							<div className="storage-card-address">
+								{storageAddress}
+							</div>
+						</div>
+						<div className="flex gap-1">
+							<Button
+								type="button"
+								variant="ghost"
+								size="compact"
+								className="icon-button-compact"
+								onClick={() => {
+									if (navigator?.clipboard?.writeText) {
+										void navigator.clipboard.writeText(storageAddress);
+										setAddressCopied(true);
+										setTimeout(() => setAddressCopied(false), 2000);
+									}
+								}}
+								title="Copy address"
+							>
+								{addressCopied ? <Check size={14} className="text-success" /> : <Copy size={14} />}
+							</Button>
+							<Button
+								type="button"
+								variant="ghost"
+								size="compact"
+								className="icon-button-compact"
+								onClick={() => {
+									if (typeof window !== 'undefined') {
+										window.open(`${explorerBase}${storageAddress}`, '_blank', 'noopener,noreferrer');
+									}
+								}}
+								title="View on Explorer"
+							>
+								<ExternalLink size={14} />
+							</Button>
+						</div>
+					</div>
 
-								<div className="token-field-section">
-									<div className={`token-input-wrapper ${infoErrors.description ? 'input-error' : ''}`}>
-										<span className="token-field-label">Description</span>
-										<Input
-											value={description}
-											onChange={(event) => handleDescriptionChange(event.target.value)}
-											placeholder="Describe how this storage account is used"
-											disabled={savingInfo || loading}
-											className={infoErrors.description ? 'input-error-text' : ''}
-											autoComplete="off"
+					<div className="storage-detail-sections">
+						{/* Info Section */}
+						<div className="token-field-section">
+							<div className="unified-section-header">
+								<h3>Information</h3>
+							</div>
+							<div className={`token-input-wrapper ${infoErrors.description ? 'input-error' : ''}`}>
+								<span className="token-field-label">Description</span>
+								<Input
+									value={description}
+									onChange={(event) => handleDescriptionChange(event.target.value)}
+									placeholder="Describe usage..."
+									disabled={savingInfo || loading}
+									className={infoErrors.description ? 'input-error-text' : ''}
+									autoComplete="off"
+								/>
+							</div>
+							{infoErrors.description && <p className="field-error">{infoErrors.description}</p>}
+
+							<div className={`token-input-wrapper ${infoErrors.metadata ? 'input-error' : ''} storage-detail-metadata-wrapper`}>
+								<span className="token-field-label">Metadata (optional)</span>
+								<Textarea
+									value={metadata}
+									onChange={(event) => handleMetadataChange(event.target.value)}
+									placeholder="Structured metadata..."
+									disabled={savingInfo || loading}
+									className={infoErrors.metadata ? 'input-error-text' : ''}
+									rows={2}
+								/>
+							</div>
+							{infoErrors.metadata && <p className="field-error">{infoErrors.metadata}</p>}
+							{infoErrors.form && <p className="field-error" role="alert">{infoErrors.form}</p>}
+						</div>
+
+						{/* Permissions Section */}
+						<div className="token-field-section">
+							<div className="unified-section-header">
+								<h3>Permissions</h3>
+							</div>
+
+							<div className="permissions-list storage-detail-permissions-grid">
+								{PERMISSION_OPTIONS.map((permission) => (
+									<div key={permission.id} className="permission-item storage-detail-permission-item">
+										<Checkbox
+											className="permission-checkbox"
+											checked={defaultFlags.includes(permission.id)}
+											onCheckedChange={(value) => handleTogglePermission(permission.id, value)}
+											disabled={savingPermissions || loading}
+											label={
+												<div className="permission-description">
+													<div className="permission-title storage-detail-permission-title">{permission.label}</div>
+												</div>
+											}
 										/>
 									</div>
-									{infoErrors.description ? <p className="field-error">{infoErrors.description}</p> : null}
+								))}
+							</div>
+						</div>
+
+						{/* Withdraw Section */}
+						<div className="token-field-section">
+							<div className="unified-section-header">
+								<h3>Withdraw</h3>
+							</div>
+							{withdrawErrors.form && <p className="field-error" role="alert">{withdrawErrors.form}</p>}
+
+							<div className="storage-detail-withdraw-grid">
+								<div className={`token-input-wrapper ${withdrawErrors.tokenAddress ? 'input-error' : ''}`}>
+									<span className="token-field-label">Token</span>
+									<Input
+										value={withdrawForm.tokenAddress}
+										onChange={(event) => handleWithdrawFieldChange('tokenAddress', event.target.value)}
+										placeholder="Token address"
+										disabled={withdrawing || loading}
+										className={withdrawErrors.tokenAddress ? 'input-error-text' : ''}
+										autoComplete="off"
+									/>
 								</div>
 
-								<div className="token-field-section">
-									<div className={`token-input-wrapper ${infoErrors.metadata ? 'input-error' : ''}`}>
-										<span className="token-field-label">Metadata (optional)</span>
-										<Textarea
-											value={metadata}
-											onChange={(event) => handleMetadataChange(event.target.value)}
-											placeholder="Add structured metadata for dApps"
-											disabled={savingInfo || loading}
-											className={infoErrors.metadata ? 'input-error-text' : ''}
-											rows={4}
-										/>
-									</div>
-									{infoErrors.metadata ? <p className="field-error">{infoErrors.metadata}</p> : null}
+								<div className={`token-input-wrapper ${withdrawErrors.recipient ? 'input-error' : ''}`}>
+									<span className="token-field-label">Recipient</span>
+									<Input
+										value={withdrawForm.recipient}
+										onChange={(event) => handleWithdrawFieldChange('recipient', event.target.value)}
+										placeholder="Recipient address"
+										disabled={withdrawing || loading}
+										className={withdrawErrors.recipient ? 'input-error-text' : ''}
+										autoComplete="off"
+									/>
 								</div>
 
-								{infoErrors.form ? (
-									<p className="field-error" role="alert">
-										{infoErrors.form}
-									</p>
-								) : null}
-
-								<div className="token-field-section">
-									<div className="unified-section-header">
-										<h3>Current default permissions</h3>
-									</div>
-									<div className="token-card-permissions">
-										{defaultFlags.length === 0 ? (
-											<span className="permission-tag permission-tag--custom">NONE</span>
-										) : (
-											defaultFlags.map((flag) => (
-												<span key={flag} className="permission-tag permission-tag--admin">
-													{flag}
-												</span>
-											))
-										)}
-									</div>
-								</div>
-
-								<div className="token-field-section">
-									<div className="unified-section-header">
-										<h3>Update default permissions</h3>
-									</div>
-									<div className="permissions-list">
-										{PERMISSION_OPTIONS.map((permission) => (
-											<div key={permission.id} className="permission-item">
-												<Checkbox
-													className="permission-checkbox"
-													checked={defaultFlags.includes(permission.id)}
-													onCheckedChange={(value) => handleTogglePermission(permission.id, value)}
-													disabled={savingPermissions || loading}
-													label={
-														<div className="permission-description">
-															<div className="permission-title">{permission.label}</div>
-															<div className="permission-subtitle">{permission.description}</div>
-														</div>
-													}
-												/>
-											</div>
-										))}
-									</div>
-								</div>
-
-								<div className="token-field-section">
-									<div className="unified-section-header">
-										<h3>Withdraw balance</h3>
-										<p className="token-field-helper">
-											Use this form to send tokens from the storage account to a recipient.
-											Amount is specified in raw base units for the selected token.
-										</p>
-									</div>
-									{withdrawErrors.form ? (
-										<p className="field-error" role="alert">
-											{withdrawErrors.form}
-										</p>
-									) : null}
-									<div className="token-field-section">
-										<div className={`token-input-wrapper ${withdrawErrors.tokenAddress ? 'input-error' : ''}`}>
-											<span className="token-field-label">Token address</span>
-											<Input
-												value={withdrawForm.tokenAddress}
-												onChange={(event) => handleWithdrawFieldChange('tokenAddress', event.target.value)}
-												placeholder="Token account address"
-												disabled={withdrawing || loading}
-												className={withdrawErrors.tokenAddress ? 'input-error-text' : ''}
-												autoComplete="off"
-											/>
-										</div>
-										{withdrawErrors.tokenAddress ? <p className="field-error">{withdrawErrors.tokenAddress}</p> : null}
-									</div>
-									<div className="token-field-section">
-										<div className={`token-input-wrapper ${withdrawErrors.recipient ? 'input-error' : ''}`}>
-											<span className="token-field-label">Recipient address</span>
-											<Input
-												value={withdrawForm.recipient}
-												onChange={(event) => handleWithdrawFieldChange('recipient', event.target.value)}
-												placeholder="Recipient account address"
-												disabled={withdrawing || loading}
-												className={withdrawErrors.recipient ? 'input-error-text' : ''}
-												autoComplete="off"
-											/>
-										</div>
-										{withdrawErrors.recipient ? <p className="field-error">{withdrawErrors.recipient}</p> : null}
-									</div>
-									<div className="token-field-section">
-										<div className={`token-input-wrapper ${withdrawErrors.amount ? 'input-error' : ''}`}>
-											<span className="token-field-label">Amount (base units)</span>
-											<Input
-												value={withdrawForm.amount}
-												onChange={(event) => handleWithdrawFieldChange('amount', event.target.value)}
-												placeholder="100000000"
-												disabled={withdrawing || loading}
-												className={withdrawErrors.amount ? 'input-error-text' : ''}
-												autoComplete="off"
-											/>
-										</div>
-										{withdrawErrors.amount ? <p className="field-error">{withdrawErrors.amount}</p> : null}
-									</div>
-								</div>
-
-								<div className="token-field-section">
-									<div className="unified-section-header">
-										<h3>Recent activity</h3>
-										<p className="token-field-helper">
-											Showing recent history records that reference this storage account. For a full
-											view, use the main History tab.
-										</p>
-									</div>
-									<div className="virtualized-card-list">
-										<div className="activity-card-list" aria-live="polite">
-											{!storageHistory ? (
-												<div className="contacts-empty">
-													<Loader2 size={18} className="animate-spin" />
-													<span>Loading activity...</span>
-												</div>
-											) : activityRows.length === 0 ? (
-												<div className="contacts-empty">
-													<span>No activity involving this storage account yet.</span>
-												</div>
-											) : (
-												activityRows.map((row) => (
-													<div key={row.id} className="activity-card">
-														<div className="activity-card-meta">
-															<div className="activity-card-title">{row.label}</div>
-															<div className="activity-card-subtitle">
-																{row.method ? <span>{row.method}</span> : null}
-																{row.method && (row.amountText || row.tokenAddress) ? <span> · </span> : null}
-																{row.amountText ? <span>{row.amountText}</span> : null}
-																{row.amountText && row.tokenAddress ? <span> · </span> : null}
-																{row.tokenAddress ? <span>{shortenAddress(row.tokenAddress)}</span> : null}
-															</div>
-														</div>
-														<div className="activity-card-amount">
-															<span className="activity-card-timestamp">{timeAgo(row.timestamp)}</span>
-														</div>
-													</div>
-												))
-											)}
-										</div>
-									</div>
+								<div className={`token-input-wrapper ${withdrawErrors.amount ? 'input-error' : ''}`}>
+									<span className="token-field-label">Amount</span>
+									<Input
+										value={withdrawForm.amount}
+										onChange={(event) => handleWithdrawFieldChange('amount', event.target.value)}
+										placeholder="Amount (base units)"
+										disabled={withdrawing || loading}
+										className={withdrawErrors.amount ? 'input-error-text' : ''}
+										autoComplete="off"
+									/>
 								</div>
 							</div>
 						</div>
 
-						<div className="pinned-actions token-form-actions">
-							<div className="token-form-actions-row">
-								<Button
-									type="button"
-									variant="surface"
-									size="compact"
-									onClick={handleSaveInfo}
-									disabled={savingInfo || loading || !hasAccessToManage}
-								>
-									{savingInfo ? <Loader2 size={16} className="animate-spin" /> : <HardDrive size={16} />}
-									<span style={{ marginLeft: 6 }}>Save info</span>
-								</Button>
-								<Button
-									type="button"
-									variant="surface"
-									size="compact"
-									onClick={handleSavePermissions}
-									disabled={savingPermissions || loading || !hasAccessToManage}
-								>
-									{savingPermissions ? <Loader2 size={16} className="animate-spin" /> : <Database size={16} />}
-									<span style={{ marginLeft: 6 }}>Save permissions</span>
-								</Button>
-								<Button
-									type="button"
-									variant="primary"
-									size="compact"
-									onClick={handleWithdraw}
-									disabled={withdrawing || loading || !hasAccessToManage}
-								>
-									{withdrawing ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-									<span style={{ marginLeft: 6 }}>Withdraw</span>
-								</Button>
+						{/* Activity Section */}
+						<div className="token-field-section">
+							<div className="unified-section-header">
+								<h3>Recent Activity</h3>
 							</div>
+							<div className="virtualized-card-list">
+								<div className="activity-card-list" aria-live="polite">
+									{!storageHistory ? (
+										<div className="contacts-empty">
+											<Loader2 size={16} className="animate-spin" />
+											<span>Loading activity...</span>
+										</div>
+									) : activityRows.length === 0 ? (
+										<div className="contacts-empty">
+											<Info size={16} />
+											<span>No recent activity.</span>
+										</div>
+									) : (
+										activityRows.map((row) => (
+											<div key={row.id} className="activity-card storage-detail-activity-card">
+												<div className="activity-card-meta">
+													<div className="activity-card-title storage-detail-activity-title">{row.label}</div>
+													<div className="activity-card-subtitle storage-detail-activity-subtitle">
+														{row.amountText && <span>{row.amountText}</span>}
+														{row.amountText && row.tokenAddress && <span> · </span>}
+														{row.tokenAddress && <span>{shortenAddress(row.tokenAddress)}</span>}
+													</div>
+												</div>
+												<div className="activity-card-amount">
+													<span className="activity-card-timestamp storage-detail-activity-timestamp">{timeAgo(row.timestamp)}</span>
+												</div>
+											</div>
+										))
+									)}
+								</div>
+							</div>
+						</div>
+
+						{/* Actions Section */}
+						<div className="storage-detail-actions-inline">
+							<Button
+								type="button"
+								variant="surface"
+								size="compact"
+								onClick={handleSaveInfo}
+								disabled={savingInfo || loading || !hasAccessToManage}
+								title="Update storage name, description and metadata"
+							>
+								{savingInfo ? <Loader2 size={16} className="animate-spin" /> : <HardDrive size={16} />}
+								<span style={{ marginLeft: 6 }}>Save Info</span>
+							</Button>
+							<Button
+								type="button"
+								variant="surface"
+								size="compact"
+								onClick={handleSavePermissions}
+								disabled={savingPermissions || loading || !hasAccessToManage}
+								title="Update standard permissions"
+							>
+								{savingPermissions ? <Loader2 size={16} className="animate-spin" /> : <Database size={16} />}
+								<span style={{ marginLeft: 6 }}>Permissions</span>
+							</Button>
+							<Button
+								type="button"
+								variant="primary"
+								size="compact"
+								onClick={handleWithdraw}
+								disabled={withdrawing || loading || !hasAccessToManage}
+								title="Withdraw tokens or assets"
+							>
+								{withdrawing ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+								<span style={{ marginLeft: 6 }}>Withdraw</span>
+							</Button>
 						</div>
 					</div>
 				</div>
 			</div>
-		</div>
+		</PopupShellAction>
 	);
 };
 
