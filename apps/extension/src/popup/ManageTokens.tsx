@@ -23,13 +23,15 @@ import { secureLogger } from '~/lib/secure-logger';
 
 type ManageTokensProps = {
 	onTokenSelect?: (token: TokenInfo) => void;
-	onNavigateToTokenDetail?: (token: TokenInfo) => void;
-	onSendToken?: (token: TokenInfo) => void;
-	onCreateToken?: () => void;
-	onFooterChange?: (footer: React.ReactNode) => void;
+        onNavigateToTokenDetail?: (token: TokenInfo) => void;
+        onSendToken?: (token: TokenInfo) => void;
+        onCreateToken?: () => void;
+        onFooterChange?: (footer: React.ReactNode) => void;
+        initialTokenAddress?: string | null;
+        onInitialTokenHandled?: () => void;
 };
 
-export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, onSendToken, onCreateToken, onFooterChange }: ManageTokensProps) {
+export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, onSendToken, onCreateToken, onFooterChange, initialTokenAddress, onInitialTokenHandled }: ManageTokensProps) {
 	const { account, client, network } = useKeeta(
 		state => ({ account: state.account, client: state.client, network: state.network }),
 		shallow
@@ -39,12 +41,13 @@ export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, o
 	// Manage tokens state
 	const [createdTokens, setCreatedTokens] = React.useState<TokenInfo[]>([]);
 	const [tokensLoading, setTokensLoading] = React.useState(false);
-	const [tokensRefreshing, setTokensRefreshing] = React.useState(false);
-	const [tokensError, setTokensError] = React.useState<string | null>(null);
-	const tokensRequestIdRef = React.useRef(0);
-	const tokensFetchInFlightRef = React.useRef(false);
-	const hasLoadedTokensRef = React.useRef(false);
-	const mountedRef = React.useRef(true);
+        const [tokensRefreshing, setTokensRefreshing] = React.useState(false);
+        const [tokensError, setTokensError] = React.useState<string | null>(null);
+        const tokensRequestIdRef = React.useRef(0);
+        const tokensFetchInFlightRef = React.useRef(false);
+        const hasLoadedTokensRef = React.useRef(false);
+        const mountedRef = React.useRef(true);
+        const initialTokenAddressRef = React.useRef<string | null>(null);
 
 	const adminAddress = account?.publicKeyString?.toString?.() ?? '';
 
@@ -217,13 +220,41 @@ export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, o
 	}, [loadCreatedTokens]);
 
 	// Reset list when component unmounts
-	React.useEffect(() => {
-		return() => {
-			if (resetManageTokensList) {
-				resetManageTokensList();
-			}
-		};
-	}, [resetManageTokensList]);
+        React.useEffect(() => {
+                return() => {
+                        if (resetManageTokensList) {
+                                resetManageTokensList();
+                        }
+                };
+        }, [resetManageTokensList]);
+
+        React.useEffect(() => {
+                initialTokenAddressRef.current = initialTokenAddress ?? null;
+        }, [initialTokenAddress]);
+
+        React.useEffect(() => {
+                if (!initialTokenAddressRef.current) {
+                        return;
+                }
+
+                if (!createdTokens || createdTokens.length === 0) {
+                        return;
+                }
+
+                const targetToken = createdTokens.find((token) => token.address === initialTokenAddressRef.current);
+
+                if (!targetToken) {
+                        return;
+                }
+
+                initialTokenAddressRef.current = null;
+
+                if (onInitialTokenHandled) {
+                        onInitialTokenHandled();
+                }
+
+                handleTokenClick(targetToken);
+        }, [createdTokens, handleTokenClick, onInitialTokenHandled]);
 
 	// Skeleton cards for loading state
 	const manageTokenSkeletons = React.useMemo(
@@ -234,19 +265,19 @@ export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, o
 		[]
 	);
 
-	const handleTokenClick = (token: TokenInfo) => {
-		if (onNavigateToTokenDetail) {
-			onNavigateToTokenDetail(token);
-			return;
-		}
-		if (onSendToken) {
-			onSendToken(token);
-			return;
-		}
-		if (onTokenSelect) {
-			onTokenSelect(token);
-		}
-	};
+        const handleTokenClick = React.useCallback((token: TokenInfo) => {
+                if (onNavigateToTokenDetail) {
+                        onNavigateToTokenDetail(token);
+                        return;
+                }
+                if (onSendToken) {
+                        onSendToken(token);
+                        return;
+                }
+                if (onTokenSelect) {
+                        onTokenSelect(token);
+                }
+        }, [onNavigateToTokenDetail, onSendToken, onTokenSelect]);
 
 	// Footer
 	const footerContent = React.useMemo(() => (
