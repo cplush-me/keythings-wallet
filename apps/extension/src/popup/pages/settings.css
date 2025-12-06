@@ -345,6 +345,17 @@
   gap: 10px;
 }
 
+.settings-actions-row {
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  width: 100%;
+}
+
+.settings-actions-row>* {
+  flex: 1;
+}
+
 .settings-actions button:not(.action-btn) {
   width: 100%;
   display: flex;

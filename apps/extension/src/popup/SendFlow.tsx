@@ -237,45 +237,7 @@ const isTokenRow = (token: TokenRow | null | undefined): token is TokenRow =>
 	Boolean(token && typeof token.token === 'string');
 
 // Utility function to prepare review data for tip transactions
-export const prepareTipReviewData = (
-	toAddress: string,
-	toName: string,
-	amount: string,
-	selectedToken: TokenRow,
-	_baseTokenAddress: string
-): ReviewData => {
-	const decimals = selectedToken.decimalPlaces ?? 0;
-	const fieldType: TokenFieldType = selectedToken.fieldType ?? 'decimalPlaces';
-	const parsedAmount = parseDecimalStringToBigInt(amount, decimals, fieldType);
 
-	const hasOtherHoldings = false; // For tips, we don't need to check other holdings
-	const risk = computeRisk({
-		amount: parsedAmount,
-		availableBalance: selectedToken.amount ?? 0n,
-		token: selectedToken,
-		hasOtherHoldings
-	});
-
-	const availableDisplay = formatTokenAmountWithCommas(selectedToken.amount ?? 0n, decimals, fieldType);
-	const displayAmount = formatTokenAmountWithCommas(parsedAmount, decimals, fieldType);
-	const remainingBalance = (selectedToken.amount ?? 0n) - parsedAmount;
-	const remainingDisplay = formatTokenAmountWithCommas(remainingBalance, decimals, fieldType);
-
-	return{
-		to: toAddress.trim(),
-		toName,
-		token: selectedToken,
-		amount: parsedAmount,
-		displayAmount,
-		availableBalance: selectedToken.amount ?? 0n,
-		availableDisplay,
-		remainingDisplay,
-		decimals,
-		fieldType,
-		riskLevel: risk.riskLevel,
-		riskMessages: risk.riskMessages
-	};
-};
 
 const SendFlow: React.FC<SendFlowProps> = ({
 	accountAddress,

@@ -798,26 +798,28 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 						</header>
 						<p>Export or remove sensitive key material from this device.</p>
 						<div className="settings-actions">
-							<ActionButton
-								type="button"
-								label="Export hex key"
-								icon={<FileCode2 size={16} />}
-								variant="primary"
-								fullWidth
-								align="start"
-								size="compact"
-								onClick={handleExportHex}
-							/>
-							<ActionButton
-								type="button"
-								label="Export seed phrase"
-								icon={<FileText size={16} />}
-								variant="primary"
-								fullWidth
-								align="start"
-								size="compact"
-								onClick={handleExportSeedPhrase}
-							/>
+							<div className="settings-actions-row">
+								<ActionButton
+									type="button"
+									label="Export hex key"
+									icon={<FileCode2 size={16} />}
+									variant="primary"
+									fullWidth
+									align="start"
+									size="compact"
+									onClick={handleExportHex}
+								/>
+								<ActionButton
+									type="button"
+									label="Export seed phrase"
+									icon={<FileText size={16} />}
+									variant="primary"
+									fullWidth
+									align="start"
+									size="compact"
+									onClick={handleExportSeedPhrase}
+								/>
+							</div>
 							<ActionButton
 								type="button"
 								label="Delete current wallet"
