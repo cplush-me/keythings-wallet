@@ -260,7 +260,7 @@ const AppContent: React.FC = () => {
 				await respond(pendingApproval.id, decision);
 			} catch (error) {
 				const message =
-          error instanceof Error && error.message ? error.message : 'Failed to update request';
+					error instanceof Error && error.message ? error.message : 'Failed to update request';
 				setApprovalError(message);
 			} finally {
 				setProcessingDecision(null);
@@ -274,8 +274,8 @@ const AppContent: React.FC = () => {
 		async (decision: ApprovalDecision) => {
 			if (
 				!pendingRequest ||
-        (pendingRequest.requestType !== 'transaction' && pendingRequest.requestType !== 'sendTokens') ||
-        isProcessingRequest
+				(pendingRequest.requestType !== 'transaction' && pendingRequest.requestType !== 'sendTokens') ||
+				isProcessingRequest
 			) {
 				return;
 			}
@@ -288,7 +288,7 @@ const AppContent: React.FC = () => {
 					await respondRequest(pendingRequest.id, 'reject');
 				} catch (error) {
 					const message =
-            error instanceof Error && error.message ? error.message : 'Failed to reject request';
+						error instanceof Error && error.message ? error.message : 'Failed to reject request';
 					setRequestError(message);
 				} finally {
 					setRequestProcessingDecision(null);
@@ -360,9 +360,9 @@ const AppContent: React.FC = () => {
 
 			} catch (error) {
 				const message =
-          error instanceof Error && error.message
-          	? error.message
-          	: 'Failed to process transaction';
+					error instanceof Error && error.message
+						? error.message
+						: 'Failed to process transaction';
 				setRequestError(message);
 				setTransactionProcessingState('idle');
 				setRequestProcessingDecision(null);
@@ -386,7 +386,7 @@ const AppContent: React.FC = () => {
 				await respondRequest(pendingRequest.id, decision);
 			} catch (error) {
 				const message =
-          error instanceof Error && error.message ? error.message : 'Failed to update network request';
+					error instanceof Error && error.message ? error.message : 'Failed to update network request';
 				setRequestError(message);
 			} finally {
 				setRequestProcessingDecision(null);
@@ -410,7 +410,7 @@ const AppContent: React.FC = () => {
 					await respondRequest(pendingRequest.id, 'reject');
 				} catch (error) {
 					const message =
-            error instanceof Error && error.message ? error.message : 'Failed to reject request';
+						error instanceof Error && error.message ? error.message : 'Failed to reject request';
 					setRequestError(message);
 				} finally {
 					setRequestProcessingDecision(null);
@@ -431,7 +431,7 @@ const AppContent: React.FC = () => {
 			try {
 				const messageBytes = decodeMessageInput(pendingRequest.message);
 				const normalizedBytes =
-          messageBytes instanceof Uint8Array ? messageBytes.slice() : new Uint8Array(messageBytes);
+					messageBytes instanceof Uint8Array ? messageBytes.slice() : new Uint8Array(messageBytes);
 				const buffer = normalizedBytes.buffer.slice(0);
 				const signatureValue = await account.sign(buffer);
 				const signatureHex = extractSignatureHex(signatureValue);
@@ -441,7 +441,7 @@ const AppContent: React.FC = () => {
 				await respondRequest(pendingRequest.id, 'approve', signatureHex);
 			} catch (error) {
 				const message =
-          error instanceof Error && error.message ? error.message : 'Failed to sign message';
+					error instanceof Error && error.message ? error.message : 'Failed to sign message';
 				setRequestError(message);
 			} finally {
 				setRequestProcessingDecision(null);
@@ -465,7 +465,7 @@ const AppContent: React.FC = () => {
 					await respondRequest(pendingRequest.id, 'reject');
 				} catch (error) {
 					const message =
-            error instanceof Error && error.message ? error.message : 'Failed to reject request';
+						error instanceof Error && error.message ? error.message : 'Failed to reject request';
 					setRequestError(message);
 				} finally {
 					setRequestProcessingDecision(null);
@@ -504,7 +504,7 @@ const AppContent: React.FC = () => {
 				await respondRequest(pendingRequest.id, 'approve', result);
 			} catch (error) {
 				const message =
-          error instanceof Error && error.message ? error.message : 'Failed to create token';
+					error instanceof Error && error.message ? error.message : 'Failed to create token';
 				setRequestError(message);
 			} finally {
 				setRequestProcessingDecision(null);
@@ -533,7 +533,7 @@ const AppContent: React.FC = () => {
 					await respondRequest(pendingRequest.id, 'reject');
 				} catch (error) {
 					const message =
-            error instanceof Error && error.message ? error.message : 'Failed to reject request';
+						error instanceof Error && error.message ? error.message : 'Failed to reject request';
 					setRequestError(message);
 				} finally {
 					setRequestProcessingDecision(null);
@@ -562,7 +562,7 @@ const AppContent: React.FC = () => {
 				await respondRequest(pendingRequest.id, 'approve', storageAddress);
 			} catch (error) {
 				const message =
-          error instanceof Error && error.message ? error.message : 'Failed to create storage account';
+					error instanceof Error && error.message ? error.message : 'Failed to create storage account';
 				setRequestError(message);
 			} finally {
 				setRequestProcessingDecision(null);
@@ -586,7 +586,7 @@ const AppContent: React.FC = () => {
 					await respondRequest(pendingRequest.id, 'reject');
 				} catch (error) {
 					const message =
-            error instanceof Error && error.message ? error.message : 'Failed to reject request';
+						error instanceof Error && error.message ? error.message : 'Failed to reject request';
 					setRequestError(message);
 				} finally {
 					setRequestProcessingDecision(null);
@@ -630,9 +630,9 @@ const AppContent: React.FC = () => {
 
 				const infoName: string = typeof infoSource.name === 'string' ? infoSource.name : '';
 				const infoDescription: string =
-          typeof infoSource.description === 'string' ? infoSource.description : '';
+					typeof infoSource.description === 'string' ? infoSource.description : '';
 				const infoMetadata: string =
-          typeof infoSource.metadata === 'string' ? infoSource.metadata : '';
+					typeof infoSource.metadata === 'string' ? infoSource.metadata : '';
 
 				const infoPayload: BuilderSetInfoParams[0] = {
 					name: infoName,
@@ -653,7 +653,7 @@ const AppContent: React.FC = () => {
 				await respondRequest(pendingRequest.id, 'approve', transactionHash);
 			} catch (error) {
 				const message =
-          error instanceof Error && error.message ? error.message : 'Failed to update profile information';
+					error instanceof Error && error.message ? error.message : 'Failed to update profile information';
 				setRequestError(message);
 			} finally {
 				setRequestProcessingDecision(null);
@@ -677,7 +677,7 @@ const AppContent: React.FC = () => {
 					await respondRequest(pendingRequest.id, 'reject');
 				} catch (error) {
 					const message =
-            error instanceof Error && error.message ? error.message : 'Failed to reject request';
+						error instanceof Error && error.message ? error.message : 'Failed to reject request';
 					setRequestError(message);
 				} finally {
 					setRequestProcessingDecision(null);
@@ -696,7 +696,7 @@ const AppContent: React.FC = () => {
 				await respondRequest(pendingRequest.id, 'approve', 'approved');
 			} catch (error) {
 				const message =
-          error instanceof Error && error.message ? error.message : 'Failed to approve transaction';
+					error instanceof Error && error.message ? error.message : 'Failed to approve transaction';
 				setRequestError(message);
 			} finally {
 				setRequestProcessingDecision(null);
@@ -730,7 +730,7 @@ const AppContent: React.FC = () => {
 			await respondRequest(pendingRequest.id, 'reject');
 		} catch (error) {
 			const message =
-        error instanceof Error && error.message ? error.message : 'Failed to reject request';
+				error instanceof Error && error.message ? error.message : 'Failed to reject request';
 			setRequestError(message);
 		} finally {
 			setRequestProcessingDecision(null);
@@ -1256,7 +1256,7 @@ const AppContent: React.FC = () => {
 	if (pendingRequest) {
 		const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
 		return(
-			<div className="popup-root">
+			<div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
 				<NetworkStatusBanner />
 				<div className="app-shell">
 					<UnsupportedRequestNotice
