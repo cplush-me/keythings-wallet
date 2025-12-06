@@ -1875,17 +1875,11 @@ export default function Dashboard() {
 
 		if (view === 'manage-storage') {
 			return(
-				<PopupShellAction
-					title="Manage Storage"
-					titleIcon={<Database size={16} />}
+				<ManageStorage
+					onCreateStorage={() => goToView('create-storage')}
+					onFooterChange={setManageStorageFooter}
 					onBack={handleManageStorageBack}
-					footer={manageStorageFooter}
-				>
-					<ManageStorage
-						onCreateStorage={() => goToView('create-storage')}
-						onFooterChange={setManageStorageFooter}
-					/>
-				</PopupShellAction>
+				/>
 			);
 		}
 

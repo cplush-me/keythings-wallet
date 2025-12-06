@@ -97,10 +97,9 @@
     /* Enforce 12px side padding while neutralizing any reserved scrollbar gutter */
     box-sizing: border-box;
     scrollbar-width: none;
-    scrollbar-color: transparent transparent;
-    /* Keep the gutter overlayed and fully hidden */
-    scrollbar-gutter: none;
-    -ms-overflow-style: none;
+    /* scrollbar-color: transparent transparent; removed */
+    /* scrollbar-gutter: none; removed */
+    /* -ms-overflow-style: none; removed */
 }
 
 .popup-shell-action-content h1 {
