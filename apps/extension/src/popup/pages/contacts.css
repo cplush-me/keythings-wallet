@@ -366,8 +366,8 @@
 
 /* Standard padding for all developer content pages */
 .contacts-content.developer-content {
-  padding: 0 var(--page-padding-inline);
-  /* 12px side padding for all developer content */
+  /* padding: 0 var(--page-padding-inline); */
+  /* 12px side padding for all developer content - REMOVED to avoid double padding with PopupShellAction */
   min-height: 0;
   /* Prevent flex item from growing beyond container during transitions */
 }
