@@ -287,6 +287,11 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 			return;
 		}
 
+		if (verificationPollTimeoutRef.current !== null) {
+			window.clearTimeout(verificationPollTimeoutRef.current);
+			verificationPollTimeoutRef.current = null;
+		}
+
 		verificationPollAttemptsRef.current = 0;
 		setVerificationError(null);
 
@@ -489,6 +494,55 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 		// Refresh certificates in case the user completed KYC externally
 		void loadCertificates();
 	};
+
+	const pollActiveVerificationImmediately = React.useCallback(async () => {
+		if (publishingCertificates) {
+			return;
+		}
+
+		const verification = activeVerificationRef.current;
+		if (!verification) {
+			return;
+		}
+
+		try {
+			const response = await verification.getCertificates();
+
+			if ((response as { ok?: boolean }).ok) {
+				const published = await applyIssuedCertificates((response as { results?: unknown }).results ?? []);
+
+				if (published) {
+					handleClose();
+				}
+			}
+		} catch (error) {
+			secureLogger.error('[Certificates] Immediate KYC poll on visibility failed', error);
+		}
+	}, [applyIssuedCertificates, handleClose, publishingCertificates]);
+
+	React.useEffect(() => {
+		const handleVisibilityResume = () => {
+			if (document.visibilityState !== 'visible') {
+				return;
+			}
+
+			if (!activeVerificationRef.current) {
+				return;
+			}
+
+			// Restart polling and perform an immediate check when the popup regains focus
+			startVerificationPolling();
+			void pollActiveVerificationImmediately();
+		};
+
+		window.addEventListener('visibilitychange', handleVisibilityResume);
+		window.addEventListener('focus', handleVisibilityResume);
+
+		return() => {
+			window.removeEventListener('visibilitychange', handleVisibilityResume);
+			window.removeEventListener('focus', handleVisibilityResume);
+		};
+	}, [pollActiveVerificationImmediately]);
 
 	const handleNavbarBack = () => {
 		if (step === 'list') {

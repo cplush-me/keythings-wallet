@@ -1362,7 +1362,7 @@ export default function Dashboard() {
 	}, [goToView]);
 
 	const handleManageStorageBack = useCallback(() => {
-		goToView('developer');
+		goToView('overview');
 	}, [goToView]);
 
 	const handleNavigateToTokenDetail = useCallback((token: TokenInfo) => {

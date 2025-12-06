@@ -1157,19 +1157,6 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'main', sel
 								<span>Create storage</span>
 							</Button>
 						</div>
-
-						{/* Manage Storage */}
-						<div className="developer-action-section">
-							<Button
-								type="button"
-								onClick={() => navigateTo('manage-storage')}
-								variant="surface"
-								size="compact"
-							>
-								<Wrench size={16} />
-								<span>Manage storage</span>
-							</Button>
-						</div>
 					</div>
 				</div>
 			</div>
