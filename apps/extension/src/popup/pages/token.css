@@ -1183,12 +1183,22 @@
 }
 
 /* Manage tokens specific styling */
+.manage-tokens-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .developer-manage-tokens {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
   width: 100%;
+  overflow: hidden;
 }
 
 /* Clamp token names in Manage Tokens cards so long names don't overflow */
@@ -1211,10 +1221,19 @@
   margin-bottom: 8px;
 }
 
+/* Scrollable list container for manage tokens */
 .developer-manage-tokens-list {
   flex: 1;
   min-height: 0;
-  max-height: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* Hide scrollbar visually but keep scrolling */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.developer-manage-tokens-list::-webkit-scrollbar {
+  display: none;
 }
 
 /* Token Detail View Styles */
