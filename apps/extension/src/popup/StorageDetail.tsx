@@ -1,557 +1,203 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Database, ExternalLink, HardDrive, Loader2, Send, Copy, Check, Info } from 'lucide-react';
+import { AlertTriangle, Database, ExternalLink, HardDrive, Send, Copy, Check, Clock, Settings, WalletCards, ArrowRight, Globe, Lock } from 'lucide-react';
 import { PopupShellAction } from './components/PopupShellAction';
-import { PopupPageHeader } from './components/PopupPageHeader';
-import { z } from 'zod';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { BackButton, Button, Input, Textarea, Checkbox } from '~/components/ui';
+import { Button } from '~/components/ui';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
-import { toBaseFlagNames, ensureDefaultPermission, toOptionalBaseFlagNames } from '../lib/permissions-utils';
-import { sanitizeAndReportInput } from '../lib/ui-security';
-import { db, type HistoryEntryDB } from '../lib/db';
-import { numericToCanonicalOperationType } from '../lib/keeta-sdk-service';
+import * as KeetaNet from '@keetanetwork/keetanet-client';
 import './pages/storage.css';
+
+import { StorageUpdateMetadata } from './StorageUpdateMetadata';
+import { StoragePermissions } from './StoragePermissions';
+import { StorageWithdraw } from './StorageWithdraw';
+import { StorageRecentActivity } from './StorageRecentActivity';
 
 type StorageDetailProps = {
 	storageAddress: string;
 	onBack?: () => void;
 };
 
-const InfoFormSchema = z.object({
-	description: z
-		.string()
-		.trim()
-		.max(280, 'Description must be 280 characters or less.')
-		.optional(),
-	metadata: z
-		.string()
-		.trim()
-		.max(1024, 'Metadata must be 1024 characters or less.')
-		.optional()
-});
+type StorageView = 'MAIN' | 'METADATA' | 'PERMISSIONS' | 'WITHDRAW' | 'ACTIVITY';
 
-const PermissionIdSchema = z.enum(['ACCESS', 'STORAGE_DEPOSIT', 'STORAGE_CAN_HOLD']);
-
-type PermissionId = z.infer<typeof PermissionIdSchema>;
-
-const PERMISSION_OPTIONS: { id: PermissionId; label: string; description: string }[] = [
-	{
-		id: 'ACCESS',
-		label: 'Public access',
-		description: 'Allow dApps to read storage information.'
-	},
-	{
-		id: 'STORAGE_DEPOSIT',
-		label: 'Enable deposits',
-		description: 'Permit deposits into this storage account.'
-	},
-	{
-		id: 'STORAGE_CAN_HOLD',
-		label: 'Hold balances',
-		description: 'Allow the storage account to hold asset balances.'
-	}
-];
-
-const WithdrawFormSchema = z.object({
-	tokenAddress: z.string().trim().min(1, 'Token address is required.'),
-	recipient: z.string().trim().min(1, 'Recipient address is required.'),
-	amount: z
-		.string()
-		.trim()
-		.regex(/^\d+$/, 'Amount must be a positive whole number of base units.')
-});
-
-const HistoryRecordSchema = z
-	.object({
-		operationType: z.string().optional(),
-		type: z.union([z.string(), z.number()]).optional(),
-		method: z.unknown().optional(),
-		timestamp: z.number().optional(),
-		amount: z.union([z.string(), z.number(), z.bigint()]).optional(),
-		token: z.unknown().optional(),
-		tokenAddress: z.unknown().optional()
-	})
-	.strip();
-
-type HistoryRecordData = z.infer<typeof HistoryRecordSchema>;
-
-const HistoryEntryDbSchema: z.ZodType<HistoryEntryDB> = z
-	.object({
-		id: z.number().int().optional(),
-		network: z.enum(['test', 'main']),
-		accountAddress: z.string().min(1),
-		tokenAddress: z.string().optional(),
-		timestamp: z.number().int(),
-		data: z.unknown(),
-		fingerprint: z.string().min(1)
-	})
-	.strip();
-
-const timeAgo = (ts: number): string => {
-	const diff = Date.now() - ts;
-	const sec = Math.floor(diff / 1000);
-	if (sec < 60) return(`${sec}s`);
-	const min = Math.floor(sec / 60);
-	if (min < 60) return(`${min}m`);
-	const hr = Math.floor(min / 60);
-	if (hr < 24) return(`${hr}h`);
-	const day = Math.floor(hr / 24);
-	return(`${day}d`);
+type StorageInfo = {
+	name: string;
+	description: string;
+	isPublic: boolean;
+	canDeposit: boolean;
+	canHold: boolean;
 };
 
-const resolveOperationType = (record: HistoryRecordData): string => {
-	if (typeof record.operationType === 'string') {
-		const trimmed = record.operationType.trim();
-		if (!trimmed) {
-			return('UNKNOWN');
-		}
-		if (/^\d+$/.test(trimmed)) {
-			return numericToCanonicalOperationType(Number.parseInt(trimmed, 10));
-		}
-		return trimmed.toUpperCase();
-	}
-
-	if (typeof record.type === 'number') {
-		return numericToCanonicalOperationType(record.type);
-	}
-
-	if (typeof record.type === 'string' && /^\d+$/.test(record.type)) {
-		return numericToCanonicalOperationType(Number.parseInt(record.type, 10));
-	}
-
-	return('UNKNOWN');
-};
-
-const toAmountString = (candidate: unknown): string | null => {
-	if (typeof candidate === 'bigint') {
-		return candidate.toString();
-	}
-	if (typeof candidate === 'number' && Number.isFinite(candidate)) {
-		return Math.trunc(candidate).toString();
-	}
-	if (typeof candidate === 'string') {
-		const trimmed = candidate.trim();
-		return trimmed.length > 0 ? trimmed : null;
-	}
-	return null;
-};
-
-const resolveSimpleTokenAddress = (record: HistoryRecordData): string | null => {
-	const direct =
-		(record as { tokenAddress?: unknown }).tokenAddress ??
-		(record as { token?: unknown }).token;
-
-	if (typeof direct === 'string') {
-		const trimmed = direct.trim();
-		return trimmed.length > 0 ? trimmed : null;
-	}
-
-	return null;
-};
-
-const shortenAddress = (value: string): string =>
-	value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
-
-const buildLabel = (canonicalType: string): string => {
-	if (canonicalType === 'SEND') return('Sent');
-	if (canonicalType === 'RECEIVE') return('Received');
-	if (canonicalType === 'MODIFY_PERMISSIONS' || canonicalType === 'UPDATE_PERMISSIONS') {
-		return('Modified Permissions');
-	}
-	if (canonicalType === 'SET_INFO') return('Updated Info');
-	if (canonicalType === 'CREATE_IDENTIFIER') return('Created Identifier');
-	return(canonicalType || 'UNKNOWN');
-};
+// Helper component for detail cards (matching Token Overview style)
+const DetailCard = ({
+	icon,
+	title,
+	value,
+	subValue,
+	onClick,
+	className
+}: {
+	icon: React.ReactNode;
+	title: string;
+	value: React.ReactNode;
+	subValue?: React.ReactNode;
+	onClick?: () => void;
+	className?: string;
+}) => (
+	<div
+		className={`token-card ${onClick ? 'token-card--clickable' : ''} ${className || ''}`}
+		onClick={onClick}
+		role={onClick ? 'button' : undefined}
+		tabIndex={onClick ? 0 : undefined}
+		onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined}
+		style={{
+			height: '44px',
+			minHeight: '44px',
+			padding: '0 12px',
+			gap: '10px'
+		}}
+	>
+		<div className="token-card-icon" style={{ width: '28px', height: '28px', flexShrink: 0 }}>
+			{icon}
+		</div>
+		<div
+			style={{
+				display: 'flex',
+				alignItems: 'center',
+				justifyContent: 'space-between',
+				flex: 1,
+				minWidth: 0,
+				gap: '8px'
+			}}
+		>
+			<span
+				className="text-text"
+				style={{
+					fontSize: '13px',
+					fontWeight: '500',
+					whiteSpace: 'nowrap'
+				}}
+			>
+				{title}
+			</span>
+			<div
+				className="text-muted"
+				style={{
+					display: 'flex',
+					alignItems: 'center',
+					gap: '4px',
+					fontSize: '13px',
+					fontWeight: '500',
+					whiteSpace: 'nowrap',
+					overflow: 'hidden',
+					textOverflow: 'ellipsis'
+				}}
+			>
+				{value}
+				{subValue && (
+					<span style={{ opacity: 0.7 }}>
+						• {subValue}
+					</span>
+				)}
+			</div>
+		</div>
+		{onClick && (
+			<ArrowRight size={14} className="text-muted" style={{ flexShrink: 0 }} />
+		)}
+	</div>
+);
 
 const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack }) => {
-	const { client, account, network } = useUserClient();
+	const { network, account, client } = useUserClient();
+	const [view, setView] = useState<StorageView>('MAIN');
+	const [addressCopied, setAddressCopied] = useState(false);
+	const [storageInfo, setStorageInfo] = useState<StorageInfo | null>(null);
+	const [loading, setLoading] = useState(true);
 
-	const [loading, setLoading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-
-	const [infoName, setInfoName] = useState('');
-	const [description, setDescription] = useState('');
-	const [metadata, setMetadata] = useState('');
-	const [defaultFlags, setDefaultFlags] = useState<string[]>([]);
-
-	const [infoErrors, setInfoErrors] = useState<{ description?: string; metadata?: string; form?: string }>({});
-	const [savingInfo, setSavingInfo] = useState(false);
-	const [savingPermissions, setSavingPermissions] = useState(false);
-
-	const [withdrawForm, setWithdrawForm] = useState<{ tokenAddress: string; recipient: string; amount: string }>(
-		{ tokenAddress: '', recipient: '', amount: '' }
-	);
-	const [withdrawErrors, setWithdrawErrors] = useState<{ tokenAddress?: string; recipient?: string; amount?: string; form?: string }>({});
-	const [withdrawing, setWithdrawing] = useState(false);
-
-	const normalizedNetwork = network === 'test' || network === 'main' ? network : null;
-	const walletAddress = account?.publicKeyString?.toString?.() ?? '';
+	const hasAccessToManage = !!account;
 
 	const explorerBase = useMemo(
 		() => (network === 'main' ? 'https://explorer.keeta.com/account/' : 'https://explorer.test.keeta.com/account/'),
 		[network]
 	);
 
-	const storageHistory = useLiveQuery(
-		async () => {
-			if (!normalizedNetwork || !walletAddress || !storageAddress) {
-				return([] as HistoryEntryDB[]);
-			}
-
-			const history = await db.history
-				.where('[network+accountAddress]')
-				.equals([normalizedNetwork, walletAddress])
-				.reverse()
-				.sortBy('timestamp');
-
-			const target = storageAddress.toLowerCase();
-
-			const filtered = history.filter((entry) => {
-				try {
-					const serialized = JSON.stringify(entry.data);
-					return serialized.toLowerCase().includes(target);
-				} catch {
-					return false;
-				}
-			});
-
-			return filtered.slice(0, 10);
-		},
-		[normalizedNetwork, walletAddress, storageAddress]
-	);
-
-	const activityRows = useMemo(() => {
-		if (!storageHistory || !storageHistory.length) {
-			return([] as {
-				id: string;
-				timestamp: number;
-				type: string;
-				label: string;
-				method?: string;
-				amountText?: string;
-				tokenAddress?: string;
-			}[]);
-		}
-
-		const rows: {
-			id: string;
-			timestamp: number;
-			type: string;
-			label: string;
-			method?: string;
-			amountText?: string;
-			tokenAddress?: string;
-		}[] = [];
-
-		for (const entry of storageHistory) {
-			const parsedEntry = HistoryEntryDbSchema.safeParse(entry);
-			if (!parsedEntry.success) {
-				continue;
-			}
-
-			const recordResult = HistoryRecordSchema.safeParse(parsedEntry.data.data);
-			if (!recordResult.success) {
-				continue;
-			}
-
-			const record = recordResult.data;
-			const type = resolveOperationType(record);
-			const allowedTypes = [
-				'SEND',
-				'RECEIVE',
-				'MODIFY_PERMISSIONS',
-				'UPDATE_PERMISSIONS',
-				'SET_INFO',
-				'CREATE_IDENTIFIER'
-			];
-			if (!allowedTypes.includes(type)) {
-				continue;
-			}
-			const method = typeof record.method === 'string' ? record.method : undefined;
-
-			const label = buildLabel(type);
-			const amountText = toAmountString(record.amount);
-			const tokenAddress = resolveSimpleTokenAddress(record);
-
-			rows.push({
-				id: String(parsedEntry.data.id ?? parsedEntry.data.timestamp),
-				timestamp: parsedEntry.data.timestamp,
-				type,
-				label,
-				method,
-				amountText: amountText ?? undefined,
-				tokenAddress: tokenAddress ?? undefined
-			});
-		}
-
-		return rows;
-	}, [storageHistory]);
-
-	const loadState = useCallback(async () => {
+	// Load storage account state
+	const loadStorageInfo = useCallback(async () => {
 		if (!client || !storageAddress) {
-			setError('Unlock your wallet to view storage details.');
+			setLoading(false);
 			return;
 		}
 
 		try {
 			setLoading(true);
-			setError(null);
-
 			const storageAccount = KeetaNet.lib.Account.fromPublicKeyString(storageAddress);
 			const state = await client.state({ account: storageAccount }) as {
 				info?: {
 					name?: string;
 					description?: string;
-					metadata?: string;
 					defaultPermission?: { base?: { flags?: string[] }};
 				};
 			};
 
 			const info = state.info ?? {};
-			setInfoName(typeof info.name === 'string' ? info.name : '');
-			setDescription(typeof info.description === 'string' ? info.description : '');
-			setMetadata(typeof info.metadata === 'string' ? info.metadata : '');
-
 			const flags = Array.isArray(info.defaultPermission?.base?.flags)
 				? (info.defaultPermission?.base?.flags as string[])
 				: [];
-			setDefaultFlags(flags);
+
+			setStorageInfo({
+				name: typeof info.name === 'string' && info.name.trim() ? info.name : 'Storage Account',
+				description: typeof info.description === 'string' ? info.description : '',
+				isPublic: flags.includes('ACCESS'),
+				canDeposit: flags.includes('STORAGE_DEPOSIT'),
+				canHold: flags.includes('STORAGE_CAN_HOLD')
+			});
 		} catch (e) {
-			secureLogger.error('StorageDetail: failed to load storage account state', e);
-			setError('Failed to load storage account details.');
+			secureLogger.error('StorageDetail: failed to load storage info', e);
+			setStorageInfo({
+				name: 'Storage Account',
+				description: '',
+				isPublic: false,
+				canDeposit: false,
+				canHold: false
+			});
 		} finally {
 			setLoading(false);
 		}
 	}, [client, storageAddress]);
 
 	useEffect(() => {
-		void loadState();
-	}, [loadState]);
+		void loadStorageInfo();
+	}, [loadStorageInfo]);
 
-	const handleDescriptionChange = useCallback((value: string) => {
-		const sanitized = sanitizeAndReportInput(value, 'storage-detail.description', {
-			maxLength: 280,
-			preserveNewLines: false
-		});
-		setDescription(sanitized);
-		setInfoErrors((prev) => {
-			if (!prev.description) {
-				return prev;
-			}
-			const next = { ...prev };
-			delete next.description;
-			return next;
-		});
-	}, []);
+	const handleBackToMain = useCallback(() => {
+		setView('MAIN');
+		void loadStorageInfo();
+	}, [loadStorageInfo]);
 
-	const handleMetadataChange = useCallback((value: string) => {
-		const sanitized = sanitizeAndReportInput(value, 'storage-detail.metadata', {
-			maxLength: 1024,
-			preserveNewLines: true
-		});
-		setMetadata(sanitized);
-		setInfoErrors((prev) => {
-			if (!prev.metadata) {
-				return prev;
-			}
-			const next = { ...prev };
-			delete next.metadata;
-			return next;
-		});
-	}, []);
+	const shortenAddress = (value: string): string =>
+		value.length > 20 ? `${value.slice(0, 12)}...${value.slice(-6)}` : value;
 
-	const handleTogglePermission = useCallback((permission: PermissionId, checked: boolean) => {
-		setDefaultFlags((prev) => {
-			if (checked) {
-				if (prev.includes(permission)) {
-					return prev;
-				}
-				return([...prev, permission]);
-			}
-			return prev.filter((flag) => flag !== permission);
-		});
-	}, []);
+	if (view === 'METADATA') {
+		return<StorageUpdateMetadata storageAddress={storageAddress} onBack={handleBackToMain} />;
+	}
 
-	const handleSaveInfo = useCallback(async () => {
-		if (!client || !storageAddress) {
-			setInfoErrors({ form: 'Unlock your wallet to update storage info.' });
-			return;
-		}
+	if (view === 'PERMISSIONS') {
+		return<StoragePermissions storageAddress={storageAddress} onBack={handleBackToMain} />;
+	}
 
-		const validation = InfoFormSchema.safeParse({ description, metadata });
-		if (!validation.success) {
-			const fieldErrors: { description?: string; metadata?: string; form?: string } = {};
-			for (const issue of validation.error.issues) {
-				const field = issue.path[0];
-				if (field === 'description' || field === 'metadata') {
-					fieldErrors[field] = issue.message;
-				}
-			}
-			setInfoErrors(fieldErrors);
-			return;
-		}
+	if (view === 'WITHDRAW') {
+		return<StorageWithdraw storageAddress={storageAddress} onBack={handleBackToMain} />;
+	}
 
-		try {
-			setSavingInfo(true);
-			setInfoErrors({});
+	if (view === 'ACTIVITY') {
+		return<StorageRecentActivity storageAddress={storageAddress} onBack={handleBackToMain} />;
+	}
 
-			const storageAccount = KeetaNet.lib.Account.fromPublicKeyString(storageAddress);
-			const state = await client.state({ account: storageAccount }) as {
-				info?: {
-					name?: string;
-					metadata?: string;
-					defaultPermission?: { base?: { flags?: string[] }};
-				};
-			};
-
-			const currentInfo = state.info ?? {};
-			const flags: string[] | undefined = currentInfo.defaultPermission?.base?.flags;
-			const defaultPerm = ensureDefaultPermission(
-				Array.isArray(flags) ? toOptionalBaseFlagNames(flags) : undefined
-			);
-
-			const builder = client.initBuilder();
-			builder.setInfo(
-				{
-					name: typeof currentInfo.name === 'string' ? currentInfo.name : infoName || '',
-					description: validation.data.description ?? description ?? '',
-					metadata: validation.data.metadata ?? metadata ?? '',
-					defaultPermission: defaultPerm
-				},
-				{ account: storageAccount }
-			);
-
-			await builder.computeBlocks();
-			await client.publishBuilder(builder);
-			await loadState();
-		} catch (e) {
-			secureLogger.error('StorageDetail: failed to save info', e);
-			setInfoErrors({ form: 'Failed to update storage info. Please try again.' });
-		} finally {
-			setSavingInfo(false);
-		}
-	}, [client, storageAddress, description, metadata, infoName, loadState]);
-
-	const handleSavePermissions = useCallback(async () => {
-		if (!client || !storageAddress) {
-			setInfoErrors({ form: 'Unlock your wallet to update permissions.' });
-			return;
-		}
-
-		try {
-			setSavingPermissions(true);
-			setInfoErrors({});
-
-			const storageAccount = KeetaNet.lib.Account.fromPublicKeyString(storageAddress);
-			const state = await client.state({ account: storageAccount }) as {
-				info?: {
-					name?: string;
-					description?: string;
-					metadata?: string;
-				};
-			};
-
-			const info = state.info ?? {};
-			const normalised = toBaseFlagNames(defaultFlags);
-			const defaultPermissions = new KeetaNet.lib.Permissions(normalised);
-
-			const builder = client.initBuilder();
-			builder.setInfo(
-				{
-					name: typeof info.name === 'string' ? info.name : infoName || '',
-					description: typeof info.description === 'string' ? info.description : description ?? '',
-					metadata: typeof info.metadata === 'string' ? info.metadata : metadata ?? '',
-					defaultPermission: defaultPermissions
-				},
-				{ account: storageAccount }
-			);
-
-			await builder.computeBlocks();
-			await client.publishBuilder(builder);
-			await loadState();
-		} catch (e) {
-			secureLogger.error('StorageDetail: failed to save permissions', e);
-			setInfoErrors({ form: 'Failed to update storage permissions. Please try again.' });
-		} finally {
-			setSavingPermissions(false);
-		}
-	}, [client, storageAddress, defaultFlags, description, infoName, metadata, loadState]);
-
-	const handleWithdrawFieldChange = useCallback(
-		(field: keyof typeof withdrawForm, value: string) => {
-			const maxLength = field === 'amount' ? 64 : 128;
-			const sanitized = sanitizeAndReportInput(value, `storage-detail.withdraw.${field}`, {
-				maxLength,
-				preserveNewLines: false
-			});
-			setWithdrawForm((prev) => ({ ...prev, [field]: sanitized }));
-			setWithdrawErrors((prev) => {
-				if (!prev[field]) {
-					return prev;
-				}
-				const next = { ...prev };
-				delete (next as { [key: string]: unknown })[field];
-				return next;
-			});
-		},
-		[]
-	);
-
-	const handleWithdraw = useCallback(async () => {
-		if (!client || !storageAddress) {
-			setWithdrawErrors({ form: 'Unlock your wallet to withdraw from storage.' });
-			return;
-		}
-
-		const validation = WithdrawFormSchema.safeParse(withdrawForm);
-		if (!validation.success) {
-			const fieldErrors: { tokenAddress?: string; recipient?: string; amount?: string; form?: string } = {};
-			for (const issue of validation.error.issues) {
-				const field = issue.path[0];
-				if (field === 'tokenAddress' || field === 'recipient' || field === 'amount') {
-					fieldErrors[field] = issue.message;
-				}
-			}
-			setWithdrawErrors(fieldErrors);
-			return;
-		}
-
-		try {
-			setWithdrawing(true);
-			setWithdrawErrors({});
-
-			const storageAccount = KeetaNet.lib.Account.fromPublicKeyString(storageAddress);
-			const recipientAccount = KeetaNet.lib.Account.fromPublicKeyString(validation.data.recipient);
-
-			const builder = client.initBuilder();
-			const signerAccount = client.signer ?? undefined;
-			builder.updateAccounts({
-				account: storageAccount,
-				...(signerAccount ? { signer: signerAccount } : {})
-			});
-
-			const amountBigInt = BigInt(validation.data.amount);
-
-			const tokenAccount = KeetaNet.lib.Account.fromPublicKeyString(
-				validation.data.tokenAddress.trim()
-			) as unknown as Parameters<typeof builder.send>[2];
-
-			builder.send(recipientAccount, amountBigInt, tokenAccount);
-			await client.publishBuilder(builder);
-
-			await loadState();
-		} catch (e) {
-			secureLogger.error('StorageDetail: failed to withdraw from storage', e);
-			setWithdrawErrors({ form: 'Failed to withdraw from storage. Please check the details and try again.' });
-		} finally {
-			setWithdrawing(false);
-		}
-	}, [client, storageAddress, withdrawForm, loadState]);
-
-	const hasAccessToManage = !!account && !!client;
-	const [addressCopied, setAddressCopied] = useState(false);
+	// Calculate permission summary
+	const permissionCount = [
+		storageInfo?.isPublic,
+		storageInfo?.canDeposit,
+		storageInfo?.canHold
+	].filter(Boolean).length;
 
 	return(
 		<PopupShellAction
@@ -561,11 +207,6 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 			className="storage-detail-page"
 		>
 			<div className="manage-storage-content">
-				<PopupPageHeader
-					title="Storage Account"
-					subtitle="Inspect and manage this storage account."
-				/>
-
 				{!hasAccessToManage && (
 					<div className="developer-error" role="alert">
 						<AlertTriangle size={24} />
@@ -573,247 +214,175 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 					</div>
 				)}
 
-				{error && (
-					<div className="developer-error" role="alert">
-						<p>{error}</p>
+				<div className="manage-storage-scroll-container">
+					{/* Storage Header - Token Overview Style */}
+					<div
+						style={{
+							display: 'flex',
+							flexDirection: 'column',
+							alignItems: 'center',
+							padding: '20px 0 24px',
+							gap: '12px'
+						}}
+					>
+						{/* Avatar */}
+						<div
+							className="bg-primary text-white"
+							style={{
+								width: '80px',
+								height: '80px',
+								borderRadius: '50%',
+								overflow: 'hidden',
+								boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+								display: 'flex',
+								alignItems: 'center',
+								justifyContent: 'center',
+								fontSize: '32px',
+								fontWeight: '700'
+							}}
+						>
+
+							{loading ? '...' : (storageInfo?.name?.[0]?.toUpperCase() ?? 'S')}
+						</div>
+
+						{/* Name and Subtitle */}
+						<div style={{ textAlign: 'center' }}>
+							<h1
+								className="text-text"
+								style={{
+									fontSize: '24px',
+									fontWeight: '700',
+									margin: '0 0 4px 0'
+								}}
+							>
+								{loading ? 'Loading...' : (storageInfo?.name || 'Storage Account')}
+							</h1>
+							<div
+								className="inline-flex items-center gap-[6px] text-muted bg-surface text-[14px] font-medium rounded-[20px] px-[10px] py-[4px]"
+							>
+								<span>{shortenAddress(storageAddress)}</span>
+								<span>•</span>
+								<span>Storage Overview</span>
+							</div>
+						</div>
+
+						{/* Edit Metadata Button */}
 						<Button
-							type="button"
 							variant="surface"
 							size="compact"
-							onClick={() => void loadState()}
+							className="gap-2"
+							onClick={() => setView('METADATA')}
 						>
-							Retry
+							<Settings size={14} />
+							Edit Metadata
 						</Button>
 					</div>
-				)}
 
-				<div className="manage-storage-scroll-container" aria-busy={loading} aria-live="polite">
-					{/* Compact Address Section */}
-					<div className="storage-card storage-detail-card">
-						<div className="storage-card-icon">
-							<Database size={20} />
-						</div>
-						<div className="storage-card-content">
-							<div className="storage-card-name">
-								Storage Address
-							</div>
-							<div className="storage-card-address">
-								{storageAddress}
-							</div>
-						</div>
-						<div className="flex gap-1">
-							<Button
-								type="button"
-								variant="ghost"
-								size="compact"
-								className="icon-button-compact"
-								onClick={() => {
-									if (navigator?.clipboard?.writeText) {
-										void navigator.clipboard.writeText(storageAddress);
-										setAddressCopied(true);
-										setTimeout(() => setAddressCopied(false), 2000);
-									}
-								}}
-								title="Copy address"
-							>
-								{addressCopied ? <Check size={14} className="text-success" /> : <Copy size={14} />}
-							</Button>
-							<Button
-								type="button"
-								variant="ghost"
-								size="compact"
-								className="icon-button-compact"
-								onClick={() => {
-									if (typeof window !== 'undefined') {
-										window.open(`${explorerBase}${storageAddress}`, '_blank', 'noopener,noreferrer');
-									}
-								}}
-								title="View on Explorer"
-							>
-								<ExternalLink size={14} />
-							</Button>
-						</div>
+					{/* Configuration Section */}
+					<div className="token-card-list" style={{ gap: '8px' }}>
+						<h3
+							className="text-muted"
+							style={{
+								fontSize: '12px',
+								fontWeight: '600',
+								textTransform: 'uppercase',
+								letterSpacing: '0.05em',
+								marginBottom: '4px',
+								paddingLeft: '4px'
+							}}
+						>
+							Configuration
+						</h3>
+
+						{/* Access Control */}
+						<DetailCard
+							icon={storageInfo?.isPublic ? <Globe size={16} /> : <Lock size={16} />}
+							title="Access Control"
+							value={storageInfo?.isPublic ? 'Public' : 'Private'}
+							onClick={() => setView('PERMISSIONS')}
+						/>
+
+						{/* Permissions */}
+						<DetailCard
+							icon={<WalletCards size={16} />}
+							title="Permissions"
+							value={`${permissionCount} enabled`}
+							onClick={() => setView('PERMISSIONS')}
+						/>
 					</div>
 
-					<div className="storage-detail-sections">
-						{/* Info Section */}
-						<div className="token-field-section">
-							<div className="unified-section-header">
-								<h3>Information</h3>
-							</div>
-							<div className={`token-input-wrapper ${infoErrors.description ? 'input-error' : ''}`}>
-								<span className="token-field-label">Description</span>
-								<Input
-									value={description}
-									onChange={(event) => handleDescriptionChange(event.target.value)}
-									placeholder="Describe usage..."
-									disabled={savingInfo || loading}
-									className={infoErrors.description ? 'input-error-text' : ''}
-									autoComplete="off"
-								/>
-							</div>
-							{infoErrors.description && <p className="field-error">{infoErrors.description}</p>}
+					{/* Actions Section */}
+					<div className="token-card-list" style={{ marginTop: '8px', gap: '8px' }}>
+						<h3
+							className="text-muted"
+							style={{
+								fontSize: '12px',
+								fontWeight: '600',
+								textTransform: 'uppercase',
+								letterSpacing: '0.05em',
+								marginBottom: '4px',
+								paddingLeft: '4px'
+							}}
+						>
+							Actions
+						</h3>
 
-							<div className={`token-input-wrapper ${infoErrors.metadata ? 'input-error' : ''} storage-detail-metadata-wrapper`}>
-								<span className="token-field-label">Metadata (optional)</span>
-								<Textarea
-									value={metadata}
-									onChange={(event) => handleMetadataChange(event.target.value)}
-									placeholder="Structured metadata..."
-									disabled={savingInfo || loading}
-									className={infoErrors.metadata ? 'input-error-text' : ''}
-									rows={2}
-								/>
-							</div>
-							{infoErrors.metadata && <p className="field-error">{infoErrors.metadata}</p>}
-							{infoErrors.form && <p className="field-error" role="alert">{infoErrors.form}</p>}
-						</div>
+						{/* Withdraw */}
+						<DetailCard
+							icon={<Send size={16} />}
+							title="Withdraw Assets"
+							value="Transfer tokens"
+							onClick={() => setView('WITHDRAW')}
+						/>
 
-						{/* Permissions Section */}
-						<div className="token-field-section">
-							<div className="unified-section-header">
-								<h3>Permissions</h3>
-							</div>
+						{/* Activity */}
+						<DetailCard
+							icon={<Clock size={16} />}
+							title="Recent Activity"
+							value="View history"
+							onClick={() => setView('ACTIVITY')}
+						/>
+					</div>
 
-							<div className="permissions-list storage-detail-permissions-grid">
-								{PERMISSION_OPTIONS.map((permission) => (
-									<div key={permission.id} className="permission-item storage-detail-permission-item">
-										<Checkbox
-											className="permission-checkbox"
-											checked={defaultFlags.includes(permission.id)}
-											onCheckedChange={(value) => handleTogglePermission(permission.id, value)}
-											disabled={savingPermissions || loading}
-											label={
-												<div className="permission-description">
-													<div className="permission-title storage-detail-permission-title">{permission.label}</div>
-												</div>
-											}
-										/>
-									</div>
-								))}
-							</div>
-						</div>
-
-						{/* Withdraw Section */}
-						<div className="token-field-section">
-							<div className="unified-section-header">
-								<h3>Withdraw</h3>
-							</div>
-							{withdrawErrors.form && <p className="field-error" role="alert">{withdrawErrors.form}</p>}
-
-							<div className="storage-detail-withdraw-grid">
-								<div className={`token-input-wrapper ${withdrawErrors.tokenAddress ? 'input-error' : ''}`}>
-									<span className="token-field-label">Token</span>
-									<Input
-										value={withdrawForm.tokenAddress}
-										onChange={(event) => handleWithdrawFieldChange('tokenAddress', event.target.value)}
-										placeholder="Token address"
-										disabled={withdrawing || loading}
-										className={withdrawErrors.tokenAddress ? 'input-error-text' : ''}
-										autoComplete="off"
-									/>
-								</div>
-
-								<div className={`token-input-wrapper ${withdrawErrors.recipient ? 'input-error' : ''}`}>
-									<span className="token-field-label">Recipient</span>
-									<Input
-										value={withdrawForm.recipient}
-										onChange={(event) => handleWithdrawFieldChange('recipient', event.target.value)}
-										placeholder="Recipient address"
-										disabled={withdrawing || loading}
-										className={withdrawErrors.recipient ? 'input-error-text' : ''}
-										autoComplete="off"
-									/>
-								</div>
-
-								<div className={`token-input-wrapper ${withdrawErrors.amount ? 'input-error' : ''}`}>
-									<span className="token-field-label">Amount</span>
-									<Input
-										value={withdrawForm.amount}
-										onChange={(event) => handleWithdrawFieldChange('amount', event.target.value)}
-										placeholder="Amount (base units)"
-										disabled={withdrawing || loading}
-										className={withdrawErrors.amount ? 'input-error-text' : ''}
-										autoComplete="off"
-									/>
-								</div>
-							</div>
-						</div>
-
-						{/* Activity Section */}
-						<div className="token-field-section">
-							<div className="unified-section-header">
-								<h3>Recent Activity</h3>
-							</div>
-							<div className="virtualized-card-list">
-								<div className="activity-card-list" aria-live="polite">
-									{!storageHistory ? (
-										<div className="contacts-empty">
-											<Loader2 size={16} className="animate-spin" />
-											<span>Loading activity...</span>
-										</div>
-									) : activityRows.length === 0 ? (
-										<div className="contacts-empty">
-											<Info size={16} />
-											<span>No recent activity.</span>
-										</div>
-									) : (
-										activityRows.map((row) => (
-											<div key={row.id} className="activity-card storage-detail-activity-card">
-												<div className="activity-card-meta">
-													<div className="activity-card-title storage-detail-activity-title">{row.label}</div>
-													<div className="activity-card-subtitle storage-detail-activity-subtitle">
-														{row.amountText && <span>{row.amountText}</span>}
-														{row.amountText && row.tokenAddress && <span> · </span>}
-														{row.tokenAddress && <span>{shortenAddress(row.tokenAddress)}</span>}
-													</div>
-												</div>
-												<div className="activity-card-amount">
-													<span className="activity-card-timestamp storage-detail-activity-timestamp">{timeAgo(row.timestamp)}</span>
-												</div>
-											</div>
-										))
-									)}
-								</div>
-							</div>
-						</div>
-
-						{/* Actions Section */}
-						<div className="storage-detail-actions-inline">
-							<Button
-								type="button"
-								variant="surface"
-								size="compact"
-								onClick={handleSaveInfo}
-								disabled={savingInfo || loading || !hasAccessToManage}
-								title="Update storage name, description and metadata"
-							>
-								{savingInfo ? <Loader2 size={16} className="animate-spin" /> : <HardDrive size={16} />}
-								<span style={{ marginLeft: 6 }}>Save Info</span>
-							</Button>
-							<Button
-								type="button"
-								variant="surface"
-								size="compact"
-								onClick={handleSavePermissions}
-								disabled={savingPermissions || loading || !hasAccessToManage}
-								title="Update standard permissions"
-							>
-								{savingPermissions ? <Loader2 size={16} className="animate-spin" /> : <Database size={16} />}
-								<span style={{ marginLeft: 6 }}>Permissions</span>
-							</Button>
-							<Button
-								type="button"
-								variant="primary"
-								size="compact"
-								onClick={handleWithdraw}
-								disabled={withdrawing || loading || !hasAccessToManage}
-								title="Withdraw tokens or assets"
-							>
-								{withdrawing ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-								<span style={{ marginLeft: 6 }}>Withdraw</span>
-							</Button>
-						</div>
+					{/* Quick Actions */}
+					<div
+						style={{
+							display: 'flex',
+							gap: '8px',
+							marginTop: '16px',
+							padding: '0 4px'
+						}}
+					>
+						<Button
+							type="button"
+							variant="ghost"
+							size="compact"
+							className="flex-1 gap-2"
+							onClick={() => {
+								if (navigator?.clipboard?.writeText) {
+									void navigator.clipboard.writeText(storageAddress);
+									setAddressCopied(true);
+									setTimeout(() => setAddressCopied(false), 2000);
+								}
+							}}
+						>
+							{addressCopied ? <Check size={14} className="text-success" /> : <Copy size={14} />}
+							{addressCopied ? 'Copied' : 'Copy Address'}
+						</Button>
+						<Button
+							type="button"
+							variant="ghost"
+							size="compact"
+							className="flex-1 gap-2"
+							onClick={() => {
+								if (typeof window !== 'undefined') {
+									window.open(`${explorerBase}${storageAddress}`, '_blank', 'noopener,noreferrer');
+								}
+							}}
+						>
+							<ExternalLink size={14} />
+							View on Explorer
+						</Button>
 					</div>
 				</div>
 			</div>

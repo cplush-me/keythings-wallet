@@ -1557,25 +1557,7 @@ export default function Swap({
 
 	return(
 		<div className="send-flow token-form-page" ref={containerRef}>
-			{isSidePanel && (
-				<div
-					className={`send-flow-navbar ${step === 'processing' ? 'send-flow-navbar--processing' : ''
-					} ${step === 'result' ? 'send-flow-navbar--result' : ''}`}
-				>
-					<div className="send-flow-navbar-left">
-						{step !== 'processing' && step !== 'result' ? (
-							<BackButton onClick={handleBack} icon={<ArrowLeft size={14} />}>Back</BackButton>
-						) : null}
-					</div>
-					<div className="send-flow-navbar-center" />
-					<div className="send-flow-navbar-right">
-						<div className="send-flow-navbar-title">
-							{getStepIcon(step)}
-							<span>{getStepTitle(step)}</span>
-						</div>
-					</div>
-				</div>
-			)}
+
 
 			<div className={stageClasses.join(' ')} data-direction={stepDirection}>
 				<div className="send-flow-panel send-flow-panel--current sliding-panel sliding-panel--current">

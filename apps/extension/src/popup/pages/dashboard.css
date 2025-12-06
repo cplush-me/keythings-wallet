@@ -252,6 +252,7 @@
   position: relative;
   justify-self: end;
   gap: var(--spacing-sm);
+  padding-right: var(--page-padding-inline);
 }
 
 .dashboard-overview-scroll {
@@ -1244,8 +1245,8 @@
   align-items: center;
   gap: 12px;
   position: relative;
-  padding-left: var(--spacing-md);
-  /* Match journey navbar left padding (16px) */
+  padding-left: var(--page-padding-inline);
+  /* Match dashboard content padding (12px) */
 }
 
 .header-right {
