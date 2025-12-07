@@ -14,13 +14,14 @@ import { StorageRecentActivity } from './StorageRecentActivity';
 import { StorageBlockedAccounts } from './StorageBlockedAccounts';
 import { StorageApprovedAccounts } from './StorageApprovedAccounts';
 import { StorageAdmins } from './StorageAdmins';
+import { StorageAddBlockedAccount } from './StorageAddBlockedAccount';
 
 type StorageDetailProps = {
 	storageAddress: string;
 	onBack?: () => void;
 };
 
-type StorageView = 'MAIN' | 'METADATA' | 'PERMISSIONS' | 'WITHDRAW' | 'ACTIVITY' | 'BLOCKED_ACCOUNTS' | 'APPROVED_ACCOUNTS' | 'ADMINS';
+type StorageView = 'MAIN' | 'METADATA' | 'PERMISSIONS' | 'WITHDRAW' | 'ACTIVITY' | 'BLOCKED_ACCOUNTS' | 'APPROVED_ACCOUNTS' | 'ADMINS' | 'ADD_BLOCKED_ACCOUNT';
 
 type StorageInfo = {
 	name: string;
@@ -36,13 +37,15 @@ const DetailCard = ({
 	title,
 	value,
 	subValue,
+	description,
 	onClick,
 	className
 }: {
 	icon: React.ReactNode;
 	title: string;
-	value: React.ReactNode;
+	value?: React.ReactNode;
 	subValue?: React.ReactNode;
+	description?: string;
 	onClick?: () => void;
 	className?: string;
 }) => (
@@ -53,23 +56,24 @@ const DetailCard = ({
 		tabIndex={onClick ? 0 : undefined}
 		onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined}
 		style={{
-			height: '44px',
 			minHeight: '44px',
-			padding: '0 12px',
+			height: description ? 'auto' : '44px',
+			padding: description ? '10px 12px' : '0 12px',
 			gap: '10px'
 		}}
 	>
-		<div className="token-card-icon" style={{ width: '28px', height: '28px', flexShrink: 0 }}>
+		<div className="token-card-icon" style={{ width: '28px', height: '28px', flexShrink: 0, marginTop: description ? '2px' : '0' }}>
 			{icon}
 		</div>
 		<div
 			style={{
 				display: 'flex',
-				alignItems: 'center',
-				justifyContent: 'space-between',
+				flexDirection: description ? 'column' : 'row',
+				alignItems: description ? 'flex-start' : 'center',
+				justifyContent: description ? 'center' : 'space-between',
 				flex: 1,
 				minWidth: 0,
-				gap: '8px'
+				gap: description ? '2px' : '8px'
 			}}
 		>
 			<span
@@ -82,29 +86,43 @@ const DetailCard = ({
 			>
 				{title}
 			</span>
-			<div
-				className="text-muted"
-				style={{
-					display: 'flex',
-					alignItems: 'center',
-					gap: '4px',
-					fontSize: '13px',
-					fontWeight: '500',
-					whiteSpace: 'nowrap',
-					overflow: 'hidden',
-					textOverflow: 'ellipsis'
-				}}
-			>
-				{value}
-				{subValue && (
-					<span style={{ opacity: 0.7 }}>
-						• {subValue}
-					</span>
-				)}
-			</div>
+
+			{description ? (
+				<span
+					className="text-muted"
+					style={{
+						fontSize: '12px',
+						lineHeight: '1.4',
+						whiteSpace: 'normal'
+					}}
+				>
+					{description}
+				</span>
+			) : (
+				<div
+					className="text-muted"
+					style={{
+						display: 'flex',
+						alignItems: 'center',
+						gap: '4px',
+						fontSize: '13px',
+						fontWeight: '500',
+						whiteSpace: 'nowrap',
+						overflow: 'hidden',
+						textOverflow: 'ellipsis'
+					}}
+				>
+					{value}
+					{subValue && (
+						<span style={{ opacity: 0.7 }}>
+							• {subValue}
+						</span>
+					)}
+				</div>
+			)}
 		</div>
 		{onClick && (
-			<ArrowRight size={14} className="text-muted" style={{ flexShrink: 0 }} />
+			<ArrowRight size={14} className="text-muted" style={{ flexShrink: 0, marginTop: description ? '4px' : '0' }} />
 		)}
 	</div>
 );
@@ -137,7 +155,7 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 				info?: {
 					name?: string;
 					description?: string;
-					defaultPermission?: { base?: { flags?: string[] }};
+					defaultPermission?: { base?: { flags?: string[] } };
 				};
 			};
 
@@ -185,11 +203,11 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 		value.length > 20 ? `${value.slice(0, 12)}...${value.slice(-6)}` : value;
 
 	if (view === 'METADATA') {
-		return<StorageUpdateMetadata storageAddress={storageAddress} onBack={handleBackToMain} />;
+		return <StorageUpdateMetadata storageAddress={storageAddress} onBack={handleBackToMain} />;
 	}
 
 	if (view === 'PERMISSIONS') {
-		return(
+		return (
 			<StoragePermissions
 				storageAddress={storageAddress}
 				onBack={handleBackToMain}
@@ -198,18 +216,35 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 	}
 
 	if (view === 'BLOCKED_ACCOUNTS') {
-		return(
+		return (
 			<PopupShellAction
 				title="Blocked Accounts"
 				onBack={handleBackToPermissions}
 			>
-				<StorageBlockedAccounts storageAddress={storageAddress} />
+				<StorageBlockedAccounts
+					storageAddress={storageAddress}
+					onAddBlockedAccount={() => setView('ADD_BLOCKED_ACCOUNT')}
+				/>
+			</PopupShellAction>
+		);
+	}
+
+	if (view === 'ADD_BLOCKED_ACCOUNT') {
+		return (
+			<PopupShellAction
+				title="Add Blocked Account"
+				onBack={() => setView('BLOCKED_ACCOUNTS')}
+			>
+				<StorageAddBlockedAccount
+					storageAddress={storageAddress}
+					onComplete={() => setView('BLOCKED_ACCOUNTS')}
+				/>
 			</PopupShellAction>
 		);
 	}
 
 	if (view === 'APPROVED_ACCOUNTS') {
-		return(
+		return (
 			<PopupShellAction
 				title="Approved Accounts"
 				onBack={handleBackToPermissions}
@@ -220,7 +255,7 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 	}
 
 	if (view === 'ADMINS') {
-		return(
+		return (
 			<PopupShellAction
 				title="Admins"
 				onBack={handleBackToPermissions}
@@ -231,14 +266,14 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 	}
 
 	if (view === 'WITHDRAW') {
-		return<StorageWithdraw storageAddress={storageAddress} onBack={handleBackToMain} />;
+		return <StorageWithdraw storageAddress={storageAddress} onBack={handleBackToMain} />;
 	}
 
 	if (view === 'ACTIVITY') {
-		return<StorageRecentActivity storageAddress={storageAddress} onBack={handleBackToMain} />;
+		return <StorageRecentActivity storageAddress={storageAddress} onBack={handleBackToMain} />;
 	}
 
-	return(
+	return (
 		<PopupShellAction
 			title="Storage Details"
 			titleIcon={<HardDrive size={16} />}
@@ -285,15 +320,8 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 						</div>
 
 						{/* Name and Subtitle */}
-						<div style={{ textAlign: 'center' }}>
-							<h1
-								className="text-text"
-								style={{
-									fontSize: '24px',
-									fontWeight: '700',
-									margin: '0 0 4px 0'
-								}}
-							>
+						<div className="text-center">
+							<h1 className="text-2xl font-bold mb-1 text-text">
 								{loading ? 'Loading...' : (storageInfo?.name || 'Storage Account')}
 							</h1>
 							<div
@@ -319,17 +347,7 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 
 					{/* Configuration Section */}
 					<div className="token-card-list" style={{ gap: '8px' }}>
-						<h3
-							className="text-muted"
-							style={{
-								fontSize: '12px',
-								fontWeight: '600',
-								textTransform: 'uppercase',
-								letterSpacing: '0.05em',
-								marginBottom: '4px',
-								paddingLeft: '4px'
-							}}
-						>
+						<h3 className="text-xs font-semibold uppercase tracking-wider text-muted mb-1 pl-1">
 							Configuration
 						</h3>
 
@@ -344,17 +362,7 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 
 					{/* Lists Section */}
 					<div className="token-card-list" style={{ marginTop: '20px', gap: '8px' }}>
-						<h3
-							className="text-muted"
-							style={{
-								fontSize: '12px',
-								fontWeight: '600',
-								textTransform: 'uppercase',
-								letterSpacing: '0.05em',
-								marginBottom: '4px',
-								paddingLeft: '4px'
-							}}
-						>
+						<h3 className="text-xs font-semibold uppercase tracking-wider text-muted mb-1 pl-1">
 							Manage Lists
 						</h3>
 
@@ -363,7 +371,7 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 							<DetailCard
 								icon={<UserX size={16} />}
 								title="Blocked Accounts"
-								value="Manage users restricted from this storage"
+								description="Manage users restricted from this storage"
 								onClick={() => setView('BLOCKED_ACCOUNTS')}
 							/>
 						)}
@@ -373,7 +381,7 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 							<DetailCard
 								icon={<Check size={16} />}
 								title="Approved Accounts"
-								value="Manage users allowed to access this storage"
+								description="Manage users allowed to access this storage"
 								onClick={() => setView('APPROVED_ACCOUNTS')}
 							/>
 						)}
@@ -382,24 +390,14 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 						<DetailCard
 							icon={<Shield size={16} />}
 							title="Admins"
-							value="Manage users with administrative privileges"
+							description="Manage users with administrative privileges"
 							onClick={() => setView('ADMINS')}
 						/>
 					</div>
 
 					{/* Actions Section */}
 					<div className="token-card-list" style={{ marginTop: '8px', gap: '8px' }}>
-						<h3
-							className="text-muted"
-							style={{
-								fontSize: '12px',
-								fontWeight: '600',
-								textTransform: 'uppercase',
-								letterSpacing: '0.05em',
-								marginBottom: '4px',
-								paddingLeft: '4px'
-							}}
-						>
+						<h3 className="text-xs font-semibold uppercase tracking-wider text-muted mb-1 pl-1">
 							Actions
 						</h3>
 
@@ -407,7 +405,7 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 						<DetailCard
 							icon={<Send size={16} />}
 							title="Withdraw Assets"
-							value="Transfer tokens"
+							description="Transfer tokens"
 							onClick={() => setView('WITHDRAW')}
 						/>
 
@@ -415,7 +413,7 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 						<DetailCard
 							icon={<Clock size={16} />}
 							title="Recent Activity"
-							value="View history"
+							description="View history"
 							onClick={() => setView('ACTIVITY')}
 						/>
 					</div>
