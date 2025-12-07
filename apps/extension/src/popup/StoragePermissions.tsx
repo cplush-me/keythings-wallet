@@ -1,13 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Database, Loader2 } from 'lucide-react';
+import { Database, Loader2, Globe, Lock } from 'lucide-react';
 import { PopupShellAction } from './components/PopupShellAction';
 import { PopupPageHeader } from './components/PopupPageHeader';
-import { z } from 'zod';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
-import { Button, Checkbox } from '~/components/ui';
+import { Checkbox, Banner, Button } from '~/components/ui';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import { toBaseFlagNames } from '../lib/permissions-utils';
+import * as KeetaNet from '@keetanetwork/keetanet-client';
 import './pages/storage.css';
 
 type StoragePermissionsProps = {
@@ -15,29 +14,10 @@ type StoragePermissionsProps = {
 	onBack: () => void;
 };
 
-const PermissionIdSchema = z.enum(['ACCESS', 'STORAGE_DEPOSIT', 'STORAGE_CAN_HOLD']);
-
-type PermissionId = z.infer<typeof PermissionIdSchema>;
-
-const PERMISSION_OPTIONS: { id: PermissionId; label: string; description: string }[] = [
-	{
-		id: 'ACCESS',
-		label: 'Public access',
-		description: 'Allow dApps to read storage information.'
-	},
-	{
-		id: 'STORAGE_DEPOSIT',
-		label: 'Enable deposits',
-		description: 'Permit deposits into this storage account.'
-	},
-	{
-		id: 'STORAGE_CAN_HOLD',
-		label: 'Hold balances',
-		description: 'Allow the storage account to hold asset balances.'
-	}
-];
-
-export const StoragePermissions: React.FC<StoragePermissionsProps> = ({ storageAddress, onBack }) => {
+export const StoragePermissions: React.FC<StoragePermissionsProps> = ({
+	storageAddress,
+	onBack
+}) => {
 	const { client, account } = useUserClient();
 
 	const [loading, setLoading] = useState(false);
@@ -46,7 +26,10 @@ export const StoragePermissions: React.FC<StoragePermissionsProps> = ({ storageA
 	const [metadata, setMetadata] = useState('');
 
 	const [defaultFlags, setDefaultFlags] = useState<string[]>([]);
+	const [isPublic, setIsPublic] = useState(false);
+
 	const [formError, setFormError] = useState<string | null>(null);
+	const [successMessage, setSuccessMessage] = useState<string | null>(null);
 	const [savingPermissions, setSavingPermissions] = useState(false);
 
 	const loadState = useCallback(async () => {
@@ -75,7 +58,10 @@ export const StoragePermissions: React.FC<StoragePermissionsProps> = ({ storageA
 			const flags = Array.isArray(info.defaultPermission?.base?.flags)
 				? (info.defaultPermission?.base?.flags as string[])
 				: [];
+
 			setDefaultFlags(flags);
+			setIsPublic(flags.includes('ACCESS'));
+
 		} catch (e) {
 			secureLogger.error('StoragePermissions: failed to load storage account state', e);
 		} finally {
@@ -87,19 +73,24 @@ export const StoragePermissions: React.FC<StoragePermissionsProps> = ({ storageA
 		void loadState();
 	}, [loadState]);
 
-	const handleTogglePermission = useCallback((permission: PermissionId, checked: boolean) => {
-		setDefaultFlags((prev) => {
-			if (checked) {
-				if (prev.includes(permission)) {
-					return prev;
-				}
-				return([...prev, permission]);
-			}
-			return prev.filter((flag) => flag !== permission);
-		});
-	}, []);
+	const handleTogglePublic = async (checked: boolean) => {
+		const newIsPublic = checked;
+		let newFlags = [...defaultFlags];
 
-	const handleSavePermissions = useCallback(async () => {
+		if (newIsPublic) {
+			if (!newFlags.includes('ACCESS')) {
+				newFlags.push('ACCESS');
+			}
+		} else {
+			newFlags = newFlags.filter(f => f !== 'ACCESS');
+		}
+
+		// Optimistic update
+		setIsPublic(newIsPublic);
+		setDefaultFlags(newFlags);
+	};
+
+	const handleSaveResponse = async () => {
 		if (!client || !storageAddress) {
 			setFormError('Unlock your wallet to update permissions.');
 			return;
@@ -108,41 +99,36 @@ export const StoragePermissions: React.FC<StoragePermissionsProps> = ({ storageA
 		try {
 			setSavingPermissions(true);
 			setFormError(null);
+			setSuccessMessage(null);
 
 			const storageAccount = KeetaNet.lib.Account.fromPublicKeyString(storageAddress);
-			const state = await client.state({ account: storageAccount }) as {
-				info?: {
-					name?: string;
-					description?: string;
-					metadata?: string;
-				};
-			};
 
-			const info = state.info ?? {};
 			const normalised = toBaseFlagNames(defaultFlags);
 			const defaultPermissions = new KeetaNet.lib.Permissions(normalised);
 
 			const builder = client.initBuilder();
 			builder.setInfo(
 				{
-					name: typeof info.name === 'string' ? info.name : infoName || '',
-					description: typeof info.description === 'string' ? info.description : description ?? '',
-					metadata: typeof info.metadata === 'string' ? info.metadata : metadata ?? '',
+					name: infoName,
+					description: description,
+					metadata: metadata,
 					defaultPermission: defaultPermissions
 				},
 				{ account: storageAccount }
 			);
 
 			await builder.computeBlocks();
-			await client.publishBuilder(builder);
+			const result = await client.publishBuilder(builder);
+
+			setSuccessMessage(`Storage is now ${isPublic ? 'Public' : 'Private'}.`);
 			await loadState();
 		} catch (e) {
 			secureLogger.error('StoragePermissions: failed to save permissions', e);
-			setFormError('Failed to update storage permissions. Please try again.');
+			setFormError('Failed to update storage permissions.');
 		} finally {
 			setSavingPermissions(false);
 		}
-	}, [client, storageAddress, defaultFlags, description, infoName, metadata, loadState]);
+	};
 
 	const hasAccessToManage = !!account && !!client;
 
@@ -155,44 +141,66 @@ export const StoragePermissions: React.FC<StoragePermissionsProps> = ({ storageA
 		>
 			<div className="manage-storage-content">
 				<PopupPageHeader
-					title="Permissions"
-					subtitle="Configure access controls and capabilities."
+					title="Access Control"
+					subtitle="Manage who can access and control this storage account."
 				/>
 
 				<div className="manage-storage-scroll-container">
-					<div className="token-field-section">
-						<div className="permissions-list storage-detail-permissions-grid">
-							{PERMISSION_OPTIONS.map((permission) => (
-								<div key={permission.id} className="permission-item storage-detail-permission-item">
-									<Checkbox
-										className="permission-checkbox"
-										checked={defaultFlags.includes(permission.id)}
-										onCheckedChange={(value) => handleTogglePermission(permission.id, value)}
-										disabled={savingPermissions || loading}
-										label={
-											<div className="permission-description">
-												<div className="permission-title storage-detail-permission-title">{permission.label}</div>
-												<div className="permission-subtitle text-xs text-muted-foreground">{permission.description}</div>
-											</div>
-										}
-									/>
-								</div>
-							))}
+					{successMessage && (
+						<div className="mb-4">
+							<Banner variant="success" title="Success" onClose={() => setSuccessMessage(null)}>
+								{successMessage}
+							</Banner>
 						</div>
-						{formError && <p className="field-error mt-4" role="alert">{formError}</p>}
-					</div>
+					)}
 
-					<div className="action-footer">
-						<Button
-							type="button"
-							variant="primary"
-							className="w-full"
-							onClick={handleSavePermissions}
-							disabled={savingPermissions || loading || !hasAccessToManage}
-						>
-							{savingPermissions ? <Loader2 size={16} className="animate-spin mr-2" /> : null}
-							Save Permissions
-						</Button>
+					{formError && (
+						<div className="mb-4">
+							<Banner variant="danger" title="Error" onClose={() => setFormError(null)}>
+								{formError}
+							</Banner>
+						</div>
+					)}
+
+					{/* Access Mode Section */}
+					<div className="token-field-section">
+						<h3 className="section-title text-sm font-semibold mb-3">Visibility</h3>
+						<div className="bg-surface rounded-md border border-border p-4">
+							<div className="flex items-start justify-between">
+								<div className="flex gap-3">
+									<div className={`mt-1 p-2 rounded-full ${isPublic ? 'bg-primary/10 text-primary' : 'bg-muted/10 text-muted'}`}>
+										{isPublic ? <Globe size={20} /> : <Lock size={20} />}
+									</div>
+									<div>
+										<h4 className="font-medium text-sm">{isPublic ? 'Public Storage' : 'Private Storage'}</h4>
+										<p className="text-xs text-muted-foreground mt-1 max-w-[240px]">
+											{isPublic
+												? 'Anyone can read data from this storage account. You can block specific users below.'
+												: 'Only you and approved users can read data. You must approve users below.'}
+										</p>
+									</div>
+								</div>
+								<Checkbox
+									checked={isPublic}
+									onCheckedChange={handleTogglePublic}
+									disabled={savingPermissions || loading}
+								/>
+							</div>
+
+							<div className="mt-4 pt-4 border-t border-border">
+								<Button
+									type="button"
+									variant="primary"
+									size="compact"
+									className="w-full"
+									onClick={handleSaveResponse}
+									disabled={savingPermissions || loading || !hasAccessToManage}
+								>
+									{savingPermissions ? <Loader2 size={14} className="animate-spin mr-2" /> : null}
+									Update Visibility
+								</Button>
+							</div>
+						</div>
 					</div>
 				</div>
 			</div>
