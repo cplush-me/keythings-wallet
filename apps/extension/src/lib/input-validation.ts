@@ -10,6 +10,7 @@
  */
 
 import { makeSerializedError, KETA_ERROR_CODES, isSerializedError } from './wallet-provider';
+import { z } from 'zod';
 
 // ============================================================================
 // Constants
@@ -59,6 +60,51 @@ export const VALID_ADDRESS_PREFIXES: readonly ['keeta_', 'kta_'] = ['keeta_', 'k
 export const MIN_ADDRESS_LENGTH = 50;
 export const MAX_ADDRESS_LENGTH = 100;
 
+
+// ============================================================================
+// Schemas
+// ============================================================================
+
+export const KeetaAddressSchema = z.string()
+	.min(1, 'Address must be a non-empty string')
+	.refine(
+		val => VALID_ADDRESS_PREFIXES.some(prefix => val.startsWith(prefix)),
+		{ message: `Invalid address format. Expected prefix: ${VALID_ADDRESS_PREFIXES.join(' or ')}` }
+	)
+	.superRefine((val, ctx) => {
+		const prefixIndex = val.indexOf('_');
+		// Should be guaranteed by previous refine, but safe check
+		if (prefixIndex === -1) { return; }
+
+		const addressBody = val.slice(prefixIndex + 1);
+
+		if (!/^[a-z2-7]+$/.test(addressBody)) {
+			ctx.addIssue({
+				code: "custom",
+				message: 'Invalid address encoding. Must be base32 (lowercase a-z, 2-7)'
+			});
+			return;
+		}
+
+		if (addressBody.length < MIN_ADDRESS_LENGTH) {
+			ctx.addIssue({
+				code: "custom",
+				message: `Address too short. Minimum length: ${MIN_ADDRESS_LENGTH} characters`
+			});
+		}
+
+		if (addressBody.length > MAX_ADDRESS_LENGTH) {
+			ctx.addIssue({
+				code: "custom",
+				message: `Address too long. Maximum length: ${MAX_ADDRESS_LENGTH} characters`
+			});
+		}
+	});
+
+export const SafeAmountSchema = z.bigint()
+	.min(MIN_SAFE_AMOUNT, 'Amount cannot be negative')
+	.max(MAX_SAFE_AMOUNT, `Amount exceeds maximum safe value (${MAX_SAFE_AMOUNT.toString()})`);
+
 // ============================================================================
 // Address Validation
 // ============================================================================
@@ -79,6 +125,15 @@ export const MAX_ADDRESS_LENGTH = 100;
  * validateKeetaAddress('invalid_address')
  * // Throws: Invalid address format
  */
+export function validateKeetaAddress(address: string): void {
+	const result = KeetaAddressSchema.safeParse(address);
+	if (!result.success) {
+		throw(makeSerializedError(
+			KETA_ERROR_CODES.UNKNOWN_ERROR,
+			result.error.issues[0].message
+		));
+	}
+}
 
 /**
  * Detects potential phishing patterns in messages
@@ -136,54 +191,6 @@ export function detectPhishingPatterns(message: string): string | null {
 	return(null);
 }
 
-export function validateKeetaAddress(address: string): void {
-	if (!address || typeof address !== 'string') {
-		throw(makeSerializedError(
-			KETA_ERROR_CODES.UNKNOWN_ERROR,
-			'Address must be a non-empty string'
-		));
-	}
-
-	// Check prefix
-	const hasValidPrefix = VALID_ADDRESS_PREFIXES.some(prefix =>
-		address.startsWith(prefix)
-	);
-
-	if (!hasValidPrefix) {
-		throw(makeSerializedError(
-			KETA_ERROR_CODES.UNKNOWN_ERROR,
-			`Invalid address format. Expected prefix: ${VALID_ADDRESS_PREFIXES.join(' or ')}`
-		));
-	}
-
-	// Extract address body after prefix
-	const prefixIndex = address.indexOf('_');
-	const addressBody = address.slice(prefixIndex + 1);
-
-	// Validate base32 encoding (lowercase a-z and digits 2-7)
-	if (!/^[a-z2-7]+$/.test(addressBody)) {
-		throw(makeSerializedError(
-			KETA_ERROR_CODES.UNKNOWN_ERROR,
-			'Invalid address encoding. Must be base32 (lowercase a-z, 2-7)'
-		));
-	}
-
-	// Validate length
-	if (addressBody.length < MIN_ADDRESS_LENGTH) {
-		throw(makeSerializedError(
-			KETA_ERROR_CODES.UNKNOWN_ERROR,
-			`Address too short. Minimum length: ${MIN_ADDRESS_LENGTH} characters`
-		));
-	}
-
-	if (addressBody.length > MAX_ADDRESS_LENGTH) {
-		throw(makeSerializedError(
-			KETA_ERROR_CODES.UNKNOWN_ERROR,
-			`Address too long. Maximum length: ${MAX_ADDRESS_LENGTH} characters`
-		));
-	}
-}
-
 // ============================================================================
 // Amount Validation
 // ============================================================================
@@ -200,34 +207,23 @@ export function validateKeetaAddress(address: string): void {
  * @throws {SerializedKeetaError} If amount is invalid or out of bounds
  *
  * @example
- * validateAmount(BigInt('1000000000'))
+ * SafeAmountSchema.parse(BigInt('1000000000'))
  * // Returns without error
  *
- * validateAmount(BigInt('-100'))
+ * SafeAmountSchema.parse(BigInt('-100'))
  * // Throws: Amount cannot be negative
  *
- * validateAmount(BigInt('9999999999999999999'))
+ * SafeAmountSchema.parse(BigInt('9999999999999999999'))
  * // Throws: Amount exceeds maximum safe value
+ *
+ * NOTE: Use SafeAmountSchema.parse() instead
  */
 export function validateAmount(amount: bigint): void {
-	if (typeof amount !== 'bigint') {
+	const result = SafeAmountSchema.safeParse(amount);
+	if (!result.success) {
 		throw(makeSerializedError(
 			KETA_ERROR_CODES.UNKNOWN_ERROR,
-			'Amount must be a BigInt'
-		));
-	}
-
-	if (amount < MIN_SAFE_AMOUNT) {
-		throw(makeSerializedError(
-			KETA_ERROR_CODES.UNKNOWN_ERROR,
-			'Amount cannot be negative'
-		));
-	}
-
-	if (amount > MAX_SAFE_AMOUNT) {
-		throw(makeSerializedError(
-			KETA_ERROR_CODES.UNKNOWN_ERROR,
-			`Amount exceeds maximum safe value (${MAX_SAFE_AMOUNT.toString()})`
+			result.error.issues[0].message
 		));
 	}
 }
@@ -332,7 +328,13 @@ export function parseAndValidateAmount(amount: string, decimals = 9): bigint {
 	}
 
 	// Validate bounds
-	validateAmount(value);
+	const boundsResult = SafeAmountSchema.safeParse(value);
+	if (!boundsResult.success) {
+		throw(makeSerializedError(
+			KETA_ERROR_CODES.UNKNOWN_ERROR,
+			boundsResult.error.issues[0].message
+		));
+	}
 
 	return(value);
 }

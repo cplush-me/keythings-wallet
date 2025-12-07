@@ -1,4 +1,44 @@
-export const manifestJson = {
+import { z } from 'zod';
+
+const ManifestSchema = z.object({
+	name: z.string(),
+	description: z.string(),
+	manifest_version: z.literal(3),
+	version: z.string(),
+	action: z.object({
+		default_popup: z.string(),
+		default_title: z.string()
+	}),
+	background: z.object({
+		service_worker: z.string(),
+		type: z.literal('module')
+	}),
+	permissions: z.array(z.string()),
+	side_panel: z.object({
+		default_path: z.string()
+	}),
+	host_permissions: z.array(z.string()),
+	content_scripts: z.array(
+		z.object({
+			matches: z.array(z.string()),
+			js: z.array(z.string()),
+			run_at: z.enum(['document_start', 'document_end', 'document_idle']),
+			all_frames: z.boolean().optional()
+		})
+	),
+	web_accessible_resources: z.array(
+		z.object({
+			resources: z.array(z.string()),
+			matches: z.array(z.string())
+		})
+	),
+	icons: z.record(z.string(), z.string()),
+	content_security_policy: z.object({
+		extension_pages: z.string()
+	})
+});
+
+export const manifestJson = ManifestSchema.parse({
 	name: 'Keythings Wallet - Keeta Extension Wallet',
 	description: 'Secure, self-custodial Keeta extension wallet to manage assets and connect safely to Keeta dApps.',
 	manifest_version: 3,
@@ -9,7 +49,7 @@ export const manifestJson = {
 	},
 	background: {
 		service_worker: 'apps/extension/service-worker-loader.js',
-		type: 'module' as const
+		type: 'module'
 	},
 	permissions: ['storage', 'tabs', 'sidePanel'],
 	side_panel: {
@@ -35,7 +75,7 @@ export const manifestJson = {
 				'http://*/*'
 			],
 			js: ['apps/extension/inject-provider.ts'],
-			run_at: 'document_start' as const,
+			run_at: 'document_start',
 			all_frames: true
 		}
 	],
@@ -64,16 +104,16 @@ export const manifestJson = {
 		}
 	],
 	icons: {
-		16: 'icons/keythings-logo-padded.png',
-		48: 'icons/keythings-logo-padded.png',
-		128: 'icons/keythings-logo-padded.png'
+		'16': 'icons/keythings-logo-padded.png',
+		'48': 'icons/keythings-logo-padded.png',
+		'128': 'icons/keythings-logo-padded.png'
 	},
 	content_security_policy: {
 		// connect-src allows https://* and wss://* so users can add arbitrary resolver/anchor endpoints
 		// without requiring CSP updates from the extension team
 		extension_pages:
-      "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; img-src 'self' data:; connect-src 'self' https://* wss://*; font-src 'self'; frame-src 'none'"
+			"default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; img-src 'self' data:; connect-src 'self' https://* wss://*; font-src 'self'; frame-src 'none'"
 	}
-} as const;
+});
 
-export type ManifestJson = typeof manifestJson;
+export type ManifestJson = z.infer<typeof ManifestSchema>;
