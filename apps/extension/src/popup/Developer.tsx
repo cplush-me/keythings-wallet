@@ -3,9 +3,12 @@ import {
 	AlertTriangle,
 	ArrowLeft,
 	ArrowRight,
+	Check,
 	CheckCircle,
 	Code2,
 	Coins,
+	Copy,
+	ExternalLink,
 	Flame,
 	Globe,
 	Globe2,
@@ -242,6 +245,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 	} | null>(null);
 	const [tokenDetailDraft, setTokenDetailDraft] = React.useState<{ name: string; ticker: string }>({ name: '', ticker: '' });
 	const [isSavingTokenDetails, setIsSavingTokenDetails] = React.useState(false);
+	const [tokenAddressCopied, setTokenAddressCopied] = React.useState(false);
 
 	// Wallet access state
 	const [walletAccessMode, setWalletAccessMode] = React.useState<'private' | 'public'>('public');
@@ -1403,12 +1407,13 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 			);
 		}
 
-		// Helper to render a compact detail card (horizontal layout)
+		// Helper to render a compact detail card (horizontal layout with optional description)
 		const DetailCard = ({
 			icon,
 			title,
 			value,
 			subValue,
+			description,
 			onClick,
 			className
 		}: {
@@ -1416,6 +1421,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 			title: string;
 			value: React.ReactNode;
 			subValue?: React.ReactNode;
+			description?: string;
 			onClick?: () => void;
 			className?: string;
 		}) => (
@@ -1424,36 +1430,46 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 				onClick={onClick}
 				role={onClick ? 'button' : undefined}
 				tabIndex={onClick ? 0 : undefined}
+				onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined}
 				style={{
-					height: '44px',
 					minHeight: '44px',
-					padding: '0 12px',
-					gap: '10px'
+					height: 'auto',
+					padding: '10px 12px',
+					gap: '10px',
+					alignItems: 'center'
 				}}
 			>
 				<div className="token-card-icon" style={{ width: '28px', height: '28px', flexShrink: 0 }}>
 					{icon}
 				</div>
-				<div
-					style={{
-						display: 'flex',
-						alignItems: 'center',
-						justifyContent: 'space-between',
-						flex: 1,
-						minWidth: 0,
-						gap: '8px'
-					}}
-				>
-					<span
-						className="text-text"
-						style={{
-							fontSize: '13px',
-							fontWeight: '500',
-							whiteSpace: 'nowrap'
-						}}
-					>
-						{title}
-					</span>
+
+				<div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', minWidth: 0, gap: '8px' }}>
+					<div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+						<span
+							className="text-text"
+							style={{
+								fontSize: '14px',
+								fontWeight: '600',
+								whiteSpace: 'nowrap'
+							}}
+						>
+							{title}
+						</span>
+
+						{description && (
+							<span
+								className="text-muted"
+								style={{
+									fontSize: '12px',
+									lineHeight: '1.4',
+									whiteSpace: 'normal'
+								}}
+							>
+								{description}
+							</span>
+						)}
+					</div>
+
 					<div
 						className="text-muted"
 						style={{
@@ -1463,8 +1479,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 							fontSize: '13px',
 							fontWeight: '500',
 							whiteSpace: 'nowrap',
-							overflow: 'hidden',
-							textOverflow: 'ellipsis'
+							flexShrink: 0
 						}}
 					>
 						{value}
@@ -1475,6 +1490,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 						)}
 					</div>
 				</div>
+
 				{onClick && (
 					<ArrowRight size={14} className="text-muted" style={{ flexShrink: 0 }} />
 				)}
@@ -1553,6 +1569,51 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 						<Settings size={14} />
 						Edit Metadata
 					</Button>
+
+					{/* Quick Actions */}
+					<div
+						style={{
+							display: 'flex',
+							gap: '8px',
+							marginTop: '12px',
+							width: '100%',
+							maxWidth: '280px'
+						}}
+					>
+						<Button
+							type="button"
+							variant="ghost"
+							size="compact"
+							className="flex-1 gap-2"
+							onClick={() => {
+								if (navigator?.clipboard?.writeText && selectedToken) {
+									void navigator.clipboard.writeText(selectedToken.address);
+									setTokenAddressCopied(true);
+									setTimeout(() => setTokenAddressCopied(false), 2000);
+								}
+							}}
+						>
+							{tokenAddressCopied ? <Check size={14} className="text-success" /> : <Copy size={14} />}
+							{tokenAddressCopied ? 'Copied' : 'Copy Address'}
+						</Button>
+						<Button
+							type="button"
+							variant="ghost"
+							size="compact"
+							className="flex-1 gap-2"
+							onClick={() => {
+								if (typeof window !== 'undefined' && selectedToken) {
+									const explorerBase = network === 'main'
+										? 'https://explorer.keeta.com/account/'
+										: 'https://explorer.test.keeta.com/account/';
+									window.open(`${explorerBase}${selectedToken.address}`, '_blank', 'noopener,noreferrer');
+								}
+							}}
+						>
+							<ExternalLink size={14} />
+							View on Explorer
+						</Button>
+					</div>
 				</div>
 
 				<div className="token-card-list" style={{ gap: '8px' }}>
@@ -1574,6 +1635,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 					<DetailCard
 						icon={tokenState?.accessMode === 'private' ? <Lock size={16} /> : <Globe size={16} />}
 						title="Access Control"
+						description="Configure who can access and use this token"
 						value={tokenState?.accessMode === 'private' ? 'Private' : 'Public'}
 						onClick={() => navigateTo('wallet-access')}
 					/>
@@ -1583,6 +1645,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 						<DetailCard
 							icon={<CheckCircle size={16} />}
 							title="Approved"
+							description="Manage users allowed to access this token"
 							value={approvedAccountsCountLoading ? '...' : `${approvedAccountsCount}`}
 							onClick={() => navigateTo('approved-accounts')}
 						/>
@@ -1590,6 +1653,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 						<DetailCard
 							icon={<UserX size={16} />}
 							title="Blocked"
+							description="Manage users restricted from this token"
 							value={`${tokenState?.blockedAccounts.length || 0}`}
 							onClick={() => navigateTo('blocked-accounts')}
 						/>
@@ -1599,6 +1663,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 					<DetailCard
 						icon={<ShieldCheck size={16} />}
 						title="Admins"
+						description="Manage users with administrative privileges"
 						value={adminCountLoading ? '...' : `${adminCount}`}
 						onClick={() => navigateTo('admins')}
 					/>
@@ -1624,6 +1689,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 					<DetailCard
 						icon={<Coins size={16} />}
 						title="Total Supply"
+						description="Mint, burn, and distribute tokens"
 						value={totalFormatted}
 						subValue={supplyPercent}
 						onClick={() => navigateTo('token-supply', {

@@ -126,10 +126,83 @@ export async function createStorageAccount({
 
 		// Check for voting conflict error
 		if (message.includes('we have an existing vote for a successor') ||
-      message.includes('cannot vote for this block')) {
+			message.includes('cannot vote for this block')) {
 			throw(new Error('Voting Conflict Error: The network has conflicting votes. Please try again in a few moments.'));
 		}
 
 		throw(new Error(`Failed to create storage account: ${message}`));
+	}
+}
+
+export async function estimateCreateStorageFee({
+	client,
+	name,
+	description,
+	metadata,
+	permissions
+}: CreateStorageAccountParams): Promise<string> {
+	if (!client) {
+		return('0');
+	}
+
+	const signerAccount = assertSignerAccount(client.account);
+
+	try {
+		const builder = client.initBuilder();
+
+		builder.updateAccounts({
+			signer: signerAccount,
+			account: signerAccount
+		});
+
+		const pendingStorage = builder.generateIdentifier(AccountKeyAlgorithm.STORAGE, {
+			signer: signerAccount,
+			account: signerAccount
+		});
+
+		const storageAccountCandidate = isRecord(pendingStorage) && 'account' in pendingStorage && pendingStorage.account
+			? pendingStorage.account
+			: pendingStorage;
+
+		const storageAddress = normalizeAccountPublicKey(storageAccountCandidate);
+
+		if (!storageAddress) {
+			return('0');
+		}
+
+		const resolvedStorageAccount = Account.fromPublicKeyString(storageAddress);
+
+		const onChainName = normaliseStorageName(name);
+		const infoDescription = description?.trim() || name;
+		const infoMetadata = metadata?.trim() || '';
+
+		const normalisedPermissions = toBaseFlagNames(permissions);
+		const defaultPermissions = new Permissions(normalisedPermissions);
+
+		builder.setInfo(
+			{
+				name: onChainName,
+				description: infoDescription,
+				metadata: infoMetadata,
+				defaultPermission: defaultPermissions
+			},
+			{ account: resolvedStorageAccount }
+		);
+
+		await builder.computeBlocks();
+
+		// Access the fee from the transaction builder
+		// Note: Using 'any' cast as direct property access might vary by SDK version definitions
+		// checking for common patterns: builder.transaction.fee or builder.fee
+		const builderc = builder as unknown as { transaction: { fee: bigint | string }};
+
+		if (builderc.transaction?.fee) {
+			return(builderc.transaction.fee.toString());
+		}
+
+		return('0');
+	} catch (error) {
+		secureLogger.warn('Failed to estimate storage creation fee', error);
+		return('0');
 	}
 }

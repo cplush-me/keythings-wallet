@@ -5,6 +5,7 @@ import { Button } from '~/components/ui';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
+import { getBlockedAccountsFromSDK } from '~/lib/blocked-accounts';
 import './pages/storage.css';
 
 import { StorageUpdateMetadata } from './StorageUpdateMetadata';
@@ -29,6 +30,8 @@ type StorageInfo = {
 	isPublic: boolean;
 	canDeposit: boolean;
 	canHold: boolean;
+	adminCount?: number;
+	blockedCount?: number;
 };
 
 // Helper component for detail cards (matching Token Overview style)
@@ -57,72 +60,66 @@ const DetailCard = ({
 		onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined}
 		style={{
 			minHeight: '44px',
-			height: description ? 'auto' : '44px',
-			padding: description ? '10px 12px' : '0 12px',
-			gap: '10px'
+			height: 'auto',
+			padding: '10px 12px',
+			gap: '10px',
+			alignItems: 'center'
 		}}
 	>
-		<div className="token-card-icon" style={{ width: '28px', height: '28px', flexShrink: 0, marginTop: description ? '2px' : '0' }}>
+		<div className="token-card-icon" style={{ width: '28px', height: '28px', flexShrink: 0 }}>
 			{icon}
 		</div>
-		<div
-			style={{
-				display: 'flex',
-				flexDirection: description ? 'column' : 'row',
-				alignItems: description ? 'flex-start' : 'center',
-				justifyContent: description ? 'center' : 'space-between',
-				flex: 1,
-				minWidth: 0,
-				gap: description ? '2px' : '8px'
-			}}
-		>
-			<span
-				className="text-text"
+
+		<div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', minWidth: 0, gap: '8px' }}>
+			<div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+				<span
+					className="text-text"
+					style={{
+						fontSize: '14px',
+						fontWeight: '600',
+						whiteSpace: 'nowrap'
+					}}
+				>
+					{title}
+				</span>
+
+				{description && (
+					<span
+						className="text-muted"
+						style={{
+							fontSize: '12px',
+							lineHeight: '1.4',
+							whiteSpace: 'normal'
+						}}
+					>
+						{description}
+					</span>
+				)}
+			</div>
+
+			<div
+				className="text-muted"
 				style={{
+					display: 'flex',
+					alignItems: 'center',
+					gap: '4px',
 					fontSize: '13px',
 					fontWeight: '500',
-					whiteSpace: 'nowrap'
+					whiteSpace: 'nowrap',
+					flexShrink: 0
 				}}
 			>
-				{title}
-			</span>
-
-			{description ? (
-				<span
-					className="text-muted"
-					style={{
-						fontSize: '12px',
-						lineHeight: '1.4',
-						whiteSpace: 'normal'
-					}}
-				>
-					{description}
-				</span>
-			) : (
-				<div
-					className="text-muted"
-					style={{
-						display: 'flex',
-						alignItems: 'center',
-						gap: '4px',
-						fontSize: '13px',
-						fontWeight: '500',
-						whiteSpace: 'nowrap',
-						overflow: 'hidden',
-						textOverflow: 'ellipsis'
-					}}
-				>
-					{value}
-					{subValue && (
-						<span style={{ opacity: 0.7 }}>
-							• {subValue}
-						</span>
-					)}
-				</div>
-			)}
+				{value}
+				{subValue && (
+					<span style={{ opacity: 0.7 }}>
+						• {subValue}
+					</span>
+				)}
+			</div>
 		</div>
+
 		{onClick && (
-			<ArrowRight size={14} className="text-muted" style={{ flexShrink: 0, marginTop: description ? '4px' : '0' }} />
+			<ArrowRight size={14} className="text-muted" style={{ flexShrink: 0 }} />
 		)}
 	</div>
 );
@@ -141,7 +138,6 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 		[network]
 	);
 
-	// Load storage account state
 	const loadStorageInfo = useCallback(async () => {
 		if (!client || !storageAddress) {
 			setLoading(false);
@@ -151,25 +147,116 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 		try {
 			setLoading(true);
 			const storageAccount = KeetaNet.lib.Account.fromPublicKeyString(storageAddress);
-			const state = await client.state({ account: storageAccount }) as {
-				info?: {
-					name?: string;
-					description?: string;
-					defaultPermission?: { base?: { flags?: string[] }};
-				};
-			};
+
+			// 1. Fetch Basic Info & Access Control
+			const state = await client.state({ account: storageAccount });
+
+			// Debug: Log what we receive from the SDK
+			secureLogger.info('StorageDetail: Raw state from SDK', {
+				storageAddress,
+				infoKeys: state.info ? Object.keys(state.info) : [],
+				defaultPermission: state.info?.defaultPermission,
+				defaultPermissionType: typeof state.info?.defaultPermission
+			});
 
 			const info = state.info ?? {};
-			const flags = Array.isArray(info.defaultPermission?.base?.flags)
-				? (info.defaultPermission?.base?.flags as string[])
-				: [];
+
+			// The SDK may return defaultPermission in different formats:
+			// 1. Decoded: { base: { flags: ['ACCESS', ...] }}
+			// 2. Encoded: ["0x601", "0x0"]
+			// We need to handle both cases
+			let flags: string[] = [];
+
+			if (info.defaultPermission) {
+				if (typeof info.defaultPermission === 'object' && 'base' in info.defaultPermission) {
+					// Decoded format
+					const base = (info.defaultPermission as { base?: { flags?: string[] }}).base;
+					flags = Array.isArray(base?.flags) ? base.flags : [];
+				} else if (Array.isArray(info.defaultPermission)) {
+					// Encoded format - we need to decode it
+					// The first element is the flag bitmask as hex string
+					const encoded = info.defaultPermission as string[];
+					if (encoded.length >= 1 && typeof encoded[0] === 'string') {
+						const hexVal = encoded[0].startsWith('0x') ? encoded[0] : `0x${encoded[0]}`;
+						const bitmask = parseInt(hexVal, 16);
+
+						// Decode common flags based on bit positions
+						// Bit 0 = ACCESS, Bit 9 = STORAGE_CAN_HOLD, Bit 10 = STORAGE_DEPOSIT
+						if ((bitmask & 0x1) !== 0) flags.push('ACCESS');
+						if ((bitmask & 0x200) !== 0) flags.push('STORAGE_CAN_HOLD');
+						if ((bitmask & 0x400) !== 0) flags.push('STORAGE_DEPOSIT');
+
+						secureLogger.info('StorageDetail: Decoded encoded permissions', {
+							encoded,
+							bitmask,
+							decodedFlags: flags
+						});
+					}
+				}
+			}
+
+			secureLogger.info('StorageDetail: Extracted flags', { flags });
+
+			// 2. Fetch Blocked Accounts
+			let blockedCount = 0;
+			try {
+				const blockedAccounts = await getBlockedAccountsFromSDK(client, storageAccount);
+				blockedCount = blockedAccounts.length;
+			} catch (err) {
+				secureLogger.error('Failed to load blocked accounts count', err);
+			}
+
+			// 3. Fetch Admins
+			let adminCount = 0;
+			try {
+				const aclEntries = await client.listACLsByEntity({ account: storageAccount });
+				const adminAcls = aclEntries.filter(acl => {
+					const permFlags = acl.permissions?.base?.flags || [];
+					return permFlags.some(flag =>
+						flag === 'OWNER' ||
+						flag === 'ADMIN' ||
+						flag === 'STORAGE_DEPOSIT' ||
+						flag === 'STORAGE_CAN_HOLD' ||
+						flag === 'UPDATE_INFO' ||
+						flag === 'PERMISSION_DELEGATE_ADD' ||
+						flag === 'PERMISSION_DELEGATE_REMOVE'
+					);
+				});
+				adminCount = adminAcls.length;
+			} catch (err) {
+				secureLogger.error('Failed to load admin count', err);
+			}
+
+			const isPublic = flags.includes('ACCESS');
+
+			// Resolve name: Check metadata for mixed-case name, fallback to info.name
+			let displayName = typeof info.name === 'string' && info.name.trim() ? info.name : 'Storage Account';
+
+			if (typeof info.metadata === 'string' && info.metadata) {
+				try {
+					const parsed = JSON.parse(info.metadata);
+					if (parsed && typeof parsed.name === 'string' && parsed.name.trim()) {
+						displayName = parsed.name;
+					}
+				} catch {
+					// Invalid JSON, ignore
+				}
+			}
+
+			secureLogger.info('StorageDetail: Setting storage info', {
+				isPublic,
+				flags,
+				name: displayName
+			});
 
 			setStorageInfo({
-				name: typeof info.name === 'string' && info.name.trim() ? info.name : 'Storage Account',
+				name: displayName,
 				description: typeof info.description === 'string' ? info.description : '',
-				isPublic: flags.includes('ACCESS'),
+				isPublic,
 				canDeposit: flags.includes('STORAGE_DEPOSIT'),
-				canHold: flags.includes('STORAGE_CAN_HOLD')
+				canHold: flags.includes('STORAGE_CAN_HOLD'),
+				adminCount,
+				blockedCount
 			});
 		} catch (e) {
 			secureLogger.error('StorageDetail: failed to load storage info', e);
@@ -178,7 +265,9 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 				description: '',
 				isPublic: false,
 				canDeposit: false,
-				canHold: false
+				canHold: false,
+				adminCount: 0,
+				blockedCount: 0
 			});
 		} finally {
 			setLoading(false);
@@ -347,7 +436,7 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 
 					{/* Configuration Section */}
 					<div className="token-card-list" style={{ gap: '8px' }}>
-						<h3 className="text-xs font-semibold uppercase tracking-wider text-muted mb-1 pl-1">
+						<h3 className="text-xs font-semibold text-muted mb-1 pl-1">
 							Configuration
 						</h3>
 
@@ -362,7 +451,7 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 
 					{/* Lists Section */}
 					<div className="token-card-list" style={{ marginTop: '20px', gap: '8px' }}>
-						<h3 className="text-xs font-semibold uppercase tracking-wider text-muted mb-1 pl-1">
+						<h3 className="text-xs font-semibold text-muted mb-1 pl-1">
 							Manage Lists
 						</h3>
 
@@ -372,6 +461,7 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 								icon={<UserX size={16} />}
 								title="Blocked Accounts"
 								description="Manage users restricted from this storage"
+								value={storageInfo?.blockedCount !== undefined ? storageInfo.blockedCount.toString() : '0'}
 								onClick={() => setView('BLOCKED_ACCOUNTS')}
 							/>
 						)}
@@ -391,13 +481,14 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 							icon={<Shield size={16} />}
 							title="Admins"
 							description="Manage users with administrative privileges"
+							value={storageInfo?.adminCount !== undefined ? storageInfo.adminCount.toString() : '0'}
 							onClick={() => setView('ADMINS')}
 						/>
 					</div>
 
 					{/* Actions Section */}
 					<div className="token-card-list" style={{ marginTop: '8px', gap: '8px' }}>
-						<h3 className="text-xs font-semibold uppercase tracking-wider text-muted mb-1 pl-1">
+						<h3 className="text-xs font-semibold text-muted mb-1 pl-1">
 							Actions
 						</h3>
 

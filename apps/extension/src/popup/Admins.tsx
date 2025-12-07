@@ -83,35 +83,29 @@ const AdminRow: React.FC<{
 				</div>
 			</div>
 			<div className="contacts-row-actions">
-				<Button
+				<button
 					type="button"
-					className="contacts-row-action"
+					className={`contacts-row-action ${copied ? 'contacts-row-action--success' : ''}`}
 					onClick={handleCopy}
+					aria-label="Copy address"
 					title="Copy address"
-					variant="surface"
-					size="compact"
 				>
-					{copied ? (
-						<Copy size={14} className="text-green-500" />
-					) : (
-						<Copy size={14} />
-					)}
-				</Button>
-				<Button
+					<Copy size={16} />
+				</button>
+				<button
 					type="button"
-					className="contacts-row-action"
+					className="contacts-row-action contacts-row-action--danger"
 					onClick={() => onRemove(admin)}
 					disabled={removing}
+					aria-label="Remove admin"
 					title="Remove admin"
-					variant="surface"
-					size="compact"
 				>
 					{removing ? (
-						<Loader2 size={14} className="animate-spin" />
+						<Loader2 size={16} className="animate-spin" />
 					) : (
-						<Trash2 size={14} />
+						<Trash2 size={16} />
 					)}
-				</Button>
+				</button>
 			</div>
 			<div className="contacts-row-permissions">
 				<span className={`permission-tag ${getPermissionColor(admin.permissions)}`}>
@@ -154,12 +148,12 @@ const Admins: React.FC<AdminsProps> = ({
 				// Admin permissions include: OWNER, ADMIN, TOKEN_ADMIN_SUPPLY, TOKEN_ADMIN_MODIFY_BALANCE, etc.
 				return flags.some(flag =>
 					flag === 'OWNER' ||
-          flag === 'ADMIN' ||
-          flag === 'TOKEN_ADMIN_SUPPLY' ||
-          flag === 'TOKEN_ADMIN_MODIFY_BALANCE' ||
-          flag === 'UPDATE_INFO' ||
-          flag === 'PERMISSION_DELEGATE_ADD' ||
-          flag === 'PERMISSION_DELEGATE_REMOVE'
+					flag === 'ADMIN' ||
+					flag === 'TOKEN_ADMIN_SUPPLY' ||
+					flag === 'TOKEN_ADMIN_MODIFY_BALANCE' ||
+					flag === 'UPDATE_INFO' ||
+					flag === 'PERMISSION_DELEGATE_ADD' ||
+					flag === 'PERMISSION_DELEGATE_REMOVE'
 				);
 			});
 
@@ -269,12 +263,12 @@ const Admins: React.FC<AdminsProps> = ({
 				// First, remove all admin-type flags except OWNER and ACCESS (if not already handled)
 				const adminFlagsToRemove = admin.permissions.filter(
 					flag => flag !== 'OWNER' && flag !== 'ACCESS' &&
-          (flag === 'ADMIN' ||
-           flag === 'TOKEN_ADMIN_SUPPLY' ||
-           flag === 'TOKEN_ADMIN_MODIFY_BALANCE' ||
-           flag === 'UPDATE_INFO' ||
-           flag === 'PERMISSION_DELEGATE_ADD' ||
-           flag === 'PERMISSION_DELEGATE_REMOVE')
+						(flag === 'ADMIN' ||
+							flag === 'TOKEN_ADMIN_SUPPLY' ||
+							flag === 'TOKEN_ADMIN_MODIFY_BALANCE' ||
+							flag === 'UPDATE_INFO' ||
+							flag === 'PERMISSION_DELEGATE_ADD' ||
+							flag === 'PERMISSION_DELEGATE_REMOVE')
 				);
 
 				if (adminFlagsToRemove.length > 0) {
@@ -306,10 +300,10 @@ const Admins: React.FC<AdminsProps> = ({
 				// Non-owner can only remove delegable flags (no ADMIN/OWNER/ACCESS)
 				const delegableFlags = admin.permissions.filter(flag =>
 					flag === 'TOKEN_ADMIN_SUPPLY' ||
-          flag === 'TOKEN_ADMIN_MODIFY_BALANCE' ||
-          flag === 'UPDATE_INFO' ||
-          flag === 'PERMISSION_DELEGATE_ADD' ||
-          flag === 'PERMISSION_DELEGATE_REMOVE'
+					flag === 'TOKEN_ADMIN_MODIFY_BALANCE' ||
+					flag === 'UPDATE_INFO' ||
+					flag === 'PERMISSION_DELEGATE_ADD' ||
+					flag === 'PERMISSION_DELEGATE_REMOVE'
 				);
 
 				if (delegableFlags.length > 0) {
@@ -343,10 +337,10 @@ const Admins: React.FC<AdminsProps> = ({
 			if (errorMessage.includes('Invalid number of owners') || errorMessage.includes('Got 0/1')) {
 				alert(
 					'Cannot remove ownership: The network currently enforces "exactly 1 owner" validation.\n\n' +
-          'This is a network-level limitation enforced by node voting logic. ' +
-          'The check requiring exactly 1 owner needs to be removed at the network protocol level ' +
-          'before ownership can be completely revoked.\n\n' +
-          'Error: ' + errorMessage
+					'This is a network-level limitation enforced by node voting logic. ' +
+					'The check requiring exactly 1 owner needs to be removed at the network protocol level ' +
+					'before ownership can be completely revoked.\n\n' +
+					'Error: ' + errorMessage
 				);
 			} else {
 				alert(`Failed to remove admin account: ${errorMessage}`);

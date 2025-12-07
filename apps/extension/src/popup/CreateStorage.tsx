@@ -1,12 +1,14 @@
 import React from 'react';
 import { CheckCircle2, HardDrive, Loader2 } from 'lucide-react';
 import { z } from 'zod';
-import { Button, Checkbox, Input, Textarea } from '~/components/ui';
+import { Button, Checkbox, Input } from '~/components/ui';
 import { useUserClient } from '~/lib/use-user-client';
 import { useMountedRef } from '~/lib/use-mounted-ref';
 import { sanitizeAndReportInput } from '~/lib/ui-security';
-import { createStorageAccount } from '~/lib/storage-creation';
+import { createStorageAccount, estimateCreateStorageFee } from '~/lib/storage-creation';
 import { secureLogger } from '~/lib/secure-logger';
+import { PopupPageHeader } from './components/PopupPageHeader';
+import { formatTokenAmountWithCommas } from '~/lib/keeta-amount-utils';
 
 const StoragePermissionSchema = z.enum(['ACCESS', 'STORAGE_DEPOSIT', 'STORAGE_CAN_HOLD']);
 
@@ -84,6 +86,8 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 	const [errors, setErrors] = React.useState<FormErrors>({});
 	const [isSubmitting, setIsSubmitting] = React.useState(false);
 	const [createdAddress, setCreatedAddress] = React.useState<string | null>(null);
+	const [fee, setFee] = React.useState<bigint | null>(null);
+	const [feeLoading, setFeeLoading] = React.useState(false);
 
 	const explorerBase = React.useMemo(
 		() => (network === 'main' ? 'https://explorer.keeta.com/account/' : 'https://explorer.test.keeta.com/account/'),
@@ -164,12 +168,14 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 
 			try {
 				const { name, description, metadata, permissions } = validationResult.data;
+				const hasPublicAccess = permissions.includes('ACCESS');
+				const effectivePermissions: StoragePermission[] = hasPublicAccess ? permissions : [];
 				const storageAddress = await createStorageAccount({
 					client,
 					name,
 					description: description ?? '',
 					metadata: metadata ?? '',
-					permissions
+					permissions: effectivePermissions
 				});
 
 				secureLogger.info('Storage account created', { storageAddress });
@@ -201,17 +207,69 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 		[client, formState.description, formState.metadata, formState.name, mountedRef, onCreated, selectedPermissions]
 	);
 
+	React.useEffect(() => {
+		let isActive = true;
+		const fetchFee = async () => {
+			if (!client) return;
+
+			// Simple debounce by checking isActive after delay
+			setFeeLoading(true);
+			try {
+				// Estimate based on current form
+				const estimated = await estimateCreateStorageFee({
+					client,
+					name: formState.name,
+					description: formState.description,
+					metadata: formState.metadata,
+					permissions: selectedPermissions
+				});
+				if (isActive) {
+					let nextFee: bigint | null = null;
+					try {
+						const trimmed = estimated.trim();
+						nextFee = trimmed ? BigInt(trimmed) : 0n;
+					} catch {
+						nextFee = null;
+					}
+					setFee(nextFee);
+				}
+			} catch (e) {
+				// ignore
+			} finally {
+				if (isActive) setFeeLoading(false);
+			}
+		};
+
+		const timer = setTimeout(fetchFee, 500);
+		return() => {
+			isActive = false;
+			clearTimeout(timer);
+		};
+	}, [client, formState.name, formState.description, formState.metadata, selectedPermissions]);
+
+	const formattedFee = React.useMemo(() => {
+		if (fee === null) return'—';
+		// Assuming 8 decimal places for KIS/KTA network fee
+		return`${formatTokenAmountWithCommas(fee, 8)} KIS`;
+	}, [fee]);
+
 	// Build footer content
 	const footerContent = React.useMemo(() => (
-		<div className="pinned-actions">
-			<div className="mt-2 mb-2 text-center">
-				<span className="text-sm text-muted-foreground">Operation Fee: ~0.001 KIS</span>
+		<>
+			<div className="operation-fee-row">
+				<span className="operation-fee-label">Operation Fee:</span>
+				<span className="operation-fee-value">
+					{feeLoading ? (
+						<span className="animate-pulse">Calculating...</span>
+					) : (
+						formattedFee
+					)}
+				</span>
 			</div>
-
 			<Button
 				type="submit"
 				form="createStorageForm"
-				className="add-contact-submit w-full"
+				className="w-full"
 				disabled={isSubmitting || !formState.name.trim()}
 				variant="primary"
 			>
@@ -227,7 +285,7 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 					</>
 				)}
 			</Button>
-		</div>
+		</>
 	), [isSubmitting, formState.name]);
 
 	React.useEffect(() => {
@@ -241,9 +299,11 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 	return(
 		<div className="create-storage-content">
 			<div className="contacts-content">
-				<div className="unified-page-header">
-					<h1>Create Storage</h1>
-					<p>Provision a storage account using the KeetaNet SDK.</p>
+				<div className="p-4 pt-0">
+					<PopupPageHeader
+						title="Create Storage"
+						subtitle="Provision a storage account using the KeetaNet SDK."
+					/>
 				</div>
 
 				<section className="add-contact-section">
@@ -290,7 +350,7 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 							) : null}
 						</div>
 
-						<div className="add-contact-label">
+						{/* <div className="add-contact-label">
 							<label htmlFor="storage-metadata">Metadata (optional)</label>
 							<Textarea
 								id="storage-metadata"
@@ -306,7 +366,7 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 									{errors.metadata}
 								</span>
 							) : null}
-						</div>
+						</div> */}
 
 						<div className="add-contact-label">
 							<label>Default permissions</label>

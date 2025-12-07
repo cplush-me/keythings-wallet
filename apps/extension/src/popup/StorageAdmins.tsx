@@ -79,35 +79,29 @@ const AdminRow: React.FC<{
 				</div>
 			</div>
 			<div className="contacts-row-actions">
-				<Button
+				<button
 					type="button"
-					className="contacts-row-action"
+					className={`contacts-row-action ${copied ? 'contacts-row-action--success' : ''}`}
 					onClick={handleCopy}
+					aria-label="Copy address"
 					title="Copy address"
-					variant="surface"
-					size="compact"
 				>
-					{copied ? (
-						<Copy size={14} className="text-green-500" />
-					) : (
-						<Copy size={14} />
-					)}
-				</Button>
-				<Button
+					<Copy size={16} />
+				</button>
+				<button
 					type="button"
-					className="contacts-row-action"
+					className="contacts-row-action contacts-row-action--danger"
 					onClick={() => onRemove(admin)}
 					disabled={removing}
+					aria-label="Remove admin"
 					title="Remove admin"
-					variant="surface"
-					size="compact"
 				>
 					{removing ? (
-						<Loader2 size={14} className="animate-spin" />
+						<Loader2 size={16} className="animate-spin" />
 					) : (
-						<Trash2 size={14} />
+						<Trash2 size={16} />
 					)}
-				</Button>
+				</button>
 			</div>
 			<div className="contacts-row-permissions">
 				<span className={`permission-tag ${getPermissionColor(admin.permissions)}`}>
@@ -149,12 +143,12 @@ export const StorageAdmins: React.FC<StorageAdminsProps> = ({
 				// Admin permissions for storage include: OWNER, ADMIN, STORAGE_DEPOSIT, STORAGE_CAN_HOLD, etc.
 				return flags.some(flag =>
 					flag === 'OWNER' ||
-                    flag === 'ADMIN' ||
-                    flag === 'STORAGE_DEPOSIT' ||
-                    flag === 'STORAGE_CAN_HOLD' ||
-                    flag === 'UPDATE_INFO' ||
-                    flag === 'PERMISSION_DELEGATE_ADD' ||
-                    flag === 'PERMISSION_DELEGATE_REMOVE'
+					flag === 'ADMIN' ||
+					flag === 'STORAGE_DEPOSIT' ||
+					flag === 'STORAGE_CAN_HOLD' ||
+					flag === 'UPDATE_INFO' ||
+					flag === 'PERMISSION_DELEGATE_ADD' ||
+					flag === 'PERMISSION_DELEGATE_REMOVE'
 				);
 			});
 
@@ -250,12 +244,12 @@ export const StorageAdmins: React.FC<StorageAdminsProps> = ({
 				// Owner can remove all admin permissions
 				const adminFlagsToRemove = admin.permissions.filter(
 					flag => flag !== 'OWNER' && flag !== 'ACCESS' &&
-                        (flag === 'ADMIN' ||
-                            flag === 'STORAGE_DEPOSIT' ||
-                            flag === 'STORAGE_CAN_HOLD' ||
-                            flag === 'UPDATE_INFO' ||
-                            flag === 'PERMISSION_DELEGATE_ADD' ||
-                            flag === 'PERMISSION_DELEGATE_REMOVE')
+						(flag === 'ADMIN' ||
+							flag === 'STORAGE_DEPOSIT' ||
+							flag === 'STORAGE_CAN_HOLD' ||
+							flag === 'UPDATE_INFO' ||
+							flag === 'PERMISSION_DELEGATE_ADD' ||
+							flag === 'PERMISSION_DELEGATE_REMOVE')
 				);
 
 				if (adminFlagsToRemove.length > 0) {
@@ -284,10 +278,10 @@ export const StorageAdmins: React.FC<StorageAdminsProps> = ({
 				// Non-owner can only remove delegable flags
 				const delegableFlags = admin.permissions.filter(flag =>
 					flag === 'STORAGE_DEPOSIT' ||
-                    flag === 'STORAGE_CAN_HOLD' ||
-                    flag === 'UPDATE_INFO' ||
-                    flag === 'PERMISSION_DELEGATE_ADD' ||
-                    flag === 'PERMISSION_DELEGATE_REMOVE'
+					flag === 'STORAGE_CAN_HOLD' ||
+					flag === 'UPDATE_INFO' ||
+					flag === 'PERMISSION_DELEGATE_ADD' ||
+					flag === 'PERMISSION_DELEGATE_REMOVE'
 				);
 
 				if (delegableFlags.length > 0) {
@@ -318,7 +312,7 @@ export const StorageAdmins: React.FC<StorageAdminsProps> = ({
 			if (errorMessage.includes('Invalid number of owners') || errorMessage.includes('Got 0/1')) {
 				alert(
 					'Cannot remove ownership: The network currently enforces "exactly 1 owner" validation.\n\n' +
-                    'Error: ' + errorMessage
+					'Error: ' + errorMessage
 				);
 			} else {
 				alert(`Failed to remove admin account: ${errorMessage}`);
