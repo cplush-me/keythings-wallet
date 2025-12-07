@@ -18,7 +18,7 @@ const truncateAddress = (address: string, startChars = 6, endChars = 4): string 
 	if (!address || address.length <= startChars + endChars + 3) {
 		return address;
 	}
-	return`${address.slice(0, startChars)}...${address.slice(-endChars)}`;
+	return `${address.slice(0, startChars)}...${address.slice(-endChars)}`;
 };
 
 type StorageRow = {
@@ -120,7 +120,7 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack })
 					return true;
 				}
 				// Simple numeric JSON detection (e.g. "123", "-10.5")
-				return(/^[+-]?[0-9.eE\s]+$/.test(candidate));
+				return (/^[+-]?[0-9.eE\s]+$/.test(candidate));
 			};
 
 			const tryParse = (value: string): string | undefined => {
@@ -199,11 +199,11 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack })
 								const entityAddress = acl.entity?.publicKeyString?.get?.() ?? '';
 								const info = acl.info;
 								const balances = acl.balances || [];
-								const held = balances.find((b: { token: { publicKeyString: { get: () => string }}; balance?: bigint }) => b.token?.publicKeyString?.get?.() === entityAddress)?.balance ?? 0n;
+								const held = balances.find((b: { token: { publicKeyString: { get: () => string } }; balance?: bigint }) => b.token?.publicKeyString?.get?.() === entityAddress)?.balance ?? 0n;
 								const total = info?.supply ?? 0n;
 								const distributed = total - held;
 
-								return({
+								return ({
 									address: entityAddress,
 									name: info?.name || `Storage ${entityAddress.slice(0, 8)}...`,
 									supply: total,
@@ -244,7 +244,7 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack })
 								publicKeyString?: { toString?: () => string };
 								toString?: () => string;
 							};
-							return(
+							return (
 								withAddress.publicKeyString?.toString?.() ||
 								withAddress.toString?.() ||
 								String(entity)
@@ -277,7 +277,7 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack })
 					const description = infoDescription || infoName;
 					const metadata = deriveMetadata(info.metadata);
 
-					return({
+					return ({
 						address: entityAddress,
 						name: displayName,
 						description,
@@ -343,7 +343,7 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack })
 			const truncatedAddr = truncateAddress(storage.address);
 			const hasPermissions = storage.permissions?.allowDeposits || storage.permissions?.allowHolding;
 
-			return(
+			return (
 				<div
 					key={storage.address}
 					className="storage-card"
@@ -361,11 +361,8 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack })
 						<Database size={18} />
 					</div>
 					<div className="storage-card-content">
-						<div className="storage-card-name">{displayName}</div>
+						<div className="storage-card-name" title={displayName}>{displayName}</div>
 						<div className="storage-card-address">{truncatedAddr}</div>
-						{storage.metadata && (
-							<div className="storage-card-metadata">{storage.metadata}</div>
-						)}
 						{hasPermissions && (
 							<div className="storage-card-badges">
 								{storage.permissions?.allowDeposits && (
@@ -408,7 +405,7 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack })
 	}, [onFooterChange]);
 
 	if (selectedStorageAddress) {
-		return(
+		return (
 			<StorageDetail
 				storageAddress={selectedStorageAddress}
 				onBack={() => {
@@ -419,7 +416,7 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack })
 		);
 	}
 
-	return(
+	return (
 		<PopupShellAction
 			title="Manage Storage"
 			titleIcon={<Database size={16} />}

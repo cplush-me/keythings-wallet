@@ -2,12 +2,13 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Database, Loader2, Globe, Lock } from 'lucide-react';
 import { PopupShellAction } from './components/PopupShellAction';
 import { PopupPageHeader } from './components/PopupPageHeader';
-import { Checkbox, Banner, Button } from '~/components/ui';
+import { Banner, Button } from '~/components/ui';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import { toBaseFlagNames } from '../lib/permissions-utils';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import './pages/storage.css';
+import './pages/storage-acl.css';
 
 type StoragePermissionsProps = {
 	storageAddress: string;
@@ -26,7 +27,8 @@ export const StoragePermissions: React.FC<StoragePermissionsProps> = ({
 	const [metadata, setMetadata] = useState('');
 
 	const [defaultFlags, setDefaultFlags] = useState<string[]>([]);
-	const [isPublic, setIsPublic] = useState(false);
+	const [accessMode, setAccessMode] = useState<'public' | 'private'>('private'); // Managed state
+	const [initialAccessMode, setInitialAccessMode] = useState<'public' | 'private'>('private');
 
 	const [formError, setFormError] = useState<string | null>(null);
 	const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -46,7 +48,7 @@ export const StoragePermissions: React.FC<StoragePermissionsProps> = ({
 					name?: string;
 					description?: string;
 					metadata?: string;
-					defaultPermission?: { base?: { flags?: string[] }};
+					defaultPermission?: { base?: { flags?: string[] } };
 				};
 			};
 
@@ -60,7 +62,9 @@ export const StoragePermissions: React.FC<StoragePermissionsProps> = ({
 				: [];
 
 			setDefaultFlags(flags);
-			setIsPublic(flags.includes('ACCESS'));
+			const mode = flags.includes('ACCESS') ? 'public' : 'private';
+			setAccessMode(mode);
+			setInitialAccessMode(mode);
 
 		} catch (e) {
 			secureLogger.error('StoragePermissions: failed to load storage account state', e);
@@ -72,23 +76,6 @@ export const StoragePermissions: React.FC<StoragePermissionsProps> = ({
 	useEffect(() => {
 		void loadState();
 	}, [loadState]);
-
-	const handleTogglePublic = async (checked: boolean) => {
-		const newIsPublic = checked;
-		let newFlags = [...defaultFlags];
-
-		if (newIsPublic) {
-			if (!newFlags.includes('ACCESS')) {
-				newFlags.push('ACCESS');
-			}
-		} else {
-			newFlags = newFlags.filter(f => f !== 'ACCESS');
-		}
-
-		// Optimistic update
-		setIsPublic(newIsPublic);
-		setDefaultFlags(newFlags);
-	};
 
 	const handleSaveResponse = async () => {
 		if (!client || !storageAddress) {
@@ -103,7 +90,17 @@ export const StoragePermissions: React.FC<StoragePermissionsProps> = ({
 
 			const storageAccount = KeetaNet.lib.Account.fromPublicKeyString(storageAddress);
 
-			const normalised = toBaseFlagNames(defaultFlags);
+			// Update flags based on new access mode
+			let newFlags = [...defaultFlags];
+			if (accessMode === 'public') {
+				if (!newFlags.includes('ACCESS')) {
+					newFlags.push('ACCESS');
+				}
+			} else {
+				newFlags = newFlags.filter(f => f !== 'ACCESS');
+			}
+
+			const normalised = toBaseFlagNames(newFlags);
 			const defaultPermissions = new KeetaNet.lib.Permissions(normalised);
 
 			const builder = client.initBuilder();
@@ -120,8 +117,12 @@ export const StoragePermissions: React.FC<StoragePermissionsProps> = ({
 			await builder.computeBlocks();
 			const result = await client.publishBuilder(builder);
 
-			setSuccessMessage(`Storage is now ${isPublic ? 'Public' : 'Private'}.`);
-			await loadState();
+			setSuccessMessage(`Storage is now ${accessMode === 'public' ? 'Public' : 'Private'}.`);
+			// Update initial state so we know if it changed again
+			setInitialAccessMode(accessMode);
+			setDefaultFlags(newFlags);
+
+			// await loadState(); // No need to full reload if we trust the update, but good for consistency. 
 		} catch (e) {
 			secureLogger.error('StoragePermissions: failed to save permissions', e);
 			setFormError('Failed to update storage permissions.');
@@ -131,8 +132,9 @@ export const StoragePermissions: React.FC<StoragePermissionsProps> = ({
 	};
 
 	const hasAccessToManage = !!account && !!client;
+	const hasChanges = accessMode !== initialAccessMode;
 
-	return(
+	return (
 		<PopupShellAction
 			title="Permissions"
 			titleIcon={<Database size={16} />}
@@ -140,10 +142,11 @@ export const StoragePermissions: React.FC<StoragePermissionsProps> = ({
 			className="storage-detail-page"
 		>
 			<div className="manage-storage-content">
-				<PopupPageHeader
-					title="Access Control"
-					subtitle="Manage who can access and control this storage account."
-				/>
+				{/* Header matching Token UI */}
+				<div className="text-center mb-6">
+					<h1 className="text-lg font-semibold mb-1">Public Access</h1>
+					<p className="text-sm text-muted">Configure who can access and use this storage</p>
+				</div>
 
 				<div className="manage-storage-scroll-container">
 					{successMessage && (
@@ -162,46 +165,71 @@ export const StoragePermissions: React.FC<StoragePermissionsProps> = ({
 						</div>
 					)}
 
-					{/* Access Mode Section */}
-					<div className="token-field-section">
-						<h3 className="section-title text-sm font-semibold mb-3">Visibility</h3>
-						<div className="bg-surface rounded-md border border-border p-4">
-							<div className="flex items-start justify-between">
-								<div className="flex gap-3">
-									<div className={`mt-1 p-2 rounded-full ${isPublic ? 'bg-primary/10 text-primary' : 'bg-muted/10 text-muted'}`}>
-										{isPublic ? <Globe size={20} /> : <Lock size={20} />}
-									</div>
-									<div>
-										<h4 className="font-medium text-sm">{isPublic ? 'Public Storage' : 'Private Storage'}</h4>
-										<p className="text-xs text-muted-foreground mt-1 max-w-[240px]">
-											{isPublic
-												? 'Anyone can read data from this storage account. You can block specific users below.'
-												: 'Only you and approved users can read data. You must approve users below.'}
-										</p>
-									</div>
+					{/* Access Mode Options - "Radio Card" Style */}
+					<div className="wallet-access-container">
+						{/* Private Mode Option */}
+						<div
+							className={`wallet-access-option ${accessMode === 'private' ? 'selected' : ''}`}
+							onClick={() => !loading && hasAccessToManage && setAccessMode('private')}
+							role="button"
+							tabIndex={0}
+							style={{ opacity: loading || !hasAccessToManage ? 0.6 : 1 }}
+						>
+							<div className="wallet-access-option-content">
+								<div className="wallet-access-option-icon">
+									<Lock size={20} />
 								</div>
-								<Checkbox
-									checked={isPublic}
-									onCheckedChange={handleTogglePublic}
-									disabled={savingPermissions || loading}
-								/>
+								<div className="wallet-access-option-text">
+									<div className="wallet-access-option-title">Private Mode</div>
+									<div className="wallet-access-option-description">All wallets blocked; approve exceptions</div>
+								</div>
+								<div className="wallet-access-option-radio">
+									<div className={`radio-button ${accessMode === 'private' ? 'selected' : ''}`} />
+								</div>
 							</div>
+						</div>
 
-							<div className="mt-4 pt-4 border-t border-border">
-								<Button
-									type="button"
-									variant="primary"
-									size="compact"
-									className="w-full"
-									onClick={handleSaveResponse}
-									disabled={savingPermissions || loading || !hasAccessToManage}
-								>
-									{savingPermissions ? <Loader2 size={14} className="animate-spin mr-2" /> : null}
-									Update Visibility
-								</Button>
+						{/* Public Mode Option */}
+						<div
+							className={`wallet-access-option ${accessMode === 'public' ? 'selected' : ''}`}
+							onClick={() => !loading && hasAccessToManage && setAccessMode('public')}
+							role="button"
+							tabIndex={0}
+							style={{ opacity: loading || !hasAccessToManage ? 0.6 : 1 }}
+						>
+							<div className="wallet-access-option-content">
+								<div className="wallet-access-option-icon">
+									<Globe size={20} />
+								</div>
+								<div className="wallet-access-option-text">
+									<div className="wallet-access-option-title">Public Mode</div>
+									<div className="wallet-access-option-description">Open to all wallets; block exceptions</div>
+								</div>
+								<div className="wallet-access-option-radio">
+									<div className={`radio-button ${accessMode === 'public' ? 'selected' : ''}`} />
+								</div>
 							</div>
 						</div>
 					</div>
+				</div>
+
+				{/* Footer Actions */}
+				<div className="pinned-actions" style={{ marginTop: 'auto', paddingTop: '16px' }}>
+					<div className="operation-fee-row">
+						<span>Operation Fee:</span>
+						<span>-</span>
+					</div>
+					<Button
+						type="button"
+						variant="primary"
+						size="default"
+						className="w-full"
+						onClick={handleSaveResponse}
+						disabled={savingPermissions || loading || !hasAccessToManage || !hasChanges}
+					>
+						{savingPermissions ? <Loader2 size={14} className="animate-spin mr-2" /> : null}
+						Save
+					</Button>
 				</div>
 			</div>
 		</PopupShellAction>
