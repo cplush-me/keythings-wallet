@@ -5,7 +5,7 @@ import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import { PopupShellAction } from './components/PopupShellAction';
 import { PopupPageHeader } from './components/PopupPageHeader';
-import { Skeleton } from '~/components/ui';
+
 import StorageDetail from './StorageDetail';
 import { decodeBase64 } from '../lib/base64';
 import { safeParseJsonSimple } from '../lib/safe-json';
@@ -392,14 +392,14 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack })
 	const StorageCardSkeleton: React.FC = () => (
 		<div className="storage-card storage-card--skeleton">
 			<div className="storage-card-icon">
-				<Skeleton className="w-[18px] h-[18px] rounded-full" />
+				<div className="skeleton-icon" />
 			</div>
 			<div className="storage-card-content">
-				<Skeleton className="h-4 w-32 mb-1" />
-				<Skeleton className="h-3 w-24" />
+				<div className="skeleton-text skeleton-text--name" />
+				<div className="skeleton-text skeleton-text--address" />
 			</div>
 			<div className="storage-card-action">
-				<Skeleton className="w-4 h-4 rounded-sm" />
+				<div className="skeleton-action" />
 			</div>
 		</div>
 	);

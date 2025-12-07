@@ -44,7 +44,7 @@ export const serializeForLog = (value: unknown, depth = 0): unknown => {
 
 		const objectValue = value as { toString?: () => string };
 		const hasCustomToString =
-      typeof objectValue.toString === 'function' && objectValue.toString !== Object.prototype.toString;
+			typeof objectValue.toString === 'function' && objectValue.toString !== Object.prototype.toString;
 		if (hasCustomToString) {
 			try {
 				const toStringValue = objectValue.toString?.();
@@ -249,9 +249,9 @@ export const resolveIdentifierAddressFromRecord = (
 
 	if (effects) {
 		const fromEffects =
-      resolveAddressLike(effects.identifier) ??
-      resolveAddressLike(effects.account) ??
-      resolveAddressLike(effects.target);
+			resolveAddressLike(effects.identifier) ??
+			resolveAddressLike(effects.account) ??
+			resolveAddressLike(effects.target);
 
 		if (fromEffects) {
 			return(fromEffects);
@@ -341,9 +341,9 @@ export const resolveIdentifierAddressFromRecord = (
 
 					if (opType === 'CREATE_IDENTIFIER') {
 						const fromOp =
-              resolveAddressLike(opRecord.identifier) ??
-              resolveAddressLike((opRecord as { account?: unknown }).account) ??
-              resolveAddressLike((opRecord as { token?: unknown }).token);
+							resolveAddressLike(opRecord.identifier) ??
+							resolveAddressLike((opRecord as { account?: unknown }).account) ??
+							resolveAddressLike((opRecord as { token?: unknown }).token);
 						if (fromOp) {
 							return(fromOp);
 						}
@@ -496,11 +496,11 @@ export const resolvePermissionsTargetFromRecord = (record: HistoryRecordData): s
 
 					if (opType === 'MODIFY_PERMISSIONS') {
 						const candidate =
-              opRecord.target ??
-              opRecord.account ??
-              opRecord.identifier ??
-              opRecord.token ??
-              opRecord.tokenAddress;
+							opRecord.target ??
+							opRecord.account ??
+							opRecord.identifier ??
+							opRecord.token ??
+							opRecord.tokenAddress;
 						const resolved = resolveAddressLike(candidate);
 						if (resolved) {
 							return(resolved);
@@ -534,9 +534,9 @@ export const normaliseAnchorStatus = (
 
 	if (
 		lower.includes('in_progress') ||
-    lower.includes('in progress') ||
-    lower.includes('processing') ||
-    lower.includes('transferring')
+		lower.includes('in progress') ||
+		lower.includes('processing') ||
+		lower.includes('transferring')
 	) {
 		return({ label: 'In Progress', tone: 'in_progress' });
 	}
@@ -601,7 +601,7 @@ export const resolveTokenAddressFromRecord = (
 
 	// Prefer explicit token fields on the record itself
 	const directCandidate =
-    (record as { tokenAddress?: unknown }).tokenAddress ?? (record as { token?: unknown }).token;
+		(record as { tokenAddress?: unknown }).tokenAddress ?? (record as { token?: unknown }).token;
 
 	let resolved = resolveAddressLike(directCandidate);
 	if (resolved) {
@@ -621,10 +621,10 @@ export const resolveTokenAddressFromRecord = (
 
 	if (effects) {
 		const tokenLike =
-      (effects as { token?: unknown }).token ??
-      (effects as { account?: unknown }).account ??
-      (effects as { target?: unknown }).target ??
-      (effects as { identifier?: unknown }).identifier;
+			(effects as { token?: unknown }).token ??
+			(effects as { account?: unknown }).account ??
+			(effects as { target?: unknown }).target ??
+			(effects as { identifier?: unknown }).identifier;
 
 		resolved = resolveAddressLike(tokenLike);
 		if (resolved) {
@@ -692,9 +692,9 @@ export const resolveTokenAddressFromRecord = (
 
 				// Block-level token hints
 				const blockTokenLike =
-          (stapleBlock as { token?: unknown }).token ??
-          (stapleBlock as { tokenAddress?: unknown }).tokenAddress ??
-          (stapleBlock as { identifier?: unknown }).identifier;
+					(stapleBlock as { token?: unknown }).token ??
+					(stapleBlock as { tokenAddress?: unknown }).tokenAddress ??
+					(stapleBlock as { identifier?: unknown }).identifier;
 
 				const resolvedBlock = resolveAddressLike(blockTokenLike);
 				if (resolvedBlock) {
@@ -740,18 +740,18 @@ export const resolveTokenAddressFromRecord = (
 				const primaryBlock: unknown = blocksForDebug[0];
 				if (primaryBlock && typeof primaryBlock === 'object') {
 					firstBlockToken =
-            (primaryBlock as { token?: unknown }).token ??
-            (primaryBlock as { tokenAddress?: unknown }).tokenAddress ??
-            (primaryBlock as { identifier?: unknown }).identifier;
+						(primaryBlock as { token?: unknown }).token ??
+						(primaryBlock as { tokenAddress?: unknown }).tokenAddress ??
+						(primaryBlock as { identifier?: unknown }).identifier;
 
 					const operationsForDebug = (primaryBlock as { operations?: unknown }).operations;
 					if (Array.isArray(operationsForDebug) && operationsForDebug.length > 0) {
 						const primaryOp: unknown = operationsForDebug[0];
 						if (primaryOp && typeof primaryOp === 'object') {
 							firstOpToken =
-                (primaryOp as { token?: unknown }).token ??
-                (primaryOp as { tokenAddress?: unknown }).tokenAddress ??
-                (primaryOp as { identifier?: unknown }).identifier;
+								(primaryOp as { token?: unknown }).token ??
+								(primaryOp as { tokenAddress?: unknown }).tokenAddress ??
+								(primaryOp as { identifier?: unknown }).identifier;
 						}
 					}
 				}
@@ -778,10 +778,10 @@ export const resolveTokenAddressFromRecord = (
 	// For SEND/RECEIVE, we avoid assuming base token so we don't mislabel non-base transfers.
 	if (
 		baseTokenAddress &&
-    (opType === 'SET_REP' ||
-      opType === 'SET_INFO' ||
-      opType === 'UPDATE_PERMISSIONS' ||
-      opType === 'TOKEN_ADMIN_SUPPLY')
+		(opType === 'SET_REP' ||
+			opType === 'SET_INFO' ||
+			opType === 'UPDATE_PERMISSIONS' ||
+			opType === 'TOKEN_ADMIN_SUPPLY')
 	) {
 		return(baseTokenAddress);
 	}
@@ -878,7 +878,7 @@ export const normalizeHistoryRows = (context: NormalizeHistoryRowsContext): Hist
 		const accountsMap = effects.accounts as { [key: string]: unknown };
 		const accountEntryDirect = accountsMap[accountAddress];
 		const accountEntry =
-      accountEntryDirect ?? Object.entries(accountsMap).find(([key]) => key.trim().toLowerCase() === accountLower)?.[1];
+			accountEntryDirect ?? Object.entries(accountsMap).find(([key]) => key.trim().toLowerCase() === accountLower)?.[1];
 		if (!accountEntry || typeof accountEntry !== 'object') {
 			return(null);
 		}
@@ -942,6 +942,15 @@ export const normalizeHistoryRows = (context: NormalizeHistoryRowsContext): Hist
 		if (type === 'TOKEN_ADMIN_SUPPLY') {
 			return('Mint/Burn');
 		}
+		if (type === 'CREATE_IDENTIFIER') {
+			return('Created Identifier');
+		}
+		if (type === 'MANAGE_CERTIFICATE') {
+			return('Created Certificate');
+		}
+		if (type === 'SET_INFO') {
+			return('Set Info');
+		}
 		return(type || 'UNKNOWN');
 	};
 
@@ -969,8 +978,8 @@ export const normalizeHistoryRows = (context: NormalizeHistoryRowsContext): Hist
 		);
 
 		const isBaseTokenType =
-      baseTokenAddress &&
-      (canonicalType === 'Network Fees' || canonicalType === 'Token Creation Fee');
+			baseTokenAddress &&
+			(canonicalType === 'Network Fees' || canonicalType === 'Token Creation Fee');
 
 		if (!tokenAddress && isBaseTokenType && baseTokenAddress) {
 			tokenAddress = baseTokenAddress;
@@ -1024,7 +1033,7 @@ export const normalizeHistoryRows = (context: NormalizeHistoryRowsContext): Hist
 
 		if (direction === 'neutral') {
 			const canonicalDirection: Direction =
-        canonicalType === 'SEND' ? 'out' : canonicalType === 'RECEIVE' ? 'in' : 'neutral';
+				canonicalType === 'SEND' ? 'out' : canonicalType === 'RECEIVE' ? 'in' : 'neutral';
 			direction = canonicalDirection;
 		}
 
@@ -1070,13 +1079,13 @@ export const normalizeHistoryRows = (context: NormalizeHistoryRowsContext): Hist
 			const unsigned = amountValue < 0n ? -amountValue : amountValue;
 			const unsignedFormatted = formatBalance(unsigned, tokenInfo.decimalPlaces, tokenInfo.fieldType, tokenInfo.ticker);
 			const sign =
-        canonicalType === 'TOKEN_ADMIN_MODIFY_BALANCE' || canonicalType === 'TOKEN_ADMIN_SUPPLY'
-        	? (amountValue > 0n ? '+' : amountValue < 0n ? '-' : '')
-        	: direction === 'out'
-        		? '-'
-        		: direction === 'in'
-        			? '+'
-        			: '';
+				canonicalType === 'TOKEN_ADMIN_MODIFY_BALANCE' || canonicalType === 'TOKEN_ADMIN_SUPPLY'
+					? (amountValue > 0n ? '+' : amountValue < 0n ? '-' : '')
+					: direction === 'out'
+						? '-'
+						: direction === 'in'
+							? '+'
+							: '';
 			formattedAmount = sign ? `${sign}${unsignedFormatted}` : unsignedFormatted;
 		} else if (rawAmount && rawAmount !== '0') {
 			const sign = direction === 'out' ? '-' : direction === 'in' ? '+' : '';
