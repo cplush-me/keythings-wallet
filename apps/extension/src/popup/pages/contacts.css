@@ -1219,6 +1219,10 @@
   /* Chrome, Safari, Opera */
 }
 
+.popup-shell-action .developer-container {
+  overflow-y: visible;
+}
+
 .developer-navbar {
   display: flex;
   align-items: center;

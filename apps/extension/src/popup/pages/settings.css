@@ -966,3 +966,28 @@
 .settings-dropdown-option--selected .settings-dropdown-option-label {
   color: var(--accent);
 }
+
+.popup-shell-action .wallet-settings-scroll {
+  overflow-y: visible;
+  height: auto;
+  max-height: none;
+}
+
+.popup-shell-action .wallet-settings {
+  height: auto;
+  overflow: visible;
+}
+
+.popup-shell-action .wallet-settings-section {
+  flex: 0 0 auto;
+  overflow: visible;
+  min-height: 0;
+}
+
+.popup-shell-action .wallet-settings-shell {
+  max-height: none;
+}
+
+.popup-shell-action .wallet-settings-stage {
+  overflow: visible;
+}

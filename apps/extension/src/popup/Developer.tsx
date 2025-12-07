@@ -3160,7 +3160,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 					onBack={activeView !== 'token-creation-processing' && activeView !== 'token-creation-result' ? handleBackButtonClick : undefined}
 					className="developer-page"
 				>
-					<div className="developer-content" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+					<div className="developer-content" style={{ display: 'flex', flexDirection: 'column' }}>
 						{renderView(activeView)}
 					</div>
 				</PopupShellAction>
@@ -3173,7 +3173,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 						onBack={previousView !== 'token-creation-processing' && previousView !== 'token-creation-result' ? handleBackButtonClick : undefined}
 						className="developer-page"
 					>
-						<div className="developer-content" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+						<div className="developer-content" style={{ display: 'flex', flexDirection: 'column' }}>
 							{renderView(previousView)}
 						</div>
 					</PopupShellAction>

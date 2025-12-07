@@ -9,6 +9,7 @@ import { createStorageAccount, estimateCreateStorageFee } from '~/lib/storage-cr
 import { secureLogger } from '~/lib/secure-logger';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import { formatTokenAmountWithCommas } from '~/lib/keeta-amount-utils';
+import { useBaseTokenInfo } from '~/lib/token-service';
 
 const StoragePermissionSchema = z.enum(['ACCESS', 'STORAGE_DEPOSIT', 'STORAGE_CAN_HOLD']);
 
@@ -72,6 +73,7 @@ type CreateStorageProps = {
 const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFooterChange }) => {
 	const { client, network } = useUserClient();
 	const mountedRef = useMountedRef();
+	const baseTokenInfo = useBaseTokenInfo();
 
 	const [formState, setFormState] = React.useState<CreateStorageFormState>({
 		name: '',
@@ -249,9 +251,11 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 
 	const formattedFee = React.useMemo(() => {
 		if (fee === null) return'—';
-		// Assuming 8 decimal places for KIS/KTA network fee
-		return`${formatTokenAmountWithCommas(fee, 8)} KIS`;
-	}, [fee]);
+		if (!baseTokenInfo) return'—';
+
+		const formatted = formatTokenAmountWithCommas(fee, baseTokenInfo.decimalPlaces, baseTokenInfo.fieldType);
+		return`${formatted} ${baseTokenInfo.ticker}`.trim();
+	}, [fee, baseTokenInfo]);
 
 	// Build footer content
 	const footerContent = React.useMemo(() => (
@@ -286,7 +290,7 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 				)}
 			</Button>
 		</>
-	), [isSubmitting, formState.name]);
+	), [isSubmitting, formState.name, feeLoading, formattedFee]);
 
 	React.useEffect(() => {
 		if (onFooterChange) {
