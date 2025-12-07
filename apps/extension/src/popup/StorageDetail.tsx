@@ -155,7 +155,7 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 				info?: {
 					name?: string;
 					description?: string;
-					defaultPermission?: { base?: { flags?: string[] } };
+					defaultPermission?: { base?: { flags?: string[] }};
 				};
 			};
 
@@ -203,11 +203,11 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 		value.length > 20 ? `${value.slice(0, 12)}...${value.slice(-6)}` : value;
 
 	if (view === 'METADATA') {
-		return <StorageUpdateMetadata storageAddress={storageAddress} onBack={handleBackToMain} />;
+		return<StorageUpdateMetadata storageAddress={storageAddress} onBack={handleBackToMain} />;
 	}
 
 	if (view === 'PERMISSIONS') {
-		return (
+		return(
 			<StoragePermissions
 				storageAddress={storageAddress}
 				onBack={handleBackToMain}
@@ -216,7 +216,7 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 	}
 
 	if (view === 'BLOCKED_ACCOUNTS') {
-		return (
+		return(
 			<PopupShellAction
 				title="Blocked Accounts"
 				onBack={handleBackToPermissions}
@@ -230,7 +230,7 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 	}
 
 	if (view === 'ADD_BLOCKED_ACCOUNT') {
-		return (
+		return(
 			<PopupShellAction
 				title="Add Blocked Account"
 				onBack={() => setView('BLOCKED_ACCOUNTS')}
@@ -244,7 +244,7 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 	}
 
 	if (view === 'APPROVED_ACCOUNTS') {
-		return (
+		return(
 			<PopupShellAction
 				title="Approved Accounts"
 				onBack={handleBackToPermissions}
@@ -255,7 +255,7 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 	}
 
 	if (view === 'ADMINS') {
-		return (
+		return(
 			<PopupShellAction
 				title="Admins"
 				onBack={handleBackToPermissions}
@@ -266,14 +266,14 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 	}
 
 	if (view === 'WITHDRAW') {
-		return <StorageWithdraw storageAddress={storageAddress} onBack={handleBackToMain} />;
+		return<StorageWithdraw storageAddress={storageAddress} onBack={handleBackToMain} />;
 	}
 
 	if (view === 'ACTIVITY') {
-		return <StorageRecentActivity storageAddress={storageAddress} onBack={handleBackToMain} />;
+		return<StorageRecentActivity storageAddress={storageAddress} onBack={handleBackToMain} />;
 	}
 
-	return (
+	return(
 		<PopupShellAction
 			title="Storage Details"
 			titleIcon={<HardDrive size={16} />}
