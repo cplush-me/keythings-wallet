@@ -113,6 +113,7 @@ const History: React.FC = () => {
 	const [tokenInfoMap, setTokenInfoMap] = useState<TokenInfoMap>({});
 	const [isLoadingMore, setIsLoadingMore] = useState(false);
 	const previousRowCountRef = React.useRef<number>(0);
+	const loadMoreTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
 	const [isInitialLoad, setIsInitialLoad] = useState(true);
 	const [anchorStatus, setAnchorStatus] = useState<AnchorOutboundStatus | null>(null);
 	const anchorStatusMeta = React.useMemo(
@@ -211,6 +212,15 @@ const History: React.FC = () => {
 		}
 	}, [accountKeyLower]);
 
+	// Cleanup timeout on unmount
+	useEffect(() => {
+		return() => {
+			if (loadMoreTimeoutRef.current) {
+				clearTimeout(loadMoreTimeoutRef.current);
+			}
+		};
+	}, []);
+
 	const rawData = useLiveQuery(
 		async () => {
 			if (!normalizedNetwork || !accountAddress) {
@@ -246,7 +256,34 @@ const History: React.FC = () => {
 
 	const handleLoadMore = useCallback(async () => {
 		secureLogger.debug('[History] Load More clicked', { isLoadingMore, hasMore });
+
+		// Prevent duplicate clicks or clicking when there's no more data
+		if (isLoadingMore) {
+			secureLogger.warn('[History] Already loading more, ignoring click');
+			return;
+		}
+
+		if (!hasMore) {
+			secureLogger.warn('[History] No more history to load (hasMore is false), ignoring click');
+			return;
+		}
+
+		// Clear any existing timeout
+		if (loadMoreTimeoutRef.current) {
+			clearTimeout(loadMoreTimeoutRef.current);
+			loadMoreTimeoutRef.current = null;
+		}
+
 		setIsLoadingMore(true);
+
+		// Set a timeout to reset loading state if no new rows arrive within 10 seconds
+		loadMoreTimeoutRef.current = setTimeout(() => {
+			secureLogger.warn('[History] Load More timeout - resetting loading state');
+			setIsLoadingMore(false);
+			previousRowCountRef.current = 0;
+			loadMoreTimeoutRef.current = null;
+		}, 10000);
+
 		try {
 			secureLogger.debug('[History] Sending LOAD_MORE_HISTORY message');
 			await chrome.runtime.sendMessage({ type: 'LOAD_MORE_HISTORY' });
@@ -254,7 +291,12 @@ const History: React.FC = () => {
 		} catch (error) {
 			secureLogger.error('[History] Failed to load more history', error);
 			// Reset loading state on error
+			if (loadMoreTimeoutRef.current) {
+				clearTimeout(loadMoreTimeoutRef.current);
+				loadMoreTimeoutRef.current = null;
+			}
 			setIsLoadingMore(false);
+			previousRowCountRef.current = 0;
 		}
 	}, [isLoadingMore, hasMore]);
 
@@ -447,6 +489,13 @@ const History: React.FC = () => {
 					previousCount: previousRowCountRef.current,
 					newCount: rows.length
 				});
+
+				// Clear the timeout since we got new data
+				if (loadMoreTimeoutRef.current) {
+					clearTimeout(loadMoreTimeoutRef.current);
+					loadMoreTimeoutRef.current = null;
+				}
+
 				previousRowCountRef.current = 0; // Reset for next load
 				setIsLoadingMore(false);
 			}
