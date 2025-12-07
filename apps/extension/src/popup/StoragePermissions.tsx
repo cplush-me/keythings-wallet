@@ -48,7 +48,7 @@ export const StoragePermissions: React.FC<StoragePermissionsProps> = ({
 					name?: string;
 					description?: string;
 					metadata?: string;
-					defaultPermission?: { base?: { flags?: string[] } };
+					defaultPermission?: { base?: { flags?: string[] }};
 				};
 			};
 
@@ -134,7 +134,7 @@ export const StoragePermissions: React.FC<StoragePermissionsProps> = ({
 	const hasAccessToManage = !!account && !!client;
 	const hasChanges = accessMode !== initialAccessMode;
 
-	return (
+	return(
 		<PopupShellAction
 			title="Permissions"
 			titleIcon={<Database size={16} />}
