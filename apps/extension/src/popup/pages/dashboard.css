@@ -786,6 +786,11 @@
   box-sizing: border-box;
 }
 
+/* Side-panel mode: increase bottom padding to ensure Load More button is fully visible */
+.popup-root.side-panel-mode .dashboard-tab-content .virtualized-card-list.activity-tab-container .activity-card-list {
+  padding-bottom: 180px;
+}
+
 .account-avatar.clickable {
   cursor: pointer;
   transition: all var(--anim-short) ease;
