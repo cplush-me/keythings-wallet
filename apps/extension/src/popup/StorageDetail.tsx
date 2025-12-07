@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Database, ExternalLink, HardDrive, Send, Copy, Check, Clock, Settings, WalletCards, ArrowRight, Globe, Lock } from 'lucide-react';
+import { AlertTriangle, HardDrive, Send, Copy, Check, Clock, Settings, WalletCards, ArrowRight, Globe, Lock, ExternalLink, UserX, Shield } from 'lucide-react';
 import { PopupShellAction } from './components/PopupShellAction';
 import { Button } from '~/components/ui';
 import { useUserClient } from '../lib/use-user-client';
@@ -11,13 +11,16 @@ import { StorageUpdateMetadata } from './StorageUpdateMetadata';
 import { StoragePermissions } from './StoragePermissions';
 import { StorageWithdraw } from './StorageWithdraw';
 import { StorageRecentActivity } from './StorageRecentActivity';
+import { StorageBlockedAccounts } from './StorageBlockedAccounts';
+import { StorageApprovedAccounts } from './StorageApprovedAccounts';
+import { StorageAdmins } from './StorageAdmins';
 
 type StorageDetailProps = {
 	storageAddress: string;
 	onBack?: () => void;
 };
 
-type StorageView = 'MAIN' | 'METADATA' | 'PERMISSIONS' | 'WITHDRAW' | 'ACTIVITY';
+type StorageView = 'MAIN' | 'METADATA' | 'PERMISSIONS' | 'WITHDRAW' | 'ACTIVITY' | 'BLOCKED_ACCOUNTS' | 'APPROVED_ACCOUNTS' | 'ADMINS';
 
 type StorageInfo = {
 	name: string;
@@ -173,6 +176,11 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 		void loadStorageInfo();
 	}, [loadStorageInfo]);
 
+	const handleBackToPermissions = useCallback(() => {
+		setView('MAIN');
+		void loadStorageInfo();
+	}, [loadStorageInfo]);
+
 	const shortenAddress = (value: string): string =>
 		value.length > 20 ? `${value.slice(0, 12)}...${value.slice(-6)}` : value;
 
@@ -181,7 +189,45 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 	}
 
 	if (view === 'PERMISSIONS') {
-		return<StoragePermissions storageAddress={storageAddress} onBack={handleBackToMain} />;
+		return(
+			<StoragePermissions
+				storageAddress={storageAddress}
+				onBack={handleBackToMain}
+			/>
+		);
+	}
+
+	if (view === 'BLOCKED_ACCOUNTS') {
+		return(
+			<PopupShellAction
+				title="Blocked Accounts"
+				onBack={handleBackToPermissions}
+			>
+				<StorageBlockedAccounts storageAddress={storageAddress} />
+			</PopupShellAction>
+		);
+	}
+
+	if (view === 'APPROVED_ACCOUNTS') {
+		return(
+			<PopupShellAction
+				title="Approved Accounts"
+				onBack={handleBackToPermissions}
+			>
+				<StorageApprovedAccounts storageAddress={storageAddress} />
+			</PopupShellAction>
+		);
+	}
+
+	if (view === 'ADMINS') {
+		return(
+			<PopupShellAction
+				title="Admins"
+				onBack={handleBackToPermissions}
+			>
+				<StorageAdmins storageAddress={storageAddress} />
+			</PopupShellAction>
+		);
 	}
 
 	if (view === 'WITHDRAW') {
@@ -191,13 +237,6 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 	if (view === 'ACTIVITY') {
 		return<StorageRecentActivity storageAddress={storageAddress} onBack={handleBackToMain} />;
 	}
-
-	// Calculate permission summary
-	const permissionCount = [
-		storageInfo?.isPublic,
-		storageInfo?.canDeposit,
-		storageInfo?.canHold
-	].filter(Boolean).length;
 
 	return(
 		<PopupShellAction
@@ -301,13 +340,50 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 							value={storageInfo?.isPublic ? 'Public' : 'Private'}
 							onClick={() => setView('PERMISSIONS')}
 						/>
+					</div>
 
-						{/* Permissions */}
+					{/* Lists Section */}
+					<div className="token-card-list" style={{ marginTop: '20px', gap: '8px' }}>
+						<h3
+							className="text-muted"
+							style={{
+								fontSize: '12px',
+								fontWeight: '600',
+								textTransform: 'uppercase',
+								letterSpacing: '0.05em',
+								marginBottom: '4px',
+								paddingLeft: '4px'
+							}}
+						>
+							Manage Lists
+						</h3>
+
+						{/* Blocked Accounts (Visible only if Public) */}
+						{storageInfo?.isPublic && (
+							<DetailCard
+								icon={<UserX size={16} />}
+								title="Blocked Accounts"
+								value="Manage users restricted from this storage"
+								onClick={() => setView('BLOCKED_ACCOUNTS')}
+							/>
+						)}
+
+						{/* Approved Accounts (Visible only if Private) */}
+						{!storageInfo?.isPublic && (
+							<DetailCard
+								icon={<Check size={16} />}
+								title="Approved Accounts"
+								value="Manage users allowed to access this storage"
+								onClick={() => setView('APPROVED_ACCOUNTS')}
+							/>
+						)}
+
+						{/* Admins (Always Visible) */}
 						<DetailCard
-							icon={<WalletCards size={16} />}
-							title="Permissions"
-							value={`${permissionCount} enabled`}
-							onClick={() => setView('PERMISSIONS')}
+							icon={<Shield size={16} />}
+							title="Admins"
+							value="Manage users with administrative privileges"
+							onClick={() => setView('ADMINS')}
 						/>
 					</div>
 
