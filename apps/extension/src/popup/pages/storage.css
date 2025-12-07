@@ -181,7 +181,6 @@
 
 .storage-detail-card .storage-card-name {
     font-size: var(--font-size-xs);
-    text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--muted);
 }
@@ -256,4 +255,51 @@
     grid-template-columns: repeat(3, 1fr);
     gap: var(--spacing-sm);
     margin-top: var(--spacing-sm);
+}
+
+/* Storage Form Styles (mirroring token form styles) */
+.token-detail-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+    /* Ensure left alignment of children */
+    width: 100%;
+    margin-bottom: var(--spacing-md);
+}
+
+.token-detail-form-label {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    text-align: left;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--muted);
+    gap: 6px;
+}
+
+.token-detail-input-hint {
+    margin-left: auto;
+    font-size: var(--font-size-xs);
+    color: var(--muted-light);
+    font-weight: normal;
+}
+
+.token-detail-textarea {
+    resize: vertical;
+    min-height: 80px;
+    font-family: var(--font-mono);
+    font-size: var(--font-size-sm);
+}
+
+/* Ensure full width inputs */
+.token-detail-form-group .keeta-input {
+    width: 100%;
+}
+
+/* Allow mixed-case input for storage names (matching Create Token behavior) */
+.token-detail-form-group #storageName,
+.token-detail-form-group input[type="text"]:not([readonly]) {
+    text-transform: none !important;
 }

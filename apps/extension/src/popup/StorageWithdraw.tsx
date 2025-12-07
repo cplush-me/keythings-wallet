@@ -1,5 +1,6 @@
-import React, { useCallback, useState } from 'react';
-import { Send, Loader2 } from 'lucide-react';
+import React, { useCallback, useState, useEffect } from 'react';
+import { Send, Loader2, ChevronDown, CheckCircle2, Wallet, ArrowLeft, Clock } from 'lucide-react';
+import AutoFitText from './components/AutoFitText';
 import { PopupShellAction } from './components/PopupShellAction';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import { z } from 'zod';
@@ -8,7 +9,13 @@ import { Button, Input } from '~/components/ui';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import { sanitizeAndReportInput } from '../lib/ui-security';
+import { formatTokenAmountWithCommas, getTokenIconFromMetadata, getTokenIconDataUrl, createFallbackTokenIcon, getTokenTicker, getTokenDisplayName, extractDecimalsAndFieldTypeFromMetadata, getBaseTokenIcon, parseDecimalStringToBigInt } from '../lib/keeta-amount-utils';
 import './pages/storage.css';
+import './pages/send.css';
+
+const PROCESSING_AVATAR_URL = new URL('../../../../icons/processing-animation.mp4', import.meta.url).href;
+const SHORT_WAIT_TIME = 1500; // Time in ms to show processing state for better UX
+
 
 type StorageWithdrawProps = {
 	storageAddress: string;
@@ -21,8 +28,23 @@ const WithdrawFormSchema = z.object({
 	amount: z
 		.string()
 		.trim()
-		.regex(/^\d+$/, 'Amount must be a positive whole number of base units.')
+		.regex(/^\d*\.?\d*$/, 'Amount must be a valid number.')
+		.refine((val) => {
+			const num = parseFloat(val);
+			return!isNaN(num) && num > 0;
+		}, 'Amount must be greater than 0.')
 });
+
+type AssetRow = {
+	tokenAddress: string;
+	amount: bigint;
+	formatted: string;
+	ticker: string;
+	name: string;
+	isBaseToken: boolean;
+	metadata?: string;
+	decimalPlaces: number;
+};
 
 export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress, onBack }) => {
 	const { client, account } = useUserClient();
@@ -30,8 +52,125 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 	const [withdrawForm, setWithdrawForm] = useState<{ tokenAddress: string; recipient: string; amount: string }>(
 		{ tokenAddress: '', recipient: '', amount: '' }
 	);
+	const [step, setStep] = useState<'form' | 'review' | 'processing' | 'result'>('form');
 	const [withdrawErrors, setWithdrawErrors] = useState<{ tokenAddress?: string; recipient?: string; amount?: string; form?: string }>({});
 	const [withdrawing, setWithdrawing] = useState(false);
+	const [processingVideoError, setProcessingVideoError] = useState(false);
+
+	const [assets, setAssets] = useState<AssetRow[]>([]);
+	const [loadingAssets, setLoadingAssets] = useState(false);
+
+	const loadAssets = useCallback(async () => {
+		if (!client || !storageAddress) return;
+		setLoadingAssets(true);
+		try {
+			const storageAccount = KeetaNet.lib.Account.fromPublicKeyString(storageAddress);
+
+			// Use client.state to fetch storage account state including balances
+			const state = await client.state({ account: storageAccount }) as {
+				balances?: Array<{
+					token: { publicKeyString: { get: () => string }};
+					balance?: bigint;
+				}>;
+			};
+
+			const balancesArray = state.balances ?? [];
+
+			if (balancesArray.length === 0) {
+				setAssets([]);
+				return;
+			}
+
+			const baseTokenAddr = client.baseToken?.publicKeyString?.get?.() ?? '';
+
+			// Build loadedAssets array from balances
+			const loadedAssets: AssetRow[] = [];
+
+			for (const balanceEntry of balancesArray) {
+				const tokenAddress = balanceEntry.token?.publicKeyString?.get?.() ?? '';
+				const amount = balanceEntry.balance ?? 0n;
+
+				// Skip zero balances
+				if (amount <= 0n) continue;
+
+				// Fetch token metadata to get name, ticker, and icon
+				let ticker = 'TOKEN';
+				let name = 'Unknown Token';
+				let metadata: string | undefined;
+				let decimalPlaces = 0;
+
+				try {
+					const tokenAccount = KeetaNet.lib.Account.fromPublicKeyString(tokenAddress);
+					const tokenState = await client.state({ account: tokenAccount }) as {
+						info?: {
+							metadata?: string;
+							name?: string;
+							description?: string;
+						};
+					};
+
+					// Get fallback values from info fields (conventional mapping)
+					// info.name = typically the ticker/symbol
+					// info.description = typically the full display name
+					const infoTicker = tokenState.info?.name || '';
+					const infoName = tokenState.info?.description || '';
+
+					if (tokenState.info?.metadata) {
+						metadata = tokenState.info.metadata;
+						const extractedTicker = getTokenTicker(metadata);
+						const extractedName = getTokenDisplayName(metadata);
+						const { decimalPlaces: extractedDecimals } = extractDecimalsAndFieldTypeFromMetadata(metadata);
+						// Use metadata values with info fields as fallback
+						ticker = extractedTicker || infoTicker || ticker;
+						name = extractedName || infoName || extractedTicker || infoTicker || name;
+						decimalPlaces = extractedDecimals;
+					} else if (infoTicker || infoName) {
+						// Fallback: use info fields when no metadata is present
+						ticker = infoTicker || ticker;
+						name = infoName || infoTicker || name;
+					}
+				} catch (err) {
+					secureLogger.warn('StorageWithdraw: failed to fetch token metadata', { tokenAddress, err });
+				}
+
+				const isBaseToken = tokenAddress === baseTokenAddr;
+				const formatted = formatTokenAmountWithCommas(amount, decimalPlaces);
+
+				loadedAssets.push({
+					tokenAddress,
+					amount,
+					formatted,
+					ticker,
+					name,
+					isBaseToken,
+					metadata,
+					decimalPlaces
+				});
+			}
+
+			// Sort: Base token first, then by amount (desc)
+			loadedAssets.sort((a, b) => {
+				if (a.isBaseToken) return-1;
+				if (b.isBaseToken) return 1;
+				if (b.amount > a.amount) return 1;
+				if (b.amount < a.amount) return-1;
+				return 0;
+			});
+
+			setAssets(loadedAssets);
+		} catch (error) {
+			const errorDetails = error instanceof Error
+				? { message: error.message, stack: error.stack }
+				: JSON.stringify(error);
+			secureLogger.error('StorageWithdraw: failed to load assets', errorDetails);
+		} finally {
+			setLoadingAssets(false);
+		}
+	}, [client, storageAddress]);
+
+	useEffect(() => {
+		void loadAssets();
+	}, [loadAssets]);
 
 	const handleWithdrawFieldChange = useCallback(
 		(field: keyof typeof withdrawForm, value: string) => {
@@ -53,7 +192,11 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 		[]
 	);
 
-	const handleWithdraw = useCallback(async () => {
+	const handleAssetClick = useCallback((asset: AssetRow) => {
+		handleWithdrawFieldChange('tokenAddress', asset.tokenAddress);
+	}, [handleWithdrawFieldChange]);
+
+	const handleReview = useCallback(() => {
 		if (!client || !storageAddress) {
 			setWithdrawErrors({ form: 'Unlock your wallet to withdraw from storage.' });
 			return;
@@ -72,9 +215,39 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 			return;
 		}
 
+		// Additional balance check
+		const selectedAsset = assets.find(a => a.tokenAddress === validation.data.tokenAddress);
+		const decimals = selectedAsset?.decimalPlaces ?? 0;
+		let amountBigInt: bigint;
+		try {
+			amountBigInt = parseDecimalStringToBigInt(validation.data.amount, decimals);
+		} catch {
+			setWithdrawErrors({ amount: 'Invalid amount.' });
+			return;
+		}
+
+		if (selectedAsset && amountBigInt > selectedAsset.amount) {
+			setWithdrawErrors({ amount: 'Insufficient balance.' });
+			return;
+		}
+
+		setWithdrawErrors({});
+		setStep('review');
+	}, [client, storageAddress, withdrawForm, assets]);
+
+	const handleWithdraw = useCallback(async () => {
+		if (!client || !storageAddress) return;
+
 		try {
 			setWithdrawing(true);
 			setWithdrawErrors({});
+
+			// Re-validate just in case
+			const validation = WithdrawFormSchema.safeParse(withdrawForm);
+			if (!validation.success) {
+				setStep('form');
+				return;
+			}
 
 			const storageAccount = KeetaNet.lib.Account.fromPublicKeyString(storageAddress);
 			const recipientAccount = KeetaNet.lib.Account.fromPublicKeyString(validation.data.recipient);
@@ -82,105 +255,428 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 			const builder = client.initBuilder();
 			const signerAccount = client.signer ?? undefined;
 			builder.updateAccounts({
-				account: storageAccount,
-				...(signerAccount ? { signer: signerAccount } : {})
+				account: client.account,
+				signer: signerAccount
+			});
+			builder.updateAccounts({
+				account: storageAccount
 			});
 
-			const amountBigInt = BigInt(validation.data.amount);
+			const selectedAsset = assets.find(a => a.tokenAddress === validation.data.tokenAddress);
+			const decimals = selectedAsset?.decimalPlaces ?? 0;
+			const amountBigInt = parseDecimalStringToBigInt(validation.data.amount, decimals);
 
 			const tokenAccount = KeetaNet.lib.Account.fromPublicKeyString(
 				validation.data.tokenAddress.trim()
 			) as unknown as Parameters<typeof builder.send>[2];
 
 			builder.send(recipientAccount, amountBigInt, tokenAccount);
-			await client.publishBuilder(builder);
 
-			// Optionally clear form or show success message
+			// Transition to processing state
+			setStep('processing');
+
+			// Minimum wait time for UX
+			const waitPromise = new Promise(resolve => setTimeout(resolve, SHORT_WAIT_TIME));
+
+			await Promise.all([
+				client.publishBuilder(builder),
+				waitPromise
+			]);
+
 			setWithdrawForm({ tokenAddress: '', recipient: '', amount: '' });
-			// In a real app we might want to navigate back or show a success toast
+			setStep('result');
+			void loadAssets();
+			// onBack(); // Removed automatic close
 		} catch (e) {
 			secureLogger.error('StorageWithdraw: failed to withdraw from storage', e);
 			setWithdrawErrors({ form: 'Failed to withdraw from storage. Please check the details and try again.' });
+			setStep('review'); // Go back to review on error
 		} finally {
 			setWithdrawing(false);
 		}
-	}, [client, storageAddress, withdrawForm]);
-
+	}, [client, storageAddress, withdrawForm, loadAssets, assets]);
 	const hasAccessToManage = !!account && !!client;
+	const selectedAsset = assets.find(a => a.tokenAddress === withdrawForm.tokenAddress);
+	const shortAddress = (addr: string) => `${addr.slice(0, 4)}...${addr.slice(-4)}`;
+
+	const getPageTitle = () => {
+		switch (step) {
+			case 'review': return'Review Transaction';
+			case 'processing': return'Processing';
+			case 'result': return'Transaction Complete';
+			default: return'Withdraw Assets';
+		}
+	};
+
+	const getPageSubtitle = () => {
+		switch (step) {
+			case 'review': return'Double check the details before sending.';
+			case 'processing': return'Sending your transaction to the network.';
+			case 'result': return'Your assets have been sent successfully.';
+			default: return'Transfer tokens from this storage account.';
+		}
+	};
+
+	const getTitleIcon = () => {
+		switch (step) {
+			case 'processing': return<Clock size={16} />;
+			case 'result': return<CheckCircle2 size={16} />;
+			case 'review': return undefined;
+			default: return<Send size={16} />;
+		}
+	};
 
 	return(
 		<PopupShellAction
-			title="Withdraw Assets"
-			titleIcon={<Send size={16} />}
-			onBack={onBack}
-			className="storage-detail-page"
+			title={getPageTitle()}
+			titleIcon={getTitleIcon()}
+			onBack={(step === 'processing' || step === 'result') ? undefined : (step === 'review' ? () => setStep('form') : onBack)}
+			className="storage-detail-page token-form-page"
 		>
 			<div className="manage-storage-content">
-				<PopupPageHeader
-					title="Withdraw Assets"
-					subtitle="Transfer tokens from this storage account."
-				/>
+				{(step !== 'processing' && step !== 'result') && (
+					<PopupPageHeader
+						title={getPageTitle()}
+						subtitle={getPageSubtitle()}
+					/>
+				)}
 
-				<div className="manage-storage-scroll-container">
-					<div className="token-field-section">
-						{withdrawErrors.form && <p className="field-error mb-4" role="alert">{withdrawErrors.form}</p>}
-
-						<div className="storage-detail-withdraw-grid">
-							<div className={`token-input-wrapper ${withdrawErrors.tokenAddress ? 'input-error' : ''}`}>
-								<span className="token-field-label">Token Address</span>
-								<Input
-									value={withdrawForm.tokenAddress}
-									onChange={(event) => handleWithdrawFieldChange('tokenAddress', event.target.value)}
-									placeholder="Token address"
-									disabled={withdrawing}
-									className={withdrawErrors.tokenAddress ? 'input-error-text' : ''}
-									autoComplete="off"
-								/>
+				{step === 'processing' ? (
+					<div className="send-processing" role="status" aria-live="polite">
+						<div className="send-processing-content">
+							<div className="send-processing-visual">
+								{processingVideoError ? (
+									<div className="send-processing-fallback" role="img" aria-label="Keeta avatar">
+										KEETA
+									</div>
+								) : (
+									<video
+										className="send-processing-video"
+										autoPlay
+										loop
+										muted
+										playsInline
+										onError={() => setProcessingVideoError(true)}
+										onLoadedData={() => setProcessingVideoError(false)}
+									>
+										<source src={PROCESSING_AVATAR_URL} type="video/mp4" />
+										Your browser does not support the video tag.
+									</video>
+								)}
 							</div>
-							{withdrawErrors.tokenAddress && <p className="field-error">{withdrawErrors.tokenAddress}</p>}
-
-							<div className={`token-input-wrapper ${withdrawErrors.recipient ? 'input-error' : ''}`}>
-								<span className="token-field-label">Recipient Address</span>
-								<Input
-									value={withdrawForm.recipient}
-									onChange={(event) => handleWithdrawFieldChange('recipient', event.target.value)}
-									placeholder="Recipient address"
-									disabled={withdrawing}
-									className={withdrawErrors.recipient ? 'input-error-text' : ''}
-									autoComplete="off"
-								/>
-							</div>
-							{withdrawErrors.recipient && <p className="field-error">{withdrawErrors.recipient}</p>}
-
-							<div className={`token-input-wrapper ${withdrawErrors.amount ? 'input-error' : ''}`}>
-								<span className="token-field-label">Amount (Base Units)</span>
-								<Input
-									value={withdrawForm.amount}
-									onChange={(event) => handleWithdrawFieldChange('amount', event.target.value)}
-									placeholder="e.g. 1000000"
-									disabled={withdrawing}
-									className={withdrawErrors.amount ? 'input-error-text' : ''}
-									autoComplete="off"
-								/>
-							</div>
-							{withdrawErrors.amount && <p className="field-error">{withdrawErrors.amount}</p>}
+							<h2 className="send-processing-title">Processing Transaction</h2>
+							<p className="send-processing-description">
+								Please wait while your transaction is being processed...
+							</p>
 						</div>
 					</div>
-
-					<div className="action-footer">
-						<Button
-							type="button"
-							variant="primary"
-							className="w-full"
-							onClick={handleWithdraw}
-							disabled={withdrawing || !hasAccessToManage}
-						>
-							{withdrawing ? <Loader2 size={16} className="animate-spin mr-2" /> : <Send size={16} className="mr-2" />}
-							Withdraw Assets
-						</Button>
+				) : step === 'result' ? (
+					<div className="send-result" role="status" aria-live="polite">
+						<div className="send-result-content">
+							<div className="send-result-icon">
+								<CheckCircle2 size={48} />
+							</div>
+							<h2 className="send-result-title">Transaction Complete</h2>
+							<p className="send-result-description">Your withdrawal was successful.</p>
+							<div className="mt-8 w-full max-w-xs mx-auto">
+								<Button
+									type="button"
+									variant="primary"
+									className="w-full"
+									onClick={onBack}
+								>
+									Close
+								</Button>
+							</div>
+						</div>
 					</div>
-				</div>
+				) : step === 'form' ? (
+					<div className="manage-storage-scroll-container">
+						{/* Available Assets Section */}
+						<div className="token-card-list mb-6">
+							<h3 className="text-xs font-semibold text-muted mb-2 pl-1">
+								Available Assets
+							</h3>
+
+							{loadingAssets ? (
+								<div className="flex items-center justify-center py-4 text-muted">
+									<Loader2 size={16} className="animate-spin mr-2" />
+									<span>Loading balances...</span>
+								</div>
+							) : assets.length === 0 ? (
+								<div className="text-sm text-muted pl-1">
+									No assets found in this storage.
+								</div>
+							) : (
+								<div className="token-card-list">
+									{assets.map((asset) => {
+										let iconSrc: string | null = null;
+										try {
+											let iconData = asset.metadata ? getTokenIconFromMetadata(asset.metadata) : null;
+											// Use base token icon for KTA if no metadata icon
+											if (!iconData && asset.ticker === 'KTA') {
+												iconData = getBaseTokenIcon();
+											}
+											if (iconData) iconSrc = getTokenIconDataUrl(iconData);
+										} catch { }
+
+										if (!iconSrc) {
+											const fb = createFallbackTokenIcon(asset.ticker);
+											iconSrc = getTokenIconDataUrl(fb);
+										}
+
+										const fallbackLabel = asset.ticker?.substring(0, 2).toUpperCase() || 'T';
+										// Normalize Keeta token name like Dashboard does
+										const displayName =
+											(asset.name === 'Keeta Token' || asset.name === 'Keeta' || asset.name === 'KeetaNet Base Token for the Network') && asset.ticker === 'KTA'
+												? 'Keeta'
+												: asset.name || 'Unknown';
+
+										return(
+											<div
+												key={asset.tokenAddress}
+												className="token-card token-card--clickable"
+												onClick={() => handleAssetClick(asset)}
+												role="button"
+												tabIndex={0}
+												onKeyDown={(e) => {
+													if (e.key === 'Enter' || e.key === ' ') {
+														e.preventDefault();
+														handleAssetClick(asset);
+													}
+												}}
+											>
+												<div className="token-card-icon">
+													{iconSrc ? (
+														<img src={iconSrc} alt={`${asset.ticker} icon`} />
+													) : (
+														<div className="token-card-fallback">
+															<span>{fallbackLabel}</span>
+														</div>
+													)}
+												</div>
+												<div className="token-card-meta">
+													<span className="token-card-name">{displayName}</span>
+													{asset.ticker ? <span className="token-card-symbol">{asset.ticker}</span> : null}
+												</div>
+												<div className="token-card-amount">
+													<span className="token-card-amount-value">{asset.formatted}</span>
+													{asset.ticker ? <span className="token-card-amount-ticker">{asset.ticker}</span> : null}
+												</div>
+											</div>
+										);
+									})}
+								</div>
+							)}
+						</div>
+
+						{/* Recipient Address Section - matching SendFlow "To address" */}
+						<div className="token-field-section">
+							<div className="send-section-header">
+								<h3 className="send-section-title">To address</h3>
+							</div>
+							<div className="send-input-wrapper">
+								<Input
+									type="text"
+									className="send-input"
+									placeholder="Enter a valid Keeta address"
+									value={withdrawForm.recipient}
+									onChange={(event) => handleWithdrawFieldChange('recipient', event.target.value)}
+									disabled={withdrawing}
+									autoComplete="off"
+								/>
+								{withdrawErrors.recipient ? (
+									<span className="send-field-error" role="alert">
+										{withdrawErrors.recipient}
+									</span>
+								) : null}
+							</div>
+						</div>
+
+						{/* Amount Section - matching SendFlow "Amount (Token)" */}
+						<div className="token-field-section">
+							<div className="send-section-header">
+								<h3 className="send-section-title">Amount (Token)</h3>
+								<Button
+									type="button"
+									className="send-max-button"
+									onClick={() => selectedAsset && handleWithdrawFieldChange('amount', selectedAsset.amount.toString())}
+									variant="surface"
+									size="compact"
+									disabled={!selectedAsset}
+								>
+									Available: {selectedAsset?.formatted ?? '0'}
+								</Button>
+							</div>
+							<div className="send-amount-input-container">
+								<Button
+									type="button"
+									className="send-token-selector"
+									onClick={() => {
+										// Scroll to the assets list if no token selected
+										if (!selectedAsset) {
+											const assetList = document.querySelector('.token-card-list');
+											assetList?.scrollIntoView({ behavior: 'smooth' });
+										}
+									}}
+									variant="surface"
+									size="compact"
+								>
+									{selectedAsset ? (
+										<>
+											<div className="send-token-icon">
+												{(() => {
+													let iconSrc: string | null = null;
+													try {
+														let iconData = selectedAsset.metadata ? getTokenIconFromMetadata(selectedAsset.metadata) : null;
+														if (!iconData && selectedAsset.ticker === 'KTA') {
+															iconData = getBaseTokenIcon();
+														}
+														if (iconData) iconSrc = getTokenIconDataUrl(iconData);
+													} catch { }
+													if (!iconSrc) {
+														const fb = createFallbackTokenIcon(selectedAsset.ticker);
+														iconSrc = getTokenIconDataUrl(fb);
+													}
+													return<img src={iconSrc} alt={`${selectedAsset.ticker} icon`} />;
+												})()}
+											</div>
+											<span className="send-token-symbol">{selectedAsset.ticker || '—'}</span>
+										</>
+									) : (
+										<span className="send-token-placeholder">Select Token</span>
+									)}
+									<ChevronDown size={12} />
+								</Button>
+								<Input
+									type="text"
+									className="send-amount-input"
+									value={withdrawForm.amount}
+									onChange={(event) => handleWithdrawFieldChange('amount', event.target.value)}
+									placeholder="0.00"
+									inputMode="decimal"
+									autoComplete="off"
+									disabled={withdrawing}
+								/>
+							</div>
+							{withdrawErrors.amount ? (
+								<span className="send-field-error" role="alert">
+									{withdrawErrors.amount}
+								</span>
+							) : null}
+							{withdrawErrors.tokenAddress ? (
+								<span className="send-field-error" role="alert">
+									{withdrawErrors.tokenAddress}
+								</span>
+							) : null}
+						</div>
+
+						{/* Form-level error */}
+						<div
+							className="send-form-error"
+							role="alert"
+							aria-live="polite"
+							aria-atomic="true"
+						>
+							{withdrawErrors.form ?? ''}
+						</div>
+
+						<div className="action-footer">
+							<Button
+								type="button"
+								variant="primary"
+								className="w-full"
+								onClick={handleReview}
+								disabled={withdrawing || !hasAccessToManage || !withdrawForm.tokenAddress || !withdrawForm.recipient || !withdrawForm.amount}
+							>
+								<Send size={16} className="mr-2" />
+								Review Transaction
+							</Button>
+						</div>
+					</div>
+				) : (
+					<div className="manage-storage-scroll-container">
+						<div className="send-review-container">
+							<section className="send-review-section">
+								<div className="send-review-list">
+									{/* Storage Account (From) */}
+									<div className="send-review-list-item">
+										<span className="send-review-label">From Storage</span>
+										<div className="send-review-value-group">
+											<span className="send-review-value">Storage Account</span>
+											<div className="send-review-address">
+												<Wallet size={14} className="wallet-icon" />
+												<span className="send-review-subvalue">{shortAddress(storageAddress)}</span>
+											</div>
+										</div>
+									</div>
+
+									{/* Recipient (To) */}
+									<div className="send-review-list-item">
+										<span className="send-review-label">To</span>
+										<div className="send-review-value-group">
+											<span className="send-review-value">{shortAddress(withdrawForm.recipient)}</span>
+											<div className="send-review-address">
+												<Wallet size={14} className="wallet-icon" />
+												<span className="send-review-subvalue">{shortAddress(withdrawForm.recipient)}</span>
+											</div>
+										</div>
+									</div>
+
+									{/* Amount & Token */}
+									<div className="send-review-list-item">
+										<span className="send-review-label">Amount</span>
+										<div className="send-review-value-group">
+											<span className="send-review-value send-review-value--number">
+												{withdrawForm.amount}
+											</span>
+											<div className="send-review-token-symbol">
+												<span>{selectedAsset?.ticker || 'TOKEN'}</span>
+												{selectedAsset && (
+													<div className="send-review-token-icon">
+														{(() => {
+															let iconSrc: string | null = null;
+															try {
+																const iconData = selectedAsset.metadata ? getTokenIconFromMetadata(selectedAsset.metadata) : null;
+																if (iconData) iconSrc = getTokenIconDataUrl(iconData);
+															} catch { }
+															if (!iconSrc) {
+																const fb = createFallbackTokenIcon(selectedAsset.ticker);
+																iconSrc = getTokenIconDataUrl(fb);
+															}
+															return<img src={iconSrc} alt="" />;
+														})()}
+													</div>
+												)}
+											</div>
+										</div>
+									</div>
+								</div>
+							</section>
+						</div>
+
+						{withdrawErrors.form && (
+							<div className="send-form-error mt-4" role="alert">
+								{withdrawErrors.form}
+							</div>
+						)}
+
+						<div className="action-footer">
+							<Button
+								type="button"
+								variant="primary"
+								className="w-full"
+								onClick={handleWithdraw}
+								disabled={withdrawing}
+							>
+								{withdrawing ? <Loader2 size={16} className="animate-spin mr-2" /> : <CheckCircle2 size={16} className="mr-2" />}
+								Sign & Send
+							</Button>
+						</div>
+					</div>
+				)}
 			</div>
 		</PopupShellAction>
 	);
 };
+

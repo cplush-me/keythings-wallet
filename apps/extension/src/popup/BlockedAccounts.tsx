@@ -67,9 +67,9 @@ const BlockedAccountRow: React.FC<{
 				</div>
 			</div>
 			<div className="contacts-row-actions">
-				<Button
+				<button
 					type="button"
-					className={`contacts-row-btn ${copied ? 'contacts-row-btn--success' : ''}`}
+					className={`contacts-row-action ${copied ? 'contacts-row-action--success' : ''}`}
 					onClick={async () => {
 						try {
 							await copyTextToClipboardSecure(account.account);
@@ -78,24 +78,19 @@ const BlockedAccountRow: React.FC<{
 							secureLogger.error('Failed to copy blocked account address', error);
 						}
 					}}
-					disabled={copied}
-					title={copied ? 'Copied!' : 'Copy address'}
-					variant="surface"
-					size="compact"
+					aria-label="Copy address"
 				>
-					{copied ? <Loader2 size={14} className="animate-spin" /> : <Copy size={14} />}
-				</Button>
-				<Button
+					<Copy size={16} />
+				</button>
+				<button
 					type="button"
-					className="contacts-row-btn contacts-row-btn--danger"
+					className="contacts-row-action contacts-row-action--danger"
 					onClick={() => onRemove(account)}
+					aria-label="Remove from blocked accounts"
 					disabled={removing}
-					title="Remove from blocked accounts"
-					variant="danger"
-					size="compact"
 				>
-					{removing ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
-				</Button>
+					{removing ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+				</button>
 			</div>
 		</div>
 	);

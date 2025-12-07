@@ -188,3 +188,9 @@
 .connected-dapps-meta-item {
   display: block;
 }
+
+.certificates-section-meta {
+  margin-bottom: 12px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}

@@ -331,8 +331,10 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack })
 			</div>
 			<div className="storage-card-content">
 				<Skeleton className="h-4 w-32 mb-1" />
-				<Skeleton className="h-3 w-24 mb-1" />
-				<Skeleton className="h-3 w-48" />
+				<Skeleton className="h-3 w-24" />
+			</div>
+			<div className="storage-card-action">
+				<Skeleton className="w-4 h-4 rounded-sm" />
 			</div>
 		</div>
 	);

@@ -5,8 +5,8 @@ import { PopupPageHeader } from './components/PopupPageHeader';
 import { Banner, Button } from '~/components/ui';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
-import { toBaseFlagNames } from '../lib/permissions-utils';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
+import { setStorageAccess } from '../lib/storage-access-control';
 import './pages/storage.css';
 import './pages/storage-acl.css';
 
@@ -43,28 +43,66 @@ export const StoragePermissions: React.FC<StoragePermissionsProps> = ({
 			setLoading(true);
 
 			const storageAccount = KeetaNet.lib.Account.fromPublicKeyString(storageAddress);
-			const state = await client.state({ account: storageAccount }) as {
-				info?: {
-					name?: string;
-					description?: string;
-					metadata?: string;
-					defaultPermission?: { base?: { flags?: string[] }};
-				};
-			};
+			const state = await client.state({ account: storageAccount });
 
 			const info = state.info ?? {};
-			setInfoName(typeof info.name === 'string' ? info.name : '');
+
+			let displayName = typeof info.name === 'string' ? info.name : '';
+			if (typeof info.metadata === 'string' && info.metadata) {
+				try {
+					const parsed = JSON.parse(info.metadata);
+					if (parsed && typeof parsed.name === 'string' && parsed.name.trim()) {
+						displayName = parsed.name;
+					}
+				} catch {
+					// Invalid JSON, ignore
+				}
+			}
+
+			setInfoName(displayName);
 			setDescription(typeof info.description === 'string' ? info.description : '');
 			setMetadata(typeof info.metadata === 'string' ? info.metadata : '');
 
-			const flags = Array.isArray(info.defaultPermission?.base?.flags)
-				? (info.defaultPermission?.base?.flags as string[])
-				: [];
+			// Handle both encoded and decoded permission formats
+			// 1. Decoded: { base: { flags: ['ACCESS', ...] }}
+			// 2. Encoded: ["0x601", "0x0"]
+			let flags: string[] = [];
+
+			if (info.defaultPermission) {
+				if (typeof info.defaultPermission === 'object' && 'base' in info.defaultPermission) {
+					// Decoded format
+					const base = (info.defaultPermission as { base?: { flags?: string[] }}).base;
+					flags = Array.isArray(base?.flags) ? base.flags : [];
+				} else if (Array.isArray(info.defaultPermission)) {
+					// Encoded format - decode it
+					const encoded = info.defaultPermission as string[];
+					if (encoded.length >= 1 && typeof encoded[0] === 'string') {
+						const hexVal = encoded[0].startsWith('0x') ? encoded[0] : `0x${encoded[0]}`;
+						const bitmask = parseInt(hexVal, 16);
+
+						// Decode common flags based on bit positions
+						// Bit 0 = ACCESS, Bit 9 = STORAGE_CAN_HOLD, Bit 10 = STORAGE_DEPOSIT
+						if ((bitmask & 0x1) !== 0) flags.push('ACCESS');
+						if ((bitmask & 0x200) !== 0) flags.push('STORAGE_CAN_HOLD');
+						if ((bitmask & 0x400) !== 0) flags.push('STORAGE_DEPOSIT');
+
+						secureLogger.info('StoragePermissions: Decoded encoded permissions', {
+							encoded,
+							bitmask,
+							decodedFlags: flags
+						});
+					}
+				}
+			}
+
+			secureLogger.info('StoragePermissions: Loaded flags', { flags });
 
 			setDefaultFlags(flags);
 			const mode = flags.includes('ACCESS') ? 'public' : 'private';
 			setAccessMode(mode);
 			setInitialAccessMode(mode);
+
+			secureLogger.info('StoragePermissions: Set access mode', { mode, hasAccess: flags.includes('ACCESS') });
 
 		} catch (e) {
 			secureLogger.error('StoragePermissions: failed to load storage account state', e);
@@ -83,49 +121,34 @@ export const StoragePermissions: React.FC<StoragePermissionsProps> = ({
 			return;
 		}
 
+		setSavingPermissions(true);
+		setFormError(null);
+		setSuccessMessage(null);
+
 		try {
-			setSavingPermissions(true);
-			setFormError(null);
-			setSuccessMessage(null);
+			secureLogger.info('StoragePermissions: Saving access mode', {
+				mode: accessMode,
+				storageAddress
+			});
 
-			const storageAccount = KeetaNet.lib.Account.fromPublicKeyString(storageAddress);
+			// Use the setStorageAccess utility - same pattern as Token wallet access
+			const transactionHash = await setStorageAccess(client, storageAddress, accessMode);
 
-			// Update flags based on new access mode
-			let newFlags = [...defaultFlags];
-			if (accessMode === 'public') {
-				if (!newFlags.includes('ACCESS')) {
-					newFlags.push('ACCESS');
-				}
-			} else {
-				newFlags = newFlags.filter(f => f !== 'ACCESS');
-			}
-
-			const normalised = toBaseFlagNames(newFlags);
-			const defaultPermissions = new KeetaNet.lib.Permissions(normalised);
-
-			const builder = client.initBuilder();
-			builder.setInfo(
-				{
-					name: infoName,
-					description: description,
-					metadata: metadata,
-					defaultPermission: defaultPermissions
-				},
-				{ account: storageAccount }
-			);
-
-			await builder.computeBlocks();
-			const result = await client.publishBuilder(builder);
+			secureLogger.info('StoragePermissions: Access mode saved successfully', { transactionHash });
 
 			setSuccessMessage(`Storage is now ${accessMode === 'public' ? 'Public' : 'Private'}.`);
 			// Update initial state so we know if it changed again
 			setInitialAccessMode(accessMode);
-			setDefaultFlags(newFlags);
 
-			// await loadState(); // No need to full reload if we trust the update, but good for consistency. 
+			// Update flags to reflect new state
+			const newFlags = accessMode === 'public'
+				? ['ACCESS', 'STORAGE_CAN_HOLD', 'STORAGE_DEPOSIT']
+				: [];
+			setDefaultFlags(newFlags);
 		} catch (e) {
 			secureLogger.error('StoragePermissions: failed to save permissions', e);
-			setFormError('Failed to update storage permissions.');
+			const errorMessage = e instanceof Error ? e.message : 'Failed to update storage permissions.';
+			setFormError(errorMessage);
 		} finally {
 			setSavingPermissions(false);
 		}

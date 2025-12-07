@@ -117,6 +117,7 @@ type DashboardView =
 
 const TOKEN_SKELETON_COUNT = 6;
 const DASHBOARD_VIEW_STORAGE_KEY = 'keythings:popup:last-view';
+const VIEW_PERSISTENCE_TTL_MS = 30_000; // 30 seconds - view persistence expires after this
 const PENDING_VERIFICATION_STORAGE_KEY = 'keythings:certificates:pending-verification';
 const StoredDashboardViewSchema = z.object({
 	view: z.enum([
@@ -136,7 +137,8 @@ const StoredDashboardViewSchema = z.object({
 		'preferences',
 		'settings',
 		'buy-fiat'
-	])
+	]),
+	timestamp: z.number().optional()
 });
 
 const PendingCertificateSchema = z.object({
@@ -227,6 +229,15 @@ export default function Dashboard() {
 		const result = StoredDashboardViewSchema.safeParse(parsed);
 
 		if (!result.success) {
+			return'overview';
+		}
+
+		// Check if persistence has expired (30-second TTL)
+		const storedTimestamp = result.data.timestamp;
+		if (!storedTimestamp || Date.now() - storedTimestamp > VIEW_PERSISTENCE_TTL_MS) {
+			// Clear expired persistence
+			window.localStorage.removeItem(DASHBOARD_VIEW_STORAGE_KEY);
+
 			return'overview';
 		}
 
@@ -838,7 +849,7 @@ export default function Dashboard() {
 		try {
 			window.localStorage.setItem(
 				DASHBOARD_VIEW_STORAGE_KEY,
-				JSON.stringify({ view: activeView })
+				JSON.stringify({ view: activeView, timestamp: Date.now() })
 			);
 		} catch (error) {
 			secureLogger.debug('[Dashboard] Failed to persist view', error);
