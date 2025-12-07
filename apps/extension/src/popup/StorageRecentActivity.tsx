@@ -18,7 +18,6 @@ import { db, type HistoryEntryDB } from '../lib/db';
 import {
 	HistoryEntryDbSchema,
 	HistoryRecordSchema,
-	type HistoryRecordData,
 	type ValidatedHistoryEntry,
 	timeAgo
 } from '../lib/history-types';
@@ -44,6 +43,10 @@ import {
 	createFallbackTokenIcon,
 	getBaseTokenIcon
 } from '../lib/keeta-amount-utils';
+import {
+	Account,
+	type HistoryRecord
+} from '../lib/keeta-sdk-service';
 import './pages/storage.css';
 
 type StorageRecentActivityProps = {
@@ -54,22 +57,22 @@ type StorageRecentActivityProps = {
 const getOperationIcon = (operationType: string, incoming: boolean) => {
 	switch (operationType) {
 		case 'CREATE_IDENTIFIER':
-			return <Plus size={12} className="text-success" />;
+			return(<Plus size={12} className="text-success" />);
 		case 'TOKEN_ADMIN_MODIFY_BALANCE':
 		case 'TOKEN_ADMIN_SUPPLY':
-			return incoming ? <Plus size={12} className="text-success" /> : <Minus size={12} className="text-danger" />;
+			return(incoming ? <Plus size={12} className="text-success" /> : <Minus size={12} className="text-danger" />);
 		case 'SET_INFO':
 		case 'SET_REP':
-			return <Edit size={12} className="text-accent" />;
+			return(<Edit size={12} className="text-accent" />);
 		case 'UPDATE_PERMISSIONS':
 		case 'MODIFY_PERMISSIONS':
-			return <Shield size={12} className="text-accent" />;
+			return(<Shield size={12} className="text-accent" />);
 		case 'SEND':
-			return incoming ? <ArrowDownLeft size={12} className="text-success" /> : <ArrowUpRight size={12} className="text-danger" />;
+			return(incoming ? <ArrowDownLeft size={12} className="text-success" /> : <ArrowUpRight size={12} className="text-danger" />);
 		case 'RECEIVE':
-			return <ArrowDownLeft size={12} className="text-success" />;
+			return(<ArrowDownLeft size={12} className="text-success" />);
 		default:
-			return incoming ? <ArrowDownLeft size={12} className="text-success" /> : <ArrowUpRight size={12} className="text-danger" />;
+			return(incoming ? <ArrowDownLeft size={12} className="text-success" /> : <ArrowUpRight size={12} className="text-danger" />);
 	}
 };
 
@@ -77,21 +80,21 @@ const shortenAddress = (value: string): string =>
 	value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
 
 const buildLabel = (canonicalType: string): string => {
-	if (canonicalType === 'SEND') return 'Sent';
-	if (canonicalType === 'RECEIVE') return 'Received';
+	if (canonicalType === 'SEND') return('Sent');
+	if (canonicalType === 'RECEIVE') return('Received');
 	if (canonicalType === 'MODIFY_PERMISSIONS' || canonicalType === 'UPDATE_PERMISSIONS') {
-		return 'Modified Permissions';
+		return('Modified Permissions');
 	}
-	if (canonicalType === 'SET_INFO') return 'Updated Info';
-	if (canonicalType === 'SET_REP') return 'Updated Rep';
-	if (canonicalType === 'CREATE_IDENTIFIER') return 'Created Identifier';
-	if (canonicalType === 'TOKEN_ADMIN_MODIFY_BALANCE') return 'Balance Modified';
-	if (canonicalType === 'TOKEN_ADMIN_SUPPLY') return 'Supply Modified';
-	return canonicalType || 'UNKNOWN';
+	if (canonicalType === 'SET_INFO') return('Updated Info');
+	if (canonicalType === 'SET_REP') return('Updated Rep');
+	if (canonicalType === 'CREATE_IDENTIFIER') return('Created Identifier');
+	if (canonicalType === 'TOKEN_ADMIN_MODIFY_BALANCE') return('Balance Modified');
+	if (canonicalType === 'TOKEN_ADMIN_SUPPLY') return('Supply Modified');
+	return(canonicalType || 'UNKNOWN');
 };
 
 export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ storageAddress, onBack }) => {
-	const { account, network } = useUserClient();
+	const { account, network, client } = useUserClient();
 	const { accountPublicKey, baseTokenAddress, getTokenMetadata, buildTokenCacheKey } = useTokenService();
 	const { formatBalance } = useTokenBalance();
 
@@ -105,13 +108,48 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 			: `keeta.tokenMetadata.${(accountKeyLower || 'anonymous').toLowerCase()}.${normalizedNetwork ?? 'unknown'}`;
 
 	const [tokenInfoMap, setTokenInfoMap] = useState<TokenInfoMap>({});
+	const [fetchedHistory, setFetchedHistory] = useState<HistoryRecord[]>([]);
+	const [isFetching, setIsFetching] = useState(false);
 
-	// Trigger background sync on mount
+	// Trigger background sync on mount (keeps local DB up to date for main wallet)
 	useEffect(() => {
 		if (accountKeyLower) {
 			chrome.runtime.sendMessage({ type: 'SYNC_HISTORY' });
 		}
 	}, [accountKeyLower]);
+
+	// Fetch history specifically for the storage account
+	useEffect(() => {
+		let mounted = true;
+
+		async function fetchStorageHistory() {
+			if (!client || !storageAddress || !normalizedNetwork) return;
+
+			try {
+				setIsFetching(true);
+				const storageAccountObj = Account.fromPublicKeyString(storageAddress);
+				// Fetch recent history for this storage account
+				const records = await client.history({ depth: 20 }, { account: storageAccountObj });
+
+				if (mounted) {
+					setFetchedHistory(records);
+				}
+			} catch (error) {
+				secureLogger.error('[StorageRecentActivity] Failed to fetch storage history', error);
+				if (mounted) {
+					setFetchedHistory([]);
+				}
+			} finally {
+				if (mounted) {
+					setIsFetching(false);
+				}
+			}
+		}
+
+		void fetchStorageHistory();
+
+		return(() => { mounted = false; });
+	}, [client, storageAddress, normalizedNetwork]);
 
 	// Load cached token metadata
 	useEffect(() => {
@@ -123,15 +161,16 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 			}
 		};
 		void loadCache();
-		return () => {
+		return(() => {
 			mounted = false;
-		};
+		});
 	}, [tokenCacheKey]);
 
-	const storageHistory = useLiveQuery(
+	// Query local DB for any related records (fallback/supplement)
+	const localHistory = useLiveQuery(
 		async () => {
 			if (!normalizedNetwork || !walletAddress || !storageAddress) {
-				return [] as HistoryEntryDB[];
+				return[] as HistoryEntryDB[];
 			}
 
 			const history = await db.history
@@ -142,29 +181,13 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 
 			const target = storageAddress.toLowerCase();
 
-			secureLogger.debug('[StorageRecentActivity] History fetch debug', {
-				totalEntries: history.length,
-				target,
-				network: normalizedNetwork,
-				wallet: walletAddress
-			});
-
 			const filtered = history.filter((entry) => {
 				try {
 					const serialized = JSON.stringify(entry.data);
-					const match = serialized.toLowerCase().includes(target);
-					if (match) {
-						// secureLogger.debug('[StorageRecentActivity] Found match', { id: entry.id, type: entry.data.type });
-					}
-					return match;
+					return serialized.toLowerCase().includes(target);
 				} catch {
 					return false;
 				}
-			});
-
-			secureLogger.debug('[StorageRecentActivity] Filtered results', {
-				originalCount: history.length,
-				filteredCount: filtered.length
 			});
 
 			return filtered.slice(0, 20);
@@ -173,30 +196,51 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 	);
 
 	const validatedEntries: ValidatedHistoryEntry[] = useMemo(() => {
-		if (!storageHistory || !storageHistory.length) {
-			return [];
+		const combined = new Map<string, ValidatedHistoryEntry>();
+
+		// Process local history first
+		if (localHistory && localHistory.length) {
+			for (const entry of localHistory) {
+				const parsedEntry = HistoryEntryDbSchema.safeParse(entry);
+				if (!parsedEntry.success) continue;
+
+				const parsedRecord = HistoryRecordSchema.safeParse(parsedEntry.data.data);
+				if (!parsedRecord.success) continue;
+
+				const fingerprint = entry.fingerprint || `${entry.timestamp}-${entry.id}`;
+				combined.set(fingerprint, { ...parsedEntry.data, data: parsedRecord.data });
+			}
 		}
 
-		const entries: ValidatedHistoryEntry[] = [];
+		// Process fetched history (overwrites local if duplicates exist, which is fine as it's fresher)
+		if (fetchedHistory && fetchedHistory.length) {
+			for (const record of fetchedHistory) {
+				// Synthesize a database entry structure
+				// Use ID if available, otherwise construct a stable fingerprint
+				const fingerprint = typeof record.id === 'string' && record.id
+					? record.id
+					: `${record.timestamp}-${record.type}-${(record.amount || '').toString()}`; // Added toString for BigInt safety
 
-		for (const entry of storageHistory) {
-			const parsedEntry = HistoryEntryDbSchema.safeParse(entry);
-			if (!parsedEntry.success) {
-				secureLogger.warn('StorageRecentActivity.invalidHistoryEntry', { issues: parsedEntry.error.issues });
-				continue;
+				const parsedRecord = HistoryRecordSchema.safeParse(record);
+				if (!parsedRecord.success) continue;
+
+				const entry: ValidatedHistoryEntry = {
+					id: typeof record.id === 'number' ? record.id : undefined,
+					network: normalizedNetwork || 'test', // fallback
+					accountAddress: storageAddress, // The "owner" of this record is the storage account
+					tokenAddress: typeof record.token === 'string' ? record.token : undefined,
+					timestamp: typeof record.timestamp === 'number' ? record.timestamp : Date.now(),
+					data: parsedRecord.data,
+					fingerprint
+				};
+
+				combined.set(fingerprint, entry);
 			}
-
-			const parsedRecord = HistoryRecordSchema.safeParse(parsedEntry.data.data);
-			if (!parsedRecord.success) {
-				secureLogger.warn('StorageRecentActivity.invalidHistoryRecord', { issues: parsedRecord.error.issues });
-				continue;
-			}
-
-			entries.push({ ...parsedEntry.data, data: parsedRecord.data });
 		}
 
-		return entries;
-	}, [storageHistory]);
+		// Sort by timestamp descending
+		return Array.from(combined.values()).sort((a, b) => b.timestamp - a.timestamp).slice(0, 20);
+	}, [localHistory, fetchedHistory, normalizedNetwork, storageAddress]);
 
 	// Fetch missing token metadata
 	useEffect(() => {
@@ -223,10 +267,11 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 		const baseTokenTicker = baseTokenAddress ? tokenInfoMap[baseTokenAddress]?.ticker ?? 'KTA' : undefined;
 
 		for (const entry of validatedEntries) {
+			// Resolve tokens relative to STORAGE ADDRESS (whoever is viewing essentially)
 			const tokenAddress = resolveTokenAddressFromRecord(
 				entry.data,
 				baseTokenAddress ?? undefined,
-				walletAddress,
+				storageAddress, // Use storage address as context
 				baseTokenTicker
 			);
 			if (tokenAddress) {
@@ -282,7 +327,7 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 		};
 
 		void fetchMissing();
-	}, [validatedEntries, baseTokenAddress, getTokenMetadata, tokenCacheKey, tokenInfoMap, walletAddress]);
+	}, [validatedEntries, baseTokenAddress, getTokenMetadata, tokenCacheKey, tokenInfoMap, storageAddress, walletAddress]);
 
 	type ActivityRow = {
 		id: string;
@@ -301,7 +346,8 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 		const rows: ActivityRow[] = [];
 
 		for (const entry of validatedEntries) {
-			const type = resolveOperationType(entry.data, walletAddress);
+			// Context is STORAGE ADDRESS
+			const type = resolveOperationType(entry.data, storageAddress);
 
 			const allowedTypes = [
 				'SEND',
@@ -324,7 +370,7 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 			const tokenAddress = resolveTokenAddressFromRecord(
 				entry.data,
 				baseTokenAddress ?? undefined,
-				walletAddress,
+				storageAddress,
 				baseTokenAddress ? tokenInfoMap[baseTokenAddress]?.ticker ?? 'KTA' : undefined
 			);
 
@@ -341,7 +387,7 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 				direction = 'out';
 			}
 
-			const counterparty = resolveCounterpartyAddress(entry.data, walletAddress);
+			const counterparty = resolveCounterpartyAddress(entry.data, storageAddress);
 
 			// Get token icon
 			let iconSrc: string | null = null;
@@ -379,9 +425,9 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 		}
 
 		return rows;
-	}, [validatedEntries, walletAddress, baseTokenAddress, tokenInfoMap, formatBalance]);
+	}, [validatedEntries, storageAddress, baseTokenAddress, tokenInfoMap, formatBalance]);
 
-	return (
+	return(
 		<PopupShellAction
 			title="Recent Activity"
 			titleIcon={<Clock size={16} />}
@@ -397,7 +443,7 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 				<div className="manage-storage-scroll-container">
 					<div className="virtualized-card-list">
 						<div className="activity-card-list" aria-live="polite">
-							{!storageHistory ? (
+							{isFetching && fetchedHistory.length === 0 ? (
 								<div className="contacts-empty">
 									<Loader2 size={16} className="animate-spin" />
 									<span>Loading activity...</span>
@@ -417,7 +463,7 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 												? 'text-danger'
 												: 'text-text';
 
-									return (
+									return(
 										<div key={row.id} className="activity-card storage-detail-activity-card">
 											{row.iconSrc && (
 												<div className="activity-card-icon" aria-hidden="true">

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Database, ExternalLink } from 'lucide-react';
 import { Button } from '~/components/ui';
 import { useUserClient } from '../lib/use-user-client';
@@ -6,12 +6,18 @@ import { secureLogger } from '../lib/secure-logger';
 import { PopupShellAction } from './components/PopupShellAction';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import { Skeleton } from '~/components/ui';
-import { SkeletonCard } from './components/SkeletonCard';
 import StorageDetail from './StorageDetail';
 import { decodeBase64 } from '../lib/base64';
 import { safeParseJsonSimple } from '../lib/safe-json';
 import { z } from 'zod';
 import { useProgressiveList } from '~/lib/use-progressive-list';
+import {
+	buildStorageAccountsCacheKey,
+	hydrateStorageAccountsFromCache,
+	persistStorageAccountsToCache,
+	isStorageCacheStale,
+	type CachedStorageRow
+} from '../lib/storage-cache';
 import './pages/storage.css';
 
 const truncateAddress = (address: string, startChars = 6, endChars = 4): string => {
@@ -26,6 +32,9 @@ type StorageRow = {
 	name?: string;
 	description?: string;
 	metadata?: string;
+	supply?: bigint;
+	distributed?: bigint;
+	held?: bigint;
 	permissions?: {
 		allowDeposits?: boolean;
 		allowHolding?: boolean;
@@ -85,10 +94,13 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack })
 	const { client, account, network } = useUserClient();
 	const [storageAccounts, setStorageAccounts] = useState<StorageRow[]>([]);
 	const [loading, setLoading] = useState(false);
+	const [isRefreshing, setIsRefreshing] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [selectedStorageAddress, setSelectedStorageAddress] = useState<string | null>(null);
+	const hasHydratedRef = useRef(false);
 
 	const accountAddress = account?.publicKeyString?.toString?.() ?? '';
+	const cacheKey = accountAddress && network ? buildStorageAccountsCacheKey(network, accountAddress) : null;
 
 	const isPrintable = useCallback((value: string): boolean => {
 		for (const char of value) {
@@ -160,141 +172,192 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack })
 		[isPrintable]
 	);
 
-	const loadStorageAccounts = useCallback(async () => {
+	// Fetch fresh storage accounts from API
+	const fetchStorageAccounts = useCallback(async (): Promise<StorageRow[]> => {
 		if (!client || !accountAddress) {
+			return[];
+		}
+
+		const lowLevel = client as typeof client & ClientWithStorageInfo;
+
+		if (lowLevel.listACLsByPrincipalWithInfo) {
+			try {
+				const method = lowLevel.listACLsByPrincipalWithInfo;
+				if (typeof method !== 'function') {
+					secureLogger.warn('listACLsByPrincipalWithInfo is not a function in ManageStorage; returning empty list.');
+					return[];
+				}
+				const rows = await method.call(lowLevel, accountAddress);
+				return rows
+					.filter((row) => {
+						try {
+							const isStorageMethod = row.entity?.isStorage;
+							if (typeof isStorageMethod !== 'function') {
+								return false;
+							}
+							return isStorageMethod.call(row.entity);
+						} catch {
+							return false;
+						}
+					})
+					.map((acl) => {
+						const entityAddress = acl.entity?.publicKeyString?.get?.() ?? '';
+						const info = acl.info;
+						const balances = acl.balances || [];
+						const held = balances.find((b: { token: { publicKeyString: { get: () => string }}; balance?: bigint }) => b.token?.publicKeyString?.get?.() === entityAddress)?.balance ?? 0n;
+						const total = info?.supply ?? 0n;
+						const distributed = total - held;
+
+						return{
+							address: entityAddress,
+							name: info?.name || `Storage ${entityAddress.slice(0, 8)}...`,
+							supply: total,
+							distributed,
+							held,
+							metadata: info?.metadata
+						} as StorageRow;
+					});
+			} catch (fetchError) {
+				secureLogger.error('ManageStorage.listACLsByPrincipalWithInfo failed:', {
+					name: fetchError instanceof Error ? fetchError.name : 'UnknownError',
+					message: fetchError instanceof Error ? fetchError.message : String(fetchError)
+				});
+				return[];
+			}
+		} else {
+			// Fallback to older API
+			const acls = await client.listACLsByPrincipal();
+			const storageACLs = acls.filter((acl: StorageACLRow) => {
+				try {
+					const { entity } = acl;
+					if (!entity || typeof entity !== 'object') {
+						return false;
+					}
+					const candidate = entity as { isStorage?: () => boolean };
+					return typeof candidate.isStorage === 'function' ? candidate.isStorage() : false;
+				} catch {
+					return false;
+				}
+			});
+
+			return storageACLs.map((acl: StorageACLRow) => {
+				const { entity } = acl;
+
+				const entityAddress = (() => {
+					if (entity && typeof entity === 'object') {
+						const withAddress = entity as {
+							publicKeyString?: { toString?: () => string };
+							toString?: () => string;
+						};
+
+						return(
+							withAddress.publicKeyString?.toString?.() ||
+							withAddress.toString?.() ||
+							String(entity)
+						);
+					}
+
+					return String(entity ?? '');
+				})();
+
+				const rawInfo =
+					entity && typeof entity === 'object' && 'info' in entity
+						? (entity as { info?: unknown }).info
+						: undefined;
+
+				const parsedInfo = StorageInfoSchema.safeParse(rawInfo ?? {});
+				const info = parsedInfo.success ? parsedInfo.data : {};
+
+				const infoName =
+					(info.name && typeof info.name === 'string' && info.name.trim()) ||
+					(typeof (rawInfo as { name?: unknown })?.name === 'string'
+						? ((rawInfo as { name?: string }).name?.trim() ?? '')
+						: '');
+
+				const infoDescription =
+					(info.description && typeof info.description === 'string' && info.description.trim()) ||
+					(typeof (rawInfo as { description?: unknown })?.description === 'string'
+						? ((rawInfo as { description?: string }).description?.trim() ?? '')
+						: '');
+
+				const displayName = infoDescription || infoName;
+				const description = infoDescription || infoName;
+				const metadata = deriveMetadata(info.metadata);
+
+				return{
+					address: entityAddress,
+					name: displayName,
+					description,
+					metadata,
+					permissions: {
+						allowDeposits: Array.isArray(acl.permissions?.base?.flags)
+							? acl.permissions?.base?.flags.includes('STORAGE_DEPOSIT')
+							: false,
+						allowHolding: Array.isArray(acl.permissions?.base?.flags)
+							? acl.permissions?.base?.flags.includes('STORAGE_CAN_HOLD')
+							: false
+					}
+				} as StorageRow;
+			});
+		}
+	}, [StorageInfoSchema, accountAddress, client, deriveMetadata]);
+
+	// Main load function with caching
+	const loadStorageAccounts = useCallback(async (options: { force?: boolean } = {}) => {
+		if (!cacheKey || !client || !accountAddress) {
 			setStorageAccounts([]);
 			return;
 		}
 
+		const { force = false } = options;
+
 		try {
-			setLoading(true);
 			setError(null);
-			const cacheKey = `${network}:${accountAddress}`;
-			secureLogger.debug('ManageStorage: loading storage accounts', { cacheKey });
 
-			const lowLevel = client as typeof client & ClientWithStorageInfo;
-			let storageRows: StorageRow[];
+			// Try to load from cache first (instant UI)
+			if (!force && !hasHydratedRef.current) {
+				const cached = await hydrateStorageAccountsFromCache(cacheKey);
+				if (cached.length > 0) {
+					secureLogger.debug('ManageStorage: loaded from cache', { count: cached.length });
+					setStorageAccounts(cached as StorageRow[]);
+					hasHydratedRef.current = true;
 
-			if (lowLevel.listACLsByPrincipalWithInfo) {
-				try {
-					const method = lowLevel.listACLsByPrincipalWithInfo;
-					if (typeof method !== 'function') {
-						secureLogger.warn('listACLsByPrincipalWithInfo is not a function in ManageStorage; returning empty list.');
-						storageRows = [];
-					} else {
-						const rows = await method.call(lowLevel, accountAddress);
-						storageRows = rows
-							.filter((row) => {
-								try {
-									const isStorageMethod = row.entity?.isStorage;
-									if (typeof isStorageMethod !== 'function') {
-										return false;
-									}
-									return isStorageMethod.call(row.entity);
-								} catch {
-									return false;
+					// Check if cache is stale and refresh in background
+					const stale = await isStorageCacheStale(cacheKey, 5 * 60 * 1000); // 5 minutes
+					if (stale) {
+						secureLogger.debug('ManageStorage: cache is stale, refreshing in background');
+						setIsRefreshing(true);
+						fetchStorageAccounts()
+							.then((freshRows) => {
+								if (freshRows.length > 0) {
+									setStorageAccounts(freshRows);
+									void persistStorageAccountsToCache(cacheKey, freshRows as CachedStorageRow[]);
 								}
 							})
-							.map((acl) => {
-								const entityAddress = acl.entity?.publicKeyString?.get?.() ?? '';
-								const info = acl.info;
-								const balances = acl.balances || [];
-								const held = balances.find((b: { token: { publicKeyString: { get: () => string }}; balance?: bigint }) => b.token?.publicKeyString?.get?.() === entityAddress)?.balance ?? 0n;
-								const total = info?.supply ?? 0n;
-								const distributed = total - held;
-
-								return({
-									address: entityAddress,
-									name: info?.name || `Storage ${entityAddress.slice(0, 8)}...`,
-									supply: total,
-									distributed,
-									held,
-									metadata: info?.metadata
-								});
+							.catch((err) => {
+								secureLogger.warn('ManageStorage: background refresh failed', err);
+							})
+							.finally(() => {
+								setIsRefreshing(false);
 							});
 					}
-				} catch (error) {
-					secureLogger.error('ManageStorage.listACLsByPrincipalWithInfo failed:', {
-						name: error instanceof Error ? error.name : 'UnknownError',
-						message: error instanceof Error ? error.message : String(error)
-					});
-					storageRows = [];
+
+					return;
 				}
-			} else {
-				const acls = await client.listACLsByPrincipal();
-				const storageACLs = acls.filter((acl: StorageACLRow) => {
-					try {
-						const { entity } = acl;
-						if (!entity || typeof entity !== 'object') {
-							return false;
-						}
-						const candidate = entity as { isStorage?: () => boolean };
-						return typeof candidate.isStorage === 'function' ? candidate.isStorage() : false;
-					} catch {
-						return false;
-					}
-				});
-
-				storageRows = storageACLs.map((acl: StorageACLRow) => {
-					const { entity } = acl;
-
-					const entityAddress = (() => {
-						if (entity && typeof entity === 'object') {
-							const withAddress = entity as {
-								publicKeyString?: { toString?: () => string };
-								toString?: () => string;
-							};
-							return(
-								withAddress.publicKeyString?.toString?.() ||
-								withAddress.toString?.() ||
-								String(entity)
-							);
-						}
-						return String(entity ?? '');
-					})();
-
-					const rawInfo =
-						entity && typeof entity === 'object' && 'info' in entity
-							? (entity as { info?: unknown }).info
-							: undefined;
-
-					const parsedInfo = StorageInfoSchema.safeParse(rawInfo ?? {});
-					const info = parsedInfo.success ? parsedInfo.data : {};
-
-					const infoName =
-						(info.name && typeof info.name === 'string' && info.name.trim()) ||
-						(typeof (rawInfo as { name?: unknown })?.name === 'string'
-							? ((rawInfo as { name?: string }).name?.trim() ?? '')
-							: '');
-
-					const infoDescription =
-						(info.description && typeof info.description === 'string' && info.description.trim()) ||
-						(typeof (rawInfo as { description?: unknown })?.description === 'string'
-							? ((rawInfo as { description?: string }).description?.trim() ?? '')
-							: '');
-
-					const displayName = infoDescription || infoName;
-					const description = infoDescription || infoName;
-					const metadata = deriveMetadata(info.metadata);
-
-					return({
-						address: entityAddress,
-						name: displayName,
-						description,
-						metadata,
-						permissions: {
-							allowDeposits: Array.isArray(acl.permissions?.base?.flags)
-								? acl.permissions?.base?.flags.includes('STORAGE_DEPOSIT')
-								: false,
-							allowHolding: Array.isArray(acl.permissions?.base?.flags)
-								? acl.permissions?.base?.flags.includes('STORAGE_CAN_HOLD')
-								: false
-						}
-					} as StorageRow);
-				});
 			}
 
+			// No cache or force refresh - show loading state
+			setLoading(true);
+			secureLogger.debug('ManageStorage: fetching from API', { cacheKey });
+
+			const storageRows = await fetchStorageAccounts();
 			setStorageAccounts(storageRows);
+			hasHydratedRef.current = true;
+
+			// Persist to cache
+			if (storageRows.length > 0) {
+				void persistStorageAccountsToCache(cacheKey, storageRows as CachedStorageRow[]);
+			}
 		} catch (e) {
 			secureLogger.error('ManageStorage: failed to load storage accounts', e);
 			setStorageAccounts([]);
@@ -302,9 +365,11 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack })
 		} finally {
 			setLoading(false);
 		}
-	}, [StorageInfoSchema, accountAddress, client, deriveMetadata, network]);
+	}, [cacheKey, client, accountAddress, fetchStorageAccounts]);
 
+	// Initial load effect
 	useEffect(() => {
+		hasHydratedRef.current = false; // Reset on account/network change
 		void loadStorageAccounts();
 	}, [loadStorageAccounts]);
 
@@ -412,7 +477,7 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack })
 				storageAddress={selectedStorageAddress}
 				onBack={() => {
 					setSelectedStorageAddress(null);
-					void loadStorageAccounts();
+					void loadStorageAccounts({ force: true });
 				}}
 			/>
 		);
