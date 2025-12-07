@@ -106,9 +106,9 @@ const History: React.FC = () => {
 
 	const normalizedNetwork = network === 'test' || network === 'main' ? network : null;
 	const tokenCacheKey =
-    typeof buildTokenCacheKey === 'function'
-    	? buildTokenCacheKey(accountKeyLower || 'anonymous')
-    	: `keeta.tokenMetadata.${(accountKeyLower || 'anonymous').toLowerCase()}.${normalizedNetwork ?? 'unknown'}`;
+		typeof buildTokenCacheKey === 'function'
+			? buildTokenCacheKey(accountKeyLower || 'anonymous')
+			: `keeta.tokenMetadata.${(accountKeyLower || 'anonymous').toLowerCase()}.${normalizedNetwork ?? 'unknown'}`;
 
 	const [tokenInfoMap, setTokenInfoMap] = useState<TokenInfoMap>({});
 	const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -495,10 +495,10 @@ const History: React.FC = () => {
 				? tokenInfoForRow.ticker
 				: undefined;
 		const tickerForIcon =
-      (tokenInfoForRow && tokenInfoForRow.ticker) ||
-      (row.type === 'CREATE_IDENTIFIER' && row.identifierLabel ? row.identifierLabel.charAt(0).toUpperCase() : '') ||
-      row.tokenTicker ||
-      'T';
+			(tokenInfoForRow && tokenInfoForRow.ticker) ||
+			(row.type === 'CREATE_IDENTIFIER' && row.identifierLabel ? row.identifierLabel.charAt(0).toUpperCase() : '') ||
+			row.tokenTicker ||
+			'T';
 
 		let iconSrc: string | null = null;
 

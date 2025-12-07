@@ -44,13 +44,14 @@
 }
 
 .dashboard-navbar {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  padding: 0;
+  padding: 0 var(--page-padding-inline);
   gap: var(--spacing-md);
   flex-shrink: 0;
   width: 100%;
+  max-width: none;
   box-sizing: border-box;
   height: 60px;
 }
@@ -60,8 +61,8 @@
   justify-content: flex-end;
   align-items: center;
   position: relative;
-  justify-self: end;
   gap: var(--spacing-sm);
+  padding-right: 0;
 }
 
 .dashboard-overview-scroll {
@@ -234,13 +235,14 @@
 }
 
 .dashboard-navbar {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  padding: 0;
+  padding: 0 var(--page-padding-inline);
   gap: var(--spacing-md);
   flex-shrink: 0;
   width: 100%;
+  max-width: none;
   box-sizing: border-box;
   height: 60px;
 }
@@ -250,9 +252,8 @@
   justify-content: flex-end;
   align-items: center;
   position: relative;
-  justify-self: end;
   gap: var(--spacing-sm);
-  padding-right: var(--page-padding-inline);
+  padding-right: 0;
 }
 
 .dashboard-overview-scroll {
