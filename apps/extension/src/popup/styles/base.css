@@ -22,6 +22,14 @@
   box-sizing: border-box;
 }
 
+/* Force font inheritance on inputs to respect user preference */
+.keeta-theme input,
+.keeta-theme button,
+.keeta-theme select,
+.keeta-theme textarea {
+  font-family: inherit;
+}
+
 /* Magic UI-style shimmer wrapper for primary CTA buttons */
 .shimmer-button {
   position: relative;

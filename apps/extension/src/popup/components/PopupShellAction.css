@@ -81,9 +81,9 @@
 }
 
 .popup-shell-action-content {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-md);
+    /* display: flex; removed to fix spacing gap */
+    /* flex-direction: column; removed */
+    /* gap: var(--spacing-md); removed */
     flex: 1;
     min-height: 0;
     /* Required for flex children to shrink and enable overflow */

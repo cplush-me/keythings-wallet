@@ -10,8 +10,10 @@ import {
 	LockKeyhole,
 	Settings,
 	ShieldCheck,
-	Trash2
+	Trash2,
+	Type
 } from 'lucide-react';
+import { applyWalletPreferencesToDom } from './applyWalletPreferences';
 import { CLIPBOARD_CLEAR_DELAY_MS, copyTextToClipboardSecure } from '~/lib/clipboard';
 import {
 	decryptSeed,
@@ -20,7 +22,7 @@ import {
 	secureStoreRemove
 } from '~/lib/secure-store';
 import { sessionManager } from '~/lib/session-manager';
-import { DEFAULT_WALLET_SETTINGS, getWalletSettings, saveWalletSettings, type WalletSettings } from '~/lib/settings';
+import { DEFAULT_WALLET_SETTINGS, getWalletSettings, saveWalletSettings, type WalletFontFamily, type WalletSettings } from '~/lib/settings';
 import { getActiveId, loadWallets, saveWallets, setActiveId } from '~/lib/wallet-store';
 import type { WalletMeta } from '~/lib/wallet-store';
 import { secureLogger } from '~/lib/secure-logger';
@@ -372,6 +374,22 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 		} catch (error) {
 			secureLogger.warn('Failed to update auto-lock duration:', error);
 			showFeedback('error', 'Could not update auto-lock duration.');
+		}
+	};
+
+	const handleFontChange = async (fontFamily: WalletFontFamily) => {
+		try {
+			const updated = await saveWalletSettings({ fontFamily });
+			setSettings(updated);
+			applyWalletPreferencesToDom(document.getElementById('root'), {
+				theme: updated.theme,
+				language: updated.language,
+				fontFamily: updated.fontFamily
+			});
+			showFeedback('success', `Font updated to ${fontFamily}.`);
+		} catch (error) {
+			secureLogger.warn('Failed to update font family:', error);
+			showFeedback('error', 'Could not update font family.');
 		}
 	};
 
@@ -791,6 +809,39 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 							/>
 						</div>
 					</div>
+
+					<div className="wallet-settings-item">
+						<header>
+							<Type size={16} />
+							<h3>Font Family</h3>
+						</header>
+						<p>Select the font style for the application.</p>
+						<div className="settings-font-grid">
+							<ActionButton
+								type="button"
+								label="Standard"
+								variant={settings.fontFamily === 'roboto' ? 'primary' : 'surface'}
+								size="compact"
+								onClick={() => handleFontChange('roboto')}
+							/>
+							<ActionButton
+								type="button"
+								label="Rounded"
+								variant={settings.fontFamily === 'rounded' ? 'primary' : 'surface'}
+								size="compact"
+								onClick={() => handleFontChange('rounded')}
+							/>
+							<ActionButton
+								type="button"
+								label="Mono"
+								className="settings-button-mono"
+								variant={settings.fontFamily === 'mono' ? 'primary' : 'surface'}
+								size="compact"
+								onClick={() => handleFontChange('mono')}
+							/>
+						</div>
+					</div>
+
 					<div className="wallet-settings-item">
 						<header>
 							<KeyRound size={16} />

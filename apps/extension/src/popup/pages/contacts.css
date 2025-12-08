@@ -1354,8 +1354,6 @@
 .certificates-section {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-xs);
-  padding: var(--spacing-md) 0;
 }
 
 .certificates-section-header {
