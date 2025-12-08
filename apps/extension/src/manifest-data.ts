@@ -112,7 +112,7 @@ export const manifestJson = ManifestSchema.parse({
 		// connect-src allows https://* and wss://* so users can add arbitrary resolver/anchor endpoints
 		// without requiring CSP updates from the extension team
 		extension_pages:
-			"default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; img-src 'self' data:; connect-src 'self' https://* wss://*; font-src 'self'; frame-src 'none'"
+			"default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; img-src 'self' data: https://firebasestorage.googleapis.com; connect-src 'self' https://* wss://*; font-src 'self'; frame-src 'none'"
 	}
 });
 
