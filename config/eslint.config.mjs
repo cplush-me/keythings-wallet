@@ -91,7 +91,8 @@ export default [
 			}
 		},
 		rules: {
-			'no-console': 'off'
+			'no-console': 'off',
+			'security/detect-object-injection': 'off'
 		}
 	},
 	{
@@ -106,7 +107,8 @@ export default [
 			}
 		},
 		rules: {
-			'no-console': 'off'
+			'no-console': 'off',
+			'security/detect-object-injection': 'off'
 		}
 	},
 	{
@@ -146,17 +148,17 @@ export default [
 						{
 							name: '~/styles/ui-primitives.css',
 							message:
-                'Import UI primitives via ~/components/ui/styles.css; do not pull ui-primitives.css directly from feature code.'
+								'Import UI primitives via ~/components/ui/styles.css; do not pull ui-primitives.css directly from feature code.'
 						},
 						{
 							name: '../../styles/ui-primitives.css',
 							message:
-                'Import UI primitives via ~/components/ui/styles.css; do not pull ui-primitives.css directly from feature code.'
+								'Import UI primitives via ~/components/ui/styles.css; do not pull ui-primitives.css directly from feature code.'
 						},
 						{
 							name: '../styles/ui-primitives.css',
 							message:
-                'Import UI primitives via ~/components/ui/styles.css; do not pull ui-primitives.css directly from feature code.'
+								'Import UI primitives via ~/components/ui/styles.css; do not pull ui-primitives.css directly from feature code.'
 						}
 					],
 					patterns: [
@@ -171,13 +173,13 @@ export default [
 								'@nextui-org/*'
 							],
 							message:
-                'Use shared primitives from ~/components/ui instead of third-party UI kits.'
+								'Use shared primitives from ~/components/ui instead of third-party UI kits.'
 						},
 						{
 							group: ['~/components/**'],
 							importNames: ['*'],
 							message:
-                'Import shared primitives from ~/components/ui. Feature-scoped components should live under src/popup/components/** and be imported relatively.'
+								'Import shared primitives from ~/components/ui. Feature-scoped components should live under src/popup/components/** and be imported relatively.'
 						}
 					]
 				}
