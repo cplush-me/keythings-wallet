@@ -10,8 +10,7 @@ import {
 	LockKeyhole,
 	Settings,
 	ShieldCheck,
-	Trash2,
-	Type
+	Trash2
 } from 'lucide-react';
 import { applyWalletPreferencesToDom } from './applyWalletPreferences';
 import { CLIPBOARD_CLEAR_DELAY_MS, copyTextToClipboardSecure } from '~/lib/clipboard';
@@ -377,21 +376,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 		}
 	};
 
-	const handleFontChange = async (fontFamily: WalletFontFamily) => {
-		try {
-			const updated = await saveWalletSettings({ fontFamily });
-			setSettings(updated);
-			applyWalletPreferencesToDom(document.getElementById('root'), {
-				theme: updated.theme,
-				language: updated.language,
-				fontFamily: updated.fontFamily
-			});
-			showFeedback('success', `Font updated to ${fontFamily}.`);
-		} catch (error) {
-			secureLogger.warn('Failed to update font family:', error);
-			showFeedback('error', 'Could not update font family.');
-		}
-	};
+
 
 	const handleRequirePasswordToggle = (next: boolean) => {
 		(async () => {
@@ -810,37 +795,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 						</div>
 					</div>
 
-					<div className="wallet-settings-item">
-						<header>
-							<Type size={16} />
-							<h3>Font Family</h3>
-						</header>
-						<p>Select the font style for the application.</p>
-						<div className="settings-font-grid">
-							<ActionButton
-								type="button"
-								label="Standard"
-								variant={settings.fontFamily === 'roboto' ? 'primary' : 'surface'}
-								size="compact"
-								onClick={() => handleFontChange('roboto')}
-							/>
-							<ActionButton
-								type="button"
-								label="Rounded"
-								variant={settings.fontFamily === 'rounded' ? 'primary' : 'surface'}
-								size="compact"
-								onClick={() => handleFontChange('rounded')}
-							/>
-							<ActionButton
-								type="button"
-								label="Mono"
-								className="settings-button-mono"
-								variant={settings.fontFamily === 'mono' ? 'primary' : 'surface'}
-								size="compact"
-								onClick={() => handleFontChange('mono')}
-							/>
-						</div>
-					</div>
+
 
 					<div className="wallet-settings-item">
 						<header>
