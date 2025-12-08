@@ -12,7 +12,7 @@ export type WalletSettings = {
 	defaultLayout: WalletDefaultLayout;
 };
 
-export type WalletTheme = 'light' | 'midnight' | 'dawn';
+export type WalletTheme = 'light' | 'dark' | 'dawn';
 export type WalletLanguage = 'en' | 'es' | 'fr' | 'de';
 export type WalletFontFamily = 'roboto' | 'mono' | 'rounded';
 export type WalletDefaultLayout = 'popup' | 'sidepanel';
@@ -35,7 +35,7 @@ const WalletSettingsSchema = z.object({
 	autoLockMinutes: z.coerce.number().int().positive(),
 	requirePasswordPerTransaction: z.coerce.boolean(),
 	allowUnlockedSeedPersistence: z.coerce.boolean(),
-	theme: z.enum(['light', 'midnight', 'dawn']).default('dawn'),
+	theme: z.enum(['light', 'dark', 'dawn']).default('dawn'),
 	language: z.enum(['en', 'es', 'fr', 'de']).default('en'),
 	fontFamily: z.enum(['roboto', 'rounded', 'mono']).default('roboto'),
 	defaultLayout: z.enum(['popup', 'sidepanel']).default('popup')
@@ -46,6 +46,10 @@ const isRecord = (value: unknown): value is { [key: string]: unknown } =>
 
 const normalizeSettings = (stored: unknown): WalletSettings => {
 	const base = isRecord(stored) ? stored : {};
+	// Migration: "midnight" theme was replaced by "dark"
+	if (base.theme === 'midnight') {
+		base.theme = 'dark';
+	}
 	const merged = { ...DEFAULT_WALLET_SETTINGS, ...base };
 	const parsed = WalletSettingsSchema.safeParse(merged);
 	if (!parsed.success) {

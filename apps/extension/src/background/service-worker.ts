@@ -25,12 +25,14 @@ import { normalizeAccountPublicKey } from '../lib/public-key-utils';
 import Dexie from 'dexie';
 import { z } from 'zod';
 import { getWalletSettings, SETTINGS_STORAGE_KEY, type WalletSettings } from '../lib/settings';
-import { AssetMovement } from '@keetanetwork/anchor';
+import { AssetMovement, KYC } from '@keetanetwork/anchor';
+import * as KeetaNet from '@keetanetwork/keetanet-client';
 import type {
 	MovableAsset,
 	AssetLocationLike,
 	KeetaAssetMovementTransaction
 } from '@keetanetwork/anchor/services/asset-movement/common.js';
+import { generateSignedData } from '@keetanetwork/anchor/services/kyc/common.js';
 
 type AnchorTransferToDetails = {
 	value?: string;
@@ -180,6 +182,14 @@ const RuntimeAnchorFxSwapStatusSchema = z.object({
 	updatedAt: z.number().int()
 });
 
+const RuntimeCertificateStartPollingSchema = z.object({
+	type: z.literal('CERTIFICATE_START_POLLING'),
+	providerId: z.string().min(1),
+	regionCode: z.string().min(1),
+	requestId: z.string().min(1),
+	webURL: z.string().optional()
+});
+
 const RuntimeMessageSchema = z.union([
 	RuntimePingMessageSchema,
 	RuntimeTokenCreatedMessageSchema,
@@ -189,7 +199,8 @@ const RuntimeMessageSchema = z.union([
 	RuntimeSyncHistoryMessageSchema,
 	RuntimeLoadMoreHistorySchema,
 	RuntimeAnchorTrackOutboundSchema,
-	RuntimeAnchorFxSwapStatusSchema
+	RuntimeAnchorFxSwapStatusSchema,
+	RuntimeCertificateStartPollingSchema
 ]);
 
 type RuntimeMessage = z.infer<typeof RuntimeMessageSchema>;
@@ -287,9 +298,9 @@ const runHistorySyncTransaction = async (
 		const entries: HistoryEntryDB[] = historyPage.records.map((record: HistoryRecord) => {
 			// Create a stable fingerprint for deduplication
 			const fingerprint =
-        typeof record.id === 'string' && record.id.length > 0
-        	? record.id
-        	: `${record.timestamp}-${record.type}-${record.amount}`;
+				typeof record.id === 'string' && record.id.length > 0
+					? record.id
+					: `${record.timestamp}-${record.type}-${record.amount}`;
 
 			return({
 				network,
@@ -401,11 +412,11 @@ const isAnchorTransferFinal = (transaction: KeetaAssetMovementTransaction): bool
 
 	if (
 		status.includes('failed') ||
-    status.includes('error') ||
-    status.includes('cancelled') ||
-    status.includes('canceled') ||
-    status.includes('completed') ||
-    status.includes('final')
+		status.includes('error') ||
+		status.includes('cancelled') ||
+		status.includes('canceled') ||
+		status.includes('completed') ||
+		status.includes('final')
 	) {
 		return(true);
 	}
@@ -590,9 +601,168 @@ const syncHistory = async (loadMore: boolean = false): Promise<void> => {
 	}
 };
 
+// Certificate verification polling storage key
+const PENDING_CERTIFICATE_VERIFICATION_KEY = 'keythings:certificates:pending-verification';
+const CERTIFICATE_STATUS_KEY = 'keythings:certificates:status';
+
+type GetCertificatesRequest = Parameters<InstanceType<typeof KYC.Client>['getCertificates']>[1];
+
+const pollCertificateVerification = async (
+	payload: z.infer<typeof RuntimeCertificateStartPollingSchema>
+): Promise<void> => {
+	secureLogger.debug('[CertificatePolling] Starting background certificate verification polling', {
+		providerId: payload.providerId,
+		regionCode: payload.regionCode,
+		requestId: payload.requestId
+	});
+
+	try {
+		const state = await sessionController.getState();
+		if (!state.session || state.session.isLocked) {
+			secureLogger.debug('[CertificatePolling] Session locked, skipping');
+			return;
+		}
+
+		const secrets = sessionController.getSecretsForInternalUse();
+		let account;
+
+		if (secrets.mnemonic) {
+			account = await accountFromSeed(secrets.mnemonic, 0);
+		} else if (secrets.unlockedSeed) {
+			account = await accountFromSeed(new Uint8Array(secrets.unlockedSeed), 0);
+		}
+
+		if (!account) {
+			secureLogger.warn('[CertificatePolling] Could not derive account');
+			return;
+		}
+
+		const network = state.session.network;
+		const client = UserClient.fromNetwork(mapNetworkToSDK(network), account);
+		const kycClient = new KYC.Client(client);
+
+		// Create signed request for certificate retrieval
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
+		const signed = await generateSignedData(account as any);
+		const keetaAccount = account as { publicKeyString: { get: () => string }};
+		const request = {
+			account: keetaAccount.publicKeyString.get(),
+			countryCodes: [payload.regionCode],
+			signed,
+			id: payload.requestId
+		} as GetCertificatesRequest;
+
+		// Poll for certificates
+		const maxAttempts = 60;
+		const baseDelayMs = 2000;
+
+		for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+			// Check if session is still valid
+			const currentState = await sessionController.getState();
+			if (!currentState.session || currentState.session.isLocked) {
+				secureLogger.debug('[CertificatePolling] Session locked during polling, stopping');
+				return;
+			}
+
+			try {
+				const response = await kycClient.getCertificates(
+					payload.providerId as unknown as Parameters<typeof kycClient['getCertificates']>[0],
+					request
+				);
+
+				if ((response as { ok?: boolean }).ok) {
+					const results = (response as { results?: unknown[] }).results ?? [];
+					secureLogger.debug('[CertificatePolling] Received certificates', { count: results.length });
+
+					if (results.length > 0) {
+						// Apply certificates to the account
+						let savedCount = 0;
+						for (const entry of results) {
+							try {
+								const certEntry = entry as {
+									certificate?: InstanceType<typeof KeetaNet.lib.Utils.Certificate.Certificate>;
+									intermediates?: Set<InstanceType<typeof KeetaNet.lib.Utils.Certificate.Certificate>>;
+								};
+
+								if (!certEntry.certificate) {
+									continue;
+								}
+
+								const bundle =
+									certEntry.intermediates && certEntry.intermediates.size > 0
+										? new KeetaNet.lib.Utils.Certificate.Certificate.Bundle(certEntry.intermediates)
+										: null;
+
+								await client.modifyCertificate(
+									KeetaNet.lib.Block.AdjustMethod.ADD,
+									certEntry.certificate,
+									bundle
+								);
+								savedCount += 1;
+							} catch (certError) {
+								secureLogger.error('[CertificatePolling] Failed to save certificate on-chain', certError);
+							}
+						}
+
+						// Store success status and clear pending verification
+						void chrome.storage.local.set({
+							[CERTIFICATE_STATUS_KEY]: {
+								status: 'success',
+								count: savedCount,
+								timestamp: Date.now()
+							}
+						});
+						void chrome.storage.local.remove([PENDING_CERTIFICATE_VERIFICATION_KEY]);
+
+						secureLogger.debug('[CertificatePolling] Certificates saved successfully', { count: savedCount });
+						return;
+					}
+
+					// No certificates yet, continue polling
+				}
+
+				// Check for retryAfter hint from the response
+				const retryAfterRaw = (response as { retryAfter?: number }).retryAfter;
+				const retryAfter = typeof retryAfterRaw === 'number' && retryAfterRaw > 0 ? retryAfterRaw : baseDelayMs;
+
+				await new Promise((resolve) => setTimeout(resolve, retryAfter));
+			} catch (pollError) {
+				secureLogger.warn('[CertificatePolling] Poll attempt failed', { attempt, error: pollError });
+
+				// Continue polling unless it's a fatal error
+				if (attempt < maxAttempts - 1) {
+					await new Promise((resolve) => setTimeout(resolve, baseDelayMs * 2));
+				}
+			}
+		}
+
+		// Max attempts reached
+		secureLogger.warn('[CertificatePolling] Max polling attempts reached');
+		void chrome.storage.local.set({
+			[CERTIFICATE_STATUS_KEY]: {
+				status: 'timeout',
+				message: 'Verification polling timed out. If you completed verification, your certificate may appear later.',
+				timestamp: Date.now()
+			}
+		});
+		void chrome.storage.local.remove([PENDING_CERTIFICATE_VERIFICATION_KEY]);
+	} catch (error) {
+		secureLogger.error('[CertificatePolling] Unexpected error during polling', error);
+		void chrome.storage.local.set({
+			[CERTIFICATE_STATUS_KEY]: {
+				status: 'error',
+				message: 'Certificate verification failed unexpectedly.',
+				timestamp: Date.now()
+			}
+		});
+		void chrome.storage.local.remove([PENDING_CERTIFICATE_VERIFICATION_KEY]);
+	}
+};
+
 // Message handler for runtime messages
 chrome.runtime.onMessage.addListener(
 	(message: unknown, sender: chrome.runtime.MessageSender, sendResponse: (response: RuntimeResponse) => void) => {
+
 		const runtimeMessage = parseRuntimeMessage(message);
 		if (!runtimeMessage) {
 			return(false); // Let other listeners handle the message
@@ -633,9 +803,9 @@ chrome.runtime.onMessage.addListener(
 			return(true); // Indicate we handled the message
 		} else if (runtimeMessage.type === 'TRANSACTION_SUBMITTED') {
 			const timestamp =
-        typeof runtimeMessage.timestamp === 'number' && Number.isFinite(runtimeMessage.timestamp)
-        	? runtimeMessage.timestamp
-        	: Date.now();
+				typeof runtimeMessage.timestamp === 'number' && Number.isFinite(runtimeMessage.timestamp)
+					? runtimeMessage.timestamp
+					: Date.now();
 
 			const eventPayload = {
 				kind: 'transaction-submitted',
@@ -715,6 +885,18 @@ chrome.runtime.onMessage.addListener(
 			void broadcastDebugLogToAllTabs('SERVICE_WORKER', 'ANCHOR_FX_SWAP_STATUS', eventPayload);
 
 			sendResponse({ ok: true });
+			return(true);
+		} else if (runtimeMessage.type === 'CERTIFICATE_START_POLLING') {
+
+			globalThis.console.log('[CertificatePolling] Received CERTIFICATE_START_POLLING message', {
+				providerId: runtimeMessage.providerId,
+				regionCode: runtimeMessage.regionCode,
+				requestId: runtimeMessage.requestId
+			});
+			sendResponse({ ok: true });
+
+			void pollCertificateVerification(runtimeMessage);
+
 			return(true);
 		}
 

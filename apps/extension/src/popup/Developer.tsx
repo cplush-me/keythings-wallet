@@ -77,6 +77,7 @@ import { MintTokensPage } from '~/popup/components/MintTokensPage';
 import { DistributeTokensPage } from '~/popup/components/DistributeTokensPage';
 import CreateStorage from './CreateStorage';
 import ManageStorage from './ManageStorage';
+import { StorageDetailContent } from './StorageDetailContent';
 import { sanitizeUserInput } from '~/lib/ui-security';
 import { createDistributionSubmissionSchema } from '~/lib/validation/distribution';
 import { securityMonitor } from '~/lib/security-monitor';
@@ -163,6 +164,7 @@ type DeveloperView =
 	| 'create-token'
 	| 'create-storage'
 	| 'manage-storage'
+	| 'storage-detail'
 	| 'review-token-creation'
 	| 'token-creation-password'
 	| 'token-creation-processing'
@@ -197,6 +199,7 @@ const DEVELOPER_VIEW_ORDER: readonly DeveloperView[] = [
 	'wallet-access',
 	'create-storage',
 	'manage-storage',
+	'storage-detail',
 	'burn-tokens',
 	'mint-tokens',
 	'distribute-tokens',
@@ -246,6 +249,9 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 	const [tokenDetailDraft, setTokenDetailDraft] = React.useState<{ name: string; ticker: string }>({ name: '', ticker: '' });
 	const [isSavingTokenDetails, setIsSavingTokenDetails] = React.useState(false);
 	const [tokenAddressCopied, setTokenAddressCopied] = React.useState(false);
+
+	// Storage state (for storage-detail view)
+	const [selectedStorageAddress, setSelectedStorageAddress] = React.useState<string | null>(null);
 
 	// Wallet access state
 	const [walletAccessMode, setWalletAccessMode] = React.useState<'private' | 'public'>('public');
@@ -2884,8 +2890,25 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 				return renderMainView();
 			case 'manage-storage':
 				return(
-					<ManageStorage />
+					<ManageStorage
+						onSelectStorage={(address: string) => {
+							setSelectedStorageAddress(address);
+							navigateTo('storage-detail');
+						}}
+					/>
 				);
+			case 'storage-detail':
+				return selectedStorageAddress ? (
+					<StorageDetailContent
+						storageAddress={selectedStorageAddress}
+						onNavigate={(view, data) => {
+							// Handle sub-view navigation (metadata, permissions, withdraw, etc.)
+							secureLogger.info('StorageDetailContent navigation:', { view, data });
+							// For now, these sub-views will be handled by the old StorageDetail component
+							// TODO: Add storage sub-views to Developer
+						}}
+					/>
+				) : null;
 			case 'token-detail':
 				return renderTokenDetailView();
 			case 'token-detail-edit':
@@ -3106,6 +3129,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 			case 'token-creation-result': return'Transaction Complete';
 			case 'create-storage': return'Create Storage';
 			case 'manage-storage': return'Manage Storage';
+			case 'storage-detail': return'Storage Details';
 			case 'token-detail': return'Token Overview';
 			case 'token-detail-edit': return'Token Details';
 			case 'token-supply': return'Token Supply';
@@ -3133,6 +3157,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 			case 'token-creation-result': return<CheckCircle size={16} />;
 			case 'create-storage': return<HardDrive size={16} />;
 			case 'manage-storage': return<Wrench size={16} />;
+			case 'storage-detail': return<HardDrive size={16} />;
 			case 'token-detail': return<Settings size={16} />;
 			case 'token-detail-edit': return<Settings size={16} />;
 			case 'token-supply': return<Settings size={16} />;
@@ -3160,7 +3185,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 					onBack={activeView !== 'token-creation-processing' && activeView !== 'token-creation-result' ? handleBackButtonClick : undefined}
 					className="developer-page"
 				>
-					<div className="developer-content" style={{ display: 'flex', flexDirection: 'column' }}>
+					<div className={`developer-content developer-content--${activeView}`} style={{ display: 'flex', flexDirection: 'column' }}>
 						{renderView(activeView)}
 					</div>
 				</PopupShellAction>

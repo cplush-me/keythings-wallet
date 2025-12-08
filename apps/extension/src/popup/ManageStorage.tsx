@@ -82,6 +82,8 @@ type ManageStorageProps = {
 	onCreateStorage?: () => void;
 	onFooterChange?: (footer: React.ReactNode) => void;
 	onBack?: () => void;
+	// When provided, use callback pattern for navigation (new Developer.tsx integration)
+	onSelectStorage?: (address: string) => void;
 };
 
 const StorageInfoSchema = z.looseObject({
@@ -90,7 +92,7 @@ const StorageInfoSchema = z.looseObject({
 	metadata: z.string().optional()
 });
 
-const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack }) => {
+const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack, onSelectStorage }) => {
 	const { client, account, network } = useUserClient();
 	const [storageAccounts, setStorageAccounts] = useState<StorageRow[]>([]);
 	const [loading, setLoading] = useState(false);
@@ -414,13 +416,23 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack })
 				<div
 					key={storage.address}
 					className="storage-card"
-					onClick={() => setSelectedStorageAddress(storage.address)}
+					onClick={() => {
+						if (onSelectStorage) {
+							onSelectStorage(storage.address);
+						} else {
+							setSelectedStorageAddress(storage.address);
+						}
+					}}
 					role="button"
 					tabIndex={0}
 					onKeyDown={(event) => {
 						if (event.key === 'Enter' || event.key === ' ') {
 							event.preventDefault();
-							setSelectedStorageAddress(storage.address);
+							if (onSelectStorage) {
+								onSelectStorage(storage.address);
+							} else {
+								setSelectedStorageAddress(storage.address);
+							}
 						}
 					}}
 				>
@@ -471,7 +483,8 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack })
 		}
 	}, [onFooterChange]);
 
-	if (selectedStorageAddress) {
+	// When using callback pattern, don't render StorageDetail here - parent handles it
+	if (!onSelectStorage && selectedStorageAddress) {
 		return(
 			<StorageDetail
 				storageAddress={selectedStorageAddress}
@@ -483,6 +496,81 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack })
 		);
 	}
 
+	// Content to render (shared between wrapped and unwrapped modes)
+	const content = (
+		<>
+			<PopupPageHeader
+				title="Manage Storage"
+				subtitle="View your storage accounts and their permissions."
+			/>
+
+			{/* Error State */}
+			{!accountAddress || !client ? (
+				<div className="developer-error" role="alert">
+					<AlertTriangle size={24} />
+					<p>Unlock your wallet to manage storage accounts.</p>
+				</div>
+			) : error ? (
+				<div className="developer-error" role="alert">
+					<AlertTriangle size={24} />
+					<p>{error}</p>
+					<Button
+						type="button"
+						variant="surface"
+						size="compact"
+						onClick={() => {
+							void loadStorageAccounts();
+						}}
+					>
+						Retry
+					</Button>
+				</div>
+			) : (
+				/* Virtualized List Container */
+				<div className="virtualized-card-list" aria-busy={loading} aria-live="polite" ref={storageContainerRef}>
+					<div className="storage-list">
+						{shouldShowSkeleton
+							? skeletonItems
+							: storageAccounts.length === 0
+								? (
+									<div className="storage-empty">No storage accounts found.</div>
+								)
+								: (
+									<>
+										{visibleStorage.map((row) => renderStorageCard(row))}
+										{hasMoreStorage && (
+											<>
+												{isLoadingMoreStorage && (
+													<StorageCardSkeleton />
+												)}
+												<div ref={storageSentinelRef} className="virtualized-list-sentinel" aria-hidden="true" />
+												<Button
+													type="button"
+													className="virtualized-load-more"
+													onClick={loadMoreStorage}
+													disabled={isLoadingMoreStorage}
+													variant="surface"
+													size="compact"
+												>
+													{isLoadingMoreStorage ? 'Loading more...' : 'Load more'}
+												</Button>
+											</>
+										)}
+									</>
+								)
+						}
+					</div>
+				</div>
+			)}
+		</>
+	);
+
+	// When using callback pattern (onSelectStorage), return content-only (parent provides shell)
+	if (onSelectStorage) {
+		return content;
+	}
+
+	// Otherwise, wrap in PopupShellAction for backwards compatibility
 	return(
 		<PopupShellAction
 			title="Manage Storage"
@@ -490,69 +578,7 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack })
 			onBack={onBack}
 		>
 			<div className="manage-storage-content">
-				<PopupPageHeader
-					title="Manage Storage"
-					subtitle="View your storage accounts and their permissions."
-				/>
-
-				{/* Error State */}
-				{!accountAddress || !client ? (
-					<div className="developer-error" role="alert">
-						<AlertTriangle size={24} />
-						<p>Unlock your wallet to manage storage accounts.</p>
-					</div>
-				) : error ? (
-					<div className="developer-error" role="alert">
-						<AlertTriangle size={24} />
-						<p>{error}</p>
-						<Button
-							type="button"
-							variant="surface"
-							size="compact"
-							onClick={() => {
-								void loadStorageAccounts();
-							}}
-						>
-							Retry
-						</Button>
-					</div>
-				) : (
-					/* Virtualized List Container */
-					<div className="virtualized-card-list" aria-busy={loading} aria-live="polite" ref={storageContainerRef}>
-						<div className="storage-list">
-							{shouldShowSkeleton
-								? skeletonItems
-								: storageAccounts.length === 0
-									? (
-										<div className="storage-empty">No storage accounts found.</div>
-									)
-									: (
-										<>
-											{visibleStorage.map((row) => renderStorageCard(row))}
-											{hasMoreStorage && (
-												<>
-													{isLoadingMoreStorage && (
-														<StorageCardSkeleton />
-													)}
-													<div ref={storageSentinelRef} className="virtualized-list-sentinel" aria-hidden="true" />
-													<Button
-														type="button"
-														className="virtualized-load-more"
-														onClick={loadMoreStorage}
-														disabled={isLoadingMoreStorage}
-														variant="surface"
-														size="compact"
-													>
-														{isLoadingMoreStorage ? 'Loading more...' : 'Load more'}
-													</Button>
-												</>
-											)}
-										</>
-									)
-							}
-						</div>
-					</div>
-				)}
+				{content}
 			</div>
 		</PopupShellAction>
 	);
