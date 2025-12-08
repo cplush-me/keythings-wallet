@@ -9,6 +9,7 @@ import {
 	ShieldCheck,
 	AlertCircle,
 	Clock,
+	RefreshCw,
 	Plus,
 	ChevronRight
 } from 'lucide-react';
@@ -31,6 +32,7 @@ import { KYC } from '@keetanetwork/anchor';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { safeParseJsonSimple } from '~/lib/safe-json';
 import { generateSignedData } from '@keetanetwork/anchor/services/kyc/common.js';
+import { sendRuntimeMessage } from '~/lib/runtime-messaging';
 
 type CertificatesProps = {
 	onBack: () => void;
@@ -88,14 +90,14 @@ const CountryFlag: React.FC<{ code: ISOCountryCode; size?: number }> = ({ code, 
 				// Fallback: just show country code
 				if (!cancelled) setSvgContent(null);
 			});
-		return () => {
+		return() => {
 			cancelled = true;
 		};
 	}, [code]);
 
 	if (!svgContent) {
 		// Fallback: show country code badge
-		return (
+		return(
 			<span
 				className="certificates-flag-fallback"
 				style={{
@@ -114,7 +116,7 @@ const CountryFlag: React.FC<{ code: ISOCountryCode; size?: number }> = ({ code, 
 		);
 	}
 
-	return (
+	return(
 		<span
 			style={{
 				display: 'inline-flex',
@@ -297,7 +299,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 		async (results: unknown): Promise<boolean> => {
 			if (!client) {
 				setVerificationError('Wallet not connected');
-				return (false);
+				return(false);
 			}
 
 			const parsed = VerificationResultsSchema.safeParse(results);
@@ -305,7 +307,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 			if (!parsed.success) {
 				secureLogger.error('[Certificates] Invalid certificate payload from verification provider', parsed.error);
 				setVerificationError('Verification succeeded but returned an invalid certificate payload.');
-				return (false);
+				return(false);
 			}
 
 			setPublishingCertificates(true);
@@ -326,7 +328,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 
 				await loadCertificates();
 				clearPendingVerification();
-				return (true);
+				return(true);
 			} catch (error) {
 				secureLogger.error('[Certificates] Failed to publish KYC certificates on-chain', error);
 				setVerificationError('We received your certificate but could not save it on-chain. Please retry.');
@@ -335,7 +337,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 				setSelectedRegion(null);
 				setSelectedProvider(null);
 				setConnecting(false);
-				return (false);
+				return(false);
 			} finally {
 				setPublishingCertificates(false);
 			}
@@ -413,7 +415,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 	}
 
 	React.useEffect(() => {
-		return () => {
+		return() => {
 			stopVerificationPolling();
 		};
 	}, []);
@@ -461,7 +463,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 						secureLogger.debug('[Certificates] Failed to resolve KYC provider CA for display name', error);
 					}
 
-					return {
+					return{
 						id: String(p.id),
 						name: displayName,
 						webURL
@@ -518,15 +520,31 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 
 			const webURL = verification.webURL.toString();
 			const requestId = String(verification.id ?? '');
+			const providerId = String(kycProvider.id);
+			const regionCode = selectedRegion?.code ?? '';
 
 			persistPendingVerification({
-				providerId: String(kycProvider.id),
-				regionCode: selectedRegion?.code ?? '',
+				providerId,
+				regionCode,
 				requestId,
 				webURL,
 				timestamp: Date.now(),
 				attemptCount: 0
 			});
+
+			// Send to service worker immediately so it can poll in the background
+			// This is done here because we have all the data available now
+			if (providerId && regionCode && requestId) {
+				void sendRuntimeMessage({
+					type: 'CERTIFICATE_START_POLLING',
+					providerId,
+					regionCode,
+					requestId,
+					webURL
+				}).catch((error) => {
+					secureLogger.debug('[Certificates] Failed to start background polling', error);
+				});
+			}
 
 			setSelectedProvider({
 				...provider,
@@ -553,6 +571,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 			// ignore open failures
 		}
 
+		// Start local polling for real-time UI updates when popup is open
 		startVerificationPolling();
 	};
 
@@ -694,11 +713,49 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 		window.addEventListener('visibilitychange', handleVisibilityResume);
 		window.addEventListener('focus', handleVisibilityResume);
 
-		return () => {
+		return() => {
 			window.removeEventListener('visibilitychange', handleVisibilityResume);
 			window.removeEventListener('focus', handleVisibilityResume);
 		};
 	}, [pollActiveVerificationImmediately]);
+
+	// Listen for background certificate completion from service worker
+	React.useEffect(() => {
+		const CERTIFICATE_STATUS_KEY = 'keythings:certificates:status';
+
+		const handleStorageChange = (changes: { [key: string]: chrome.storage.StorageChange }) => {
+			const change = changes[CERTIFICATE_STATUS_KEY];
+			if (!change?.newValue) {
+				return;
+			}
+
+			const status = change.newValue as { status: string; count?: number; message?: string; timestamp: number };
+
+			if (status.status === 'success') {
+				secureLogger.debug('[Certificates] Background verification completed', status);
+				// Refresh certificates and close the flow
+				void loadCertificates();
+				handleClose();
+				// Clear the status
+				void chrome.storage.local.remove([CERTIFICATE_STATUS_KEY]);
+			} else if (status.status === 'error' || status.status === 'timeout') {
+				secureLogger.warn('[Certificates] Background verification failed', status);
+				setVerificationError(status.message ?? 'Verification failed');
+				// Clear the status
+				void chrome.storage.local.remove([CERTIFICATE_STATUS_KEY]);
+			}
+		};
+
+		if (typeof chrome !== 'undefined' && chrome.storage?.local?.onChanged) {
+			chrome.storage.local.onChanged.addListener(handleStorageChange);
+		}
+
+		return() => {
+			if (typeof chrome !== 'undefined' && chrome.storage?.local?.onChanged) {
+				chrome.storage.local.onChanged.removeListener(handleStorageChange);
+			}
+		};
+	}, [handleClose, loadCertificates]);
 
 	const handleNavbarBack = () => {
 		if (step === 'list') {
@@ -730,7 +787,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 
 
 
-	return (
+	return(
 		<PopupShellAction
 			className="contacts-page"
 			title="Certificates"
@@ -770,7 +827,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 							<div className="contacts-empty">
 								<AlertCircle size={18} />
 								<p>{certificateError}</p>
-								<Button type="button" variant="surface" size="compact" onClick={handleRefresh}>
+								<Button type="button" variant="surface" size="compact" onClick={() => void loadCertificates()}>
 									<RefreshCw size={14} />
 									<span>Retry</span>
 								</Button>
@@ -805,7 +862,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 											const isValid = cert.isValid();
 											const expiringSoon = isValid && isCertificateExpiringSoon(cert.notAfter);
 
-											return (
+											return(
 												<div key={`${cert.issuerDN}-${index}`} className="token-card certificates-card">
 													<div className="token-card-icon certificates-card-icon">
 														<ShieldCheck
@@ -827,7 +884,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 														{isValid ? (
 															<span
 																className={`status-badge ${expiringSoon ? 'status-badge--warning' : 'status-badge--success'
-																	}`}
+																}`}
 															>
 																{expiringSoon ? (
 																	<>
@@ -976,7 +1033,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 										{providers.map((provider) => {
 											const isActive = connecting && selectedProvider?.id === provider.id;
 
-											return (
+											return(
 												<Button
 													key={provider.id}
 													type="button"

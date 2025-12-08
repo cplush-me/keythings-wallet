@@ -6,6 +6,7 @@
     flex-direction: column;
     gap: var(--spacing-md);
     width: 100%;
+    height: 100%;
     flex: 1;
     min-height: 0;
 }
@@ -329,18 +330,25 @@
     overflow-y: auto;
 }
 
-.popup-shell-action.storage-detail-page .manage-storage-scroll-container {
-    overflow-y: visible;
-}
-
-.sliding-panel .popup-shell-action.storage-detail-page {
+/* Popup mode: let popup-shell-action-content handle scroll */
+.popup-shell-action.storage-detail-page .manage-storage-content {
     overflow: visible;
-    height: auto;
 }
 
-.sliding-panel .popup-shell-action.storage-detail-page .popup-shell-action-content {
-    flex: 1;
-    min-height: 0;
+.popup-shell-action.storage-detail-page .manage-storage-scroll-container {
+    overflow: visible;
+    padding-bottom: 24px;
+}
+
+/* 
+ * Storage Detail Scroll Fix for Popup Mode
+ * The .developer-content has overflow-y: auto but the parent .popup-shell-action-content
+ * also has overflow-y: auto, creating nested scroll containers.
+ * For storage-detail view, disable the inner scroll and let the parent handle it.
+ */
+
+.developer-content--storage-detail {
+    overflow: visible !important;
 }
 
 .storage-detail-actions-inline {

@@ -138,14 +138,25 @@ A consistent workflow keeps the extension stable and secure:
 
 | Command | Description |
 | --- | --- |
-| `bun run lint` | Runs ESLint across the `src` directory (via `config/eslint.config.mjs`). |
-| `bun run build` | Produces a production build of the extension. Run once after completing changes. |
+| `bun run lint` | Runs ESLint across the workspace using `config/eslint.config.mjs`. |
+| `bun run lint:fix` | Runs ESLint and automatically fixes applicable issues. |
+| `bun run lint:watch` | Runs ESLint in watch mode for the extension sources. |
+| `bun run typecheck` | Runs the TypeScript type checker (see also `bun run check`). |
+| `bun run typecheck:watch` | Runs the TypeScript type checker in watch mode. |
+| `bun run check` | Convenience task that runs `lint` followed by `typecheck`. |
+| `bun run build` | Builds `@keetanetwork/wallet-core` and the extension bundle for production. Run once after completing changes. |
+| `bun run build:wallet-core` | Builds the `@keetanetwork/wallet-core` package only. |
+| `bun run build:debug` | Builds the extension with additional debug logging and CSS transformer fallback enabled. |
 | `bun run check:bundle` | Checks key bundle and asset size budgets in `apps/extension/dist/` after a build. |
-| `bun tests/validation/validate-manifest.js` | Validates `manifest.json` for MV3 compatibility and disallowed configuration. |
-| `bun run docs:wallet-core` | Generates Typedoc HTML docs for `@keetanetwork/wallet-core` into `packages/wallet-core/docs` (using `config/typedoc.wallet-core.json`). |
+| `bun tests/validation/validate-manifest.js` | Validates the generated `manifest.json` for MV3 compatibility and disallowed configuration. |
+| `bun run test` | Runs the full test suite (unit + integration + e2e + manifest validation + core security suites). See [Testing](#testing) for focused commands. |
+| `bun run security` | Runs all security suites (`security:all`) followed by a dependency audit. See [Security Testing](#security-testing). |
+| `bun run docs:wallet-core` | Generates Typedoc HTML docs for `@keetanetwork/wallet-core` into `packages/wallet-core/docs` using `config/typedoc.wallet-core.json`. |
 | `bun run hooks:install` | Opt-in: installs local `simple-git-hooks` to run lint + fast tests before commits/pushes. |
-| `bun audit` | Audits installed dependencies for known vulnerabilities. |
-| `bun run security:pentest` or `bun tests/security/tools/run-penetration-suite.mjs` | Executes the retire.js dependency scan and OWASP ZAP Docker scan as defined in `tests/security/config/security.config.json`. |
+| `bun run clean:build` | Cleans build artifacts and Vite cache (`apps/extension/dist`, `dist`, `node_modules/.vite`). |
+| `bun run clean:all` | Performs an aggressive clean of build artifacts and tool caches (includes `clean:build` plus `node_modules/.cache`). |
+| `bun run audit` | Audits installed dependencies for known vulnerabilities (wrapper around `bun audit`). |
+| `bun run security:pentest` or `bun tests/security/tools/run-penetration-suite.mjs` | Executes the penetration testing suite (retire.js dependency scan + OWASP ZAP Docker scans as configured in `tests/security/config/security.config.json`). |
 
 ## Local Automation (optional)
 
@@ -170,10 +181,12 @@ Developers who want pre-commit safeguards can opt in to the provided git hooks:
 
 ### Security Testing
 
+Most workflows can rely on `bun run test`, which already runs unit, integration, and end-to-end tests, validates the manifest, and executes the full `security:all` suite. Use the commands below when you want to run only security checks (or specific subsets) without the rest of the test pipeline.
+
 | Command | Description |
 | --- | --- |
-| `bun run security` | Primary entrypoint: runs `security:all` followed by `bun audit` (all security suites + dependency vulnerability scan). |
-| `bun run security:all` | Runs all security suites in sequence (`security:comprehensive` + `security:advanced` + `security:crypto` + `security:ui` + `security:fuzz`). |
+| `bun run security` | Primary security-only entrypoint: runs the same `security:all` suite used by `bun run test`, followed by `bun audit` (dependency vulnerability scan). |
+| `bun run security:all` | Runs all security suites in sequence (`security:comprehensive` + `security:advanced` + `security:crypto` + `security:ui` + `security:fuzz`). This is invoked automatically by `bun run test` and `bun run security`. |
 | `bun run security:comprehensive` | Runs the direct security runner, aggregating fuzzing, secret-input, builder/transaction, session secret lifecycle, data exfiltration, and other property-based security suites. |
 | `bun run security:advanced` | Runs the advanced security suite (differential, mutation, chaos, timing, memory, and side-channel tests for wallet internals and input validation). |
 | `bun run security:crypto` | Runs cryptographic security tests (entropy quality, mnemonic security, key generation, protocol integration, side-channel checks). |

@@ -40,7 +40,7 @@ type PreferenceOption<T extends string> = { value: T; label: string; description
 
 const THEME_OPTIONS: PreferenceOption<WalletTheme>[] = [
 	{ value: 'light', label: 'Light' },
-	{ value: 'midnight', label: 'Midnight Neon' },
+	{ value: 'dark', label: 'Dark' },
 	{ value: 'dawn', label: 'Solarized Dawn' }
 ];
 
