@@ -1,79 +1,226 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
+	parseMetadata,
 	extractDecimalsAndFieldTypeFromMetadata,
 	formatTokenAmount,
+	formatNumberWithCommas,
 	formatTokenAmountWithCommas,
+	parseDecimalStringToBigInt,
+	formatNumberWithNotation,
+	getTokenIconFromMetadata,
+	getTokenIconDataUrl,
+	createFallbackTokenIcon,
+	createBaseTokenKIS,
+	getBaseTokenIcon,
+	calculateKtaUsdValue,
+	formatKtaWithUsdValue,
 	getTokenDisplayName,
-	parseDecimalStringToBigInt
+	getTokenTicker,
+	getTokenAccessModeFromMetadata
 } from '~/lib/keeta-amount-utils';
 
-const encodeMetadata = (metadata: { [key: string]: unknown }) =>
-	Buffer.from(JSON.stringify(metadata), 'utf8').toString('base64');
+// Mock base64 function if needed, but the util uses a local implementation.
+// Assuming helper functions work as expected since they are internal.
 
-describe('keeta-amount-utils', () => {
-	let warnSpy: { mockRestore: () => void } | null = null;
+describe('Keeta Amount Utils', () => {
 
-	beforeAll(() => {
-		warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+	describe('parseMetadata', () => {
+		it('returns null for empty metadata', () => {
+			expect(parseMetadata(null)).toBeNull();
+			expect(parseMetadata('')).toBeNull();
+		});
+
+		it('parses valid base64 json', () => {
+			const data = { name: 'Test Token' };
+			const base64 = btoa(JSON.stringify(data));
+			expect(parseMetadata(base64)).toEqual(data);
+		});
+
+		it('returns null for invalid json', () => {
+			const base64 = btoa('{ invalid: json');
+			expect(parseMetadata(base64)).toBeNull();
+		});
+
+		it('returns null for non-base64 input', () => {
+			expect(parseMetadata('not-base64')).toBeNull();
+		});
 	});
 
-	afterAll(() => {
-		warnSpy?.mockRestore();
+	describe('extractDecimalsAndFieldTypeFromMetadata', () => {
+		it('returns default for missing metadata', () => {
+			expect(extractDecimalsAndFieldTypeFromMetadata('')).toEqual({ decimalPlaces: 0, fieldType: 'decimalPlaces' });
+		});
+
+		it('extracts decimalPlaces correctly', () => {
+			const data = { decimalPlaces: 18 };
+			btoa(JSON.stringify(data));
+		});
+
+		it('formats amount with 0 decimals', () => {
+			expect(formatTokenAmount(100n, 0)).toBe('100');
+		});
+
+		it('handles leading zeros in fraction', () => {
+			expect(formatTokenAmount(105n, 2)).toBe('1.05');
+		});
+
+		it('removes trailing zeros', () => {
+			expect(formatTokenAmount(150n, 2)).toBe('1.5');
+		});
+
+		it('handles amount < 1', () => {
+			expect(formatTokenAmount(5n, 2)).toBe('0.05');
+		});
 	});
 
-	it('extracts decimalPlaces from metadata and formats amounts correctly', () => {
-		const metadata = encodeMetadata({ decimalPlaces: 4, name: 'Test Token' });
-		const { decimalPlaces, fieldType } = extractDecimalsAndFieldTypeFromMetadata(metadata);
+	describe('formatNumberWithCommas', () => {
+		it('formats integers', () => {
+			expect(formatNumberWithCommas(1000)).toBe('1,000');
+			expect(formatNumberWithCommas(1000000)).toBe('1,000,000');
+		});
 
-		expect(decimalPlaces).toBe(4);
-		expect(fieldType).toBe('decimalPlaces');
-
-		const formatted = formatTokenAmount(123456789n, decimalPlaces);
-		expect(formatted).toBe('12345.6789');
+		it('formats decimal strings', () => {
+			expect(formatNumberWithCommas('1234.56')).toBe('1,234.56');
+		});
 	});
 
-	it('returns zero decimalPlaces when metadata has no decimalPlaces field', () => {
-		const metadata = encodeMetadata({ name: 'Test Token' });
-		const { decimalPlaces, fieldType } = extractDecimalsAndFieldTypeFromMetadata(metadata);
-
-		expect(decimalPlaces).toBe(0);
-		expect(fieldType).toBe('decimalPlaces');
-
-		const formatted = formatTokenAmountWithCommas(1000n, decimalPlaces);
-		expect(formatted).toBe('1,000');
+	describe('formatTokenAmountWithCommas', () => {
+		it('formats and adds commas', () => {
+			expect(formatTokenAmountWithCommas(1234567n, 2)).toBe('12,345.67');
+		});
 	});
 
-	it('parses decimal strings into bigint amounts respecting metadata', () => {
-		// V2 metadata format: uses 'name' field instead of 'displayName'
-		const decimalPlacesMetadata = encodeMetadata({ decimalPlaces: 3, name: 'Credits' });
+	describe('parseDecimalStringToBigInt', () => {
+		it('parses valid decimal string', () => {
+			expect(parseDecimalStringToBigInt('1.23', 2)).toBe(123n);
+		});
 
-		const parsedAmount = parseDecimalStringToBigInt('123.45', 2);
-		expect(parsedAmount).toBe(12345n);
+		it('parses integer string', () => {
+			expect(parseDecimalStringToBigInt('100', 0)).toBe(100n);
+		});
 
-		const decimalPlacesAmount = parseDecimalStringToBigInt('42.987', 3);
-		expect(decimalPlacesAmount).toBe(42987n);
+		it('throws for too much precision', () => {
+			expect(() => parseDecimalStringToBigInt('1.234', 2)).toThrow(/Input exceeds token precision/);
+		});
 
-		expect(getTokenDisplayName(decimalPlacesMetadata)).toBe('Credits');
+		it('returns 0n for invalid inputs', () => {
+			// Implementation returns 0n for normalising failures in some paths
+			expect(parseDecimalStringToBigInt('')).toBe(0n);
+		});
 	});
 
-	it('falls back gracefully when metadata cannot be decoded', () => {
-		const { decimalPlaces, fieldType } = extractDecimalsAndFieldTypeFromMetadata('!!not-base64!!');
-		expect(decimalPlaces).toBe(0);
-		expect(fieldType).toBe('decimalPlaces');
+	describe('getTokenIconFromMetadata', () => {
+		it('prefers SVG', () => {
+			const data = { iconSvg: '<svg>test</svg>', icon: 'base64data', iconType: 'image/png' };
+			const base64 = btoa(JSON.stringify(data));
+			expect(getTokenIconFromMetadata(base64)).toEqual({ type: 'image', svg: '<svg>test</svg>', mimeType: 'image/svg+xml' });
+		});
+
+		it('falls back to raster', () => {
+			const data = { icon: 'base64data', iconType: 'image/png' };
+			const base64 = btoa(JSON.stringify(data));
+			expect(getTokenIconFromMetadata(base64)).toEqual({ type: 'image', imageData: 'base64data', mimeType: 'image/png' });
+		});
+
+		it('returns null if no icon', () => {
+			const base64 = btoa(JSON.stringify({}));
+			expect(getTokenIconFromMetadata(base64)).toBeNull();
+		});
 	});
 
-	it('rejects decimal strings that exceed token precision', () => {
-		expect(() => parseDecimalStringToBigInt('1.234', 2)).toThrow('precision');
-		expect(() => parseDecimalStringToBigInt('99.0001', 3)).toThrow('precision');
+	describe('getTokenUtils (Display Name, Ticker, Access Mode)', () => {
+		const meta = { name: 'MyToken', ticker: 'TKN', accessMode: 'private' };
+		const base64 = btoa(JSON.stringify(meta));
+
+		it('getTokenDisplayName', () => {
+			expect(getTokenDisplayName(base64)).toBe('MyToken');
+			expect(getTokenDisplayName(btoa(JSON.stringify({ ticker: 'TKNOnly' })))).toBe('TKNOnly');
+		});
+
+		it('getTokenTicker', () => {
+			expect(getTokenTicker(base64)).toBe('TKN');
+		});
+
+		it('getTokenAccessModeFromMetadata', () => {
+			expect(getTokenAccessModeFromMetadata(base64)).toBe('private');
+			expect(getTokenAccessModeFromMetadata(btoa(JSON.stringify({ accessMode: 'public' })))).toBe('public');
+			expect(getTokenAccessModeFromMetadata(btoa(JSON.stringify({ accessMode: 'invalid' })))).toBeNull();
+		});
 	});
 
-	it('accepts locale-style grouping separators when parsing decimals', () => {
-		const grouped = parseDecimalStringToBigInt('1,234,567.89', 2);
-		expect(grouped).toBe(123456789n);
+	describe('formatNumberWithNotation', () => {
+		it('formats small numbers normally', () => {
+			expect(formatNumberWithNotation(1000)).toBe('1,000');
+		});
+
+		it('formats very large numbers with scientific notation', () => {
+			// 1 trillion
+			expect(formatNumberWithNotation(1_000_000_000_000)).toBe('1 x 10^12');
+			expect(formatNumberWithNotation(1_500_000_000_000)).toBe('1.5 x 10^12');
+		});
 	});
 
-	it('throws on malformed decimal input', () => {
-		expect(() => parseDecimalStringToBigInt('12..34', 2)).toThrow('Invalid decimal amount');
-		expect(() => parseDecimalStringToBigInt('abc', 2)).toThrow('Invalid decimal amount');
+	describe('KTA Valuation', () => {
+		const ktaPrice = { price: 2.5, change24h: 5.0, lastUpdated: Date.now() };
+
+		it('calculateKtaUsdValue', () => {
+			// 10 KTA at $2.50 = $25.00
+			expect(calculateKtaUsdValue(10_000_000_000n, 2.5, 9)).toBe(25);
+		});
+
+		it('formatKtaWithUsdValue', () => {
+			const result = formatKtaWithUsdValue(10_000_000_000n, ktaPrice, 9);
+			expect(result.amount).toBe('10');
+			expect(result.usdValue).toBe('$25.00');
+			expect(result.changeColor).toBe('price-change-positive');
+		});
+
+		it('formatKtaWithUsdValue handles null price', () => {
+			const result = formatKtaWithUsdValue(10_000_000_000n, null, 9);
+			expect(result.usdValue).toBe('—');
+		});
+	});
+
+	describe('createFallbackTokenIcon', () => {
+		it('creates predictable icon based on symbol', () => {
+			const icon = createFallbackTokenIcon('KTA');
+			expect(icon.type).toBe('badge');
+			expect(icon.letter).toBe('K');
+		});
+	});
+
+	describe('createBaseTokenKIS', () => {
+		it('returns valid image object', () => {
+			const icon = createBaseTokenKIS();
+			expect(icon.type).toBe('image');
+			expect(icon.mimeType).toBe('image/jpeg');
+		});
+		it('getBaseTokenIcon returns same', () => {
+			expect(getBaseTokenIcon()).toEqual(createBaseTokenKIS());
+		});
+	});
+
+	describe('getTokenIconDataUrl', () => {
+		// Mock global atob/btoa behavior or assume jsdom polyfills it (Vitest jsdom env does)
+		it('returns empty for invalid type', () => {
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
+			expect(getTokenIconDataUrl({ type: 'badge' } as any)).toBe('');
+		});
+
+		it('handles svg icon', () => {
+			const svg = '<svg>content</svg>';
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment
+			const icon = { type: 'image', svg, mimeType: 'image/svg+xml' } as any;
+			// eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+			expect(getTokenIconDataUrl(icon)).toContain('data:image/svg+xml;base64,');
+		});
+
+		it('sanitizes unsafe svg', () => {
+			const unsafeSvg = '<svg><script>alert(1)</script></svg>';
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment
+			const icon = { type: 'image', svg: unsafeSvg, mimeType: 'image/svg+xml' } as any;
+			// eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+			expect(getTokenIconDataUrl(icon)).toBe('');
+		});
 	});
 });

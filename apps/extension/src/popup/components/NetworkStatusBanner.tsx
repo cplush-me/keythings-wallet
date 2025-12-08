@@ -10,7 +10,7 @@ interface NetworkStatusBannerProps {
 
 export default function NetworkStatusBanner({ className = '' }: NetworkStatusBannerProps) {
 	const [isOnline, setIsOnline] = useState(NetworkStatusChecker.isNetworkOnline());
-	const [showBanner, setShowBanner] = useState(false);
+	const [showBanner, setShowBanner] = useState(!NetworkStatusChecker.isNetworkOnline());
 	const [lastError, setLastError] = useState<unknown>(null);
 
 	useEffect(() => {
@@ -67,7 +67,7 @@ export default function NetworkStatusBanner({ className = '' }: NetworkStatusBan
 		setShowBanner(false);
 	};
 
-	if (!showBanner && isOnline) {
+	if (!showBanner) {
 		return null;
 	}
 

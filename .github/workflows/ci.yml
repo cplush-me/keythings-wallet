@@ -65,11 +65,8 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps
 
-      - name: Run unit tests
-        run: bun run test:unit
-
-      - name: Run integration tests
-        run: bun run test:integration
+      - name: Run tests with coverage
+        run: bun run test:coverage
 
       - name: Run e2e tests
         run: xvfb-run -a bun run test:e2e
