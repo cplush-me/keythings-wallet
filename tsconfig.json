@@ -1,9 +1,19 @@
 {
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "~/*": [
+        "apps/extension/src/*"
+      ]
+    }
+  },
   "files": [],
   "references": [
-    { "path": "./tsconfig.app.json" },
-    { "path": "./packages/wallet-core/tsconfig.json" }
+    {
+      "path": "./tsconfig.app.json"
+    },
+    {
+      "path": "./packages/wallet-core/tsconfig.json"
+    }
   ]
 }
-
-
