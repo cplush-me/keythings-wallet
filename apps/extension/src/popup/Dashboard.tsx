@@ -510,6 +510,7 @@ export default function Dashboard() {
 					}
 				}
 			} catch (error) {
+
 				secureLogger.warn('Balance fetch error', error);
 			}
 
@@ -520,6 +521,7 @@ export default function Dashboard() {
 
 	const loadTokenData = useCallback(
 		async ({ force }: { force?: boolean } = {}) => {
+
 			if (!account || !allBalances || !client) {
 				lastTokenSnapshotRef.current = null;
 				tokenLoadStateRef.current = { key: activeAccountKey, inFlight: false, lastUpdated: Date.now(), balances: null };
@@ -568,7 +570,9 @@ export default function Dashboard() {
 			setLoading(true);
 
 			try {
+
 				const balances = await allBalances();
+
 
 				tokenLoadStateRef.current = {
 					key: requestKey,

@@ -1,0 +1,111 @@
+/* eslint-disable */
+import React from 'react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import Swap from '~/popup/Swap';
+import { useKeeta } from '~/lib/keeta-provider';
+
+// Mock dependencies
+vi.mock('~/lib/keeta-provider', () => ({
+    useKeeta: vi.fn()
+}));
+
+vi.mock('@keetanetwork/anchor', () => ({
+    FX: {
+        Client: class {
+            getEstimate = vi.fn().mockResolvedValue({
+                outputFormatted: '100',
+                rate: '1'
+            })
+        }
+    }
+}));
+
+// Mock KeetaNet Client (Likely used)
+vi.mock('@keetanetwork/keetanet-client', () => ({
+    lib: {
+        Account: {
+            fromPublicKeyString: vi.fn(() => ({ publicKey: 'valid' }))
+        },
+        Utils: {
+            Buffer: { EncodeBase64: vi.fn() }
+        }
+    }
+}));
+
+vi.mock('~/lib/use-token-balance', () => ({
+    useTokenBalance: vi.fn(() => 1000n)
+}));
+
+vi.mock('~/lib/token-service', () => ({
+    useTokenService: vi.fn(() => ({
+        tokens: [
+            { token: 'token_a', ticker: 'TKA', balance: 100n },
+            { token: 'token_b', ticker: 'TKB', balance: 0n }
+        ],
+        getTokenMetadata: vi.fn(),
+        isLoading: false
+    })),
+    processTokenMetadata: vi.fn(),
+    useBaseTokenInfo: vi.fn(() => ({ name: 'Keeta', ticker: 'KTA', decimalPlaces: 9 }))
+}));
+
+vi.mock('~/lib/keeta-amount-utils', () => ({
+    formatKtaAmount: vi.fn(() => '10'),
+    getTokenIconFromMetadata: vi.fn(),
+    createFallbackTokenIcon: vi.fn(),
+    getBaseTokenIcon: vi.fn(),
+    getTokenIconDataUrl: vi.fn(),
+    formatTokenAmountWithCommas: vi.fn(() => '10.00'),
+    parseDecimalStringToBigInt: vi.fn(() => 10n)
+}));
+
+// Mock ui-security to bypass resolution/logic
+vi.mock('~/lib/ui-security', () => ({
+    sanitizeUserInput: vi.fn((val) => val),
+    sanitizeAndReportInput: vi.fn((val) => val),
+    detectAndReportFormTampering: vi.fn(() => false)
+}));
+vi.mock('~/lib/security-monitor', () => ({
+    securityMonitor: { recordEvent: vi.fn(), logEvent: vi.fn() }
+}));
+
+vi.mock('~/lib/settings', () => ({
+    getWalletSettings: vi.fn().mockResolvedValue({ requirePasswordPerTransaction: false }),
+    saveWalletSettings: vi.fn()
+}));
+
+// Mock sub-components
+vi.mock('~/components/ui', () => ({
+    Button: (props: any) => <button {...props}>{props.children}</button>,
+    Input: (props: any) => <input {...props} />,
+    SwapCard: (props: any) => <div data-testid="swap-card">{props.label}</div>,
+    BackButton: (props: any) => <button {...props}>Back</button>
+}));
+vi.mock('~/popup/components/PopupPageHeader', () => ({ PopupPageHeader: ({ title }: any) => <h1>{title}</h1> }));
+vi.mock('~/popup/components/ActionButton', () => ({ default: (props: any) => <button {...props}>{props.children}</button> }));
+
+
+describe('Swap Component', () => {
+    const mockOnNavigate = vi.fn();
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        (useKeeta as any).mockReturnValue({
+            account: { publicKey: { toString: () => 'user_addr' } },
+            balance: 1000n,
+            client: {},
+            network: 'test',
+            unlockSession: vi.fn().mockResolvedValue({ success: true })
+        });
+    });
+
+    it('renders swap interface inputs', async () => {
+        render(<Swap onBack={mockOnNavigate} tokens={[]} />); // Pass required tokens prop
+
+        await waitFor(() => {
+            // Check specific text in Swap page
+            expect(screen.getByText(/Swap/i)).toBeInTheDocument();
+        });
+    });
+});

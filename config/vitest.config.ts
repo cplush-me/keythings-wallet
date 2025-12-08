@@ -25,7 +25,13 @@ export default defineConfig({
 		coverage: {
 			provider: 'v8',
 			reporter: ['text', 'lcov', 'html'],
-			reportsDirectory: 'coverage'
+			reportsDirectory: 'coverage',
+			thresholds: {
+				statements: 80,
+				branches: 70,
+				functions: 80,
+				lines: 80
+			}
 		},
 		alias: {
 			'~': resolve(__dirname, '../apps/extension/src'),
