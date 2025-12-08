@@ -11,7 +11,7 @@ export class ExtensionPage {
 	constructor(
 		public readonly page: Page,
 		public readonly extensionId: string
-	) {}
+	) { }
 
 	/**
    * Navigate to the extension popup
@@ -370,5 +370,44 @@ export class ExtensionPage {
 		expect(errorCount, 'Unexpected error banners rendered on dashboard').toBe(0);
 	}
 
+	/**
+	 * Open Profile/Account menu
+	 */
+	async clickProfileMenu(): Promise<void> {
+		await this.page.click('.account-selector, [title="Account menu"]');
+		await this.page.waitForSelector('.account-menu-content', { state: 'visible' });
+	}
+
+	/**
+	 * Click "Swap" button on dashboard
+	 */
+	async clickSwapButton(): Promise<void> {
+		// ActionButton renders a button with text
+		await this.page.click('button:has-text("Swap")');
+	}
+
+	/**
+	 * Click "Manage Storage" from Profile menu
+	 */
+	async clickManageStorage(): Promise<void> {
+		await this.clickProfileMenu();
+		await this.page.click('button:has-text("Manage Storage")');
+	}
+
+	/**
+	 * Click "Certificates" from Profile menu
+	 */
+	async clickCertificates(): Promise<void> {
+		await this.clickProfileMenu();
+		await this.page.click('button:has-text("Certificates")');
+	}
+
+	/**
+	 * Select a token in the Swap/Send flow
+	 */
+	async selectToken(ticker: string): Promise<void> {
+		// Assuming token rows have text matching ticker or specific testid
+		await this.page.click(`text=${ticker}, [data-testid="token-row-${ticker}"]`);
+	}
 }
 
