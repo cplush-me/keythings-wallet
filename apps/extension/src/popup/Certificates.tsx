@@ -9,11 +9,11 @@ import {
 	ShieldCheck,
 	AlertCircle,
 	Clock,
-	RefreshCw,
 	Plus,
 	ChevronRight
 } from 'lucide-react';
 import { PopupShellAction } from '~/popup/components/PopupShellAction';
+import { PopupPageHeader } from '~/popup/components/PopupPageHeader';
 import { Button, Input, Card } from '~/components/ui';
 import { z } from 'zod';
 import { useUserClient } from '~/lib/use-user-client';
@@ -88,14 +88,14 @@ const CountryFlag: React.FC<{ code: ISOCountryCode; size?: number }> = ({ code, 
 				// Fallback: just show country code
 				if (!cancelled) setSvgContent(null);
 			});
-		return() => {
+		return () => {
 			cancelled = true;
 		};
 	}, [code]);
 
 	if (!svgContent) {
 		// Fallback: show country code badge
-		return(
+		return (
 			<span
 				className="certificates-flag-fallback"
 				style={{
@@ -114,7 +114,7 @@ const CountryFlag: React.FC<{ code: ISOCountryCode; size?: number }> = ({ code, 
 		);
 	}
 
-	return(
+	return (
 		<span
 			style={{
 				display: 'inline-flex',
@@ -297,7 +297,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 		async (results: unknown): Promise<boolean> => {
 			if (!client) {
 				setVerificationError('Wallet not connected');
-				return(false);
+				return (false);
 			}
 
 			const parsed = VerificationResultsSchema.safeParse(results);
@@ -305,7 +305,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 			if (!parsed.success) {
 				secureLogger.error('[Certificates] Invalid certificate payload from verification provider', parsed.error);
 				setVerificationError('Verification succeeded but returned an invalid certificate payload.');
-				return(false);
+				return (false);
 			}
 
 			setPublishingCertificates(true);
@@ -326,7 +326,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 
 				await loadCertificates();
 				clearPendingVerification();
-				return(true);
+				return (true);
 			} catch (error) {
 				secureLogger.error('[Certificates] Failed to publish KYC certificates on-chain', error);
 				setVerificationError('We received your certificate but could not save it on-chain. Please retry.');
@@ -335,7 +335,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 				setSelectedRegion(null);
 				setSelectedProvider(null);
 				setConnecting(false);
-				return(false);
+				return (false);
 			} finally {
 				setPublishingCertificates(false);
 			}
@@ -413,7 +413,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 	}
 
 	React.useEffect(() => {
-		return() => {
+		return () => {
 			stopVerificationPolling();
 		};
 	}, []);
@@ -461,7 +461,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 						secureLogger.debug('[Certificates] Failed to resolve KYC provider CA for display name', error);
 					}
 
-					return{
+					return {
 						id: String(p.id),
 						name: displayName,
 						webURL
@@ -694,7 +694,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 		window.addEventListener('visibilitychange', handleVisibilityResume);
 		window.addEventListener('focus', handleVisibilityResume);
 
-		return() => {
+		return () => {
 			window.removeEventListener('visibilitychange', handleVisibilityResume);
 			window.removeEventListener('focus', handleVisibilityResume);
 		};
@@ -728,20 +728,32 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 		}
 	};
 
-	const handleRefresh = () => {
-		void loadCertificates();
-	};
 
-	return(
+
+	return (
 		<PopupShellAction
 			className="contacts-page"
 			title="Certificates"
 			titleIcon={<ShieldCheck size={20} />}
 			onBack={handleNavbarBack}
+			footer={
+				step === 'list' && !loadingCertificates && !certificateError ? (
+					<Button
+						type="button"
+						variant="primary"
+						className="w-full"
+						onClick={handleStartAddCertificate}
+					>
+						<Plus size={16} />
+						<span>Add certificate</span>
+					</Button>
+				) : undefined
+			}
 		>
-			<div className="p-4 pt-0">
-				<p className="text-muted-foreground text-sm mb-4">Manage the identity certificates linked to this Keeta account.</p>
-			</div>
+			<PopupPageHeader
+				title="Certificates"
+				subtitle="Manage the identity certificates linked to this Keeta account."
+			/>
 			<div className="contacts-content">
 				{step === 'list' && (
 					<>
@@ -782,29 +794,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 						{/* Certificate List */}
 						{!loadingCertificates && !certificateError && certificates.length > 0 && (
 							<div className="certificates-section">
-								<div className="unified-section-header certificates-section-header">
-									<h3>Linked certificates</h3>
-									<div className="certificates-section-actions">
-										<Button
-											type="button"
-											variant="surface"
-											size="compact"
-											onClick={handleRefresh}
-											aria-label="Refresh certificates"
-										>
-											<RefreshCw size={14} />
-										</Button>
-										<Button type="button" variant="primary" size="compact" onClick={handleStartAddCertificate}>
-											<Plus size={14} />
-											<span>Add certificate</span>
-										</Button>
-									</div>
-								</div>
-								<div className="certificates-section-meta">
-									<span>
-										{certificates.length} certificate{certificates.length !== 1 ? 's' : ''}
-									</span>
-								</div>
+
 
 								<div className="virtualized-card-list certificates-list-container">
 									<div className="token-card-list">
@@ -815,7 +805,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 											const isValid = cert.isValid();
 											const expiringSoon = isValid && isCertificateExpiringSoon(cert.notAfter);
 
-											return(
+											return (
 												<div key={`${cert.issuerDN}-${index}`} className="token-card certificates-card">
 													<div className="token-card-icon certificates-card-icon">
 														<ShieldCheck
@@ -836,9 +826,8 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 													<div className="certificates-card-status">
 														{isValid ? (
 															<span
-																className={`status-badge ${
-																	expiringSoon ? 'status-badge--warning' : 'status-badge--success'
-																}`}
+																className={`status-badge ${expiringSoon ? 'status-badge--warning' : 'status-badge--success'
+																	}`}
 															>
 																{expiringSoon ? (
 																	<>
@@ -987,7 +976,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 										{providers.map((provider) => {
 											const isActive = connecting && selectedProvider?.id === provider.id;
 
-											return(
+											return (
 												<Button
 													key={provider.id}
 													type="button"

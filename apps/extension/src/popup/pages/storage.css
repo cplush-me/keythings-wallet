@@ -329,6 +329,20 @@
     overflow-y: auto;
 }
 
+.popup-shell-action.storage-detail-page .manage-storage-scroll-container {
+    overflow-y: visible;
+}
+
+.sliding-panel .popup-shell-action.storage-detail-page {
+    overflow: visible;
+    height: auto;
+}
+
+.sliding-panel .popup-shell-action.storage-detail-page .popup-shell-action-content {
+    flex: 1;
+    min-height: 0;
+}
+
 .storage-detail-actions-inline {
     display: grid;
     grid-template-columns: repeat(3, 1fr);

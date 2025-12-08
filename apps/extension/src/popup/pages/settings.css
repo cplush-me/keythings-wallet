@@ -799,6 +799,17 @@
   background: var(--danger-veil-strong);
 }
 
+.settings-font-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+
+.settings-button-mono {
+  font-family: var(--font-mono) !important;
+}
+
 .settings-modal-button--icon {
   padding-left: 12px;
   padding-right: 12px;
