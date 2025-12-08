@@ -80,6 +80,7 @@ vi.mock('~/popup/ManageTokens', () => ({ default: () => <div data-testid="manage
 vi.mock('~/popup/CreateToken', () => ({ default: () => <div data-testid="create-token">Create Token</div> }));
 vi.mock('~/popup/BuyOnRamp', () => ({ default: () => <div data-testid="buy-page">Buy Page</div> }));
 vi.mock('~/popup/CreateStorage', () => ({ default: () => <div data-testid="create-storage">Create Storage</div> }));
+vi.mock('~/popup/ReceiveFlow', () => ({ default: () => <div data-testid="receive-flow">Receive Flow</div> }));
 
 // Mock specialized hooks if needed
 vi.mock('~/popup/hooks/useSlidingPanels', () => ({

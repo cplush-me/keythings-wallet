@@ -660,7 +660,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: 0;
 }
 
 .token-form {
@@ -681,7 +681,7 @@
 }
 
 .token-form-page .token-form-body {
-  padding-bottom: 120px;
+  padding-bottom: 0;
 }
 
 .token-form-page .pinned-actions {
