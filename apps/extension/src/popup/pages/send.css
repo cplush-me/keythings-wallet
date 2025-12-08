@@ -39,24 +39,8 @@
   isolation: isolate;
 }
 
-.send-flow .pinned-actions.pinned-actions--footer.token-form-actions {
-  position: sticky;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: var(--bg);
-  padding: var(--spacing-sm) 0 calc(var(--spacing-sm) + env(safe-area-inset-bottom, 0px));
-  margin: 0 auto;
-  width: 100%;
-  max-width: var(--popup-width);
-  z-index: 5;
-}
+/* Legacy pinned actions removed - now handled by PopupShellAction */
 
-.send-flow .pinned-actions--footer .pinned-actions-inner {
-  width: 100%;
-  max-width: var(--popup-width);
-  margin: 0 auto;
-}
 
 /* Send flow */
 .send-flow {

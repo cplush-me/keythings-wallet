@@ -130,6 +130,7 @@
     "imagetracerjs": "1.2.6",
     "lucide-react": "0.545.0",
     "react-qr-code": "2.0.18",
+    "react-qrcode-logo": "4.0.0",
     "tailwind-merge": "2.5.2",
     "uuid": "13.0.0",
     "zod": "4.1.12",
