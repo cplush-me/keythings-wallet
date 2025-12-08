@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUpDown, CheckCircle2, ChevronDown, Clock, LockKeyhole, Search, Settings, UserRoundPlus, Plus, Wallet } from 'lucide-react';
-import keythingsLogo from '../../../../icons/keythings-logo.png';
+import { ArrowLeft, ArrowUpDown, CheckCircle2, ChevronDown, Clock, LockKeyhole, Search, Settings, UserRoundPlus, Plus, Wallet, Globe } from 'lucide-react';
+import keetaLogo from '../../../../icons/keeta-logo.jpg';
+import alpacaLogo from '../../../../icons/alpaca-logo.png';
+import murphyLogo from '../../../../icons/murphy-logo.png';
 import { FX, lib as AnchorLib } from '@keetanetwork/anchor';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { z } from 'zod';
@@ -25,6 +27,22 @@ import { sendRuntimeMessage } from '~/lib/runtime-messaging';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/useSlidingPanels';
 import { getWalletSettings } from '~/lib/settings';
 import { useKeeta } from '~/lib/keeta-provider';
+
+
+const RECOMMENDED_RESOLVERS = [
+	{
+		id: 'alpaca-dex',
+		name: 'Alpaca DEX',
+		address: 'keeta_aabyuc4ce7n7n7gyjbcszpxlawujaacpu2wj72fljjjhhhyf25xmj66gand2ori',
+		logo: alpacaLogo
+	},
+	{
+		id: 'murphy-dex',
+		name: 'Murphy DEX',
+		address: 'keeta_athqkb6yw6h2e436xxaakuy4bctrqkqfctvy5xsp3ugvb3avv56zruxjcxauq',
+		logo: murphyLogo
+	}
+];
 
 const PROCESSING_AVATAR_URL = new URL('../../../../icons/processing-animation.mp4', import.meta.url).href;
 
@@ -1653,7 +1671,7 @@ export default function Swap({
 										</div>
 									</Button>
 								</li>
-								{/* Keeta Default Resolver - Always second, can't delete */}
+								{/* Keeta Network Default Resolver - Always second, can't delete */}
 								<li>
 									<Button
 										type="button"
@@ -1662,34 +1680,65 @@ export default function Swap({
 										variant="surface"
 									>
 										<div className="send-contacts-menu-avatar" aria-hidden="true">
-											<img src={keythingsLogo} alt="" className="send-contacts-menu-avatar-image" />
+											<img src={keetaLogo} alt="" className="send-contacts-menu-avatar-image" />
 										</div>
 										<div className="send-contacts-menu-info">
-											<span className="send-contacts-menu-name">Keeta Default</span>
-											<span className="send-contacts-menu-subtitle">Network default resolver</span>
+											<span className="send-contacts-menu-name">Keeta Network Default Resolver</span>
 										</div>
 										{!resolverAddress && (
-											<span className="text-xs text-primary ml-auto">Active</span>
+											<span className="resolver-active-pill">Active</span>
 										)}
 									</Button>
 								</li>
-								{resolvers.map((resolver) => (
+								{/* Recommended Resolvers */}
+								{RECOMMENDED_RESOLVERS.map((resolver) => (
 									<li key={resolver.id}>
 										<Button
 											type="button"
-											className="send-contacts-menu-item"
-											onClick={() => handleSelectResolver(resolver)}
+											className={`send-contacts-menu-item ${resolverAddress === resolver.address ? 'send-contacts-menu-item--selected' : ''}`}
+											onClick={() => {
+												setResolverAddress(resolver.address);
+												setResolverMenuOpen(false);
+											}}
 											variant="surface"
 										>
 											<div className="send-contacts-menu-avatar" aria-hidden="true">
-												<UserRoundPlus size={16} />
+												<img src={resolver.logo} alt="" className="send-contacts-menu-avatar-image" />
 											</div>
 											<div className="send-contacts-menu-info">
 												<span className="send-contacts-menu-name">{resolver.name}</span>
 												<span className="send-contacts-menu-subtitle">
+													<Globe size={12} className="resolver-network-icon" />
 													{formatResolverAddress(resolver.address)}
 												</span>
 											</div>
+											{resolverAddress === resolver.address && (
+												<span className="resolver-active-pill">Active</span>
+											)}
+										</Button>
+									</li>
+								))}
+								{resolvers.map((resolver) => (
+									<li key={resolver.id}>
+										<Button
+											type="button"
+											className={`send-contacts-menu-item ${resolverAddress === resolver.address ? 'send-contacts-menu-item--selected' : ''}`}
+											onClick={() => handleSelectResolver(resolver)}
+											variant="surface"
+										>
+											<div className="send-contacts-menu-avatar" aria-hidden="true">
+												<img src={keetaLogo} alt="" className="send-contacts-menu-avatar-image" />
+											</div>
+											<div className="send-contacts-menu-info">
+												<span className="send-contacts-menu-name">{resolver.name}</span>
+												<span className="send-contacts-menu-subtitle">
+													<Globe size={12} className="resolver-network-icon" />
+													{formatResolverAddress(resolver.address)}
+												</span>
+											</div>
+											{resolverAddress === resolver.address && (
+												<span className="resolver-active-pill">Active</span>
+											)}
 										</Button>
 									</li>
 								))}

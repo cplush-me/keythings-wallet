@@ -14,7 +14,7 @@ import type { TokenFieldType } from '~/types/token';
 export type MetadataRecord = { [key: string]: unknown };
 
 export type KeetaTokenIcon = MetadataRecord & {
-	type: 'badge' | 'badge-square' | 'image';
+	type: 'badge' | 'badge-square' | 'image' | 'url';
 	letter?: string;
 	bgColor?: string;
 	textColor?: string;
@@ -23,6 +23,7 @@ export type KeetaTokenIcon = MetadataRecord & {
 	imageData?: string;
 	format?: string;
 	mimeType?: string;
+	url?: string; // Remote URL for icon (e.g., from Alpaca DEX logoURI)
 };
 
 const MAX_DECIMAL_PLACES = 100; // Cap decimal places to prevent excessive string operations
@@ -239,8 +240,8 @@ const normaliseDecimalInput = (
 
 	if (
 		!DECIMAL_SEGMENT_PATTERN.test(rawIntegerPart) ||
-    !DECIMAL_SEGMENT_PATTERN.test(rawFractionalPart) ||
-    (rawIntegerPart === '' && rawFractionalPart === '')
+		!DECIMAL_SEGMENT_PATTERN.test(rawFractionalPart) ||
+		(rawIntegerPart === '' && rawFractionalPart === '')
 	) {
 		throw(new Error('Invalid decimal amount'));
 	}
@@ -370,6 +371,15 @@ export function getTokenIconFromMetadata(metadata?: string): KeetaTokenIcon | nu
 		});
 	}
 
+	// Alpaca DEX format: Check for logoURI (remote URL)
+	const logoURI = coerceString(metadataObj.logoURI);
+	if (logoURI && (logoURI.startsWith('https://') || logoURI.startsWith('http://'))) {
+		return({
+			type: 'url',
+			url: logoURI
+		});
+	}
+
 	return(null);
 }
 
@@ -459,6 +469,12 @@ function createSafeDataUrlFromBase64(mimeType: string, base64Data: string): stri
  * Generates a data URL for the token icon
  */
 export function getTokenIconDataUrl(icon: KeetaTokenIcon): string {
+	// Handle URL-based icons (e.g., Alpaca DEX logoURI)
+	if (icon.type === 'url' && icon.url) {
+		// Return the URL directly - browser will fetch it
+		return(icon.url);
+	}
+
 	if (icon.type === 'image' && icon.imageData) {
 		if (icon.imageData.startsWith('data:')) {
 			return(ensureSafeDataUrl(icon.imageData) ?? '');
