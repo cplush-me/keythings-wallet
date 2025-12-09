@@ -17,17 +17,17 @@ const ACLEntitySchema = z.object({
 	isToken: z.function(),
 	publicKeyString: z.object({
 		get: z.function()
-	}).passthrough()
-}).passthrough();
+	}).loose()
+}).loose();
 
 const ACLBalanceSchema = z.object({
 	token: z.object({
 		publicKeyString: z.object({
 			get: z.function()
-		}).passthrough()
-	}).passthrough(),
+		}).loose()
+	}).loose(),
 	balance: z.bigint()
-}).passthrough();
+}).loose();
 
 const CreatedTokenInfoSchema = z.object({
 	name: z.string(),
@@ -43,14 +43,14 @@ const CreatedTokenInfoSchema = z.object({
 });
 
 export function buildCreatedTokensCacheKey(network: 'test' | 'main', adminAddress: string): string {
-	return(`keeta.createdTokens.${network}.${adminAddress.toLowerCase()}`);
+	return (`keeta.createdTokens.${network}.${adminAddress.toLowerCase()}`);
 }
 
 export async function hydrateCreatedTokensFromCache(cacheKey: string): Promise<TokenInfo[]> {
 	try {
 		const entry = await db.createdTokensCache.get(cacheKey);
 		if (!entry) {
-			return([]);
+			return ([]);
 		}
 
 		const parsed = z.array(CreatedTokenInfoSchema).safeParse(entry.tokens);
@@ -59,7 +59,7 @@ export async function hydrateCreatedTokensFromCache(cacheKey: string): Promise<T
 				cacheKey,
 				issues: parsed.error.issues
 			});
-			return([]);
+			return ([]);
 		}
 		const maybeTokens: TokenInfo[] = parsed.data;
 
@@ -80,10 +80,10 @@ export async function hydrateCreatedTokensFromCache(cacheKey: string): Promise<T
 			}
 		}
 
-		return(filtered);
+		return (filtered);
 	} catch (error) {
 		secureLogger.warn('listCreatedTokens.cacheReadFailed', { cacheKey, error });
-		return([]);
+		return ([]);
 	}
 }
 
@@ -138,7 +138,7 @@ export async function listCreatedTokens(client: UserClientWithPrincipalInfo, acc
 	// Check if client is properly initialized
 	if (!client) {
 		secureLogger.warn('Client not available for listCreatedTokens; returning empty list.');
-		return([]);
+		return ([]);
 	}
 
 	// Validate account address
@@ -146,13 +146,13 @@ export async function listCreatedTokens(client: UserClientWithPrincipalInfo, acc
 		secureLogger.warn('Invalid account address provided to listCreatedTokens;', {
 			accountAddress: accountAddress ? typeof accountAddress : 'undefined'
 		});
-		return([]);
+		return ([]);
 	}
 
 	// Check if the experimental method exists and is callable
 	if (!client.listACLsByPrincipalWithInfo) {
 		secureLogger.warn('listACLsByPrincipalWithInfo not available on client; returning empty list.');
-		return([]);
+		return ([]);
 	}
 
 	try {
@@ -160,7 +160,7 @@ export async function listCreatedTokens(client: UserClientWithPrincipalInfo, acc
 		const method = client.listACLsByPrincipalWithInfo;
 		if (typeof method !== 'function') {
 			secureLogger.warn('listACLsByPrincipalWithInfo is not a function; returning empty list.');
-			return([]);
+			return ([]);
 		}
 
 		const rawRows = await method.call(client, accountAddress);
@@ -170,19 +170,19 @@ export async function listCreatedTokens(client: UserClientWithPrincipalInfo, acc
 			secureLogger.error('Failed to parse ACL rows:', rowsParse.error.message, {
 				issues: rowsParse.error.issues
 			});
-			return([]);
+			return ([]);
 		}
 
 		const rows = rowsParse.data;
 
-		return(rows
+		return (rows
 			.map((row, index) => {
 				// Validate entity shape but keep original SDK instance for method calls
 				if (!isAclEntityLike(row.entity)) {
 					secureLogger.warn('ACL row entity did not match expected token shape; skipping', {
 						rowIndex: index
 					});
-					return(null);
+					return (null);
 				}
 
 				try {
@@ -204,12 +204,12 @@ export async function listCreatedTokens(client: UserClientWithPrincipalInfo, acc
 							address,
 							error
 						});
-						return(null);
+						return (null);
 					}
 
 					if (!isTokenAccount) {
 						// Skip non-token entities such as storage accounts
-						return(null);
+						return (null);
 					}
 					const supply = row.info.supply ?? 0n;
 
@@ -269,13 +269,13 @@ export async function listCreatedTokens(client: UserClientWithPrincipalInfo, acc
 						metadata: row.info.metadata
 					};
 
-					return(tokenInfo);
+					return (tokenInfo);
 				} catch (mapError) {
 					secureLogger.warn('Failed to map ACL row to TokenInfo; skipping', {
 						rowIndex: index,
 						error: mapError instanceof Error ? mapError.message : String(mapError)
 					});
-					return(null);
+					return (null);
 				}
 			})
 			.filter((token): token is TokenInfo => token !== null));
@@ -291,6 +291,6 @@ export async function listCreatedTokens(client: UserClientWithPrincipalInfo, acc
 		});
 
 		// Return empty list on error to maintain UI functionality
-		return([]);
+		return ([]);
 	}
 }

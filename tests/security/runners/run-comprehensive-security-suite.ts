@@ -137,9 +137,9 @@ const FindingsReportSchema: ZodType<FindingsReport> = z.object({
 	findings: z.array(
 		z.object({
 			severity: z.string().optional()
-		}).passthrough()
+		}).loose()
 	).optional()
-}).passthrough();
+}).loose();
 
 async function runTestSuite(suite: SecurityTestSuite): Promise<TestResult> {
 	const startTime = Date.now();
@@ -150,7 +150,7 @@ async function runTestSuite(suite: SecurityTestSuite): Promise<TestResult> {
 	console.log(`   Script: ${suite.script}`);
 	console.log(`   Timeout: ${suite.timeout}ms`);
 
-	return(await new Promise((resolve) => {
+	return (await new Promise((resolve) => {
 		const child = spawn(process.execPath, [scriptPath], {
 			cwd: __dirname,
 			stdio: ['pipe', 'pipe', 'pipe'],
@@ -281,7 +281,7 @@ async function generateRecommendations(results: TestResult[]): Promise<string[]>
 	recommendations.push('Implement proper input validation and output encoding');
 	recommendations.push('Use secure coding practices and code reviews');
 
-	return(recommendations);
+	return (recommendations);
 }
 
 function calculateSecurityScore(results: TestResult[]): number {
@@ -302,7 +302,7 @@ function calculateSecurityScore(results: TestResult[]): number {
 	// Ensure score doesn't go below 0
 	score = Math.max(0, score);
 
-	return(Math.round(score));
+	return (Math.round(score));
 }
 
 async function main() {

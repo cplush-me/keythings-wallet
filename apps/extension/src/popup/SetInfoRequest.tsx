@@ -30,14 +30,14 @@ const extractPath = (pageUrl: string | null): string | null => {
 
 const summariseAddress = (address: string | null | undefined): { display: string; full?: string } => {
 	if (!address) {
-		return{ display: 'Not connected' };
+		return { display: 'Not connected' };
 	}
 
 	if (address.length <= 12) {
-		return{ display: address, full: address };
+		return { display: address, full: address };
 	}
 
-	return{
+	return {
 		display: `${address.slice(0, 6)}…${address.slice(-4)}`,
 		full: address
 	};
@@ -91,7 +91,7 @@ const SetInfoRequest: FC<SetInfoRequestProps> = ({
 				icon: z.object({
 					imageData: z.string().optional()
 				}).optional()
-			}).passthrough();
+			}).loose();
 
 			const parseResult = safeParseJson(base64Decoded, MetadataSchema, 'SetInfoRequest.metadata');
 			if (parseResult.success) {
@@ -109,7 +109,7 @@ const SetInfoRequest: FC<SetInfoRequestProps> = ({
 		}
 	}
 
-	return(
+	return (
 		<div className="journey card card--full connection-approval">
 			<div className="journey-navbar">
 				<div className="journey-navbar-left">

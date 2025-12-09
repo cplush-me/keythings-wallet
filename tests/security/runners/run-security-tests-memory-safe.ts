@@ -50,11 +50,11 @@ interface MemorySafeModule {
 
 const MemorySafeModuleSchema: ZodType<MemorySafeModule> = z.object({
 	default: z.custom<() => unknown>((value) => typeof value === 'function').optional()
-}).passthrough();
+}).loose();
 
 function getMemoryUsage(): number {
 	const usage = process.memoryUsage();
-	return(Math.round(usage.heapUsed / 1024 / 1024)); // MB
+	return (Math.round(usage.heapUsed / 1024 / 1024)); // MB
 }
 
 function forceGarbageCollection(): void {
@@ -79,7 +79,7 @@ async function runTestDirectly(scriptPath: string, suiteName: string): Promise<T
 		const moduleExports: unknown = await import(scriptPath);
 		const parsedModule = MemorySafeModuleSchema.safeParse(moduleExports);
 		if (!parsedModule.success) {
-			throw(new Error(`Invalid memory-safe test module exports for ${suiteName}: ${parsedModule.error.message}`));
+			throw (new Error(`Invalid memory-safe test module exports for ${suiteName}: ${parsedModule.error.message}`));
 		}
 
 		// Capture console output
@@ -125,24 +125,24 @@ async function runTestDirectly(scriptPath: string, suiteName: string): Promise<T
 		// Parse findings from output (simplified)
 		const findings = (output.match(/📊 Findings: (\d+)/g) ?? []).reduce((sum, match) => {
 			const count = parseInt(match.match(/\d+/)?.[0] ?? '0');
-			return(sum + count);
+			return (sum + count);
 		}, 0);
 
 		const criticalFindings = (output.match(/Critical: (\d+)/g) ?? []).reduce((sum, match) => {
 			const count = parseInt(match.match(/\d+/)?.[0] ?? '0');
-			return(sum + count);
+			return (sum + count);
 		}, 0);
 
 		const highFindings = (output.match(/High: (\d+)/g) ?? []).reduce((sum, match) => {
 			const count = parseInt(match.match(/\d+/)?.[0] ?? '0');
-			return(sum + count);
+			return (sum + count);
 		}, 0);
 
 		console.log(`   ✅ ${suiteName} completed successfully (${duration}ms)`);
 		console.log(`   📊 Memory: ${memoryBefore}MB → ${memoryAfter}MB (peak: ${peakMemory}MB)`);
 		console.log(`   📊 Findings: ${findings} (Critical: ${criticalFindings}, High: ${highFindings})`);
 
-		return({
+		return ({
 			suite: suiteName,
 			success: true,
 			duration,
@@ -167,7 +167,7 @@ async function runTestDirectly(scriptPath: string, suiteName: string): Promise<T
 		console.log(`   📊 Memory: ${memoryBefore}MB → ${memoryAfter}MB (peak: ${peakMemory}MB)`);
 		console.log(`   🔍 Error: ${errorMessage.substring(0, 200)}...`);
 
-		return({
+		return ({
 			suite: suiteName,
 			success: false,
 			duration,
@@ -214,7 +214,7 @@ async function generateRecommendations(results: TestResult[]): Promise<string[]>
 	recommendations.push('Implement proper input validation and output encoding');
 	recommendations.push('Use secure coding practices and code reviews');
 
-	return(recommendations);
+	return (recommendations);
 }
 
 function calculateSecurityScore(results: TestResult[]): number {
@@ -229,7 +229,7 @@ function calculateSecurityScore(results: TestResult[]): number {
 	score -= highFindings * 10;
 	score -= totalFindings * 1;
 
-	return(Math.max(0, Math.round(score)));
+	return (Math.max(0, Math.round(score)));
 }
 
 async function main() {

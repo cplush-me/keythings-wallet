@@ -56,7 +56,7 @@ const Storage = React.memo(function Storage() {
 					description: z.string().optional(),
 					metadata: z.string().optional()
 				})
-				.passthrough(),
+				.loose(),
 		[]
 	);
 
@@ -90,7 +90,7 @@ const Storage = React.memo(function Storage() {
 					return true;
 				}
 				// Simple numeric JSON detection (e.g. "123", "-10.5")
-				return(/^[+-]?[0-9.eE\s]+$/.test(candidate));
+				return (/^[+-]?[0-9.eE\s]+$/.test(candidate));
 			};
 
 			const tryParse = (value: string): string | undefined => {
@@ -189,7 +189,7 @@ const Storage = React.memo(function Storage() {
 								const description = infoDescription || infoName;
 								const metadata = deriveMetadata(info.metadata);
 
-								return({
+								return ({
 									address: entityAddress,
 									name: displayName,
 									description,
@@ -220,37 +220,37 @@ const Storage = React.memo(function Storage() {
 
 				storageRows = storageACLs.map((acl) => {
 					const entityAddress =
-            acl.entity?.publicKeyString?.toString?.() || acl.entity?.toString?.() || String(acl.entity || '');
+						acl.entity?.publicKeyString?.toString?.() || acl.entity?.toString?.() || String(acl.entity || '');
 
 					const permissionFlags = Array.isArray(acl.permissions?.base?.flags)
 						? acl.permissions?.base?.flags
 						: [];
 
 					const rawInfo =
-            (typeof acl.entity === 'object' && acl.entity && 'info' in acl.entity
-            	? (acl.entity as { info?: unknown }).info
-            	: undefined) ?? {};
+						(typeof acl.entity === 'object' && acl.entity && 'info' in acl.entity
+							? (acl.entity as { info?: unknown }).info
+							: undefined) ?? {};
 
 					const parsedInfo = StorageInfoSchema.safeParse(rawInfo);
 					const info = parsedInfo.success ? parsedInfo.data : {};
 
 					const infoName =
-            (info.name && typeof info.name === 'string' && info.name.trim()) ||
-            (typeof (rawInfo as { name?: unknown }).name === 'string'
-            	? ((rawInfo as { name?: string }).name?.trim() ?? '')
-            	: '');
+						(info.name && typeof info.name === 'string' && info.name.trim()) ||
+						(typeof (rawInfo as { name?: unknown }).name === 'string'
+							? ((rawInfo as { name?: string }).name?.trim() ?? '')
+							: '');
 
 					const infoDescription =
-            (info.description && typeof info.description === 'string' && info.description.trim()) ||
-            (typeof (rawInfo as { description?: unknown }).description === 'string'
-            	? ((rawInfo as { description?: string }).description?.trim() ?? '')
-            	: '');
+						(info.description && typeof info.description === 'string' && info.description.trim()) ||
+						(typeof (rawInfo as { description?: unknown }).description === 'string'
+							? ((rawInfo as { description?: string }).description?.trim() ?? '')
+							: '');
 
 					const displayName = infoDescription || infoName;
 					const description = infoDescription || infoName;
 					const metadata = deriveMetadata(info.metadata);
 
-					return({
+					return ({
 						address: entityAddress,
 						name: displayName,
 						description,
@@ -279,7 +279,7 @@ const Storage = React.memo(function Storage() {
 							const name = info?.description?.trim?.() || info?.name?.trim?.() || row.name;
 							const description = info?.description?.trim?.() || info?.name?.trim?.() || row.description;
 							const metadata = row.metadata ?? deriveMetadata(info?.metadata);
-							return{ ...row, name, description, metadata };
+							return { ...row, name, description, metadata };
 						} catch (error) {
 							secureLogger.warn('Storage: failed to hydrate info from state', { address: row.address, error });
 							return row;
@@ -323,7 +323,7 @@ const Storage = React.memo(function Storage() {
 	);
 
 	const renderStorageCard = useCallback((storage: StorageRow) => {
-		return(
+		return (
 			<div key={storage.address} className="token-card">
 				<div className="token-card-icon">
 					<Database className="h-4 w-4" />
@@ -373,7 +373,7 @@ const Storage = React.memo(function Storage() {
 		));
 	}, []);
 
-	return(
+	return (
 		<div className="virtualized-card-list storage-container">
 			<div
 				className="activity-card-list"

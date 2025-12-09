@@ -70,7 +70,7 @@ interface TestModule {
 
 const TestModuleSchema: ZodType<TestModule> = z.object({
 	main: z.custom<() => unknown>((value) => typeof value === 'function').optional()
-}).passthrough();
+}).loose();
 
 async function runTestDirectly(scriptPath: string, suiteName: string): Promise<TestResult> {
 	const startTime = Date.now();
@@ -82,7 +82,7 @@ async function runTestDirectly(scriptPath: string, suiteName: string): Promise<T
 		const moduleExports: unknown = await import(scriptPath);
 		const parsedModule = TestModuleSchema.safeParse(moduleExports);
 		if (!parsedModule.success) {
-			throw(new Error(`Invalid test module exports for ${suiteName}: ${parsedModule.error.message}`));
+			throw (new Error(`Invalid test module exports for ${suiteName}: ${parsedModule.error.message}`));
 		}
 
 		// Capture console output
@@ -120,7 +120,7 @@ async function runTestDirectly(scriptPath: string, suiteName: string): Promise<T
 		console.log(`   [PASS] ${suiteName} completed successfully (${duration}ms)`);
 		console.log(`   [RESULTS] Findings: ${findings} (Critical: ${criticalFindings}, High: ${highFindings})`);
 
-		return({
+		return ({
 			suite: suiteName,
 			success: true,
 			duration,
@@ -138,7 +138,7 @@ async function runTestDirectly(scriptPath: string, suiteName: string): Promise<T
 		console.log(`   [FAIL] ${suiteName} failed (${duration}ms)`);
 		console.log(`   [ERROR] Error: ${errorMessage.substring(0, 200)}...`);
 
-		return({
+		return ({
 			suite: suiteName,
 			success: false,
 			duration,
@@ -175,7 +175,7 @@ async function generateRecommendations(results: TestResult[]): Promise<string[]>
 	recommendations.push('Implement proper input validation and output encoding');
 	recommendations.push('Use secure coding practices and code reviews');
 
-	return(recommendations);
+	return (recommendations);
 }
 
 function calculateSecurityScore(results: TestResult[]): number {
@@ -190,7 +190,7 @@ function calculateSecurityScore(results: TestResult[]): number {
 	score -= highFindings * 10;
 	score -= totalFindings * 1;
 
-	return(Math.max(0, Math.round(score)));
+	return (Math.max(0, Math.round(score)));
 }
 
 async function main() {
