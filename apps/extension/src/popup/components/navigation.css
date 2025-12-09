@@ -316,32 +316,60 @@
 
 .account-menu-backdrop {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: transparent;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
   z-index: 999;
-  animation: fadeIn 0.3s ease-out;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: fadeIn 0.2s ease-out;
 }
 
 .account-menu {
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  width: 220px;
-  background: var(--sidebar-bg);
-  border-right: 1px solid var(--sidebar-border);
-  box-shadow: var(--shadow-side);
+  position: relative;
+  top: auto;
+  left: auto;
+  bottom: auto;
+  width: 100%;
+  max-width: 400px;
+  max-height: 70vh;
+  background: var(--surface);
+  border: 1px solid var(--glass-border);
+  border-bottom: none;
+  border-radius: 16px 16px 0 0;
+  box-shadow: var(--shadow-lg);
   overflow: hidden;
   z-index: 1000;
-  animation: slideInLeft 0.3s ease-out;
-  transform: translateX(0);
+  animation: slideUp 0.25s ease-out;
+  transform: translateY(0);
+  display: flex;
+  flex-direction: column;
 }
 
 .account-menu.closing {
-  animation: slideOutLeft 0.3s ease-out;
+  animation: slideDown 0.25s ease-out forwards;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(100%);
+  }
 }
 
 .account-menu-header {

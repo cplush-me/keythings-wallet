@@ -7,7 +7,7 @@ import tsParser from '@typescript-eslint/parser';
 import reactPlugin from 'eslint-plugin-react';
 import reactHooksPlugin from 'eslint-plugin-react-hooks';
 import jsxA11yPlugin from 'eslint-plugin-jsx-a11y';
-import keetaConfig from '@keetanetwork/eslint-config-typescript';
+import keetaConfig from './keeta-eslint-config.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 

@@ -144,9 +144,13 @@ export default function Profile({
 			</Button>
 
 			{menuOpen ? (
-				<>
-					<div className="account-menu-backdrop" onClick={handleCloseMenu} />
-					<div className="account-menu" role="navigation" aria-label="Account menu">
+				<div className="account-menu-backdrop" onClick={handleCloseMenu}>
+					<div
+						className="account-menu"
+						role="navigation"
+						aria-label="Account menu"
+						onClick={(e) => e.stopPropagation()}
+					>
 						<div className="account-menu-content" role="menu">
 							{/* Group 1: Lock Wallet, Contacts, Connected dapps */}
 							<Button
@@ -297,7 +301,7 @@ export default function Profile({
 							</Button>
 						</div>
 					</div>
-				</>
+				</div>
 			) : null}
 		</div>
 	);

@@ -213,7 +213,7 @@ const normalizeHistoryOptions = (options?: HistoryPageOptions): HistoryPageOptio
 	const parsed = HistoryPageOptionsSchema.safeParse(options);
 	if (!parsed.success) {
 		throw(new WalletCoreError('validation', 'Invalid history options', {
-			issues: z.treeifyError(parsed.error)
+			issues: parsed.error.format()
 		}));
 	}
 
@@ -229,7 +229,7 @@ const normalizeEventInput = (event: WalletCoreEventInput): WalletCoreEvent => {
 	const parsed = WalletCoreEventSchema.safeParse(candidate);
 	if (!parsed.success) {
 		throw(new WalletCoreError('validation', 'Invalid wallet-core event payload', {
-			issues: z.treeifyError(parsed.error)
+			issues: parsed.error.format()
 		}));
 	}
 
@@ -241,7 +241,7 @@ export function createWalletCore(configInput: WalletCoreConfigInput = {}): Walle
 
 	if (!parsedConfig.success) {
 		throw(new WalletCoreError('validation', 'Invalid wallet-core configuration', {
-			issues: z.treeifyError(parsedConfig.error)
+			issues: parsedConfig.error.format()
 		}));
 	}
 
