@@ -59,7 +59,7 @@
     "hooks:install": "simple-git-hooks",
     "clean:build": "rimraf apps/extension/dist && rimraf dist && rimraf node_modules/.vite",
     "clean:all": "rimraf apps/extension/dist && rimraf dist && rimraf node_modules/.vite && rimraf node_modules/.cache",
-    "postinstall": "bun run hooks:install"
+    "postinstall": "node -e \"process.env.CI || require('child_process').execSync('bun run hooks:install', {stdio: 'inherit'})\""
   },
   "simple-git-hooks": {
     "pre-commit": "bun run lint && bun run test:unit",
