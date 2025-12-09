@@ -5,7 +5,7 @@
     "": {
       "name": "keythings-wallet",
       "dependencies": {
-        "@keetanetwork/anchor": "0.0.29",
+        "@keetanetwork/anchor": "0.0.31",
         "@keetanetwork/currency-info": "1.2.5",
         "@keetanetwork/keetanet-client": "0.14.12",
         "@keetanetwork/wallet-core": "0.0.1",
@@ -59,9 +59,9 @@
         "retire": "5.3.0",
         "rimraf": "6.0.1",
         "rollup": "4.52.4",
-        "simple-git-hooks": "2.11.1",
+        "simple-git-hooks": "^2.13.1",
         "tailwindcss": "4.1.14",
-        "terser": "5.44.0",
+        "terser": "5.37.0",
         "typedoc": "0.28.14",
         "typescript": "5.6.3",
         "typescript-eslint": "8.12.2",
@@ -79,6 +79,9 @@
       },
     },
   },
+  "trustedDependencies": [
+    "simple-git-hooks",
+  ],
   "overrides": {
     "aria-query": "5.3.2",
     "crypto-js": "4.2.0",
@@ -272,7 +275,7 @@
 
     "@js-sdsl/ordered-map": ["@js-sdsl/ordered-map@4.4.2", "", {}, "sha512-iUKgm52T8HOE/makSxjqoWhe95ZJA1/G1sYsGev2JDKUSS14KAgg1LHb+Ba+IPow0xflbnSkOsZcO08C7w1gYw=="],
 
-    "@keetanetwork/anchor": ["@keetanetwork/anchor@0.0.29", "", { "dependencies": { "@keetanetwork/currency-info": "1.2.5", "@keetanetwork/keetanet-client": "0.14.12", "typia": "9.5.0" } }, "sha512-YpypNQ06hafsoLoi/euENUw75JTG9+SYuoZRBicRh6AuikQ0Z27aVU4Z7XDWjdaleQBM9rwomfliff/euacYRA=="],
+    "@keetanetwork/anchor": ["@keetanetwork/anchor@0.0.31", "", { "dependencies": { "@keetanetwork/currency-info": "1.2.5", "@keetanetwork/keetanet-client": "0.14.12", "typia": "9.5.0" } }, "sha512-mABqRRbHHUKqJCuHTaxe6r3YNem+6jZmnHF8gCu6qC+8UxUHYrEpv2dFpo7eq1VtS4HfAQYJS/HbpG0CHh5ikQ=="],
 
     "@keetanetwork/asn1-napi-rs": ["@keetanetwork/asn1-napi-rs@1.2.0", "", {}, "sha512-gg6IhT8aL4nO/VSPfX6uQXDdBNyB3USRO+RM/Letaz1e6F9kLHJcR7/PrOCXEgcVRK9QtZASw4M2jBE2/6hsgA=="],
 
@@ -1364,7 +1367,7 @@
 
     "signal-exit": ["signal-exit@4.1.0", "", {}, "sha512-bzyZ1e88w9O1iNJbKnOlvYTrWPDl46O1bG0D3XInv+9tkPrxrN8jUUTiFlDkkmKWgn1M6CfIA13SuGqOa9Korw=="],
 
-    "simple-git-hooks": ["simple-git-hooks@2.11.1", "", { "bin": { "simple-git-hooks": "cli.js" } }, "sha512-tgqwPUMDcNDhuf1Xf6KTUsyeqGdgKMhzaH4PAZZuzguOgTl5uuyeYe/8mWgAr6IBxB5V06uqEf6Dy37gIWDtDg=="],
+    "simple-git-hooks": ["simple-git-hooks@2.13.1", "", { "bin": { "simple-git-hooks": "cli.js" } }, "sha512-WszCLXwT4h2k1ufIXAgsbiTOazqqevFCIncOuUBZJ91DdvWcC5+OFkluWRQPrcuSYd8fjq+o2y1QfWqYMoAToQ=="],
 
     "smart-buffer": ["smart-buffer@4.2.0", "", {}, "sha512-94hK0Hh8rPqQl2xXc3HsaBoOXKV20MToPkcXvwbISWLEs+64sBq5kFgn2kJDHb1Pry9yrP0dxrCI9RRci7RXKg=="],
 
@@ -1432,7 +1435,7 @@
 
     "teeny-request": ["teeny-request@9.0.0", "", { "dependencies": { "http-proxy-agent": "^5.0.0", "https-proxy-agent": "^5.0.0", "node-fetch": "^2.6.9", "stream-events": "^1.0.5", "uuid": "^9.0.0" } }, "sha512-resvxdc6Mgb7YEThw6G6bExlXKkv6+YbuzGg9xuXxSgxJF7Ozs+o8Y9+2R3sArdWdW8nOokoQb1yrpFB0pQK2g=="],
 
-    "terser": ["terser@5.44.0", "", { "dependencies": { "@jridgewell/source-map": "^0.3.3", "acorn": "^8.15.0", "commander": "^2.20.0", "source-map-support": "~0.5.20" }, "bin": { "terser": "bin/terser" } }, "sha512-nIVck8DK+GM/0Frwd+nIhZ84pR/BX7rmXMfYwyg+Sri5oGVE99/E3KvXqpC2xHFxyqXyGHTKBSioxxplrO4I4w=="],
+    "terser": ["terser@5.37.0", "", { "dependencies": { "@jridgewell/source-map": "^0.3.3", "acorn": "^8.8.2", "commander": "^2.20.0", "source-map-support": "~0.5.20" }, "bin": { "terser": "bin/terser" } }, "sha512-B8wRRkmre4ERucLM/uXx4MOV5cbnOlVAqUst+1+iLKPI0dOgFO28f84ptoQt9HEI537PMzfYa/d+GEPKTRXmYA=="],
 
     "text-table": ["text-table@0.2.0", "", {}, "sha512-N+8UisAXDGk8PFXP4HAzVR9nbfmVJ3zYLAWiTIoqC5v5isinhr+r5uaO8+7r3BMfuNIufIsA7RdpVgacC2cSpw=="],
 
