@@ -242,38 +242,15 @@ export const StorageAdmins: React.FC<StorageAdminsProps> = ({
 
 			if (signerIsOwner) {
 				// Owner can remove all admin permissions
-				const adminFlagsToRemove = admin.permissions.filter(
-					flag => flag !== 'OWNER' && flag !== 'ACCESS' &&
-						(flag === 'ADMIN' ||
-							flag === 'STORAGE_DEPOSIT' ||
-							flag === 'STORAGE_CAN_HOLD' ||
-							flag === 'UPDATE_INFO' ||
-							flag === 'PERMISSION_DELEGATE_ADD' ||
-							flag === 'PERMISSION_DELEGATE_REMOVE')
+				// Use SET with empty permissions to completely revoke access
+				// This handles ADMIN, ACCESS, and OWNER correctly without delegation errors
+				builder.updatePermissions(
+					target,
+					new KeetaNet.lib.Permissions([]),
+					undefined,
+					KeetaNet.lib.Block.AdjustMethod.SET,
+					{ account: storageAccount }
 				);
-
-				if (adminFlagsToRemove.length > 0) {
-					builder.updatePermissions(
-						target,
-						new KeetaNet.lib.Permissions(adminFlagsToRemove),
-						undefined,
-						KeetaNet.lib.Block.AdjustMethod.SUBTRACT,
-						{ account: storageAccount }
-					);
-				}
-
-				if (admin.permissions.includes('ACCESS') && !admin.permissions.includes('OWNER')) {
-					const permissionsWithoutAccess = admin.permissions.filter(
-						(flag) => flag !== 'ACCESS'
-					) as BaseFlagNames;
-					builder.updatePermissions(
-						target,
-						new KeetaNet.lib.Permissions(permissionsWithoutAccess),
-						undefined,
-						KeetaNet.lib.Block.AdjustMethod.SET,
-						{ account: storageAccount }
-					);
-				}
 			} else {
 				// Non-owner can only remove delegable flags
 				const delegableFlags = admin.permissions.filter(flag =>

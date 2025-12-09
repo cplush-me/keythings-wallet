@@ -67,6 +67,7 @@ import ApprovedAccounts from './ApprovedAccounts';
 import AddApprovedAccount from './AddApprovedAccount';
 import Admins from './Admins';
 import AddAdmin from './AddAdmin';
+import AddStorageAdmin from './AddStorageAdmin';
 import {
 	fetchTokenSupplyState,
 	formatSupplyAmount,
@@ -182,7 +183,10 @@ type DeveloperView =
 	| 'burn-tokens'
 	| 'mint-tokens'
 	| 'distribute-tokens'
-	| 'past-distribution';
+	| 'distribute-tokens'
+	| 'past-distribution'
+	| 'storage-admins'
+	| 'storage-add-admin';
 
 const VIEW_TRANSITION_DURATION = SLIDING_PANEL_TRANSITION_DURATION;
 
@@ -199,7 +203,10 @@ const DEVELOPER_VIEW_ORDER: readonly DeveloperView[] = [
 	'wallet-access',
 	'create-storage',
 	'manage-storage',
+	'manage-storage',
 	'storage-detail',
+	'storage-admins',
+	'storage-add-admin',
 	'burn-tokens',
 	'mint-tokens',
 	'distribute-tokens',
@@ -599,8 +606,19 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 		}
 
 		// Special case: Token-related sub-views -> Token Detail
-		if (activeView === 'wallet-access' || activeView === 'blocked-accounts' || activeView === 'approved-accounts' || activeView === 'admins') {
+		const tokenDetailSubViews: DeveloperView[] = ['wallet-access', 'blocked-accounts', 'approved-accounts', 'admins'];
+		if (tokenDetailSubViews.includes(activeView)) {
 			navigateTo('token-detail', {
+				skipHistory: true,
+				direction: 'backward',
+				duration: 0
+			});
+			return;
+		}
+
+		// Special case: Storage-related sub-views -> Storage Detail
+		if (activeView === 'storage-admins') {
+			navigateTo('storage-detail', {
 				skipHistory: true,
 				direction: 'backward',
 				duration: 0
@@ -2643,13 +2661,60 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 			<Admins
 				onAddAdmin={() => navigateTo('add-admin')}
 				userClient={client || undefined}
-				tokenAccount={tokenAccount}
+				account={tokenAccount}
 				reloadKey={adminsReloadKey}
 				onAccountChange={() => {
 					// Refresh token state when accounts change
 					if (selectedToken) {
 						fetchTokenState(selectedToken);
 					}
+				}}
+			/>
+		);
+	};
+
+	// Render storage admins view
+	const renderStorageAdminsView = () => {
+		if (!selectedStorageAddress) return null;
+
+		let storageAccount: InstanceType<typeof KeetaNet.lib.Account> | undefined;
+		try {
+			if (selectedStorageAddress) {
+				storageAccount = KeetaNet.lib.Account.fromPublicKeyString(selectedStorageAddress);
+			}
+		} catch (e) {
+			// invalid address
+		}
+
+		return(
+			<Admins
+				onAddAdmin={() => navigateTo('storage-add-admin')}
+				userClient={client || undefined}
+				account={storageAccount}
+				// reloadKey={adminsReloadKey} // Re-use same reload key or add new one? For now share or ignore since Admins fetches on mount
+				onAccountChange={() => {
+					// Force re-render/fetch if needed - Admins component handles its own fetching
+				}}
+			/>
+		);
+	};
+
+	// Render add storage admin view
+	const renderAddStorageAdminView = () => {
+		if (!selectedStorageAddress) return null;
+
+		return(
+			<AddStorageAdmin
+				onClose={() =>
+					navigateTo('storage-admins', {
+						skipHistory: true,
+						duration: VIEW_TRANSITION_DURATION
+					})
+				}
+				userClient={client || undefined}
+				storageAddress={selectedStorageAddress}
+				onAdminAdded={() => {
+					// Trigger reload if needed
 				}}
 			/>
 		);
@@ -2901,11 +2966,13 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 				return selectedStorageAddress ? (
 					<StorageDetailContent
 						storageAddress={selectedStorageAddress}
-						onNavigate={(view, data) => {
-							// Handle sub-view navigation (metadata, permissions, withdraw, etc.)
-							secureLogger.info('StorageDetailContent navigation:', { view, data });
-							// For now, these sub-views will be handled by the old StorageDetail component
-							// TODO: Add storage sub-views to Developer
+						onNavigate={(view) => {
+							// Handle sub-view navigation
+							if (view === 'storage-admins') {
+								navigateTo('storage-admins');
+								return;
+							}
+							secureLogger.info('StorageDetailContent navigation:', { view });
 						}}
 					/>
 				) : null;
@@ -2951,6 +3018,10 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 				return renderDistributeTokensView();
 			case 'past-distribution':
 				return renderPastDistributionView();
+			case 'storage-admins':
+				return renderStorageAdminsView();
+			case 'storage-add-admin':
+				return renderAddStorageAdminView();
 			default:
 				return null;
 		}
@@ -3144,6 +3215,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 			case 'add-blocked-account': return'Add Blocked Account';
 			case 'approved-accounts': return'Approved Accounts';
 			case 'add-approved-account': return'Add Approved Account';
+			case 'storage-admins': return'Storage Admins';
+			case 'storage-add-admin': return'Add Storage Admin';
 			default: return'Developer tools';
 		}
 	};
@@ -3172,6 +3245,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 			case 'add-blocked-account': return<UserX size={16} />;
 			case 'approved-accounts': return<CheckCircle size={16} />;
 			case 'add-approved-account': return<CheckCircle size={16} />;
+			case 'storage-admins': return<Shield size={16} />;
+			case 'storage-add-admin': return<Plus size={16} />;
 			default: return<Code2 size={16} />;
 		}
 	};

@@ -50,26 +50,26 @@ type RuntimeMessageListener = (
 	sendResponse: (response?: unknown) => void,
 ) => void;
 
-const PendingRequestsResponseSchema = z.looseObject({
+const PendingRequestsResponseSchema = z.object({
 	type: z.literal('keeta:pending-requests'),
 	requests: z.array(z.unknown())
-});
+}).passthrough();
 
-const RequestProcessedResponseSchema = z.looseObject({
+const RequestProcessedResponseSchema = z.object({
 	type: z.literal('keeta:request-processed'),
 	requestId: z.string()
-});
+}).passthrough();
 
-const ExtensionErrorResponseSchema = z.looseObject({
+const ExtensionErrorResponseSchema = z.object({
 	type: z.literal('keeta:error'),
-	error: z.looseObject({
+	error: z.object({
 		message: z.string()
-	})
-});
+	}).passthrough()
+}).passthrough();
 
-const PendingRequestsUpdateMessageSchema = z.looseObject({
+const PendingRequestsUpdateMessageSchema = z.object({
 	type: z.literal(PENDING_REQUESTS_UPDATE_MESSAGE)
-});
+}).passthrough();
 
 const isObject = (value: unknown): value is { [key: string]: unknown } =>
 	typeof value === 'object' && value !== null;
@@ -236,7 +236,7 @@ const parseTransactionRisk = (value: unknown): TransactionRiskAssessment | null 
 
 	if (
 		(level === 'low' || level === 'medium' || level === 'high') &&
-    typeof message === 'string'
+		typeof message === 'string'
 	) {
 		return({ level, message });
 	}
@@ -605,7 +605,7 @@ const parseBuilderPublishRequest = (
 		...common,
 		requestType: 'builderPublish',
 		operations: operations.map((op: unknown) => {
-			if (!isObject(op)) {return(null);}
+			if (!isObject(op)) { return(null); }
 			const result = {
 				type: typeof op.type === 'string' ? op.type : '',
 				tokenAddress: typeof op.tokenAddress === 'string' ? op.tokenAddress : undefined,
@@ -619,7 +619,7 @@ const parseBuilderPublishRequest = (
 			hasReceiveOperations: Boolean(summary.hasReceiveOperations),
 			totalOperations: typeof summary.totalOperations === 'number' ? summary.totalOperations : 0,
 			sendOperations: Array.isArray(summary.sendOperations) ? summary.sendOperations.map((op: unknown) => {
-				if (!isObject(op)) {return(null);}
+				if (!isObject(op)) { return(null); }
 				const result = {
 					to: typeof op.to === 'string' ? op.to : '',
 					amount: typeof op.amount === 'string' ? op.amount : '',
@@ -629,7 +629,7 @@ const parseBuilderPublishRequest = (
 				return(result as { to: string; amount: string; token?: string; tokenMetadata?: BuilderTokenMetadata | null });
 			}).filter((item): item is { to: string; amount: string; token?: string; tokenMetadata?: BuilderTokenMetadata | null } => item !== null) : [],
 			receiveOperations: Array.isArray(summary.receiveOperations) ? summary.receiveOperations.map((op: unknown) => {
-				if (!isObject(op)) {return(null);}
+				if (!isObject(op)) { return(null); }
 				const result = {
 					from: typeof op.from === 'string' ? op.from : '',
 					amount: typeof op.amount === 'string' ? op.amount : '',
@@ -640,7 +640,7 @@ const parseBuilderPublishRequest = (
 				return(result as { from: string; amount: string; token?: string; tokenMetadata?: BuilderTokenMetadata | null; to?: string });
 			}).filter((item): item is { from: string; amount: string; token?: string; tokenMetadata?: BuilderTokenMetadata | null; to?: string } => item !== null) : [],
 			otherOperations: Array.isArray(summary.otherOperations) ? summary.otherOperations.map((op: unknown) => {
-				if (!isObject(op)) {return(null);}
+				if (!isObject(op)) { return(null); }
 				const result = {
 					type: typeof op.type === 'string' ? op.type : '',
 					description: typeof op.description === 'string' ? op.description : ''
@@ -654,13 +654,13 @@ const parseBuilderPublishRequest = (
 	});
 };
 
-const PendingRequestBaseSchema = z.looseObject({
+const PendingRequestBaseSchema = z.object({
 	id: z.string(),
 	origin: z.string(),
 	pageUrl: z.string().nullable().optional(),
 	createdAt: z.number(),
 	requestType: z.string()
-});
+}).passthrough();
 
 const parsePendingRequest = (value: unknown): PendingDappRequest | null => {
 	const baseResult = PendingRequestBaseSchema.safeParse(value);
@@ -782,7 +782,7 @@ export const usePendingRequests = () => {
 		setIsLoading(true);
 		try {
 			const response = await sendRuntimeMessage<
-        PendingRequestsResponse | ExtensionErrorResponse | undefined
+				PendingRequestsResponse | ExtensionErrorResponse | undefined
 			>({ type: 'keeta:getPendingRequests' });
 
 			secureLogger.debug('[PENDING_REQUESTS] Received response:', response);
@@ -826,7 +826,7 @@ export const usePendingRequests = () => {
 
 			try {
 				const response = await sendRuntimeMessage<
-          RequestProcessedResponse | ExtensionErrorResponse | undefined
+					RequestProcessedResponse | ExtensionErrorResponse | undefined
 				>({
 					type: 'keeta:respondPendingRequest',
 					requestId,

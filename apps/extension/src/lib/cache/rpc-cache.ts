@@ -14,7 +14,6 @@ interface RpcCacheTtlConfig {
 	'keeta_getNetwork': number;
 	'keeta_chainId': number;
 	'keeta_getBaseToken': number;
-	'keeta_getKtaPrice': number;
 	'keeta_getAccountState': number;
 	'keeta_getAccounts': number;
 	'keeta_isLocked': number;
@@ -27,7 +26,6 @@ export const RPC_CACHE_TTL: RpcCacheTtlConfig = {
 	'keeta_getNetwork': 60000,       // 1min - rarely changes
 	'keeta_chainId': 60000,          // 1min - constant per network
 	'keeta_getBaseToken': 300000,    // 5min - constant per network
-	'keeta_getKtaPrice': 30000,      // 30s - price data updates frequently
 	'keeta_getAccountState': 15000,  // 15s - account state
 	'keeta_getAccounts': 60000,      // 1min - rarely changes during session
 	'keeta_isLocked': 5000          // 5s - lock state
@@ -54,16 +52,16 @@ export class RPCCache {
 	}
 
 	/**
-     * Generate cache key from method and parameters
-     */
+	 * Generate cache key from method and parameters
+	 */
 	private getCacheKey(params?: unknown[]): string {
 		return(JSON.stringify(params ?? []));
 	}
 
 	/**
-     * Get cached result if available and not expired
-     * @returns cached value or undefined if not found/expired
-     */
+	 * Get cached result if available and not expired
+	 * @returns cached value or undefined if not found/expired
+	 */
 	get(method: string, params?: unknown[]): unknown {
 		if (!CACHEABLE_METHODS.has(method)) {
 			return(undefined);
@@ -79,8 +77,8 @@ export class RPCCache {
 	}
 
 	/**
-     * Store result in cache for the specified method
-     */
+	 * Store result in cache for the specified method
+	 */
 	set(method: string, params: unknown[] | undefined, value: unknown): void {
 		if (!CACHEABLE_METHODS.has(method)) {
 			return;
@@ -96,9 +94,9 @@ export class RPCCache {
 	}
 
 	/**
-     * Invalidate cache for a specific method or all methods
-     * @param method - Optional method name, clears all if not provided
-     */
+	 * Invalidate cache for a specific method or all methods
+	 * @param method - Optional method name, clears all if not provided
+	 */
 	invalidate(method?: string): void {
 		if (method && this.caches.has(method)) {
 			this.caches.get(method)?.clear();
@@ -109,8 +107,8 @@ export class RPCCache {
 	}
 
 	/**
-     * Get cache statistics (useful for monitoring)
-     */
+	 * Get cache statistics (useful for monitoring)
+	 */
 	getStats(): { [key: string]: { size: number; ttl: number }} {
 		const stats: { [key: string]: { size: number; ttl: number }} = {};
 

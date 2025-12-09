@@ -36,6 +36,12 @@ coverage/
 
 # Test artifacts and reports
 **/reports/
+final_test_report.txt
+integration_error.txt
+kyc_error.txt
+test_failure.log
+test_output.txt
+tests_report.json
 
 # Dependency directories
 jspm_packages/

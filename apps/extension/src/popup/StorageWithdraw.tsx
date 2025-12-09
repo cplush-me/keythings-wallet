@@ -1,8 +1,9 @@
 import React, { useCallback, useState, useEffect } from 'react';
-import { Send, Loader2, ChevronDown, CheckCircle2, Wallet, ArrowLeft, Clock } from 'lucide-react';
+import { Send, Loader2, ChevronDown, CheckCircle2, Wallet, ArrowLeft, Clock, UserRoundPlus, Plus, X } from 'lucide-react';
 import AutoFitText from './components/AutoFitText';
 import { PopupShellAction } from './components/PopupShellAction';
 import { PopupPageHeader } from './components/PopupPageHeader';
+import { FromSelector } from './components/FromSelector';
 import { z } from 'zod';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { Button, Input } from '~/components/ui';
@@ -10,6 +11,7 @@ import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import { sanitizeAndReportInput } from '../lib/ui-security';
 import { formatTokenAmountWithCommas, getTokenIconFromMetadata, getTokenIconDataUrl, createFallbackTokenIcon, getTokenTicker, getTokenDisplayName, extractDecimalsAndFieldTypeFromMetadata, getBaseTokenIcon, parseDecimalStringToBigInt } from '../lib/keeta-amount-utils';
+import { getContacts, type ContactRecord } from '../lib/contacts';
 import './pages/storage.css';
 import './pages/send.css';
 
@@ -20,6 +22,7 @@ const SHORT_WAIT_TIME = 1500; // Time in ms to show processing state for better 
 type StorageWithdrawProps = {
 	storageAddress: string;
 	onBack: () => void;
+	onNavigateToAddContact?: () => void;
 };
 
 const WithdrawFormSchema = z.object({
@@ -46,7 +49,7 @@ type AssetRow = {
 	decimalPlaces: number;
 };
 
-export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress, onBack }) => {
+export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress, onBack, onNavigateToAddContact }) => {
 	const { client, account } = useUserClient();
 
 	const [withdrawForm, setWithdrawForm] = useState<{ tokenAddress: string; recipient: string; amount: string }>(
@@ -56,9 +59,35 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 	const [withdrawErrors, setWithdrawErrors] = useState<{ tokenAddress?: string; recipient?: string; amount?: string; form?: string }>({});
 	const [withdrawing, setWithdrawing] = useState(false);
 	const [processingVideoError, setProcessingVideoError] = useState(false);
+	const [tokenSelectorOpen, setTokenSelectorOpen] = useState(false);
+	const [contactsMenuOpen, setContactsMenuOpen] = useState(false);
 
 	const [assets, setAssets] = useState<AssetRow[]>([]);
 	const [loadingAssets, setLoadingAssets] = useState(false);
+
+	// Contacts state
+	const [contacts, setContacts] = useState<ContactRecord[]>([]);
+	const [loadingContacts, setLoadingContacts] = useState(false);
+
+	// Short address helper
+	const shortAddress = (addr: string) => `${addr.slice(0, 8)}...${addr.slice(-6)}`;
+
+	// Load contacts on mount
+	useEffect(() => {
+		const loadContacts = async () => {
+			setLoadingContacts(true);
+			try {
+				const contactsList = await getContacts();
+				// Filter to only Keeta network contacts for storage withdrawals
+				setContacts(contactsList.filter(c => !c.network || c.network === 'keeta'));
+			} catch (error) {
+				secureLogger.warn('StorageWithdraw: failed to load contacts', error);
+			} finally {
+				setLoadingContacts(false);
+			}
+		};
+		void loadContacts();
+	}, []);
 
 	const loadAssets = useCallback(async () => {
 		if (!client || !storageAddress) return;
@@ -194,6 +223,12 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 
 	const handleAssetClick = useCallback((asset: AssetRow) => {
 		handleWithdrawFieldChange('tokenAddress', asset.tokenAddress);
+		setTokenSelectorOpen(false);
+	}, [handleWithdrawFieldChange]);
+
+	const handleSelectContact = useCallback((contact: ContactRecord) => {
+		handleWithdrawFieldChange('recipient', contact.address);
+		setContactsMenuOpen(false);
 	}, [handleWithdrawFieldChange]);
 
 	const handleReview = useCallback(() => {
@@ -297,7 +332,6 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 	}, [client, storageAddress, withdrawForm, loadAssets, assets]);
 	const hasAccessToManage = !!account && !!client;
 	const selectedAsset = assets.find(a => a.tokenAddress === withdrawForm.tokenAddress);
-	const shortAddress = (addr: string) => `${addr.slice(0, 4)}...${addr.slice(-4)}`;
 
 	const getPageTitle = () => {
 		switch (step) {
@@ -392,88 +426,30 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 					</div>
 				) : step === 'form' ? (
 					<div className="manage-storage-scroll-container">
-						{/* Available Assets Section */}
-						<div className="token-card-list mb-6">
-							<h3 className="text-xs font-semibold text-muted mb-2 pl-1">
-								Available Assets
-							</h3>
-
-							{loadingAssets ? (
-								<div className="flex items-center justify-center py-4 text-muted">
-									<Loader2 size={16} className="animate-spin mr-2" />
-									<span>Loading balances...</span>
-								</div>
-							) : assets.length === 0 ? (
-								<div className="text-sm text-muted pl-1">
-									No assets found in this storage.
-								</div>
-							) : (
-								<div className="token-card-list">
-									{assets.map((asset) => {
-										let iconSrc: string | null = null;
-										try {
-											let iconData = asset.metadata ? getTokenIconFromMetadata(asset.metadata) : null;
-											// Use base token icon for KTA if no metadata icon
-											if (!iconData && asset.ticker === 'KTA') {
-												iconData = getBaseTokenIcon();
-											}
-											if (iconData) iconSrc = getTokenIconDataUrl(iconData);
-										} catch { }
-
-										if (!iconSrc) {
-											const fb = createFallbackTokenIcon(asset.ticker);
-											iconSrc = getTokenIconDataUrl(fb);
-										}
-
-										const fallbackLabel = asset.ticker?.substring(0, 2).toUpperCase() || 'T';
-										// Normalize Keeta token name like Dashboard does
-										const displayName =
-											(asset.name === 'Keeta Token' || asset.name === 'Keeta' || asset.name === 'KeetaNet Base Token for the Network') && asset.ticker === 'KTA'
-												? 'Keeta'
-												: asset.name || 'Unknown';
-
-										return(
-											<div
-												key={asset.tokenAddress}
-												className="token-card token-card--clickable"
-												onClick={() => handleAssetClick(asset)}
-												role="button"
-												tabIndex={0}
-												onKeyDown={(e) => {
-													if (e.key === 'Enter' || e.key === ' ') {
-														e.preventDefault();
-														handleAssetClick(asset);
-													}
-												}}
-											>
-												<div className="token-card-icon">
-													{iconSrc ? (
-														<img src={iconSrc} alt={`${asset.ticker} icon`} />
-													) : (
-														<div className="token-card-fallback">
-															<span>{fallbackLabel}</span>
-														</div>
-													)}
-												</div>
-												<div className="token-card-meta">
-													<span className="token-card-name">{displayName}</span>
-													{asset.ticker ? <span className="token-card-symbol">{asset.ticker}</span> : null}
-												</div>
-												<div className="token-card-amount">
-													<span className="token-card-amount-value">{asset.formatted}</span>
-													{asset.ticker ? <span className="token-card-amount-ticker">{asset.ticker}</span> : null}
-												</div>
-											</div>
-										);
-									})}
-								</div>
-							)}
+						{/* From Section */}
+						<div className="token-field-section">
+							<h3 className="send-section-title">From</h3>
+							<FromSelector
+								walletName="Storage Account"
+								address={shortAddress(storageAddress)}
+							/>
 						</div>
 
 						{/* Recipient Address Section - matching SendFlow "To address" */}
 						<div className="token-field-section">
 							<div className="send-section-header">
 								<h3 className="send-section-title">To address</h3>
+								<Button
+									type="button"
+									className="send-contacts-button"
+									onClick={() => setContactsMenuOpen(true)}
+									variant="surface"
+									size="compact"
+								>
+									<UserRoundPlus size={16} />
+									<span>Contacts</span>
+									<ChevronDown size={14} />
+								</Button>
 							</div>
 							<div className="send-input-wrapper">
 								<Input
@@ -500,7 +476,7 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 								<Button
 									type="button"
 									className="send-max-button"
-									onClick={() => selectedAsset && handleWithdrawFieldChange('amount', selectedAsset.amount.toString())}
+									onClick={() => selectedAsset && handleWithdrawFieldChange('amount', selectedAsset.formatted)}
 									variant="surface"
 									size="compact"
 									disabled={!selectedAsset}
@@ -512,13 +488,7 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 								<Button
 									type="button"
 									className="send-token-selector"
-									onClick={() => {
-										// Scroll to the assets list if no token selected
-										if (!selectedAsset) {
-											const assetList = document.querySelector('.token-card-list');
-											assetList?.scrollIntoView({ behavior: 'smooth' });
-										}
-									}}
+									onClick={() => setTokenSelectorOpen(true)}
 									variant="surface"
 									size="compact"
 								>
@@ -593,6 +563,178 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 								Review Transaction
 							</Button>
 						</div>
+
+						{/* Token Selector Modal */}
+						{tokenSelectorOpen && (
+							<div
+								className="token-selector-overlay"
+								onClick={() => setTokenSelectorOpen(false)}
+								role="dialog"
+								aria-modal="true"
+								aria-label="Select a token"
+							>
+								<div
+									className="token-selector-modal"
+									onClick={(e) => e.stopPropagation()}
+								>
+									<div className="token-selector-header">
+										<h3>Select a Token</h3>
+										<button
+											type="button"
+											className="token-selector-close"
+											onClick={() => setTokenSelectorOpen(false)}
+											aria-label="Close token selector"
+										>
+											<ArrowLeft size={20} />
+										</button>
+									</div>
+									<div className="token-selector-list">
+										{loadingAssets ? (
+											<div className="flex items-center justify-center py-4 text-muted">
+												<Loader2 size={16} className="animate-spin mr-2" />
+												<span>Loading balances...</span>
+											</div>
+										) : assets.length === 0 ? (
+											<div className="text-sm text-muted pl-1 py-4 text-center">
+												No assets found in this storage.
+											</div>
+										) : (
+											<div className="token-card-list">
+												{assets.map((asset) => {
+													let iconSrc: string | null = null;
+													try {
+														let iconData = asset.metadata ? getTokenIconFromMetadata(asset.metadata) : null;
+														if (!iconData && asset.ticker === 'KTA') {
+															iconData = getBaseTokenIcon();
+														}
+														if (iconData) iconSrc = getTokenIconDataUrl(iconData);
+													} catch { }
+
+													if (!iconSrc) {
+														const fb = createFallbackTokenIcon(asset.ticker);
+														iconSrc = getTokenIconDataUrl(fb);
+													}
+
+													const fallbackLabel = asset.ticker?.substring(0, 2).toUpperCase() || 'T';
+													const displayName =
+														(asset.name === 'Keeta Token' || asset.name === 'Keeta' || asset.name === 'KeetaNet Base Token for the Network') && asset.ticker === 'KTA'
+															? 'Keeta'
+															: asset.name || 'Unknown';
+
+													const isSelected = withdrawForm.tokenAddress === asset.tokenAddress;
+
+													return(
+														<div
+															key={asset.tokenAddress}
+															className={`token-card token-card--clickable${isSelected ? ' token-card--selected' : ''}`}
+															onClick={() => handleAssetClick(asset)}
+															role="button"
+															tabIndex={0}
+															onKeyDown={(e) => {
+																if (e.key === 'Enter' || e.key === ' ') {
+																	e.preventDefault();
+																	handleAssetClick(asset);
+																}
+															}}
+														>
+															<div className="token-card-icon">
+																{iconSrc ? (
+																	<img src={iconSrc} alt={`${asset.ticker} icon`} />
+																) : (
+																	<div className="token-card-fallback">
+																		<span>{fallbackLabel}</span>
+																	</div>
+																)}
+															</div>
+															<div className="token-card-meta">
+																<span className="token-card-name">{displayName}</span>
+																{asset.ticker ? <span className="token-card-symbol">{asset.ticker}</span> : null}
+															</div>
+															<div className="token-card-amount">
+																<span className="token-card-amount-value">{asset.formatted}</span>
+																{asset.ticker ? <span className="token-card-amount-ticker">{asset.ticker}</span> : null}
+															</div>
+														</div>
+													);
+												})}
+											</div>
+										)}
+									</div>
+								</div>
+							</div>
+						)}
+
+						{/* Contacts Menu Modal */}
+						{contactsMenuOpen && (
+							<div className="send-contacts-menu-backdrop" onClick={() => setContactsMenuOpen(false)}>
+								<div
+									className="send-contacts-menu"
+									role="dialog"
+									aria-modal="true"
+									onClick={(e) => e.stopPropagation()}
+								>
+									<div className="send-contacts-menu-header">
+										<h3 className="send-contacts-menu-title">Select Contact</h3>
+										<Button
+											type="button"
+											className="send-contacts-menu-close"
+											onClick={() => setContactsMenuOpen(false)}
+											aria-label="Close contact menu"
+											variant="ghost"
+											size="compact"
+										>
+											<ArrowLeft size={16} />
+										</Button>
+									</div>
+									<div className="send-contacts-menu-content">
+										{loadingContacts ? (
+											<div className="send-contacts-loading">Loading contacts...</div>
+										) : (
+											<ul className="send-contacts-menu-list">
+												{/* Add Contact Row */}
+												<li>
+													<Button
+														type="button"
+														className="send-contacts-menu-item send-contacts-menu-item--add"
+														onClick={() => {
+															setContactsMenuOpen(false);
+															onNavigateToAddContact?.();
+														}}
+														variant="surface"
+													>
+														<div className="send-contacts-menu-avatar" aria-hidden="true">
+															<Plus size={16} />
+														</div>
+														<div className="send-contacts-menu-info">
+															<span className="send-contacts-menu-name">Add a new contact</span>
+														</div>
+													</Button>
+												</li>
+												{/* Existing Contacts */}
+												{contacts.map((contact) => (
+													<li key={contact.id}>
+														<Button
+															type="button"
+															className="send-contacts-menu-item"
+															onClick={() => handleSelectContact(contact)}
+															variant="surface"
+														>
+															<div className="send-contacts-menu-avatar" aria-hidden="true">
+																<UserRoundPlus size={16} />
+															</div>
+															<div className="send-contacts-menu-info">
+																<span className="send-contacts-menu-name">{contact.name}</span>
+																<span className="send-contacts-menu-address">{shortAddress(contact.address)}</span>
+															</div>
+														</Button>
+													</li>
+												))}
+											</ul>
+										)}
+									</div>
+								</div>
+							</div>
+						)}
 					</div>
 				) : (
 					<div className="manage-storage-scroll-container">

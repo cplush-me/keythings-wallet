@@ -29,10 +29,10 @@ export const HistoryEntryDbSchema: z.ZodType<HistoryEntryDB> = z
 		accountAddress: z.string().min(1),
 		tokenAddress: z.string().optional(),
 		timestamp: z.number().int(),
-		data: z.unknown(),
+		data: z.any(),
 		fingerprint: z.string().min(1)
 	})
-	.strip();
+	.strip() as z.ZodType<HistoryEntryDB>;
 
 export const AnchorOutboundStatusSchema = z
 	.object({

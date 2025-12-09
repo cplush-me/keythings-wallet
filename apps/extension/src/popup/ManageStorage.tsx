@@ -84,15 +84,16 @@ type ManageStorageProps = {
 	onBack?: () => void;
 	// When provided, use callback pattern for navigation (new Developer.tsx integration)
 	onSelectStorage?: (address: string) => void;
+	onNavigateToAddContact?: () => void;
 };
 
-const StorageInfoSchema = z.looseObject({
+const StorageInfoSchema = z.object({
 	name: z.string().optional(),
 	description: z.string().optional(),
 	metadata: z.string().optional()
-});
+}).passthrough();
 
-const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack, onSelectStorage }) => {
+const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack, onSelectStorage, onNavigateToAddContact }) => {
 	const { client, account, network } = useUserClient();
 	const [storageAccounts, setStorageAccounts] = useState<StorageRow[]>([]);
 	const [loading, setLoading] = useState(false);
@@ -492,6 +493,7 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack, o
 					setSelectedStorageAddress(null);
 					void loadStorageAccounts({ force: true });
 				}}
+				onNavigateToAddContact={onNavigateToAddContact}
 			/>
 		);
 	}

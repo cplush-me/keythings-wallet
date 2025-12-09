@@ -94,14 +94,12 @@ describe('RPCCache', () => {
 			expect(RPC_CACHE_TTL.keeta_getBalance).toBe(10000);  // 10s
 			expect(RPC_CACHE_TTL.keeta_getNetwork).toBe(60000);  // 1min
 			expect(RPC_CACHE_TTL.keeta_getBaseToken).toBe(300000); // 5min
-			expect(RPC_CACHE_TTL.keeta_getKtaPrice).toBe(30000);  // 30s
 		});
 
 		it('should have different TTLs for different methods', () => {
 			const stats = cache.getStats();
 
 			expect(stats.keeta_getBalance.ttl).not.toBe(stats.keeta_getNetwork.ttl);
-			expect(stats.keeta_getKtaPrice.ttl).not.toBe(stats.keeta_getBaseToken.ttl);
 		});
 	});
 

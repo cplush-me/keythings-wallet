@@ -5,7 +5,6 @@ import './components/contacts-row.css';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
-import type { TokenAddress } from '~/lib/keeta-account-types';
 import type { PermissionFlagNames } from '~/lib/keeta-sdk-service';
 
 const short = (value: string): string => (value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value);
@@ -13,7 +12,8 @@ const short = (value: string): string => (value.length > 18 ? `${value.slice(0, 
 type AdminsProps = {
 	onAddAdmin?: () => void;
 	userClient?: KeetaNet.UserClient;
-	tokenAccount?: TokenAddress;
+	// Can be a Token account or a Storage account
+	account?: InstanceType<typeof KeetaNet.lib.Account>;
 	onAccountChange?: () => void;
 	reloadKey?: number | string;
 };
@@ -55,9 +55,14 @@ const AdminRow: React.FC<{
 	const getPermissionLabel = (permissions: string[]) => {
 		if (permissions.includes('OWNER')) return'OWNER';
 		if (permissions.includes('ADMIN')) return'ADMIN';
-		if (permissions.includes('MINT')) return'MINT';
-		if (permissions.includes('BURN')) return'BURN';
-		if (permissions.includes('DISTRIBUTE')) return'DISTRIBUTE';
+		if (permissions.includes('MINT') || permissions.includes('TOKEN_ADMIN_SUPPLY')) return'MINT';
+		if (permissions.includes('BURN')) return'BURN'; // Usually implied by supply/mint
+		if (permissions.includes('DISTRIBUTE') || permissions.includes('TOKEN_ADMIN_MODIFY_BALANCE')) return'DISTRIBUTE';
+
+		// Storage specific
+		if (permissions.includes('STORAGE_DEPOSIT')) return'DEPOSIT';
+		if (permissions.includes('STORAGE_CAN_HOLD')) return'HOLDER';
+
 		if (permissions.includes('UPDATE_INFO')) return'UPDATE';
 		return'CUSTOM';
 	};
@@ -65,8 +70,14 @@ const AdminRow: React.FC<{
 	const getPermissionColor = (permissions: string[]) => {
 		if (permissions.includes('OWNER')) return'permission-tag--owner';
 		if (permissions.includes('ADMIN')) return'permission-tag--admin';
-		if (permissions.includes('MINT') || permissions.includes('BURN')) return'permission-tag--mint';
-		if (permissions.includes('DISTRIBUTE')) return'permission-tag--distribute';
+		if (permissions.includes('MINT') || permissions.includes('TOKEN_ADMIN_SUPPLY') || permissions.includes('BURN')) return'permission-tag--mint';
+		if (permissions.includes('DISTRIBUTE') || permissions.includes('TOKEN_ADMIN_MODIFY_BALANCE')) return'permission-tag--distribute';
+
+		// Reuse existing colors for storage roles or add new ones if CSS supports it. 
+		// Using 'distribute' (blue-ish) for Deposit and 'mint' (green-ish) for Holder as approximation
+		if (permissions.includes('STORAGE_DEPOSIT')) return'permission-tag--distribute';
+		if (permissions.includes('STORAGE_CAN_HOLD')) return'permission-tag--mint';
+
 		if (permissions.includes('UPDATE_INFO')) return'permission-tag--update';
 		return'permission-tag--custom';
 	};
@@ -119,7 +130,7 @@ const AdminRow: React.FC<{
 const Admins: React.FC<AdminsProps> = ({
 	onAddAdmin,
 	userClient,
-	tokenAccount,
+	account: targetAccount,
 	onAccountChange,
 	reloadKey: _reloadKey
 }) => {
@@ -132,25 +143,27 @@ const Admins: React.FC<AdminsProps> = ({
 
 	// Load actual admin accounts from blockchain using ACL system
 	const loadAdmins = useCallback(async () => {
-		if (!userClient || !tokenAccount) {
+		if (!userClient || !targetAccount) {
 			return;
 		}
 
 		try {
 			setLoading(true);
 
-			// Get all ACL entries for this token using listACLsByEntity
-			const aclEntries = await userClient.listACLsByEntity({ account: tokenAccount });
+			// Get all ACL entries for this entity using listACLsByEntity
+			const aclEntries = await userClient.listACLsByEntity({ account: targetAccount });
 
 			// Filter for entries with administrative permissions
 			const adminAcls = aclEntries.filter(acl => {
 				const flags = acl.permissions?.base?.flags || [];
-				// Admin permissions include: OWNER, ADMIN, TOKEN_ADMIN_SUPPLY, TOKEN_ADMIN_MODIFY_BALANCE, etc.
+				// Check for any elevated permission
 				return flags.some(flag =>
 					flag === 'OWNER' ||
 					flag === 'ADMIN' ||
 					flag === 'TOKEN_ADMIN_SUPPLY' ||
 					flag === 'TOKEN_ADMIN_MODIFY_BALANCE' ||
+					flag === 'STORAGE_DEPOSIT' ||
+					flag === 'STORAGE_CAN_HOLD' ||
 					flag === 'UPDATE_INFO' ||
 					flag === 'PERMISSION_DELEGATE_ADD' ||
 					flag === 'PERMISSION_DELEGATE_REMOVE'
@@ -173,23 +186,23 @@ const Admins: React.FC<AdminsProps> = ({
 		} finally {
 			setLoading(false);
 		}
-	}, [userClient, tokenAccount]);
+	}, [userClient, targetAccount]);
 
 	useEffect(() => {
 		void loadAdmins();
 	}, [loadAdmins]);
 
 	const handleRemoveAdmin = useCallback(async (admin: AdminAccount) => {
-		if (!userClient || !tokenAccount) {
+		if (!userClient || !targetAccount) {
 			return;
 		}
 
 		setRemoveState({ accountId: admin.account, processing: true });
 
 		try {
-			// Determine the signer's rights on this token to decide what can be revoked
+			// Determine the signer's rights on this entity to decide what can be revoked
 			const signerAddress = userClient.signer?.publicKeyString.get();
-			const aclEntries = await userClient.listACLsByEntity({ account: tokenAccount });
+			const aclEntries = await userClient.listACLsByEntity({ account: targetAccount });
 			const signerAcl = signerAddress
 				? aclEntries.find((acl) => acl.principal.publicKeyString.get() === signerAddress)
 				: undefined;
@@ -203,29 +216,23 @@ const Admins: React.FC<AdminsProps> = ({
 			// Determine which permissions can be removed based on signer's rights
 			const builder = userClient.initBuilder();
 			const signerAccount = userClient.signer ?? undefined;
-			builder.updateAccounts({ account: tokenAccount, ...(signerAccount ? { signer: signerAccount } : {}) });
+			builder.updateAccounts({ account: targetAccount, ...(signerAccount ? { signer: signerAccount } : {}) });
 
 			if (admin.permissions.includes('OWNER')) {
 				// Only OWNER can remove OWNER permission
 				if (!signerIsOwner) {
 					secureLogger.warn('Attempted to remove OWNER permission without OWNER rights');
-					alert('Only the current token owner can remove ownership.');
+					alert('Only the current owner can remove ownership.');
 					setRemoveState({ accountId: null, processing: false });
 					return;
 				}
 
 				// Check if this is the only owner
-				// Note: The network currently enforces "exactly 1 owner" validation,
-				// but this check can be removed at the network protocol level.
-				// We attempt to remove ownership anyway - if the network allows it, it will succeed.
 				const ownerCount = aclEntries.filter(acl =>
 					acl.permissions?.base?.flags?.includes('OWNER')
 				).length;
 
 				if (ownerCount === 1) {
-					// This is the only owner - attempt removal despite network validation
-					// The network may reject this with "Invalid number of owners - Got 0/1"
-					// This is a network-level limitation that needs to be removed at the protocol level
 					secureLogger.info('Attempting to remove the only owner - network may reject if validation is still enforced', {
 						account: admin.account,
 						ownerCount
@@ -234,13 +241,12 @@ const Admins: React.FC<AdminsProps> = ({
 
 				// OWNER and ACCESS cannot use SUBTRACT (delegation) - must use SET instead
 				// To completely remove ownership, set permissions to empty array
-				// This removes all permissions including OWNER and ACCESS
 				builder.updatePermissions(
 					target,
 					new KeetaNet.lib.Permissions([]),
-					tokenAccount,
+					targetAccount,
 					KeetaNet.lib.Block.AdjustMethod.SET,
-					{ account: tokenAccount }
+					{ account: targetAccount }
 				);
 
 				// After removing OWNER, we're done - no need to process other permissions
@@ -259,48 +265,23 @@ const Admins: React.FC<AdminsProps> = ({
 			}
 
 			if (signerIsOwner) {
-				// Owner can remove all admin permissions including ADMIN, ACCESS, etc.
-				// First, remove all admin-type flags except OWNER and ACCESS (if not already handled)
-				const adminFlagsToRemove = admin.permissions.filter(
-					flag => flag !== 'OWNER' && flag !== 'ACCESS' &&
-						(flag === 'ADMIN' ||
-							flag === 'TOKEN_ADMIN_SUPPLY' ||
-							flag === 'TOKEN_ADMIN_MODIFY_BALANCE' ||
-							flag === 'UPDATE_INFO' ||
-							flag === 'PERMISSION_DELEGATE_ADD' ||
-							flag === 'PERMISSION_DELEGATE_REMOVE')
+				// Owner can remove all admin permissions
+				// Use SET with empty permissions to completely revoke access
+				// This handles ADMIN, ACCESS, and OWNER correctly without delegation errors
+				builder.updatePermissions(
+					target,
+					new KeetaNet.lib.Permissions([]),
+					targetAccount,
+					KeetaNet.lib.Block.AdjustMethod.SET,
+					{ account: targetAccount }
 				);
-
-				if (adminFlagsToRemove.length > 0) {
-					builder.updatePermissions(
-						target,
-						new KeetaNet.lib.Permissions(adminFlagsToRemove),
-						tokenAccount,
-						KeetaNet.lib.Block.AdjustMethod.SUBTRACT,
-						{ account: tokenAccount }
-					);
-				}
-
-				// Revoke ACCESS using SET (if present and OWNER was not removed)
-				// ACCESS cannot use SUBTRACT, must use SET
-				if (admin.permissions.includes('ACCESS') && !admin.permissions.includes('OWNER')) {
-					// Get current permissions minus ACCESS
-					const permissionsWithoutAccess = admin.permissions.filter(
-						(flag) => flag !== 'ACCESS'
-					) as PermissionFlagNames;
-					builder.updatePermissions(
-						target,
-						new KeetaNet.lib.Permissions(permissionsWithoutAccess),
-						tokenAccount,
-						KeetaNet.lib.Block.AdjustMethod.SET,
-						{ account: tokenAccount }
-					);
-				}
 			} else {
 				// Non-owner can only remove delegable flags (no ADMIN/OWNER/ACCESS)
 				const delegableFlags = admin.permissions.filter(flag =>
 					flag === 'TOKEN_ADMIN_SUPPLY' ||
 					flag === 'TOKEN_ADMIN_MODIFY_BALANCE' ||
+					flag === 'STORAGE_DEPOSIT' ||
+					flag === 'STORAGE_CAN_HOLD' ||
 					flag === 'UPDATE_INFO' ||
 					flag === 'PERMISSION_DELEGATE_ADD' ||
 					flag === 'PERMISSION_DELEGATE_REMOVE'
@@ -310,9 +291,9 @@ const Admins: React.FC<AdminsProps> = ({
 					builder.updatePermissions(
 						target,
 						new KeetaNet.lib.Permissions(delegableFlags),
-						tokenAccount,
+						targetAccount,
 						KeetaNet.lib.Block.AdjustMethod.SUBTRACT,
-						{ account: tokenAccount }
+						{ account: targetAccount }
 					);
 				}
 			}
@@ -331,9 +312,6 @@ const Admins: React.FC<AdminsProps> = ({
 			const errorMessage = error instanceof Error ? error.message : String(error);
 			secureLogger.error('Failed to remove admin account', errorMessage);
 
-			// Handle network-level owner validation error
-			// This error comes from the Keeta network nodes enforcing "exactly 1 owner"
-			// The validation check needs to be removed at the network protocol level
 			if (errorMessage.includes('Invalid number of owners') || errorMessage.includes('Got 0/1')) {
 				alert(
 					'Cannot remove ownership: The network currently enforces "exactly 1 owner" validation.\n\n' +
@@ -348,7 +326,7 @@ const Admins: React.FC<AdminsProps> = ({
 		} finally {
 			setRemoveState({ accountId: null, processing: false });
 		}
-	}, [userClient, tokenAccount, onAccountChange, loadAdmins]);
+	}, [userClient, targetAccount, onAccountChange, loadAdmins]);
 
 	const sortedAdmins = useMemo(() => {
 		return[...admins].sort((a, b) => a.account.localeCompare(b.account));
@@ -364,11 +342,11 @@ const Admins: React.FC<AdminsProps> = ({
 		<div className="contacts-content developer-content developer-content--admins">
 			<div className="unified-page-header">
 				<h1>Admins</h1>
-				<p>Manage accounts that have administrative permissions for your token</p>
+				<p>Manage accounts that have administrative permissions</p>
 			</div>
 
 			<div className="unified-section-header">
-				<h3>Token Admins</h3>
+				<h3>Admin List</h3>
 				<Button
 					type="button"
 					className="contacts-add-text"

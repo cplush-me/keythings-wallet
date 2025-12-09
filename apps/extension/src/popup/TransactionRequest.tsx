@@ -189,116 +189,117 @@ const TransactionRequest: FC<TransactionRequestProps> = ({
 						<div className="connection-approval-layout">
 							<div className="connection-approval-content">
 								<div className="journey-header">
-									<h2 className="journey-title">Review transaction</h2>
-									<p className="journey-subtitle">Confirm this transfer initiated by {originHost}.</p>
+									<h2 className="journey-title">Review Transaction</h2>
+									<p className="journey-subtitle">Double check the details before approving.</p>
 								</div>
-								<div className="connection-approval-card" role="group" aria-labelledby="transaction-details-heading">
-									<h3 id="transaction-details-heading" className="connection-approval-heading">
-										Transaction details
-									</h3>
-									<div className="connection-approval-row">
-										<div className="connection-approval-row-label">
-											<Globe size={16} aria-hidden="true" />
-											<span>Website</span>
-										</div>
-										<div className="connection-approval-row-value">
-											<span className="connection-approval-primary" title={request.origin}>
-												{originHost}
-											</span>
-											{pagePath ? <span className="connection-approval-secondary">{pagePath}</span> : null}
-										</div>
-									</div>
-									<div className="connection-approval-row">
-										<div className="connection-approval-row-label">
-											<Wallet size={16} aria-hidden="true" />
-											<span>Your wallet</span>
-										</div>
-										<div className="connection-approval-row-value">
-											<span className="connection-approval-primary" title={formattedAddress.full}>
-												{formattedAddress.display}
-											</span>
-											<span className="connection-approval-secondary">{networkLabel}</span>
-										</div>
-									</div>
-									<div className="connection-approval-row">
-										<div className="connection-approval-row-label">
-											<Send size={16} aria-hidden="true" />
-											<span>Send to</span>
-										</div>
-										<div className="connection-approval-row-value">
-											<span className="connection-approval-primary" title={truncatedSendTo.full}>
-												{truncatedSendTo.display}
-											</span>
-										</div>
-									</div>
-									<div className="connection-approval-row">
-										<div className="connection-approval-row-label">
-											<span>Amount</span>
-										</div>
-										<div className="connection-approval-row-value">
-											<span className="connection-approval-primary">
-												{formatAmountForDisplay(transaction.amount)} {transaction.token || 'KTA'}
-											</span>
-										</div>
-									</div>
-									<div className="connection-approval-row">
-										<div className="connection-approval-row-label">
-											<span>Transaction fees</span>
-										</div>
-										<div className="connection-approval-row-value">
-											<span className="connection-approval-primary">
-												{formattedFee ?? '—'}
-											</span>
-										</div>
-									</div>
-									{transaction.token ? (
-										<div className="connection-approval-row">
-											<div className="connection-approval-row-label">
-												<Info size={16} aria-hidden="true" />
-												<span>Token</span>
-											</div>
-											<div className="connection-approval-row-value">
-												<span className="connection-approval-primary" title={transaction.token}>
-													{transaction.token}
+								<div className="send-review-container" role="group" aria-labelledby="transaction-details-heading">
+									<section className="send-review-section">
+										<div className="send-review-list">
+											{/* Website */}
+											<div className="send-review-list-item">
+												<span className="send-review-label">
+													<Globe size={14} />
+													Website
 												</span>
+												<div className="send-review-value-group">
+													<span className="send-review-value" title={request.origin}>
+														{originHost}
+													</span>
+													{pagePath ? <span className="send-review-subvalue">{pagePath}</span> : null}
+												</div>
 											</div>
-										</div>
-									) : null}
-									{transaction.data ? (
-										<div className="connection-approval-row">
-											<div className="connection-approval-row-label">
-												<Info size={16} aria-hidden="true" />
-												<span>Data</span>
-											</div>
-											<div className="connection-approval-row-value">
-												<span className="connection-approval-primary" title={transaction.data}>
-													{transaction.data}
+
+											{/* From (Your wallet) */}
+											<div className="send-review-list-item">
+												<span className="send-review-label">
+													<Wallet size={14} />
+													From
 												</span>
+												<div className="send-review-value-group">
+													<span className="send-review-value">Your Wallet</span>
+													<div className="send-review-address">
+														<Wallet size={14} className="wallet-icon" />
+														<span className="send-review-subvalue" title={formattedAddress.full}>
+															{formattedAddress.display}
+														</span>
+													</div>
+												</div>
 											</div>
+
+											{/* To */}
+											<div className="send-review-list-item">
+												<span className="send-review-label">
+													<Send size={14} />
+													To
+												</span>
+												<div className="send-review-value-group">
+													<span className="send-review-value" title={truncatedSendTo.full}>
+														{truncatedSendTo.display}
+													</span>
+													<span className="send-review-subvalue">{networkLabel}</span>
+												</div>
+											</div>
+
+											{/* Token */}
+											{transaction.token ? (
+												<div className="send-review-list-item">
+													<span className="send-review-label">
+														<Info size={14} />
+														Token Name
+													</span>
+													<div className="send-review-value-group">
+														<span className="send-review-value" title={transaction.token}>
+															{transaction.token}
+														</span>
+													</div>
+												</div>
+											) : null}
+
+											{/* Amount */}
+											<div className="send-review-list-item">
+												<span className="send-review-label">
+													<CreditCard size={14} />
+													Amount
+												</span>
+												<div className="send-review-value-group">
+													<span className="send-review-value send-review-value--number">
+														{formatAmountForDisplay(transaction.amount)}
+													</span>
+													<span className="send-review-subvalue">
+														{transaction.token || 'KTA'}
+													</span>
+												</div>
+											</div>
+
+											{/* Network Fee */}
+											<div className="send-review-list-item">
+												<span className="send-review-label">
+													<Info size={14} />
+													Network Fee
+												</span>
+												<div className="send-review-value-group">
+													<span className="send-review-value">
+														{formattedFee ?? '—'}
+													</span>
+												</div>
+											</div>
+
+											{/* Data (optional) */}
+											{transaction.data ? (
+												<div className="send-review-list-item">
+													<span className="send-review-label">
+														<Info size={14} />
+														Data
+													</span>
+													<div className="send-review-value-group">
+														<span className="send-review-subvalue" title={transaction.data}>
+															{transaction.data.length > 20 ? `${transaction.data.slice(0, 20)}...` : transaction.data}
+														</span>
+													</div>
+												</div>
+											) : null}
 										</div>
-									) : null}
-									{transaction.gasLimit ? (
-										<div className="connection-approval-row">
-											<div className="connection-approval-row-label">
-												<Info size={16} aria-hidden="true" />
-												<span>Gas limit</span>
-											</div>
-											<div className="connection-approval-row-value">
-												<span className="connection-approval-primary">{transaction.gasLimit}</span>
-											</div>
-										</div>
-									) : null}
-									{transaction.nonce ? (
-										<div className="connection-approval-row">
-											<div className="connection-approval-row-label">
-												<Info size={16} aria-hidden="true" />
-												<span>Nonce</span>
-											</div>
-											<div className="connection-approval-row-value">
-												<span className="connection-approval-primary">{transaction.nonce}</span>
-											</div>
-										</div>
-									) : null}
+									</section>
 								</div>
 								<p className="connection-approval-footnote">
 									Always verify the destination address and amount before approving a transaction. Only continue if you trust
@@ -318,7 +319,7 @@ const TransactionRequest: FC<TransactionRequestProps> = ({
 										onClick={handleReject}
 									/>
 									<ActionButton
-										label={approvePending ? 'Signing…' : 'Sign Transaction'}
+										label={approvePending ? 'Signing…' : 'Sign & Send'}
 										icon={approvePending ? <Loader2 size={18} className="animate-spin" /> : <ShieldCheck size={18} />}
 										variant="primary"
 										disabled={isProcessing}

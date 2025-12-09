@@ -17,17 +17,17 @@ const ACLEntitySchema = z.object({
 	isToken: z.function(),
 	publicKeyString: z.object({
 		get: z.function()
-	})
-}).loose();
+	}).passthrough()
+}).passthrough();
 
 const ACLBalanceSchema = z.object({
 	token: z.object({
 		publicKeyString: z.object({
 			get: z.function()
-		}).loose()
-	}).loose(),
+		}).passthrough()
+	}).passthrough(),
 	balance: z.bigint()
-}).loose();
+}).passthrough();
 
 const CreatedTokenInfoSchema = z.object({
 	name: z.string(),
@@ -239,9 +239,9 @@ export async function listCreatedTokens(client: UserClientWithPrincipalInfo, acc
 					// SDK pattern: info.name = ticker, info.description = full display name (see token-metadata.ts:114)
 					const fallbackName = row.info.description;
 					let displayName =
-            typeof rawDisplayName === 'string' && rawDisplayName.length > 0
-            	? rawDisplayName
-            	: (typeof fallbackName === 'string' && fallbackName.length > 0 ? fallbackName : '');
+						typeof rawDisplayName === 'string' && rawDisplayName.length > 0
+							? rawDisplayName
+							: (typeof fallbackName === 'string' && fallbackName.length > 0 ? fallbackName : '');
 					let ticker = getTokenTicker(metadata) ?? row.info.name ?? displayName ?? '';
 
 					if (!displayName) {

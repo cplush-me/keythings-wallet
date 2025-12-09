@@ -7,7 +7,7 @@
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { z } from 'zod';
+import { z, type ZodType } from 'zod';
 
 interface TestResult {
 	suite: string;
@@ -44,9 +44,13 @@ interface ComprehensiveReport {
 	securityScore: number;
 }
 
-const MemorySafeModuleSchema = z.object({
+interface MemorySafeModule {
+	default?: () => unknown;
+}
+
+const MemorySafeModuleSchema: ZodType<MemorySafeModule> = z.object({
 	default: z.custom<() => unknown>((value) => typeof value === 'function').optional()
-}).loose();
+}).passthrough();
 
 function getMemoryUsage(): number {
 	const usage = process.memoryUsage();

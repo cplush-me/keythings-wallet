@@ -4,6 +4,8 @@ import {
 	CheckCircle2,
 	ChevronDown,
 	Clock,
+	Coins,
+	CreditCard,
 	Eye,
 	EyeOff,
 	LockKeyhole,
@@ -1588,7 +1590,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 							<div className="send-review-list">
 								{/* From */}
 								<div className="send-review-list-item">
-									<span className="send-review-label">From</span>
+									<span className="send-review-label"><Wallet size={14} />From</span>
 									<div className="send-review-value-group">
 										<span className="send-review-value">{walletName}</span>
 										<div className="send-review-address">
@@ -1600,7 +1602,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 								{/* To */}
 								<div className="send-review-list-item">
-									<span className="send-review-label">To</span>
+									<span className="send-review-label"><SendIcon size={14} />To</span>
 									<div className="send-review-value-group">
 										<span className="send-review-value">{reviewData.toName || shortAddress(reviewData.to)}</span>
 										<div className="send-review-address">
@@ -1612,7 +1614,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 								{/* Token Name */}
 								<div className="send-review-list-item">
-									<span className="send-review-label">Token Name</span>
+									<span className="send-review-label"><Coins size={14} />Token Name</span>
 									<div className="send-review-value-group">
 										<AutoFitText className="send-review-value send-review-value--name">
 											{reviewData.token.name || 'Unknown token'}
@@ -1622,7 +1624,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 								{/* Amount */}
 								<div className="send-review-list-item">
-									<span className="send-review-label">Amount</span>
+									<span className="send-review-label"><CreditCard size={14} />Amount</span>
 									<div className="send-review-value-group">
 										<span className="send-review-value send-review-value--number">
 											{reviewData.displayAmount}
@@ -1637,7 +1639,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 								{/* Risk */}
 								<div className="send-review-list-item">
-									<span className="send-review-label">Risk</span>
+									<span className="send-review-label"><ShieldAlert size={14} />Risk</span>
 									<div className="send-review-value-group">
 										<div>
 											<div className="send-risk-level">{reviewData.riskLevel.charAt(0).toUpperCase() + reviewData.riskLevel.slice(1)}</div>

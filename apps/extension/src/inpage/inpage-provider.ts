@@ -69,11 +69,11 @@ function setupInpageProvider(): void {
 	let requestIdCounter = 0;
 	const capabilityCache = new Map<KeetaCapability, CapabilityToken>();
 	const isDev =
-    typeof import.meta !== 'undefined' &&
-    Boolean((import.meta as { env?: { DEV?: boolean }}).env?.DEV);
+		typeof import.meta !== 'undefined' &&
+		Boolean((import.meta as { env?: { DEV?: boolean }}).env?.DEV);
 	let sendDeprecationWarned = false;
 	const SEND_TRANSACTION_DEPRECATION_MESSAGE =
-    'keeta.sendTransaction is deprecated. Use userClient.initBuilder() + publishBuilder() instead.';
+		'keeta.sendTransaction is deprecated. Use userClient.initBuilder() + publishBuilder() instead.';
 
 	const emit = (event: string, ...args: unknown[]): void => {
 		const eventListeners = listeners.get(event);
@@ -420,10 +420,6 @@ function setupInpageProvider(): void {
 		async isLocked() {
 			const result = await provider.request({ method: 'keeta_isLocked' });
 			return(typeof result === 'boolean' ? result : null);
-		},
-		async getKtaPrice() {
-			const result = await provider.request({ method: 'keeta_getKtaPrice' });
-			return(result || null);
 		},
 		async signMessage(message: string) {
 			const capability = await ensureCapabilityToken('sign');

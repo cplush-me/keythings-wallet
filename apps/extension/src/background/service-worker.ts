@@ -123,18 +123,20 @@ const RuntimeTokenCreatedMessageSchema = z.object({
 	tokenAddress: z.string().min(1)
 });
 
+const OptimisticRecordSchema = z.object({
+	network: z.enum(['test', 'main']),
+	accountAddress: z.string(),
+	tokenAddress: z.string().optional(),
+	timestamp: z.number(),
+	data: z.any(),
+	fingerprint: z.string()
+}) as z.ZodType<HistoryEntryDB>;
+
 const RuntimeTransactionSubmittedMessageSchema = z.object({
 	type: z.literal('TRANSACTION_SUBMITTED'),
 	transactionHash: z.string().min(1).nullable().optional(),
 	timestamp: z.number().int().optional(),
-	optimisticRecord: z.object({
-		network: z.enum(['test', 'main']),
-		accountAddress: z.string(),
-		tokenAddress: z.string().optional(),
-		timestamp: z.number(),
-		data: z.unknown(),
-		fingerprint: z.string()
-	}).optional()
+	optimisticRecord: OptimisticRecordSchema.optional()
 });
 
 const RuntimeSecureStorePingSchema = z.object({
@@ -888,7 +890,7 @@ chrome.runtime.onMessage.addListener(
 			return(true);
 		} else if (runtimeMessage.type === 'CERTIFICATE_START_POLLING') {
 
-			globalThis.console.log('[CertificatePolling] Received CERTIFICATE_START_POLLING message', {
+			secureLogger.debug('[CertificatePolling] Received CERTIFICATE_START_POLLING message', {
 				providerId: runtimeMessage.providerId,
 				regionCode: runtimeMessage.regionCode,
 				requestId: runtimeMessage.requestId
