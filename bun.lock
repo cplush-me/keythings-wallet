@@ -18,7 +18,6 @@
         "react-qrcode-logo": "4.0.0",
         "tailwind-merge": "2.5.2",
         "uuid": "13.0.0",
-        "zod": "3.24.1",
         "zustand": "5.0.8",
       },
       "devDependencies": {
@@ -59,7 +58,7 @@
         "retire": "5.3.0",
         "rimraf": "6.0.1",
         "rollup": "4.52.4",
-        "simple-git-hooks": "^2.13.1",
+        "simple-git-hooks": "2.13.1",
         "tailwindcss": "4.1.14",
         "terser": "5.37.0",
         "typedoc": "0.28.14",
@@ -79,9 +78,6 @@
       },
     },
   },
-  "trustedDependencies": [
-    "simple-git-hooks",
-  ],
   "overrides": {
     "aria-query": "5.3.2",
     "crypto-js": "4.2.0",

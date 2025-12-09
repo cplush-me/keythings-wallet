@@ -58,7 +58,8 @@
     "docs:wallet-core": "typedoc --options config/typedoc.wallet-core.json",
     "hooks:install": "simple-git-hooks",
     "clean:build": "rimraf apps/extension/dist && rimraf dist && rimraf node_modules/.vite",
-    "clean:all": "rimraf apps/extension/dist && rimraf dist && rimraf node_modules/.vite && rimraf node_modules/.cache"
+    "clean:all": "rimraf apps/extension/dist && rimraf dist && rimraf node_modules/.vite && rimraf node_modules/.cache",
+    "postinstall": "bun run hooks:install"
   },
   "simple-git-hooks": {
     "pre-commit": "bun run lint && bun run test:unit",
@@ -136,10 +137,6 @@
     "react-qrcode-logo": "4.0.0",
     "tailwind-merge": "2.5.2",
     "uuid": "13.0.0",
-    "zod": "3.24.1",
     "zustand": "5.0.8"
-  },
-  "trustedDependencies": [
-    "simple-git-hooks"
-  ]
+  }
 }
