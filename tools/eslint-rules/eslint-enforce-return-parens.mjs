@@ -9,7 +9,7 @@ export default {
 		schema: []
 	},
 	create(context) {
-		return{
+		return {
 			ThrowStatement(node) {
 
 				if (!context.sourceCode) return;
@@ -26,7 +26,7 @@ export default {
 						name: node.name
 					},
 					fix(fixer) {
-						return fixer.replaceText(node, `throw(${context.sourceCode.getText(node.argument)});`);
+						return fixer.replaceText(node, `throw (${context.sourceCode.getText(node.argument)});`);
 					}
 				})
 			},
@@ -46,7 +46,7 @@ export default {
 						name: node.name
 					},
 					fix(fixer) {
-						return fixer.replaceText(node, `return(${context.sourceCode.getText(node.argument)});`);
+						return fixer.replaceText(node, `return (${context.sourceCode.getText(node.argument)});`);
 					}
 				})
 			}

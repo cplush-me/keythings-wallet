@@ -31,16 +31,6 @@ export default [
 			// @stylistic rules
 			'@stylistic/comma-dangle': ['error', 'never'],
 			'@stylistic/indent': ['error', 'tab'],
-			'@stylistic/keyword-spacing': ['error', {
-				'overrides': {
-					'return': {
-						'after': false
-					},
-					'throw': {
-						'after': false
-					}
-				}
-			}],
 			'@stylistic/lines-between-class-members': ['error', 'always', {
 				'exceptAfterSingleLine': true
 			}],
@@ -73,23 +63,23 @@ export default [
 		},
 		rules: {
 			/*
-            * This rule (from @typescript-eslint/recommended-type-checked)
-            * has no good alternative syntax, so we disable it
-            */
+			* This rule (from @typescript-eslint/recommended-type-checked)
+			* has no good alternative syntax, so we disable it
+			*/
 			"@typescript-eslint/no-for-in-array": 'off',
 
 			/*
-            * This rule (from @typescript-eslint/recommended-type-checked)
-            * is not that useful because in most cases an async function is
-            * created to satisfy an interface
-            */
+			* This rule (from @typescript-eslint/recommended-type-checked)
+			* is not that useful because in most cases an async function is
+			* created to satisfy an interface
+			*/
 			"@typescript-eslint/require-await": 'off',
 
 			/*
-            * This rule does doesn't add value for us because we already
-            * require a comment describing why "@ts-" comments are used
-            * so adding a linting rule just means we double up on it
-            */
+			* This rule does doesn't add value for us because we already
+			* require a comment describing why "@ts-" comments are used
+			* so adding a linting rule just means we double up on it
+			*/
 			'@typescript-eslint/ban-ts-comment': 'off',
 
 			'@typescript-eslint/consistent-type-imports': 'error',
