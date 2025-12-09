@@ -99,6 +99,7 @@
 }
 
 @keyframes send-processing-pulse {
+
   0%,
   100% {
     opacity: 1;
@@ -154,6 +155,7 @@
 }
 
 @keyframes bounce {
+
   0%,
   20%,
   50%,

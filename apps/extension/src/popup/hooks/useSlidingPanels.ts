@@ -22,8 +22,8 @@ type UseSlidingPanelsOptions<T> = {
 type GoToOptions<T> = {
 	/** Override or compute the direction for the upcoming transition */
 	direction?:
-    | SlideDirection
-    | ((context: TransitionContext<T>) => SlideDirection);
+	| SlideDirection
+	| ((context: TransitionContext<T>) => SlideDirection);
 	/**
    * Callback invoked right before the transition state updates. Useful for
    * synchronising additional state like breadcrumbs or analytics.

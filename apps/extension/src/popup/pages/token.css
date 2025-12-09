@@ -2431,14 +2431,14 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: var(--overlay-scrim-strong);
+  background: rgba(0, 0, 0, 0.7);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
   z-index: 1000;
-  padding: var(--spacing-md);
+  padding: 0;
 }
 
 .burn-dialog,
@@ -2446,24 +2446,24 @@
 .distribute-dialog {
   background: var(--surface-alt);
   border: 1px solid var(--border-mid);
-  border-radius: var(--border-radius-lg);
+  border-radius: 16px 16px 0 0;
+  border-bottom: none;
   box-shadow: var(--shadow-combo);
   width: 100%;
   max-width: 400px;
   max-height: 90vh;
   overflow: hidden;
-  animation: dialogSlideIn 0.2s ease-out;
+  animation: slideUp 0.25s ease-out;
+  margin-bottom: 0;
 }
 
-@keyframes dialogSlideIn {
+@keyframes slideUp {
   from {
-    opacity: 0;
-    transform: scale(0.95) translateY(-10px);
+    transform: translateY(100%);
   }
 
   to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: translateY(0);
   }
 }
 
