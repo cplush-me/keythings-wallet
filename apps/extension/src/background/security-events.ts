@@ -68,7 +68,7 @@ const createSecurityEventSecret = (log: SecurityEventLog): StoredSecret => {
 	const iv = crypto.getRandomValues(new Uint8Array(12));
 	const payload = securityEventEncoder.encode(JSON.stringify(log));
 
-	return({
+	return ({
 		version: SECURITY_EVENT_SECRET_VERSION,
 		saltB64: toBase64(salt),
 		ivB64: toBase64(iv),
@@ -87,15 +87,15 @@ const parseSecurityEventSecret = (
 		'SecurityEvents.parseSecurityEventLog'
 	);
 	if (!parsed.success) {
-		return(null);
+		return (null);
 	}
-	return(parsed.data);
+	return (parsed.data);
 };
 
 const normaliseDetailKey = (key: string): string | null => {
 	const trimmed = key.trim().toLowerCase();
 	if (trimmed.length === 0) {
-		return(null);
+		return (null);
 	}
 
 	const sanitized = trimmed.replace(/[^a-z0-9:.-]/g, '-').replace(/-+/g, '-');
@@ -103,7 +103,7 @@ const normaliseDetailKey = (key: string): string | null => {
 		.slice(0, SECURITY_EVENT_DETAIL_KEY_MAX_LENGTH)
 		.replace(/^-+/, '')
 		.replace(/-+$/, '');
-	return(clipped.length > 0 ? clipped : null);
+	return (clipped.length > 0 ? clipped : null);
 };
 
 const hashDetailString = async (value: string): Promise<string> => {
@@ -111,14 +111,14 @@ const hashDetailString = async (value: string): Promise<string> => {
 		'SHA-256',
 		securityEventEncoder.encode(value)
 	);
-	return(`${SECURITY_EVENT_HASH_PREFIX}${toHex(new Uint8Array(digest))}`);
+	return (`${SECURITY_EVENT_HASH_PREFIX}${toHex(new Uint8Array(digest))}`);
 };
 
 export const sanitizeEventDetails = async (
 	details?: { [key: string]: unknown }
 ): Promise<{ [key: string]: string | number | boolean } | undefined> => {
 	if (!details) {
-		return(undefined);
+		return (undefined);
 	}
 
 	const sanitized: { [key: string]: string | number | boolean } = {};
@@ -155,22 +155,22 @@ export const sanitizeEventDetails = async (
 		processed += 1;
 	}
 
-	return(Object.keys(sanitized).length > 0 ? sanitized : undefined);
+	return (Object.keys(sanitized).length > 0 ? sanitized : undefined);
 };
 
 export const loadSecurityEventLog = async (): Promise<SecurityEventLog> => {
 	const stored = await secureStoreGet(SECURITY_EVENTS_KEY);
 	if (!stored) {
-		return({ version: SECURITY_EVENT_LOG_VERSION, events: [] } satisfies SecurityEventLog);
+		return ({ version: SECURITY_EVENT_LOG_VERSION, events: [] } satisfies SecurityEventLog);
 	}
 
 	const payload = parseSecurityEventSecret(stored);
 	if (!payload) {
 		await secureStoreRemove(SECURITY_EVENTS_KEY);
-		return({ version: SECURITY_EVENT_LOG_VERSION, events: [] } satisfies SecurityEventLog);
+		return ({ version: SECURITY_EVENT_LOG_VERSION, events: [] } satisfies SecurityEventLog);
 	}
 
-	return(payload);
+	return (payload);
 };
 
 export const saveSecurityEventLog = async (

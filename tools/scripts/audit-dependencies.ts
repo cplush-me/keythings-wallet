@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-/* eslint-disable @stylistic/keyword-spacing */
+
 import path from 'node:path';
 
 // ANSI colors for output
