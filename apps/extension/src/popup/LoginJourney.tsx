@@ -105,7 +105,7 @@ const PASSWORD_REQUIREMENTS: readonly PasswordRequirement[] = [
 	{ label: 'symbol', test: (value) => /[^A-Za-z0-9]/.test(value) }
 ];
 
-const PASSWORD_REQUIREMENTS_SCHEMA = PASSWORD_REQUIREMENTS.reduce<z.ZodString>(
+const PASSWORD_REQUIREMENTS_SCHEMA = PASSWORD_REQUIREMENTS.reduce<z.ZodType<string>>(
 	(schema, requirement) => schema.refine(requirement.test, { message: requirement.label }),
 	z.string()
 );
@@ -239,7 +239,7 @@ const AVATAR_VIDEO_URL = new URL('../../../../icons/processing-animation.mp4', i
 const DEFAULT_NETWORK: WalletMeta['network'] = 'test';
 const MAX_WALLETS = 3;
 const WALLET_LIMIT_MESSAGE =
-  'You can store up to 3 wallets on this device. To add another, delete a wallet from Wallet Settings first.';
+	'You can store up to 3 wallets on this device. To add another, delete a wallet from Wallet Settings first.';
 
 const deriveAddressFromSeed = async (seedInput: string): Promise<string | undefined> => {
 	try {
@@ -615,7 +615,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 				setBanner({
 					type: 'error',
 					message:
-            'Wallet created and stored, but we could not connect automatically. Use "Unlock saved wallet" with your password.'
+						'Wallet created and stored, but we could not connect automatically. Use "Unlock saved wallet" with your password.'
 				});
 				goHome();
 			}
@@ -711,7 +711,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 				setBanner({
 					type: 'error',
 					message:
-            'Wallet imported and stored, but we could not connect automatically. Use "Unlock saved wallet" with your password.'
+						'Wallet imported and stored, but we could not connect automatically. Use "Unlock saved wallet" with your password.'
 				});
 				goHome();
 			}
@@ -1141,11 +1141,11 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 									align="center"
 									disabled={
 										busy ||
-                    loading ||
-                    !createName.trim() ||
-                    !!createNameError ||
-                    !arePasswordsValid() ||
-                    !ensurePasswordStrength(createPassword)
+										loading ||
+										!createName.trim() ||
+										!!createNameError ||
+										!arePasswordsValid() ||
+										!ensurePasswordStrength(createPassword)
 									}
 									onClick={handleStartCreate}
 								/>
@@ -1369,12 +1369,12 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 									align="center"
 									disabled={
 										loading ||
-                    busy ||
-                    !!importNameError ||
-                    !importText.trim() ||
-                    !importName.trim() ||
-                    !areImportPasswordsValid() ||
-                    !ensurePasswordStrength(importPassword)
+										busy ||
+										!!importNameError ||
+										!importText.trim() ||
+										!importName.trim() ||
+										!areImportPasswordsValid() ||
+										!ensurePasswordStrength(importPassword)
 									}
 									onClick={handleImport}
 								/>

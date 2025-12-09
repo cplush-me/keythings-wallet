@@ -404,3 +404,100 @@
 .token-detail-form-group input[type="text"]:not([readonly]) {
     text-transform: none !important;
 }
+
+/* Token Selector Modal Overlay */
+.token-selector-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    animation: token-selector-fade-in 0.2s ease-out;
+}
+
+@keyframes token-selector-fade-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+/* Token Selector Modal */
+.token-selector-modal {
+    width: 100%;
+    max-width: 400px;
+    max-height: 70vh;
+    background: var(--surface);
+    border-radius: 16px 16px 0 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: token-selector-slide-up 0.25s ease-out;
+    border: 1px solid var(--glass-border);
+    border-bottom: none;
+}
+
+@keyframes token-selector-slide-up {
+    from {
+        transform: translateY(100%);
+    }
+
+    to {
+        transform: translateY(0);
+    }
+}
+
+/* Token Selector Header */
+.token-selector-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--spacing-md);
+    border-bottom: 1px solid var(--glass-border);
+    flex-shrink: 0;
+}
+
+.token-selector-header h3 {
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+    color: var(--text);
+    margin: 0;
+}
+
+.token-selector-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: none;
+    background: var(--glass-bg);
+    border-radius: 8px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all var(--anim-short) ease;
+}
+
+.token-selector-close:hover {
+    background: var(--glass-highlight);
+    color: var(--text);
+}
+
+/* Token Selector List */
+.token-selector-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--spacing-sm);
+}
+
+/* Selected token card highlight */
+.token-card--selected {
+    border-color: var(--accent-muted) !important;
+    background: var(--accent-subtle) !important;
+}

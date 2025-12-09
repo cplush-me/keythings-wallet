@@ -7,7 +7,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Send, Copy, Check, Clock, Settings, ArrowRight, Globe, Lock, ExternalLink, UserX, Shield } from 'lucide-react';
-import { Button } from '~/components/ui';
+import { Button, Skeleton } from '~/components/ui';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
@@ -190,12 +190,12 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 					const permFlags = acl.permissions?.base?.flags || [];
 					return permFlags.some(flag =>
 						flag === 'OWNER' ||
-                        flag === 'ADMIN' ||
-                        flag === 'STORAGE_DEPOSIT' ||
-                        flag === 'STORAGE_CAN_HOLD' ||
-                        flag === 'UPDATE_INFO' ||
-                        flag === 'PERMISSION_DELEGATE_ADD' ||
-                        flag === 'PERMISSION_DELEGATE_REMOVE'
+						flag === 'ADMIN' ||
+						flag === 'STORAGE_DEPOSIT' ||
+						flag === 'STORAGE_CAN_HOLD' ||
+						flag === 'UPDATE_INFO' ||
+						flag === 'PERMISSION_DELEGATE_ADD' ||
+						flag === 'PERMISSION_DELEGATE_REMOVE'
 					);
 				});
 				adminCount = adminAcls.length;
@@ -272,29 +272,37 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 				}}
 			>
 				{/* Avatar */}
-				<div
-					className="bg-primary text-white"
-					style={{
-						width: '80px',
-						height: '80px',
-						borderRadius: '50%',
-						overflow: 'hidden',
-						boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-						display: 'flex',
-						alignItems: 'center',
-						justifyContent: 'center',
-						fontSize: '32px',
-						fontWeight: '700'
-					}}
-				>
-					{loading ? '...' : (storageInfo?.name?.[0]?.toUpperCase() ?? 'S')}
-				</div>
+				{loading ? (
+					<Skeleton className="w-[80px] h-[80px] rounded-full" />
+				) : (
+					<div
+						className="bg-primary text-white"
+						style={{
+							width: '80px',
+							height: '80px',
+							borderRadius: '50%',
+							overflow: 'hidden',
+							boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+							display: 'flex',
+							alignItems: 'center',
+							justifyContent: 'center',
+							fontSize: '32px',
+							fontWeight: '700'
+						}}
+					>
+						{storageInfo?.name?.[0]?.toUpperCase() ?? 'S'}
+					</div>
+				)}
 
 				{/* Name and Subtitle */}
-				<div className="text-center">
-					<h1 className="text-2xl font-bold mb-1 text-text">
-						{loading ? 'Loading...' : (storageInfo?.name || 'Storage Account')}
-					</h1>
+				<div className="text-center flex flex-col items-center">
+					{loading ? (
+						<Skeleton className="h-8 w-48 mb-2" rounded />
+					) : (
+						<h1 className="text-2xl font-bold mb-1 text-text">
+							{storageInfo?.name || 'Storage Account'}
+						</h1>
+					)}
 					<div
 						className="inline-flex items-center gap-[6px] text-muted bg-surface text-[14px] font-medium rounded-[20px] px-[10px] py-[4px]"
 					>
@@ -310,6 +318,7 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 					size="compact"
 					className="gap-2"
 					onClick={() => onNavigate('storage-metadata', { storageAddress })}
+					disabled={loading}
 				>
 					<Settings size={14} />
 					Edit Metadata
@@ -324,9 +333,9 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 
 				{/* Access Control */}
 				<DetailCard
-					icon={storageInfo?.isPublic ? <Globe size={16} /> : <Lock size={16} />}
+					icon={loading ? <Skeleton className="w-4 h-4 rounded-full" /> : (storageInfo?.isPublic ? <Globe size={16} /> : <Lock size={16} />)}
 					title="Access Control"
-					value={storageInfo?.isPublic ? 'Public' : 'Private'}
+					value={loading ? <Skeleton className="h-4 w-16" rounded /> : (storageInfo?.isPublic ? 'Public' : 'Private')}
 					onClick={() => onNavigate('storage-permissions', { storageAddress })}
 				/>
 			</div>
@@ -338,32 +347,34 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 				</h3>
 
 				{/* Blocked Accounts (Visible only if Public) */}
-				{storageInfo?.isPublic && (
+				{(loading || storageInfo?.isPublic) && (
 					<DetailCard
-						icon={<UserX size={16} />}
+						icon={loading ? <Skeleton className="w-4 h-4 rounded-full" /> : <UserX size={16} />}
 						title="Blocked Accounts"
-						description="Manage users restricted from this storage"
-						value={storageInfo?.blockedCount !== undefined ? storageInfo.blockedCount.toString() : '0'}
-						onClick={() => onNavigate('storage-blocked-accounts', { storageAddress })}
+						description={loading ? undefined : "Manage users restricted from this storage"}
+						value={loading ? <Skeleton className="h-4 w-8" rounded /> : (storageInfo?.blockedCount !== undefined ? storageInfo.blockedCount.toString() : '0')}
+						onClick={loading ? undefined : () => onNavigate('storage-blocked-accounts', { storageAddress })}
+						className={loading && !storageInfo?.isPublic ? "hidden" : ""}
 					/>
 				)}
 
 				{/* Approved Accounts (Visible only if Private) */}
-				{!storageInfo?.isPublic && (
+				{(loading || !storageInfo?.isPublic) && (
 					<DetailCard
-						icon={<Check size={16} />}
+						icon={loading ? <Skeleton className="w-4 h-4 rounded-full" /> : <Check size={16} />}
 						title="Approved Accounts"
-						description="Manage users allowed to access this storage"
-						onClick={() => onNavigate('storage-approved-accounts', { storageAddress })}
+						description={loading ? undefined : "Manage users allowed to access this storage"}
+						onClick={loading ? undefined : () => onNavigate('storage-approved-accounts', { storageAddress })}
+						className={loading && storageInfo?.isPublic ? "hidden" : ""}
 					/>
 				)}
 
 				{/* Admins (Always Visible) */}
 				<DetailCard
-					icon={<Shield size={16} />}
+					icon={loading ? <Skeleton className="w-4 h-4 rounded-full" /> : <Shield size={16} />}
 					title="Admins"
-					description="Manage users with administrative privileges"
-					value={storageInfo?.adminCount !== undefined ? storageInfo.adminCount.toString() : '0'}
+					description={loading ? undefined : "Manage users with administrative privileges"}
+					value={loading ? <Skeleton className="h-4 w-8" rounded /> : (storageInfo?.adminCount !== undefined ? storageInfo.adminCount.toString() : '0')}
 					onClick={() => onNavigate('storage-admins', { storageAddress })}
 				/>
 			</div>

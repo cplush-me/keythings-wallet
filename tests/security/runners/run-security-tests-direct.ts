@@ -8,7 +8,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import 'fake-indexeddb/auto'; // This automatically sets globalThis.indexedDB
-import { z } from 'zod';
+import { z, type ZodType } from 'zod';
 
 // Mock chrome API for security tests running in Node.js environment
 globalThis.chrome = {
@@ -16,10 +16,10 @@ globalThis.chrome = {
 		id: 'test-extension-id',
 		getManifest: () => ({ version: '1.0.0' }),
 		onMessage: {
-			addListener: () => {},
-			removeListener: () => {}
+			addListener: () => { },
+			removeListener: () => { }
 		},
-		sendMessage: () => {}
+		sendMessage: () => { }
 	},
 	tabs: {
 		query: () => Promise.resolve([])
@@ -64,9 +64,13 @@ interface ComprehensiveReport {
 	securityScore: number;
 }
 
-const TestModuleSchema = z.object({
+interface TestModule {
+	main?: () => unknown;
+}
+
+const TestModuleSchema: ZodType<TestModule> = z.object({
 	main: z.custom<() => unknown>((value) => typeof value === 'function').optional()
-}).loose();
+}).passthrough();
 
 async function runTestDirectly(scriptPath: string, suiteName: string): Promise<TestResult> {
 	const startTime = Date.now();

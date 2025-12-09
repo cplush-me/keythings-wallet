@@ -9,8 +9,12 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { z } from 'zod';
+import { z, type ZodType } from 'zod';
 import { safeParseJson } from '~/lib/safe-json';
+
+interface FindingsReport {
+	findings?: { severity?: string }[];
+}
 
 interface SecurityTestSuite {
 	name: string;
@@ -129,13 +133,13 @@ const testSuites: SecurityTestSuite[] = [
 	}
 ];
 
-const FindingsReportSchema = z.object({
+const FindingsReportSchema: ZodType<FindingsReport> = z.object({
 	findings: z.array(
 		z.object({
 			severity: z.string().optional()
-		}).loose()
+		}).passthrough()
 	).optional()
-}).loose();
+}).passthrough();
 
 async function runTestSuite(suite: SecurityTestSuite): Promise<TestResult> {
 	const startTime = Date.now();

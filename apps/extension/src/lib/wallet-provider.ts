@@ -117,7 +117,6 @@ export interface KeetaProvider {
 	getAccountInfo(address: string): Promise<unknown>;
 	getAccountState(account: string): Promise<unknown>;
 	isLocked(): Promise<boolean | null>;
-	getKtaPrice(): Promise<unknown>;
 }
 
 export interface KeetaError extends Error {
@@ -147,38 +146,38 @@ export const NETWORK_CHAIN_IDS: { [key in KeetaNetworkName]: string } = {
 };
 
 export type InpageToContentMessage =
-  | {
-  	target: typeof KEYTHINGS_CONTENT_BRIDGE_TARGET;
-  	type: 'init';
-  	id?: number;
-  }
-  | {
-  	target: typeof KEYTHINGS_CONTENT_BRIDGE_TARGET;
-  	type: 'request';
-  	id: number;
-  	method: string;
-  	params?: unknown[];
-  };
+	| {
+		target: typeof KEYTHINGS_CONTENT_BRIDGE_TARGET;
+		type: 'init';
+		id?: number;
+	}
+	| {
+		target: typeof KEYTHINGS_CONTENT_BRIDGE_TARGET;
+		type: 'request';
+		id: number;
+		method: string;
+		params?: unknown[];
+	};
 
 export type ContentToInpageMessage =
-  | {
-  	target: typeof KEYTHINGS_INPAGE_BRIDGE_TARGET;
-  	type: 'state';
-  	state: KeetaProviderState;
-  }
-  | {
-  	target: typeof KEYTHINGS_INPAGE_BRIDGE_TARGET;
-  	type: 'response';
-  	id: number;
-  	result?: unknown;
-  	error?: SerializedKeetaError;
-  }
-  | {
-  	target: typeof KEYTHINGS_INPAGE_BRIDGE_TARGET;
-  	type: 'event';
-  	event: 'accountsChanged' | 'chainChanged' | 'disconnect' | 'lockChanged';
-  	payload?: unknown;
-  };
+	| {
+		target: typeof KEYTHINGS_INPAGE_BRIDGE_TARGET;
+		type: 'state';
+		state: KeetaProviderState;
+	}
+	| {
+		target: typeof KEYTHINGS_INPAGE_BRIDGE_TARGET;
+		type: 'response';
+		id: number;
+		result?: unknown;
+		error?: SerializedKeetaError;
+	}
+	| {
+		target: typeof KEYTHINGS_INPAGE_BRIDGE_TARGET;
+		type: 'event';
+		event: 'accountsChanged' | 'chainChanged' | 'disconnect' | 'lockChanged';
+		payload?: unknown;
+	};
 
 export type BridgeMessage = InpageToContentMessage | ContentToInpageMessage;
 
@@ -191,7 +190,7 @@ export const BRIDGE_MESSAGE_ORIGIN = 'same-origin';
 export const BRIDGE_REQUEST_TIMEOUT_MS = 120_000;
 
 export function isSerializedError(value: unknown): value is SerializedKeetaError {
-	if (!isRecord(value)) {return(false);}
+	if (!isRecord(value)) { return(false); }
 	return(typeof value.code === 'number' &&
 		typeof value.message === 'string' &&
 		(value.data === undefined || typeof value.data !== 'function'));

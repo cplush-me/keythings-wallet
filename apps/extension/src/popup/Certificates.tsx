@@ -95,7 +95,18 @@ const CountryFlag: React.FC<{ code: ISOCountryCode; size?: number }> = ({ code, 
 		};
 	}, [code]);
 
-	if (!svgContent) {
+	const dataUrl = React.useMemo(() => {
+		if (!svgContent) {
+			return(null);
+		}
+		try {
+			return(`data:image/svg+xml;utf8,${encodeURIComponent(svgContent)}`);
+		} catch {
+			return(null);
+		}
+	}, [svgContent]);
+
+	if (!dataUrl) {
 		// Fallback: show country code badge
 		return(
 			<span
@@ -127,8 +138,17 @@ const CountryFlag: React.FC<{ code: ISOCountryCode; size?: number }> = ({ code, 
 				borderRadius: 2,
 				overflow: 'hidden'
 			}}
-			dangerouslySetInnerHTML={{ __html: svgContent }}
-		/>
+		>
+			<img
+				src={dataUrl}
+				alt={code}
+				style={{
+					width: '100%',
+					height: '100%',
+					objectFit: 'cover'
+				}}
+			/>
+		</span>
 	);
 };
 

@@ -101,7 +101,7 @@ declare const chrome: typeof globalThis extends { chrome: infer Chrome } ? Chrom
 
 // Token operation debug logging - disabled in production builds
 const TOKEN_DEBUG_ENABLED = false;
-const tokenDebug: (...args: unknown[]) => void = TOKEN_DEBUG_ENABLED ? (...args) => globalThis.console.log(...args) : () => {};
+const tokenDebug: (...args: unknown[]) => void = TOKEN_DEBUG_ENABLED ? (...args) => globalThis.console.log(...args) : () => { };
 
 type BlockInstance = InstanceType<typeof KeetaNet.lib.Block>;
 
@@ -289,24 +289,24 @@ const interceptTokenDebugLogging = (): void => {
 	const originalError = globalThis.console.error;
 
 	const buildHandler =
-    (level: 'debug' | 'warn' | 'error', original: (...args: unknown[]) => void) =>
-    	(...args: unknown[]) => {
-    		if (typeof args[0] === 'string' && args[0].startsWith(TOKEN_DEBUG_PREFIX)) {
-    			if (isDevelopmentBuild) {
-    				const sanitized = args.slice(1).map((entry) => sanitizeTokenDebugValue(entry));
-    				if (level === 'error') {
-    					secureLogger.error(args[0], ...sanitized);
-    				} else if (level === 'warn') {
-    					secureLogger.warn(args[0], ...sanitized);
-    				} else {
-    					secureLogger.debug(args[0], ...sanitized);
-    				}
-    			}
-    			return;
-    		}
+		(level: 'debug' | 'warn' | 'error', original: (...args: unknown[]) => void) =>
+			(...args: unknown[]) => {
+				if (typeof args[0] === 'string' && args[0].startsWith(TOKEN_DEBUG_PREFIX)) {
+					if (isDevelopmentBuild) {
+						const sanitized = args.slice(1).map((entry) => sanitizeTokenDebugValue(entry));
+						if (level === 'error') {
+							secureLogger.error(args[0], ...sanitized);
+						} else if (level === 'warn') {
+							secureLogger.warn(args[0], ...sanitized);
+						} else {
+							secureLogger.debug(args[0], ...sanitized);
+						}
+					}
+					return;
+				}
 
-    		original(...args);
-    	};
+				original(...args);
+			};
 
 	globalThis.console.log = buildHandler('debug', originalLog);
 	globalThis.console.warn = buildHandler('warn', originalWarn);
@@ -362,10 +362,10 @@ const normalizeBuilderTokenMetadata = (value: unknown): BuilderTokenMetadata | n
 
 	if (
 		!fullMetadata &&
-    metadata === undefined &&
-    typeof value.decimalPlaces !== 'number' &&
-    typeof value.name !== 'string' &&
-    typeof value.ticker !== 'string'
+		metadata === undefined &&
+		typeof value.decimalPlaces !== 'number' &&
+		typeof value.name !== 'string' &&
+		typeof value.ticker !== 'string'
 	) {
 		return(null);
 	}
@@ -396,7 +396,7 @@ const BuilderOperationSchema = z
 	.object({
 		type: z.string().min(1)
 	})
-	.loose();
+	.passthrough();
 
 const BuilderOperationsSchema = z.array(BuilderOperationSchema).max(BUILDER_MAX_OPERATION_COUNT);
 
@@ -410,8 +410,8 @@ const addBuilderWarning = (
 	const exists = warnings.some(
 		(entry) =>
 			entry.code === warning.code &&
-      entry.message === warning.message &&
-      (entry.token ?? null) === (warning.token ?? null)
+			entry.message === warning.message &&
+			(entry.token ?? null) === (warning.token ?? null)
 	);
 
 	if (!exists) {
@@ -573,9 +573,9 @@ const toBuilderBlockOptions = (
 		if (signerInstance) {
 			const keyType = (signerInstance as unknown as { keyType?: unknown }).keyType;
 			const allowed =
-        keyType === KeetaNet.lib.Account.AccountKeyAlgorithm.ECDSA_SECP256K1 ||
-        keyType === KeetaNet.lib.Account.AccountKeyAlgorithm.ED25519 ||
-        keyType === KeetaNet.lib.Account.AccountKeyAlgorithm.ECDSA_SECP256R1;
+				keyType === KeetaNet.lib.Account.AccountKeyAlgorithm.ECDSA_SECP256K1 ||
+				keyType === KeetaNet.lib.Account.AccountKeyAlgorithm.ED25519 ||
+				keyType === KeetaNet.lib.Account.AccountKeyAlgorithm.ECDSA_SECP256R1;
 			if (allowed) {
 				(result as { [key: string]: unknown }).signer = signerInstance;
 			}
@@ -1002,7 +1002,7 @@ const TransactionPayloadSchema = z
 		nonce: TransactionNonceSchema.optional(),
 		operations: z.array(z.unknown()).optional()
 	})
-	.loose();
+	.passthrough();
 
 type RpcRequestMessage = {
 	source: typeof KEYTHINGS_CONTENT_BRIDGE_TARGET;
@@ -1035,7 +1035,7 @@ const SerializedKeetaErrorSchema = z
 		code: z.number(),
 		data: z.unknown().optional()
 	})
-	.loose();
+	.passthrough();
 
 const BackgroundResponseSchema = z
 	.object({
@@ -1043,7 +1043,7 @@ const BackgroundResponseSchema = z
 		result: z.unknown().optional(),
 		error: SerializedKeetaErrorSchema.optional()
 	})
-	.loose();
+	.passthrough();
 
 type BackgroundStateMessage = {
 	target: typeof KEYTHINGS_CONTENT_BRIDGE_TARGET;
@@ -1059,21 +1059,21 @@ type BackgroundEventMessage = {
 };
 
 type ExtensionControlMessage =
-  | { type: 'keeta:getPendingApprovals' }
-  | { type: 'keeta:respondPendingApproval'; approvalId?: unknown; decision?: unknown }
-  | { type: 'keeta:getPendingRequests' }
-  | { type: 'keeta:respondPendingRequest'; requestId?: unknown; decision?: unknown; payload?: unknown }
-  | { type: 'keeta:listConnectedOrigins' }
-  | { type: 'keeta:disconnectOrigin'; origin?: unknown };
+	| { type: 'keeta:getPendingApprovals' }
+	| { type: 'keeta:respondPendingApproval'; approvalId?: unknown; decision?: unknown }
+	| { type: 'keeta:getPendingRequests' }
+	| { type: 'keeta:respondPendingRequest'; requestId?: unknown; decision?: unknown; payload?: unknown }
+	| { type: 'keeta:listConnectedOrigins' }
+	| { type: 'keeta:disconnectOrigin'; origin?: unknown };
 
 type ExtensionResponse =
-  | { type: 'keeta:pending-approvals'; approvals: PendingOriginApproval[] }
-  | { type: 'keeta:approval-processed'; approvalId: string }
-  | { type: 'keeta:pending-requests'; requests: PendingDappRequest[] }
-  | { type: 'keeta:request-processed'; requestId: string }
-  | { type: 'keeta:connected-origins'; origins: ConnectedOriginInfo[] }
-  | { type: 'keeta:origin-disconnected'; origin: string }
-  | { type: 'keeta:error'; error: SerializedKeetaError };
+	| { type: 'keeta:pending-approvals'; approvals: PendingOriginApproval[] }
+	| { type: 'keeta:approval-processed'; approvalId: string }
+	| { type: 'keeta:pending-requests'; requests: PendingDappRequest[] }
+	| { type: 'keeta:request-processed'; requestId: string }
+	| { type: 'keeta:connected-origins'; origins: ConnectedOriginInfo[] }
+	| { type: 'keeta:origin-disconnected'; origin: string }
+	| { type: 'keeta:error'; error: SerializedKeetaError };
 
 type PendingApprovalMap = { [key: string]: PendingOriginApproval };
 type PendingRequestMap = { [key: string]: PendingDappRequest };
@@ -1100,18 +1100,18 @@ type ConnectedOriginInfo = {
 };
 
 type PendingRequestInput =
-  | Omit<PendingTransactionRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
-  | Omit<PendingSignMessageRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
-  | Omit<PendingSendTokensRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
-  | Omit<PendingReceiveTokensRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
-  | Omit<PendingCreateTokenRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
-  | Omit<PendingModifyTokenSupplyRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
-  | Omit<PendingModifyTokenBalanceRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
-  | Omit<PendingUpdatePermissionsRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
-  | Omit<PendingSetInfoRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
-  | Omit<PendingCreateStorageAccountRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
-  | Omit<PendingSwitchNetworkRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
-  | Omit<PendingBuilderPublishRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>;
+	| Omit<PendingTransactionRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
+	| Omit<PendingSignMessageRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
+	| Omit<PendingSendTokensRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
+	| Omit<PendingReceiveTokensRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
+	| Omit<PendingCreateTokenRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
+	| Omit<PendingModifyTokenSupplyRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
+	| Omit<PendingModifyTokenBalanceRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
+	| Omit<PendingUpdatePermissionsRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
+	| Omit<PendingSetInfoRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
+	| Omit<PendingCreateStorageAccountRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
+	| Omit<PendingSwitchNetworkRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
+	| Omit<PendingBuilderPublishRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>;
 
 type ChromeRuntimeWithContexts = typeof chrome.runtime & {
 	getContexts?: (filter: { contextTypes?: string[] }) => Promise<{ documentUrl?: string }[]>;
@@ -1144,15 +1144,15 @@ const SUPPORTED_CAPABILITIES: readonly KeetaCapability[] = ['read', 'sign', 'tra
 
 
 function isRpcRequestMessage(value: unknown): value is RpcRequestMessage {
-	if (!isObject(value)) {return(false);}
+	if (!isObject(value)) { return(false); }
 	return(value.source === KEYTHINGS_CONTENT_BRIDGE_TARGET &&
-    value.type === 'keeta:rpc-request' &&
-    typeof value.id === 'number' &&
-    typeof value.method === 'string');
+		value.type === 'keeta:rpc-request' &&
+		typeof value.id === 'number' &&
+		typeof value.method === 'string');
 }
 
 function isSiteStatusRequestMessage(value: unknown): value is SiteStatusRequestMessage {
-	if (!isObject(value)) {return(false);}
+	if (!isObject(value)) { return(false); }
 	return(value.source === KEYTHINGS_CONTENT_BRIDGE_TARGET && value.type === 'keeta:get-site-status');
 }
 
@@ -1162,11 +1162,11 @@ function isExtensionControlMessage(value: unknown): value is ExtensionControlMes
 	}
 
 	return(value.type === 'keeta:getPendingApprovals' ||
-    value.type === 'keeta:respondPendingApproval' ||
-    value.type === 'keeta:getPendingRequests' ||
-    value.type === 'keeta:respondPendingRequest' ||
-    value.type === 'keeta:listConnectedOrigins' ||
-    value.type === 'keeta:disconnectOrigin');
+		value.type === 'keeta:respondPendingApproval' ||
+		value.type === 'keeta:getPendingRequests' ||
+		value.type === 'keeta:respondPendingRequest' ||
+		value.type === 'keeta:listConnectedOrigins' ||
+		value.type === 'keeta:disconnectOrigin');
 }
 
 const isCapability = (value: unknown): value is KeetaCapability =>
@@ -1378,7 +1378,7 @@ function parseTransactionRisk(value: unknown): TransactionRiskAssessment | null 
 
 	if (
 		(level === 'low' || level === 'medium' || level === 'high') &&
-    typeof message === 'string'
+		typeof message === 'string'
 	) {
 		return({ level, message } satisfies TransactionRiskAssessment);
 	}
@@ -1653,37 +1653,37 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
 				: [];
 
 			const networkFee: BuilderNetworkFeeSummary | null =
-        isObject(summary.networkFee) && typeof summary.networkFee.amount === 'string'
-        	? (() => {
-        		const feeFieldType: BuilderNetworkFeeSummary['fieldType'] = 'decimalPlaces';
+				isObject(summary.networkFee) && typeof summary.networkFee.amount === 'string'
+					? (() => {
+						const feeFieldType: BuilderNetworkFeeSummary['fieldType'] = 'decimalPlaces';
 
-        		const decimalPlaces =
-                typeof summary.networkFee.decimalPlaces === 'number'
-                	? summary.networkFee.decimalPlaces
-                	: 9;
+						const decimalPlaces =
+							typeof summary.networkFee.decimalPlaces === 'number'
+								? summary.networkFee.decimalPlaces
+								: 9;
 
-        		const formatted =
-                typeof summary.networkFee.formatted === 'string'
-                	? summary.networkFee.formatted
-                	: summary.networkFee.amount;
+						const formatted =
+							typeof summary.networkFee.formatted === 'string'
+								? summary.networkFee.formatted
+								: summary.networkFee.amount;
 
-        		return({
-        			amount: summary.networkFee.amount,
-        			formatted,
-        			token: typeof summary.networkFee.token === 'string' ? summary.networkFee.token : null,
-        			decimalPlaces,
-        			fieldType: feeFieldType,
-        			ticker: typeof summary.networkFee.ticker === 'string' ? summary.networkFee.ticker : 'KTA'
-        		} satisfies BuilderNetworkFeeSummary);
-        	})()
-        	: null;
+						return({
+							amount: summary.networkFee.amount,
+							formatted,
+							token: typeof summary.networkFee.token === 'string' ? summary.networkFee.token : null,
+							decimalPlaces,
+							fieldType: feeFieldType,
+							ticker: typeof summary.networkFee.ticker === 'string' ? summary.networkFee.ticker : 'KTA'
+						} satisfies BuilderNetworkFeeSummary);
+					})()
+					: null;
 
 			const warnings = Array.isArray(summary.warnings)
 				? (summary.warnings as BuilderSummaryWarning[]).filter((entry) =>
 					typeof entry === 'object' &&
-            entry !== null &&
-            isBuilderWarningCode(entry.code) &&
-            typeof entry.message === 'string'
+					entry !== null &&
+					isBuilderWarningCode(entry.code) &&
+					typeof entry.message === 'string'
 				)
 				: [];
 
@@ -1698,7 +1698,7 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
 					hasSendOperations: Boolean(summary.hasSendOperations),
 					hasReceiveOperations: Boolean(summary.hasReceiveOperations),
 					totalOperations:
-            typeof summary.totalOperations === 'number' ? summary.totalOperations : 0,
+						typeof summary.totalOperations === 'number' ? summary.totalOperations : 0,
 					sendOperations: parseBuilderSendSummary(summary.sendOperations),
 					receiveOperations: parseBuilderReceiveSummary(summary.receiveOperations),
 					otherOperations: parseBuilderOtherSummary(summary.otherOperations),
@@ -1737,13 +1737,13 @@ function toAdjustMethodName(value: unknown): 'ADD' | 'SUBTRACT' | 'SET' | undefi
 
 	if (typeof value === 'string') {
 		const trimmed = value.trim();
-		if (!trimmed) {return(undefined);}
+		if (!trimmed) { return(undefined); }
 		const upper = trimmed.toUpperCase();
-		if (upper === 'ADD' || upper === '0') {return('ADD');}
-		if (upper === 'SUBTRACT' || upper === '1') {return('SUBTRACT');}
-		if (upper === 'SET' || upper === '2') {return('SET');}
+		if (upper === 'ADD' || upper === '0') { return('ADD'); }
+		if (upper === 'SUBTRACT' || upper === '1') { return('SUBTRACT'); }
+		if (upper === 'SET' || upper === '2') { return('SET'); }
 		const numeric = Number.parseInt(trimmed, 10);
-		if (!Number.isNaN(numeric)) {return(toAdjustMethodName(numeric));}
+		if (!Number.isNaN(numeric)) { return(toAdjustMethodName(numeric)); }
 	}
 
 	return(undefined);
@@ -2610,7 +2610,7 @@ class WalletProviderHandler {
 				addBuilderWarning(warnings, {
 					code: 'FEE_ESTIMATION_FAILED',
 					message:
-            error instanceof Error ? error.message : 'Failed to estimate network fee for this builder request.'
+						error instanceof Error ? error.message : 'Failed to estimate network fee for this builder request.'
 				});
 				await invalidateCachedNetworkFee(network);
 				void sendRuntimeMessage({
@@ -2689,7 +2689,7 @@ class WalletProviderHandler {
 		// SAFEGUARD: If token generation is detected in operations, ALWAYS compute blocks
 		// This is critical for operations like modifyTokenSupply that need the generated token account
 		const hasTokenGenerationInOps = operations.some((op) => {
-			if (!op || typeof op !== 'object') {return(false);}
+			if (!op || typeof op !== 'object') { return(false); }
 			const typedOp = op;
 			const opType = typedOp.type;
 			const algorithm = typedOp.algorithm;
@@ -3201,8 +3201,8 @@ class WalletProviderHandler {
 
 				case 'updatePermissions': {
 					const accountCandidate =
-            toAccountInstance(operation.account as AccountReferenceData | string | AccountInstance | null | undefined) ??
-            toAccountInstance(generatedAccount);
+						toAccountInstance(operation.account as AccountReferenceData | string | AccountInstance | null | undefined) ??
+						toAccountInstance(generatedAccount);
 					const permissions = toAcceptedPermissions(operation.permissions);
 					if (!accountCandidate || !permissions) {
 						break;
@@ -3212,9 +3212,9 @@ class WalletProviderHandler {
 						operation.token as AccountReferenceData | string | AccountInstance | null | undefined
 					);
 					const method =
-            typeof operation.method === 'string'
-            	? (toAdjustMethodName(operation.method) as BuilderUpdatePermissionsParams[3])
-            	: undefined;
+						typeof operation.method === 'string'
+							? (toAdjustMethodName(operation.method) as BuilderUpdatePermissionsParams[3])
+							: undefined;
 					const options = isObject(operation.options)
 						? toBuilderBlockOptions(operation.options, generatedAccount)
 						: undefined;
@@ -3228,13 +3228,13 @@ class WalletProviderHandler {
 						operation.to as AccountReferenceData | string | AccountInstance | null | undefined
 					);
 					const tokenAccount =
-            toAccountInstance((operation as { token?: AccountReferenceData | string | AccountInstance }).token) ??
-            (client.baseToken as BuilderSendParams[2]);
+						toAccountInstance((operation as { token?: AccountReferenceData | string | AccountInstance }).token) ??
+						(client.baseToken as BuilderSendParams[2]);
 					const amountValue = toAmountString((operation as { amount?: unknown }).amount);
 					const externalData =
-            (operation as { data?: unknown }).data ??
-            (operation as { external?: unknown }).external ??
-            (operation as { externalData?: unknown }).externalData;
+						(operation as { data?: unknown }).data ??
+						(operation as { external?: unknown }).external ??
+						(operation as { externalData?: unknown }).externalData;
 
 					if (!toAccount || !amountValue) {
 						break;
@@ -3254,13 +3254,13 @@ class WalletProviderHandler {
 						operation.from as AccountReferenceData | string | AccountInstance | null | undefined
 					);
 					const tokenAccount =
-            toAccountInstance((operation as { token?: AccountReferenceData | string | AccountInstance }).token) ??
-            (client.baseToken as BuilderReceiveParams[2]);
+						toAccountInstance((operation as { token?: AccountReferenceData | string | AccountInstance }).token) ??
+						(client.baseToken as BuilderReceiveParams[2]);
 					const amountValue = toAmountString((operation as { amount?: unknown }).amount);
 					const conditional =
-            typeof (operation as { conditional?: unknown }).conditional === 'boolean'
-            	? (operation as { conditional: boolean }).conditional
-            	: undefined;
+						typeof (operation as { conditional?: unknown }).conditional === 'boolean'
+							? (operation as { conditional: boolean }).conditional
+							: undefined;
 
 					if (!fromAccount || !amountValue) {
 						break;
@@ -3871,17 +3871,17 @@ class WalletProviderHandler {
 					const generated = builder.generateIdentifier(algorithmValue);
 
 					const generatedRecord =
-          (generated as { account?: unknown } | null | undefined)?.account ?? generated;
+						(generated as { account?: unknown } | null | undefined)?.account ?? generated;
 
 					const publicKeyCandidate =
-          (generatedRecord as { publicKeyString?: unknown } | null | undefined)?.publicKeyString;
+						(generatedRecord as { publicKeyString?: unknown } | null | undefined)?.publicKeyString;
 
 					const publicKeyString =
-          typeof publicKeyCandidate === 'string'
-          	? publicKeyCandidate
-          	: typeof (generatedRecord as { toString?: () => string } | null | undefined)?.toString === 'function'
-          		? (generatedRecord as { toString: () => string }).toString()
-          		: undefined;
+						typeof publicKeyCandidate === 'string'
+							? publicKeyCandidate
+							: typeof (generatedRecord as { toString?: () => string } | null | undefined)?.toString === 'function'
+								? (generatedRecord as { toString: () => string }).toString()
+								: undefined;
 
 					// Create a serializable account reference that matches the expected structure
 					const serialized = {
@@ -3971,11 +3971,11 @@ class WalletProviderHandler {
 									const bytes = block.toBytes();
 									const byteArray = Array.from(new Uint8Array(bytes));
 									const hashValue =
-                  typeof block.hash?.toString === 'function'
-                  	? block.hash.toString()
-                  	: typeof block.hash === 'string'
-                  		? block.hash
-                  		: null;
+										typeof block.hash?.toString === 'function'
+											? block.hash.toString()
+											: typeof block.hash === 'string'
+												? block.hash
+												: null;
 
 									tokenDebug(`[TOKEN_DEBUG] keeta_builder_computeBlocks: Serializing block ${index + 1}/${result.blocks.length}`, {
 										hash: hashValue,
@@ -4091,9 +4091,9 @@ class WalletProviderHandler {
 					// - Receive operations (receiving tokens)
 					// - Other operations that modify state (token creation, supply changes, permissions, etc.)
 					const requiresApproval =
-          approvalPayload.summary.hasSendOperations ||
-          approvalPayload.summary.hasReceiveOperations ||
-          approvalPayload.summary.otherOperations.length > 0;
+						approvalPayload.summary.hasSendOperations ||
+						approvalPayload.summary.hasReceiveOperations ||
+						approvalPayload.summary.otherOperations.length > 0;
 
 					if (requiresApproval) {
 						await this.queueBuilderApprovalRequest(operations, origin, pageUrl, approvalPayload);
@@ -4105,10 +4105,10 @@ class WalletProviderHandler {
 						const hasTokenGeneration = operations.some(
 							(op) =>
 								isObject(op) &&
-              typeof op.type === 'string' &&
-              op.type === 'generateIdentifier' &&
-              typeof op.algorithm === 'string' &&
-              op.algorithm.toUpperCase() === 'TOKEN'
+								typeof op.type === 'string' &&
+								op.type === 'generateIdentifier' &&
+								typeof op.algorithm === 'string' &&
+								op.algorithm.toUpperCase() === 'TOKEN'
 						);
 
 						// If this is a token creation flow, compute blocks first to make the account available
@@ -4186,9 +4186,9 @@ class WalletProviderHandler {
 						const accountsField = (publishResult as { accounts?: unknown[] }).accounts;
 						const firstAccount = Array.isArray(accountsField) ? accountsField[0] : null;
 						const accountCandidate =
-            generatedAddress ??
-            toAccountString((publishResult as { account?: unknown }).account) ??
-            toAccountString(firstAccount);
+							generatedAddress ??
+							toAccountString((publishResult as { account?: unknown }).account) ??
+							toAccountString(firstAccount);
 
 						let serializedBlocks: { hash: string | null }[] | null = null;
 						if (publishResult && typeof publishResult === 'object' && 'blocks' in publishResult) {
@@ -4204,9 +4204,9 @@ class WalletProviderHandler {
 									}
 									if (
 										hashCandidate &&
-                  typeof hashCandidate === 'object' &&
-                  'toString' in hashCandidate &&
-                  typeof (hashCandidate as { toString: unknown }).toString === 'function'
+										typeof hashCandidate === 'object' &&
+										'toString' in hashCandidate &&
+										typeof (hashCandidate as { toString: unknown }).toString === 'function'
 									) {
 										try {
 											const value = (hashCandidate as { toString: () => string }).toString();
@@ -4446,11 +4446,6 @@ class WalletProviderHandler {
 					));
 				}
 
-				case 'keeta_getKtaPrice': {
-					await this.assertOriginApproved(origin);
-					return({ id: message.id, result: await this.getKeetaKtaPrice() });
-				}
-
 				default:
 					throw(makeSerializedError(KETA_ERROR_CODES.UNSUPPORTED_METHOD, `Unsupported method: ${method}`));
 			}
@@ -4494,6 +4489,15 @@ class WalletProviderHandler {
 
 		if (isApproved) {
 			secureLogger.debug('[KeetaWallet] Origin already approved, skipping approval flow:', origin);
+
+			// If wallet is locked, open unlock screen first before proceeding
+			const lockedState = await this.getWalletLockedState();
+			if (lockedState === true) {
+				secureLogger.debug('[KeetaWallet] Wallet is locked, opening unlock screen for approved origin:', origin);
+				await this.openWalletWindow(true);
+				await this.waitForWalletUnlock();
+			}
+
 			await this.touchOrigin(origin);
 			await this.ensureCapabilities(origin, pageUrl, normalizedCapabilities);
 			return;
@@ -4628,28 +4632,38 @@ class WalletProviderHandler {
 		const reason = forUnlock ? 'unlock prompt' : 'connection approval';
 		secureLogger.debug('[KeetaWallet] Opening wallet window for', reason);
 
-		const popupUrl = chrome.runtime.getURL('src/popup/index.html');
+		// Check if side panel is already open - no need to open anything else
+		if (await this.hasActiveSidePanel()) {
+			secureLogger.debug('[KeetaWallet] Side panel already active, skipping for', reason);
+			return;
+		}
 
+		// Check if user prefers side panel mode
+		let prefersSidePanel = false;
 		try {
 			const settings = await getWalletSettings();
-			if (settings.defaultLayout === 'sidepanel' && chrome.sidePanel && chrome.windows) {
-				try {
-					const browserWindow = await chrome.windows.getLastFocused({ windowTypes: ['normal'] });
-					if (browserWindow.id !== undefined) {
-						// Open or focus the existing side panel instead of creating a popup
-						await chrome.sidePanel.open({ windowId: browserWindow.id });
-						secureLogger.debug('[KeetaWallet] Opened side panel for', reason);
-						return;
-					}
-				} catch (error) {
-					secureLogger.warn('[KeetaWallet] Failed to open side panel for', reason, error);
-					// Fall through to popup logic below as a safe fallback
-				}
-			}
+			prefersSidePanel = settings.defaultLayout === 'sidepanel';
 		} catch (error) {
 			secureLogger.warn('[KeetaWallet] Failed to read wallet settings when choosing layout for', reason, error);
-			// Fall back to existing popup behavior
 		}
+
+		// If side panel mode, try to open side panel first
+		if (prefersSidePanel && chrome.sidePanel && chrome.windows) {
+			try {
+				const browserWindow = await chrome.windows.getLastFocused({ windowTypes: ['normal'] });
+				if (browserWindow.id !== undefined) {
+					await chrome.sidePanel.open({ windowId: browserWindow.id });
+					secureLogger.debug('[KeetaWallet] Opened side panel for', reason);
+					return;
+				}
+			} catch (error) {
+				secureLogger.warn('[KeetaWallet] Failed to open side panel for', reason, error);
+				// Fall through to popup as a safe fallback when side panel API fails
+			}
+		}
+
+		// Popup mode: existing popup logic
+		const popupUrl = chrome.runtime.getURL('src/popup/index.html');
 
 		const popupAlreadyOpen = await this.hasActiveWalletPopup();
 		if (popupAlreadyOpen) {
@@ -4763,6 +4777,30 @@ class WalletProviderHandler {
 		}
 
 		secureLogger.debug('[KeetaWallet] No active wallet popup found');
+		return(false);
+	}
+
+	/**
+	 * Check if a side panel is currently open for this extension.
+	 * Uses chrome.runtime.getContexts API (Chrome 116+) to detect SIDE_PANEL contexts.
+	 */
+	private async hasActiveSidePanel(): Promise<boolean> {
+		// Use runtime.getContexts to detect SIDE_PANEL contexts (Chrome 116+)
+		const runtimeWithContexts = chrome.runtime as ChromeRuntimeWithContexts;
+		if (typeof runtimeWithContexts.getContexts === 'function') {
+			try {
+				const contexts = await runtimeWithContexts.getContexts({ contextTypes: ['SIDE_PANEL'] });
+				// If any side panel context exists, it's our extension's side panel
+				if (contexts.length > 0) {
+					secureLogger.debug('[KeetaWallet] Found active side panel via runtime contexts:', contexts.length);
+					return(true);
+				}
+			} catch (error) {
+				secureLogger.debug('[KeetaWallet] chrome.runtime.getContexts SIDE_PANEL check failed:', error);
+			}
+		}
+
+		secureLogger.debug('[KeetaWallet] No active side panel found');
 		return(false);
 	}
 
@@ -4919,7 +4957,7 @@ class WalletProviderHandler {
 				const contexts = await runtimeWithContexts.getContexts({ contextTypes: ['TAB'] });
 				for (const context of contexts) {
 					const documentUrl = context.documentUrl;
-					if (!documentUrl) {continue;}
+					if (!documentUrl) { continue; }
 					try {
 						const parsed = new URL(documentUrl);
 						if (parsed.origin === senderOrigin) {
@@ -5132,7 +5170,7 @@ class WalletProviderHandler {
 		if (session && isObject(session)) {
 			const sessionRecord = session;
 			const isLocked =
-        typeof sessionRecord.isLocked === 'boolean' ? (sessionRecord.isLocked) : false;
+				typeof sessionRecord.isLocked === 'boolean' ? (sessionRecord.isLocked) : false;
 
 			if (!isLocked && isObject(sessionRecord.account)) {
 				const accountRecord = sessionRecord.account;
@@ -5352,8 +5390,8 @@ class WalletProviderHandler {
 				publicKeyString = accountValue.publicKeyString;
 			} else if (
 				isObject(accountValue) &&
-        accountValue.publicKeyString &&
-        typeof (accountValue.publicKeyString as { toString?: () => string }).toString === 'function'
+				accountValue.publicKeyString &&
+				typeof (accountValue.publicKeyString as { toString?: () => string }).toString === 'function'
 			) {
 				publicKeyString = (accountValue.publicKeyString as { toString: () => string }).toString();
 			}
@@ -5580,40 +5618,40 @@ class WalletProviderHandler {
 						const info = (infoUnknown && typeof infoUnknown === 'object') ? (infoUnknown as { [key: string]: unknown }) : undefined;
 						const maybeName = typeof info?.name === 'string' ? info.name : (typeof info?.displayName === 'string' ? info.displayName : undefined);
 						const infoTickerValue = typeof info?.ticker === 'string' ? info.ticker : undefined;
-						if (typeof maybeName === 'string') {infoName = maybeName;}
-						if (typeof infoTickerValue === 'string' && infoTickerValue.length > 0) {infoTicker = infoTickerValue;}
+						if (typeof maybeName === 'string') { infoName = maybeName; }
+						if (typeof infoTickerValue === 'string' && infoTickerValue.length > 0) { infoTicker = infoTickerValue; }
 					} catch {
 						// ignore info fallback failures
 					}
 					const displayNameCandidate = getTokenDisplayName(metadata);
 					const infoNameCandidate = infoName;
 					let name =
-            typeof displayNameCandidate === 'string' && displayNameCandidate.length > 0
-            	? displayNameCandidate
-            	: (typeof infoNameCandidate === 'string' && infoNameCandidate.length > 0
-            		? infoNameCandidate
-            		: '');
+						typeof displayNameCandidate === 'string' && displayNameCandidate.length > 0
+							? displayNameCandidate
+							: (typeof infoNameCandidate === 'string' && infoNameCandidate.length > 0
+								? infoNameCandidate
+								: '');
 
 					const displayTickerCandidate = getTokenTicker(metadata);
 					const infoTickerCandidate = infoTicker;
 					let ticker =
-            typeof displayTickerCandidate === 'string' && displayTickerCandidate.length > 0
-            	? displayTickerCandidate
-            	: (typeof infoTickerCandidate === 'string' && infoTickerCandidate.length > 0
-            		? infoTickerCandidate
-            		: '');
+						typeof displayTickerCandidate === 'string' && displayTickerCandidate.length > 0
+							? displayTickerCandidate
+							: (typeof infoTickerCandidate === 'string' && infoTickerCandidate.length > 0
+								? infoTickerCandidate
+								: '');
 
 					const isBase = baseTokenAddress && tokenAddress === baseTokenAddress;
 					let finalDecimalPlaces = decimalPlaces;
 					const finalField: 'decimalPlaces' = fieldType;
 					if (isBase) {
 						finalDecimalPlaces = 9;
-						if (!ticker) {ticker = 'KTA';}
-						if (!name) {name = 'Keeta Token';}
+						if (!ticker) { ticker = 'KTA'; }
+						if (!name) { name = 'Keeta Token'; }
 					}
 
-					if (!name) {name = `Token ${tokenAddress.slice(-8)}`;}
-					if (!ticker) {ticker = tokenAddress.slice(-4).toUpperCase();}
+					if (!name) { name = `Token ${tokenAddress.slice(-8)}`; }
+					if (!ticker) { ticker = tokenAddress.slice(-4).toUpperCase(); }
 
 					let formattedAmount = balanceStr;
 					try {
@@ -5650,7 +5688,7 @@ class WalletProviderHandler {
 			return(entries);
 		} catch (error) {
 			secureLogger.error('Failed to compute normalized token balances:', error);
-			if (isSerializedError(error)) {throw(error);}
+			if (isSerializedError(error)) { throw(error); }
 			throw(makeSerializedError(KETA_ERROR_CODES.BALANCE_UNAVAILABLE, 'Unable to normalize balances'));
 		}
 	}
@@ -5688,8 +5726,8 @@ class WalletProviderHandler {
 			const { client } = await this.getUserClient();
 
 			const baseTokenAddress =
-        (client.baseToken?.publicKeyString?.toString?.() as string | undefined) ??
-        (client.baseToken?.publicKeyString?.get?.() as string | undefined);
+				(client.baseToken?.publicKeyString?.toString?.() as string | undefined) ??
+				(client.baseToken?.publicKeyString?.get?.() as string | undefined);
 
 			secureLogger.debug('🔐 [TOKEN_METADATA] Fetching token state for address:', tokenAddress);
 			const tokenAccount = KeetaNet.lib.Account.fromPublicKeyString(tokenAddress);
@@ -5762,7 +5800,7 @@ class WalletProviderHandler {
 			const parsed = CoinGeckoSimplePriceResponseSchema.safeParse(data);
 
 			if (!parsed.success) {
-				secureLogger.warn('Invalid CoinGecko price response', z.treeifyError(parsed.error));
+				secureLogger.warn('Invalid CoinGecko price response', parsed.error.format());
 				return(null);
 			}
 
@@ -6850,9 +6888,9 @@ class WalletProviderHandler {
 			const approvedRaw = record.approved;
 
 			const approvedAt =
-        typeof approvedAtRaw === 'number' && Number.isFinite(approvedAtRaw) ? approvedAtRaw : now;
+				typeof approvedAtRaw === 'number' && Number.isFinite(approvedAtRaw) ? approvedAtRaw : now;
 			let lastUsed =
-        typeof lastUsedRaw === 'number' && Number.isFinite(lastUsedRaw) ? lastUsedRaw : approvedAt;
+				typeof lastUsedRaw === 'number' && Number.isFinite(lastUsedRaw) ? lastUsedRaw : approvedAt;
 
 			if (lastUsed < approvedAt) {
 				lastUsed = approvedAt;
@@ -6945,17 +6983,17 @@ class WalletProviderHandler {
 
 			const token = typeof tokenCandidate === 'string' && tokenCandidate.trim().length > 0 ? tokenCandidate : null;
 			const tokenHash =
-        typeof tokenHashCandidate === 'string' && tokenHashCandidate.trim().length > 0 ? tokenHashCandidate : null;
+				typeof tokenHashCandidate === 'string' && tokenHashCandidate.trim().length > 0 ? tokenHashCandidate : null;
 			const grantedAt =
-        typeof grantedAtCandidate === 'number' && Number.isFinite(grantedAtCandidate)
-        	? grantedAtCandidate
-        	: null;
+				typeof grantedAtCandidate === 'number' && Number.isFinite(grantedAtCandidate)
+					? grantedAtCandidate
+					: null;
 			const expiresAt =
-        expiresCandidate === null
-        	? null
-        	: typeof expiresCandidate === 'number' && Number.isFinite(expiresCandidate)
-        		? expiresCandidate
-        		: null;
+				expiresCandidate === null
+					? null
+					: typeof expiresCandidate === 'number' && Number.isFinite(expiresCandidate)
+						? expiresCandidate
+						: null;
 
 			if ((!token && !tokenHash) || grantedAt === null) {
 				mutated = true;

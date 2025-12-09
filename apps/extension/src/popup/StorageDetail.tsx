@@ -16,13 +16,15 @@ import { StorageBlockedAccounts } from './StorageBlockedAccounts';
 import { StorageApprovedAccounts } from './StorageApprovedAccounts';
 import { StorageAdmins } from './StorageAdmins';
 import { StorageAddBlockedAccount } from './StorageAddBlockedAccount';
+import AddStorageAdmin from './AddStorageAdmin';
 
 type StorageDetailProps = {
 	storageAddress: string;
 	onBack?: () => void;
+	onNavigateToAddContact?: () => void;
 };
 
-type StorageView = 'MAIN' | 'METADATA' | 'PERMISSIONS' | 'WITHDRAW' | 'ACTIVITY' | 'BLOCKED_ACCOUNTS' | 'APPROVED_ACCOUNTS' | 'ADMINS' | 'ADD_BLOCKED_ACCOUNT';
+type StorageView = 'MAIN' | 'METADATA' | 'PERMISSIONS' | 'WITHDRAW' | 'ACTIVITY' | 'BLOCKED_ACCOUNTS' | 'APPROVED_ACCOUNTS' | 'ADMINS' | 'ADD_BLOCKED_ACCOUNT' | 'ADD_ADMIN';
 
 type StorageInfo = {
 	name: string;
@@ -124,7 +126,7 @@ const DetailCard = ({
 	</div>
 );
 
-const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack }) => {
+const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack, onNavigateToAddContact }) => {
 	const { network, account, client } = useUserClient();
 	const [view, setView] = useState<StorageView>('MAIN');
 	const [addressCopied, setAddressCopied] = useState(false);
@@ -349,13 +351,31 @@ const StorageDetail: React.FC<StorageDetailProps> = ({ storageAddress, onBack })
 				title="Admins"
 				onBack={handleBackToPermissions}
 			>
-				<StorageAdmins storageAddress={storageAddress} />
+				<StorageAdmins
+					storageAddress={storageAddress}
+					onAddAdmin={() => setView('ADD_ADMIN')}
+				/>
 			</PopupShellAction>
 		);
 	}
 
+	if (view === 'ADD_ADMIN') {
+		return(
+			<AddStorageAdmin
+				onClose={() => setView('ADMINS')}
+				userClient={client ?? undefined}
+				storageAddress={storageAddress}
+				storageAccount={KeetaNet.lib.Account.fromPublicKeyString(storageAddress)}
+				onAdminAdded={() => {
+					void loadStorageInfo();
+					setView('ADMINS');
+				}}
+			/>
+		);
+	}
+
 	if (view === 'WITHDRAW') {
-		return<StorageWithdraw storageAddress={storageAddress} onBack={handleBackToMain} />;
+		return<StorageWithdraw storageAddress={storageAddress} onBack={handleBackToMain} onNavigateToAddContact={onNavigateToAddContact} />;
 	}
 
 	if (view === 'ACTIVITY') {
