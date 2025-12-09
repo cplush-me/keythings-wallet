@@ -4,7 +4,7 @@ Date: 2025-12-10
 
 ## Status
 
-Accepted
+Superseded by ADR-009 (Upgrade Zod to v4 - CSP Compliance Resolved)
 
 ## Context
 

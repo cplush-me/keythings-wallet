@@ -119,7 +119,7 @@ const TokenIconDataSchema = z
 		imageData: z.string().optional(),
 		svgData: z.string().optional()
 	})
-	.passthrough();
+	.loose();
 
 type TokenIconData = z.infer<typeof TokenIconDataSchema>;
 
@@ -139,7 +139,7 @@ const TokenCreationMetadataSchema = z
 		icon: z.string().optional(),      // Base64 raster data (fallback)
 		iconType: z.string().optional()   // MIME type for raster
 	})
-	.passthrough();
+	.loose();
 
 type TokenCreationMetadata = z.infer<typeof TokenCreationMetadataSchema>;
 
@@ -487,11 +487,11 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 
 	const _tokensResetKey = React.useMemo(() => {
 		if (!deferredCreatedTokens.length) {
-			return'empty';
+			return 'empty';
 		}
 
 		const firstToken = deferredCreatedTokens[0];
-		return`${firstToken.address}:${firstToken.metadata ?? ''}`;
+		return `${firstToken.address}:${firstToken.metadata ?? ''}`;
 	}, [deferredCreatedTokens]);
 
 
@@ -783,7 +783,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 		window.addEventListener('focus', handleVisibilityChange);
 		document.addEventListener('visibilitychange', handleVisibilityChange);
 
-		return() => {
+		return () => {
 			window.removeEventListener('focus', handleVisibilityChange);
 			document.removeEventListener('visibilitychange', handleVisibilityChange);
 		};
@@ -850,7 +850,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 				)
 				: buildMetadataWithIcon(metadataBase, undefined);
 
-			return({
+			return ({
 				fits: candidate.fits,
 				size: candidate.size,
 				metadata: candidate.metadata
@@ -977,7 +977,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 					const hasDuplicate = existingTokens.some((t) => {
 						const existingTicker = (t.ticker || '').toString().toUpperCase();
 						const existingName = getTokenDisplayName(t.metadata || '') || '';
-						return(
+						return (
 							(tokenTicker && existingTicker === tokenTicker.toUpperCase()) ||
 							(tokenName && existingName === tokenName)
 						);
@@ -1197,7 +1197,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 	const _renderCreateTokenView = () => {
 		const formId = 'createTokenForm';
 
-		return(
+		return (
 			<div className="contacts-content developer-content developer-content--create-token token-form-page">
 				<div className="token-form-layout">
 					<div className="unified-page-header token-form-header">
@@ -1419,7 +1419,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 	// Render token detail view
 	const renderTokenDetailView = () => {
 		if (!selectedToken) {
-			return(
+			return (
 				<div className="developer-container">
 					<div className="contacts-content developer-content">
 						<div className="unified-page-header">
@@ -1533,7 +1533,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 			? `${Number((supplySnapshot.distributed * 10000n) / supplySnapshot.total) / 100}% Distributed`
 			: 'Loading distribution...';
 
-		return(
+		return (
 			<>
 				{/* Token Header Card */}
 				<div
@@ -2040,7 +2040,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 
 	const renderTokenSupplyView = () => {
 		if (!selectedToken) {
-			return(
+			return (
 				<div className="developer-container">
 					<div className="contacts-content developer-content">
 						<div className="unified-page-header">
@@ -2055,7 +2055,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 		const viewSupply = supplyState ?? tokenState?.supply ?? null;
 		const isLoading = !viewSupply;
 
-		return(
+		return (
 			<div className="developer-container">
 				<div className="contacts-content developer-content">
 					<div className="token-supply-container">
@@ -2084,7 +2084,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 												const distributedPercent = viewSupply.total > 0n
 													? `${Number((viewSupply.distributed * 10000n) / viewSupply.total) / 100}%`
 													: '0%';
-												return`${formattedDistributed} (${distributedPercent})`;
+												return `${formattedDistributed} (${distributedPercent})`;
 											})()
 											: '—'}
 									</span>
@@ -2098,7 +2098,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 												const unallocatedPercent = viewSupply.total > 0n
 													? `${Number((viewSupply.unallocated * 10000n) / viewSupply.total) / 100}%`
 													: '0%';
-												return`${formattedUnallocated} (${unallocatedPercent})`;
+												return `${formattedUnallocated} (${unallocatedPercent})`;
 											})()
 											: '—'}
 									</span>
@@ -2152,7 +2152,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 
 	const renderTokenDetailEditView = () => {
 		if (!selectedToken) {
-			return(
+			return (
 				<div className="contacts-content developer-content">
 					<div className="unified-page-header">
 						<h1>Token Not Found</h1>
@@ -2162,7 +2162,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 			);
 		}
 
-		return(
+		return (
 			<div className="contacts-content developer-content developer-content--token-detail-edit">
 				<div className="token-detail-edit-layout">
 					<div className="unified-page-header token-detail-edit-header">
@@ -2355,7 +2355,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 											return quotient.toString();
 										}
 
-										return`${quotient}.${displayFractional}`;
+										return `${quotient}.${displayFractional}`;
 									})() : ''}
 								</span>
 							</div>
@@ -2473,7 +2473,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 		const isSuccess = !tokenCreationError && tokenResult;
 		const isError = !!tokenCreationError;
 
-		return(
+		return (
 			<div className="send-result" role="status" aria-live="polite">
 				<div className="send-result-content">
 					<div className="send-result-icon">
@@ -2512,7 +2512,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 
 	// Render wallet access view
 	const renderWalletAccessView = () => {
-		return(
+		return (
 			<div className="contacts-content developer-content developer-content--token-form developer-content--wallet-access token-form-page">
 				<div className="token-form-layout">
 					<div className="unified-page-header token-form-header">
@@ -2638,7 +2638,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 	const renderBlockedAccountsView = () => {
 		const tokenAccount = safeTokenAddress(selectedToken?.address);
 
-		return(
+		return (
 			<BlockedAccounts
 				onAddBlockedAccount={() => navigateTo('add-blocked-account')}
 				userClient={client || undefined}
@@ -2657,7 +2657,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 	const renderAdminsView = () => {
 		const tokenAccount = safeTokenAddress(selectedToken?.address);
 
-		return(
+		return (
 			<Admins
 				onAddAdmin={() => navigateTo('add-admin')}
 				userClient={client || undefined}
@@ -2686,7 +2686,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 			// invalid address
 		}
 
-		return(
+		return (
 			<Admins
 				onAddAdmin={() => navigateTo('storage-add-admin')}
 				userClient={client || undefined}
@@ -2703,7 +2703,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 	const renderAddStorageAdminView = () => {
 		if (!selectedStorageAddress) return null;
 
-		return(
+		return (
 			<AddStorageAdmin
 				onClose={() =>
 					navigateTo('storage-admins', {
@@ -2724,7 +2724,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 	const renderAddAdminView = () => {
 		const tokenAccount = safeTokenAddress(selectedToken?.address);
 
-		return(
+		return (
 			<AddAdmin
 				onClose={() =>
 					navigateTo('admins', {
@@ -2751,7 +2751,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 	const renderAddBlockedAccountView = () => {
 		const tokenAccount = safeTokenAddress(selectedToken?.address);
 
-		return(
+		return (
 			<AddBlockedAccount
 				onComplete={() => {
 					// Refresh token state when account is added
@@ -2770,7 +2770,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 	const renderApprovedAccountsView = () => {
 		const tokenAccount = safeTokenAddress(selectedToken?.address);
 
-		return(
+		return (
 			<ApprovedAccounts
 				onAddApprovedAccount={() => navigateTo('add-approved-account')}
 				userClient={client || undefined}
@@ -2792,7 +2792,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 	const renderAddApprovedAccountView = () => {
 		const tokenAccount = safeTokenAddress(selectedToken?.address);
 
-		return(
+		return (
 			<AddApprovedAccount
 				onComplete={() => {
 					// Refresh token state when account is added
@@ -2812,7 +2812,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 	const renderBurnTokensView = () => {
 		if (!selectedToken || !supplyState) return null;
 
-		return(
+		return (
 			<BurnTokensPage
 				selectedToken={selectedToken}
 				supplyState={supplyState}
@@ -2831,7 +2831,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 	const renderMintTokensView = () => {
 		if (!selectedToken || !supplyState) return null;
 
-		return(
+		return (
 			<MintTokensPage
 				selectedToken={selectedToken}
 				supplyState={supplyState}
@@ -2850,7 +2850,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 	const renderDistributeTokensView = () => {
 		if (!selectedToken || !supplyState) return null;
 
-		return(
+		return (
 			<DistributeTokensPage
 				selectedToken={selectedToken}
 				supplyState={supplyState}
@@ -2877,7 +2877,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 			? []
 			: viewSupply.history;
 
-		return(
+		return (
 			<div className="developer-container">
 				{/* Content */}
 				<div className="contacts-content developer-content">
@@ -2954,7 +2954,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 			case 'main':
 				return renderMainView();
 			case 'manage-storage':
-				return(
+				return (
 					<ManageStorage
 						onSelectStorage={(address: string) => {
 							setSelectedStorageAddress(address);
@@ -2993,7 +2993,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 			case 'wallet-access':
 				return renderWalletAccessView();
 			case 'create-storage':
-				return(
+				return (
 					<CreateStorage
 						onBack={() => navigateBack({ fallbackView: 'main' })}
 					/>
@@ -3176,7 +3176,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 			const handleClick = () => dismiss();
 			document.addEventListener('click', handleClick);
 
-			return() => {
+			return () => {
 				clearTimeout(timeoutId);
 				document.removeEventListener('click', handleClick);
 			};
@@ -3193,65 +3193,65 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 
 	const getPageTitle = (view: DeveloperView) => {
 		switch (view) {
-			case 'main': return'Developer tools';
-			case 'review-token-creation': return'Review Token Creation';
-			case 'token-creation-password': return'Confirm Transaction';
-			case 'token-creation-processing': return'Processing';
-			case 'token-creation-result': return'Transaction Complete';
-			case 'create-storage': return'Create Storage';
-			case 'manage-storage': return'Manage Storage';
-			case 'storage-detail': return'Storage Details';
-			case 'token-detail': return'Token Overview';
-			case 'token-detail-edit': return'Token Details';
-			case 'token-supply': return'Token Supply';
-			case 'mint-tokens': return'Mint Tokens';
-			case 'distribute-tokens': return'Distribute Tokens';
-			case 'past-distribution': return'Past Distribution';
-			case 'burn-tokens': return'Burn Tokens';
-			case 'wallet-access': return'Access Control';
-			case 'blocked-accounts': return'Blocked Accounts';
-			case 'admins': return'Admins';
-			case 'add-admin': return'Add Admin';
-			case 'add-blocked-account': return'Add Blocked Account';
-			case 'approved-accounts': return'Approved Accounts';
-			case 'add-approved-account': return'Add Approved Account';
-			case 'storage-admins': return'Storage Admins';
-			case 'storage-add-admin': return'Add Storage Admin';
-			default: return'Developer tools';
+			case 'main': return 'Developer tools';
+			case 'review-token-creation': return 'Review Token Creation';
+			case 'token-creation-password': return 'Confirm Transaction';
+			case 'token-creation-processing': return 'Processing';
+			case 'token-creation-result': return 'Transaction Complete';
+			case 'create-storage': return 'Create Storage';
+			case 'manage-storage': return 'Manage Storage';
+			case 'storage-detail': return 'Storage Details';
+			case 'token-detail': return 'Token Overview';
+			case 'token-detail-edit': return 'Token Details';
+			case 'token-supply': return 'Token Supply';
+			case 'mint-tokens': return 'Mint Tokens';
+			case 'distribute-tokens': return 'Distribute Tokens';
+			case 'past-distribution': return 'Past Distribution';
+			case 'burn-tokens': return 'Burn Tokens';
+			case 'wallet-access': return 'Access Control';
+			case 'blocked-accounts': return 'Blocked Accounts';
+			case 'admins': return 'Admins';
+			case 'add-admin': return 'Add Admin';
+			case 'add-blocked-account': return 'Add Blocked Account';
+			case 'approved-accounts': return 'Approved Accounts';
+			case 'add-approved-account': return 'Add Approved Account';
+			case 'storage-admins': return 'Storage Admins';
+			case 'storage-add-admin': return 'Add Storage Admin';
+			default: return 'Developer tools';
 		}
 	};
 
 	const getPageIcon = (view: DeveloperView) => {
 		switch (view) {
-			case 'main': return<Code2 size={16} />;
-			case 'review-token-creation': return<ShieldCheck size={16} />;
-			case 'token-creation-password': return<LockKeyhole size={16} />;
-			case 'token-creation-processing': return<Loader2 size={16} className="animate-spin" />;
-			case 'token-creation-result': return<CheckCircle size={16} />;
-			case 'create-storage': return<HardDrive size={16} />;
-			case 'manage-storage': return<Wrench size={16} />;
-			case 'storage-detail': return<HardDrive size={16} />;
-			case 'token-detail': return<Settings size={16} />;
-			case 'token-detail-edit': return<Settings size={16} />;
-			case 'token-supply': return<Settings size={16} />;
-			case 'mint-tokens': return<Plus size={16} />;
-			case 'distribute-tokens': return<Send size={16} />;
-			case 'past-distribution': return<Activity size={16} />;
-			case 'burn-tokens': return<Flame size={16} />;
-			case 'wallet-access': return<Globe2 size={16} />;
-			case 'blocked-accounts': return<UserX size={16} />;
-			case 'admins': return<Shield size={16} />;
-			case 'add-admin': return<Plus size={16} />;
-			case 'add-blocked-account': return<UserX size={16} />;
-			case 'approved-accounts': return<CheckCircle size={16} />;
-			case 'add-approved-account': return<CheckCircle size={16} />;
-			case 'storage-admins': return<Shield size={16} />;
-			case 'storage-add-admin': return<Plus size={16} />;
-			default: return<Code2 size={16} />;
+			case 'main': return <Code2 size={16} />;
+			case 'review-token-creation': return <ShieldCheck size={16} />;
+			case 'token-creation-password': return <LockKeyhole size={16} />;
+			case 'token-creation-processing': return <Loader2 size={16} className="animate-spin" />;
+			case 'token-creation-result': return <CheckCircle size={16} />;
+			case 'create-storage': return <HardDrive size={16} />;
+			case 'manage-storage': return <Wrench size={16} />;
+			case 'storage-detail': return <HardDrive size={16} />;
+			case 'token-detail': return <Settings size={16} />;
+			case 'token-detail-edit': return <Settings size={16} />;
+			case 'token-supply': return <Settings size={16} />;
+			case 'mint-tokens': return <Plus size={16} />;
+			case 'distribute-tokens': return <Send size={16} />;
+			case 'past-distribution': return <Activity size={16} />;
+			case 'burn-tokens': return <Flame size={16} />;
+			case 'wallet-access': return <Globe2 size={16} />;
+			case 'blocked-accounts': return <UserX size={16} />;
+			case 'admins': return <Shield size={16} />;
+			case 'add-admin': return <Plus size={16} />;
+			case 'add-blocked-account': return <UserX size={16} />;
+			case 'approved-accounts': return <CheckCircle size={16} />;
+			case 'add-approved-account': return <CheckCircle size={16} />;
+			case 'storage-admins': return <Shield size={16} />;
+			case 'storage-add-admin': return <Plus size={16} />;
+			default: return <Code2 size={16} />;
 		}
 	};
 
-	return(
+	return (
 		<div className={stageClasses.join(' ')} data-direction={viewDirection}>
 			<div className="developer-panel developer-panel--current sliding-panel sliding-panel--current">
 				<PopupShellAction
