@@ -2,8 +2,8 @@ import './styles.css';
 
 export * from './button';
 export * from './card';
-export * from './input';
-export * from './input-message';
+export { Input, type InputProps } from './input';
+export { InputMessage, type InputMessageProps } from './input-message';
 export * from './back-button';
 export * from './tabs';
 export * from './toggle';
