@@ -10,6 +10,7 @@ export interface SwapCardProps {
 	isInput?: boolean;
 	amount?: string;
 	amountLoading?: boolean;
+	tokenLoading?: boolean; // Shows spinner on token selector when loading
 	placeholder?: string;
 	secondaryText?: string | null;
 	onTokenClick: () => void;
@@ -18,13 +19,14 @@ export interface SwapCardProps {
 	renderTokenIcon: (token: TokenRow) => React.ReactNode;
 }
 
-export const SwapCard = React.forwardRef<HTMLDivElement, SwapCardProps>(({ 
+export const SwapCard = React.forwardRef<HTMLDivElement, SwapCardProps>(({
 	label,
 	token,
 	balance,
 	isInput = false,
 	amount = '',
 	amountLoading = false,
+	tokenLoading = false,
 	placeholder = '0',
 	secondaryText = null,
 	onTokenClick,
@@ -71,9 +73,12 @@ export const SwapCard = React.forwardRef<HTMLDivElement, SwapCardProps>(({
 					type="button"
 					className="swap-token-pill"
 					onClick={onTokenClick}
+					disabled={tokenLoading}
 				>
 					<div className="swap-token-icon">
-						{token ? renderTokenIcon(token) : null}
+						{tokenLoading ? (
+							<Spinner size="sm" aria-label="Loading tokens" />
+						) : token ? renderTokenIcon(token) : null}
 					</div>
 					<span className="swap-token-symbol">{token?.ticker || 'Select'}</span>
 					<ChevronDown size={16} className="swap-token-chevron" />
