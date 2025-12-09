@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { AssetMovement } from '@keetanetwork/anchor';
+import { Errors as AssetMovementErrors } from '@keetanetwork/anchor/services/asset-movement/common.js';
+import { KeetaAnchorUserValidationError } from '@keetanetwork/anchor/lib/error.js';
 import { z } from 'zod';
 import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
@@ -1238,7 +1240,35 @@ const SendFlow: React.FC<SendFlowProps> = ({
 				goToStep('result');
 			} catch (error) {
 				secureLogger.error('Failed to submit transaction', error);
-				setErrors({ form: 'Failed to submit transaction. Please try again.' });
+
+				if (error instanceof AssetMovementErrors.AdditionalKYCNeeded) {
+					setErrors({ form: 'Additional KYC information is required. Please check your email or Anchor dashboard.' });
+				} else if (error instanceof KeetaAnchorUserValidationError) {
+					// Map validation errors to form fields if possible
+					const fieldErrors: SendFormErrors = {};
+					let generalError = 'Validation failed. Please check your inputs.';
+
+					if (error.fields && Array.isArray(error.fields)) {
+						for (const field of error.fields) {
+							// Simple mapping based on path or message context
+							const msg = field.message;
+							if (field.path?.includes('amount') || msg.toLowerCase().includes('amount')) {
+								fieldErrors.amount = msg;
+								if (field.valueRules?.minimum) {
+									fieldErrors.amount += ` Minimum: ${field.valueRules.minimum}`;
+								}
+							} else if (field.path?.includes('recipient') || field.path?.includes('to') || msg.toLowerCase().includes('address')) {
+								fieldErrors.to = msg;
+							} else {
+								generalError = msg;
+							}
+						}
+					}
+					setErrors({ ...fieldErrors, form: Object.keys(fieldErrors).length > 0 ? undefined : generalError });
+				} else {
+					setErrors({ form: 'Failed to submit transaction. Please try again.' });
+				}
+
 				invalidateReviewIntegrity();
 				goToStep('form');
 			} finally {
