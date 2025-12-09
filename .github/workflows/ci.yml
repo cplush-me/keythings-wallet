@@ -41,11 +41,11 @@ jobs:
 
       - name: Install dependencies
         if: steps.cache-deps.outputs.cache-hit != 'true'
-        run: bun install --frozen-lockfile
+        run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Ensure dependencies are up to date
         if: steps.cache-deps.outputs.cache-hit == 'true'
-        run: bun install --frozen-lockfile
+        run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Build wallet-core package
         run: bun run build:wallet-core
