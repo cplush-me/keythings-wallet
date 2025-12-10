@@ -42,10 +42,10 @@ const decoder = new TextDecoder();
 
 const toCryptoBuffer = (view: Uint8Array): ArrayBuffer => {
 	if (view.buffer instanceof ArrayBuffer && view.byteOffset === 0 && view.byteLength === view.buffer.byteLength) {
-		return(view.buffer);
+		return (view.buffer);
 	}
 
-	return(view.slice().buffer);
+	return (view.slice().buffer);
 };
 
 /**
@@ -79,7 +79,7 @@ const toTrimmedString = (value: unknown): string | null =>
 
 const normaliseStoredSecret = (candidate: unknown): NormalisedStoredSecret | null => {
 	if (!isRecord(candidate)) {
-		return(null);
+		return (null);
 	}
 
 	const saltB64 = toTrimmedString(candidate.saltB64);
@@ -87,7 +87,7 @@ const normaliseStoredSecret = (candidate: unknown): NormalisedStoredSecret | nul
 	const dataB64 = toTrimmedString(candidate.dataB64);
 
 	if (!saltB64 || !ivB64 || !dataB64) {
-		return(null);
+		return (null);
 	}
 
 	const secret: NormalisedStoredSecret = {
@@ -107,7 +107,7 @@ const normaliseStoredSecret = (candidate: unknown): NormalisedStoredSecret | nul
 		}
 	}
 
-	return(secret);
+	return (secret);
 };
 
 const DB_NAME = 'keythings-secure-store';
@@ -137,7 +137,7 @@ let dbPromise: Promise<IDBDatabase> | null = null;
 
 const openDatabase = (): Promise<IDBDatabase> => {
 	if (dbPromise) {
-		return(dbPromise);
+		return (dbPromise);
 	}
 
 	dbPromise = new Promise((resolve, reject) => {
@@ -162,7 +162,7 @@ const openDatabase = (): Promise<IDBDatabase> => {
 		};
 	});
 
-	return(dbPromise);
+	return (dbPromise);
 };
 
 const runRequest = (request: IDBRequest<unknown>): Promise<unknown> =>
@@ -188,7 +188,7 @@ const getMasterKey = async (): Promise<CryptoKey> => {
 	const existing = existingParse.success ? existingParse.data : null;
 
 	if (existing?.key) {
-		return(existing.key);
+		return (existing.key);
 	}
 
 	const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
@@ -209,7 +209,7 @@ const getMasterKey = async (): Promise<CryptoKey> => {
 		tx.oncomplete = () => resolve();
 	});
 
-	return(key);
+	return (key);
 };
 
 const StoredSecretSchema: z.ZodType<StoredSecret> = z.object({
@@ -221,17 +221,17 @@ const StoredSecretSchema: z.ZodType<StoredSecret> = z.object({
 
 const serializeSecret = (secret: StoredSecret): Uint8Array => {
 	const payload = JSON.stringify(secret);
-	return(encoder.encode(payload));
+	return (encoder.encode(payload));
 };
 
 const deserializeSecret = (data: Uint8Array): StoredSecret | null => {
 	const decoded = decoder.decode(data);
 	const parsed = safeParseJson(decoded, StoredSecretSchema, 'SecureStore.deserializeSecret');
 	if (!parsed.success) {
-		return(null);
+		return (null);
 	}
 
-	return(parsed.data);
+	return (parsed.data);
 };
 
 const SecretPayloadSchema: z.ZodType<SecretPayloadV2> = z.object({
@@ -244,10 +244,10 @@ const legacyStorageAvailable = () => typeof chrome !== 'undefined' && !!chrome.s
 
 const getLegacySecret = async (key: string): Promise<StoredSecret | null> => {
 	if (!legacyStorageAvailable()) {
-		return(null);
+		return (null);
 	}
 
-	return(await new Promise((resolve) => {
+	return (await new Promise((resolve) => {
 		chrome.storage.local.get(key, (items) => {
 			const candidate = normaliseStoredSecret(items?.[key]);
 			if (!candidate) {
@@ -285,10 +285,14 @@ const storeSecretRecord = async (record: SecretRecord): Promise<void> => {
 	});
 };
 
+const bufferSchema = z.custom<ArrayBuffer>((val) => {
+	return (val instanceof ArrayBuffer || (val && typeof val === 'object' && val.constructor && val.constructor.name === 'ArrayBuffer'));
+}, 'Must be an ArrayBuffer');
+
 const SecretRecordSchema = z.object({
 	keyId: z.string(),
-	iv: z.instanceof(ArrayBuffer),
-	ciphertext: z.instanceof(ArrayBuffer),
+	iv: bufferSchema,
+	ciphertext: bufferSchema,
 	createdAt: z.number(),
 	metadata: z.object({
 		version: z.number().optional()
@@ -302,7 +306,7 @@ const getSecretRecord = async (keyId: string): Promise<SecretRecord | undefined>
 	);
 
 	const resultParse = SecretRecordSchema.safeParse(result);
-	return(resultParse.success ? resultParse.data : undefined);
+	return (resultParse.success ? resultParse.data : undefined);
 };
 
 const deleteSecretRecord = async (keyId: string): Promise<void> => {
@@ -334,7 +338,7 @@ async function deriveKey(password: string, salt: Uint8Array) {
 		await new Promise(resolve => setTimeout(resolve, 0));
 
 		// import as CryptoKey
-		return(await crypto.subtle.importKey('raw', toCryptoBuffer(keyBytes), { name: 'AES-GCM', length: 256 }, false, [
+		return (await crypto.subtle.importKey('raw', toCryptoBuffer(keyBytes), { name: 'AES-GCM', length: 256 }, false, [
 			'encrypt',
 			'decrypt'
 		]));
@@ -378,7 +382,7 @@ export async function encryptSeed(seed: Uint8Array, password: string, mnemonic?:
 	const payloadBytes = encoder.encode(JSON.stringify(payload));
 	const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: toCryptoBuffer(iv) }, key, toCryptoBuffer(payloadBytes));
 
-	return({
+	return ({
 		version: 2,
 		saltB64: toBase64(salt),
 		ivB64: toBase64(iv),
@@ -404,7 +408,7 @@ export async function decryptSeed(
 		const seedBytes = hexStringToBytes(normalisedSeed);
 		const mnemonic = parsed.data.mnemonic ? normaliseMnemonic(parsed.data.mnemonic) : undefined;
 		view.fill(0);
-		return({
+		return ({
 			seed: seedBytes,
 			seedHex: normalisedSeed,
 			mnemonic,
@@ -415,7 +419,7 @@ export async function decryptSeed(
 	const seedCopy = new Uint8Array(view);
 	const seedHex = seedBytesToString(seedCopy);
 	view.fill(0);
-	return({
+	return ({
 		seed: seedCopy,
 		seedHex,
 		mnemonic: stored.legacyMnemonic ? normaliseMnemonic(stored.legacyMnemonic) : undefined,
@@ -449,11 +453,11 @@ export async function secureStoreGet(key: string): Promise<NormalisedStoredSecre
 	if (!record) {
 		const legacy = await getLegacySecret(`${STORAGE_KEY_PREFIX}${key}`);
 		if (!legacy) {
-			return(null);
+			return (null);
 		}
 
 		await secureStoreSet(key, legacy);
-		return(normaliseStoredSecret(legacy));
+		return (normaliseStoredSecret(legacy));
 	}
 
 	const masterKey = await getMasterKey();
@@ -467,13 +471,13 @@ export async function secureStoreGet(key: string): Promise<NormalisedStoredSecre
 		const stored = deserializeSecret(new Uint8Array(decrypted));
 		if (!stored) {
 			secureLogger.warn('Secure storage contained invalid secret payload');
-			return(null);
+			return (null);
 		}
 
-		return(normaliseStoredSecret(stored));
+		return (normaliseStoredSecret(stored));
 	} catch (error) {
 		secureLogger.warn('Failed to decrypt secure storage payload:', error);
-		return(null);
+		return (null);
 	}
 }
 

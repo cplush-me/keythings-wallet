@@ -556,13 +556,13 @@ function setupInpageProvider(): void {
 						});
 						return(this);
 					},
-					send(to: unknown, amount: unknown, token?: unknown, data?: unknown, options?: unknown) {
+					send(to: unknown, amount: unknown, token?: unknown, external?: unknown, options?: unknown) {
 						operations.push({
 							type: 'send',
 							to: serializeAccountRef(to),
 							amount: typeof amount === 'bigint' ? amount.toString() : amount,
 							token: serializeAccountRef(token),
-							data,
+							external,
 							options: options ? safeParseJsonSimple(JSON.stringify(options)) ?? options : undefined
 						});
 						return(this);

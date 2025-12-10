@@ -123,13 +123,15 @@ class SessionManagerProxy implements SessionManager {
 	private async refreshState(attempt: number = 0): Promise<void> {
 		try {
 			const response = await sendSessionRequest({ type: 'keeta:session:get-state' });
+
 			if (!response?.ok) {
 				const errorMessage = response?.error || 'Invalid response from background script';
-				throw(new Error(errorMessage));
+				throw (new Error(errorMessage));
 			}
 			this.applySnapshot(response.state);
 			this.ensureSecretsConsistency(response.state);
 		} catch (rawError) {
+
 			const error = rawError instanceof Error ? rawError : new Error('Failed to refresh session state');
 			const nextAttempt = attempt + 1;
 
@@ -158,12 +160,12 @@ class SessionManagerProxy implements SessionManager {
 		const response = await sendSessionRequest(message);
 		if (!response?.ok) {
 			const errorMessage = response?.error || 'Invalid response from background script';
-			throw(new Error(errorMessage));
+			throw (new Error(errorMessage));
 		}
 
 		this.applySnapshot(response.state);
 		this.ensureSecretsConsistency(response.state);
-		return(response);
+		return (response);
 	}
 
 	async waitForInitialLoad(): Promise<void> {
@@ -177,17 +179,17 @@ class SessionManagerProxy implements SessionManager {
 	}
 
 	isSessionActive(): boolean {
-		return(this.sessionData !== null &&
-      !this.sessionData.isLocked &&
-      !this.checkTimeout());
+		return (this.sessionData !== null &&
+			!this.sessionData.isLocked &&
+			!this.checkTimeout());
 	}
 
 	getSessionData(): SessionData | null {
-		return(this.sessionData);
+		return (this.sessionData);
 	}
 
 	getState(): { hasMnemonic: boolean; hasUnlockedSeed: boolean } {
-		return({
+		return ({
 			hasMnemonic: this.remoteHasMnemonic,
 			hasUnlockedSeed: this.remoteHasUnlockedSeed
 		});
@@ -246,12 +248,12 @@ class SessionManagerProxy implements SessionManager {
 		try {
 			const response = await this.runCommand({ type: 'keeta:session:unlock', password });
 			if (response.ok && response.kind === 'unlock') {
-				return(response.unlock);
+				return (response.unlock);
 			}
-			return({ success: false, error: 'Unexpected unlock response' });
+			return ({ success: false, error: 'Unexpected unlock response' });
 		} catch (error) {
 			secureLogger.warn('Failed to unlock session via background controller:', error);
-			return({ success: false, error: error instanceof Error ? error.message : 'Failed to unlock wallet' });
+			return ({ success: false, error: error instanceof Error ? error.message : 'Failed to unlock wallet' });
 		}
 	}
 
@@ -276,35 +278,35 @@ class SessionManagerProxy implements SessionManager {
 
 	checkTimeout(): boolean {
 		if (!this.sessionData) {
-			return(false);
+			return (false);
 		}
 
 		if (this.sessionData.isLocked) {
-			return(true);
+			return (true);
 		}
 
 		if (!this.lastActivityAt || this.lockTimeoutMs <= 0) {
-			return(false);
+			return (false);
 		}
 
-		return(Date.now() - this.lastActivityAt >= this.lockTimeoutMs);
+		return (Date.now() - this.lastActivityAt >= this.lockTimeoutMs);
 	}
 
 
 	isLockedOut(): boolean {
 		const lockoutUntil = this.sessionData?.lockoutUntil;
 		if (!lockoutUntil) {
-			return(false);
+			return (false);
 		}
-		return(Date.now() < lockoutUntil);
+		return (Date.now() < lockoutUntil);
 	}
 
 	getRemainingLockoutTime(): number {
 		const lockoutUntil = this.sessionData?.lockoutUntil;
 		if (!lockoutUntil) {
-			return(0);
+			return (0);
 		}
-		return(Math.max(0, lockoutUntil - Date.now()));
+		return (Math.max(0, lockoutUntil - Date.now()));
 	}
 
 	private ensureSecretsConsistency(state: SessionStateSnapshot): void {
@@ -318,14 +320,14 @@ class SessionManagerProxy implements SessionManager {
 
 	private async fetchSecrets(): Promise<{ mnemonic: string | null; unlockedSeed: Uint8Array | null }> {
 		if (!this.remoteHasMnemonic && !this.remoteHasUnlockedSeed) {
-			return({ mnemonic: null, unlockedSeed: null });
+			return ({ mnemonic: null, unlockedSeed: null });
 		}
 
 		try {
 			const response = await sendSessionRequest({ type: 'keeta:session:get-secrets' });
 			if (!response?.ok || response.kind !== 'secrets') {
 				const errorMessage = !response?.ok ? response?.error : 'Failed to load session secrets';
-				throw(new Error(errorMessage));
+				throw (new Error(errorMessage));
 			}
 
 			this.applySnapshot(response.state);
@@ -337,20 +339,20 @@ class SessionManagerProxy implements SessionManager {
 				unlockedSeedSource.fill(0);
 			}
 
-			return({
+			return ({
 				mnemonic: response.secrets.mnemonic,
 				unlockedSeed
 			});
 		} catch (error) {
 			this.remoteHasMnemonic = false;
 			this.remoteHasUnlockedSeed = false;
-			throw(error);
+			throw (error);
 		}
 	}
 
 	async getSessionSecrets(): Promise<{ mnemonic: string | null; unlockedSeed: Uint8Array | null }> {
 		if (!this.remoteHasMnemonic && !this.remoteHasUnlockedSeed) {
-			return({ mnemonic: null, unlockedSeed: null });
+			return ({ mnemonic: null, unlockedSeed: null });
 		}
 
 		if (!this.secretsRequest) {
@@ -361,24 +363,24 @@ class SessionManagerProxy implements SessionManager {
 			const result = await this.secretsRequest;
 			// Invalidate cache immediately after serving to minimise exposure
 			this.secretsRequest = null;
-			return(result);
+			return (result);
 		} catch (error) {
 			this.secretsRequest = null;
-			throw(error);
+			throw (error);
 		}
 	}
 
 	async getUnlockedSeedBytes(): Promise<Uint8Array | null> {
 		const { unlockedSeed } = await this.getSessionSecrets();
 		if (!unlockedSeed) {
-			return(null);
+			return (null);
 		}
-		return(unlockedSeed);
+		return (unlockedSeed);
 	}
 
 	async getMnemonic(): Promise<string | null> {
 		const { mnemonic } = await this.getSessionSecrets();
-		return(mnemonic);
+		return (mnemonic);
 	}
 
 	setLockTimeoutMinutes(minutes: number): void {
