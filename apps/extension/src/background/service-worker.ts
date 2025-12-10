@@ -1,4 +1,7 @@
 // Service worker entry for MV3 extension
+// CRITICAL: Import jitless Zod config FIRST before any schemas
+import '~/lib/zod-config';
+
 // Use chrome APIs directly instead of webextension-polyfill to avoid import issues
 
 // Polyfill window for service worker context
@@ -75,33 +78,33 @@ const extensionOrigin = (() => {
 	try {
 		const runtimeUrl = chrome.runtime.getURL('/');
 		const parsed = new URL(runtimeUrl);
-		return(parsed.origin);
+		return (parsed.origin);
 	} catch (error) {
 		secureLogger.debug('Unable to derive extension origin', error);
-		return(null);
+		return (null);
 	}
 })();
 
 const isTrustedRuntimeSender = (sender?: chrome.runtime.MessageSender): boolean => {
 	if (!sender) {
 		// Some chrome.runtime.sendMessage calls from extension pages omit sender metadata.
-		return(true);
+		return (true);
 	}
 
 	if (typeof sender.id === 'string') {
-		return(sender.id === chrome.runtime.id);
+		return (sender.id === chrome.runtime.id);
 	}
 
 	if (extensionOrigin) {
 		if (typeof sender.origin === 'string') {
-			return(sender.origin === extensionOrigin);
+			return (sender.origin === extensionOrigin);
 		}
 		if (typeof sender.url === 'string' && sender.url.startsWith(extensionOrigin)) {
-			return(true);
+			return (true);
 		}
 	}
 
-	return(false);
+	return (false);
 };
 
 chrome.runtime.onInstalled.addListener(() => {
@@ -219,9 +222,9 @@ const parseRuntimeMessage = (value: unknown): RuntimeMessage | null => {
 				issues: result.error.issues
 			});
 		}
-		return(null);
+		return (null);
 	}
-	return(result.data);
+	return (result.data);
 };
 
 const runHistorySyncTransaction = async (
@@ -304,7 +307,7 @@ const runHistorySyncTransaction = async (
 					? record.id
 					: `${record.timestamp}-${record.type}-${record.amount}`;
 
-			return({
+			return ({
 				network,
 				accountAddress,
 				tokenAddress: typeof record.token === 'string' ? record.token : undefined,
@@ -369,7 +372,7 @@ const createAssetMovementClientForSession = async () => {
 		const state = await sessionController.getState();
 		if (!state.session || state.session.isLocked) {
 			secureLogger.debug('Anchor tracking: skipping client creation because session is locked or missing');
-			return(null);
+			return (null);
 		}
 
 		const secrets = sessionController.getSecretsForInternalUse();
@@ -383,33 +386,33 @@ const createAssetMovementClientForSession = async () => {
 
 		if (!account) {
 			secureLogger.warn('Anchor tracking: could not derive account from session secrets');
-			return(null);
+			return (null);
 		}
 
 		const network = state.session.network;
 		if (network !== 'main' && network !== 'test') {
 			secureLogger.debug('Anchor tracking: unsupported network for AssetMovement client', { network });
-			return(null);
+			return (null);
 		}
 
 		const client = UserClient.fromNetwork(mapNetworkToSDK(network), account);
 
 		try {
-			return(new AssetMovement.Client(client));
+			return (new AssetMovement.Client(client));
 		} catch (error) {
 			secureLogger.warn('Anchor tracking: failed to initialize AssetMovement client', error);
-			return(null);
+			return (null);
 		}
 	} catch (error) {
 		secureLogger.error('Anchor tracking: unexpected error while creating AssetMovement client', error);
-		return(null);
+		return (null);
 	}
 };
 
 const isAnchorTransferFinal = (transaction: KeetaAssetMovementTransaction): boolean => {
 	const status = (transaction.status || '').toLowerCase();
 	if (!status) {
-		return(false);
+		return (false);
 	}
 
 	if (
@@ -420,15 +423,15 @@ const isAnchorTransferFinal = (transaction: KeetaAssetMovementTransaction): bool
 		status.includes('completed') ||
 		status.includes('final')
 	) {
-		return(true);
+		return (true);
 	}
 
 	const withdrawTx = transaction.to?.transactions?.withdraw;
 	if (withdrawTx && typeof withdrawTx.id === 'string' && withdrawTx.id.length > 0) {
-		return(true);
+		return (true);
 	}
 
-	return(false);
+	return (false);
 };
 
 const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTrackOutboundSchema>): Promise<void> => {
@@ -767,7 +770,7 @@ chrome.runtime.onMessage.addListener(
 
 		const runtimeMessage = parseRuntimeMessage(message);
 		if (!runtimeMessage) {
-			return(false); // Let other listeners handle the message
+			return (false); // Let other listeners handle the message
 		}
 
 		if (!isTrustedRuntimeSender(sender)) {
@@ -776,12 +779,12 @@ chrome.runtime.onMessage.addListener(
 				senderOrigin: sender?.origin ?? null
 			});
 			sendResponse({ ok: false });
-			return(true);
+			return (true);
 		}
 
 		if (runtimeMessage.type === 'PING') {
 			sendResponse(PONG_RESPONSE);
-			return(true); // Indicate we handled the message
+			return (true); // Indicate we handled the message
 		} else if (runtimeMessage.type === 'TOKEN_CREATED') {
 			const timestamp = Date.now();
 			const eventPayload = {
@@ -802,7 +805,7 @@ chrome.runtime.onMessage.addListener(
 			void broadcastDebugLogToAllTabs('SERVICE_WORKER', 'TOKEN_CREATED event stored', eventPayload);
 
 			sendResponse(ACTIVITY_REFRESHED_RESPONSE);
-			return(true); // Indicate we handled the message
+			return (true); // Indicate we handled the message
 		} else if (runtimeMessage.type === 'TRANSACTION_SUBMITTED') {
 			const timestamp =
 				typeof runtimeMessage.timestamp === 'number' && Number.isFinite(runtimeMessage.timestamp)
@@ -837,10 +840,10 @@ chrome.runtime.onMessage.addListener(
 			}
 
 			sendResponse(ACTIVITY_REFRESHED_RESPONSE);
-			return(true); // Indicate we handled the message
+			return (true); // Indicate we handled the message
 		} else if (runtimeMessage.type === 'keeta:secure-store:ping') {
 			sendResponse({ ok: true });
-			return(true); // Indicate we handled the message
+			return (true); // Indicate we handled the message
 
 		} else if (runtimeMessage.type === 'SYNC_HISTORY') {
 			// Acknowledge receipt
@@ -849,7 +852,7 @@ chrome.runtime.onMessage.addListener(
 			// Run sync in background
 			void syncHistory(runtimeMessage.force);
 
-			return(true);
+			return (true);
 		} else if (runtimeMessage.type === 'LOAD_MORE_HISTORY') {
 			// Acknowledge receipt
 			sendResponse({ ok: true });
@@ -857,13 +860,13 @@ chrome.runtime.onMessage.addListener(
 			// Run sync with loadMore flag
 			void syncHistory(true);
 
-			return(true);
+			return (true);
 		} else if (runtimeMessage.type === 'ANCHOR_TRACK_OUTBOUND_TRANSFER') {
 			sendResponse({ ok: true });
 
 			void pollAnchorOutboundStatus(runtimeMessage);
 
-			return(true);
+			return (true);
 		} else if (runtimeMessage.type === 'ANCHOR_FX_SWAP_STATUS') {
 			const eventPayload = {
 				kind: 'anchor-fx-swap-status',
@@ -887,7 +890,7 @@ chrome.runtime.onMessage.addListener(
 			void broadcastDebugLogToAllTabs('SERVICE_WORKER', 'ANCHOR_FX_SWAP_STATUS', eventPayload);
 
 			sendResponse({ ok: true });
-			return(true);
+			return (true);
 		} else if (runtimeMessage.type === 'CERTIFICATE_START_POLLING') {
 
 			secureLogger.debug('[CertificatePolling] Received CERTIFICATE_START_POLLING message', {
@@ -899,10 +902,10 @@ chrome.runtime.onMessage.addListener(
 
 			void pollCertificateVerification(runtimeMessage);
 
-			return(true);
+			return (true);
 		}
 
-		return(false); // Let other listeners handle the message
+		return (false); // Let other listeners handle the message
 	}
 );
 
