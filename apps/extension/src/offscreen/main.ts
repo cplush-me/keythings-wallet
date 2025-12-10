@@ -1,3 +1,6 @@
+// CRITICAL: Import jitless Zod config FIRST before any modules
+import '~/lib/zod-config';
+
 import {
 	decryptSeed,
 	encryptSeed,
@@ -9,18 +12,18 @@ import {
 	type NormalisedStoredSecret,
 	type StoredSecret
 } from '../lib/secure-store';
-import { z } from 'zod';
+import { z } from '~/lib/zod-config';
 
 const SECURE_STORE_MESSAGE = 'keeta:secure-store:request';
 const SECURE_STORE_PING_MESSAGE = 'keeta:secure-store:ping';
 
 type SecureStoreOperation =
-  | 'secureStoreGet'
-  | 'secureStoreSet'
-  | 'secureStoreRemove'
-  | 'encryptSeed'
-  | 'decryptSeed'
-  | 'migrateStoredSecret';
+	| 'secureStoreGet'
+	| 'secureStoreSet'
+	| 'secureStoreRemove'
+	| 'encryptSeed'
+	| 'decryptSeed'
+	| 'migrateStoredSecret';
 
 type SecureStoreRequest = {
 	type: typeof SECURE_STORE_MESSAGE;
@@ -52,7 +55,7 @@ const SecureStoreRequestSchema = z.object({
 
 const isSecureStoreRequest = (value: unknown): value is SecureStoreRequest => {
 	const result = SecureStoreRequestSchema.safeParse(value);
-	return(result.success && result.data.type === SECURE_STORE_MESSAGE);
+	return (result.success && result.data.type === SECURE_STORE_MESSAGE);
 };
 
 type SecureStorePingMessage = { type: typeof SECURE_STORE_PING_MESSAGE };
@@ -69,38 +72,38 @@ const isTrustedSender = (sender: chrome.runtime.MessageSender | undefined): bool
 	if (!sender) {
 		// Messages dispatched via chrome.runtime.sendMessage within the same extension context may
 		// present an undefined sender. Treat these as trusted to avoid rejecting legitimate requests.
-		return(true);
+		return (true);
 	}
 
 	if (sender.id === chrome.runtime.id) {
-		return(true);
+		return (true);
 	}
 
 	if (typeof sender.origin === 'string' && sender.origin === extensionOrigin) {
-		return(true);
+		return (true);
 	}
 
 	if (typeof sender.url === 'string' && sender.url.startsWith(extensionBaseUrl)) {
-		return(true);
+		return (true);
 	}
 
-	return(false);
+	return (false);
 };
 
 const toUint8Array = (value: unknown, context: string): Uint8Array => {
 	if (value instanceof Uint8Array) {
-		return(value);
+		return (value);
 	}
 
 	if (ArrayBuffer.isView(value) && value.buffer instanceof ArrayBuffer) {
-		return(new Uint8Array(value.buffer.slice(0)));
+		return (new Uint8Array(value.buffer.slice(0)));
 	}
 
 	if (Array.isArray(value)) {
-		return(Uint8Array.from(value));
+		return (Uint8Array.from(value));
 	}
 
-	throw(new Error(`Expected ${context} to be a Uint8Array`));
+	throw (new Error(`Expected ${context} to be a Uint8Array`));
 };
 
 const normalisePayload = (
@@ -108,7 +111,7 @@ const normalisePayload = (
 	payload: unknown
 ): StructuredPayloadMap[SecureStoreOperation] => {
 	if (!isRecord(payload)) {
-		throw(new Error('Invalid payload for secure store request'));
+		throw (new Error('Invalid payload for secure store request'));
 	}
 
 	switch (operation) {
@@ -117,15 +120,15 @@ const normalisePayload = (
 			const payloadRecord = payload as { key?: unknown };
 			const { key } = payloadRecord;
 			if (typeof key !== 'string') {
-				throw(new Error('Secure store key must be a string'));
+				throw (new Error('Secure store key must be a string'));
 			}
-			return({ key } as StructuredPayloadMap[typeof operation]);
+			return ({ key } as StructuredPayloadMap[typeof operation]);
 		}
 		case 'secureStoreSet': {
 			const payloadRecord = payload as { key?: unknown; secret?: unknown };
 			const { key, secret } = payloadRecord;
 			if (typeof key !== 'string' || !isRecord(secret)) {
-				throw(new Error('Invalid secure store set payload'));
+				throw (new Error('Invalid secure store set payload'));
 			}
 			// Validate with Zod instead of assertion
 			const StoredSecretSchema = z.object({
@@ -136,25 +139,25 @@ const normalisePayload = (
 			});
 			const secretParse = StoredSecretSchema.safeParse(secret);
 			if (!secretParse.success) {
-				throw(new Error('Invalid secret format'));
+				throw (new Error('Invalid secret format'));
 			}
-			return({ key, secret: secretParse.data });
+			return ({ key, secret: secretParse.data });
 		}
 		case 'encryptSeed': {
 			const payloadRecord = payload as { seed?: unknown; password?: unknown; mnemonic?: unknown };
 			const { seed, password, mnemonic } = payloadRecord;
 			if (typeof password !== 'string') {
-				throw(new Error('Password must be a string'));
+				throw (new Error('Password must be a string'));
 			}
 			const seedBytes = toUint8Array(seed, 'seed');
 			const normalisedMnemonic = typeof mnemonic === 'string' ? mnemonic : undefined;
-			return({ seed: seedBytes, password, mnemonic: normalisedMnemonic });
+			return ({ seed: seedBytes, password, mnemonic: normalisedMnemonic });
 		}
 		case 'decryptSeed': {
 			const payloadRecord = payload as { secret?: unknown; password?: unknown };
 			const { secret, password } = payloadRecord;
 			if (!isRecord(secret) || typeof password !== 'string') {
-				throw(new Error('Invalid decrypt payload'));
+				throw (new Error('Invalid decrypt payload'));
 			}
 			const NormalisedStoredSecretSchema = z.object({
 				saltB64: z.string().min(1),
@@ -165,15 +168,15 @@ const normalisePayload = (
 			});
 			const secretParse = NormalisedStoredSecretSchema.safeParse(secret);
 			if (!secretParse.success) {
-				throw(new Error('Invalid secret format'));
+				throw (new Error('Invalid secret format'));
 			}
-			return({ secret: secretParse.data, password });
+			return ({ secret: secretParse.data, password });
 		}
 		case 'migrateStoredSecret': {
 			const payloadRecord = payload as { key?: unknown; password?: unknown; secret?: unknown };
 			const { key, password, secret } = payloadRecord;
 			if (typeof key !== 'string' || typeof password !== 'string' || !isRecord(secret)) {
-				throw(new Error('Invalid migrate payload'));
+				throw (new Error('Invalid migrate payload'));
 			}
 			const StructuredDecryptedSecretSchema = z.object({
 				seed: z.union([z.instanceof(Uint8Array), z.array(z.number())]),
@@ -183,10 +186,10 @@ const normalisePayload = (
 			});
 			const secretParse = StructuredDecryptedSecretSchema.safeParse(secret);
 			if (!secretParse.success) {
-				throw(new Error('Invalid decrypted secret format'));
+				throw (new Error('Invalid decrypted secret format'));
 			}
 			const decrypted = secretParse.data;
-			return({
+			return ({
 				key,
 				password,
 				secret: {
@@ -196,7 +199,7 @@ const normalisePayload = (
 			});
 		}
 		default: {
-			throw(new Error(`Unsupported secure store operation: ${String(operation)}`));
+			throw (new Error(`Unsupported secure store operation: ${String(operation)}`));
 		}
 	}
 };
@@ -209,29 +212,29 @@ const handleRequest = async (
 		case 'secureStoreGet': {
 			const p = payload as StructuredPayloadMap['secureStoreGet'];
 			const { key } = p;
-			return(await secureStoreGet(key));
+			return (await secureStoreGet(key));
 		}
 		case 'secureStoreSet': {
 			const p = payload as StructuredPayloadMap['secureStoreSet'];
 			const { key, secret } = p;
 			await secureStoreSet(key, secret);
-			return(undefined);
+			return (undefined);
 		}
 		case 'secureStoreRemove': {
 			const p = payload as StructuredPayloadMap['secureStoreRemove'];
 			const { key } = p;
 			await secureStoreRemove(key);
-			return(undefined);
+			return (undefined);
 		}
 		case 'encryptSeed': {
 			const p = payload as StructuredPayloadMap['encryptSeed'];
 			const { seed, password, mnemonic } = p;
-			return(await encryptSeed(new Uint8Array(seed), password, mnemonic));
+			return (await encryptSeed(new Uint8Array(seed), password, mnemonic));
 		}
 		case 'decryptSeed': {
 			const p = payload as StructuredPayloadMap['decryptSeed'];
 			const { secret, password } = p;
-			return(await decryptSeed(secret, password));
+			return (await decryptSeed(secret, password));
 		}
 		case 'migrateStoredSecret': {
 			const p = payload as StructuredPayloadMap['migrateStoredSecret'];
@@ -244,13 +247,13 @@ const handleRequest = async (
 			});
 			const secretParse = DecryptedSecretSchema.safeParse(secret);
 			if (!secretParse.success) {
-				throw(new Error('Invalid decrypted secret format'));
+				throw (new Error('Invalid decrypted secret format'));
 			}
 			await migrateStoredSecret(key, password, secretParse.data);
-			return(undefined);
+			return (undefined);
 		}
 		default: {
-			throw(new Error(`Unhandled secure store operation: ${String(operation)}`));
+			throw (new Error(`Unhandled secure store operation: ${String(operation)}`));
 		}
 	}
 };
@@ -260,18 +263,18 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
 		const msgType = (message as { type: string }).type;
 		if (msgType === 'test-offscreen') {
 			sendResponse({ test: 'offscreen document is working' });
-			return(false);
+			return (false);
 		}
 	}
 
 	if (isSecureStorePing(message)) {
 		if (!isTrustedSender(sender)) {
 			sendResponse({ ok: false });
-			return(false);
+			return (false);
 		}
 
 		sendResponse({ ok: true });
-		return(false);
+		return (false);
 	}
 
 	// Handle any other message types
@@ -280,12 +283,12 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
 	}
 
 	if (!isSecureStoreRequest(message)) {
-		return(false);
+		return (false);
 	}
 
 	if (!isTrustedSender(sender)) {
 		sendResponse({ requestId: message.requestId, ok: false, error: 'unauthorised-sender' });
-		return(false);
+		return (false);
 	}
 
 	let payload: StructuredPayloadMap[SecureStoreOperation];
@@ -294,7 +297,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
 	} catch (error) {
 		const errorMessage = error instanceof Error ? error.message : 'Invalid secure store payload';
 		sendResponse({ requestId: message.requestId, ok: false, error: errorMessage });
-		return(false);
+		return (false);
 	}
 
 	void handleRequest(message.operation, payload)
@@ -306,7 +309,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
 			sendResponse({ requestId: message.requestId, ok: false, error: errorMessage });
 		});
 
-	return(true);
+	return (true);
 });
 
-export {};
+export { };

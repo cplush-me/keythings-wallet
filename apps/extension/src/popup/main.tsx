@@ -1,3 +1,6 @@
+// CRITICAL: Import jitless Zod config FIRST before any modules
+import '~/lib/zod-config';
+
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
@@ -45,11 +48,11 @@ window.addEventListener('unhandledrejection', (ev) => {
 	try {
 		const reason = ev.reason || ev;
 		const message =
-      typeof reason === 'string'
-      	? reason
-      	: reason && typeof reason.message === 'string'
-      		? reason.message
-      		: String(reason);
+			typeof reason === 'string'
+				? reason
+				: reason && typeof reason.message === 'string'
+					? reason.message
+					: String(reason);
 		const stack = reason && typeof reason.stack === 'string' ? reason.stack : undefined;
 		const combined = stack ? `${message}\n${stack}` : message;
 		recordDiagnosticEvent('unhandledrejection', message, stack);
