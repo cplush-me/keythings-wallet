@@ -1,6 +1,8 @@
 import React, { useCallback, useState } from 'react';
-import { Loader2, Plus } from 'lucide-react';
+import { Loader2, Plus, UserX } from 'lucide-react';
 import { Input, Textarea } from '~/components/ui';
+import { PopupShellAction } from '~/popup/components/PopupShellAction';
+import { PopupPageHeader } from '~/popup/components/PopupPageHeader';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { addBlockedAccount } from '~/lib/blocked-accounts';
 import { saveBlockedAccountName } from '~/lib/blocked-account-names';
@@ -16,6 +18,7 @@ import {
 
 type AddBlockedAccountProps = {
 	onComplete: () => void;
+	onBack?: () => void;
 	initialAddress?: string | null;
 	userClient?: KeetaNet.UserClient;
 	tokenAccount?: TokenAddress;
@@ -35,17 +38,17 @@ const defaultFormState = (initialAddress?: string | null): BlockedAccountFormSta
 
 const validateAddress = (address: string): string | null => {
 	if (!address.trim()) {
-		return'Address is required.';
+		return 'Address is required.';
 	}
 	try {
 		KeetaNet.lib.Account.fromPublicKeyString(address.trim());
 		return null;
 	} catch {
-		return'Enter a valid Keeta public address.';
+		return 'Enter a valid Keeta public address.';
 	}
 };
 
-const AddBlockedAccount: React.FC<AddBlockedAccountProps> = ({ onComplete, initialAddress, userClient, tokenAccount }) => {
+const AddBlockedAccount: React.FC<AddBlockedAccountProps> = ({ onComplete, onBack, initialAddress, userClient, tokenAccount }) => {
 	const [form, setForm] = useState<BlockedAccountFormState>(defaultFormState(initialAddress));
 	const [errors, setErrors] = useState<BlockedAccountFormErrors>({});
 	const [isSubmitting, setIsSubmitting] = useState(false);
@@ -68,7 +71,7 @@ const AddBlockedAccount: React.FC<AddBlockedAccountProps> = ({ onComplete, initi
 	});
 
 	const handleInputChange = useCallback((field: keyof BlockedAccountFormState) => {
-		return(event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+		return (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
 			const sanitized = sanitizeAndReportInput(event.target.value, `add-blocked-account.${field}`, {
 				mode: field === 'address' ? 'address' : 'default'
 			});
@@ -152,13 +155,53 @@ const AddBlockedAccount: React.FC<AddBlockedAccountProps> = ({ onComplete, initi
 
 	const formId = 'add-blocked-account-form';
 
-	return(
-		<div className="developer-container">
+	const footerContent = (
+		<>
+			<div className="operation-fee-row">
+				<span className="operation-fee-label">Operation Fee:</span>
+				<span className="operation-fee-value">
+					{!isFeeEnabled
+						? '-'
+						: feeLoading
+							? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
+							: feeError
+								? 'Network Error'
+								: (feeKta ?? '—')}
+				</span>
+			</div>
+			<ActionButton
+				type="submit"
+				form={formId}
+				label={isSubmitting ? 'Adding...' : 'Add Blocked Account'}
+				icon={isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+				variant="primary"
+				fullWidth
+				disabled={
+					isSubmitting ||
+					!!errors.form ||
+					!form.name.trim() ||
+					!form.address.trim() ||
+					!isAddressValid
+				}
+			/>
+		</>
+	);
+
+	return (
+		<PopupShellAction
+			title="Add Blocked Account"
+			titleIcon={<UserX size={16} />}
+			onBack={onBack}
+			footer={footerContent}
+			className="developer-page"
+		>
 			<div className="contacts-content developer-content developer-content--add-blocked-account token-form-page">
 				<div className="token-form-layout">
-					<div className="unified-page-header token-form-header">
-						<h1>Add Blocked Account</h1>
-						<p>Block an account from accessing your wallet</p>
+					<div style={{ margin: '24px 0' }}>
+						<PopupPageHeader
+							title="Add Blocked Account"
+							subtitle="Block an account from accessing your wallet"
+						/>
 					</div>
 
 					<div className="token-form-body">
@@ -208,39 +251,9 @@ const AddBlockedAccount: React.FC<AddBlockedAccountProps> = ({ onComplete, initi
 							</form>
 						</section>
 					</div>
-
-					<div className="pinned-actions token-form-actions">
-						<div className="operation-fee-row">
-							<span className="operation-fee-label">Operation Fee:</span>
-							<span className="operation-fee-value">
-								{!isFeeEnabled
-									? '-'
-									: feeLoading
-										? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
-										: feeError
-											? 'Network Error'
-											: (feeKta ?? '—')}
-							</span>
-						</div>
-						<ActionButton
-							type="submit"
-							form={formId}
-							label={isSubmitting ? 'Adding...' : 'Add Blocked Account'}
-							icon={isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
-							variant="primary"
-							fullWidth
-							disabled={
-								isSubmitting ||
-                !!errors.form ||
-                !form.name.trim() ||
-                !form.address.trim() ||
-                !isAddressValid
-							}
-						/>
-					</div>
 				</div>
 			</div>
-		</div>
+		</PopupShellAction>
 	);
 };
 

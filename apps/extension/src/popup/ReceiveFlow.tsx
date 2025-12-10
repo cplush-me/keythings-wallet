@@ -106,7 +106,14 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 			return;
 		}
 
-		const currentKeetaChainId = network === 'main' ? ASSET_MOVEMENT_KEETA_MAINNET_ID : ASSET_MOVEMENT_KEETA_TESTNET_ID;
+		// Base chain receive is only supported on mainnet
+		if (network !== 'main') {
+			setAnchorError('Base chain receive is only available on mainnet.');
+			setAnchorDepositAddress(null);
+			return;
+		}
+
+		const currentKeetaChainId = ASSET_MOVEMENT_KEETA_MAINNET_ID;
 
 		// Check localStorage cache first
 		const cacheKey = `keythings:anchor-deposit:${address}:${network}`;
@@ -118,6 +125,7 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 				const oneDayMs = 24 * 60 * 60 * 1000;
 				if (parsed.address && ageMs < oneDayMs) {
 					setAnchorDepositAddress(parsed.address);
+					setAnchorLoading(false);
 					return;
 				}
 			}
@@ -171,6 +179,7 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 			secureLogger.error('Failed to create anchor deposit address', error);
 			setAnchorError('Unable to contact anchor service.');
 			setAnchorDepositAddress(null);
+		} finally {
 			setAnchorLoading(false);
 		}
 	}, [address, assetMovementClient, baseTokenAddress, network]);
@@ -212,13 +221,14 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 		setView('chains');
 		setSelectedChain(null);
 		setCopied(false);
-		setAnchorDepositAddress(null);
+		// Preserve cached anchor address - don't clear it
 		setAnchorError(null);
+		setAnchorLoading(false);
 	}, []);
 
 	// Cleanup timeout on unmount
 	useEffect(() => {
-		return() => {
+		return () => {
 			if (copyTimeoutRef.current) {
 				clearTimeout(copyTimeoutRef.current);
 			}
@@ -242,7 +252,7 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 			);
 		}
 
-		return() => {
+		return () => {
 			if (onFooterChange) {
 				onFooterChange(null);
 			}
@@ -251,7 +261,7 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 
 	const shortenAddress = (addr: string): string => {
 		if (addr.length <= 16) return addr;
-		return`${addr.slice(0, 8)}...${addr.slice(-6)}`;
+		return `${addr.slice(0, 8)}...${addr.slice(-6)}`;
 	};
 
 	const getDisplayAddress = (): string => {
@@ -262,13 +272,13 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 	};
 
 	const getChainTitle = (): string => {
-		if (!selectedChain) return'Receive Address';
-		return`Your ${CHAIN_CONFIG[selectedChain].name} Address`;
+		if (!selectedChain) return 'Receive Address';
+		return `Your ${CHAIN_CONFIG[selectedChain].name} Address`;
 	};
 
 	// Render chain selection list
 	if (view === 'chains') {
-		return(
+		return (
 			<div className="receive-flow">
 				<PopupPageHeader
 					title="Select Network"
@@ -337,7 +347,7 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 	const isLoading = selectedChain === 'base' && anchorLoading;
 	const hasError = selectedChain === 'base' && anchorError;
 
-	return(
+	return (
 		<div className="receive-flow receive-qr-view">
 			<PopupPageHeader title="Receive Address" subtitle={getChainTitle()} />
 
@@ -353,14 +363,17 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 					hasError && (
 						<div className="receive-qr-error">
 							<span>{anchorError}</span>
-							<Button
-								type="button"
-								variant="surface"
-								size="compact"
-								onClick={() => void handleCreateAnchorDepositAddress()}
-							>
-								Retry
-							</Button>
+							{/* Don't show Retry for testnet - it won't help */}
+							{network === 'main' && (
+								<Button
+									type="button"
+									variant="surface"
+									size="compact"
+									onClick={() => void handleCreateAnchorDepositAddress()}
+								>
+									Retry
+								</Button>
+							)}
 						</div>
 					)
 				}

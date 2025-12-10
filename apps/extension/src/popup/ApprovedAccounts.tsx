@@ -42,7 +42,7 @@ const ApprovedAccountRow: React.FC<{
 			}
 		};
 		void loadName();
-		return() => {
+		return () => {
 			cancelled = true;
 		};
 	}, [account.account]);
@@ -52,10 +52,10 @@ const ApprovedAccountRow: React.FC<{
 			return;
 		}
 		const timeout = window.setTimeout(() => setCopied(false), 1200);
-		return() => window.clearTimeout(timeout);
+		return () => window.clearTimeout(timeout);
 	}, [copied]);
 
-	return(
+	return (
 		<div className="contacts-row">
 			<div className="contacts-row-avatar" aria-hidden="true">
 				<CheckCircle size={18} />
@@ -69,7 +69,6 @@ const ApprovedAccountRow: React.FC<{
 			<div className="contacts-row-actions">
 				<Button
 					type="button"
-					className={`contacts-row-btn ${copied ? 'contacts-row-btn--success' : ''}`}
 					onClick={async () => {
 						try {
 							await copyTextToClipboardSecure(account.account);
@@ -80,21 +79,22 @@ const ApprovedAccountRow: React.FC<{
 					}}
 					disabled={copied}
 					title={copied ? 'Copied!' : 'Copy address'}
-					variant="surface"
-					size="compact"
+					variant="ghost"
+					size="icon"
+					className={copied ? 'text-green-500' : 'text-muted-foreground'}
 				>
-					{copied ? <Loader2 size={14} className="animate-spin" /> : <Copy size={14} />}
+					{copied ? <Loader2 size={16} className="animate-spin" /> : <Copy size={16} />}
 				</Button>
 				<Button
 					type="button"
-					className="contacts-row-btn contacts-row-btn--danger"
 					onClick={() => onRemove(account)}
 					disabled={removing}
 					title="Remove from approved accounts"
-					variant="danger"
-					size="compact"
+					variant="ghost"
+					size="icon"
+					className="text-destructive hover:text-destructive/90"
 				>
-					{removing ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+					{removing ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
 				</Button>
 			</div>
 		</div>
@@ -184,10 +184,10 @@ const ApprovedAccounts: React.FC<ApprovedAccountsProps> = ({ onAddApprovedAccoun
 	};
 
 	const sortedAccounts = useMemo(() => {
-		return[...accounts].sort((a, b) => a.account.localeCompare(b.account));
+		return [...accounts].sort((a, b) => a.account.localeCompare(b.account));
 	}, [accounts]);
 
-	return(
+	return (
 		<div className="contacts-content developer-content">
 			<div className="unified-page-header">
 				<h1>Approved Accounts</h1>

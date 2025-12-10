@@ -40,7 +40,7 @@ const AdminRow: React.FC<{
 			return;
 		}
 		const timeout = window.setTimeout(() => setCopied(false), 1200);
-		return() => window.clearTimeout(timeout);
+		return () => window.clearTimeout(timeout);
 	}, [copied]);
 
 	const handleCopy = useCallback(async () => {
@@ -53,36 +53,36 @@ const AdminRow: React.FC<{
 	}, [admin.account]);
 
 	const getPermissionLabel = (permissions: string[]) => {
-		if (permissions.includes('OWNER')) return'OWNER';
-		if (permissions.includes('ADMIN')) return'ADMIN';
-		if (permissions.includes('MINT') || permissions.includes('TOKEN_ADMIN_SUPPLY')) return'MINT';
-		if (permissions.includes('BURN')) return'BURN'; // Usually implied by supply/mint
-		if (permissions.includes('DISTRIBUTE') || permissions.includes('TOKEN_ADMIN_MODIFY_BALANCE')) return'DISTRIBUTE';
+		if (permissions.includes('OWNER')) return 'OWNER';
+		if (permissions.includes('ADMIN')) return 'ADMIN';
+		if (permissions.includes('MINT') || permissions.includes('TOKEN_ADMIN_SUPPLY')) return 'MINT';
+		if (permissions.includes('BURN')) return 'BURN'; // Usually implied by supply/mint
+		if (permissions.includes('DISTRIBUTE') || permissions.includes('TOKEN_ADMIN_MODIFY_BALANCE')) return 'DISTRIBUTE';
 
 		// Storage specific
-		if (permissions.includes('STORAGE_DEPOSIT')) return'DEPOSIT';
-		if (permissions.includes('STORAGE_CAN_HOLD')) return'HOLDER';
+		if (permissions.includes('STORAGE_DEPOSIT')) return 'DEPOSIT';
+		if (permissions.includes('STORAGE_CAN_HOLD')) return 'HOLDER';
 
-		if (permissions.includes('UPDATE_INFO')) return'UPDATE';
-		return'CUSTOM';
+		if (permissions.includes('UPDATE_INFO')) return 'UPDATE';
+		return 'CUSTOM';
 	};
 
 	const getPermissionColor = (permissions: string[]) => {
-		if (permissions.includes('OWNER')) return'permission-tag--owner';
-		if (permissions.includes('ADMIN')) return'permission-tag--admin';
-		if (permissions.includes('MINT') || permissions.includes('TOKEN_ADMIN_SUPPLY') || permissions.includes('BURN')) return'permission-tag--mint';
-		if (permissions.includes('DISTRIBUTE') || permissions.includes('TOKEN_ADMIN_MODIFY_BALANCE')) return'permission-tag--distribute';
+		if (permissions.includes('OWNER')) return 'permission-tag--owner';
+		if (permissions.includes('ADMIN')) return 'permission-tag--admin';
+		if (permissions.includes('MINT') || permissions.includes('TOKEN_ADMIN_SUPPLY') || permissions.includes('BURN')) return 'permission-tag--mint';
+		if (permissions.includes('DISTRIBUTE') || permissions.includes('TOKEN_ADMIN_MODIFY_BALANCE')) return 'permission-tag--distribute';
 
 		// Reuse existing colors for storage roles or add new ones if CSS supports it. 
 		// Using 'distribute' (blue-ish) for Deposit and 'mint' (green-ish) for Holder as approximation
-		if (permissions.includes('STORAGE_DEPOSIT')) return'permission-tag--distribute';
-		if (permissions.includes('STORAGE_CAN_HOLD')) return'permission-tag--mint';
+		if (permissions.includes('STORAGE_DEPOSIT')) return 'permission-tag--distribute';
+		if (permissions.includes('STORAGE_CAN_HOLD')) return 'permission-tag--mint';
 
-		if (permissions.includes('UPDATE_INFO')) return'permission-tag--update';
-		return'permission-tag--custom';
+		if (permissions.includes('UPDATE_INFO')) return 'permission-tag--update';
+		return 'permission-tag--custom';
 	};
 
-	return(
+	return (
 		<div className="contacts-row">
 			<div className="contacts-row-avatar" aria-hidden="true">
 				<Shield size={18} />
@@ -329,7 +329,7 @@ const Admins: React.FC<AdminsProps> = ({
 	}, [userClient, targetAccount, onAccountChange, loadAdmins]);
 
 	const sortedAdmins = useMemo(() => {
-		return[...admins].sort((a, b) => a.account.localeCompare(b.account));
+		return [...admins].sort((a, b) => a.account.localeCompare(b.account));
 	}, [admins]);
 
 	const handleAddAdmin = useCallback(() => {
@@ -338,7 +338,7 @@ const Admins: React.FC<AdminsProps> = ({
 		}
 	}, [onAddAdmin]);
 
-	return(
+	return (
 		<div className="contacts-content developer-content developer-content--admins">
 			<div className="unified-page-header">
 				<h1>Admins</h1>

@@ -57,22 +57,22 @@ type StorageRecentActivityProps = {
 const getOperationIcon = (operationType: string, incoming: boolean) => {
 	switch (operationType) {
 		case 'CREATE_IDENTIFIER':
-			return(<Plus size={12} className="text-success" />);
+			return (<Plus size={12} className="text-success" />);
 		case 'TOKEN_ADMIN_MODIFY_BALANCE':
 		case 'TOKEN_ADMIN_SUPPLY':
-			return(incoming ? <Plus size={12} className="text-success" /> : <Minus size={12} className="text-danger" />);
+			return (incoming ? <Plus size={12} className="text-success" /> : <Minus size={12} className="text-danger" />);
 		case 'SET_INFO':
 		case 'SET_REP':
-			return(<Edit size={12} className="text-accent" />);
+			return (<Edit size={12} className="text-accent" />);
 		case 'UPDATE_PERMISSIONS':
 		case 'MODIFY_PERMISSIONS':
-			return(<Shield size={12} className="text-accent" />);
+			return (<Shield size={12} className="text-accent" />);
 		case 'SEND':
-			return(incoming ? <ArrowDownLeft size={12} className="text-success" /> : <ArrowUpRight size={12} className="text-danger" />);
+			return (incoming ? <ArrowDownLeft size={12} className="text-success" /> : <ArrowUpRight size={12} className="text-danger" />);
 		case 'RECEIVE':
-			return(<ArrowDownLeft size={12} className="text-success" />);
+			return (<ArrowDownLeft size={12} className="text-success" />);
 		default:
-			return(incoming ? <ArrowDownLeft size={12} className="text-success" /> : <ArrowUpRight size={12} className="text-danger" />);
+			return (incoming ? <ArrowDownLeft size={12} className="text-success" /> : <ArrowUpRight size={12} className="text-danger" />);
 	}
 };
 
@@ -80,17 +80,17 @@ const shortenAddress = (value: string): string =>
 	value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
 
 const buildLabel = (canonicalType: string): string => {
-	if (canonicalType === 'SEND') return('Sent');
-	if (canonicalType === 'RECEIVE') return('Received');
+	if (canonicalType === 'SEND') return ('Sent');
+	if (canonicalType === 'RECEIVE') return ('Received');
 	if (canonicalType === 'MODIFY_PERMISSIONS' || canonicalType === 'UPDATE_PERMISSIONS') {
-		return('Modified Permissions');
+		return ('Modified Permissions');
 	}
-	if (canonicalType === 'SET_INFO') return('Updated Info');
-	if (canonicalType === 'SET_REP') return('Updated Rep');
-	if (canonicalType === 'CREATE_IDENTIFIER') return('Created Identifier');
-	if (canonicalType === 'TOKEN_ADMIN_MODIFY_BALANCE') return('Balance Modified');
-	if (canonicalType === 'TOKEN_ADMIN_SUPPLY') return('Supply Modified');
-	return(canonicalType || 'UNKNOWN');
+	if (canonicalType === 'SET_INFO') return ('Updated Info');
+	if (canonicalType === 'SET_REP') return ('Updated Rep');
+	if (canonicalType === 'CREATE_IDENTIFIER') return ('Created Identifier');
+	if (canonicalType === 'TOKEN_ADMIN_MODIFY_BALANCE') return ('Balance Modified');
+	if (canonicalType === 'TOKEN_ADMIN_SUPPLY') return ('Supply Modified');
+	return (canonicalType || 'UNKNOWN');
 };
 
 export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ storageAddress, onBack }) => {
@@ -148,7 +148,7 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 
 		void fetchStorageHistory();
 
-		return(() => { mounted = false; });
+		return (() => { mounted = false; });
 	}, [client, storageAddress, normalizedNetwork]);
 
 	// Load cached token metadata
@@ -161,7 +161,7 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 			}
 		};
 		void loadCache();
-		return(() => {
+		return (() => {
 			mounted = false;
 		});
 	}, [tokenCacheKey]);
@@ -170,7 +170,7 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 	const localHistory = useLiveQuery(
 		async () => {
 			if (!normalizedNetwork || !walletAddress || !storageAddress) {
-				return[] as HistoryEntryDB[];
+				return [] as HistoryEntryDB[];
 			}
 
 			const history = await db.history
@@ -427,88 +427,83 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 		return rows;
 	}, [validatedEntries, storageAddress, baseTokenAddress, tokenInfoMap, formatBalance]);
 
-	return(
+	return (
 		<PopupShellAction
 			title="Recent Activity"
 			titleIcon={<Clock size={16} />}
 			onBack={onBack}
-			className="storage-detail-page"
 		>
-			<div className="manage-storage-content">
-				<PopupPageHeader
-					title="Recent Activity"
-					subtitle="History of operations for this storage account."
-				/>
+			<PopupPageHeader
+				title="Recent Activity"
+				subtitle="History of operations for this storage account."
+			/>
 
-				<div className="manage-storage-scroll-container">
-					<div className="virtualized-card-list">
-						<div className="activity-card-list" aria-live="polite">
-							{isFetching && fetchedHistory.length === 0 ? (
-								<div className="contacts-empty">
-									<Loader2 size={16} className="animate-spin" />
-									<span>Loading activity...</span>
-								</div>
-							) : activityRows.length === 0 ? (
-								<div className="contacts-empty">
-									<Info size={16} />
-									<span>No recent activity.</span>
-								</div>
-							) : (
-								activityRows.map((row) => {
-									const amountColorClass = !row.amountText
-										? 'text-muted'
-										: row.direction === 'in'
-											? 'text-success'
-											: row.direction === 'out'
-												? 'text-danger'
-												: 'text-text';
+			<div className="virtualized-card-list">
+				<div className="activity-card-list" aria-live="polite">
+					{isFetching && fetchedHistory.length === 0 ? (
+						<div className="contacts-empty">
+							<Loader2 size={16} className="animate-spin" />
+							<span>Loading activity...</span>
+						</div>
+					) : activityRows.length === 0 ? (
+						<div className="contacts-empty">
+							<Info size={16} />
+							<span>No recent activity.</span>
+						</div>
+					) : (
+						activityRows.map((row) => {
+							const amountColorClass = !row.amountText
+								? 'text-muted'
+								: row.direction === 'in'
+									? 'text-success'
+									: row.direction === 'out'
+										? 'text-danger'
+										: 'text-text';
 
-									return(
-										<div key={row.id} className="activity-card storage-detail-activity-card">
-											{row.iconSrc && (
-												<div className="activity-card-icon" aria-hidden="true">
-													<img src={row.iconSrc} alt={`${row.tokenTicker} icon`} />
+							return (
+								<div key={row.id} className="activity-card storage-detail-activity-card">
+									{row.iconSrc && (
+										<div className="activity-card-icon" aria-hidden="true">
+											<img src={row.iconSrc} alt={`${row.tokenTicker} icon`} />
+										</div>
+									)}
+									<div className="activity-card-meta">
+										<div className="activity-card-header">
+											<div className="activity-card-type">
+												<div className="activity-card-icon-wrapper">
+													{getOperationIcon(row.type, row.direction === 'in')}
 												</div>
-											)}
-											<div className="activity-card-meta">
-												<div className="activity-card-header">
-													<div className="activity-card-type">
-														<div className="activity-card-icon-wrapper">
-															{getOperationIcon(row.type, row.direction === 'in')}
-														</div>
-														<span className="activity-card-operation">{row.label}</span>
-														<span className="activity-card-age">{timeAgo(row.timestamp)}</span>
-													</div>
-												</div>
-												<div className="activity-card-second-row">
-													{row.counterparty && (
-														<div className="activity-card-address">
-															<span className="activity-card-label">
-																{row.direction === 'in' ? 'From:' : row.direction === 'out' ? 'To:' : 'Party:'}
-															</span>
-															<span className="activity-card-text" title={row.counterparty}>
-																{shortenAddress(row.counterparty)}
-															</span>
-														</div>
-													)}
-													{row.amountText && (
-														<div className="activity-card-amount">
-															<div className={`activity-card-amount-value ${amountColorClass}`}>
-																<span className="activity-card-amount-number">{row.amountText}</span>
-																{row.tokenTicker && (
-																	<span className="activity-card-token text-muted">{row.tokenTicker}</span>
-																)}
-															</div>
-														</div>
-													)}
-												</div>
+												<span className="activity-card-operation">{row.label}</span>
+												<span className="activity-card-age">{timeAgo(row.timestamp)}</span>
 											</div>
 										</div>
-									);
-								})
-							)}
-						</div>
-					</div>
+										<div className="activity-card-second-row">
+											{row.counterparty && (
+												<div className="activity-card-address">
+													<span className="activity-card-label">
+														{row.direction === 'in' ? 'From:' : row.direction === 'out' ? 'To:' : 'Party:'}
+													</span>
+													<span className="activity-card-text" title={row.counterparty}>
+														{shortenAddress(row.counterparty)}
+													</span>
+												</div>
+											)}
+											{row.amountText && (
+												<div className="activity-card-amount">
+													<div className={`activity-card-amount-value ${amountColorClass}`}>
+														<span className="activity-card-amount-number">{row.amountText}</span>
+														{row.tokenTicker && (
+															<span className="activity-card-token text-muted">{row.tokenTicker}</span>
+														)}
+													</div>
+												</div>
+											)}
+										</div>
+									</div>
+								</div>
+							);
+						})
+					)}
 				</div>
 			</div>
 		</PopupShellAction>

@@ -13,6 +13,16 @@ export type ContactRecord = {
 	updatedAt?: string;
 };
 
+const KEETA_NETWORK_ICON_URL = new URL('../../../../icons/keeta-logo.jpg', import.meta.url).href;
+const BASE_NETWORK_ICON_URL = new URL('../../../../icons/base-network-logo.png', import.meta.url).href;
+const ETHEREUM_NETWORK_ICON_URL = new URL('../../../../icons/ethereum-logo.png', import.meta.url).href;
+
+export const getContactNetworkIconUrl = (network?: ContactRecord['network']): string => {
+	if (network === 'base') {return (BASE_NETWORK_ICON_URL);}
+	if (network === 'ethereum') {return (ETHEREUM_NETWORK_ICON_URL);}
+	return (KEETA_NETWORK_ICON_URL);
+};
+
 const CONTACTS_KEY = 'keeta.contacts.v1';
 
 type StoredContactsShape = {
@@ -22,9 +32,9 @@ type StoredContactsShape = {
 const isChromeStorageAvailable = (): chrome.storage.LocalStorageArea | null => {
 	const storageObj = typeof chrome !== 'undefined' ? chrome.storage : undefined;
 	if (!storageObj?.local) {
-		return(null);
+		return (null);
 	}
-	return(storageObj.local);
+	return (storageObj.local);
 };
 
 const ContactRecordSchema = z.object({
@@ -39,12 +49,12 @@ const ContactRecordSchema = z.object({
 
 const normaliseContact = (candidate: unknown): ContactRecord | null => {
 	if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
-		return(null);
+		return (null);
 	}
 
 	const validation = ContactRecordSchema.safeParse(candidate);
 	if (!validation.success) {
-		return(null);
+		return (null);
 	}
 
 	const record = validation.data;
@@ -56,7 +66,7 @@ const normaliseContact = (candidate: unknown): ContactRecord | null => {
 	const network: ContactNetwork | undefined =
 		rawNetwork === 'keeta' || rawNetwork === 'base' || rawNetwork === 'ethereum' ? rawNetwork : 'keeta';
 
-	return({
+	return ({
 		id: record.id,
 		name: record.name.trim(),
 		address: record.address.trim(),
@@ -69,31 +79,31 @@ const normaliseContact = (candidate: unknown): ContactRecord | null => {
 
 const generateContactId = (): string => {
 	if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-		return(crypto.randomUUID());
+		return (crypto.randomUUID());
 	}
 
-	return(generateSecureIdentifier('contact', 12));
+	return (generateSecureIdentifier('contact', 12));
 };
 
 const readContactsRaw = async (): Promise<ContactRecord[]> => {
 	const storage = isChromeStorageAvailable();
 	if (!storage) {
-		return([]);
+		return ([]);
 	}
 
 	try {
 		const data = await storage.get<StoredContactsShape>(CONTACTS_KEY);
 		const rawList = Array.isArray(data[CONTACTS_KEY]) ? data[CONTACTS_KEY] : [];
 		if (!Array.isArray(rawList)) {
-			return([]);
+			return ([]);
 		}
 
-		return(rawList
+		return (rawList
 			.map((entry) => normaliseContact(entry))
 			.filter((entry): entry is ContactRecord => entry !== null));
 	} catch (error) {
 		secureLogger.warn('Failed to read contacts from storage', error);
-		return([]);
+		return ([]);
 	}
 };
 
@@ -107,7 +117,7 @@ const saveContacts = async (contacts: ContactRecord[]): Promise<void> => {
 		await storage.set({ [CONTACTS_KEY]: contacts });
 	} catch (error) {
 		secureLogger.warn('Failed to persist contacts to storage', error);
-		throw(error);
+		throw (error);
 	}
 };
 
@@ -134,7 +144,7 @@ export const addContact = async (input: {
 	};
 	contacts.push(contact);
 	await saveContacts(contacts);
-	return(contact);
+	return (contact);
 };
 
 export const updateContact = async (
@@ -144,7 +154,7 @@ export const updateContact = async (
 	const contacts = await readContactsRaw();
 	const index = contacts.findIndex((contact) => contact.id === id);
 	if (index === -1) {
-		return(null);
+		return (null);
 	}
 	const existing = contacts[index];
 	const next: ContactRecord = {
@@ -155,9 +165,9 @@ export const updateContact = async (
 			? {
 				note: (() => {
 					const raw = updates.note;
-					if (typeof raw !== 'string') {return(undefined);}
+					if (typeof raw !== 'string') { return (undefined); }
 					const trimmed = raw.trim();
-					return(trimmed.length > 0 ? trimmed : undefined);
+					return (trimmed.length > 0 ? trimmed : undefined);
 				})()
 			}
 			: {}),
@@ -168,15 +178,15 @@ export const updateContact = async (
 	};
 	contacts[index] = next;
 	await saveContacts(contacts);
-	return(next);
+	return (next);
 };
 
 export const removeContact = async (id: string): Promise<boolean> => {
 	const contacts = await readContactsRaw();
 	const next = contacts.filter((contact) => contact.id !== id);
 	if (next.length === contacts.length) {
-		return(false);
+		return (false);
 	}
 	await saveContacts(next);
-	return(true);
+	return (true);
 };

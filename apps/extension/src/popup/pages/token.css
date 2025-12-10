@@ -3012,3 +3012,22 @@
 .success-circle svg {
   color: var(--success);
 }
+
+/* ============================================
+   SIDE-PANEL MODE OVERRIDES
+   Position dialog overlays above the bottom navbar
+   ============================================ */
+
+.popup-root.side-panel-mode .burn-dialog-overlay,
+.popup-root.side-panel-mode .mint-dialog-overlay,
+.popup-root.side-panel-mode .distribute-dialog-overlay {
+  bottom: 72px;
+  /* Account for bottom navbar height */
+}
+
+.popup-root.side-panel-mode .burn-dialog,
+.popup-root.side-panel-mode .mint-dialog,
+.popup-root.side-panel-mode .distribute-dialog {
+  /* Adjust max-height to fit above navbar */
+  max-height: calc(90vh - 72px);
+}

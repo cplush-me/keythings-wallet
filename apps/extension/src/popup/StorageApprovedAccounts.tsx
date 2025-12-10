@@ -33,10 +33,10 @@ const ApprovedAccountRow: React.FC<{
 			return;
 		}
 		const timeout = window.setTimeout(() => setCopied(false), 1200);
-		return() => window.clearTimeout(timeout);
+		return () => window.clearTimeout(timeout);
 	}, [copied]);
 
-	return(
+	return (
 		<div className="contacts-row">
 			<div className="contacts-row-avatar" aria-hidden="true">
 				<CheckCircle size={18} />
@@ -50,7 +50,7 @@ const ApprovedAccountRow: React.FC<{
 			<div className="contacts-row-actions">
 				<Button
 					type="button"
-					className={`contacts-row-btn ${copied ? 'contacts-row-btn--success' : ''}`}
+					className={`text-muted hover:text-text ${copied ? 'text-success' : ''}`}
 					onClick={async () => {
 						try {
 							await copyTextToClipboardSecure(account.account);
@@ -61,21 +61,21 @@ const ApprovedAccountRow: React.FC<{
 					}}
 					disabled={copied}
 					title={copied ? 'Copied!' : 'Copy address'}
-					variant="surface"
+					variant="ghost"
 					size="compact"
 				>
-					{copied ? <Loader2 size={14} className="animate-spin" /> : <Copy size={14} />}
+					{copied ? <Loader2 size={16} className="animate-spin" /> : <Copy size={16} />}
 				</Button>
 				<Button
 					type="button"
-					className="contacts-row-btn contacts-row-btn--danger"
+					className="text-danger hover:text-danger hover:bg-danger/10"
 					onClick={() => onRemove(account)}
 					disabled={removing}
 					title="Remove from approved accounts"
-					variant="danger"
+					variant="ghost"
 					size="compact"
 				>
-					{removing ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+					{removing ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
 				</Button>
 			</div>
 		</div>
@@ -166,10 +166,10 @@ export const StorageApprovedAccounts: React.FC<StorageApprovedAccountsProps> = (
 	};
 
 	const sortedAccounts = useMemo(() => {
-		return[...accounts].sort((a, b) => a.account.localeCompare(b.account));
+		return [...accounts].sort((a, b) => a.account.localeCompare(b.account));
 	}, [accounts]);
 
-	return(
+	return (
 		<div className="contacts-content developer-content">
 			<div className="unified-page-header">
 				<h1>Approved Accounts</h1>

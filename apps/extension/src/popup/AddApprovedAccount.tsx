@@ -1,5 +1,7 @@
 import React, { useCallback, useState } from 'react';
-import { Loader2, Plus } from 'lucide-react';
+import { Loader2, Plus, CheckCircle } from 'lucide-react';
+import { PopupShellAction } from '~/popup/components/PopupShellAction';
+import { PopupPageHeader } from '~/popup/components/PopupPageHeader';
 import { Input, Textarea } from '~/components/ui';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
@@ -15,6 +17,7 @@ import {
 
 type AddApprovedAccountProps = {
 	onComplete: () => void;
+	onBack?: () => void;
 	initialAddress?: string | null;
 	userClient?: KeetaNet.UserClient;
 	tokenAccount?: TokenAddress;
@@ -34,30 +37,30 @@ const defaultFormState = (initialAddress?: string | null): ApprovedAccountFormSt
 
 const validateAddress = (address: string): string | null => {
 	if (!address.trim()) {
-		return'Address is required.';
+		return 'Address is required.';
 	}
 	try {
 		KeetaNet.lib.Account.fromPublicKeyString(address.trim());
 		return null;
 	} catch {
-		return'Invalid Keeta address format.';
+		return 'Invalid Keeta address format.';
 	}
 };
 
 const _validateName = (name: string): string | null => {
 	if (!name.trim()) {
-		return'Name is required.';
+		return 'Name is required.';
 	}
 	if (name.trim().length < 2) {
-		return'Name must be at least 2 characters.';
+		return 'Name must be at least 2 characters.';
 	}
 	if (name.trim().length > 50) {
-		return'Name must be less than 50 characters.';
+		return 'Name must be less than 50 characters.';
 	}
 	return null;
 };
 
-const AddApprovedAccount: React.FC<AddApprovedAccountProps> = ({ onComplete, initialAddress, userClient, tokenAccount }) => {
+const AddApprovedAccount: React.FC<AddApprovedAccountProps> = ({ onComplete, onBack, initialAddress, userClient, tokenAccount }) => {
 	const [form, setForm] = useState<ApprovedAccountFormState>(defaultFormState(initialAddress));
 	const [errors, setErrors] = useState<ApprovedAccountFormErrors>({});
 	const [isSubmitting, setIsSubmitting] = useState(false);
@@ -80,7 +83,7 @@ const AddApprovedAccount: React.FC<AddApprovedAccountProps> = ({ onComplete, ini
 	});
 
 	const handleInputChange = useCallback((field: keyof ApprovedAccountFormState) => {
-		return(event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+		return (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
 			const sanitized = sanitizeAndReportInput(event.target.value, `add-approved-account.${field}`, {
 				mode: field === 'address' ? 'address' : 'default'
 			});
@@ -179,13 +182,53 @@ const AddApprovedAccount: React.FC<AddApprovedAccountProps> = ({ onComplete, ini
 
 	const formId = 'add-approved-account-form';
 
-	return(
-		<div className="developer-container">
-			<div className="contacts-content developer-content developer-content--add-approved-account token-form-page">
-				<div className="token-form-layout">
-					<div className="unified-page-header token-form-header">
-						<h1>Add Approved Account</h1>
-						<p>Approve an account to access your wallet</p>
+	const footerContent = (
+		<>
+			<div className="operation-fee-row">
+				<span className="operation-fee-label">Operation Fee:</span>
+				<span className="operation-fee-value">
+					{!isFeeEnabled
+						? '-'
+						: feeLoading
+							? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
+							: feeError
+								? 'Network Error'
+								: (feeKta ?? '—')}
+				</span>
+			</div>
+			<ActionButton
+				type="submit"
+				form={formId}
+				label={isSubmitting ? 'Adding...' : 'Add Approved Account'}
+				icon={isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+				variant="primary"
+				fullWidth
+				disabled={
+					isSubmitting ||
+					!!errors.form ||
+					!form.name.trim() ||
+					!form.address.trim() ||
+					!isAddressValid
+				}
+			/>
+		</>
+	);
+
+	return (
+		<PopupShellAction
+			title="Add Approved Account"
+			titleIcon={<CheckCircle size={16} />}
+			onBack={onBack}
+			footer={footerContent}
+			className="developer-page"
+		>
+			<div className="developer-content developer-content--add-approved-account token-form-page">
+				<div className="token-form-layout" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+					<div style={{ margin: '24px 0' }}>
+						<PopupPageHeader
+							title="Add Approved Account"
+							subtitle="Approve an account to access your wallet"
+						/>
 					</div>
 
 					<div className="token-form-body">
@@ -235,39 +278,9 @@ const AddApprovedAccount: React.FC<AddApprovedAccountProps> = ({ onComplete, ini
 							</form>
 						</section>
 					</div>
-
-					<div className="pinned-actions token-form-actions">
-						<div className="operation-fee-row">
-							<span className="operation-fee-label">Operation Fee:</span>
-							<span className="operation-fee-value">
-								{!isFeeEnabled
-									? '-'
-									: feeLoading
-										? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
-										: feeError
-											? 'Network Error'
-											: (feeKta ?? '—')}
-							</span>
-						</div>
-						<ActionButton
-							type="submit"
-							form={formId}
-							label={isSubmitting ? 'Adding...' : 'Add Approved Account'}
-							icon={isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
-							variant="primary"
-							fullWidth
-							disabled={
-								isSubmitting ||
-                !!errors.form ||
-                !form.name.trim() ||
-                !form.address.trim() ||
-                !isAddressValid
-							}
-						/>
-					</div>
 				</div>
 			</div>
-		</div>
+		</PopupShellAction>
 	);
 };
 
