@@ -1078,7 +1078,7 @@
   align-items: center;
   gap: var(--spacing-sm);
   width: 100%;
-  border-radius: var(--radius);
+  border-radius: 999px;
   border: 1px solid var(--input-border);
   background: var(--input-bg);
   min-height: var(--control-height);
@@ -1142,13 +1142,144 @@
   color: var(--muted);
 }
 
+.add-contact-network-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: addContactFadeIn 0.2s ease-out;
+}
+
 .add-contact-network-menu {
-  margin-top: 4px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
   background: var(--surface);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px 16px 0 0;
+  border-bottom: none;
   box-shadow: var(--shadow-lg);
-  padding: 4px 0;
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: addContactSlideUp 0.25s ease-out;
+}
+
+@keyframes addContactSlideUp {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes addContactFadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.add-contact-network-menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-bottom: none;
+}
+
+.add-contact-network-menu-content {
+  padding: var(--spacing-lg) var(--spacing-md);
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.add-contact-network-menu-title {
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  color: var(--text);
+  margin: 0;
+}
+
+.add-contact-network-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.add-contact-network-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--glass-border);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: background var(--anim-short) ease;
+}
+
+.add-contact-network-item:hover {
+  background: var(--glass-highlight);
+}
+
+.add-contact-network-item-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--glass-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  flex-shrink: 0;
+}
+
+.add-contact-network-item-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.add-contact-network-item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.add-contact-network-item-title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text);
+}
+
+.add-contact-network-item-subtitle {
+  font-size: var(--font-size-xs);
+  color: var(--muted);
+}
+
+.add-contact-network-menu-list {
+  padding: var(--spacing-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  max-height: 60vh;
+  overflow-y: auto;
 }
 
 .add-contact-network-menu-item {
@@ -1987,4 +2118,19 @@
 
 .add-contact-section::-webkit-scrollbar {
   display: none;
+}
+
+/* ============================================
+   SIDE-PANEL MODE OVERRIDES
+   Position slide-up panels above the bottom navbar
+   ============================================ */
+
+.popup-root.side-panel-mode .add-contact-network-menu-backdrop {
+  bottom: 72px;
+  /* Account for bottom navbar height */
+}
+
+.popup-root.side-panel-mode .add-contact-network-menu {
+  /* Adjust max-height to fit above navbar - no max-height was set, but add one for consistency */
+  max-height: calc(70vh - 72px);
 }

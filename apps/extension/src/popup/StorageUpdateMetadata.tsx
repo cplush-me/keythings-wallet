@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { HardDrive, Loader2, Save, FileText, Tag, Info } from 'lucide-react';
+import { HardDrive, Loader2, Save } from 'lucide-react';
 import { PopupShellAction } from './components/PopupShellAction';
-import { Banner, Button, Input } from '~/components/ui';
+import { Banner, Button, Input, Textarea } from '~/components/ui';
+import ActionButton from './components/ActionButton';
 import { z } from 'zod';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { useUserClient } from '../lib/use-user-client';
@@ -24,7 +25,7 @@ type StorageUpdateMetadataProps = {
  * Example: "updateStorageNameTest" -> "UPDATE_STORAGE_NAME_TEST"
  */
 const normalizeStorageName = (input: string): string => {
-	if (!input) return'';
+	if (!input) return '';
 
 	// First, handle camelCase by inserting underscore before uppercase letters
 	let result = input.replace(/([a-z])([A-Z])/g, '$1_$2');
@@ -317,12 +318,25 @@ export const StorageUpdateMetadata: React.FC<StorageUpdateMetadataProps> = ({ st
 	const hasAccessToManage = !!account && !!client;
 	const hasChanges = name !== initialName || description !== initialDescription || metadata !== initialMetadata;
 
-	return(
+	const footerContent = (
+		<ActionButton
+			type="button"
+			variant="primary"
+			fullWidth
+			onClick={handleSaveInfo}
+			disabled={savingInfo || loading || !hasAccessToManage || !hasChanges}
+			label={savingInfo ? 'Saving...' : 'Save Changes'}
+			icon={savingInfo ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+		/>
+	);
+
+	return (
 		<PopupShellAction
 			title="Edit Storage"
 			titleIcon={<HardDrive size={16} />}
 			onBack={onBack}
-			className="storage-detail-page"
+			footer={footerContent}
+			className="token-form-page"
 		>
 			<div className="contacts-content developer-content developer-content--token-detail-edit">
 				<div className="token-detail-edit-layout">
@@ -359,7 +373,6 @@ export const StorageUpdateMetadata: React.FC<StorageUpdateMetadataProps> = ({ st
 									{/* Name Field */}
 									<div className="token-detail-form-group">
 										<label className="token-detail-form-label" htmlFor="storageName">
-											<Tag size={14} className="inline mr-1 opacity-70" />
 											Storage Name
 										</label>
 										<Input
@@ -378,7 +391,6 @@ export const StorageUpdateMetadata: React.FC<StorageUpdateMetadataProps> = ({ st
 									{/* Description Field */}
 									<div className="token-detail-form-group">
 										<label className="token-detail-form-label" htmlFor="storageDescription">
-											<FileText size={14} className="inline mr-1 opacity-70" />
 											Description
 											<span className="token-detail-input-hint">Optional</span>
 										</label>
@@ -398,16 +410,15 @@ export const StorageUpdateMetadata: React.FC<StorageUpdateMetadataProps> = ({ st
 									{/* Metadata Field */}
 									<div className="token-detail-form-group">
 										<label className="token-detail-form-label" htmlFor="storageMetadata">
-											<Info size={14} className="inline mr-1 opacity-70" />
 											Metadata
 											<span className="token-detail-input-hint">Optional, max 1024 chars</span>
 										</label>
-										<textarea
+										<Textarea
 											id="storageMetadata"
-											className={`token-detail-input token-detail-textarea ${errors.metadata ? 'input-error-text' : ''}`}
+											className={`add-contact-textarea ${errors.metadata ? 'input-error-text' : ''}`}
 											placeholder="Additional structured metadata (JSON, etc.)"
 											value={metadata}
-											onChange={(e) => handleMetadataChange(e.target.value)}
+											onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleMetadataChange(e.target.value)}
 											disabled={savingInfo}
 											rows={3}
 											maxLength={1024}
@@ -419,23 +430,7 @@ export const StorageUpdateMetadata: React.FC<StorageUpdateMetadataProps> = ({ st
 						)}
 					</div>
 
-					{/* Footer Actions */}
-					<div className="token-detail-edit-actions pinned-actions">
-						<Button
-							type="button"
-							variant="primary"
-							className="w-full gap-2"
-							onClick={handleSaveInfo}
-							disabled={savingInfo || loading || !hasAccessToManage || !hasChanges}
-						>
-							{savingInfo ? (
-								<Loader2 size={16} className="animate-spin" />
-							) : (
-								<Save size={16} />
-							)}
-							{savingInfo ? 'Saving...' : 'Save Changes'}
-						</Button>
-					</div>
+					{/* Footer Actions - moved to footer prop */}
 				</div>
 			</div>
 		</PopupShellAction>

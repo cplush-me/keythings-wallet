@@ -60,6 +60,7 @@ import { safeParseJson } from '~/lib/safe-json';
 import { convertImageSmart, getIconUrlFromResult } from '~/lib/image-to-svg';
 import { METADATA_CHAR_LIMIT, calculateMetadataSize, buildMetadataWithIcon, calculateIconBudget } from '~/lib/metadata-budget';
 import ActionButton from './components/ActionButton';
+import { PopupPageHeader } from './components/PopupPageHeader';
 import SkeletonCard from './components/SkeletonCard';
 import BlockedAccounts from './BlockedAccounts';
 import AddBlockedAccount from './AddBlockedAccount';
@@ -2153,154 +2154,175 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 	const renderTokenDetailEditView = () => {
 		if (!selectedToken) {
 			return (
-				<div className="contacts-content developer-content">
-					<div className="unified-page-header">
-						<h1>Token Not Found</h1>
-						<p>Selected token could not be found</p>
+				<PopupShellAction
+					title="Token Not Found"
+					titleIcon={<Settings size={16} />}
+					onBack={handleBackButtonClick}
+					className="developer-page"
+				>
+					<div className="contacts-content developer-content">
+						<div style={{ margin: '24px 0' }}>
+							<PopupPageHeader
+								title="Token Not Found"
+								subtitle="Selected token could not be found"
+							/>
+						</div>
 					</div>
-				</div>
+				</PopupShellAction>
 			);
 		}
 
+		const footerContent = (
+			<>
+				<div className="operation-fee-row">
+					<span className="operation-fee-label">Operation Fee:</span>
+					<span className="operation-fee-value">
+						{!isFeeEnabled
+							? '-'
+							: feeLoading
+								? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
+								: feeError
+									? 'Error'
+									: (feeKta ?? '—')}
+					</span>
+				</div>
+				<ActionButton
+					type="button"
+					label={isSavingTokenDetails ? 'Saving…' : 'Save'}
+					icon={isSavingTokenDetails ? <Loader2 size={16} className="animate-spin" /> : undefined}
+					variant="primary"
+					fullWidth
+					disabled={isSavingTokenDetails}
+					onClick={async () => {
+						if (!selectedToken) {
+							navigateBack({ fallbackView: 'token-detail' });
+							return;
+						}
+
+						const trimmedName = tokenDetailDraft.name.trim();
+						const trimmedTicker = tokenDetailDraft.ticker.trim().toUpperCase();
+
+						try {
+							setIsSavingTokenDetails(true);
+
+							if (!client) {
+								throw new Error('Wallet session is locked. Please unlock to continue.');
+							}
+
+							// First check permissions before attempting to update
+							if (!adminAddress) {
+								throw new Error('Admin address is required to update token information.');
+							}
+
+							const token = toTokenAddress(selectedToken.address);
+							const permissionCheck = await getTokenPermissionSummary({
+								client,
+								token,
+								accountAddress: adminAddress
+							});
+
+							if (!permissionCheck.hasPermissions) {
+								throw new Error(`You don't have permission to edit this token. ${permissionCheck.error ?? ''}`.trim());
+							}
+
+							if (!permissionCheck.isOwner && !permissionCheck.isAdmin && !permissionCheck.canUpdateInfo) {
+								throw new Error(
+									`You need OWNER, ADMIN, or UPDATE_INFO permissions to edit this token. Current permissions: ${permissionCheck.permissions.join(', ')}`
+								);
+							}
+
+							await updateTokenInfoHelper({
+								client,
+								token,
+								adminAddress,
+								name: trimmedName || selectedToken.name,
+								ticker: trimmedTicker || selectedToken.ticker || ''
+							});
+
+							// Reflect in local UI state after successful publish
+							setselectedToken({
+								...selectedToken,
+								name: trimmedName || selectedToken.name,
+								ticker: trimmedTicker || selectedToken.ticker
+							});
+
+							// Navigate back on success
+							navigateBack({ fallbackView: 'token-detail' });
+						} catch (error) {
+							secureLogger.error('Failed to save token details:', error);
+
+							// Show user-friendly error message
+							const errorMessage = error instanceof Error ? error.message : 'Failed to save token details';
+							alert(`Error: ${errorMessage}\n\nThis token may have been created by a different account. Only the token owner or admin can edit token information.`);
+						} finally {
+							setIsSavingTokenDetails(false);
+						}
+					}}
+				/>
+			</>
+		);
+
 		return (
-			<div className="contacts-content developer-content developer-content--token-detail-edit">
-				<div className="token-detail-edit-layout">
-					<div className="unified-page-header token-detail-edit-header">
-						<h1>Token Details</h1>
-						<p>Edit the basic token information visible to users</p>
-					</div>
-
-					<div className="token-detail-edit-body">
-						<form className="token-detail-form token-detail-edit-form">
-							<div className="token-detail-form-fields">
-								<div className="token-detail-form-group">
-									<label className="token-detail-form-label" htmlFor="tokenDetailName">
-										Token Name
-									</label>
-									<input
-										id="tokenDetailName"
-										className="token-detail-input"
-										type="text"
-										placeholder={selectedToken.name || 'Enter token name'}
-										value={tokenDetailDraft.name}
-										onChange={(event) => {
-											setTokenDetailDraft((prev) => ({ ...prev, name: event.target.value }));
-										}}
-									/>
-								</div>
-
-								<div className="token-detail-form-group">
-									<label className="token-detail-form-label" htmlFor="tokenDetailTicker">
-										Token Ticker
-										<span className="token-detail-input-hint">4 letters maximum</span>
-									</label>
-									<input
-										id="tokenDetailTicker"
-										className="token-detail-input"
-										type="text"
-										placeholder={selectedToken.ticker || 'Enter ticker'}
-										value={tokenDetailDraft.ticker}
-										onChange={(event) => {
-											const value = event.target.value.toUpperCase();
-											setTokenDetailDraft((prev) => ({ ...prev, ticker: value }));
-										}}
-										maxLength={4}
-									/>
-								</div>
-
-							</div>
-						</form>
-					</div>
-
-					<div className="token-detail-edit-actions pinned-actions">
-						<div className="operation-fee-row">
-							<span className="operation-fee-label">Operation Fee:</span>
-							<span className="operation-fee-value">
-								{!isFeeEnabled
-									? '-'
-									: feeLoading
-										? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
-										: feeError
-											? 'Error'
-											: (feeKta ?? '—')}
-							</span>
+			<PopupShellAction
+				title="Token Details"
+				titleIcon={<Settings size={16} />}
+				onBack={handleBackButtonClick}
+				footer={footerContent}
+				className="developer-page"
+			>
+				<div className="contacts-content developer-content developer-content--token-detail-edit">
+					<div className="token-detail-edit-layout">
+						<div style={{ margin: '24px 0' }}>
+							<PopupPageHeader
+								title="Token Details"
+								subtitle="Edit the basic token information visible to users"
+							/>
 						</div>
-						<ActionButton
-							type="button"
-							label={isSavingTokenDetails ? 'Saving…' : 'Save'}
-							icon={isSavingTokenDetails ? <Loader2 size={16} className="animate-spin" /> : undefined}
-							variant="primary"
-							fullWidth
-							disabled={isSavingTokenDetails}
-							onClick={async () => {
-								if (!selectedToken) {
-									navigateBack({ fallbackView: 'token-detail' });
-									return;
-								}
 
-								const trimmedName = tokenDetailDraft.name.trim();
-								const trimmedTicker = tokenDetailDraft.ticker.trim().toUpperCase();
+						<div className="token-detail-edit-body">
+							<form className="token-detail-form token-detail-edit-form">
+								<div className="token-detail-form-fields">
+									<div className="token-detail-form-group">
+										<label className="token-detail-form-label" htmlFor="tokenDetailName">
+											Token Name
+										</label>
+										<input
+											id="tokenDetailName"
+											className="token-detail-input"
+											type="text"
+											placeholder={selectedToken.name || 'Enter token name'}
+											value={tokenDetailDraft.name}
+											onChange={(event) => {
+												setTokenDetailDraft((prev) => ({ ...prev, name: event.target.value }));
+											}}
+										/>
+									</div>
 
-								try {
-									setIsSavingTokenDetails(true);
+									<div className="token-detail-form-group">
+										<label className="token-detail-form-label" htmlFor="tokenDetailTicker">
+											Token Ticker
+											<span className="token-detail-input-hint">4 letters maximum</span>
+										</label>
+										<input
+											id="tokenDetailTicker"
+											className="token-detail-input"
+											type="text"
+											placeholder={selectedToken.ticker || 'Enter ticker'}
+											value={tokenDetailDraft.ticker}
+											onChange={(event) => {
+												const value = event.target.value.toUpperCase();
+												setTokenDetailDraft((prev) => ({ ...prev, ticker: value }));
+											}}
+											maxLength={4}
+										/>
+									</div>
 
-									if (!client) {
-										throw new Error('Wallet session is locked. Please unlock to continue.');
-									}
-
-									// First check permissions before attempting to update
-									if (!adminAddress) {
-										throw new Error('Admin address is required to update token information.');
-									}
-
-									const token = toTokenAddress(selectedToken.address);
-									const permissionCheck = await getTokenPermissionSummary({
-										client,
-										token,
-										accountAddress: adminAddress
-									});
-
-									if (!permissionCheck.hasPermissions) {
-										throw new Error(`You don't have permission to edit this token. ${permissionCheck.error ?? ''}`.trim());
-									}
-
-									if (!permissionCheck.isOwner && !permissionCheck.isAdmin && !permissionCheck.canUpdateInfo) {
-										throw new Error(
-											`You need OWNER, ADMIN, or UPDATE_INFO permissions to edit this token. Current permissions: ${permissionCheck.permissions.join(', ')}`
-										);
-									}
-
-									await updateTokenInfoHelper({
-										client,
-										token,
-										adminAddress,
-										name: trimmedName || selectedToken.name,
-										ticker: trimmedTicker || selectedToken.ticker || ''
-									});
-
-									// Reflect in local UI state after successful publish
-									setselectedToken({
-										...selectedToken,
-										name: trimmedName || selectedToken.name,
-										ticker: trimmedTicker || selectedToken.ticker
-									});
-
-									// Navigate back on success
-									navigateBack({ fallbackView: 'token-detail' });
-								} catch (error) {
-									secureLogger.error('Failed to save token details:', error);
-
-									// Show user-friendly error message
-									const errorMessage = error instanceof Error ? error.message : 'Failed to save token details';
-									alert(`Error: ${errorMessage}\n\nThis token may have been created by a different account. Only the token owner or admin can edit token information.`);
-								} finally {
-									setIsSavingTokenDetails(false);
-								}
-							}}
-						/>
+								</div>
+							</form>
+						</div>
 					</div>
 				</div>
-			</div>
+			</PopupShellAction>
 		);
 	};
 
@@ -2512,13 +2534,87 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 
 	// Render wallet access view
 	const renderWalletAccessView = () => {
+		const footer = (
+			<>
+				<div className="operation-fee-row">
+					<span className="operation-fee-label">Operation Fee:</span>
+					<span className="operation-fee-value">
+						{!isFeeEnabled
+							? '-'
+							: feeLoading
+								? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
+								: feeError
+									? 'Error'
+									: (feeKta ?? '—')}
+					</span>
+				</div>
+				<ActionButton
+					type="button"
+					variant="primary"
+					label={isSavingWalletAccess ? "Saving..." : "Save"}
+					icon={isSavingWalletAccess ? <Loader2 size={16} className="animate-spin" /> : undefined}
+					disabled={isSavingWalletAccess}
+					onClick={async () => {
+						if (!selectedToken || !client) {
+							secureLogger.error('No selected token or client available');
+							return;
+						}
+
+						setIsSavingWalletAccess(true);
+						try {
+							secureLogger.info('Saving wallet access', {
+								mode: walletAccessMode,
+								tokenAddress: selectedToken.address
+							});
+
+							// Get the token account
+							const tokenAccount = toTokenAddress(selectedToken.address);
+
+							// Set the token access using our SDK function
+							const transactionHash = await setTokenAccessSDK(client, tokenAccount, walletAccessMode);
+
+							secureLogger.info('Wallet access saved successfully', { transactionHash });
+
+							// Update the selected token's access mode in local state
+							setselectedToken({
+								...selectedToken,
+								accessMode: walletAccessMode
+							});
+
+							// Refresh token state from blockchain
+							await fetchTokenState({
+								...selectedToken,
+								accessMode: walletAccessMode
+							});
+
+							// Navigate back to token detail
+							navigateBack({ fallbackView: 'token-detail' });
+						} catch (error) {
+							secureLogger.error('❌ Failed to save wallet access:', error);
+							// You could add a toast notification here
+							const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+							alert(`Failed to save wallet access: ${errorMessage}`);
+						} finally {
+							setIsSavingWalletAccess(false);
+						}
+					}}
+				/>
+			</>
+		);
+
 		return (
-			<div className="contacts-content developer-content developer-content--token-form developer-content--wallet-access token-form-page">
+			<PopupShellAction
+				title="Public Access"
+				titleIcon={<Globe2 size={16} />}
+				onBack={() => navigateBack({ fallbackView: 'token-detail' })}
+				footer={footer}
+				className="token-form-page"
+			>
 				<div className="token-form-layout">
-					<div className="unified-page-header token-form-header">
-						<h1>Public Access</h1>
-						<p>Configure who can access and use this token</p>
-					</div>
+					<PopupPageHeader
+						title="Public Access"
+						subtitle="Configure who can access and use this token"
+					/>
 
 					<div className="token-form-body">
 						<div className="token-form-fields">
@@ -2563,74 +2659,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 							</div>
 						</div>
 					</div>
-
-					<div className="pinned-actions token-form-actions">
-						<div className="operation-fee-row">
-							<span className="operation-fee-label">Operation Fee:</span>
-							<span className="operation-fee-value">
-								{!isFeeEnabled
-									? '-'
-									: feeLoading
-										? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
-										: feeError
-											? 'Error'
-											: (feeKta ?? '—')}
-							</span>
-						</div>
-						<ActionButton
-							type="button"
-							variant="primary"
-							label={isSavingWalletAccess ? "Saving..." : "Save"}
-							icon={isSavingWalletAccess ? <Loader2 size={16} className="animate-spin" /> : undefined}
-							disabled={isSavingWalletAccess}
-							onClick={async () => {
-								if (!selectedToken || !client) {
-									secureLogger.error('No selected token or client available');
-									return;
-								}
-
-								setIsSavingWalletAccess(true);
-								try {
-									secureLogger.info('Saving wallet access', {
-										mode: walletAccessMode,
-										tokenAddress: selectedToken.address
-									});
-
-									// Get the token account
-									const tokenAccount = toTokenAddress(selectedToken.address);
-
-									// Set the token access using our SDK function
-									const transactionHash = await setTokenAccessSDK(client, tokenAccount, walletAccessMode);
-
-									secureLogger.info('Wallet access saved successfully', { transactionHash });
-
-									// Update the selected token's access mode in local state
-									setselectedToken({
-										...selectedToken,
-										accessMode: walletAccessMode
-									});
-
-									// Refresh token state from blockchain
-									await fetchTokenState({
-										...selectedToken,
-										accessMode: walletAccessMode
-									});
-
-									// Navigate back to token detail
-									navigateBack({ fallbackView: 'token-detail' });
-								} catch (error) {
-									secureLogger.error('❌ Failed to save wallet access:', error);
-									// You could add a toast notification here
-									const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-									alert(`Failed to save wallet access: ${errorMessage}`);
-								} finally {
-									setIsSavingWalletAccess(false);
-								}
-							}}
-						/>
-					</div>
 				</div>
-			</div>
+			</PopupShellAction>
 		);
 	};
 
@@ -2760,6 +2790,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 					}
 					navigateBack();
 				}}
+				onBack={handleBackButtonClick}
 				userClient={client || undefined}
 				tokenAccount={tokenAccount}
 			/>
@@ -2803,6 +2834,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 					setApprovedAccountsReloadKey(prev => prev + 1);
 					navigateBack();
 				}}
+				onBack={handleBackButtonClick}
 				userClient={client || undefined}
 				tokenAccount={tokenAccount}
 			/>
@@ -2878,74 +2910,78 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 			: viewSupply.history;
 
 		return (
-			<div className="developer-container">
-				{/* Content */}
-				<div className="contacts-content developer-content">
-					<div className="unified-page-header">
-						<h1>Past Distribution</h1>
-						<p>View the history of token distributions and supply activities</p>
-					</div>
+			<PopupShellAction
+				title="Past Distribution"
+				titleIcon={<Activity size={16} />}
+				onBack={() => navigateTo('token-supply', {
+					skipHistory: true,
+					duration: 0
+				})}
+			>
+				<PopupPageHeader
+					title="Past Distribution"
+					subtitle="View the history of token distributions and supply activities"
+				/>
 
-					<div className="unified-section-header">
-						<h3>Distribution History</h3>
-						<Button
-							type="button"
-							className="contacts-add-text"
-							onClick={() => refreshSupplyState({ withHistory: true })}
-							disabled={isRefreshingSupply}
-							variant="surface"
-							size="compact"
-						>
-							{isRefreshingSupply ? (
-								<Loader2 size={14} className="animate-spin" />
-							) : (
-								<RefreshCcw size={14} />
-							)}
-							<span>Refresh</span>
-						</Button>
-					</div>
+				<div className="unified-section-header">
+					<h3>Distribution History</h3>
+					<Button
+						type="button"
+						className="contacts-add-text"
+						onClick={() => refreshSupplyState({ withHistory: true })}
+						disabled={isRefreshingSupply}
+						variant="surface"
+						size="compact"
+					>
+						{isRefreshingSupply ? (
+							<Loader2 size={14} className="animate-spin" />
+						) : (
+							<RefreshCcw size={14} />
+						)}
+						<span>Refresh</span>
+					</Button>
+				</div>
 
-					<div className="virtualized-contacts-list">
-						<div className="contacts-list" aria-live="polite">
-							{!viewSupply || (historyEntries.length === 0 && isRefreshingSupply) ? (
-								<div className="contacts-empty">
-									<Loader2 size={18} className="animate-spin" />
-									<span>Fetching distribution history...</span>
-								</div>
-							) : historyEntries.length === 0 ? (
-								<div className="contacts-empty">
-									<Activity size={18} />
-									<p>No supply activity yet.</p>
-								</div>
-							) : (
-								historyEntries.map((entry) => (
-									<div key={entry.id} className="contacts-row">
-										<div className="contacts-row-avatar" aria-hidden="true">
-											<Activity size={18} />
+				<div className="virtualized-contacts-list">
+					<div className="contacts-list" aria-live="polite">
+						{!viewSupply || (historyEntries.length === 0 && isRefreshingSupply) ? (
+							<div className="contacts-empty">
+								<Loader2 size={18} className="animate-spin" />
+								<span>Fetching distribution history...</span>
+							</div>
+						) : historyEntries.length === 0 ? (
+							<div className="contacts-empty">
+								<Activity size={18} />
+								<p>No supply activity yet.</p>
+							</div>
+						) : (
+							historyEntries.map((entry) => (
+								<div key={entry.id} className="contacts-row">
+									<div className="contacts-row-avatar" aria-hidden="true">
+										<Activity size={18} />
+									</div>
+									<div className="contacts-row-info">
+										<div className="contacts-row-name">
+											{entry.type === 'mint' ? 'Minted' :
+												entry.type === 'burn' ? 'Burned' :
+													entry.type === 'distribute' ? 'Distributed' : entry.type}
 										</div>
-										<div className="contacts-row-info">
-											<div className="contacts-row-name">
-												{entry.type === 'mint' ? 'Minted' :
-													entry.type === 'burn' ? 'Burned' :
-														entry.type === 'distribute' ? 'Distributed' : entry.type}
-											</div>
-											<div className="contacts-row-address">
-												{entry.formattedAmount} {selectedToken.ticker}
-												{entry.counterparty && ` → ${entry.counterparty}`}
-											</div>
-										</div>
-										<div className="contacts-row-actions">
-											<div className="contacts-row-date">
-												{new Date(entry.timestamp).toLocaleString()}
-											</div>
+										<div className="contacts-row-address">
+											{entry.formattedAmount} {selectedToken.ticker}
+											{entry.counterparty && ` → ${entry.counterparty}`}
 										</div>
 									</div>
-								))
-							)}
-						</div>
+									<div className="contacts-row-actions">
+										<div className="contacts-row-date">
+											{new Date(entry.timestamp).toLocaleString()}
+										</div>
+									</div>
+								</div>
+							))
+						)}
 					</div>
 				</div>
-			</div>
+			</PopupShellAction>
 		);
 	}, [selectedToken, supplyState, tokenState, isRefreshingSupply, refreshSupplyState]);
 
@@ -3251,32 +3287,53 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 		}
 	};
 
+	// List of views that handle their own shell (header/footer/scroll)
+	const VIEWS_WITH_OWN_SHELL: DeveloperView[] = [
+		'burn-tokens',
+		'mint-tokens',
+		'distribute-tokens',
+		'wallet-access',
+		'past-distribution',
+		'add-approved-account',
+		'add-admin',
+		'add-blocked-account',
+		'token-detail-edit'
+	];
+
+	const renderPanelContent = (view: DeveloperView) => {
+		const content = renderView(view);
+		const hasOwnShell = VIEWS_WITH_OWN_SHELL.includes(view);
+
+		if (hasOwnShell) {
+			return (
+				<div className={`developer-content developer-content--${view}`} style={{ width: '100%', height: '100%' }}>
+					{content}
+				</div>
+			);
+		}
+
+		return (
+			<PopupShellAction
+				title={getPageTitle(view)}
+				titleIcon={getPageIcon(view)}
+				onBack={view !== 'token-creation-processing' && view !== 'token-creation-result' ? handleBackButtonClick : undefined}
+				className="developer-page"
+			>
+				<div className={`developer-content developer-content--${view}`} style={{ display: 'flex', flexDirection: 'column' }}>
+					{content}
+				</div>
+			</PopupShellAction>
+		);
+	};
+
 	return (
 		<div className={stageClasses.join(' ')} data-direction={viewDirection}>
 			<div className="developer-panel developer-panel--current sliding-panel sliding-panel--current">
-				<PopupShellAction
-					title={getPageTitle(activeView)}
-					titleIcon={getPageIcon(activeView)}
-					onBack={activeView !== 'token-creation-processing' && activeView !== 'token-creation-result' ? handleBackButtonClick : undefined}
-					className="developer-page"
-				>
-					<div className={`developer-content developer-content--${activeView}`} style={{ display: 'flex', flexDirection: 'column' }}>
-						{renderView(activeView)}
-					</div>
-				</PopupShellAction>
+				{renderPanelContent(activeView)}
 			</div>
 			{isViewAnimating && previousView ? (
 				<div className="developer-panel developer-panel--previous sliding-panel sliding-panel--previous">
-					<PopupShellAction
-						title={getPageTitle(previousView)}
-						titleIcon={getPageIcon(previousView)}
-						onBack={previousView !== 'token-creation-processing' && previousView !== 'token-creation-result' ? handleBackButtonClick : undefined}
-						className="developer-page"
-					>
-						<div className="developer-content" style={{ display: 'flex', flexDirection: 'column' }}>
-							{renderView(previousView)}
-						</div>
-					</PopupShellAction>
+					{renderPanelContent(previousView)}
 				</div>
 			) : null}
 		</div>

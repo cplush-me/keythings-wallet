@@ -42,7 +42,7 @@ const BlockedAccountRow: React.FC<{
 			}
 		};
 		void load();
-		return() => {
+		return () => {
 			cancelled = true;
 		};
 	}, [account.account]);
@@ -52,10 +52,10 @@ const BlockedAccountRow: React.FC<{
 			return;
 		}
 		const timeout = window.setTimeout(() => setCopied(false), 1200);
-		return() => window.clearTimeout(timeout);
+		return () => window.clearTimeout(timeout);
 	}, [copied]);
 
-	return(
+	return (
 		<div className="contacts-row">
 			<div className="contacts-row-avatar" aria-hidden="true">
 				<UserX size={18} />
@@ -185,10 +185,10 @@ const BlockedAccounts: React.FC<BlockedAccountsProps> = ({ onAddBlockedAccount, 
 	};
 
 	const sortedAccounts = useMemo(() => {
-		return[...accounts].sort((a, b) => a.account.localeCompare(b.account));
+		return [...accounts].sort((a, b) => a.account.localeCompare(b.account));
 	}, [accounts]);
 
-	return(
+	return (
 		<div className="contacts-content developer-content">
 			<div className="unified-page-header">
 				<h1>Blocked Accounts</h1>

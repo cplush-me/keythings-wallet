@@ -6,7 +6,7 @@ import { secureLogger } from '~/lib/secure-logger';
 import ActionButton from './components/ActionButton';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
 import { validateKeetaAddress } from '~/lib/input-validation';
-import { getContacts, type ContactRecord } from '~/lib/contacts';
+import { getContacts, getContactNetworkIconUrl, type ContactRecord } from '~/lib/contacts';
 import {
 	detectAndReportFormTampering,
 	sanitizeAndReportInput,
@@ -138,7 +138,7 @@ const AddStorageAdmin: React.FC<AddStorageAdminProps> = ({
 	// Calculate operation fee
 	const trimmedAddress = address.trim();
 	const addressValidationError = (() => {
-		if (!trimmedAddress) return'Address is required.';
+		if (!trimmedAddress) return 'Address is required.';
 		try {
 			validateKeetaAddress(trimmedAddress);
 			return null;
@@ -156,13 +156,13 @@ const AddStorageAdmin: React.FC<AddStorageAdminProps> = ({
 			.filter(p => p.checked)
 			.map(p => {
 				switch (p.id) {
-					case 'ADMIN': return'ADMIN';
-					case 'UPDATE_INFO': return'UPDATE_INFO';
-					case 'STORAGE_DEPOSIT': return'STORAGE_DEPOSIT';
-					case 'STORAGE_CAN_HOLD': return'STORAGE_CAN_HOLD';
-					case 'ADD_ACCESS': return'PERMISSION_DELEGATE_ADD';
-					case 'REMOVE_ACCESS': return'PERMISSION_DELEGATE_REMOVE';
-					default: return'ADMIN';
+					case 'ADMIN': return 'ADMIN';
+					case 'UPDATE_INFO': return 'UPDATE_INFO';
+					case 'STORAGE_DEPOSIT': return 'STORAGE_DEPOSIT';
+					case 'STORAGE_CAN_HOLD': return 'STORAGE_CAN_HOLD';
+					case 'ADD_ACCESS': return 'PERMISSION_DELEGATE_ADD';
+					case 'REMOVE_ACCESS': return 'PERMISSION_DELEGATE_REMOVE';
+					default: return 'ADMIN';
 				}
 			});
 	}, [permissions]);
@@ -192,16 +192,16 @@ const AddStorageAdmin: React.FC<AddStorageAdminProps> = ({
 	const handlePermissionChange = useCallback((permissionId: string, checked: boolean) => {
 		setPermissions(prev => prev.map(perm => {
 			if (perm.id === permissionId) {
-				return{ ...perm, checked };
+				return { ...perm, checked };
 			}
 			// If Admin is checked, check all other present permissions usually implied by admin or commonly added
 			// For storage, ADMIN implies most things, but we'll check all boxes for UI clarity
 			if (permissionId === 'ADMIN' && checked) {
-				return{ ...perm, checked: true };
+				return { ...perm, checked: true };
 			}
 			// If Admin is unchecked, uncheck all other permissions
 			if (permissionId === 'ADMIN' && !checked) {
-				return{ ...perm, checked: false };
+				return { ...perm, checked: false };
 			}
 			return perm;
 		}));
@@ -334,14 +334,14 @@ const AddStorageAdmin: React.FC<AddStorageAdminProps> = ({
 		</>
 	);
 
-	return(
+	return (
 		<PopupShellAction
 			title="Add Storage Permissions"
 			onBack={onClose}
 			footer={footerContent}
 			className="developer-container"
 		>
-			<div className="contacts-content developer-content developer-content--token-form developer-content--add-admin token-form-page">
+			<div className="contacts-content developer-content developer-content--token-form developer-content--add-admin developer-content--add-storage-admin token-form-page">
 				<div className="token-form-layout">
 					<div className="unified-page-header token-form-header">
 						<h1>Add Storage Permissions</h1>
@@ -461,8 +461,15 @@ const AddStorageAdmin: React.FC<AddStorageAdminProps> = ({
 														onClick={() => handleContactSelect(contact)}
 														variant="surface"
 													>
-														<div className="send-contacts-menu-avatar">
+														<div className="send-contacts-menu-avatar" aria-hidden="true">
 															<UserRoundPlus size={16} />
+															<div className="send-contacts-menu-avatar-indicator">
+																<img
+																	src={getContactNetworkIconUrl(contact.network)}
+																	alt=""
+																	className="send-contacts-menu-avatar-indicator-image"
+																/>
+															</div>
 														</div>
 														<div className="send-contacts-menu-info">
 															<span className="send-contacts-menu-name">{contact.name}</span>

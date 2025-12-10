@@ -212,27 +212,27 @@ export default function Dashboard() {
 	const [balance, setBalance] = React.useState<string>('\u2014');
 	const initialDashboardView = React.useMemo<DashboardView>(() => {
 		if (typeof window === 'undefined') {
-			return'overview';
+			return 'overview';
 		}
 
 		const pendingRaw = window.localStorage.getItem(PENDING_VERIFICATION_STORAGE_KEY);
 		if (pendingRaw) {
 			const pendingParsed = PendingCertificateSchema.safeParse(safeParseJsonSimple(pendingRaw));
 			if (pendingParsed.success) {
-				return'certificates';
+				return 'certificates';
 			}
 		}
 
 		const raw = window.localStorage.getItem(DASHBOARD_VIEW_STORAGE_KEY);
 		if (!raw) {
-			return'overview';
+			return 'overview';
 		}
 
 		const parsed = safeParseJsonSimple(raw);
 		const result = StoredDashboardViewSchema.safeParse(parsed);
 
 		if (!result.success) {
-			return'overview';
+			return 'overview';
 		}
 
 		// Check if persistence has expired (30-second TTL)
@@ -241,7 +241,7 @@ export default function Dashboard() {
 			// Clear expired persistence
 			window.localStorage.removeItem(DASHBOARD_VIEW_STORAGE_KEY);
 
-			return'overview';
+			return 'overview';
 		}
 
 		return result.data.view;
@@ -321,7 +321,7 @@ export default function Dashboard() {
 
 	const activeAccountKey = React.useMemo(() => {
 		const accountKey = account?.publicKeyString?.toString?.() ?? 'anonymous';
-		return`${accountKey}:${network ?? 'unknown'}`;
+		return `${accountKey}:${network ?? 'unknown'}`;
 	}, [account?.publicKeyString, network]);
 
 	const handleRecoverFromVotingConflict = useCallback(async () => {
@@ -397,7 +397,7 @@ export default function Dashboard() {
 			balances?: NormalizedBalance[]
 		): Promise<{ formatted: string; info: { amount: bigint; decimalPlaces: number; fieldType: TokenFieldType; ticker: string } | null }> => {
 			if (!account) {
-				return{ formatted: 'â€”', info: null };
+				return { formatted: 'â€”', info: null };
 			}
 
 			const metadataKey = `${network ?? 'unknown'}:${baseTokenAddress ?? 'base-token'}`;
@@ -423,7 +423,7 @@ export default function Dashboard() {
 						const cachedMetadata = baseTokenMetadataCacheRef.current.get(metadataKey);
 
 						if (cachedMetadata) {
-							return{
+							return {
 								formatted: formatBalance(balanceValue, cachedMetadata.decimalPlaces, cachedMetadata.fieldType, cachedMetadata.ticker),
 								info: {
 									amount: balanceValue,
@@ -451,7 +451,7 @@ export default function Dashboard() {
 
 						baseTokenMetadataCacheRef.current.set(metadataKey, { decimalPlaces, fieldType, ticker });
 
-						return{
+						return {
 							formatted: formatBalance(balanceValue, decimalPlaces, fieldType, ticker),
 							info: {
 								amount: balanceValue,
@@ -468,7 +468,7 @@ export default function Dashboard() {
 					if (baseBalance !== null && baseBalance !== undefined) {
 						const cachedMetadata = baseTokenMetadataCacheRef.current.get(metadataKey);
 						if (cachedMetadata) {
-							return{
+							return {
 								formatted: formatBalance(baseBalance, cachedMetadata.decimalPlaces, cachedMetadata.fieldType, cachedMetadata.ticker),
 								info: {
 									amount: baseBalance,
@@ -479,7 +479,7 @@ export default function Dashboard() {
 							};
 						}
 
-						return{
+						return {
 							formatted: formatBalance(baseBalance, 0, 'decimalPlaces', ''),
 							info: {
 								amount: baseBalance,
@@ -495,7 +495,7 @@ export default function Dashboard() {
 				secureLogger.warn('Balance fetch error', error);
 			}
 
-			return{ formatted: '\u2014', info: null };
+			return { formatted: '\u2014', info: null };
 		},
 		[account, allBalances, baseTokenAddress, client, fetchTokenMetadata, formatBalance, getBalance, network]
 	);
@@ -613,7 +613,7 @@ export default function Dashboard() {
 								metadata: processedData.metadata
 							};
 
-							return{ tokenRow, malformed: false } as const;
+							return { tokenRow, malformed: false } as const;
 						} catch (error) {
 							secureLogger.warn('Failed to process token metadata', { token: balanceEntry.token, error });
 							const fallback: TokenRow = {
@@ -624,7 +624,7 @@ export default function Dashboard() {
 								decimalPlaces: 0,
 								fieldType: 'decimalPlaces'
 							};
-							return{ tokenRow: fallback, malformed: true } as const;
+							return { tokenRow: fallback, malformed: true } as const;
 						}
 					})
 				);
@@ -756,7 +756,7 @@ export default function Dashboard() {
 
 		chrome.storage.onChanged.addListener(handleStorageChange);
 
-		return() => {
+		return () => {
 			chrome.storage.onChanged.removeListener(handleStorageChange);
 		};
 	}, []);
@@ -799,16 +799,16 @@ export default function Dashboard() {
 					const isFromSendFlow = current === 'send';
 
 					if (isSendToAddContact) {
-						return'forward';
+						return 'forward';
 					}
 					if (isAddContactBack) {
-						return'backward';
+						return 'backward';
 					}
 					if (isToSendFlow) {
-						return'forward';
+						return 'forward';
 					}
 					if (isFromSendFlow) {
-						return'backward';
+						return 'backward';
 					}
 
 					return defaultDirection;
@@ -1090,7 +1090,7 @@ export default function Dashboard() {
 		document.addEventListener('mousedown', handleClickOutside);
 		document.addEventListener('touchstart', handleClickOutside);
 
-		return() => {
+		return () => {
 			document.removeEventListener('mousedown', handleClickOutside);
 			document.removeEventListener('touchstart', handleClickOutside);
 		};
@@ -1162,7 +1162,7 @@ export default function Dashboard() {
 				goToView('send');
 			};
 
-			return(
+			return (
 				<div
 					className="token-card token-card--clickable"
 					key={token.token}
@@ -1204,11 +1204,11 @@ export default function Dashboard() {
 
 	const renderView = (view: DashboardView, options?: { isPrevious?: boolean }) => {
 		if (view === 'preferences') {
-			return<Preferences onClose={() => goToView('overview')} />;
+			return <Preferences onClose={() => goToView('overview')} />;
 		}
 
 		if (view === 'settings') {
-			return(
+			return (
 				<SettingsPanel
 					onClose={() => goToView('overview')}
 					onWalletDeleted={() => {
@@ -1220,7 +1220,7 @@ export default function Dashboard() {
 		}
 
 		if (view === 'contacts') {
-			return(
+			return (
 				<PopupShellAction
 					title="Contacts"
 					titleIcon={<UserRoundPlus size={16} />}
@@ -1232,11 +1232,11 @@ export default function Dashboard() {
 		}
 
 		if (view === 'certificates') {
-			return<Certificates onBack={handleContactsBack} />;
+			return <Certificates onBack={handleContactsBack} />;
 		}
 
 		if (view === 'connected-dapps') {
-			return(
+			return (
 				<PopupShellAction
 					title="Connected dapps"
 					titleIcon={<Globe2 size={16} />}
@@ -1249,22 +1249,17 @@ export default function Dashboard() {
 
 
 		if (view === 'add-contact') {
-			return(
-				<PopupShellAction
-					title="Add Contact"
-					titleIcon={<UserRoundPlus size={16} />}
+			return (
+				<AddContact
+					onComplete={handleAddContactComplete}
+					initialAddress={contactPrefillAddress}
 					onBack={handleAddContactBack}
-				>
-					<AddContact
-						onComplete={handleAddContactComplete}
-						initialAddress={contactPrefillAddress}
-					/>
-				</PopupShellAction>
+				/>
 			);
 		}
 
 		if (view === 'buy-fiat') {
-			return(
+			return (
 				<PopupShellAction
 					title="Buy crypto"
 					titleIcon={<CreditCard size={16} />}
@@ -1278,7 +1273,7 @@ export default function Dashboard() {
 
 
 		if (view === 'send') {
-			return(
+			return (
 				<PopupShellAction
 					title="Send"
 					titleIcon={<Send size={16} />}
@@ -1311,7 +1306,7 @@ export default function Dashboard() {
 		}
 
 		if (view === 'swap') {
-			return(
+			return (
 				<PopupShellAction
 					title="Swap"
 					titleIcon={<ArrowUpDown size={16} />}
@@ -1331,7 +1326,7 @@ export default function Dashboard() {
 		}
 
 		if (view === 'receive') {
-			return(
+			return (
 				<PopupShellAction
 					title="Receive"
 					titleIcon={<QrCode size={16} />}
@@ -1348,7 +1343,7 @@ export default function Dashboard() {
 		}
 
 		if (view === 'supported-tokens') {
-			return(
+			return (
 				<PopupShellAction
 					title="Supported Tokens"
 					titleIcon={<Coins size={16} />}
@@ -1360,7 +1355,7 @@ export default function Dashboard() {
 		}
 
 		if (view === 'add-resolver') {
-			return(
+			return (
 				<PopupShellAction
 					title="Add Resolver"
 					titleIcon={<Server size={16} />}
@@ -1375,7 +1370,7 @@ export default function Dashboard() {
 		}
 
 		if (view === 'manage-tokens') {
-			return(
+			return (
 				<PopupShellAction
 					title="Manage Tokens"
 					titleIcon={<Coins size={16} />}
@@ -1392,7 +1387,7 @@ export default function Dashboard() {
 		}
 
 		if (view === 'create-token') {
-			return(
+			return (
 				<PopupShellAction
 					onBack={handleCreateTokenBack}
 					footer={createTokenFooter}
@@ -1407,7 +1402,7 @@ export default function Dashboard() {
 		}
 
 		if (view === 'create-storage') {
-			return(
+			return (
 				<PopupShellAction
 					title="Create Storage"
 					titleIcon={<HardDrive size={16} />}
@@ -1423,7 +1418,7 @@ export default function Dashboard() {
 		}
 
 		if (view === 'manage-storage') {
-			return(
+			return (
 				<ManageStorage
 					onCreateStorage={() => goToView('create-storage')}
 					onFooterChange={setManageStorageFooter}
@@ -1434,7 +1429,7 @@ export default function Dashboard() {
 
 		if (view === 'developer') {
 			const isPrevious = options?.isPrevious ?? false;
-			return(
+			return (
 				<DeveloperTools
 					key={`developer-${isPrevious ? 'previous' : 'current'}`}
 					onBack={handleDeveloperBack}
@@ -1445,7 +1440,7 @@ export default function Dashboard() {
 			);
 		}
 
-		return(
+		return (
 			<>
 				<div className="dashboard-view">
 					<div className="dashboard-navbar">
@@ -1507,7 +1502,7 @@ export default function Dashboard() {
 							<div className="balance-subtitle">
 								{(() => {
 									if (!baseTokenBalanceInfo || !ktaPriceData) {
-										return(
+										return (
 											<>
 												<span className="text-gray-300">$0.00</span>
 												<span className="ml-2 text-gray-400">(+0.00% 24h)</span>
@@ -1522,7 +1517,7 @@ export default function Dashboard() {
 										baseTokenBalanceInfo.fieldType
 									);
 
-									return(
+									return (
 										<>
 											<span className="text-gray-300">{ktaData.usdValue}</span>
 											<span className={`ml-2 ${ktaData.changeColor}`}>{ktaData.change24h}</span>
@@ -1652,7 +1647,7 @@ export default function Dashboard() {
 	const stageClasses = ['dashboard-stage', 'sliding-stage'];
 	if (isViewAnimating) stageClasses.push('dashboard-stage--animating', 'sliding-stage--animating');
 
-	return(
+	return (
 		<>
 			<div className="dashboard card card--full">
 				<div className={stageClasses.join(' ')} data-direction={viewDirection}>

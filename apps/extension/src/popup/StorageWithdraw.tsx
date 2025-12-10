@@ -34,7 +34,7 @@ const WithdrawFormSchema = z.object({
 		.regex(/^\d*\.?\d*$/, 'Amount must be a valid number.')
 		.refine((val) => {
 			const num = parseFloat(val);
-			return!isNaN(num) && num > 0;
+			return !isNaN(num) && num > 0;
 		}, 'Amount must be greater than 0.')
 });
 
@@ -179,10 +179,10 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 
 			// Sort: Base token first, then by amount (desc)
 			loadedAssets.sort((a, b) => {
-				if (a.isBaseToken) return-1;
+				if (a.isBaseToken) return -1;
 				if (b.isBaseToken) return 1;
 				if (b.amount > a.amount) return 1;
-				if (b.amount < a.amount) return-1;
+				if (b.amount < a.amount) return -1;
 				return 0;
 			});
 
@@ -335,213 +335,468 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 
 	const getPageTitle = () => {
 		switch (step) {
-			case 'review': return'Review Transaction';
-			case 'processing': return'Processing';
-			case 'result': return'Transaction Complete';
-			default: return'Withdraw Assets';
+			case 'review': return 'Review Transaction';
+			case 'processing': return 'Processing';
+			case 'result': return 'Transaction Complete';
+			default: return 'Withdraw Assets';
 		}
 	};
 
 	const getPageSubtitle = () => {
 		switch (step) {
-			case 'review': return'Double check the details before sending.';
-			case 'processing': return'Sending your transaction to the network.';
-			case 'result': return'Your assets have been sent successfully.';
-			default: return'Transfer tokens from this storage account.';
+			case 'review': return 'Double check the details before sending.';
+			case 'processing': return 'Sending your transaction to the network.';
+			case 'result': return 'Your assets have been sent successfully.';
+			default: return 'Transfer tokens from this storage account.';
 		}
 	};
 
 	const getTitleIcon = () => {
 		switch (step) {
-			case 'processing': return<Clock size={16} />;
-			case 'result': return<CheckCircle2 size={16} />;
+			case 'processing': return <Clock size={16} />;
+			case 'result': return <CheckCircle2 size={16} />;
 			case 'review': return undefined;
-			default: return<Send size={16} />;
+			default: return <Send size={16} />;
 		}
 	};
 
-	return(
+	return (
 		<PopupShellAction
 			title={getPageTitle()}
 			titleIcon={getTitleIcon()}
 			onBack={(step === 'processing' || step === 'result') ? undefined : (step === 'review' ? () => setStep('form') : onBack)}
-			className="storage-detail-page token-form-page"
+			className="token-form-page"
 		>
-			<div className="manage-storage-content">
-				{(step !== 'processing' && step !== 'result') && (
-					<PopupPageHeader
-						title={getPageTitle()}
-						subtitle={getPageSubtitle()}
-					/>
-				)}
+			{(step !== 'processing' && step !== 'result') && (
+				<PopupPageHeader
+					title={getPageTitle()}
+					subtitle={getPageSubtitle()}
+				/>
+			)}
 
-				{step === 'processing' ? (
-					<div className="send-processing" role="status" aria-live="polite">
-						<div className="send-processing-content">
-							<div className="send-processing-visual">
-								{processingVideoError ? (
-									<div className="send-processing-fallback" role="img" aria-label="Keeta avatar">
-										KEETA
-									</div>
-								) : (
-									<video
-										className="send-processing-video"
-										autoPlay
-										loop
-										muted
-										playsInline
-										onError={() => setProcessingVideoError(true)}
-										onLoadedData={() => setProcessingVideoError(false)}
-									>
-										<source src={PROCESSING_AVATAR_URL} type="video/mp4" />
-										Your browser does not support the video tag.
-									</video>
-								)}
-							</div>
-							<h2 className="send-processing-title">Processing Transaction</h2>
-							<p className="send-processing-description">
-								Please wait while your transaction is being processed...
-							</p>
-						</div>
-					</div>
-				) : step === 'result' ? (
-					<div className="send-result" role="status" aria-live="polite">
-						<div className="send-result-content">
-							<div className="send-result-icon">
-								<CheckCircle2 size={48} />
-							</div>
-							<h2 className="send-result-title">Transaction Complete</h2>
-							<p className="send-result-description">Your withdrawal was successful.</p>
-							<div className="mt-8 w-full max-w-xs mx-auto">
-								<Button
-									type="button"
-									variant="primary"
-									className="w-full"
-									onClick={onBack}
+			{step === 'processing' ? (
+				<div className="send-processing" role="status" aria-live="polite">
+					<div className="send-processing-content">
+						<div className="send-processing-visual">
+							{processingVideoError ? (
+								<div className="send-processing-fallback" role="img" aria-label="Keeta avatar">
+									KEETA
+								</div>
+							) : (
+								<video
+									className="send-processing-video"
+									autoPlay
+									loop
+									muted
+									playsInline
+									onError={() => setProcessingVideoError(true)}
+									onLoadedData={() => setProcessingVideoError(false)}
 								>
-									Close
-								</Button>
-							</div>
+									<source src={PROCESSING_AVATAR_URL} type="video/mp4" />
+									Your browser does not support the video tag.
+								</video>
+							)}
+						</div>
+						<h2 className="send-processing-title">Processing Transaction</h2>
+						<p className="send-processing-description">
+							Please wait while your transaction is being processed...
+						</p>
+					</div>
+				</div>
+			) : step === 'result' ? (
+				<div className="send-result" role="status" aria-live="polite">
+					<div className="send-result-content">
+						<div className="send-result-icon">
+							<CheckCircle2 size={48} />
+						</div>
+						<h2 className="send-result-title">Transaction Complete</h2>
+						<p className="send-result-description">Your withdrawal was successful.</p>
+						<div className="mt-8 w-full max-w-xs mx-auto">
+							<Button
+								type="button"
+								variant="primary"
+								className="w-full"
+								onClick={onBack}
+							>
+								Close
+							</Button>
 						</div>
 					</div>
-				) : step === 'form' ? (
-					<div className="manage-storage-scroll-container">
-						{/* From Section */}
-						<div className="token-field-section">
-							<h3 className="send-section-title">From</h3>
-							<FromSelector
-								walletName="Storage Account"
-								address={shortAddress(storageAddress)}
+				</div>
+			) : step === 'form' ? (
+				<>
+					{/* From Section */}
+					<div className="token-field-section">
+						<h3 className="send-section-title">From</h3>
+						<FromSelector
+							walletName="Storage Account"
+							address={shortAddress(storageAddress)}
+						/>
+					</div>
+
+					{/* Recipient Address Section - matching SendFlow "To address" */}
+					<div className="token-field-section">
+						<div className="send-section-header">
+							<h3 className="send-section-title">To address</h3>
+							<Button
+								type="button"
+								className="send-contacts-button"
+								onClick={() => setContactsMenuOpen(true)}
+								variant="surface"
+								size="compact"
+							>
+								<UserRoundPlus size={16} />
+								<span>Contacts</span>
+								<ChevronDown size={14} />
+							</Button>
+						</div>
+						<div className="send-input-wrapper">
+							<Input
+								type="text"
+								className="send-input"
+								placeholder="Enter a valid Keeta address"
+								value={withdrawForm.recipient}
+								onChange={(event) => handleWithdrawFieldChange('recipient', event.target.value)}
+								disabled={withdrawing}
+								autoComplete="off"
+							/>
+							{withdrawErrors.recipient ? (
+								<span className="send-field-error" role="alert">
+									{withdrawErrors.recipient}
+								</span>
+							) : null}
+						</div>
+					</div>
+
+					{/* Amount Section - matching SendFlow "Amount (Token)" */}
+					<div className="token-field-section">
+						<div className="send-section-header">
+							<h3 className="send-section-title">Amount (Token)</h3>
+							<Button
+								type="button"
+								className="send-max-button"
+								onClick={() => selectedAsset && handleWithdrawFieldChange('amount', selectedAsset.formatted)}
+								variant="surface"
+								size="compact"
+								disabled={!selectedAsset}
+							>
+								Available: {selectedAsset?.formatted ?? '0'}
+							</Button>
+						</div>
+						<div className="send-amount-input-container">
+							<Button
+								type="button"
+								className="send-token-selector"
+								onClick={() => setTokenSelectorOpen(true)}
+								variant="surface"
+								size="compact"
+							>
+								{selectedAsset ? (
+									<>
+										<div className="send-token-icon">
+											{(() => {
+												let iconSrc: string | null = null;
+												try {
+													let iconData = selectedAsset.metadata ? getTokenIconFromMetadata(selectedAsset.metadata) : null;
+													if (!iconData && selectedAsset.ticker === 'KTA') {
+														iconData = getBaseTokenIcon();
+													}
+													if (iconData) iconSrc = getTokenIconDataUrl(iconData);
+												} catch { }
+												if (!iconSrc) {
+													const fb = createFallbackTokenIcon(selectedAsset.ticker);
+													iconSrc = getTokenIconDataUrl(fb);
+												}
+												return <img src={iconSrc} alt={`${selectedAsset.ticker} icon`} />;
+											})()}
+										</div>
+										<span className="send-token-symbol">{selectedAsset.ticker || '—'}</span>
+									</>
+								) : (
+									<span className="send-token-placeholder">Select Token</span>
+								)}
+								<ChevronDown size={12} />
+							</Button>
+							<Input
+								type="text"
+								className="send-amount-input"
+								value={withdrawForm.amount}
+								onChange={(event) => handleWithdrawFieldChange('amount', event.target.value)}
+								placeholder="0.00"
+								inputMode="decimal"
+								autoComplete="off"
+								disabled={withdrawing}
 							/>
 						</div>
+						{withdrawErrors.amount ? (
+							<span className="send-field-error" role="alert">
+								{withdrawErrors.amount}
+							</span>
+						) : null}
+						{withdrawErrors.tokenAddress ? (
+							<span className="send-field-error" role="alert">
+								{withdrawErrors.tokenAddress}
+							</span>
+						) : null}
+					</div>
 
-						{/* Recipient Address Section - matching SendFlow "To address" */}
-						<div className="token-field-section">
-							<div className="send-section-header">
-								<h3 className="send-section-title">To address</h3>
-								<Button
-									type="button"
-									className="send-contacts-button"
-									onClick={() => setContactsMenuOpen(true)}
-									variant="surface"
-									size="compact"
-								>
-									<UserRoundPlus size={16} />
-									<span>Contacts</span>
-									<ChevronDown size={14} />
-								</Button>
-							</div>
-							<div className="send-input-wrapper">
-								<Input
-									type="text"
-									className="send-input"
-									placeholder="Enter a valid Keeta address"
-									value={withdrawForm.recipient}
-									onChange={(event) => handleWithdrawFieldChange('recipient', event.target.value)}
-									disabled={withdrawing}
-									autoComplete="off"
-								/>
-								{withdrawErrors.recipient ? (
-									<span className="send-field-error" role="alert">
-										{withdrawErrors.recipient}
-									</span>
-								) : null}
-							</div>
-						</div>
+					{/* Form-level error */}
+					<div
+						className="send-form-error"
+						role="alert"
+						aria-live="polite"
+						aria-atomic="true"
+					>
+						{withdrawErrors.form ?? ''}
+					</div>
 
-						{/* Amount Section - matching SendFlow "Amount (Token)" */}
-						<div className="token-field-section">
-							<div className="send-section-header">
-								<h3 className="send-section-title">Amount (Token)</h3>
-								<Button
-									type="button"
-									className="send-max-button"
-									onClick={() => selectedAsset && handleWithdrawFieldChange('amount', selectedAsset.formatted)}
-									variant="surface"
-									size="compact"
-									disabled={!selectedAsset}
-								>
-									Available: {selectedAsset?.formatted ?? '0'}
-								</Button>
-							</div>
-							<div className="send-amount-input-container">
-								<Button
-									type="button"
-									className="send-token-selector"
-									onClick={() => setTokenSelectorOpen(true)}
-									variant="surface"
-									size="compact"
-								>
-									{selectedAsset ? (
-										<>
-											<div className="send-token-icon">
-												{(() => {
-													let iconSrc: string | null = null;
-													try {
-														let iconData = selectedAsset.metadata ? getTokenIconFromMetadata(selectedAsset.metadata) : null;
-														if (!iconData && selectedAsset.ticker === 'KTA') {
-															iconData = getBaseTokenIcon();
-														}
-														if (iconData) iconSrc = getTokenIconDataUrl(iconData);
-													} catch { }
-													if (!iconSrc) {
-														const fb = createFallbackTokenIcon(selectedAsset.ticker);
-														iconSrc = getTokenIconDataUrl(fb);
-													}
-													return<img src={iconSrc} alt={`${selectedAsset.ticker} icon`} />;
-												})()}
-											</div>
-											<span className="send-token-symbol">{selectedAsset.ticker || '—'}</span>
-										</>
+					<div className="action-footer">
+						<Button
+							type="button"
+							variant="primary"
+							className="w-full"
+							onClick={handleReview}
+							disabled={withdrawing || !hasAccessToManage || !withdrawForm.tokenAddress || !withdrawForm.recipient || !withdrawForm.amount}
+						>
+							<Send size={16} className="mr-2" />
+							Review Transaction
+						</Button>
+					</div>
+
+					{/* Token Selector Modal */}
+					{tokenSelectorOpen && (
+						<div
+							className="token-selector-overlay"
+							onClick={() => setTokenSelectorOpen(false)}
+							role="dialog"
+							aria-modal="true"
+							aria-label="Select a token"
+						>
+							<div
+								className="token-selector-modal"
+								onClick={(e) => e.stopPropagation()}
+							>
+								<div className="token-selector-header">
+									<h3>Select a Token</h3>
+									<button
+										type="button"
+										className="token-selector-close"
+										onClick={() => setTokenSelectorOpen(false)}
+										aria-label="Close token selector"
+									>
+										<ArrowLeft size={20} />
+									</button>
+								</div>
+								<div className="token-selector-list">
+									{loadingAssets ? (
+										<div className="flex items-center justify-center py-4 text-muted">
+											<Loader2 size={16} className="animate-spin mr-2" />
+											<span>Loading balances...</span>
+										</div>
+									) : assets.length === 0 ? (
+										<div className="text-sm text-muted pl-1 py-4 text-center">
+											No assets found in this storage.
+										</div>
 									) : (
-										<span className="send-token-placeholder">Select Token</span>
-									)}
-									<ChevronDown size={12} />
-								</Button>
-								<Input
-									type="text"
-									className="send-amount-input"
-									value={withdrawForm.amount}
-									onChange={(event) => handleWithdrawFieldChange('amount', event.target.value)}
-									placeholder="0.00"
-									inputMode="decimal"
-									autoComplete="off"
-									disabled={withdrawing}
-								/>
-							</div>
-							{withdrawErrors.amount ? (
-								<span className="send-field-error" role="alert">
-									{withdrawErrors.amount}
-								</span>
-							) : null}
-							{withdrawErrors.tokenAddress ? (
-								<span className="send-field-error" role="alert">
-									{withdrawErrors.tokenAddress}
-								</span>
-							) : null}
-						</div>
+										<div className="token-card-list">
+											{assets.map((asset) => {
+												let iconSrc: string | null = null;
+												try {
+													let iconData = asset.metadata ? getTokenIconFromMetadata(asset.metadata) : null;
+													if (!iconData && asset.ticker === 'KTA') {
+														iconData = getBaseTokenIcon();
+													}
+													if (iconData) iconSrc = getTokenIconDataUrl(iconData);
+												} catch { }
 
-						{/* Form-level error */}
+												if (!iconSrc) {
+													const fb = createFallbackTokenIcon(asset.ticker);
+													iconSrc = getTokenIconDataUrl(fb);
+												}
+
+												const fallbackLabel = asset.ticker?.substring(0, 2).toUpperCase() || 'T';
+												const displayName =
+													(asset.name === 'Keeta Token' || asset.name === 'Keeta' || asset.name === 'KeetaNet Base Token for the Network') && asset.ticker === 'KTA'
+														? 'Keeta'
+														: asset.name || 'Unknown';
+
+												const isSelected = withdrawForm.tokenAddress === asset.tokenAddress;
+
+												return (
+													<div
+														key={asset.tokenAddress}
+														className={`token-card token-card--clickable${isSelected ? ' token-card--selected' : ''}`}
+														onClick={() => handleAssetClick(asset)}
+														role="button"
+														tabIndex={0}
+														onKeyDown={(e) => {
+															if (e.key === 'Enter' || e.key === ' ') {
+																e.preventDefault();
+																handleAssetClick(asset);
+															}
+														}}
+													>
+														<div className="token-card-icon">
+															{iconSrc ? (
+																<img src={iconSrc} alt={`${asset.ticker} icon`} />
+															) : (
+																<div className="token-card-fallback">
+																	<span>{fallbackLabel}</span>
+																</div>
+															)}
+														</div>
+														<div className="token-card-meta">
+															<span className="token-card-name">{displayName}</span>
+															{asset.ticker ? <span className="token-card-symbol">{asset.ticker}</span> : null}
+														</div>
+														<div className="token-card-amount">
+															<span className="token-card-amount-value">{asset.formatted}</span>
+															{asset.ticker ? <span className="token-card-amount-ticker">{asset.ticker}</span> : null}
+														</div>
+													</div>
+												);
+											})}
+										</div>
+									)}
+								</div>
+							</div>
+						</div>
+					)}
+
+					{/* Contacts Menu Modal */}
+					{contactsMenuOpen && (
+						<div className="send-contacts-menu-backdrop" onClick={() => setContactsMenuOpen(false)}>
+							<div
+								className="send-contacts-menu"
+								role="dialog"
+								aria-modal="true"
+								onClick={(e) => e.stopPropagation()}
+							>
+								<div className="send-contacts-menu-header">
+									<h3 className="send-contacts-menu-title">Select Contact</h3>
+									<Button
+										type="button"
+										className="send-contacts-menu-close"
+										onClick={() => setContactsMenuOpen(false)}
+										aria-label="Close contact menu"
+										variant="ghost"
+										size="compact"
+									>
+										<ArrowLeft size={16} />
+									</Button>
+								</div>
+								<div className="send-contacts-menu-content">
+									{loadingContacts ? (
+										<div className="send-contacts-loading">Loading contacts...</div>
+									) : (
+										<ul className="send-contacts-menu-list">
+											{/* Add Contact Row */}
+											<li>
+												<Button
+													type="button"
+													className="send-contacts-menu-item send-contacts-menu-item--add"
+													onClick={() => {
+														setContactsMenuOpen(false);
+														onNavigateToAddContact?.();
+													}}
+													variant="surface"
+												>
+													<div className="send-contacts-menu-avatar" aria-hidden="true">
+														<Plus size={16} />
+													</div>
+													<div className="send-contacts-menu-info">
+														<span className="send-contacts-menu-name">Add a new contact</span>
+													</div>
+												</Button>
+											</li>
+											{/* Existing Contacts */}
+											{contacts.map((contact) => (
+												<li key={contact.id}>
+													<Button
+														type="button"
+														className="send-contacts-menu-item"
+														onClick={() => handleSelectContact(contact)}
+														variant="surface"
+													>
+														<div className="send-contacts-menu-avatar" aria-hidden="true">
+															<UserRoundPlus size={16} />
+														</div>
+														<div className="send-contacts-menu-info">
+															<span className="send-contacts-menu-name">{contact.name}</span>
+															<span className="send-contacts-menu-address">{shortAddress(contact.address)}</span>
+														</div>
+													</Button>
+												</li>
+											))}
+										</ul>
+									)}
+								</div>
+							</div>
+						</div>
+					)}
+				</>
+			) : (
+				<>
+					<div className="send-review-container">
+						<section className="send-review-section">
+							<div className="send-review-list">
+								{/* Storage Account (From) */}
+								<div className="send-review-list-item">
+									<span className="send-review-label">From Storage</span>
+									<div className="send-review-value-group">
+										<span className="send-review-value">Storage Account</span>
+										<div className="send-review-address">
+											<Wallet size={14} className="wallet-icon" />
+											<span className="send-review-subvalue">{shortAddress(storageAddress)}</span>
+										</div>
+									</div>
+								</div>
+
+								{/* Recipient (To) */}
+								<div className="send-review-list-item">
+									<span className="send-review-label">To</span>
+									<div className="send-review-value-group">
+										<span className="send-review-value">{shortAddress(withdrawForm.recipient)}</span>
+										<div className="send-review-address">
+											<Wallet size={14} className="wallet-icon" />
+											<span className="send-review-subvalue">{shortAddress(withdrawForm.recipient)}</span>
+										</div>
+									</div>
+								</div>
+
+								{/* Amount & Token */}
+								<div className="send-review-list-item">
+									<span className="send-review-label">Amount</span>
+									<div className="send-review-value-group">
+										<span className="send-review-value send-review-value--number">
+											{withdrawForm.amount}
+										</span>
+										<div className="send-review-token-symbol">
+											<span>{selectedAsset?.ticker || 'TOKEN'}</span>
+											{selectedAsset && (
+												<div className="send-review-token-icon">
+													{(() => {
+														let iconSrc: string | null = null;
+														try {
+															const iconData = selectedAsset.metadata ? getTokenIconFromMetadata(selectedAsset.metadata) : null;
+															if (iconData) iconSrc = getTokenIconDataUrl(iconData);
+														} catch { }
+														if (!iconSrc) {
+															const fb = createFallbackTokenIcon(selectedAsset.ticker);
+															iconSrc = getTokenIconDataUrl(fb);
+														}
+														return <img src={iconSrc} alt="" />;
+													})()}
+												</div>
+											)}
+										</div>
+									</div>
+								</div>
+							</div>
+						</section>
+					</div>
+
+					{withdrawErrors.form && (
 						<div
 							className="send-form-error"
 							role="alert"
@@ -550,275 +805,31 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 						>
 							{withdrawErrors.form ?? ''}
 						</div>
+					)}
 
-						<div className="action-footer">
-							<Button
-								type="button"
-								variant="primary"
-								className="w-full"
-								onClick={handleReview}
-								disabled={withdrawing || !hasAccessToManage || !withdrawForm.tokenAddress || !withdrawForm.recipient || !withdrawForm.amount}
-							>
-								<Send size={16} className="mr-2" />
-								Review Transaction
-							</Button>
-						</div>
-
-						{/* Token Selector Modal */}
-						{tokenSelectorOpen && (
-							<div
-								className="token-selector-overlay"
-								onClick={() => setTokenSelectorOpen(false)}
-								role="dialog"
-								aria-modal="true"
-								aria-label="Select a token"
-							>
-								<div
-									className="token-selector-modal"
-									onClick={(e) => e.stopPropagation()}
-								>
-									<div className="token-selector-header">
-										<h3>Select a Token</h3>
-										<button
-											type="button"
-											className="token-selector-close"
-											onClick={() => setTokenSelectorOpen(false)}
-											aria-label="Close token selector"
-										>
-											<ArrowLeft size={20} />
-										</button>
-									</div>
-									<div className="token-selector-list">
-										{loadingAssets ? (
-											<div className="flex items-center justify-center py-4 text-muted">
-												<Loader2 size={16} className="animate-spin mr-2" />
-												<span>Loading balances...</span>
-											</div>
-										) : assets.length === 0 ? (
-											<div className="text-sm text-muted pl-1 py-4 text-center">
-												No assets found in this storage.
-											</div>
-										) : (
-											<div className="token-card-list">
-												{assets.map((asset) => {
-													let iconSrc: string | null = null;
-													try {
-														let iconData = asset.metadata ? getTokenIconFromMetadata(asset.metadata) : null;
-														if (!iconData && asset.ticker === 'KTA') {
-															iconData = getBaseTokenIcon();
-														}
-														if (iconData) iconSrc = getTokenIconDataUrl(iconData);
-													} catch { }
-
-													if (!iconSrc) {
-														const fb = createFallbackTokenIcon(asset.ticker);
-														iconSrc = getTokenIconDataUrl(fb);
-													}
-
-													const fallbackLabel = asset.ticker?.substring(0, 2).toUpperCase() || 'T';
-													const displayName =
-														(asset.name === 'Keeta Token' || asset.name === 'Keeta' || asset.name === 'KeetaNet Base Token for the Network') && asset.ticker === 'KTA'
-															? 'Keeta'
-															: asset.name || 'Unknown';
-
-													const isSelected = withdrawForm.tokenAddress === asset.tokenAddress;
-
-													return(
-														<div
-															key={asset.tokenAddress}
-															className={`token-card token-card--clickable${isSelected ? ' token-card--selected' : ''}`}
-															onClick={() => handleAssetClick(asset)}
-															role="button"
-															tabIndex={0}
-															onKeyDown={(e) => {
-																if (e.key === 'Enter' || e.key === ' ') {
-																	e.preventDefault();
-																	handleAssetClick(asset);
-																}
-															}}
-														>
-															<div className="token-card-icon">
-																{iconSrc ? (
-																	<img src={iconSrc} alt={`${asset.ticker} icon`} />
-																) : (
-																	<div className="token-card-fallback">
-																		<span>{fallbackLabel}</span>
-																	</div>
-																)}
-															</div>
-															<div className="token-card-meta">
-																<span className="token-card-name">{displayName}</span>
-																{asset.ticker ? <span className="token-card-symbol">{asset.ticker}</span> : null}
-															</div>
-															<div className="token-card-amount">
-																<span className="token-card-amount-value">{asset.formatted}</span>
-																{asset.ticker ? <span className="token-card-amount-ticker">{asset.ticker}</span> : null}
-															</div>
-														</div>
-													);
-												})}
-											</div>
-										)}
-									</div>
-								</div>
-							</div>
-						)}
-
-						{/* Contacts Menu Modal */}
-						{contactsMenuOpen && (
-							<div className="send-contacts-menu-backdrop" onClick={() => setContactsMenuOpen(false)}>
-								<div
-									className="send-contacts-menu"
-									role="dialog"
-									aria-modal="true"
-									onClick={(e) => e.stopPropagation()}
-								>
-									<div className="send-contacts-menu-header">
-										<h3 className="send-contacts-menu-title">Select Contact</h3>
-										<Button
-											type="button"
-											className="send-contacts-menu-close"
-											onClick={() => setContactsMenuOpen(false)}
-											aria-label="Close contact menu"
-											variant="ghost"
-											size="compact"
-										>
-											<ArrowLeft size={16} />
-										</Button>
-									</div>
-									<div className="send-contacts-menu-content">
-										{loadingContacts ? (
-											<div className="send-contacts-loading">Loading contacts...</div>
-										) : (
-											<ul className="send-contacts-menu-list">
-												{/* Add Contact Row */}
-												<li>
-													<Button
-														type="button"
-														className="send-contacts-menu-item send-contacts-menu-item--add"
-														onClick={() => {
-															setContactsMenuOpen(false);
-															onNavigateToAddContact?.();
-														}}
-														variant="surface"
-													>
-														<div className="send-contacts-menu-avatar" aria-hidden="true">
-															<Plus size={16} />
-														</div>
-														<div className="send-contacts-menu-info">
-															<span className="send-contacts-menu-name">Add a new contact</span>
-														</div>
-													</Button>
-												</li>
-												{/* Existing Contacts */}
-												{contacts.map((contact) => (
-													<li key={contact.id}>
-														<Button
-															type="button"
-															className="send-contacts-menu-item"
-															onClick={() => handleSelectContact(contact)}
-															variant="surface"
-														>
-															<div className="send-contacts-menu-avatar" aria-hidden="true">
-																<UserRoundPlus size={16} />
-															</div>
-															<div className="send-contacts-menu-info">
-																<span className="send-contacts-menu-name">{contact.name}</span>
-																<span className="send-contacts-menu-address">{shortAddress(contact.address)}</span>
-															</div>
-														</Button>
-													</li>
-												))}
-											</ul>
-										)}
-									</div>
-								</div>
-							</div>
-						)}
+					<div className="action-footer">
+						<Button
+							type="button"
+							variant="primary"
+							className="w-full"
+							onClick={handleWithdraw}
+							disabled={withdrawing}
+						>
+							{withdrawing ? (
+								<>
+									<Loader2 className="mr-2 h-4 w-4 animate-spin" />
+									Processing...
+								</>
+							) : (
+								<>
+									<Send size={16} className="mr-2" />
+									Confirm Send
+								</>
+							)}
+						</Button>
 					</div>
-				) : (
-					<div className="manage-storage-scroll-container">
-						<div className="send-review-container">
-							<section className="send-review-section">
-								<div className="send-review-list">
-									{/* Storage Account (From) */}
-									<div className="send-review-list-item">
-										<span className="send-review-label">From Storage</span>
-										<div className="send-review-value-group">
-											<span className="send-review-value">Storage Account</span>
-											<div className="send-review-address">
-												<Wallet size={14} className="wallet-icon" />
-												<span className="send-review-subvalue">{shortAddress(storageAddress)}</span>
-											</div>
-										</div>
-									</div>
-
-									{/* Recipient (To) */}
-									<div className="send-review-list-item">
-										<span className="send-review-label">To</span>
-										<div className="send-review-value-group">
-											<span className="send-review-value">{shortAddress(withdrawForm.recipient)}</span>
-											<div className="send-review-address">
-												<Wallet size={14} className="wallet-icon" />
-												<span className="send-review-subvalue">{shortAddress(withdrawForm.recipient)}</span>
-											</div>
-										</div>
-									</div>
-
-									{/* Amount & Token */}
-									<div className="send-review-list-item">
-										<span className="send-review-label">Amount</span>
-										<div className="send-review-value-group">
-											<span className="send-review-value send-review-value--number">
-												{withdrawForm.amount}
-											</span>
-											<div className="send-review-token-symbol">
-												<span>{selectedAsset?.ticker || 'TOKEN'}</span>
-												{selectedAsset && (
-													<div className="send-review-token-icon">
-														{(() => {
-															let iconSrc: string | null = null;
-															try {
-																const iconData = selectedAsset.metadata ? getTokenIconFromMetadata(selectedAsset.metadata) : null;
-																if (iconData) iconSrc = getTokenIconDataUrl(iconData);
-															} catch { }
-															if (!iconSrc) {
-																const fb = createFallbackTokenIcon(selectedAsset.ticker);
-																iconSrc = getTokenIconDataUrl(fb);
-															}
-															return<img src={iconSrc} alt="" />;
-														})()}
-													</div>
-												)}
-											</div>
-										</div>
-									</div>
-								</div>
-							</section>
-						</div>
-
-						{withdrawErrors.form && (
-							<div className="send-form-error mt-4" role="alert">
-								{withdrawErrors.form}
-							</div>
-						)}
-
-						<div className="action-footer">
-							<Button
-								type="button"
-								variant="primary"
-								className="w-full"
-								onClick={handleWithdraw}
-								disabled={withdrawing}
-							>
-								{withdrawing ? <Loader2 size={16} className="animate-spin mr-2" /> : <CheckCircle2 size={16} className="mr-2" />}
-								Sign & Send
-							</Button>
-						</div>
-					</div>
-				)}
-			</div>
+				</>
+			)}
 		</PopupShellAction>
 	);
 };
-

@@ -2083,3 +2083,22 @@
   color: var(--primary);
   font-weight: 500;
 }
+
+/* ============================================
+   SIDE-PANEL MODE OVERRIDES
+   Position slide-up panels above the bottom navbar
+   ============================================ */
+
+.popup-root.side-panel-mode .send-contacts-menu-backdrop,
+.popup-root.side-panel-mode .send-token-menu-backdrop,
+.popup-root.side-panel-mode .send-payout-menu-backdrop {
+  bottom: 72px;
+  /* Account for bottom navbar height */
+}
+
+.popup-root.side-panel-mode .send-contacts-menu,
+.popup-root.side-panel-mode .send-token-menu,
+.popup-root.side-panel-mode .send-payout-menu {
+  /* Adjust max-height to fit above navbar */
+  max-height: calc(70vh - 72px);
+}

@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Database, Loader2, Globe, Lock } from 'lucide-react';
 import { PopupShellAction } from './components/PopupShellAction';
 import { PopupPageHeader } from './components/PopupPageHeader';
-import { Banner, Button } from '~/components/ui';
+import { Banner } from '~/components/ui';
+import ActionButton from './components/ActionButton';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
@@ -157,102 +158,96 @@ export const StoragePermissions: React.FC<StoragePermissionsProps> = ({
 	const hasAccessToManage = !!account && !!client;
 	const hasChanges = accessMode !== initialAccessMode;
 
-	return(
+	const footerContent = (
+		<div className="flex flex-col gap-4 w-full">
+			<div className="flex justify-between items-center text-sm px-1">
+				<span className="text-muted">Operation Fee:</span>
+				<span className="font-medium text-text">-</span>
+			</div>
+			<ActionButton
+				type="button"
+				variant="primary"
+				fullWidth
+				onClick={handleSaveResponse}
+				disabled={savingPermissions || loading || !hasAccessToManage || !hasChanges}
+				label={savingPermissions ? 'Saving...' : 'Save'}
+				icon={savingPermissions ? <Loader2 size={16} className="animate-spin" /> : null}
+			/>
+		</div>
+	);
+
+	return (
 		<PopupShellAction
 			title="Permissions"
 			titleIcon={<Database size={16} />}
 			onBack={onBack}
-			className="storage-detail-page"
+			footer={footerContent}
 		>
-			<div className="manage-storage-content">
-				{/* Header matching Token UI */}
-				<div className="text-center mb-6">
-					<h1 className="text-lg font-semibold mb-1">Public Access</h1>
-					<p className="text-sm text-muted">Configure who can access and use this storage</p>
+			<PopupPageHeader
+				title="Public Access"
+				subtitle="Configure who can access and use this storage"
+			/>
+
+			{successMessage && (
+				<div className="mb-4">
+					<Banner variant="success" title="Success" onClose={() => setSuccessMessage(null)}>
+						{successMessage}
+					</Banner>
 				</div>
+			)}
 
-				<div className="manage-storage-scroll-container">
-					{successMessage && (
-						<div className="mb-4">
-							<Banner variant="success" title="Success" onClose={() => setSuccessMessage(null)}>
-								{successMessage}
-							</Banner>
+			{formError && (
+				<div className="mb-4">
+					<Banner variant="danger" title="Error" onClose={() => setFormError(null)}>
+						{formError}
+					</Banner>
+				</div>
+			)}
+
+			{/* Access Mode Options - "Radio Card" Style */}
+			<div className="wallet-access-container">
+				{/* Private Mode Option */}
+				<div
+					className={`wallet-access-option ${accessMode === 'private' ? 'selected' : ''}`}
+					onClick={() => !loading && hasAccessToManage && setAccessMode('private')}
+					role="button"
+					tabIndex={0}
+					style={{ opacity: loading || !hasAccessToManage ? 0.6 : 1 }}
+				>
+					<div className="wallet-access-option-content">
+						<div className="wallet-access-option-icon">
+							<Lock size={20} />
 						</div>
-					)}
-
-					{formError && (
-						<div className="mb-4">
-							<Banner variant="danger" title="Error" onClose={() => setFormError(null)}>
-								{formError}
-							</Banner>
+						<div className="wallet-access-option-text">
+							<div className="wallet-access-option-title">Private Mode</div>
+							<div className="wallet-access-option-description">All wallets blocked; approve exceptions</div>
 						</div>
-					)}
-
-					{/* Access Mode Options - "Radio Card" Style */}
-					<div className="wallet-access-container">
-						{/* Private Mode Option */}
-						<div
-							className={`wallet-access-option ${accessMode === 'private' ? 'selected' : ''}`}
-							onClick={() => !loading && hasAccessToManage && setAccessMode('private')}
-							role="button"
-							tabIndex={0}
-							style={{ opacity: loading || !hasAccessToManage ? 0.6 : 1 }}
-						>
-							<div className="wallet-access-option-content">
-								<div className="wallet-access-option-icon">
-									<Lock size={20} />
-								</div>
-								<div className="wallet-access-option-text">
-									<div className="wallet-access-option-title">Private Mode</div>
-									<div className="wallet-access-option-description">All wallets blocked; approve exceptions</div>
-								</div>
-								<div className="wallet-access-option-radio">
-									<div className={`radio-button ${accessMode === 'private' ? 'selected' : ''}`} />
-								</div>
-							</div>
-						</div>
-
-						{/* Public Mode Option */}
-						<div
-							className={`wallet-access-option ${accessMode === 'public' ? 'selected' : ''}`}
-							onClick={() => !loading && hasAccessToManage && setAccessMode('public')}
-							role="button"
-							tabIndex={0}
-							style={{ opacity: loading || !hasAccessToManage ? 0.6 : 1 }}
-						>
-							<div className="wallet-access-option-content">
-								<div className="wallet-access-option-icon">
-									<Globe size={20} />
-								</div>
-								<div className="wallet-access-option-text">
-									<div className="wallet-access-option-title">Public Mode</div>
-									<div className="wallet-access-option-description">Open to all wallets; block exceptions</div>
-								</div>
-								<div className="wallet-access-option-radio">
-									<div className={`radio-button ${accessMode === 'public' ? 'selected' : ''}`} />
-								</div>
-							</div>
+						<div className="wallet-access-option-radio">
+							<div className={`radio-button ${accessMode === 'private' ? 'selected' : ''}`} />
 						</div>
 					</div>
 				</div>
 
-				{/* Footer Actions */}
-				<div className="pinned-actions" style={{ marginTop: 'auto', paddingTop: '16px' }}>
-					<div className="operation-fee-row">
-						<span>Operation Fee:</span>
-						<span>-</span>
+				{/* Public Mode Option */}
+				<div
+					className={`wallet-access-option ${accessMode === 'public' ? 'selected' : ''}`}
+					onClick={() => !loading && hasAccessToManage && setAccessMode('public')}
+					role="button"
+					tabIndex={0}
+					style={{ opacity: loading || !hasAccessToManage ? 0.6 : 1 }}
+				>
+					<div className="wallet-access-option-content">
+						<div className="wallet-access-option-icon">
+							<Globe size={20} />
+						</div>
+						<div className="wallet-access-option-text">
+							<div className="wallet-access-option-title">Public Mode</div>
+							<div className="wallet-access-option-description">Open to all wallets; block exceptions</div>
+						</div>
+						<div className="wallet-access-option-radio">
+							<div className={`radio-button ${accessMode === 'public' ? 'selected' : ''}`} />
+						</div>
 					</div>
-					<Button
-						type="button"
-						variant="primary"
-						size="default"
-						className="w-full"
-						onClick={handleSaveResponse}
-						disabled={savingPermissions || loading || !hasAccessToManage || !hasChanges}
-					>
-						{savingPermissions ? <Loader2 size={14} className="animate-spin mr-2" /> : null}
-						Save
-					</Button>
 				</div>
 			</div>
 		</PopupShellAction>

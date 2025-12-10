@@ -1,13 +1,15 @@
 import React, { useCallback, useState, useMemo, useEffect } from 'react';
 import { Loader2, UserRoundPlus, ChevronDown, ArrowLeft, Plus } from 'lucide-react';
 import { Button, Checkbox, Input } from '~/components/ui';
+import { PopupShellAction } from '~/popup/components/PopupShellAction';
+import { PopupPageHeader } from '~/popup/components/PopupPageHeader';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
 import type { TokenAddress } from '~/lib/keeta-account-types';
 import ActionButton from './components/ActionButton';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
 import { validateKeetaAddress } from '~/lib/input-validation';
-import { getContacts, type ContactRecord } from '~/lib/contacts';
+import { getContacts, getContactNetworkIconUrl, type ContactRecord } from '~/lib/contacts';
 import {
 	detectAndReportFormTampering,
 	sanitizeAndReportInput,
@@ -124,7 +126,7 @@ const AddAdmin: React.FC<AddAdminProps> = ({
 	// Calculate operation fee
 	const trimmedAddress = address.trim();
 	const addressValidationError = (() => {
-		if (!trimmedAddress) return'Address is required.';
+		if (!trimmedAddress) return 'Address is required.';
 		try {
 			validateKeetaAddress(trimmedAddress);
 			return null;
@@ -142,13 +144,13 @@ const AddAdmin: React.FC<AddAdminProps> = ({
 			.filter(p => p.checked)
 			.map(p => {
 				switch (p.id) {
-					case 'ADMIN': return'ADMIN';
-					case 'UPDATE_INFO': return'UPDATE_INFO';
-					case 'DISTRIBUTE': return'TOKEN_ADMIN_MODIFY_BALANCE';
-					case 'MINT_BURN': return'TOKEN_ADMIN_SUPPLY';
-					case 'ADD_ACCESS': return'PERMISSION_DELEGATE_ADD';
-					case 'REMOVE_ACCESS': return'PERMISSION_DELEGATE_REMOVE';
-					default: return'ADMIN';
+					case 'ADMIN': return 'ADMIN';
+					case 'UPDATE_INFO': return 'UPDATE_INFO';
+					case 'DISTRIBUTE': return 'TOKEN_ADMIN_MODIFY_BALANCE';
+					case 'MINT_BURN': return 'TOKEN_ADMIN_SUPPLY';
+					case 'ADD_ACCESS': return 'PERMISSION_DELEGATE_ADD';
+					case 'REMOVE_ACCESS': return 'PERMISSION_DELEGATE_REMOVE';
+					default: return 'ADMIN';
 				}
 			});
 	}, [permissions]);
@@ -176,15 +178,15 @@ const AddAdmin: React.FC<AddAdminProps> = ({
 	const handlePermissionChange = useCallback((permissionId: string, checked: boolean) => {
 		setPermissions(prev => prev.map(perm => {
 			if (perm.id === permissionId) {
-				return{ ...perm, checked };
+				return { ...perm, checked };
 			}
 			// If Admin is checked, check all other permissions
 			if (permissionId === 'ADMIN' && checked) {
-				return{ ...perm, checked: true };
+				return { ...perm, checked: true };
 			}
 			// If Admin is unchecked, uncheck all other permissions
 			if (permissionId === 'ADMIN' && !checked) {
-				return{ ...perm, checked: false };
+				return { ...perm, checked: false };
 			}
 			return perm;
 		}));
@@ -290,13 +292,48 @@ const AddAdmin: React.FC<AddAdminProps> = ({
 		handleSave();
 	}, [handleSave]);
 
-	return(
-		<div className="developer-container">
+	const footerContent = (
+		<>
+			<div className="operation-fee-row">
+				<span className="operation-fee-label">Operation Fee:</span>
+				<span className="operation-fee-value">
+					{!isFeeEnabled
+						? '-'
+						: feeLoading
+							? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
+							: feeError
+								? 'Error'
+								: (feeKta ?? '—')}
+				</span>
+			</div>
+			<ActionButton
+				type="submit"
+				form="addAdminForm"
+				label={loading ? 'Saving...' : 'Save'}
+				icon={loading ? <Loader2 size={16} className="animate-spin" /> : undefined}
+				variant="primary"
+				fullWidth
+				disabled={loading || !address.trim() || permissions.every(p => !p.checked)}
+				onClick={handleSave}
+			/>
+		</>
+	);
+
+	return (
+		<PopupShellAction
+			title="Add Permissions"
+			titleIcon={<Plus size={16} />}
+			onBack={onClose}
+			footer={footerContent}
+			className="developer-page"
+		>
 			<div className="contacts-content developer-content developer-content--token-form developer-content--add-admin token-form-page">
 				<div className="token-form-layout">
-					<div className="unified-page-header token-form-header">
-						<h1>Add Permissions</h1>
-						<p>Grant administrative permissions to a Keeta address</p>
+					<div style={{ margin: '24px 0' }}>
+						<PopupPageHeader
+							title="Add Permissions"
+							subtitle="Grant administrative permissions to a Keeta address"
+						/>
 					</div>
 
 					<div className="token-form-body">
@@ -364,98 +401,85 @@ const AddAdmin: React.FC<AddAdminProps> = ({
 							</div>
 						</form>
 					</div>
-
-					{/* Contact Menu */}
-					{isContactMenuOpen && (
-						<div className="send-contacts-menu-backdrop" onClick={toggleContactMenu}>
-							<div className="send-contacts-menu" role="dialog" onClick={(e) => e.stopPropagation()}>
-								<div className="send-contacts-menu-header">
-									<h3 className="send-contacts-menu-title">Select Contact</h3>
-									<Button
-										type="button"
-										className="send-contacts-menu-close"
-										onClick={toggleContactMenu}
-										aria-label="Close contact menu"
-										variant="ghost"
-										size="compact"
-									>
-										<ArrowLeft size={16} />
-									</Button>
-								</div>
-								<div className="send-contacts-menu-content">
-									{isLoadingContacts ? (
-										<div className="send-contacts-loading">Loading contacts...</div>
-									) : (
-										<ul className="send-contacts-menu-list">
-											{/* Add Contact Row */}
-											<li>
-												<Button
-													type="button"
-													className="send-contacts-menu-item send-contacts-menu-item--add"
-													onClick={handleNavigateToAddContact}
-													variant="surface"
-												>
-													<div className="send-contacts-menu-avatar">
-														<Plus size={16} />
-													</div>
-													<div className="send-contacts-menu-info">
-														<span className="send-contacts-menu-name">Add a new contact</span>
-													</div>
-												</Button>
-											</li>
-											{/* Existing Contacts */}
-											{contacts.map((contact) => (
-												<li key={contact.address}>
-													<Button
-														type="button"
-														className="send-contacts-menu-item"
-														onClick={() => handleContactSelect(contact)}
-														variant="surface"
-													>
-														<div className="send-contacts-menu-avatar">
-															<UserRoundPlus size={16} />
-														</div>
-														<div className="send-contacts-menu-info">
-															<span className="send-contacts-menu-name">{contact.name}</span>
-															<span className="send-contacts-menu-address">{shortAddress(contact.address)}</span>
-														</div>
-													</Button>
-												</li>
-											))}
-										</ul>
-									)}
-								</div>
-							</div>
-						</div>
-					)}
-
-					<div className="pinned-actions token-form-actions">
-						<div className="operation-fee-row">
-							<span className="operation-fee-label">Operation Fee:</span>
-							<span className="operation-fee-value">
-								{!isFeeEnabled
-									? '-'
-									: feeLoading
-										? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
-										: feeError
-											? 'Error'
-											: (feeKta ?? '—')}
-							</span>
-						</div>
-						<ActionButton
-							type="submit"
-							form="addAdminForm"
-							label={loading ? 'Saving...' : 'Save'}
-							icon={loading ? <Loader2 size={16} className="animate-spin" /> : undefined}
-							variant="primary"
-							fullWidth
-							disabled={loading || !address.trim() || permissions.every(p => !p.checked)}
-							onClick={handleSave}
-						/>
-					</div>
 				</div>
 			</div>
-		</div>
+
+			{/* Contact Menu */}
+			{isContactMenuOpen && (
+				<div className="send-contacts-menu-backdrop" onClick={toggleContactMenu}>
+					<div
+						className="send-contacts-menu"
+						role="dialog"
+						aria-modal="true"
+						onClick={(e) => e.stopPropagation()}
+					>
+						<div className="send-contacts-menu-header">
+							<h3 className="send-contacts-menu-title">Select Contact</h3>
+							<Button
+								type="button"
+								className="send-contacts-menu-close"
+								onClick={toggleContactMenu}
+								aria-label="Close contact menu"
+								variant="ghost"
+								size="compact"
+							>
+								<ArrowLeft size={16} />
+							</Button>
+						</div>
+						<div className="send-contacts-menu-content">
+							{isLoadingContacts ? (
+								<div className="send-contacts-loading">Loading contacts...</div>
+							) : (
+								<ul className="send-contacts-menu-list">
+									{/* Add Contact Row */}
+									<li>
+										<Button
+											type="button"
+											className="send-contacts-menu-item send-contacts-menu-item--add"
+											onClick={handleNavigateToAddContact}
+											variant="surface"
+										>
+											<div className="send-contacts-menu-avatar">
+												<Plus size={16} />
+											</div>
+											<div className="send-contacts-menu-info">
+												<span className="send-contacts-menu-name">Add a new contact</span>
+											</div>
+										</Button>
+									</li>
+									{/* Existing Contacts */}
+									{contacts.map((contact) => (
+										<li key={contact.address}>
+											<Button
+												type="button"
+												className="send-contacts-menu-item"
+												onClick={() => handleContactSelect(contact)}
+												variant="surface"
+											>
+												<div className="send-contacts-menu-avatar">
+													<UserRoundPlus size={16} />
+													<div className="send-contacts-menu-avatar-indicator">
+														<img
+															src={getContactNetworkIconUrl(contact.network)}
+															alt=""
+															className="send-contacts-menu-avatar-indicator-image"
+														/>
+													</div>
+												</div>
+												<div className="send-contacts-menu-info">
+													<span className="send-contacts-menu-name">{contact.name}</span>
+													<span className="send-contacts-menu-address">{shortAddress(contact.address)}</span>
+												</div>
+											</Button>
+										</li>
+									))}
+								</ul>
+							)}
+						</div>
+					</div>
+				</div>
+			)}
+		</PopupShellAction>
 	);
 };
 

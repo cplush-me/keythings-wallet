@@ -202,7 +202,8 @@ export async function estimateCreateStorageFee({
 
 		return('0');
 	} catch (error) {
-		secureLogger.warn('Failed to estimate storage creation fee', error);
+		const message = normaliseErrorMessage(error);
+		secureLogger.warn(`Failed to estimate storage creation fee: ${message}`);
 		return('0');
 	}
 }
