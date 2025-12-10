@@ -57,7 +57,7 @@ type KeetaActions = {
 		amount: bigint | number,
 		token?: string | TokenAddress,
 		memo?: string,
-		externalData?: string
+		external?: string
 	) => Promise<unknown>;
 	getTokenMetadata?: (tokenAddress: string) => Promise<TokenMetadata | null>;
 	isSessionActive: () => boolean;
@@ -563,7 +563,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 		amount: bigint | number,
 		token?: string | TokenAddress,
 		memo?: string,
-		externalData?: string
+		external?: string
 	) => {
 		if (!clientRef.current) throw new Error('No client available');
 		const client = clientRef.current;
@@ -595,7 +595,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 		};
 		builder.updateAccounts(accountOptions);
 
-		builder.send(recipient, amt, tokenAccount, externalData);
+		builder.send(recipient, amt, tokenAccount, external);
 		if (memo) {
 			// The builder memo helper is not typed in the current SDK definition.
 			const maybeSetMemo = (builder as { setMemo?: (value: string) => void }).setMemo;

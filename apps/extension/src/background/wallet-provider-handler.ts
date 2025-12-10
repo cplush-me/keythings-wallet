@@ -3231,7 +3231,7 @@ class WalletProviderHandler {
 						toAccountInstance((operation as { token?: AccountReferenceData | string | AccountInstance }).token) ??
 						(client.baseToken as BuilderSendParams[2]);
 					const amountValue = toAmountString((operation as { amount?: unknown }).amount);
-					const externalData =
+					const external =
 						(operation as { data?: unknown }).data ??
 						(operation as { external?: unknown }).external ??
 						(operation as { externalData?: unknown }).externalData;
@@ -3244,7 +3244,7 @@ class WalletProviderHandler {
 						toAccount as BuilderSendParams[0],
 						BigInt(amountValue),
 						tokenAccount as BuilderSendParams[2],
-						externalData as BuilderSendParams[3]
+						external as BuilderSendParams[3]
 					);
 					break;
 				}
