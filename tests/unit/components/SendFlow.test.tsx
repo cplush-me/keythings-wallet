@@ -22,6 +22,12 @@ vi.mock('@keetanetwork/keetanet-client', () => ({
     }
 }));
 
+vi.mock('@keetanetwork/anchor', () => ({
+    Anchor: vi.fn().mockImplementation(() => ({
+        // proper mock implementation if needed
+    }))
+}));
+
 vi.mock('~/lib/use-token-balance', () => ({
     useTokenBalance: vi.fn(() => 500n)
 }));

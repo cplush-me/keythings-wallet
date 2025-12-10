@@ -12,7 +12,7 @@
     "mode": "baseline",
     "target": "http://localhost:4173",
     "contextFile": null,
-    "reportDirectory": "security/reports",
+    "reportDirectory": "temp/security-reports",
     "htmlReportName": "zap-baseline-report.html",
     "jsonReportName": "zap-baseline-report.json",
     "failOnRisk": "medium",
@@ -30,7 +30,7 @@
     "headless": true,
     "persistSession": true,
     "sessionFile": "security/.sessions/browser.json",
-    "artifactsDir": "security/reports/browser-artifacts",
+    "artifactsDir": "temp/security-reports/browser-artifacts",
     "storageState": null,
     "timeoutSeconds": 900,
     "env": {},
@@ -43,7 +43,7 @@
     "args": [],
     "scope": [],
     "filters": [],
-    "captureFile": "security/reports/proxy-capture.har",
+    "captureFile": "temp/security-reports/proxy-capture.har",
     "replayFile": null,
     "timeoutSeconds": 900,
     "env": {},
@@ -72,7 +72,7 @@
     "shell": false
   },
   "reporting": {
-    "summaryFile": "security/reports/pentest-suite-summary.json",
+    "summaryFile": "temp/security-reports/pentest-suite-summary.json",
     "append": false
   }
 }

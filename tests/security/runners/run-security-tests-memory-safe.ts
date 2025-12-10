@@ -343,11 +343,11 @@ async function main() {
 	});
 
 	// Save detailed report
-	const reportPath = path.join(__dirname, '../../security/reports/memory-safe-security-report.json');
+	const reportPath = path.join(__dirname, '../../temp/security-reports/memory-safe-security-report.json');
 	await fs.mkdir(path.dirname(reportPath), { recursive: true });
 	await fs.writeFile(reportPath, JSON.stringify(report, null, 2));
 
-	console.log(`\n📄 Detailed report saved to: security/reports/memory-safe-security-report.json`);
+	console.log(`\n📄 Detailed report saved to: temp/security-reports/memory-safe-security-report.json`);
 
 	if (report.summary.criticalFindings > 0 || report.summary.highFindings > 0) {
 		console.log('\n⚠️  Security testing completed with warnings - critical/high severity issues found');

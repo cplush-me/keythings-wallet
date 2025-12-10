@@ -18,19 +18,19 @@ type PublishResult = Awaited<ReturnType<KeetaNet.UserClient['publishBuilder']>>;
 export const extractPublishIdentifier = (result: PublishResult): string => {
 	if ('voteStaple' in result) {
 		const hash = result.voteStaple.blocksHash;
-		if (hash && typeof hash.toString === 'function') {
-			return(hash.toString());
+		if (hash && (typeof hash === 'string' || (typeof hash === 'object' && Object.prototype.hasOwnProperty.call(hash, 'toString')))) {
+			return (String(hash));
 		}
 	}
 
 	if ('blocks' in result) {
 		const firstBlockHash = result.blocks[0]?.hash;
-		if (firstBlockHash && typeof firstBlockHash.toString === 'function') {
-			return(firstBlockHash.toString());
+		if (firstBlockHash && (typeof firstBlockHash === 'string' || (typeof firstBlockHash === 'object' && Object.prototype.hasOwnProperty.call(firstBlockHash, 'toString')))) {
+			return (String(firstBlockHash));
 		}
 	}
 
-	return('pending');
+	return ('pending');
 };
 
 export type StorageAccessMode = 'public' | 'private';
@@ -108,11 +108,11 @@ export async function setStorageAccess(
 		const transactionHash = extractPublishIdentifier(publishResult);
 
 		secureLogger.info('Storage access transaction published', { transactionHash, accessMode });
-		return(transactionHash);
+		return (transactionHash);
 	} catch (error) {
 		secureLogger.error('Failed to set storage access', error, { accessMode, storageAddress });
 		const reason = error instanceof Error ? error.message : String(error);
-		throw(new Error(`Failed to set storage access to ${accessMode}: ${reason}`));
+		throw (new Error(`Failed to set storage access to ${accessMode}: ${reason}`));
 	}
 }
 
@@ -135,7 +135,7 @@ export async function getStorageAccess(
 		// Check if ACCESS permission is granted
 		const hasAccess = defaultPermissions?.base.flags?.includes('ACCESS') ?? false;
 
-		return({
+		return ({
 			mode: hasAccess ? 'public' : 'private',
 			description: hasAccess
 				? 'Public storage - anyone can access this storage'
@@ -144,6 +144,6 @@ export async function getStorageAccess(
 	} catch (error) {
 		secureLogger.error('Failed to get storage access', error);
 		const reason = error instanceof Error ? error.message : String(error);
-		throw(new Error(`Failed to get storage access: ${reason}`));
+		throw (new Error(`Failed to get storage access: ${reason}`));
 	}
 }

@@ -73,17 +73,17 @@ type ParseTestCase = {
 
 const runValidator = (validator: ParseValidator | undefined, value: bigint): ValidatorResult => {
 	if (!validator) {
-		return({ ok: true });
+		return ({ ok: true });
 	}
 	try {
-		return(validator(value));
+		return (validator(value));
 	} catch (error) {
-		return({
+		return ({
 			ok: false,
 			message:
-        error instanceof Error
-        	? `Validator threw: ${error.message}`
-        	: `Validator threw: ${String(error)}`
+				error instanceof Error
+					? `Validator threw: ${error.message}`
+					: `Validator threw: ${String(error)}`
 		});
 	}
 };
@@ -149,14 +149,14 @@ const computeExpectedValue = (
 		const truncated = fractionalPart.slice(0, decimals);
 		const padded = truncated.padEnd(decimals, '0');
 		const combined = `${safeInteger}${padded}`;
-		return(signValue * BigInt(combined || '0'));
+		return (signValue * BigInt(combined || '0'));
 	}
 
 	const multiplier = 10n ** BigInt(decimals);
 	const truncated = fractionalPart.slice(0, decimals);
 	const padded = truncated.padEnd(decimals, '0');
 	const fractionalValue = decimals === 0 || padded === '' ? 0n : BigInt(padded);
-	return(signValue * (BigInt(safeInteger) * multiplier + fractionalValue));
+	return (signValue * (BigInt(safeInteger) * multiplier + fractionalValue));
 };
 
 const runPropertyBased = () => {
@@ -193,7 +193,7 @@ const runPropertyBased = () => {
 				effectiveFractional
 			);
 
-			return({
+			return ({
 				fieldType,
 				decimals,
 				input,
@@ -347,7 +347,7 @@ const randomAscii = (length: number) => {
 		const code = 32 + (bytes[index] % 95);
 		result += String.fromCharCode(code);
 	}
-	return(result);
+	return (result);
 };
 
 const classifyRandomExpectation = (
@@ -357,7 +357,7 @@ const classifyRandomExpectation = (
 ): { expectation: Expectation; expected?: bigint } => {
 	const trimmed = input.trim();
 	if (!trimmed) {
-		return({ expectation: 'ok', expected: 0n });
+		return ({ expectation: 'ok', expected: 0n });
 	}
 
 	const clean = trimmed.replace(/,/g, '');
@@ -367,23 +367,23 @@ const classifyRandomExpectation = (
 	const unsigned = hasSign ? clean.slice(1) : clean;
 
 	if (!unsigned) {
-		return({ expectation: 'ok', expected: 0n });
+		return ({ expectation: 'ok', expected: 0n });
 	}
 
 	// Reject bare decimal separators (e.g. '.', or inputs like '.,' that normalise to '.')
 	// even if they technically match the numeric regex; these are not valid amounts
 	// according to the parser and should be treated as expected errors rather than failures.
 	if (unsigned === '.') {
-		return({ expectation: 'error' });
+		return ({ expectation: 'error' });
 	}
 
 	if (!/^\d*(?:\.\d*)?$/.test(unsigned)) {
-		return({ expectation: 'error' });
+		return ({ expectation: 'error' });
 	}
 
 	const [integerPartRaw = '', fractionalPartRaw = ''] = unsigned.split('.', 2);
 	if (!/^\d*$/.test(integerPartRaw) || !/^\d*$/.test(fractionalPartRaw)) {
-		return({ expectation: 'error' });
+		return ({ expectation: 'error' });
 	}
 
 	const integerPart = integerPartRaw === '' ? '0' : integerPartRaw;
@@ -393,7 +393,7 @@ const classifyRandomExpectation = (
 	const hasPrecisionOverflow = overflow.replace(/0+$/, '').length > 0;
 
 	if (hasPrecisionOverflow) {
-		return({ expectation: 'error' });
+		return ({ expectation: 'error' });
 	}
 
 	if (fieldType === 'decimalPlaces') {
@@ -401,16 +401,16 @@ const classifyRandomExpectation = (
 		const padded = truncated.padEnd(decimals, '0');
 		const combined = `${integerPart}${padded}`;
 		if (!combined) {
-			return({ expectation: 'error' });
+			return ({ expectation: 'error' });
 		}
-		return({ expectation: 'ok', expected: signValue * BigInt(combined || '0') });
+		return ({ expectation: 'ok', expected: signValue * BigInt(combined || '0') });
 	}
 
 	const multiplier = 10n ** BigInt(decimals);
 	const truncated = fractionalPart.slice(0, decimals);
 	const padded = truncated.padEnd(decimals, '0');
 	const fractionalValue = decimals === 0 || padded === '' ? 0n : BigInt(padded);
-	return({
+	return ({
 		expectation: 'ok',
 		expected: signValue * (BigInt(integerPart) * multiplier + fractionalValue)
 	});
@@ -454,7 +454,7 @@ const findingsReport = {
 	results: summaries
 };
 
-await writeReport('docs/security/token-amount-fuzz-results.json', `${JSON.stringify(findingsReport, null, 2)}\n`);
+await writeReport('temp/security-reports/token-amount-fuzz-results.json', `${JSON.stringify(findingsReport, null, 2)}\n`);
 
 console.log(JSON.stringify(findingsReport, null, 2));
 

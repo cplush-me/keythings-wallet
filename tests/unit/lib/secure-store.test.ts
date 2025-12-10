@@ -351,6 +351,7 @@ describe('secure-store', { timeout: 10000 }, () => {
 			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
 			const reDecrypted = await decryptSeed(updated!, password);
 			expect(reDecrypted.seed).toEqual(seed);
+			expect(reDecrypted.needsMigration).toBe(false);
 		});
 	});
 });
