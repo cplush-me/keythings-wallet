@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0 (2025-11-26)
+## 0.5.0 (2025-12-11)
 
 ### Features
 - Add KYC certificate management with SDK integration and dynamic provider/region fetching
@@ -9,15 +9,23 @@
 - Add wallet limit enforcement and improved unlock wallet selection UI
 - Add language and font family preferences with dropdown selectors
 - Add `allowUnlockedSeedPersistence` setting to control session cache behavior
+- Add storage admin management functionality with improved UI flows
 
 ### UI/UX Improvements
 - Refactor theme system to use scoped CSS classes
 - Extract network-selector-compact styles to ui-primitives
 - Migrate components to native CSS primitives (removed shadcn/ui and Magic UI dependencies)
+- Standardize slide-up panel styling and positioning across Send, Storage, and Token flows
+- Fix scrolling behavior in Storage Details and fixed-height popup shells
+- Polish "Add Admin" panel styling to mirror Send flow contacts selection
 
 ### Bug Fixes
 - Fix auto-lock timeout dropdown in wallet settings so selected durations persist and propagate correctly to the session manager.
 - Resolve JSX structure regression in Send flow and clean up payout method selector imports flagged by ESLint.
+- Fix infinite loading state in Receive address flow for Base chain assets
+- Fix TypeScript typecheck errors in Button component (missing `icon` size variant)
+- Remove deprecated `keeta_getKtaPrice` RPC call to prevent request failures
+- Resolve CI failures related to `simple-git-hooks` and `zod` dependency paths
 
 ### Refactors
 - Replace hardcoded color values with CSS custom properties throughout codebase
@@ -30,13 +38,14 @@
 ### Testing & Security
 - Harden runtime messaging helper to avoid `chrome` reference errors in Node/Vitest integration tests while preserving extension behavior.
 - Tune chaos engineering memory pressure thresholds to reduce false positives while still detecting significant leaks.
-- Slightly relax the `dist/popup.css` bundle budget while keeping a strict upper bound for popup styles.
+- Adjust `dist/popup.css` bundle budget to accommodate recent style updates (increased to 310KB).
 
 ### Chores
 - Add styling guidelines to documentation and enforce via ESLint rules
 - Remove dev mode and reorganize settings styles
 - Clean up repository artifacts and documentation files
 - Improve CI security scan workflow
+- Consolidate temporary build/test artifacts into root `temp/` directory
 
 ---
 
