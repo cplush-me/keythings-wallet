@@ -6,7 +6,8 @@
     "antiOverlayMeasures": [
       "pointer-events:none security overlay",
       "trusted boundary tokens",
-      "runtime transparent overlay detection"
+      "runtime transparent overlay detection",
+      "focus-trap enforcement"
     ]
   },
   "buttonIntegrity": {

@@ -6,7 +6,7 @@ import { vi } from 'vitest';
 // vi is already declared globally by vitest
 
 declare global {
-	// eslint-disable-next-line no-var -- Bun runtime available in tests when running under Bun
+
 	var Bun:
     | {
     	write(path: string, data: string): Promise<unknown>;

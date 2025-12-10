@@ -2,13 +2,15 @@
 /**
  * Test Logging Helper
  * 
- * This script helps ensure test output files are created in temp/ directory.
- * Usage: node tools/scripts/test-with-log.js [test-command] [log-name]
+ * This script runs a test command and saves both stdout and stderr to a file in the temp/ directory.
+ * It ensures that all test output is captured for debugging purposes.
+ * 
+ * Usage: node test-with-log.js [test-command] [log-name]
  * 
  * Example:
- *   node tools/scripts/test-with-log.js "bun run test tests/unit/lib/secure-store.test.ts" secure-store-debug
+ *   node test-with-log.js "bun run test:unit" unit-tests
  * 
- * This will run the test and save output to temp/secure-store-debug.txt
+ * This will run the test and save output to temp/unit-tests.txt
  */
 
 const { execSync } = require('child_process');
