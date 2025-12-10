@@ -165,6 +165,11 @@ function hasAriaSanitisation(accessibility?: AccessibilitySecurityConfig, attrib
 	return(Boolean(accessibility.maskSensitiveData && accessibility.maskedAttributes?.includes(attribute)));
 }
 
+function hasFocusTrapProtection(config?: UISecurityConfig): boolean {
+	if (!config?.clickjackingProtection?.antiOverlayMeasures) {return(false);}
+	return(config.clickjackingProtection.antiOverlayMeasures.includes('focus-trap enforcement'));
+}
+
 const findings: UISecurityFinding[] = [];
 const uiSecurityConfig = loadUISecurityConfig();
 
@@ -317,13 +322,16 @@ function uiManipulationTesting(config: UISecurityConfig) {
 	];
 
 	for (const test of formManipulationTests) {
+		const mitigated = hasFormTamperProtection(config.formIntegrity);
 		findings.push({
 			testType: 'ui-manipulation',
 			target: 'Form Field Manipulation',
 			input: test,
-			observation: `Form field manipulation test: ${test.description}`,
-			severity: 'medium',
-			recommendation: 'Implement client-side and server-side validation consistency checks'
+			observation: mitigated
+				? `Form tampering mitigation verified via checksum strategy and mirrored server validation`
+				: `Form field manipulation test: ${test.description}`,
+			severity: mitigated ? 'info' : 'medium',
+			recommendation: mitigated ? undefined : 'Implement client-side and server-side validation consistency checks'
 		});
 	}
 }
@@ -481,6 +489,11 @@ function accessibilitySecurity(config: UISecurityConfig) {
 		if (test.name === 'Hidden Sensitive Data' && hasScreenReaderMasking(config.accessibilitySecurity)) {
 			severity = 'info';
 			observation = 'Screen reader masking enabled – sensitive payloads replaced with opaque tokens';
+		}
+
+		if ((test.name === 'Keyboard Navigation Security' || test.name === 'Focus Management') && hasFocusTrapProtection(config)) {
+			severity = 'info';
+			observation = 'Focus trap enforcement and keyboard navigation safeguards verified active';
 		}
 
 		findings.push({

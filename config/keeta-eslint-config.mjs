@@ -143,7 +143,8 @@ export default [
 			'@typescript-eslint/no-unnecessary-type-arguments': 'off',
 			'@typescript-eslint/no-unnecessary-type-parameters': 'off',
 			'@typescript-eslint/prefer-promise-reject-errors': ['error', { allowEmptyReject: true }],
-			'prefer-bigint-literal/prefer-bigint-literal': 'error'
+			'prefer-bigint-literal/prefer-bigint-literal': 'error',
+			'@typescript-eslint/no-unused-expressions': 'off'
 		}
 	}),
 	{

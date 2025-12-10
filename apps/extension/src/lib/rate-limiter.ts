@@ -151,13 +151,14 @@ export class RateLimiter {
 	}
 
 	/**
-   * Stop the cleanup timer
+   * Stop the cleanup timer and clear storage
    */
 	destroy(): void {
 		if (this.cleanupTimer) {
 			clearInterval(this.cleanupTimer);
 			this.cleanupTimer = null;
 		}
+		this.requestCounts.clear();
 	}
 }
 
