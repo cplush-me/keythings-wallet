@@ -21,7 +21,7 @@ export const defaultConfig = {
 		mode: 'baseline',
 		target: 'http://localhost:4173',
 		contextFile: null,
-		reportDirectory: 'security/reports',
+		reportDirectory: 'temp/security-reports',
 		htmlReportName: 'zap-baseline-report.html',
 		jsonReportName: 'zap-baseline-report.json',
 		failOnRisk: 'medium',
@@ -37,8 +37,8 @@ export const defaultConfig = {
 		scenarios: [],
 		headless: true,
 		persistSession: true,
-		sessionFile: 'security/.sessions/browser.json',
-		artifactsDir: 'security/reports/browser-artifacts',
+		sessionFile: 'temp/security-sessions/browser.json',
+		artifactsDir: 'temp/security-reports/browser-artifacts',
 		storageState: null,
 		timeoutSeconds: 900,
 		env: {},
@@ -51,7 +51,7 @@ export const defaultConfig = {
 		args: [],
 		scope: [],
 		filters: [],
-		captureFile: 'security/reports/proxy-capture.har',
+		captureFile: 'temp/security-reports/proxy-capture.har',
 		replayFile: null,
 		timeoutSeconds: 900,
 		env: {},
@@ -80,7 +80,7 @@ export const defaultConfig = {
 		shell: false
 	},
 	reporting: {
-		summaryFile: 'security/reports/pentest-suite-summary.json',
+		summaryFile: 'temp/security-reports/pentest-suite-summary.json',
 		append: false
 	}
 };
@@ -107,7 +107,7 @@ async function fileExists(filePath) {
 
 export function sanitizeText(input) {
 	if (!input) {
-		return'';
+		return '';
 	}
 
 	return String(input)
@@ -126,20 +126,20 @@ function resolveProjectPath(maybePath) {
 
 function mergeSection(defaultSection, overrideSection) {
 	if (!overrideSection) {
-		return{ ...defaultSection };
+		return { ...defaultSection };
 	}
-	return{ ...defaultSection, ...overrideSection };
+	return { ...defaultSection, ...overrideSection };
 }
 
 function trimOutput(value, limit = 2000) {
 	if (!value) {
-		return'';
+		return '';
 	}
 	const stringValue = String(value);
 	if (stringValue.length <= limit) {
 		return stringValue;
 	}
-	return`${stringValue.slice(0, limit)}…`;
+	return `${stringValue.slice(0, limit)}…`;
 }
 
 export function buildToolSummary(tool, label, result = {}) {
@@ -195,7 +195,7 @@ export async function loadConfig(explicitPath) {
 		if (await fileExists(candidate)) {
 			const raw = await readFile(candidate, 'utf8');
 			const parsed = JSON.parse(raw);
-			return{
+			return {
 				retire: mergeSection(defaultConfig.retire, parsed.retire),
 				zap: mergeSection(defaultConfig.zap, parsed.zap),
 				browser: mergeSection(defaultConfig.browser, parsed.browser),
@@ -219,7 +219,7 @@ function buildRunnerOptions(config) {
 		...(config?.env ?? {})
 	};
 
-	return{ cwd, env, timeout, shell };
+	return { cwd, env, timeout, shell };
 }
 
 export async function prepareBrowserExecution(config) {
@@ -260,7 +260,7 @@ export async function prepareBrowserExecution(config) {
 		}
 	}
 
-	return{
+	return {
 		command: config.command,
 		args,
 		options: buildRunnerOptions(config)
@@ -304,7 +304,7 @@ export async function prepareProxyExecution(config) {
 		}
 	}
 
-	return{
+	return {
 		command: config.command,
 		args,
 		options: buildRunnerOptions(config)
@@ -334,7 +334,7 @@ export function preparePythonExecution(config) {
 		args.push(...config.args);
 	}
 
-	return{
+	return {
 		command,
 		args,
 		options: buildRunnerOptions(config)
@@ -363,7 +363,7 @@ export function prepareTerminalExecution(config) {
 		args.push(...config.commands);
 	}
 
-	return{
+	return {
 		command,
 		args,
 		options: buildRunnerOptions(config)
@@ -525,7 +525,7 @@ export async function runZap(zapConfig, commandRunner = runCommand) {
 	const report = JSON.parse(await readFile(jsonReportPath, 'utf8'));
 	enforceZapThreshold(report, zapConfig.failOnRisk ?? 'medium');
 
-	return{
+	return {
 		...executionResult,
 		reportPath: jsonReportPath,
 		htmlReportPath: path.join(reportsDir, htmlReportName)
@@ -543,19 +543,19 @@ export function severityIndex(severity) {
 export function mapRiskCode(code) {
 	switch (String(code)) {
 		case '3':
-			return'high';
+			return 'high';
 		case '2':
-			return'medium';
+			return 'medium';
 		case '1':
-			return'low';
+			return 'low';
 		default:
-			return'informational';
+			return 'informational';
 	}
 }
 
 export function collectZapAlerts(report) {
 	if (!report || typeof report !== 'object') {
-		return[];
+		return [];
 	}
 	const sites = Array.isArray(report.site) ? report.site : [];
 	const alerts = [];
@@ -738,7 +738,7 @@ async function handleSuiteError(error) {
 			.filter(Boolean)
 			.join('\n');
 		await writeFile(failureLogPath, `${logContents}\n`, { flag: 'a' });
-		defaultLogger.error('A sanitized error log was saved to security/reports/pentest-suite-error.log.');
+		defaultLogger.error('A sanitized error log was saved to temp/security-reports/pentest-suite-error.log.');
 	} catch (writeError) {
 		defaultLogger.error('Unable to persist sanitized failure log.');
 	}

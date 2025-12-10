@@ -363,7 +363,7 @@ async function main() {
 	};
 
 	// Save report
-	const reportPath = path.join(__dirname, '../../security/reports/comprehensive-security-report.json');
+	const reportPath = path.join(__dirname, '../../temp/security-reports/comprehensive-security-report.json');
 	await fs.writeFile(reportPath, JSON.stringify(report, null, 2));
 
 	// Display summary
@@ -385,7 +385,7 @@ async function main() {
 		console.log(`   ${index + 1}. ${rec}`);
 	});
 
-	console.log('\n📄 Detailed report saved to: security/reports/comprehensive-security-report.json');
+	console.log('\n📄 Detailed report saved to: temp/security-reports/comprehensive-security-report.json');
 
 	// Exit with appropriate code
 	if (criticalFindings > 0 || highFindings > 5) {

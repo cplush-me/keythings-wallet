@@ -24,8 +24,8 @@ export default defineConfig({
 		],
 		coverage: {
 			provider: 'v8',
-			reporter: ['text', 'lcov', 'html'],
-			reportsDirectory: 'coverage',
+			reporter: ['text', 'lcov'],
+			reportsDirectory: 'temp/coverage',
 			thresholds: {
 				// Global thresholds - temporarily lowered to current levels to allow CI to pass
 				// TODO: Increase these as test coverage improves
@@ -48,5 +48,6 @@ export default defineConfig({
 			'~background': resolve(__dirname, '../apps/extension/src/background')
 		},
 		unstubGlobals: true
+
 	}
 });

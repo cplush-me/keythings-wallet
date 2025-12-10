@@ -132,17 +132,17 @@ const capabilitySamples = fc.sample(
 		const unique = new Set(result);
 
 		if (result.length === 0) {
-			return({ ok: false, message: 'Normalised capability list was empty' });
+			return ({ ok: false, message: 'Normalised capability list was empty' });
 		}
 		if (unique.size !== result.length) {
-			return({ ok: false, message: 'Duplicate capabilities detected after normalisation' });
+			return ({ ok: false, message: 'Duplicate capabilities detected after normalisation' });
 		}
 		for (const capability of result) {
 			if (!validCapabilities.includes(capability)) {
-				return({ ok: false, message: `Unexpected capability output: ${capability}` });
+				return ({ ok: false, message: `Unexpected capability output: ${capability}` });
 			}
 		}
-		return({ ok: true });
+		return ({ ok: true });
 	}
 } satisfies CapabilityTestCase));
 
@@ -191,7 +191,7 @@ const approvalsSamples = fc.sample(
 		const expected = Array.from(earliestById.values()).sort((a, b) => a.createdAt - b.createdAt);
 
 		if (expected.length !== result.length) {
-			return({
+			return ({
 				ok: false,
 				message: `Expected ${expected.length} approvals after normalisation but received ${result.length}`
 			});
@@ -201,28 +201,28 @@ const approvalsSamples = fc.sample(
 			const expectedEntry = expected[index];
 			const actualEntry = result[index];
 			if (expectedEntry.id !== actualEntry.id) {
-				return({ ok: false, message: 'Approval identifiers do not match expected ordering' });
+				return ({ ok: false, message: 'Approval identifiers do not match expected ordering' });
 			}
 			if (expectedEntry.createdAt !== actualEntry.createdAt) {
-				return({ ok: false, message: 'createdAt timestamp mismatch detected' });
+				return ({ ok: false, message: 'createdAt timestamp mismatch detected' });
 			}
 			if (expectedEntry.origin !== actualEntry.origin) {
-				return({ ok: false, message: 'Origin mismatch detected' });
+				return ({ ok: false, message: 'Origin mismatch detected' });
 			}
 			if (expectedEntry.pageUrl !== actualEntry.pageUrl) {
-				return({ ok: false, message: 'pageUrl mismatch detected' });
+				return ({ ok: false, message: 'pageUrl mismatch detected' });
 			}
 			if (expectedEntry.reason !== actualEntry.reason) {
-				return({ ok: false, message: 'Reason normalisation mismatch detected' });
+				return ({ ok: false, message: 'Reason normalisation mismatch detected' });
 			}
 			const expectedCapabilities = expectedEntry.requestedCapabilities.join(',');
 			const actualCapabilities = actualEntry.requestedCapabilities.join(',');
 			if (expectedCapabilities !== actualCapabilities) {
-				return({ ok: false, message: 'Requested capabilities mismatch detected' });
+				return ({ ok: false, message: 'Requested capabilities mismatch detected' });
 			}
 		}
 
-		return({ ok: true });
+		return ({ ok: true });
 	}
 } satisfies ApprovalsTestCase));
 
@@ -277,10 +277,10 @@ const strategicApprovalCases: ApprovalsTestCase[] = [
 		],
 		validator: (result) => ({
 			ok:
-        result.length === 1 &&
-        result[0]?.id === 'abc' &&
-        result[0]?.createdAt === 150 &&
-        result[0]?.requestedCapabilities.includes('sign'),
+				result.length === 1 &&
+				result[0]?.id === 'abc' &&
+				result[0]?.createdAt === 150 &&
+				result[0]?.requestedCapabilities.includes('sign'),
 			message: 'Earliest approval instance was not preserved'
 		})
 	},
@@ -304,10 +304,10 @@ const dumbCapabilityCases = Array.from({ length: 80 }, (_, index) => ({
 		const validCapabilities = new Set(['read', 'sign', 'transact']);
 		for (const entry of result) {
 			if (!validCapabilities.has(entry)) {
-				return({ ok: false, message: `Unexpected capability emitted: ${entry}` });
+				return ({ ok: false, message: `Unexpected capability emitted: ${entry}` });
 			}
 		}
-		return({ ok: true });
+		return ({ ok: true });
 	}
 } satisfies CapabilityTestCase));
 
@@ -322,17 +322,17 @@ const dumbApprovalsCases = Array.from({ length: 80 }, (_, index) => ({
 	validator: (result: PendingOriginApproval[]) => {
 		for (let idx = 1; idx < result.length; idx += 1) {
 			if (result[idx - 1].createdAt > result[idx].createdAt) {
-				return({ ok: false, message: 'Approvals are not sorted by createdAt' });
+				return ({ ok: false, message: 'Approvals are not sorted by createdAt' });
 			}
 		}
 		const seen = new Set<string>();
 		for (const entry of result) {
 			if (seen.has(entry.id)) {
-				return({ ok: false, message: 'Duplicate identifiers detected in normalised approvals' });
+				return ({ ok: false, message: 'Duplicate identifiers detected in normalised approvals' });
 			}
 			seen.add(entry.id);
 		}
-		return({ ok: true });
+		return ({ ok: true });
 	}
 } satisfies ApprovalsTestCase));
 
@@ -348,6 +348,6 @@ const findingsReport = {
 	results: summaries
 };
 
-await writeReport('docs/security/pending-approvals-fuzz-results.json', `${JSON.stringify(findingsReport, null, 2)}\n`);
+await writeReport('temp/security-reports/pending-approvals-fuzz-results.json', `${JSON.stringify(findingsReport, null, 2)}\n`);
 
 console.log(JSON.stringify(findingsReport, null, 2));

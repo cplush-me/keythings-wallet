@@ -28,7 +28,6 @@ pids
 *.pid.lock
 
 # Coverage directory used by tools like istanbul
-coverage/
 *.lcov
 
 # nyc test coverage
@@ -88,7 +87,7 @@ public
 .out
 .storybook-out
 
-# Temporary folders
+# Temporary folders (includes coverage/, test-reports/, etc.)
 tmp/
 temp/
 
@@ -120,10 +119,17 @@ Thumbs.db
 # Source-open docs are tracked alongside the codebase
 packages/wallet-core/docs/
 
-# Temporary linting output
+# Temporary output files (moved to temp/ directory)
 lint_output.txt
 lint_errors.txt
 lint-results.txt
+coverage-output.txt
+coverage-report.txt
 
-# Security fuzz test results (temporary artifacts)
+# Security fuzz test results (temporary artifacts - now in temp/security-reports/)
+# Legacy path kept for backward compatibility
 docs/security/*fuzz-results.json
+
+# Catch any test log files created in root (should go to temp/)
+/*.txt
+/*.log
