@@ -346,6 +346,13 @@ textarea.send-input {
   font-size: 0.85rem;
 }
 
+.keeta-button--icon,
+.action-btn--icon {
+  width: var(--control-height);
+  padding: 0;
+  border-radius: var(--radius-sm);
+}
+
 .keeta-button--chip,
 .action-btn--chip {
   padding: 6px 12px;
@@ -918,7 +925,8 @@ textarea.send-input {
   cursor: pointer;
   transition: all var(--anim-short) ease;
   flex-shrink: 0;
-  margin-left: auto; /* Anchor selector to the right edge consistently */
+  margin-left: auto;
+  /* Anchor selector to the right edge consistently */
 }
 
 .swap-token-pill:hover {
@@ -984,7 +992,8 @@ textarea.send-input {
 .swap-input-row {
   display: flex;
   align-items: center;
-  height: 44px; /* Fixed height matching control-height + padding */
+  height: 44px;
+  /* Fixed height matching control-height + padding */
   gap: var(--spacing-sm);
 }
 
@@ -999,7 +1008,8 @@ textarea.send-input {
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
   color: var(--text);
-  line-height: 1.2; /* Tight line-height for perfect centering */
+  line-height: 1.2;
+  /* Tight line-height for perfect centering */
   display: flex;
   align-items: center;
   outline: none;
@@ -1011,7 +1021,8 @@ textarea.send-input {
   min-width: 0;
   height: 100%;
   display: flex;
-  align-items: center; /* Center single line display */
+  align-items: center;
+  /* Center single line display */
 }
 
 .swap-amount-input::placeholder {
@@ -1024,7 +1035,8 @@ textarea.send-input {
   justify-content: space-between;
   align-items: center;
   min-height: 20px;
-  margin-top: 4px; /* Subtle lift from input row */
+  margin-top: 4px;
+  /* Subtle lift from input row */
 }
 
 .swap-conversion-rate {

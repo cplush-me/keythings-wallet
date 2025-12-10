@@ -14,7 +14,8 @@ const buttonVariants = cva(
 			},
 			size: {
 				default: '',
-				compact: 'keeta-button--compact'
+				compact: 'keeta-button--compact',
+				icon: 'keeta-button--icon'
 			}
 		},
 		defaultVariants: {
@@ -54,7 +55,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 	) => {
 		const isDisabled = disabled || loading;
 
-		return(
+		return (
 			<button
 				ref={ref}
 				type={type}
