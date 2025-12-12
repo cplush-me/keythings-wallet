@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import BottomNavbar, { BottomNavView } from '~/popup/components/BottomNavbar';
 
 // Mock UI
-vi.mock('~/components/ui', () => ({
+vi.mock('~/components/shadcn', () => ({
 	Button: ({ children, onClick, disabled, className, 'aria-label': ariaLabel }: any) => (
 		<button
 			onClick={onClick}

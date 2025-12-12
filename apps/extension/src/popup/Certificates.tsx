@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { PopupShellAction } from '~/popup/components/PopupShellAction';
 import { PopupPageHeader } from '~/popup/components/PopupPageHeader';
-import { Button, Input, Card } from '~/components/ui';
+import { Button, Input, Card } from '~/components/shadcn';
 import { z } from 'zod';
 import { useUserClient } from '~/lib/use-user-client';
 import {
@@ -986,7 +986,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 									/>
 									<Search size={16} className="certificates-region-search-icon" />
 								</div>
-								<Card padded={false} className="certificates-region-card">
+								<Card className="certificates-region-card">
 									<div
 										style={{
 											maxHeight: 320,

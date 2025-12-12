@@ -100,37 +100,37 @@ const hasFunction = (value: unknown, key: string): boolean =>
 
 const StorageAdapterSchema = z.custom<StorageAdapter>((value) => {
 	if (!isRecord(value)) {
-		return(false);
+		return (false);
 	}
-	return(hasFunction(value, 'get') && hasFunction(value, 'set') && hasFunction(value, 'remove'));
+	return (hasFunction(value, 'get') && hasFunction(value, 'set') && hasFunction(value, 'remove'));
 }, 'StorageAdapter');
 
 const SecureStorageAdapterSchema = z.custom<SecureStorageAdapter>((value) => {
 	if (!isRecord(value)) {
-		return(false);
+		return (false);
 	}
-	return(hasFunction(value, 'get') && hasFunction(value, 'set') && hasFunction(value, 'remove'));
+	return (hasFunction(value, 'get') && hasFunction(value, 'set') && hasFunction(value, 'remove'));
 }, 'SecureStorageAdapter');
 
 const CryptoAdapterSchema = z.custom<CryptoAdapter>((value) => {
 	if (!isRecord(value)) {
-		return(false);
+		return (false);
 	}
-	return(hasFunction(value, 'randomBytes'));
+	return (hasFunction(value, 'randomBytes'));
 }, 'CryptoAdapter');
 
 const NetworkAdapterSchema = z.custom<NetworkAdapter>((value) => {
 	if (!isRecord(value)) {
-		return(false);
+		return (false);
 	}
-	return(hasFunction(value, 'fetch'));
+	return (hasFunction(value, 'fetch'));
 }, 'NetworkAdapter');
 
 const MessagingAdapterSchema = z.custom<MessagingAdapter>((value) => {
 	if (!isRecord(value)) {
-		return(false);
+		return (false);
 	}
-	return(hasFunction(value, 'send'));
+	return (hasFunction(value, 'send'));
 }, 'MessagingAdapter');
 
 const WalletCoreAdaptersSchema = z
@@ -186,7 +186,7 @@ export interface WalletCoreInstance {
 
 const wrapError = (error: unknown, code: WalletCoreErrorCode, message: string): WalletCoreError => {
 	if (error instanceof WalletCoreError) {
-		return(error);
+		return (error);
 	}
 
 	const details: { [key: string]: unknown } = {};
@@ -202,22 +202,22 @@ const wrapError = (error: unknown, code: WalletCoreErrorCode, message: string): 
 		details.causeMessage = String(error);
 	}
 
-	return(new WalletCoreError(code, message, Object.keys(details).length ? details : undefined));
+	return (new WalletCoreError(code, message, Object.keys(details).length ? details : undefined));
 };
 
 const normalizeHistoryOptions = (options?: HistoryPageOptions): HistoryPageOptions | undefined => {
 	if (options === undefined) {
-		return(undefined);
+		return (undefined);
 	}
 
 	const parsed = HistoryPageOptionsSchema.safeParse(options);
 	if (!parsed.success) {
-		throw(new WalletCoreError('validation', 'Invalid history options', {
+		throw (new WalletCoreError('validation', 'Invalid history options', {
 			issues: parsed.error.format()
 		}));
 	}
 
-	return(parsed.data);
+	return (parsed.data);
 };
 
 const normalizeEventInput = (event: WalletCoreEventInput): WalletCoreEvent => {
@@ -228,19 +228,19 @@ const normalizeEventInput = (event: WalletCoreEventInput): WalletCoreEvent => {
 
 	const parsed = WalletCoreEventSchema.safeParse(candidate);
 	if (!parsed.success) {
-		throw(new WalletCoreError('validation', 'Invalid wallet-core event payload', {
+		throw (new WalletCoreError('validation', 'Invalid wallet-core event payload', {
 			issues: parsed.error.format()
 		}));
 	}
 
-	return(parsed.data);
+	return (parsed.data);
 };
 
 export function createWalletCore(configInput: WalletCoreConfigInput = {}): WalletCoreInstance {
 	const parsedConfig = WalletCoreConfigSchema.safeParse(configInput);
 
 	if (!parsedConfig.success) {
-		throw(new WalletCoreError('validation', 'Invalid wallet-core configuration', {
+		throw (new WalletCoreError('validation', 'Invalid wallet-core configuration', {
 			issues: parsedConfig.error.format()
 		}));
 	}
@@ -260,7 +260,7 @@ export function createWalletCore(configInput: WalletCoreConfigInput = {}): Walle
 		try {
 			await config.onEvent(normalised);
 		} catch (error) {
-			throw(wrapError(error, 'internal', 'Failed to emit wallet-core event'));
+			throw (wrapError(error, 'internal', 'Failed to emit wallet-core event'));
 		}
 	};
 
@@ -268,9 +268,9 @@ export function createWalletCore(configInput: WalletCoreConfigInput = {}): Walle
 		async fetchPage(client, options) {
 			const normalisedOptions = normalizeHistoryOptions(options);
 			try {
-				return(await fetchHistoryPageInternal(client, normalisedOptions ?? {}));
+				return (await fetchHistoryPageInternal(client, normalisedOptions ?? {}));
 			} catch (error) {
-				throw(wrapError(error, 'network', 'Failed to fetch wallet history'));
+				throw (wrapError(error, 'network', 'Failed to fetch wallet history'));
 			}
 		}
 	};
@@ -278,14 +278,14 @@ export function createWalletCore(configInput: WalletCoreConfigInput = {}): Walle
 	const balancesApi: WalletCoreBalancesApi = {
 		async getNormalizedBalances(client) {
 			try {
-				return(await getNormalizedBalancesInternal(client));
+				return (await getNormalizedBalancesInternal(client));
 			} catch (error) {
-				throw(wrapError(error, 'network', 'Failed to fetch normalized balances'));
+				throw (wrapError(error, 'network', 'Failed to fetch normalized balances'));
 			}
 		}
 	};
 
-	return({
+	return ({
 		config,
 		adapters: config.adapters,
 		history: historyApi,
@@ -309,21 +309,21 @@ const toUint8Array = (value: Uint8Array | number[]): Uint8Array =>
 
 const areUint8ArraysEqual = (a: Uint8Array, b: Uint8Array): boolean => {
 	if (a.length !== b.length) {
-		return(false);
+		return (false);
 	}
 	for (let index = 0; index < a.length; index += 1) {
 		if (a[index] !== b[index]) {
-			return(false);
+			return (false);
 		}
 	}
-	return(true);
+	return (true);
 };
 
 const jsonEqual = (a: unknown, b: unknown): boolean => {
 	try {
-		return(JSON.stringify(a) === JSON.stringify(b));
+		return (JSON.stringify(a) === JSON.stringify(b));
 	} catch {
-		return(false);
+		return (false);
 	}
 };
 
@@ -344,7 +344,7 @@ export async function testStorageAdapter(
 
 	const fetched = await adapter.get(key);
 	if (fetched !== value) {
-		throw(new WalletCoreError('internal', 'StorageAdapter failed read-after-write test', {
+		throw (new WalletCoreError('internal', 'StorageAdapter failed read-after-write test', {
 			expected: value,
 			received: fetched
 		}));
@@ -353,7 +353,7 @@ export async function testStorageAdapter(
 	await adapter.remove(key);
 	const removed = await adapter.get(key);
 	if (removed !== undefined) {
-		throw(new WalletCoreError('internal', 'StorageAdapter failed removal test', {
+		throw (new WalletCoreError('internal', 'StorageAdapter failed removal test', {
 			value: removed
 		}));
 	}
@@ -376,7 +376,7 @@ export async function testSecureStorageAdapter(
 
 	const fetched = await adapter.get(key);
 	if (!(fetched instanceof Uint8Array) || !areUint8ArraysEqual(fetched, value)) {
-		throw(new WalletCoreError('internal', 'SecureStorageAdapter failed round-trip test', {
+		throw (new WalletCoreError('internal', 'SecureStorageAdapter failed round-trip test', {
 			expectedLength: value.length,
 			receivedLength: fetched instanceof Uint8Array ? fetched.length : null
 		}));
@@ -385,7 +385,7 @@ export async function testSecureStorageAdapter(
 	await adapter.remove(key);
 	const removed = await adapter.get(key);
 	if (removed !== null) {
-		throw(new WalletCoreError('internal', 'SecureStorageAdapter failed removal test', {
+		throw (new WalletCoreError('internal', 'SecureStorageAdapter failed removal test', {
 			value: removed
 		}));
 	}
@@ -404,21 +404,21 @@ export async function testCryptoAdapter(
 	const second = await adapter.randomBytes(length);
 
 	if (!(first instanceof Uint8Array) || first.length !== length) {
-		throw(new WalletCoreError('internal', 'CryptoAdapter returned invalid byte array length', {
+		throw (new WalletCoreError('internal', 'CryptoAdapter returned invalid byte array length', {
 			expected: length,
 			received: first.length
 		}));
 	}
 
 	if (!(second instanceof Uint8Array) || second.length !== length) {
-		throw(new WalletCoreError('internal', 'CryptoAdapter second call returned invalid byte array length', {
+		throw (new WalletCoreError('internal', 'CryptoAdapter second call returned invalid byte array length', {
 			expected: length,
 			received: second.length
 		}));
 	}
 
 	if (areUint8ArraysEqual(first, second)) {
-		throw(new WalletCoreError('security', 'CryptoAdapter produced identical random sequences'));
+		throw (new WalletCoreError('security', 'CryptoAdapter produced identical random sequences'));
 	}
 }
 
@@ -436,14 +436,14 @@ export async function testNetworkAdapter(
 	const response = await adapter.fetch(request.input, request.init);
 
 	if (typeof response.ok !== 'boolean' || typeof response.status !== 'number') {
-		throw(new WalletCoreError('internal', 'NetworkAdapter returned invalid response metadata'));
+		throw (new WalletCoreError('internal', 'NetworkAdapter returned invalid response metadata'));
 	}
 	if (typeof response.json !== 'function' || typeof response.text !== 'function') {
-		throw(new WalletCoreError('internal', 'NetworkAdapter response missing json/text helpers'));
+		throw (new WalletCoreError('internal', 'NetworkAdapter response missing json/text helpers'));
 	}
 
 	if (options.expectedStatus !== undefined && response.status !== options.expectedStatus) {
-		throw(new WalletCoreError('network', 'NetworkAdapter status mismatch', {
+		throw (new WalletCoreError('network', 'NetworkAdapter status mismatch', {
 			expected: options.expectedStatus,
 			received: response.status
 		}));
@@ -458,12 +458,12 @@ export async function testNetworkAdapter(
 		const payload = await response.json();
 		const isExpectedPayload = isRecord(payload) && (payload as { walletCoreTest?: unknown }).walletCoreTest === true;
 		if (!isExpectedPayload) {
-			throw(new WalletCoreError('network', 'NetworkAdapter returned unexpected payload', {
+			throw (new WalletCoreError('network', 'NetworkAdapter returned unexpected payload', {
 				payload
 			}));
 		}
 	} catch (error) {
-		throw(wrapError(error, 'network', 'NetworkAdapter failed to decode JSON payload'));
+		throw (wrapError(error, 'network', 'NetworkAdapter failed to decode JSON payload'));
 	}
 }
 
@@ -478,7 +478,7 @@ export async function testMessagingAdapter(
 	options: MessagingAdapterTestOptions
 ): Promise<void> {
 	if (!options?.request) {
-		throw(new WalletCoreError('validation', 'testMessagingAdapter requires a request option'));
+		throw (new WalletCoreError('validation', 'testMessagingAdapter requires a request option'));
 	}
 
 	const response = await adapter.send(options.request);
@@ -491,7 +491,7 @@ export async function testMessagingAdapter(
 	if (options.expectedResponse !== undefined) {
 		const matches = options.expectedResponse === response || jsonEqual(options.expectedResponse, response);
 		if (!matches) {
-			throw(new WalletCoreError('policy', 'MessagingAdapter returned unexpected response', {
+			throw (new WalletCoreError('policy', 'MessagingAdapter returned unexpected response', {
 				expected: options.expectedResponse,
 				received: response
 			}));
@@ -500,8 +500,17 @@ export async function testMessagingAdapter(
 	}
 
 	if (response === undefined) {
-		throw(new WalletCoreError('policy', 'MessagingAdapter returned undefined response without validation'));
+		throw (new WalletCoreError('policy', 'MessagingAdapter returned undefined response without validation'));
 	}
 }
 
 export * from './keeta-sdk';
+
+// Amount formatting and parsing utilities
+export * from './amount';
+
+// Token metadata utilities
+export * from './token';
+
+// General utilities
+export * from './utils';

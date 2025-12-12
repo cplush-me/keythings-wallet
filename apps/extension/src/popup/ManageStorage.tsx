@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Database, ExternalLink } from 'lucide-react';
-import { Button } from '~/components/ui';
+import { Button } from '~/components/shadcn';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import { PopupShellAction } from './components/PopupShellAction';

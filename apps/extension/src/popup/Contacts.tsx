@@ -1,6 +1,6 @@
 ﻿import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, Loader2, Plus, Trash2, UserRoundPlus } from 'lucide-react';
-import { Button } from '~/components/ui';
+import { Button } from '~/components/shadcn';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import './components/contacts-row.css';
 import { getContacts, removeContact, type ContactRecord } from '~/lib/contacts';
@@ -40,10 +40,10 @@ const ContactRow: React.FC<{
 			return;
 		}
 		const timeout = window.setTimeout(() => setCopied(false), 1200);
-		return() => window.clearTimeout(timeout);
+		return () => window.clearTimeout(timeout);
 	}, [copied]);
 
-	return(
+	return (
 		<div className="contacts-row">
 			<div className="contacts-row-avatar" aria-hidden="true">
 				<UserRoundPlus size={18} />
@@ -141,7 +141,7 @@ const Contacts: React.FC<ContactsProps> = ({ onAddContact }) => {
 		}
 	};
 
-	return(
+	return (
 		<div className="contacts-page">
 			<PopupPageHeader
 				title="Contacts"

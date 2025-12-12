@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { ArrowLeft, ChevronDown, Loader2, Plus, UserRoundPlus } from 'lucide-react';
-import { Button, Input, Textarea } from '~/components/ui';
+import { Button, Input, Textarea } from '~/components/shadcn';
 import { PopupShellAction } from '~/popup/components/PopupShellAction';
 import { PopupPageHeader } from '~/popup/components/PopupPageHeader';
 import { PayoutMethodSelector } from './components/PayoutMethodSelector';

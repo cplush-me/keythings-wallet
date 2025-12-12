@@ -190,7 +190,7 @@ export async function processTokenMetadata(
  * This is the single source of truth for amount formatting
  */
 export function formatTokenAmount(amount: bigint, tokenInfo: TokenInfo): string {
-	return(formatTokenAmountWithCommas(amount, tokenInfo.decimalPlaces, tokenInfo.fieldType));
+	return(formatTokenAmountWithCommas(amount, tokenInfo.decimalPlaces));
 }
 
 /**

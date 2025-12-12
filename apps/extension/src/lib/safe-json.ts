@@ -16,11 +16,12 @@ export type SafeJsonParseResult<T> = ParseSuccess<T> | ParseFailure;
 export function safeParseJson<T>(raw: string, schema: ZodType<T>, context: string): SafeJsonParseResult<T> {
 	let parsed: unknown;
 	try {
+
 		parsed = JSON.parse(raw);
 	} catch (error) {
 		const parseError = error instanceof Error ? error : new Error('Invalid JSON payload');
 		secureLogger.warn(`${context}: failed to parse JSON`, parseError);
-		return({ success: false, error: parseError });
+		return ({ success: false, error: parseError });
 	}
 
 	const validation = schema.safeParse(parsed);
@@ -29,10 +30,10 @@ export function safeParseJson<T>(raw: string, schema: ZodType<T>, context: strin
 		secureLogger.warn(`${context}: failed to validate parsed JSON`, {
 			issues: validation.error.issues
 		});
-		return({ success: false, error: validationError });
+		return ({ success: false, error: validationError });
 	}
 
-	return({ success: true, data: validation.data });
+	return ({ success: true, data: validation.data });
 }
 
 /**
@@ -44,10 +45,11 @@ export function safeParseJson<T>(raw: string, schema: ZodType<T>, context: strin
  */
 export function safeParseJsonSimple(raw: string): unknown {
 	try {
-		return(JSON.parse(raw));
+
+		return (JSON.parse(raw));
 	} catch (error) {
 		secureLogger.warn('safeParseJsonSimple: failed to parse JSON', error);
-		return(null);
+		return (null);
 	}
 }
 
@@ -62,10 +64,11 @@ export function safeParseJsonSimple(raw: string): unknown {
  */
 export function safeSerialize(obj: unknown, context: string): unknown {
 	try {
+
 		const serialized: unknown = JSON.parse(JSON.stringify(obj));
-		return(serialized);
+		return (serialized);
 	} catch (error) {
 		secureLogger.error(`${context}: Failed to serialize object`, error);
-		return(null);
+		return (null);
 	}
 }

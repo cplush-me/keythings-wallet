@@ -12,7 +12,7 @@ import {
 	RefreshCw,
 	ShieldCheck
 } from 'lucide-react';
-import { Button, Input, Select } from '~/components/ui';
+import { Button, Input } from '~/components/shadcn';
 import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
 import { AssetMovement } from '@keetanetwork/anchor';
@@ -845,30 +845,32 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 
 						<div className="settings-toggle-text" style={{ marginBottom: 12 }}>
 							<p style={{ marginBottom: 8 }}>Receive token</p>
-							<Select
+							<select
 								value={selectedReceiveAsset}
 								onChange={(event) => setSelectedReceiveAsset(event.target.value)}
+								className="flex h-9 w-full rounded-md border border-border bg-transparent px-3 py-1 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
 							>
 								{receiveTokenOptions.map((token) => (
 									<option key={token.assetId} value={token.assetId}>
 										{token.label}
 									</option>
 								))}
-							</Select>
+							</select>
 						</div>
 
 						<div className="settings-toggle-text" style={{ marginBottom: 12 }}>
 							<p style={{ marginBottom: 8 }}>Payment method</p>
-							<Select
+							<select
 								value={selectedRail}
 								onChange={(event) => setSelectedRail(event.target.value as Rail)}
+								className="flex h-9 w-full rounded-md border border-border bg-transparent px-3 py-1 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
 							>
 								{selectableRails.map((rail: Rail) => (
 									<option key={rail} value={rail}>
 										{rail}
 									</option>
 								))}
-							</Select>
+							</select>
 						</div>
 
 						<div className="amount-input-container">

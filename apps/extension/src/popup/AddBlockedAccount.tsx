@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { Loader2, Plus, UserX } from 'lucide-react';
-import { Input, Textarea } from '~/components/ui';
+import { Input, Textarea } from '~/components/shadcn';
 import { PopupShellAction } from '~/popup/components/PopupShellAction';
 import { PopupPageHeader } from '~/popup/components/PopupPageHeader';
 import * as KeetaNet from '@keetanetwork/keetanet-client';

@@ -51,7 +51,7 @@ export const createDistributionFormSchema = (config: DistributionSchemaConfig) =
 				.max(64, 'Amount is too long')
 				.transform((value) => value.replace(/,/g, '').trim())
 				.refine((value) => /^\d+(?:\.\d+)?$/.test(value), 'Enter a valid amount.')
-				.transform((value) => parseDecimalStringToBigInt(value, config.decimalPlaces, config.fieldType))
+				.transform((value) => parseDecimalStringToBigInt(value, config.decimalPlaces))
 		})
 		.superRefine((data, ctx) => {
 			if (data.amount <= 0n) {

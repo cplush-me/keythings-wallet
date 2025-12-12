@@ -1,6 +1,6 @@
 import React from 'react';
 import { Globe2, Loader2, PlugZap } from 'lucide-react';
-import { Button } from '~/components/ui';
+import { Button } from '~/components/shadcn';
 import './components/contacts-row.css';
 import { useMountedRef } from '~/lib/use-mounted-ref';
 import { RuntimeMessagingUnavailableError, sendRuntimeMessage } from '~/lib/runtime-messaging';
@@ -17,12 +17,12 @@ const extractHost = (origin: string): string => {
 
 const formatTimestamp = (value: number | null): string => {
 	if (typeof value !== 'number' || Number.isNaN(value) || value <= 0) {
-		return'Unknown';
+		return 'Unknown';
 	}
 	try {
 		return new Date(value).toLocaleString();
 	} catch {
-		return'Unknown';
+		return 'Unknown';
 	}
 };
 
@@ -152,7 +152,7 @@ const ConnectedDapps: React.FC = () => {
 		[disconnectingOrigin, loadConnectedDapps, mountedRef]
 	);
 
-	return(
+	return (
 		<div className="connected-dapps-content">
 			<div className="unified-page-header">
 				<h1>Connected dapps</h1>
@@ -188,7 +188,7 @@ const ConnectedDapps: React.FC = () => {
 								const approvedLabel = formatTimestamp(entry.approvedAt);
 								const lastUsedLabel = formatTimestamp(entry.lastUsed);
 
-								return(
+								return (
 									<div key={entry.origin} className="contacts-row connected-dapps-row">
 										<div className="contacts-row-avatar connected-dapps-avatar" aria-hidden="true">
 											<Globe2 size={18} />

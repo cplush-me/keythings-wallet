@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { Loader2, Plus, Server } from 'lucide-react';
-import { Button, Input, Textarea } from '~/components/ui';
+import { Button, Input, Textarea } from '~/components/shadcn';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { z } from 'zod';
 import { secureLogger } from '~/lib/secure-logger';
@@ -109,7 +109,7 @@ const AddResolver: React.FC<AddResolverProps> = ({ onComplete, initialAddress })
 	const [isSubmitting, setIsSubmitting] = useState(false);
 
 	const handleInputChange = useCallback((field: keyof ResolverFormState) => {
-		return(event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+		return (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
 			const sanitized = sanitizeAndReportInput(event.target.value, `add-resolver.${field}`, {
 				preserveNewLines: field === 'tokens',
 				mode: field === 'address' ? 'address' : field === 'tokens' ? 'note' : 'default'
@@ -179,7 +179,7 @@ const AddResolver: React.FC<AddResolverProps> = ({ onComplete, initialAddress })
 		}
 	}, [form, onComplete, sanitizeForm, validateForm]);
 
-	return(
+	return (
 		<div className="add-resolver-content">
 			<div className="unified-page-header">
 				<h1>Add Resolver</h1>

@@ -156,7 +156,7 @@ const TransactionRequest: FC<TransactionRequestProps> = ({
 			const decimals = baseTokenInfo?.decimalPlaces ?? 0;
 			const fieldType: TokenFieldType = baseTokenInfo?.fieldType ?? 'decimalPlaces';
 			const ticker = baseTokenInfo?.ticker ?? '';
-			const formatted = formatTokenAmountWithCommas(raw, decimals, fieldType);
+			const formatted = formatTokenAmountWithCommas(raw, decimals);
 			return`${formatted} ${ticker}`.trim();
 		} catch {
 			return String(gas);

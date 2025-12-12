@@ -1,6 +1,6 @@
 import React, { useCallback, useState, useMemo } from 'react';
 import { Loader2, Plus } from 'lucide-react';
-import { Input, Textarea } from '~/components/ui';
+import { Input, Textarea } from '~/components/shadcn';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { addBlockedAccount } from '~/lib/blocked-accounts';
 import { saveBlockedAccountName } from '~/lib/blocked-account-names';
@@ -35,13 +35,13 @@ const defaultFormState = (initialAddress?: string | null): BlockedAccountFormSta
 
 const validateAddress = (address: string): string | null => {
 	if (!address.trim()) {
-		return'Address is required.';
+		return 'Address is required.';
 	}
 	try {
 		KeetaNet.lib.Account.fromPublicKeyString(address.trim());
 		return null;
 	} catch {
-		return'Enter a valid Keeta public address.';
+		return 'Enter a valid Keeta public address.';
 	}
 };
 
@@ -77,7 +77,7 @@ export const StorageAddBlockedAccount: React.FC<StorageAddBlockedAccountProps> =
 	});
 
 	const handleInputChange = useCallback((field: keyof BlockedAccountFormState) => {
-		return(event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+		return (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
 			const sanitized = sanitizeAndReportInput(event.target.value, `add-blocked-account.${field}`, {
 				mode: field === 'address' ? 'address' : 'default'
 			});
@@ -161,7 +161,7 @@ export const StorageAddBlockedAccount: React.FC<StorageAddBlockedAccountProps> =
 
 	const formId = 'add-blocked-account-form';
 
-	return(
+	return (
 		<div className="developer-container">
 			<div className="contacts-content developer-content developer-content--add-blocked-account token-form-page">
 				<div className="token-form-layout">
@@ -240,10 +240,10 @@ export const StorageAddBlockedAccount: React.FC<StorageAddBlockedAccountProps> =
 							fullWidth
 							disabled={
 								isSubmitting ||
-                                !!errors.form ||
-                                !form.name.trim() ||
-                                !form.address.trim() ||
-                                !isAddressValid
+								!!errors.form ||
+								!form.name.trim() ||
+								!form.address.trim() ||
+								!isAddressValid
 							}
 						/>
 					</div>

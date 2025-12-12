@@ -25,7 +25,7 @@ import BuilderPublishRequest from './BuilderPublishRequest';
 import NetworkSwitchRequest from './NetworkSwitchRequest';
 import SetInfoRequest from './SetInfoRequest';
 import NetworkStatusBanner from './components/NetworkStatusBanner';
-import { Button, Input } from '~/components/ui';
+import { Button, Input } from '~/components/shadcn';
 import { usePendingApprovals } from './usePendingApprovals';
 import { usePendingRequests } from './usePendingRequests';
 import type { ApprovalDecision } from '~/types/approvals';
@@ -119,7 +119,7 @@ const AppContent: React.FC = () => {
 		window.addEventListener('focus', refreshActivity);
 		document.addEventListener('visibilitychange', handleVisibilityChange);
 
-		return() => {
+		return () => {
 			window.removeEventListener('focus', refreshActivity);
 			document.removeEventListener('visibilitychange', handleVisibilityChange);
 		};
@@ -321,7 +321,7 @@ const AppContent: React.FC = () => {
 					const tokenDecimals = baseTokenInfo?.decimalPlaces ?? 9;
 					const fieldType = baseTokenInfo?.fieldType ?? 'decimalPlaces';
 
-					amount = parseDecimalStringToBigInt(transactionData.amount, tokenDecimals, fieldType);
+					amount = parseDecimalStringToBigInt(transactionData.amount, tokenDecimals);
 				}
 			} catch (error) {
 				secureLogger.error('Amount parsing error:', error);
@@ -790,7 +790,7 @@ const AppContent: React.FC = () => {
 	// }, [pendingApproval, account, isSessionLocked, handleApprovalDecision]);
 
 	if (!isSessionInitialized) {
-		return(
+		return (
 			<div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
 				<NetworkStatusBanner />
 				<div className="app-shell">
@@ -822,7 +822,7 @@ const AppContent: React.FC = () => {
 	// PRIORITY 1: Always show locked wallet page when session is locked
 	// This ensures users can always unlock their wallet first, regardless of other states
 	if (isSessionLocked) {
-		return(
+		return (
 			<div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
 				<NetworkStatusBanner />
 				<div className="app-shell">
@@ -926,7 +926,7 @@ const AppContent: React.FC = () => {
 
 		// If no active account, show login journey to allow user to create/unlock account
 		if (!account) {
-			return(
+			return (
 				<div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
 					<NetworkStatusBanner />
 					<div className="app-shell">
@@ -937,7 +937,7 @@ const AppContent: React.FC = () => {
 		}
 
 		// Show connection approval when account is available
-		return(
+		return (
 			<div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
 				<NetworkStatusBanner />
 				<div className="app-shell">
@@ -959,7 +959,7 @@ const AppContent: React.FC = () => {
 
 	if (pendingRequest?.requestType === 'switchNetwork') {
 		const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
-		return(
+		return (
 			<div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
 				<NetworkStatusBanner />
 				<div className="app-shell">
@@ -998,7 +998,7 @@ const AppContent: React.FC = () => {
 			} satisfies PendingTransactionRequest;
 
 		if (transactionProcessingState === 'processing') {
-			return(
+			return (
 				<div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
 					<NetworkStatusBanner />
 					<div className="app-shell">
@@ -1054,7 +1054,7 @@ const AppContent: React.FC = () => {
 		}
 
 		if (transactionProcessingState === 'complete') {
-			return(
+			return (
 				<div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
 					<NetworkStatusBanner />
 					<div className="app-shell">
@@ -1091,7 +1091,7 @@ const AppContent: React.FC = () => {
 			);
 		}
 
-		return(
+		return (
 			<div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
 				<NetworkStatusBanner />
 				<div className="app-shell">
@@ -1113,7 +1113,7 @@ const AppContent: React.FC = () => {
 
 	if (pendingRequest?.requestType === 'signMessage') {
 		const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
-		return(
+		return (
 			<div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
 				<NetworkStatusBanner />
 				<div className="app-shell">
@@ -1135,7 +1135,7 @@ const AppContent: React.FC = () => {
 
 	if (pendingRequest?.requestType === 'createToken') {
 		const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
-		return(
+		return (
 			<div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
 				<NetworkStatusBanner />
 				<div className="app-shell">
@@ -1156,7 +1156,7 @@ const AppContent: React.FC = () => {
 
 	if (pendingRequest?.requestType === 'builderPublish') {
 		const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
-		return(
+		return (
 			<div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
 				<NetworkStatusBanner />
 				<div className="app-shell">
@@ -1182,7 +1182,7 @@ const AppContent: React.FC = () => {
 		// Instead of showing security dialog, show normal wallet interface so user can see their state
 		if (!account || isSessionLocked) {
 			// Show normal wallet interface (Dashboard or LoginJourney) so user can see their actual state
-			return(
+			return (
 				<div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
 					<NetworkStatusBanner />
 					<div className="app-shell">
@@ -1196,7 +1196,7 @@ const AppContent: React.FC = () => {
 			);
 		}
 
-		return(
+		return (
 			<div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
 				<NetworkStatusBanner />
 				<div className="app-shell">
@@ -1220,7 +1220,7 @@ const AppContent: React.FC = () => {
 
 		// SECURITY: Block setInfo requests when no wallet is selected or wallet is locked
 		if (!account || isSessionLocked) {
-			return(
+			return (
 				<div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
 					<NetworkStatusBanner />
 					<div className="app-shell">
@@ -1234,7 +1234,7 @@ const AppContent: React.FC = () => {
 			);
 		}
 
-		return(
+		return (
 			<div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
 				<NetworkStatusBanner />
 				<div className="app-shell">
@@ -1255,7 +1255,7 @@ const AppContent: React.FC = () => {
 
 	if (pendingRequest) {
 		const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
-		return(
+		return (
 			<div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
 				<NetworkStatusBanner />
 				<div className="app-shell">
@@ -1274,7 +1274,7 @@ const AppContent: React.FC = () => {
 	}
 
 	// PRIORITY 4: Show main app (Dashboard or LoginJourney) when wallet is unlocked and no pending actions
-	return(
+	return (
 		<div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
 			<NetworkStatusBanner />
 			<div className="app-shell">
@@ -1299,7 +1299,7 @@ const UnsupportedRequestNotice: React.FC<{
 }> = ({ request, queueIndex, queueSize, onReject, isProcessing, processingDecision, errorMessage }) => {
 	const rejectPending = isProcessing && processingDecision === 'reject';
 
-	return(
+	return (
 		<div className="journey card card--full connection-approval">
 			<div className="journey-navbar">
 				<div className="journey-navbar-left">

@@ -1,6 +1,6 @@
 import React, { useCallback, useState, useMemo, useEffect } from 'react';
 import { Loader2, UserRoundPlus, ChevronDown, ArrowLeft, Plus } from 'lucide-react';
-import { Button, Checkbox, Input } from '~/components/ui';
+import { Button, Checkbox, Input } from '~/components/shadcn';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
 import ActionButton from './components/ActionButton';

@@ -5,7 +5,7 @@ import type { TokenMetadata } from '~/lib/keeta-provider';
 import type { TokenInfo, TokenRow, TokenFieldType } from '~/types/token';
 import { useTokenBalance } from '~/lib/use-token-balance';
 import Storage from './Storage';
-import { TabsList, TabTrigger, Button } from '~/components/ui';
+import { Tabs, TabsList, TabTrigger, Button } from '~/components/shadcn';
 
 
 const NETWORK_LABELS: Record<'test' | 'main', string> = {
@@ -1289,7 +1289,7 @@ export default function Dashboard() {
 						initialToAddress={sendPrefill?.to}
 						initialToName={sendPrefill?.name}
 						initialAmount={sendPrefill?.amount}
-						initialStep={sendPrefill?.initialStep === 'form' ? 'amount' : sendPrefill?.initialStep}
+						initialStep={sendPrefill?.initialStep}
 						initialReviewData={sendPrefill?.reviewData as ReviewData | undefined}
 						onInitialDataApplied={() => setSendPrefill(null)}
 						onClose={handleCloseSendFlow}
@@ -1562,62 +1562,65 @@ export default function Dashboard() {
 							/>
 						</div>
 
-						<div className="dashboard-section">
-							<TabsList aria-label="Dashboard Tabs" style={{ justifyContent: 'space-around' }}>
-								<TabTrigger
-									isActive={activeTab === 'tokens'}
-									id="dashboard-tab-tokens"
-									aria-controls="dashboard-tabpanel-tokens"
-									onClick={() => handleTabChange('tokens')}
-								>
-									Tokens
-								</TabTrigger>
-								<TabTrigger
-									isActive={activeTab === 'history'}
-									id="dashboard-tab-history"
-									aria-controls="dashboard-tabpanel-history"
-									onClick={() => handleTabChange('history')}
-								>
-									History
-								</TabTrigger>
-							</TabsList>
-						</div>
+						<Tabs
+							value={activeTab}
+							onValueChange={(tab) => handleTabChange(tab as 'tokens' | 'storage' | 'history')}
+						>
+							<div className="dashboard-section">
+								<TabsList aria-label="Dashboard Tabs" style={{ justifyContent: 'space-around' }}>
+									<TabTrigger
+										value="tokens"
+										id="dashboard-tab-tokens"
+										aria-controls="dashboard-tabpanel-tokens"
+									>
+										Tokens
+									</TabTrigger>
+									<TabTrigger
+										value="history"
+										id="dashboard-tab-history"
+										aria-controls="dashboard-tabpanel-history"
+									>
+										History
+									</TabTrigger>
+								</TabsList>
+							</div>
 
-						<div className="dashboard-tab-content">
-							<section
-								role="tabpanel"
-								id="dashboard-tabpanel-tokens"
-								aria-labelledby="dashboard-tab-tokens"
-								hidden={activeTab !== 'tokens'}
-							>
-								<div className="virtualized-card-list token-tab-container">
-									<div className="token-card-list" aria-busy={loading} aria-live="polite">
-										{loading ? (
-											skeletonItems
-										) : tokens.length === 0 && malformedTokens.length === 0 ? (
-											<div className="virtual-table-empty">
-												No tokens found in this wallet
-											</div>
-										) : (
-											<>
-												{tokens.map(renderTokenCard)}
-												{malformedTokens.map(renderTokenCard)}
-											</>
-										)}
+							<div className="dashboard-tab-content">
+								<section
+									role="tabpanel"
+									id="dashboard-tabpanel-tokens"
+									aria-labelledby="dashboard-tab-tokens"
+									hidden={activeTab !== 'tokens'}
+								>
+									<div className="virtualized-card-list token-tab-container">
+										<div className="token-card-list" aria-busy={loading} aria-live="polite">
+											{loading ? (
+												skeletonItems
+											) : tokens.length === 0 && malformedTokens.length === 0 ? (
+												<div className="virtual-table-empty">
+													No tokens found in this wallet
+												</div>
+											) : (
+												<>
+													{tokens.map(renderTokenCard)}
+													{malformedTokens.map(renderTokenCard)}
+												</>
+											)}
+										</div>
 									</div>
-								</div>
-							</section>
+								</section>
 
 
-							<section
-								role="tabpanel"
-								id="dashboard-tabpanel-history"
-								aria-labelledby="dashboard-tab-history"
-								hidden={activeTab !== 'history'}
-							>
-								{historyMounted ? <History /> : null}
-							</section>
-						</div>
+								<section
+									role="tabpanel"
+									id="dashboard-tabpanel-history"
+									aria-labelledby="dashboard-tab-history"
+									hidden={activeTab !== 'history'}
+								>
+									{historyMounted ? <History /> : null}
+								</section>
+							</div>
+						</Tabs>
 					</div>
 				</div>
 			</>
@@ -1678,7 +1681,6 @@ export default function Dashboard() {
 		</>
 	);
 }
-
 
 
 

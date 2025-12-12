@@ -76,7 +76,7 @@ vi.mock('~/lib/settings', () => ({
 }));
 
 // Mock sub-components
-vi.mock('~/components/ui', () => ({
+vi.mock('~/components/shadcn', () => ({
     Button: (props: any) => <button {...props}>{props.children}</button>,
     Input: (props: any) => <input {...props} />,
     SwapCard: (props: any) => <div data-testid="swap-card">{props.label}</div>,

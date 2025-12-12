@@ -113,10 +113,12 @@ vi.mock('~/lib/use-focus-trap', () => ({
 
 // Mock sub-components
 vi.mock('~/popup/components/ActionButton', () => ({ default: (props: any) => <button {...props}>{props.children}</button> }));
-vi.mock('~/components/ui', () => ({
+vi.mock('~/components/shadcn', () => ({
     Button: (props: any) => <button {...props}>{props.children}</button>,
     Input: (props: any) => <input aria-label={props.placeholder} {...props} />, // Map placeholder to aria-label for easy testing if needed, or just standard
-    BackButton: (props: any) => <button onClick={props.onClick}>Back</button>
+    BackButton: (props: any) => <button onClick={props.onClick}>Back</button>,
+    Banner: (props: any) => <div data-testid="banner">{props.children}</div>,
+    Select: (props: any) => <select {...props}>{props.children}</select>
 }));
 vi.mock('~/popup/components/PopupPageHeader', () => ({ PopupPageHeader: ({ title }: any) => <h1>{title}</h1> }));
 vi.mock('~/popup/hooks/useSlidingPanels', () => ({

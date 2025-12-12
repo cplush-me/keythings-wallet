@@ -217,7 +217,7 @@ export function useOperationFee({
 					const decimalPlaces = typeof processed.decimalPlaces === 'number' && processed.decimalPlaces >= 0 ? processed.decimalPlaces : 0;
 					const fieldType: TokenFieldType = processed.fieldType || 'decimalPlaces';
 					const ticker = processed.ticker || (processed.isBaseToken ? 'KTA' : '');
-					const formatted = formatTokenAmountWithCommas(feeValue, decimalPlaces, fieldType);
+					const formatted = formatTokenAmountWithCommas(feeValue, decimalPlaces);
 					formattedKta = `${formatted} ${ticker}`.trim();
 					summary = {
 						amount: feeValue.toString(),

@@ -400,7 +400,7 @@ const BuilderPublishRequest: FC<BuilderPublishRequestProps> = ({
 														const ticker = tokenData?.ticker ?? networkFee.ticker ?? '';
 														let formatted = networkFee.formatted;
 														try {
-															formatted = formatTokenAmountWithCommas(BigInt(networkFee.amount), decimalPlaces, fieldType);
+															formatted = formatTokenAmountWithCommas(BigInt(networkFee.amount), decimalPlaces);
 														} catch {
 															formatted = networkFee.formatted;
 														}

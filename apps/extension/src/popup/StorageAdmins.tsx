@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, Loader2, Plus, Trash2, Shield } from 'lucide-react';
-import { Button } from '~/components/ui';
+import { Button } from '~/components/shadcn';
 import './components/contacts-row.css';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
@@ -38,7 +38,7 @@ const AdminRow: React.FC<{
 			return;
 		}
 		const timeout = window.setTimeout(() => setCopied(false), 1200);
-		return() => window.clearTimeout(timeout);
+		return () => window.clearTimeout(timeout);
 	}, [copied]);
 
 	const handleCopy = useCallback(async () => {
@@ -51,23 +51,23 @@ const AdminRow: React.FC<{
 	}, [admin.account]);
 
 	const getPermissionLabel = (permissions: string[]) => {
-		if (permissions.includes('OWNER')) return'OWNER';
-		if (permissions.includes('ADMIN')) return'ADMIN';
-		if (permissions.includes('STORAGE_DEPOSIT')) return'DEPOSIT';
-		if (permissions.includes('STORAGE_CAN_HOLD')) return'HOLD';
-		if (permissions.includes('UPDATE_INFO')) return'UPDATE';
-		return'CUSTOM';
+		if (permissions.includes('OWNER')) return 'OWNER';
+		if (permissions.includes('ADMIN')) return 'ADMIN';
+		if (permissions.includes('STORAGE_DEPOSIT')) return 'DEPOSIT';
+		if (permissions.includes('STORAGE_CAN_HOLD')) return 'HOLD';
+		if (permissions.includes('UPDATE_INFO')) return 'UPDATE';
+		return 'CUSTOM';
 	};
 
 	const getPermissionColor = (permissions: string[]) => {
-		if (permissions.includes('OWNER')) return'permission-tag--owner';
-		if (permissions.includes('ADMIN')) return'permission-tag--admin';
-		if (permissions.includes('STORAGE_DEPOSIT') || permissions.includes('STORAGE_CAN_HOLD')) return'permission-tag--mint';
-		if (permissions.includes('UPDATE_INFO')) return'permission-tag--update';
-		return'permission-tag--custom';
+		if (permissions.includes('OWNER')) return 'permission-tag--owner';
+		if (permissions.includes('ADMIN')) return 'permission-tag--admin';
+		if (permissions.includes('STORAGE_DEPOSIT') || permissions.includes('STORAGE_CAN_HOLD')) return 'permission-tag--mint';
+		if (permissions.includes('UPDATE_INFO')) return 'permission-tag--update';
+		return 'permission-tag--custom';
 	};
 
-	return(
+	return (
 		<div className="contacts-row">
 			<div className="contacts-row-avatar" aria-hidden="true">
 				<Shield size={18} />
@@ -299,7 +299,7 @@ export const StorageAdmins: React.FC<StorageAdminsProps> = ({
 		}
 	}, [client, storageAddress, onAccountChange, loadAdmins]);
 
-	return(
+	return (
 		<div className="contacts-content developer-content developer-content--admins">
 			<div className="unified-page-header">
 				<h1>Admins</h1>

@@ -30,7 +30,7 @@ import {
 	ChevronDown,
 	Activity
 } from 'lucide-react';
-import { Button, Input } from '~/components/ui';
+import { Button, Input } from '~/components/shadcn';
 import './components/contacts-row.css';
 import { z } from 'zod';
 import * as KeetaNet from '@keetanetwork/keetanet-client';

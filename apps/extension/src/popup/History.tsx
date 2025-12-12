@@ -18,7 +18,7 @@ import { useTokenService, useBaseTokenInfo, processTokenMetadata, hydrateTokenIn
 import { useTokenBalance } from '~/lib/use-token-balance';
 import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
 import { secureLogger } from '~/lib/secure-logger';
-import { Button } from '~/components/ui';
+import { Button } from '~/components/shadcn';
 import {
 	getTokenIconFromMetadata,
 	getTokenIconDataUrl,
@@ -64,23 +64,23 @@ const logHistoryRow = (payload: Record<string, unknown>): void => {
 const getOperationIcon = (operationType: string, incoming: boolean) => {
 	switch (operationType) {
 		case 'CREATE_IDENTIFIER':
-			return<Plus size={12} className="text-success" />;
+			return <Plus size={12} className="text-success" />;
 		case 'TOKEN_ADMIN_MODIFY_BALANCE':
 			return incoming ? <Plus size={12} className="text-success" /> : <Minus size={12} className="text-danger" />;
 		case 'TOKEN_ADMIN_SUPPLY':
 			return incoming ? <Plus size={12} className="text-success" /> : <Minus size={12} className="text-danger" />;
 		case 'SET_REP':
-			return<Edit size={12} className="text-accent" />;
+			return <Edit size={12} className="text-accent" />;
 		case 'UPDATE_PERMISSIONS':
-			return<Shield size={12} className="text-accent" />;
+			return <Shield size={12} className="text-accent" />;
 		case 'Network Fees':
-			return<Minus size={12} className="text-warning" />;
+			return <Minus size={12} className="text-warning" />;
 		case 'Token Creation Fee':
-			return<Minus size={12} className="text-accent" />;
+			return <Minus size={12} className="text-accent" />;
 		case 'SEND':
 			return incoming ? <ArrowDownLeft size={12} className="text-success" /> : <ArrowUpRight size={12} className="text-danger" />;
 		case 'RECEIVE':
-			return<ArrowDownLeft size={12} className="text-success" />;
+			return <ArrowDownLeft size={12} className="text-success" />;
 		default:
 			return incoming ? <ArrowDownLeft size={12} className="text-success" /> : <ArrowUpRight size={12} className="text-danger" />;
 	}
@@ -135,7 +135,7 @@ const History: React.FC = () => {
 			}
 		};
 		void loadCache();
-		return() => { mounted = false; };
+		return () => { mounted = false; };
 	}, [tokenCacheKey]);
 
 	useEffect(() => {
@@ -200,7 +200,7 @@ const History: React.FC = () => {
 
 		chrome.storage.onChanged.addListener(handleStorageChange);
 
-		return() => {
+		return () => {
 			chrome.storage.onChanged.removeListener(handleStorageChange);
 		};
 	}, []);
@@ -214,7 +214,7 @@ const History: React.FC = () => {
 
 	// Cleanup timeout on unmount
 	useEffect(() => {
-		return() => {
+		return () => {
 			if (loadMoreTimeoutRef.current) {
 				clearTimeout(loadMoreTimeoutRef.current);
 			}
@@ -224,7 +224,7 @@ const History: React.FC = () => {
 	const rawData = useLiveQuery(
 		async () => {
 			if (!normalizedNetwork || !accountAddress) {
-				return{ history: [] as HistoryEntryDB[], syncState: undefined };
+				return { history: [] as HistoryEntryDB[], syncState: undefined };
 			}
 
 			const [history, syncStates] = await Promise.all([
@@ -246,7 +246,7 @@ const History: React.FC = () => {
 				syncState: syncStates[0]
 			});
 
-			return{ history, syncState: syncStates[0] };
+			return { history, syncState: syncStates[0] };
 		},
 		[normalizedNetwork, accountAddress]
 	);
@@ -302,7 +302,7 @@ const History: React.FC = () => {
 
 	const validatedEntries: ValidatedHistoryEntry[] = useMemo(() => {
 		if (!rawHistory || !rawHistory.length) {
-			return[];
+			return [];
 		}
 
 		const entries: ValidatedHistoryEntry[] = [];
@@ -439,16 +439,16 @@ const History: React.FC = () => {
 
 	const accountBase = useMemo(() => {
 		if (normalizedNetwork === 'main') {
-			return'https://explorer.keeta.com/account/';
+			return 'https://explorer.keeta.com/account/';
 		}
-		return'https://explorer.test.keeta.com/account/';
+		return 'https://explorer.test.keeta.com/account/';
 	}, [normalizedNetwork]);
 
 	const blockBase = useMemo(() => {
 		if (normalizedNetwork === 'main') {
-			return'https://explorer.keeta.com/block/';
+			return 'https://explorer.keeta.com/block/';
 		}
-		return'https://explorer.test.keeta.com/block/';
+		return 'https://explorer.test.keeta.com/block/';
 	}, [normalizedNetwork]);
 
 	const skeletonItems = useMemo(
@@ -513,12 +513,12 @@ const History: React.FC = () => {
 
 		const shorten = (value: string): string => {
 			if (value.startsWith('keeta_')) {
-				return`keeta...${value.slice(-5)}`;
+				return `keeta...${value.slice(-5)}`;
 			}
 			if (value.length <= 8) {
 				return value;
 			}
-			return`${value.slice(0, 4)}...${value.slice(-4)}`;
+			return `${value.slice(0, 4)}...${value.slice(-4)}`;
 		};
 
 		const amountColorClass = !row.amountText
@@ -566,7 +566,7 @@ const History: React.FC = () => {
 			}
 		}
 
-		return(
+		return (
 			<div
 				className="activity-card activity-card--clickable"
 				key={row.id || `history-${index}`}
@@ -714,7 +714,7 @@ const History: React.FC = () => {
 		);
 	};
 
-	return(
+	return (
 		<div className="virtualized-card-list activity-tab-container">
 			<div className="activity-card-list" aria-live="polite">
 				{anchorStatus && anchorStatusMeta && !loading && !isInitialLoad && (

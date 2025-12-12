@@ -317,7 +317,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 		try {
 			if (!baseTokenInfo || !fee) return feeKta;
 			const raw = BigInt(fee);
-			const formatted = formatTokenAmountWithCommas(raw, baseTokenInfo.decimalPlaces, baseTokenInfo.fieldType);
+			const formatted = formatTokenAmountWithCommas(raw, baseTokenInfo.decimalPlaces);
 			return`${formatted} ${baseTokenInfo.ticker}`.trim();
 		} catch {
 			return feeKta;

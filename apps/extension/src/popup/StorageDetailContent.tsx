@@ -7,10 +7,11 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Send, Copy, Check, Clock, Settings, ArrowRight, Globe, Lock, ExternalLink, UserX, Shield } from 'lucide-react';
-import { Button, Skeleton } from '~/components/ui';
+import { Button, Skeleton } from '~/components/shadcn';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
+import { safeParseJsonSimple } from '~/lib/safe-json';
 import { getBlockedAccountsFromSDK } from '~/lib/blocked-accounts';
 
 type StorageDetailContentProps = {
@@ -209,13 +210,9 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 			let displayName = typeof info.name === 'string' && info.name.trim() ? info.name : 'Storage Account';
 
 			if (typeof info.metadata === 'string' && info.metadata) {
-				try {
-					const parsed = JSON.parse(info.metadata);
-					if (parsed && typeof parsed.name === 'string' && parsed.name.trim()) {
-						displayName = parsed.name;
-					}
-				} catch {
-					// Invalid JSON, ignore
+				const parsed = safeParseJsonSimple(info.metadata) as { name?: string };
+				if (parsed && typeof parsed.name === 'string' && parsed.name.trim()) {
+					displayName = parsed.name;
 				}
 			}
 
@@ -251,7 +248,7 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 	const shortenAddress = (value: string): string =>
 		value.length > 20 ? `${value.slice(0, 12)}...${value.slice(-6)}` : value;
 
-	return(
+	return (
 		<>
 			{/* Error state for locked wallet */}
 			{!hasAccessToManage && (
@@ -297,7 +294,7 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 				{/* Name and Subtitle */}
 				<div className="text-center flex flex-col items-center">
 					{loading ? (
-						<Skeleton className="h-8 w-48 mb-2" rounded />
+						<Skeleton className="h-8 w-48 mb-2" />
 					) : (
 						<h1 className="text-2xl font-bold mb-1 text-text">
 							{storageInfo?.name || 'Storage Account'}
@@ -335,7 +332,7 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 				<DetailCard
 					icon={loading ? <Skeleton className="w-4 h-4 rounded-full" /> : (storageInfo?.isPublic ? <Globe size={16} /> : <Lock size={16} />)}
 					title="Access Control"
-					value={loading ? <Skeleton className="h-4 w-16" rounded /> : (storageInfo?.isPublic ? 'Public' : 'Private')}
+					value={loading ? <Skeleton className="h-4 w-16" /> : (storageInfo?.isPublic ? 'Public' : 'Private')}
 					onClick={() => onNavigate('storage-permissions', { storageAddress })}
 				/>
 			</div>
@@ -352,7 +349,7 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 						icon={loading ? <Skeleton className="w-4 h-4 rounded-full" /> : <UserX size={16} />}
 						title="Blocked Accounts"
 						description={loading ? undefined : "Manage users restricted from this storage"}
-						value={loading ? <Skeleton className="h-4 w-8" rounded /> : (storageInfo?.blockedCount !== undefined ? storageInfo.blockedCount.toString() : '0')}
+						value={loading ? <Skeleton className="h-4 w-8" /> : (storageInfo?.blockedCount !== undefined ? storageInfo.blockedCount.toString() : '0')}
 						onClick={loading ? undefined : () => onNavigate('storage-blocked-accounts', { storageAddress })}
 						className={loading && !storageInfo?.isPublic ? "hidden" : ""}
 					/>
@@ -374,7 +371,7 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 					icon={loading ? <Skeleton className="w-4 h-4 rounded-full" /> : <Shield size={16} />}
 					title="Admins"
 					description={loading ? undefined : "Manage users with administrative privileges"}
-					value={loading ? <Skeleton className="h-4 w-8" rounded /> : (storageInfo?.adminCount !== undefined ? storageInfo.adminCount.toString() : '0')}
+					value={loading ? <Skeleton className="h-4 w-8" /> : (storageInfo?.adminCount !== undefined ? storageInfo.adminCount.toString() : '0')}
 					onClick={() => onNavigate('storage-admins', { storageAddress })}
 				/>
 			</div>

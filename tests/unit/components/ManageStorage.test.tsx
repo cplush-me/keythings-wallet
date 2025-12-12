@@ -30,7 +30,7 @@ vi.mock('~/lib/security-monitor', () => ({
 // Mock sub-components
 vi.mock('~/popup/StorageDetail', () => ({ default: () => <div>Storage Detail</div> }));
 vi.mock('~/popup/components/PopupPageHeader', () => ({ PopupPageHeader: ({ title }: any) => <h1>{title}</h1> }));
-vi.mock('~/components/ui', () => ({
+vi.mock('~/components/shadcn', () => ({
     Button: (props: any) => <button {...props}>{props.children}</button>
 }));
 

@@ -6,7 +6,7 @@ import { PopupPageHeader } from './components/PopupPageHeader';
 import { FromSelector } from './components/FromSelector';
 import { z } from 'zod';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
-import { Button, Input } from '~/components/ui';
+import { Button, Input } from '~/components/shadcn';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import { sanitizeAndReportInput } from '../lib/ui-security';
