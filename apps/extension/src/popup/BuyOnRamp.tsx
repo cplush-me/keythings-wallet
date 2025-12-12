@@ -12,102 +12,58 @@ import {
 	RefreshCw,
 	ShieldCheck
 } from 'lucide-react';
-import { Button, Input } from '~/components/ui';
+import { Button, Input, Select } from '~/components/ui';
 import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
 import { AssetMovement } from '@keetanetwork/anchor';
 import { secureLogger } from '~/lib/secure-logger';
 import { fetchAccountCertificates } from '~/lib/certificate-service';
-import { useTokenService } from '~/lib/token-service';
+import { processTokenMetadata, useTokenService } from '~/lib/token-service';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import { sanitizeUserInput } from '~/lib/ui-security';
 import { z } from 'zod';
 import type {
 	AssetLocationLike,
 	MovableAsset,
-	AssetPair
+	AssetPair,
+	Rail
 } from '@keetanetwork/anchor/services/asset-movement/common.js';
+import { Currency } from '@keetanetwork/currency-info';
 
 type AssetMovementProvidersResult = NonNullable<
 	Awaited<ReturnType<InstanceType<typeof AssetMovement.Client>['getProvidersForTransfer']>>
 >;
 type AssetMovementProvider = AssetMovementProvidersResult extends (infer Provider)[] ? Provider : never;
 
-const BankDepositInstructionSchema = z
-	.object({
-		type: z.literal('BANK_DEPOSIT'),
-		bankName: z.string().optional(),
-		accountName: z.string().optional(),
-		accountNumber: z.string().optional(),
-		routingNumber: z.string().optional(),
-		iban: z.string().optional(),
-		swiftCode: z.string().optional(),
-		reference: z.string().optional(),
-		memo: z.string().optional()
-	})
-	.passthrough();
-
 // Constants (matching ReceiveFlow/SendFlow)
 const ASSET_MOVEMENT_KEETA_MAINNET_ID = 21378n;
-const ASSET_MOVEMENT_BASE_CHAIN_ID = 8453n;
 
 // Funding method configuration
-type FundingMethodId = 'usd-ach' | 'usd-wire' | 'eur-sepa' | 'bridge-base';
-
-type FundingRail = 'ACH' | 'WIRE' | 'SEPA_PUSH';
-
-type FundingMethodConfig = {
-	rail: FundingRail;
-	currency: 'USD' | 'EUR';
-	stableTicker: 'USDC' | 'EURC';
-	bankAccountType: 'us' | 'iban-swift';
-};
+type FundingMethodId = 'usd-bank' | 'eur-bank' | 'bridge-base';
 
 type FundingMethod = {
 	id: FundingMethodId;
 	label: string;
 	subtitle: string;
 	icon: React.ReactNode;
-	config?: FundingMethodConfig;
+	bankLocation?: AssetLocationLike;
 	disabled?: boolean;
 };
 
 const FUNDING_METHODS: readonly FundingMethod[] = [
 	{
-		id: 'usd-ach',
+		id: 'usd-bank',
 		label: 'USD Bank Transfer',
-		subtitle: 'ACH · 1-3 business days',
+		subtitle: 'ACH or Wire',
 		icon: <Building2 size={20} />,
-		config: {
-			rail: 'ACH',
-			currency: 'USD',
-			stableTicker: 'USDC',
-			bankAccountType: 'us'
-		}
+		bankLocation: 'bank-account:us' as AssetLocationLike
 	},
 	{
-		id: 'usd-wire',
-		label: 'USD Wire Transfer',
-		subtitle: 'Wire · Same day',
-		icon: <Banknote size={20} />,
-		config: {
-			rail: 'WIRE',
-			currency: 'USD',
-			stableTicker: 'USDC',
-			bankAccountType: 'us'
-		}
-	},
-	{
-		id: 'eur-sepa',
+		id: 'eur-bank',
 		label: 'EUR Bank Transfer',
-		subtitle: 'SEPA · 1-2 business days',
+		subtitle: 'SEPA',
 		icon: <Building2 size={20} />,
-		config: {
-			rail: 'SEPA_PUSH',
-			currency: 'EUR',
-			stableTicker: 'EURC',
-			bankAccountType: 'iban-swift'
-		}
+		bankLocation: 'bank-account:iban-swift' as AssetLocationLike
 	},
 	{
 		id: 'bridge-base',
@@ -148,6 +104,20 @@ const DepositInstructionsSchema = z.object({
 
 type DepositInstructions = z.infer<typeof DepositInstructionsSchema>;
 
+type SupportedBankConfig = {
+	bankLocation: AssetLocationLike;
+	currency: 'USD' | 'EUR' | null;
+	rails: Rail[];
+	receiveAssets: string[];
+};
+
+type ReceiveTokenOption = {
+	assetId: string;
+	label: string;
+};
+
+const bankLocationKey = (location: AssetLocationLike): string => String(location);
+
 /**
  * BuyOnRamp content component - functionality to buy crypto using Anchor SDK providers.
  * Supports bank transfers (ACH, Wire, SEPA) and bridging from Base chain.
@@ -162,12 +132,14 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 		shallow
 	);
 
-	const { baseTokenAddress } = useTokenService();
+	const { baseTokenAddress, getTokenMetadata } = useTokenService();
 	const accountAddress = account?.publicKeyString?.toString?.() ?? '';
 
 	// Step management
 	const [step, setStep] = useState<OnRampStep>('method');
 	const [selectedMethod, setSelectedMethod] = useState<FundingMethod | null>(null);
+	const [selectedRail, setSelectedRail] = useState<Rail | ''>('');
+	const [selectedReceiveAsset, setSelectedReceiveAsset] = useState<string>('');
 
 	// Form state
 	const [amount, setAmount] = useState('');
@@ -177,6 +149,9 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 	const [loading, setLoading] = useState(true);
 	const [providersChecked, setProvidersChecked] = useState(false);
 	const [providers, setProviders] = useState<AssetMovementProvider[]>([]);
+	const [bankConfigByLocation, setBankConfigByLocation] = useState<Record<string, SupportedBankConfig>>({});
+	const [receiveTokenOptions, setReceiveTokenOptions] = useState<ReceiveTokenOption[]>([]);
+	const [availableRails, setAvailableRails] = useState<Rail[]>([]);
 
 	// KYC state
 	const [kycStatus, setKycStatus] = useState<'unknown' | 'checking' | 'verified' | 'unverified'>('unknown');
@@ -211,6 +186,68 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 
 	const normalizedNetwork: 'test' | 'main' | null =
 		network === 'test' || network === 'main' ? network : null;
+
+	const extractSupportedBankConfig = useCallback((nextProviders: AssetMovementProvider[], bankLocation: AssetLocationLike): SupportedBankConfig => {
+		const rails = new Set<Rail>();
+		const currencies = new Set<string>();
+		const receiveAssets = new Set<string>();
+		const isCurrencyCode = (value: unknown): value is string => typeof value === 'string' && /^[A-Z]{3}$/.test(value);
+		const isFiatRail = (value: Rail): boolean => !value.endsWith('_SEND') && !value.startsWith('EVM_') && !value.startsWith('SOLANA_') && !value.startsWith('BITCOIN_') && !value.startsWith('TRON_') && value !== 'EVM_CALL';
+
+		for (const provider of nextProviders) {
+			for (const supported of provider.serviceInfo.supportedAssets ?? []) {
+				for (const path of supported.paths ?? []) {
+					for (const asset of path.pair ?? []) {
+						const railsMeta = asset.rails;
+						if (railsMeta && typeof railsMeta === 'object') {
+							const inbound = 'inbound' in railsMeta ? railsMeta.inbound : undefined;
+							const outbound = 'outbound' in railsMeta ? railsMeta.outbound : undefined;
+							const common = 'common' in railsMeta ? railsMeta.common : undefined;
+							for (const rail of [...(inbound ?? []), ...(outbound ?? []), ...(common ?? [])]) {
+								if (isFiatRail(rail)) {
+									rails.add(rail);
+								}
+							}
+						}
+					}
+				}
+
+				const asset = supported.asset as unknown;
+				if (Array.isArray(asset) && asset.length === 2) {
+					const [left, right] = asset as [unknown, unknown];
+					if (isCurrencyCode(left) && typeof right === 'string' && !isCurrencyCode(right)) {
+						currencies.add(left);
+						receiveAssets.add(right);
+					} else if (isCurrencyCode(right) && typeof left === 'string' && !isCurrencyCode(left)) {
+						currencies.add(right);
+						receiveAssets.add(left);
+					}
+				}
+			}
+		}
+
+		const currency = currencies.size === 1
+			? ((Array.from(currencies)[0] as 'USD' | 'EUR') ?? null)
+			: null;
+
+		return {
+			bankLocation,
+			currency,
+			rails: Array.from(rails),
+			receiveAssets: Array.from(receiveAssets)
+		};
+	}, []);
+
+	const getPaymentRailsForLocation = useCallback((bankLocation: AssetLocationLike, rails: Rail[]): Rail[] => {
+		const locationKey = bankLocationKey(bankLocation);
+		if (locationKey.includes(':us')) {
+			return rails.filter((rail) => rail === 'ACH' || rail === 'WIRE');
+		}
+		if (locationKey.includes('iban-swift')) {
+			return rails.filter((rail) => rail === 'SEPA_PUSH');
+		}
+		return rails;
+	}, []);
 
 	// Check KYC status
 	const ensureKycVerified = useCallback(async (): Promise<boolean> => {
@@ -261,20 +298,37 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 			}
 
 			try {
-				// Check for on-ramp providers (bank → crypto)
 				const keetaLocation: AssetLocationLike = `chain:keeta:${ASSET_MOVEMENT_KEETA_MAINNET_ID}` as AssetLocationLike;
-				const bankLocation: AssetLocationLike = 'bank-account:us' as AssetLocationLike;
+				const bankLocations = Array.from(
+					new Set(
+						FUNDING_METHODS.filter((m) => m.id !== 'bridge-base')
+							.map((m) => m.bankLocation)
+							.filter((value): value is AssetLocationLike => typeof value === 'string')
+					)
+				);
 
-				const found = await assetMovementClient.getProvidersForTransfer({
-					asset: 'USD' as unknown as MovableAsset,
-					from: bankLocation,
-					to: keetaLocation
-				});
+				const providerResults = await Promise.all(
+					bankLocations.map(async (bankLocation) => {
+						const found = await assetMovementClient.getProvidersForTransfer({
+							from: bankLocation,
+							to: keetaLocation
+						});
+						return { bankLocation, providers: found ?? [] };
+					})
+				);
 
-				setProviders(found ?? []);
+				const allProviders = providerResults.flatMap((entry) => entry.providers);
+				setProviders(allProviders);
+
+				const nextConfigByLocation: Record<string, SupportedBankConfig> = {};
+				for (const entry of providerResults) {
+					nextConfigByLocation[bankLocationKey(entry.bankLocation)] = extractSupportedBankConfig(entry.providers, entry.bankLocation);
+				}
+				setBankConfigByLocation(nextConfigByLocation);
 			} catch (error) {
 				secureLogger.warn('Error checking on-ramp providers', error);
 				setProviders([]);
+				setBankConfigByLocation({});
 			} finally {
 				setLoading(false);
 				setProvidersChecked(true);
@@ -291,74 +345,15 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 		}
 	}, [normalizedNetwork, providersChecked, ensureKycVerified]);
 
-	// Fetch quote when amount changes
 	useEffect(() => {
-		// Clear any existing interval
 		if (quoteRefreshIntervalRef.current) {
 			clearInterval(quoteRefreshIntervalRef.current);
 			quoteRefreshIntervalRef.current = null;
 		}
-
-		if (!selectedMethod?.config || !amount.trim() || step !== 'amount') {
-			setQuote(null);
-			setQuoteError(null);
-			return;
-		}
-
-		const fetchQuote = () => {
-			setQuoteLoading(true);
-			setQuoteError(null);
-
-			try {
-				const numericAmount = parseFloat(amount.replace(/,/g, ''));
-				if (isNaN(numericAmount) || numericAmount <= 0) {
-					setQuote(null);
-					setQuoteLoading(false);
-					return;
-				}
-
-				const config = selectedMethod.config;
-				if (!config) {
-					setQuoteLoading(false);
-					return;
-				}
-
-				// Calculate estimated receive (simulating ~0.5% fee for bank transfers)
-				const feePercent = 0.005;
-				const feeAmount = numericAmount * feePercent;
-				const receiveAmount = numericAmount - feeAmount;
-
-				// Set quote with 30 second expiry
-				const expiresAt = Date.now() + 30000;
-
-				setQuote({
-					rate: `1 ${config.currency} ≈ 1 ${config.stableTicker}`,
-					estimatedReceive: `${receiveAmount.toFixed(2)} ${config.stableTicker}`,
-					fee: `~${feeAmount.toFixed(2)} ${config.currency} (0.5%)`,
-					expiresAt
-				});
-			} catch (error) {
-				secureLogger.warn('[BuyOnRamp] Failed to calculate quote:', error);
-				setQuoteError('Unable to calculate quote.');
-				setQuote(null);
-			} finally {
-				setQuoteLoading(false);
-			}
-		};
-
-		// Initial fetch
-		fetchQuote();
-
-		// Set up auto-refresh every 30 seconds
-		quoteRefreshIntervalRef.current = window.setInterval(fetchQuote, 30000);
-
-		return () => {
-			if (quoteRefreshIntervalRef.current) {
-				clearInterval(quoteRefreshIntervalRef.current);
-				quoteRefreshIntervalRef.current = null;
-			}
-		};
-	}, [selectedMethod, amount, step]);
+		setQuote(null);
+		setQuoteError(null);
+		setQuoteLoading(false);
+	}, [amount, selectedReceiveAsset, selectedRail, step]);
 
 	// Handle method selection
 	const handleMethodSelect = (method: FundingMethod) => {
@@ -385,24 +380,19 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 
 	// Validate and proceed to instructions
 	const handleContinueToInstructions = async () => {
-		if (!selectedMethod?.config) return;
+		if (!selectedMethod || !selectedMethod.bankLocation) return;
+		if (!selectedRail) {
+			setAmountError('Select a payment method.');
+			return;
+		}
+		if (!selectedReceiveAsset) {
+			setAmountError('Select a token to receive.');
+			return;
+		}
 
 		const numericAmount = parseFloat(amount.replace(/,/g, ''));
 		if (isNaN(numericAmount) || numericAmount <= 0) {
 			setAmountError('Enter a valid amount.');
-			return;
-		}
-
-		// Minimum amounts
-		const minimums: Record<string, number> = {
-			'usd-ach': 10,
-			'usd-wire': 100,
-			'eur-sepa': 10
-		};
-
-		const minAmount = minimums[selectedMethod.id] ?? 10;
-		if (numericAmount < minAmount) {
-			setAmountError(`Minimum amount is ${minAmount} ${selectedMethod.config.currency}.`);
 			return;
 		}
 
@@ -423,92 +413,94 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 				throw new Error('Asset movement client not available');
 			}
 
-			const config = selectedMethod.config;
-			const keetaLocation: AssetLocationLike = `chain:keeta:${ASSET_MOVEMENT_KEETA_MAINNET_ID}` as AssetLocationLike;
-			const bankLocation: AssetLocationLike = `bank-account:${config.bankAccountType}` as AssetLocationLike;
+			const supportedConfig = bankConfigByLocation[bankLocationKey(selectedMethod.bankLocation)];
+			const currency = supportedConfig?.currency;
+			if (!currency) {
+				setDepositError('Unable to determine currency for this payment method.');
+				return;
+			}
 
+			const currencyPrecision = (() => {
+				try {
+					const info = new Currency(currency);
+					const parsed = Number.parseInt(info.precision, 10);
+					return Number.isFinite(parsed) ? parsed : 2;
+				} catch {
+					return 2;
+				}
+			})();
+			const scale = 10 ** currencyPrecision;
+			const scaled = Math.round(numericAmount * scale);
+			const value = BigInt(scaled).toString();
+
+			const keetaLocation: AssetLocationLike = `chain:keeta:${ASSET_MOVEMENT_KEETA_MAINNET_ID}` as AssetLocationLike;
+			const bankLocation = selectedMethod.bankLocation;
 			const assetPair: AssetPair = {
-				from: config.currency as unknown as MovableAsset,
-				to: config.stableTicker as unknown as MovableAsset
+				from: currency as unknown as MovableAsset,
+				to: selectedReceiveAsset as unknown as MovableAsset
 			};
 
 			const foundProviders = await assetMovementClient.getProvidersForTransfer({
 				asset: assetPair,
 				from: bankLocation,
 				to: keetaLocation,
-				rail: config.rail
+				rail: selectedRail
 			});
 
 			if (!foundProviders || foundProviders.length === 0) {
-				// Fallback to simulated instructions
-				setDepositInstructions({
-					bankName: 'Keeta Trust',
-					accountName: 'Keeta Network Operations',
-					accountNumber: config.bankAccountType === 'us' ? '••••••1234' : undefined,
-					routingNumber: config.bankAccountType === 'us' ? '021000021' : undefined,
-					iban: config.bankAccountType === 'iban-swift' ? 'DE89 3704 0044 0532 0130 00' : undefined,
-					swiftCode: 'COBADEFFXXX',
-					reference: `KEETA-${accountAddress.slice(0, 8).toUpperCase()}`,
-					memo: `Deposit for ${accountAddress.slice(0, 12)}...`
-				});
-				setStep('instructions');
+				setDepositError('No providers available for the selected token and payment method.');
 				return;
 			}
 
 			const provider = foundProviders[0];
+			const transfer = await provider.initiateTransfer({
+				asset: assetPair,
+				from: { location: bankLocation },
+				to: {
+					location: keetaLocation,
+					recipient: accountAddress
+				},
+				value,
+				allowedRails: [selectedRail]
+			});
 
-			// Try to initiate transfer to get deposit instructions
-			try {
-				const transfer = await provider.initiateTransfer({
-					asset: assetPair,
-					from: { location: bankLocation },
-					to: {
-						location: keetaLocation,
-						recipient: accountAddress
-					},
-					value: (numericAmount * 100).toString() // Convert to cents/smallest unit
-				});
-
-				setTransferId(transfer.transferId);
-
-				// Extract deposit instructions from transfer response
-				const rawInstruction = transfer.instructions?.find(
-					(inst) => (inst as { type?: unknown } | null | undefined)?.type === 'BANK_DEPOSIT'
-				);
-				const parsedInstruction = BankDepositInstructionSchema.safeParse(rawInstruction);
-
-				if (parsedInstruction.success) {
-					const bankInstructions = parsedInstruction.data;
-					if (bankInstructions) {
-						// Cast to record to access dynamic bank deposit fields
-						const bankData = bankInstructions as unknown as Record<string, unknown>;
-						setDepositInstructions({
-							bankName: typeof bankData.bankName === 'string' ? bankData.bankName : undefined,
-							accountName: typeof bankData.accountName === 'string' ? bankData.accountName : undefined,
-							accountNumber: typeof bankData.accountNumber === 'string' ? bankData.accountNumber : undefined,
-							routingNumber: typeof bankData.routingNumber === 'string' ? bankData.routingNumber : undefined,
-							iban: typeof bankData.iban === 'string' ? bankData.iban : undefined,
-							swiftCode: typeof bankData.swiftCode === 'string' ? bankData.swiftCode : undefined,
-							reference: typeof bankData.reference === 'string' ? bankData.reference : undefined,
-							memo: typeof bankData.memo === 'string' ? bankData.memo : undefined
-						});
-					}
-				} else {
-					// Fallback instructions
-					setDepositInstructions({
-						reference: transfer.transferId,
-						memo: `Deposit for ${accountAddress.slice(0, 12)}...`
-					});
-				}
-			} catch (transferError) {
-				secureLogger.warn('[BuyOnRamp] Transfer initiation failed, using fallback instructions', transferError);
-				setDepositInstructions({
-					bankName: 'Keeta Trust',
-					accountName: 'Keeta Network Operations',
-					reference: `KEETA-${accountAddress.slice(0, 8).toUpperCase()}`,
-					memo: `Deposit for ${accountAddress.slice(0, 12)}...`
-				});
+			setTransferId(transfer.transferId);
+			const bankInstruction = transfer.instructions.find((inst) => inst.type === selectedRail);
+			if (!bankInstruction || !('account' in bankInstruction)) {
+				setDepositError('Provider did not return bank deposit instructions.');
+				return;
 			}
+
+			const account = bankInstruction.account;
+			const accountName = account.accountOwner.type === 'individual'
+				? `${account.accountOwner.firstName} ${account.accountOwner.lastName}`
+				: account.accountOwner.type === 'business'
+					? account.accountOwner.businessName
+					: account.accountOwner.beneficiaryName;
+
+			const resolvedAccountNumber = (() => {
+				if (account.accountType === 'us') {
+					return account.accountNumber;
+				}
+				if (account.accountType === 'iban-swift') {
+					return account.accountNumber ?? account.iban;
+				}
+				if (account.accountType === 'clabe') {
+					return account.accountNumber;
+				}
+				return undefined;
+			})();
+
+			setDepositInstructions({
+				bankName: account.bankName,
+				accountName,
+				accountNumber: resolvedAccountNumber,
+				routingNumber: account.accountType === 'us' ? account.routingNumber : undefined,
+				iban: account.accountType === 'iban-swift' ? account.iban : undefined,
+				swiftCode: account.accountType === 'iban-swift' ? account.bic : undefined,
+				reference: bankInstruction.depositMessage,
+				memo: undefined
+			});
 
 			setStep('instructions');
 		} catch (error) {
@@ -568,7 +560,9 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 						transferId,
 						network: normalizedNetwork,
 						amount,
-						currency: selectedMethod?.config?.currency
+						currency: selectedMethod?.bankLocation
+							? bankConfigByLocation[bankLocationKey(selectedMethod.bankLocation)]?.currency
+							: null
 					},
 					() => {
 						const runtimeError = chrome.runtime.lastError;
@@ -686,11 +680,66 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 				};
 			}
 
-			// Check if providers support this rail
-			// For now, show all methods as available on mainnet
-			return method;
+			const supportedConfig = method.bankLocation
+				? bankConfigByLocation[bankLocationKey(method.bankLocation)]
+				: undefined;
+			const disabled = !supportedConfig || supportedConfig.receiveAssets.length === 0 || supportedConfig.rails.length === 0;
+			return {
+				...method,
+				disabled: method.disabled || disabled
+			};
 		});
-	}, [normalizedNetwork]);
+	}, [bankConfigByLocation, normalizedNetwork]);
+
+	useEffect(() => {
+		if (step !== 'amount' || !selectedMethod || !selectedMethod.bankLocation) {
+			setReceiveTokenOptions([]);
+			setAvailableRails([]);
+			return;
+		}
+		const config = bankConfigByLocation[bankLocationKey(selectedMethod.bankLocation)];
+		if (!config) {
+			setReceiveTokenOptions([]);
+			setAvailableRails([]);
+			return;
+		}
+		const nextRails = getPaymentRailsForLocation(config.bankLocation, config.rails);
+		setAvailableRails(nextRails);
+		if (nextRails.length > 0 && (!selectedRail || !nextRails.includes(selectedRail))) {
+			setSelectedRail(nextRails[0]);
+		}
+		if (config.receiveAssets.length > 0 && (!selectedReceiveAsset || !config.receiveAssets.includes(selectedReceiveAsset))) {
+			setSelectedReceiveAsset(config.receiveAssets[0]);
+		}
+
+		let cancelled = false;
+		const loadTokenLabels = async () => {
+			const results = await Promise.all(
+				config.receiveAssets.map(async (assetId: string) => {
+					try {
+						const processed = await processTokenMetadata(
+							assetId,
+							undefined,
+							undefined,
+							baseTokenAddress,
+							getTokenMetadata
+						);
+						return { assetId, label: processed.ticker || processed.name || assetId };
+					} catch {
+						return { assetId, label: assetId };
+					}
+				})
+			);
+
+			if (!cancelled) {
+				setReceiveTokenOptions(results);
+			}
+		};
+		void loadTokenLabels();
+		return () => {
+			cancelled = true;
+		};
+	}, [bankConfigByLocation, baseTokenAddress, getPaymentRailsForLocation, getTokenMetadata, selectedMethod, selectedReceiveAsset, selectedRail, step]);
 
 	// Render loading state
 	if (loading) {
@@ -767,8 +816,13 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 
 	// Render amount input
 	if (step === 'amount' && selectedMethod) {
-		const config = selectedMethod.config;
-		const currencySymbol = config?.currency === 'EUR' ? '€' : '$';
+		const supportedConfig = selectedMethod.bankLocation
+			? bankConfigByLocation[bankLocationKey(selectedMethod.bankLocation)]
+			: undefined;
+		const currency = supportedConfig?.currency ?? 'USD';
+		const currencySymbol = currency === 'EUR' ? '€' : '$';
+		const rails = supportedConfig?.rails ?? [];
+		const selectableRails = rails.length ? rails : [];
 
 		return (
 			<div className="buy-onramp-content">
@@ -789,6 +843,34 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 							<h3>Enter amount</h3>
 						</header>
 
+						<div className="settings-toggle-text" style={{ marginBottom: 12 }}>
+							<p style={{ marginBottom: 8 }}>Receive token</p>
+							<Select
+								value={selectedReceiveAsset}
+								onChange={(event) => setSelectedReceiveAsset(event.target.value)}
+							>
+								{receiveTokenOptions.map((token) => (
+									<option key={token.assetId} value={token.assetId}>
+										{token.label}
+									</option>
+								))}
+							</Select>
+						</div>
+
+						<div className="settings-toggle-text" style={{ marginBottom: 12 }}>
+							<p style={{ marginBottom: 8 }}>Payment method</p>
+							<Select
+								value={selectedRail}
+								onChange={(event) => setSelectedRail(event.target.value as Rail)}
+							>
+								{selectableRails.map((rail: Rail) => (
+									<option key={rail} value={rail}>
+										{rail}
+									</option>
+								))}
+							</Select>
+						</div>
+
 						<div className="amount-input-container">
 							<span className="currency-symbol">{currencySymbol}</span>
 							<Input
@@ -800,7 +882,7 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 								className="amount-input"
 								autoFocus
 							/>
-							<span className="currency-code">{config?.currency ?? 'USD'}</span>
+							<span className="currency-code">{currency}</span>
 						</div>
 
 						{amountError && (
@@ -849,7 +931,11 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 
 	// Render deposit instructions
 	if (step === 'instructions' && depositInstructions && selectedMethod) {
-		const config = selectedMethod.config;
+		const supportedConfig = selectedMethod.bankLocation
+			? bankConfigByLocation[bankLocationKey(selectedMethod.bankLocation)]
+			: undefined;
+		const currency = supportedConfig?.currency ?? 'USD';
+		const currencySymbol = currency === 'EUR' ? '€' : '$';
 
 		return (
 			<div className="buy-onramp-content">
@@ -859,7 +945,7 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 					</button>
 					<div>
 						<h1>Deposit instructions</h1>
-						<p>Send {config?.currency ?? 'USD'} to this bank account</p>
+						<p>Send {currency} to this bank account</p>
 					</div>
 				</div>
 
@@ -868,7 +954,7 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 						<div className="deposit-amount-banner">
 							<span className="deposit-amount-label">Send exactly</span>
 							<span className="deposit-amount-value">
-								{config?.currency === 'EUR' ? '€' : '$'}{amount} {config?.currency}
+								{currencySymbol}{amount} {currency}
 							</span>
 						</div>
 
@@ -988,7 +1074,7 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 							<ShieldCheck size={16} />
 							<p>
 								Include the reference exactly as shown. Your deposit will be processed within{' '}
-								{selectedMethod.id === 'usd-wire' ? 'the same day' : '1-3 business days'}.
+								{selectedRail === 'WIRE' ? 'the same day' : '1-3 business days'}.
 							</p>
 						</div>
 					</div>
@@ -999,6 +1085,10 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 
 	// Render completion
 	if (step === 'complete') {
+		const selectedReceiveLabel = receiveTokenOptions.find((option) => option.assetId === selectedReceiveAsset)?.label
+			?? selectedReceiveAsset
+			?? 'your selected token';
+
 		return (
 			<div className="buy-onramp-content">
 				<div className="unified-page-header">
@@ -1012,7 +1102,7 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 							<CheckCircle2 size={48} />
 						</div>
 						<p className="completion-message">
-							Your bank transfer is being processed. Once we receive your deposit, {selectedMethod?.config?.stableTicker ?? 'USDC'} will be credited to your wallet automatically.
+							Your bank transfer is being processed. Once we receive your deposit, {selectedReceiveLabel} will be credited to your wallet automatically.
 						</p>
 						{transferId && (
 							<div className="transfer-id">

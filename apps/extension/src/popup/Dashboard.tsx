@@ -59,7 +59,7 @@ import Profile from './Profile';
 import Certificates from './Certificates';
 import SettingsPanel from './Settings';
 import Preferences from './Preferences';
-import SendFlow, { type ReviewData } from './SendFlow';
+import SendFlow, { type ReviewData, type SendStep } from './SendFlow';
 import ContactsPage from './Contacts';
 import AddContact from './AddContact';
 import AddResolver from './AddResolver';
@@ -302,7 +302,7 @@ export default function Dashboard() {
 		name?: string;
 		amount?: string;
 		reviewData?: unknown; // ReviewData type from SendFlow
-		initialStep?: 'form' | 'review';
+		initialStep?: SendStep | 'form';
 	} | null>(null);
 	const [historyMounted, setHistoryMounted] = useState(false);
 	const [selectedTokenForSend, setSelectedTokenForSend] = useState<string | null>(null);
@@ -1289,7 +1289,7 @@ export default function Dashboard() {
 						initialToAddress={sendPrefill?.to}
 						initialToName={sendPrefill?.name}
 						initialAmount={sendPrefill?.amount}
-						initialStep={sendPrefill?.initialStep}
+						initialStep={sendPrefill?.initialStep === 'form' ? 'amount' : sendPrefill?.initialStep}
 						initialReviewData={sendPrefill?.reviewData as ReviewData | undefined}
 						onInitialDataApplied={() => setSendPrefill(null)}
 						onClose={handleCloseSendFlow}
