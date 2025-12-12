@@ -1,0 +1,395 @@
+/* ===================================
+   Buy On-Ramp Flow Styles
+   =================================== */
+
+.buy-onramp-content {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-md);
+	padding: 0;
+	min-height: 100%;
+}
+
+/* Funding Methods List */
+.funding-methods-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-sm);
+}
+
+.funding-method-card {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-md);
+	padding: var(--spacing-md);
+	background: var(--glass-bg);
+	border: 1px solid var(--glass-border);
+	border-radius: var(--radius);
+	cursor: pointer;
+	transition: background var(--anim-short) ease, border-color var(--anim-short) ease, transform var(--anim-short) ease;
+	width: 100%;
+	text-align: left;
+}
+
+.funding-method-card:hover:not(.disabled) {
+	background: var(--glass-surface);
+	border-color: var(--accent-muted);
+	transform: translateY(-1px);
+}
+
+.funding-method-card:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.funding-method-card.disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.funding-method-icon {
+	width: 40px;
+	height: 40px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 12px;
+	background: var(--glass-highlight);
+	color: var(--text);
+	flex-shrink: 0;
+}
+
+.funding-method-info {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.funding-method-label {
+	font-size: var(--font-size-md);
+	font-weight: var(--font-weight-medium);
+	color: var(--text);
+}
+
+.funding-method-subtitle {
+	font-size: var(--font-size-sm);
+	color: var(--muted);
+}
+
+.funding-method-chevron {
+	color: var(--muted);
+	flex-shrink: 0;
+}
+
+/* Amount Input Container */
+.amount-input-container {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-sm);
+	background: var(--glass-bg);
+	border: 1px solid var(--glass-border);
+	border-radius: var(--radius);
+	padding: var(--spacing-md);
+	margin-top: var(--spacing-sm);
+}
+
+.amount-input-container .currency-symbol {
+	font-size: var(--font-size-xl);
+	font-weight: var(--font-weight-semibold);
+	color: var(--muted);
+}
+
+.amount-input-container .amount-input {
+	flex: 1;
+	background: transparent !important;
+	border: none !important;
+	font-size: var(--font-size-xl);
+	font-weight: var(--font-weight-semibold);
+	color: var(--text);
+	text-align: center;
+	min-width: 0;
+}
+
+.amount-input-container .amount-input:focus {
+	outline: none;
+	box-shadow: none;
+}
+
+.amount-input-container .currency-code {
+	font-size: var(--font-size-md);
+	font-weight: var(--font-weight-medium);
+	color: var(--muted);
+}
+
+/* Input Error */
+.input-error {
+	color: var(--error);
+	font-size: var(--font-size-sm);
+	margin-top: var(--spacing-sm);
+	padding: 0 var(--spacing-sm);
+}
+
+/* Quote Display */
+.quote-display {
+	background: var(--glass-highlight);
+	border: 1px solid var(--glass-border);
+	border-radius: var(--radius);
+	padding: var(--spacing-md);
+	margin-top: var(--spacing-md);
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-sm);
+}
+
+.quote-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-md);
+}
+
+.quote-label {
+	font-size: var(--font-size-sm);
+	color: var(--muted);
+}
+
+.quote-value {
+	font-size: var(--font-size-sm);
+	font-weight: var(--font-weight-medium);
+	color: var(--text);
+}
+
+.quote-value.highlight {
+	color: var(--accent);
+	font-weight: var(--font-weight-semibold);
+}
+
+.quote-expiry {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-xs);
+	margin-top: var(--spacing-xs);
+	padding-top: var(--spacing-sm);
+	border-top: 1px solid var(--glass-border);
+	font-size: var(--font-size-xs);
+	color: var(--muted);
+}
+
+.quote-loading,
+.quote-error {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-sm);
+	padding: var(--spacing-md);
+	font-size: var(--font-size-sm);
+	color: var(--muted);
+	margin-top: var(--spacing-md);
+}
+
+.quote-error {
+	color: var(--error);
+}
+
+/* Deposit Instructions */
+.deposit-instructions {
+	padding: 0 !important;
+}
+
+.deposit-amount-banner {
+	background: linear-gradient(135deg, var(--accent-muted), var(--glass-highlight));
+	border: 1px solid var(--accent-muted);
+	border-radius: var(--radius);
+	padding: var(--spacing-lg);
+	text-align: center;
+	margin-bottom: var(--spacing-md);
+}
+
+.deposit-amount-label {
+	display: block;
+	font-size: var(--font-size-sm);
+	color: var(--muted);
+	margin-bottom: var(--spacing-xs);
+}
+
+.deposit-amount-value {
+	display: block;
+	font-size: var(--font-size-2xl);
+	font-weight: var(--font-weight-bold);
+	color: var(--text);
+}
+
+.instruction-row {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-xs);
+	padding: var(--spacing-sm) 0;
+	border-bottom: 1px solid var(--glass-border);
+}
+
+.instruction-row:last-of-type {
+	border-bottom: none;
+}
+
+.instruction-row.important {
+	background: var(--warning-bg);
+	border: 1px solid var(--warning-border);
+	border-radius: var(--radius);
+	padding: var(--spacing-md);
+	margin: var(--spacing-sm) 0;
+}
+
+.instruction-label {
+	font-size: var(--font-size-xs);
+	color: var(--muted);
+	text-transform: uppercase;
+	letter-spacing: 0.5px;
+}
+
+.instruction-value-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-sm);
+}
+
+.instruction-value {
+	font-size: var(--font-size-md);
+	font-weight: var(--font-weight-medium);
+	color: var(--text);
+	word-break: break-all;
+	flex: 1;
+}
+
+.copy-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	border: none;
+	background: var(--glass-highlight);
+	border-radius: 8px;
+	color: var(--muted);
+	cursor: pointer;
+	transition: background var(--anim-short) ease, color var(--anim-short) ease;
+	flex-shrink: 0;
+}
+
+.copy-btn:hover {
+	background: var(--glass-surface);
+	color: var(--text);
+}
+
+.copy-btn:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.deposit-notice {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--spacing-sm);
+	padding: var(--spacing-md);
+	background: var(--info-bg);
+	border: 1px solid var(--info-border);
+	border-radius: var(--radius);
+	margin-top: var(--spacing-md);
+	color: var(--info-text);
+}
+
+.deposit-notice p {
+	margin: 0;
+	font-size: var(--font-size-sm);
+	line-height: 1.5;
+}
+
+/* Completion Card */
+.completion-card {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	padding: var(--spacing-xl) !important;
+}
+
+.completion-icon {
+	width: 80px;
+	height: 80px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: linear-gradient(135deg, var(--success-bg), var(--glass-highlight));
+	color: var(--success);
+	margin-bottom: var(--spacing-lg);
+}
+
+.completion-message {
+	font-size: var(--font-size-md);
+	color: var(--muted);
+	line-height: 1.6;
+	max-width: 280px;
+	margin: 0 0 var(--spacing-lg);
+}
+
+.transfer-id {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-xs);
+	padding: var(--spacing-md);
+	background: var(--glass-highlight);
+	border-radius: var(--radius);
+	width: 100%;
+}
+
+.transfer-id-label {
+	font-size: var(--font-size-xs);
+	color: var(--muted);
+	text-transform: uppercase;
+	letter-spacing: 0.5px;
+}
+
+.transfer-id-value {
+	font-size: var(--font-size-sm);
+	font-weight: var(--font-weight-medium);
+	color: var(--text);
+	font-family: var(--font-mono);
+	word-break: break-all;
+}
+
+/* Back Button for On-Ramp */
+.buy-onramp-content .back-button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	border: none;
+	background: transparent;
+	color: var(--muted);
+	cursor: pointer;
+	transition: color var(--anim-short) ease;
+	padding: 0;
+	margin-right: var(--spacing-sm);
+}
+
+.buy-onramp-content .back-button:hover {
+	color: var(--text);
+}
+
+.buy-onramp-content .unified-page-header {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-sm);
+}
+
+.buy-onramp-content .unified-page-header > div {
+	flex: 1;
+}
+
+/* Warning text color */
+.text-warning {
+	color: var(--warning);
+}

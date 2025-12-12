@@ -440,6 +440,35 @@ const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTra
 		return;
 	}
 
+	let sessionNetwork: 'test' | 'main' | null = null;
+	let sessionAccountAddress: string | null = null;
+	try {
+		const state = await sessionController.getState();
+		if (!state.session || state.session.isLocked) {
+			return;
+		}
+		const network = state.session.network;
+		if (network !== 'test' && network !== 'main') {
+			return;
+		}
+		sessionNetwork = network;
+
+		const secrets = sessionController.getSecretsForInternalUse();
+		let account;
+		if (secrets.mnemonic) {
+			account = await accountFromSeed(secrets.mnemonic, 0);
+		} else if (secrets.unlockedSeed) {
+			account = await accountFromSeed(new Uint8Array(secrets.unlockedSeed), 0);
+		}
+		const accountAddress = normalizeAccountPublicKey(account);
+		if (!accountAddress) {
+			return;
+		}
+		sessionAccountAddress = accountAddress;
+	} catch {
+		return;
+	}
+
 	const fromLocation = payload.fromLocation as AssetLocationLike;
 	const toLocation = payload.toLocation as AssetLocationLike;
 	const asset = payload.asset as MovableAsset;
@@ -528,11 +557,47 @@ const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTra
 								: undefined,
 						recipient,
 						evmTxHash,
-						from: transaction.from,
-						to: transaction.to,
-						fee: transaction.fee,
 						updatedAt: timestamp
 					};
+
+					// Persist a minimal, non-sensitive status record to IndexedDB history
+					if (sessionNetwork && sessionAccountAddress) {
+						const fingerprint = `anchor-outbound:${transaction.id}`;
+						const historyRecord: HistoryEntryDB = {
+							network: sessionNetwork,
+							accountAddress: sessionAccountAddress,
+							tokenAddress: typeof payload.asset === 'string' ? payload.asset : undefined,
+							timestamp,
+							data: {
+								timestamp,
+								operationType: 'ANCHOR_PAYOUT',
+								amount: displayAmount,
+								token: payload.asset,
+								from: sessionAccountAddress,
+								to: recipient,
+								method: {
+									transferId: transaction.id,
+									status: transaction.status,
+									evmTxHash
+								}
+							},
+							fingerprint
+						};
+
+						void db.history
+							.where('fingerprint')
+							.equals(fingerprint)
+							.first()
+							.then((existing) => {
+								if (existing?.id !== undefined) {
+									return (db.history.update(existing.id, historyRecord));
+								}
+								return (db.history.add(historyRecord));
+							})
+							.catch(() => {
+								// ignore persistence failures
+							});
+					}
 
 					void chrome.storage.local.set({
 						lastAnchorOutboundStatus: eventPayload,

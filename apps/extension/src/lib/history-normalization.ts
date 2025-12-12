@@ -924,6 +924,9 @@ export const normalizeHistoryRows = (context: NormalizeHistoryRowsContext): Hist
 	};
 
 	const buildLabel = (type: string, direction: Direction): string => {
+		if (type === 'ANCHOR_PAYOUT') {
+			return('Anchor payout');
+		}
 		if (type === 'SEND' || type === 'RECEIVE') {
 			if (direction === 'in') {
 				return('Received');
@@ -959,6 +962,44 @@ export const normalizeHistoryRows = (context: NormalizeHistoryRowsContext): Hist
 	for (const entry of entries) {
 		const record = entry.data;
 		let canonicalType = resolveOperationType(record, accountAddress);
+
+		if (canonicalType === 'ANCHOR_PAYOUT') {
+			const ts = typeof record.timestamp === 'number' ? record.timestamp : entry.timestamp;
+			const method = (record as { method?: unknown }).method as { status?: unknown; transferId?: unknown } | undefined;
+			const status = typeof method?.status === 'string' ? method.status.trim() : '';
+			const statusMeta = normaliseAnchorStatus(status);
+			const label = `Anchor payout (${statusMeta.label})`;
+			const fromAddress = resolveAddressLike((record as { from?: unknown }).from) ?? '';
+			const toAddress = resolveAddressLike((record as { to?: unknown }).to) ?? '';
+			const tokenAddress = resolveTokenAddressFromRecord(
+				record,
+				effectiveBaseTokenAddress,
+				accountAddress,
+				baseTokenTicker
+			);
+			const tokenInfo = tokenAddress ? tokenInfoMap[tokenAddress] ?? createDefaultTokenInfo(tokenAddress) : createDefaultTokenInfo();
+			const { value: amountValue } = normaliseAmount(record.amount, tokenInfo.decimalPlaces, tokenInfo.fieldType);
+			const formattedAmount = amountValue !== undefined && amountValue !== 0n
+				? `-${formatBalance(amountValue < 0n ? -amountValue : amountValue, tokenInfo.decimalPlaces, tokenInfo.fieldType, tokenInfo.ticker)}`
+				: '';
+
+			rowsAccum.push({
+				id: String((method?.transferId as string | undefined) ?? entry.fingerprint ?? entry.id ?? ts),
+				timestamp: ts,
+				type: 'ANCHOR_PAYOUT',
+				label,
+				direction: 'out',
+				from: fromAddress,
+				to: toAddress,
+				amountText: formattedAmount,
+				tokenTicker: tokenInfo.ticker,
+				tokenAddress,
+				block: typeof (record as { block?: unknown }).block === 'string' ? (record as { block?: string }).block : undefined,
+				age: timeAgo(ts),
+				isSelfSend: false
+			});
+			continue;
+		}
 
 		if (canonicalType.includes('FEE')) {
 			continue;

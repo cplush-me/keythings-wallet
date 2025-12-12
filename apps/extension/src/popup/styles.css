@@ -15,39 +15,68 @@
 @import './styles/forms.css';
 
 /* Components */
-@import './components/action-footer.css';  /* Action footer with operation fee */
-@import './components/animations.css';  /* Animation keyframes */
-@import './components/avatars.css';  /* Avatar components */
-@import './components/banners.css';  /* Network status banner */
-@import './components/buttons.css';  /* Button variants */
-@import './components/cards.css';  /* Token/Activity/Storage cards */
-@import './components/contacts-row.css';  /* Contact rows */
-@import './components/dropdowns.css';  /* Dropdown menus & selectors */
-@import './components/feedback.css';  /* Feedback & status messages */
-@import './components/form-controls.css';  /* Form groups, labels, inputs */
-@import './components/inputs.css';  /* Input fields */
-@import './components/layout.css';  /* Layout utilities */
-@import './components/mnemonic.css';  /* Mnemonic & wallet components */
-@import './components/modals.css';  /* Dialogs, modals, backdrops */
-@import './components/navigation.css';  /* Navigation & selectors */
-@import './components/sections.css';  /* Sections & containers */
-@import './components/tables.css';  /* Virtual tables */
-@import './components/utilities.css';  /* Utility classes */
+@import './components/action-footer.css';
+/* Action footer with operation fee */
+@import './components/animations.css';
+/* Animation keyframes */
+@import './components/avatars.css';
+/* Avatar components */
+@import './components/banners.css';
+/* Network status banner */
+@import './components/buttons.css';
+/* Button variants */
+@import './components/cards.css';
+/* Token/Activity/Storage cards */
+@import './components/contacts-row.css';
+/* Contact rows */
+@import './components/dropdowns.css';
+/* Dropdown menus & selectors */
+@import './components/feedback.css';
+/* Feedback & status messages */
+@import './components/form-controls.css';
+/* Form groups, labels, inputs */
+@import './components/inputs.css';
+/* Input fields */
+@import './components/layout.css';
+/* Layout utilities */
+@import './components/mnemonic.css';
+/* Mnemonic & wallet components */
+@import './components/modals.css';
+/* Dialogs, modals, backdrops */
+@import './components/navigation.css';
+/* Navigation & selectors */
+@import './components/sections.css';
+/* Sections & containers */
+@import './components/tables.css';
+/* Virtual tables */
+@import './components/utilities.css';
+/* Utility classes */
 
 /* Pages */
-@import './pages/connection-approval.css';  /* Transaction review/approval */
-@import './pages/contacts.css';  /* Contacts & developer tools */
-@import './pages/dashboard.css';  /* Dashboard layout and tabs */
-@import './pages/journey-shared.css';  /* Journey/onboarding shared styles */
-@import './pages/onboarding.css';  /* Journey/onboarding flow */
-@import './pages/send.css';  /* Send transaction flow */
-@import './pages/settings.css';  /* Wallet settings */
-@import './pages/token-details.css';  /* Token detail view */
-@import './pages/token.css';  /* Token creation, developer tools, dialogs */
-@import './pages/swap.css';  /* Swap page styles */
+@import './pages/connection-approval.css';
+/* Transaction review/approval */
+@import './pages/contacts.css';
+/* Contacts & developer tools */
+@import './pages/dashboard.css';
+/* Dashboard layout and tabs */
+@import './pages/journey-shared.css';
+/* Journey/onboarding shared styles */
+@import './pages/onboarding.css';
+/* Journey/onboarding flow */
+@import './pages/send.css';
+/* Send transaction flow */
+@import './pages/settings.css';
+/* Wallet settings */
+@import './pages/token-details.css';
+/* Token detail view */
+@import './pages/token.css';
+/* Token creation, developer tools, dialogs */
+@import './pages/swap.css';
+/* Swap page styles */
+@import './pages/buy-onramp.css';
+/* Buy on-ramp styles */
 
 /* Tailwind utilities (must be last) */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
