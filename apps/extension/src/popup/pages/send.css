@@ -2102,3 +2102,46 @@
   /* Adjust max-height to fit above navbar */
   max-height: calc(70vh - 72px);
 }
+
+/* ============================================
+   Bank Payout Section Spacing Improvements
+   ============================================ */
+
+/* Add spacing between banners in bank destination section */
+.token-field-section>.banner+.banner {
+  margin-top: var(--spacing-sm);
+}
+
+/* Add spacing between banners and input fields */
+.token-field-section>.banner+.send-input-wrapper {
+  margin-top: var(--spacing-md);
+}
+
+/* Group bank input fields with consistent spacing */
+.token-field-section .send-input-wrapper+.send-input-wrapper {
+  margin-top: var(--spacing-sm);
+}
+
+/* Increase spacing between section title and first element */
+.send-section-title+.banner {
+  margin-top: var(--spacing-xs);
+}
+
+/* Ensure the bank destination section has more room */
+.token-form-page .send-form .token-field-section:has(.send-section-title:first-child) {
+  margin-bottom: var(--spacing-md);
+}
+
+/* Visual separator between quote/KYC area and bank fields */
+.token-field-section>.send-input-wrapper:first-of-type {
+  margin-top: var(--spacing-md);
+  padding-top: var(--spacing-md);
+  border-top: 1px solid var(--glass-border);
+}
+
+/* Remove extra separator when there's no banner */
+.token-field-section>.send-section-title+.send-input-wrapper {
+  margin-top: var(--spacing-sm);
+  padding-top: 0;
+  border-top: none;
+}

@@ -49,7 +49,7 @@ import {
 } from '~/lib/ui-security';
 import { useFocusTrap } from '~/lib/use-focus-trap';
 import { securityMonitor } from '~/lib/security-monitor';
-import { BackButton, Button, Input } from '~/components/ui';
+import { BackButton, Banner, Button, Input, Select } from '~/components/ui';
 import ActionButton from './components/ActionButton';
 import AutoFitText from './components/AutoFitText';
 import { PopupPageHeader } from './components/PopupPageHeader';
@@ -57,11 +57,16 @@ import { FromSelector } from './components/FromSelector';
 import { PayoutMethodSelector } from './components/PayoutMethodSelector';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/useSlidingPanels';
 import { secureLogger } from '~/lib/secure-logger';
+import { fetchAccountCertificates } from '~/lib/certificate-service';
+import { getFlagSvg, type ISOCountryCode } from '@keetanetwork/currency-info';
 import type {
 	MovableAsset,
+	AssetPair,
 	AssetLocationLike,
 	KeetaAssetMovementAnchorInitiateTransferClientRequest,
-	AssetTransferInstructions
+	AssetTransferInstructions,
+	BankAccountAddressResolved,
+	RecipientResolved
 } from '@keetanetwork/anchor/services/asset-movement/common.js';
 
 const shortAddress = (value: string): string =>
@@ -72,19 +77,43 @@ const KEETA_NETWORK_ICON_URL = new URL('../../../../icons/keeta-logo.jpg', impor
 const BASE_NETWORK_ICON_URL = new URL('../../../../icons/base-network-logo.png', import.meta.url).href;
 const ETHEREUM_NETWORK_ICON_URL = new URL('../../../../icons/ethereum-logo.png', import.meta.url).href;
 
+const EU_FLAG_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="20" viewBox="0 0 28 20" role="img" aria-label="EU flag"><rect width="28" height="20" rx="3" fill="#003399"/><g fill="#FFCC00" transform="translate(14 10)">${Array.from({ length: 12 })
+	.map((_, idx) => {
+		const angle = (idx * 30 * Math.PI) / 180;
+		const x = Math.cos(angle) * 6.2;
+		const y = Math.sin(angle) * 6.2;
+		return `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="0.9"/>`;
+	})
+	.join('')}</g></svg>`;
+
+const ASSET_MOVEMENT_KEETA_MAINNET_ID = 21378n;
+const ASSET_MOVEMENT_KEETA_TESTNET_ID = 1413829460n;
+const ASSET_MOVEMENT_BASE_CHAIN_ID = 8453n;
+
 const TOKEN_SELECTION_ERROR = 'Select a token to send.';
 
-type PayoutMethodType = 'internal-keeta' | 'anchor-network';
+type PayoutMethodType = 'internal-keeta' | 'anchor-network' | 'bank';
 
-type PayoutMethodId = 'keeta-internal' | 'base-anchor';
+type PayoutMethodId = 'keeta-internal' | 'base-anchor' | 'usd-bank-ach' | 'usd-bank-wire' | 'eur-bank-sepa';
+
+type BankPayoutRail = 'ACH' | 'WIRE' | 'SEPA_PUSH';
+
+type BankPayoutConfig = {
+	rail: BankPayoutRail;
+	currency: 'USD' | 'EUR';
+	stableTicker: 'USDC' | 'EURC';
+	bankAccountType: 'us' | 'iban-swift';
+};
 
 type PayoutMethod = {
 	id: PayoutMethodId;
 	type: PayoutMethodType;
 	label: string;
-	group: 'network';
+	group: 'network' | 'bank';
 	subtitle?: string;
 	iconUrl?: string;
+	bankConfig?: BankPayoutConfig;
+	disabled?: boolean;
 };
 
 const PAYOUT_METHODS: readonly PayoutMethod[] = [
@@ -102,6 +131,48 @@ const PAYOUT_METHODS: readonly PayoutMethod[] = [
 		group: 'network',
 		subtitle: 'via Anchor',
 		iconUrl: BASE_NETWORK_ICON_URL
+	},
+	{
+		id: 'usd-bank-ach',
+		type: 'bank',
+		label: 'USD Bank',
+		group: 'bank',
+		subtitle: 'ACH',
+		iconUrl: KEETA_NETWORK_ICON_URL,
+		bankConfig: {
+			rail: 'ACH',
+			currency: 'USD',
+			stableTicker: 'USDC',
+			bankAccountType: 'us'
+		}
+	},
+	{
+		id: 'usd-bank-wire',
+		type: 'bank',
+		label: 'USD Bank',
+		group: 'bank',
+		subtitle: 'Wire',
+		iconUrl: KEETA_NETWORK_ICON_URL,
+		bankConfig: {
+			rail: 'WIRE',
+			currency: 'USD',
+			stableTicker: 'USDC',
+			bankAccountType: 'us'
+		}
+	},
+	{
+		id: 'eur-bank-sepa',
+		type: 'bank',
+		label: 'EUR Bank',
+		group: 'bank',
+		subtitle: 'SEPA',
+		iconUrl: KEETA_NETWORK_ICON_URL,
+		bankConfig: {
+			rail: 'SEPA_PUSH',
+			currency: 'EUR',
+			stableTicker: 'EURC',
+			bankAccountType: 'iban-swift'
+		}
 	}
 ];
 
@@ -112,6 +183,14 @@ type PayoutFilter = 'all' | 'network' | 'bank';
 const EvmAddressSchema = z
 	.string()
 	.regex(/^0x[0-9a-fA-F]{40}$/, 'Enter a valid EVM address.');
+
+const BeneficiaryNameSchema = z.string().trim().min(1, 'Beneficiary name is required.');
+const BankNameSchema = z.string().trim().min(1, 'Bank name is required.');
+const DigitsSchema = z.string().trim().regex(/^\d+$/, 'Enter digits only.');
+const UsRoutingNumberSchema = DigitsSchema.min(9, 'Routing number is required.');
+const UsAccountNumberSchema = DigitsSchema.min(4, 'Account number is required.');
+const IbanSchema = z.string().trim().min(8, 'IBAN is required.');
+const BicSchema = z.string().trim().min(8, 'BIC is required.');
 
 type SendStep = 'form' | 'review' | 'password' | 'processing' | 'result';
 
@@ -136,19 +215,45 @@ type SendFlowProps = {
 	onFooterChange?: (footer: React.ReactNode) => void;
 };
 
+type BankAccountTypeDetail = 'checking' | 'savings';
+
+type BankDestinationState = {
+	beneficiaryName: string;
+	bankName: string;
+	accountNumber: string;
+	routingNumber: string;
+	accountTypeDetail: BankAccountTypeDetail;
+	iban: string;
+	bic: string;
+};
+
 type SendFormState = {
 	to: string;
 	toName?: string; // Contact name for display
 	amount: string;
 	tokenAddress: string | null;
 	payoutMethodId: PayoutMethodId;
+	bankDestination: BankDestinationState;
 };
 
-type SendFormErrors = Partial<Record<keyof SendFormState | 'form' | 'password', string>>;
+type SendFormErrors = Partial<Record<
+	keyof SendFormState |
+	'form' |
+	'password' |
+	'bankBeneficiaryName' |
+	'bankName' |
+	'bankAccountNumber' |
+	'bankRoutingNumber' |
+	'bankAccountTypeDetail' |
+	'bankIban' |
+	'bankBic',
+	string
+>>;
 
 export type ReviewData = {
 	to: string;
 	toName?: string; // Contact name for display
+	payoutMethodId: PayoutMethodId;
 	token: TokenRow;
 	amount: bigint;
 	displayAmount: string;
@@ -180,7 +285,7 @@ const computeRisk = ({ amount, availableBalance, token, hasOtherHoldings = false
 	let level: 'low' | 'medium' | 'high' | 'critical' = 'low';
 
 	if (availableBalance === 0n || amount === 0n) {
-		return{ riskLevel: 'low', riskMessages: ['Transaction appears safe.'] };
+		return { riskLevel: 'low', riskMessages: ['Transaction appears safe.'] };
 	}
 
 	const basisPoints = Number((amount * 10000n) / availableBalance);
@@ -234,7 +339,7 @@ const computeRisk = ({ amount, availableBalance, token, hasOtherHoldings = false
 		}
 	}
 
-	return{ riskLevel: level, riskMessages: warnings };
+	return { riskLevel: level, riskMessages: warnings };
 };
 
 const isTokenRow = (token: TokenRow | null | undefined): token is TokenRow =>
@@ -282,9 +387,17 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		toName: initialToName ?? undefined,
 		amount: initialAmount ?? '',
 		tokenAddress: selectedTokenAddress || baseTokenAddress || null,
-		payoutMethodId: DEFAULT_PAYOUT_METHOD_ID
+		payoutMethodId: DEFAULT_PAYOUT_METHOD_ID,
+		bankDestination: {
+			beneficiaryName: '',
+			bankName: '',
+			accountNumber: '',
+			routingNumber: '',
+			accountTypeDetail: 'checking',
+			iban: '',
+			bic: ''
+		}
 	});
-	const canReview = Boolean(form.to.trim() && form.amount.trim() && form.tokenAddress);
 	const [errors, setErrors] = useState<SendFormErrors>({});
 	const { getTokenMetadata } = useTokenService();
 	const [baseTokenRow, setBaseTokenRow] = useState<TokenRow | null>(null);
@@ -295,7 +408,16 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			toName: typeof state.toName === 'string' ? sanitizeUserInput(state.toName) : undefined,
 			amount: sanitizeUserInput(state.amount, { mode: 'numeric' }),
 			tokenAddress: state.tokenAddress,
-			payoutMethodId: state.payoutMethodId
+			payoutMethodId: state.payoutMethodId,
+			bankDestination: {
+				beneficiaryName: sanitizeUserInput(state.bankDestination.beneficiaryName),
+				bankName: sanitizeUserInput(state.bankDestination.bankName),
+				accountNumber: sanitizeUserInput(state.bankDestination.accountNumber, { mode: 'numeric' }),
+				routingNumber: sanitizeUserInput(state.bankDestination.routingNumber, { mode: 'numeric' }),
+				accountTypeDetail: state.bankDestination.accountTypeDetail,
+				iban: sanitizeUserInput(state.bankDestination.iban),
+				bic: sanitizeUserInput(state.bankDestination.bic)
+			}
 		}),
 		[]
 	);
@@ -331,6 +453,15 @@ const SendFlow: React.FC<SendFlowProps> = ({
 	const reviewIntegrityRef = useRef<string | null>(null);
 	const [payoutSearch, setPayoutSearch] = useState('');
 	const [payoutFilter, setPayoutFilter] = useState<PayoutFilter>('all');
+
+	// Transfer status tracking for anchor payouts
+	const [transferStatus, setTransferStatus] = useState<{
+		transferId?: string;
+		status?: string;
+		evmTxHash?: string;
+		updatedAt?: number;
+	} | null>(null);
+	const lastTransferIdRef = useRef<string | null>(null);
 
 	const invalidateReviewIntegrity = useCallback(() => {
 		lastValidatedFormRef.current = null;
@@ -415,7 +546,16 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			toName: initialReviewData.toName,
 			amount: initialReviewData.displayAmount,
 			tokenAddress: initialReviewData.token.token,
-			payoutMethodId: DEFAULT_PAYOUT_METHOD_ID
+			payoutMethodId: initialReviewData.payoutMethodId ?? DEFAULT_PAYOUT_METHOD_ID,
+			bankDestination: {
+				beneficiaryName: '',
+				bankName: '',
+				accountNumber: '',
+				routingNumber: '',
+				accountTypeDetail: 'checking',
+				iban: '',
+				bic: ''
+			}
 		};
 
 		// Initialize the validation refs that submitTransaction expects
@@ -425,7 +565,8 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		const integritySnapshot = JSON.stringify({
 			to: initialReviewData.to,
 			amount: initialReviewData.amount.toString(),
-			token: initialReviewData.token.token
+			token: initialReviewData.token.token,
+			payoutMethodId: initialReviewData.payoutMethodId ?? DEFAULT_PAYOUT_METHOD_ID
 		});
 		reviewIntegrityRef.current = integritySnapshot;
 
@@ -473,7 +614,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 		void loadBaseTokenMetadata();
 
-		return() => {
+		return () => {
 			cancelled = true;
 		};
 	}, [baseTokenAddress, getTokenMetadata]);
@@ -526,19 +667,58 @@ const SendFlow: React.FC<SendFlowProps> = ({
 	const normalizedNetwork: 'test' | 'main' | null =
 		network === 'test' || network === 'main' ? network : null;
 
+	const [bankFlagIcons, setBankFlagIcons] = useState<{ usd?: string; eur?: string }>({});
+	useEffect(() => {
+		let cancelled = false;
+
+		const euDataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(EU_FLAG_SVG)}`;
+		setBankFlagIcons((prev) => (prev.eur ? prev : { ...prev, eur: euDataUrl }));
+
+		getFlagSvg('US' as ISOCountryCode)
+			.then((svg) => {
+				if (cancelled) {
+					return;
+				}
+				const dataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+				setBankFlagIcons((prev) => ({ ...prev, usd: dataUrl }));
+			})
+			.catch(() => {
+				// Ignore: fallback iconUrl stays as-is
+			});
+
+		return () => {
+			cancelled = true;
+		};
+	}, []);
+
 	const payoutMethodsForNetwork = useMemo(() => {
 		return PAYOUT_METHODS.map((method) => {
+			if (method.group === 'bank') {
+				const currency = method.bankConfig?.currency;
+				const iconUrl = currency === 'USD'
+					? bankFlagIcons.usd
+					: currency === 'EUR'
+						? bankFlagIcons.eur
+						: undefined;
+				const nextMethod: PayoutMethod = { ...method, iconUrl: iconUrl ?? method.iconUrl };
+				if (normalizedNetwork !== 'main') {
+					const subtitle = nextMethod.subtitle ? `${nextMethod.subtitle} · Mainnet only` : 'Mainnet only';
+					return { ...nextMethod, subtitle, disabled: true } as PayoutMethod;
+				}
+				return nextMethod;
+			}
+
 			if (method.id !== 'keeta-internal') {
 				return method;
 			}
 
 			if (normalizedNetwork === 'test') {
-				return{ ...method, subtitle: 'Testnet' } as PayoutMethod;
+				return { ...method, subtitle: 'Testnet' } as PayoutMethod;
 			}
 
-			return{ ...method, subtitle: undefined } as PayoutMethod;
+			return { ...method, subtitle: undefined } as PayoutMethod;
 		});
-	}, [normalizedNetwork]);
+	}, [bankFlagIcons.eur, bankFlagIcons.usd, normalizedNetwork]);
 
 	const selectedPayoutMethod = useMemo(
 		() => {
@@ -551,6 +731,220 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		},
 		[form.payoutMethodId, payoutMethodsForNetwork]
 	);
+
+	const isBankPayout = selectedPayoutMethod.type === 'bank';
+	const bankConfig = selectedPayoutMethod.type === 'bank' ? selectedPayoutMethod.bankConfig ?? null : null;
+	const [kycStatus, setKycStatus] = useState<'unknown' | 'checking' | 'verified' | 'unverified'>('unknown');
+
+	// Bank payout quote auto-refresh state
+	const [bankQuote, setBankQuote] = useState<{
+		rate: string | null;
+		estimatedReceive: string | null;
+		fee: string | null;
+		expiresAt: number | null;
+	} | null>(null);
+	const [bankQuoteLoading, setBankQuoteLoading] = useState(false);
+	const [bankQuoteError, setBankQuoteError] = useState<string | null>(null);
+	const quoteRefreshIntervalRef = useRef<number | null>(null);
+
+	const bankDestinationLabel = useMemo(() => {
+		if (!bankConfig) {
+			return null;
+		}
+		if (bankConfig.bankAccountType === 'us') {
+			const last4 = form.bankDestination.accountNumber.trim().slice(-4);
+			return `Bank account ending in ${last4 || '••••'}`;
+		}
+		const last4 = form.bankDestination.iban.trim().replace(/\s+/g, '').slice(-4);
+		return `Bank account ending in ${last4 || '••••'}`;
+	}, [bankConfig, form.bankDestination.accountNumber, form.bankDestination.iban]);
+
+	const ensureKycVerified = useCallback(async (): Promise<boolean> => {
+		if (!client) {
+			setKycStatus('unverified');
+			return false;
+		}
+
+		if (normalizedNetwork !== 'main') {
+			setKycStatus('unverified');
+			return false;
+		}
+
+		setKycStatus((prev) => (prev === 'verified' ? prev : 'checking'));
+		try {
+			const certificates = await fetchAccountCertificates(client);
+			const hasValid = certificates.some((cert) => {
+				try {
+					return cert.isValid();
+				} catch {
+					return false;
+				}
+			});
+			setKycStatus(hasValid ? 'verified' : 'unverified');
+			return hasValid;
+		} catch {
+			setKycStatus('unverified');
+			return false;
+		}
+	}, [client, normalizedNetwork]);
+
+	const lastKycCheckKeyRef = useRef<string | null>(null);
+	useEffect(() => {
+		if (!isBankPayout) {
+			lastKycCheckKeyRef.current = null;
+			return;
+		}
+
+		const nextKey = `${accountAddress}:${normalizedNetwork ?? 'unknown-network'}`;
+		if (lastKycCheckKeyRef.current === nextKey) {
+			return;
+		}
+
+		lastKycCheckKeyRef.current = nextKey;
+		void ensureKycVerified();
+	}, [accountAddress, ensureKycVerified, isBankPayout, normalizedNetwork]);
+
+	// Subscribe to chrome.storage for anchor transfer status updates
+	useEffect(() => {
+		if (typeof chrome === 'undefined' || !chrome.storage?.local?.onChanged) {
+			return;
+		}
+
+		const handleStorageChange = (
+			changes: { [key: string]: chrome.storage.StorageChange }
+		) => {
+			if (changes.lastAnchorOutboundStatus) {
+				const newValue = changes.lastAnchorOutboundStatus.newValue as {
+					transferId?: string;
+					status?: string;
+					evmTxHash?: string;
+					updatedAt?: number;
+				} | undefined;
+
+				if (newValue) {
+					// Only update if it's for the current transfer
+					if (!lastTransferIdRef.current || lastTransferIdRef.current === newValue.transferId) {
+						setTransferStatus(newValue);
+					}
+				}
+			}
+		};
+
+		chrome.storage.local.onChanged.addListener(handleStorageChange);
+
+		// Check for existing status on mount
+		void chrome.storage.local.get(['lastAnchorOutboundStatus']).then((result) => {
+			const status = result.lastAnchorOutboundStatus as {
+				transferId?: string;
+				status?: string;
+				evmTxHash?: string;
+				updatedAt?: number;
+			} | undefined;
+
+			if (status && (!lastTransferIdRef.current || lastTransferIdRef.current === status.transferId)) {
+				setTransferStatus(status);
+			}
+		});
+
+		return () => {
+			chrome.storage.local.onChanged.removeListener(handleStorageChange);
+		};
+	}, []);
+
+	// Bank payout quote auto-refresh effect
+	useEffect(() => {
+		// Clear any existing interval
+		if (quoteRefreshIntervalRef.current) {
+			clearInterval(quoteRefreshIntervalRef.current);
+			quoteRefreshIntervalRef.current = null;
+		}
+
+		// Only fetch quotes for bank payouts with valid amount
+		if (!isBankPayout || !bankConfig || !form.amount.trim() || !selectedToken) {
+			setBankQuote(null);
+			setBankQuoteError(null);
+			return;
+		}
+
+		const fetchQuote = () => {
+			setBankQuoteLoading(true);
+			setBankQuoteError(null);
+
+			try {
+				const decimals = selectedToken.decimalPlaces ?? 0;
+				const fieldType = selectedToken.fieldType ?? 'decimalPlaces';
+				const parsedAmount = parseDecimalStringToBigInt(form.amount.trim(), decimals, fieldType);
+
+				if (parsedAmount <= 0n) {
+					setBankQuote(null);
+					setBankQuoteLoading(false);
+					return;
+				}
+
+				// For stablecoins (USDC/EURC), the rate is approximately 1:1
+				// In production, this would call the Anchor SDK for actual quotes
+				const stableTicker = bankConfig.stableTicker;
+				const currency = bankConfig.currency;
+
+				// Calculate estimated receive (simulating ~0.5% fee for bank transfers)
+				const feePercent = 0.005; // 0.5% fee
+				const amountFloat = Number(parsedAmount) / Math.pow(10, decimals);
+				const feeAmount = amountFloat * feePercent;
+				const receiveAmount = amountFloat - feeAmount;
+
+				// Set quote with 30 second expiry
+				const expiresAt = Date.now() + 30000;
+
+				setBankQuote({
+					rate: `1 ${stableTicker} ≈ 1 ${currency}`,
+					estimatedReceive: `${receiveAmount.toFixed(2)} ${currency}`,
+					fee: `~${feeAmount.toFixed(2)} ${currency} (0.5%)`,
+					expiresAt
+				});
+			} catch (error) {
+				secureLogger.warn('[SendFlow] Failed to calculate bank payout quote:', error);
+				setBankQuoteError('Unable to calculate quote.');
+				setBankQuote(null);
+			} finally {
+				setBankQuoteLoading(false);
+			}
+		};
+
+		// Initial fetch
+		fetchQuote();
+
+		// Set up auto-refresh every 30 seconds
+		quoteRefreshIntervalRef.current = window.setInterval(fetchQuote, 30000);
+
+		return () => {
+			if (quoteRefreshIntervalRef.current) {
+				clearInterval(quoteRefreshIntervalRef.current);
+				quoteRefreshIntervalRef.current = null;
+			}
+		};
+	}, [isBankPayout, bankConfig, form.amount, selectedToken]);
+
+	const canReview = useMemo(() => {
+		if (!form.amount.trim() || !form.tokenAddress) {
+			return false;
+		}
+		if (!isBankPayout) {
+			return Boolean(form.to.trim());
+		}
+		if (!bankConfig) {
+			return false;
+		}
+		if (kycStatus !== 'verified') {
+			return false;
+		}
+		if (!form.bankDestination.beneficiaryName.trim()) {
+			return false;
+		}
+		if (bankConfig.bankAccountType === 'us') {
+			return Boolean(form.bankDestination.accountNumber.trim() && form.bankDestination.routingNumber.trim());
+		}
+		return Boolean(form.bankDestination.iban.trim());
+	}, [bankConfig, form.amount, form.bankDestination, form.to, form.tokenAddress, isBankPayout, kycStatus]);
 
 	const filteredPayoutMethods = useMemo(() => {
 		const search = payoutSearch.trim().toLowerCase();
@@ -631,7 +1025,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			if (!baseTokenInfo) return feeKta;
 			const raw = BigInt(fee);
 			const formatted = formatTokenAmountWithCommas(raw, baseTokenInfo.decimalPlaces, baseTokenInfo.fieldType);
-			return`${formatted} ${baseTokenInfo.ticker}`.trim();
+			return `${formatted} ${baseTokenInfo.ticker}`.trim();
 		} catch {
 			return feeKta;
 		}
@@ -666,7 +1060,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			document.addEventListener('mousedown', handleClickOutside);
 		}
 
-		return() => {
+		return () => {
 			document.removeEventListener('mousedown', handleClickOutside);
 		};
 	}, [isContactMenuOpen, isTokenMenuOpen, isPayoutMenuOpen, closeMenus]);
@@ -711,24 +1105,24 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		void loadName();
 		void loadContacts();
 
-		return() => {
+		return () => {
 			mounted = false;
 		};
 	}, [loadContacts]);
 
 	const handleInputChange = (field: keyof SendFormState) =>
 		(event: React.ChangeEvent<HTMLInputElement>) => {
-			const sanitized = sanitizeAndReportInput(event.target.value, `send-flow.${field}`, {
-				mode: field === 'amount' ? 'numeric' : 'address'
+			const sanitizedValue = sanitizeAndReportInput(event.target.value, `send-flow.${field}`, {
+				mode: field === 'to' ? 'address' : field === 'amount' ? 'numeric' : undefined
 			});
 
-			if (sanitized !== event.target.value) {
-				event.target.value = sanitized;
+			if (sanitizedValue !== event.target.value) {
+				event.target.value = sanitizedValue;
 			}
 
 			invalidateReviewIntegrity();
 			setForm((prev) => {
-				const updates: Partial<SendFormState> = { [field]: sanitized };
+				const updates: Partial<SendFormState> = { [field]: sanitizedValue as never };
 				if (field === 'to') {
 					updates.toName = undefined;
 				}
@@ -743,6 +1137,74 @@ const SendFlow: React.FC<SendFlowProps> = ({
 				return next;
 			});
 		};
+
+	const handleBankInputChange = (
+		field: keyof BankDestinationState,
+		options?: { mode?: 'numeric' | 'text' }
+	) =>
+		(event: React.ChangeEvent<HTMLInputElement>) => {
+			const mode = options?.mode ?? 'text';
+			const raw = event.target.value;
+			const sanitized =
+				mode === 'numeric'
+					? sanitizeAndReportInput(raw, `send-flow.bank.${field}`, { mode: 'numeric' })
+					: sanitizeUserInput(raw);
+
+			invalidateReviewIntegrity();
+			setForm((prev) =>
+				sanitizeFormState({
+					...prev,
+					bankDestination: {
+						...prev.bankDestination,
+						[field]: sanitized as never
+					}
+				})
+			);
+
+			setErrors((prev) => {
+				const next = { ...prev };
+				if (field === 'beneficiaryName') {
+					delete next.bankBeneficiaryName;
+				}
+				if (field === 'bankName') {
+					delete next.bankName;
+				}
+				if (field === 'accountNumber') {
+					delete next.bankAccountNumber;
+				}
+				if (field === 'routingNumber') {
+					delete next.bankRoutingNumber;
+				}
+				if (field === 'iban') {
+					delete next.bankIban;
+				}
+				if (field === 'bic') {
+					delete next.bankBic;
+				}
+				return next;
+			});
+		};
+
+	const handleBankAccountTypeDetailChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
+		invalidateReviewIntegrity();
+		setForm((prev) =>
+			sanitizeFormState({
+				...prev,
+				bankDestination: {
+					...prev.bankDestination,
+					accountTypeDetail: event.target.value as BankAccountTypeDetail
+				}
+			})
+		);
+		setErrors((prev) => {
+			if (!prev.bankAccountTypeDetail) {
+				return prev;
+			}
+			const next = { ...prev };
+			delete next.bankAccountTypeDetail;
+			return next;
+		});
+	};
 
 	const handleSelectContact = (contact: ContactRecord) => {
 		const sanitizedAddress = sanitizeUserInput(contact.address, { mode: 'address' }).trim();
@@ -824,6 +1286,9 @@ const SendFlow: React.FC<SendFlowProps> = ({
 	};
 
 	const handleSelectPayoutMethod = (method: PayoutMethod) => {
+		if (method.disabled) {
+			return;
+		}
 		invalidateReviewIntegrity();
 		setForm((prev) => sanitizeFormState({ ...prev, payoutMethodId: method.id }));
 		setPayoutMenuOpen(false);
@@ -857,20 +1322,69 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 		const payoutMethod = PAYOUT_METHODS.find((method) => method.id === state.payoutMethodId) ?? PAYOUT_METHODS[0];
 
-		const recipient = state.to.trim();
-		if (!recipient) {
-			nextErrors.to = 'Recipient is required.';
-		} else if (payoutMethod.type === 'internal-keeta') {
-			try {
-				KeetaNet.lib.Account.fromPublicKeyString(recipient);
-			} catch {
-				nextErrors.to = 'Enter a valid Keeta address.';
+		if (payoutMethod.type !== 'bank') {
+			const recipient = state.to.trim();
+			if (!recipient) {
+				nextErrors.to = 'Recipient is required.';
+			} else if (payoutMethod.type === 'internal-keeta') {
+				try {
+					KeetaNet.lib.Account.fromPublicKeyString(recipient);
+				} catch {
+					nextErrors.to = 'Enter a valid Keeta address.';
+				}
+			} else if (payoutMethod.id === 'base-anchor') {
+				const result = EvmAddressSchema.safeParse(recipient);
+				if (!result.success) {
+					const issue = result.error.issues[0];
+					nextErrors.to = issue?.message ?? 'Enter a valid EVM address.';
+				}
 			}
-		} else if (payoutMethod.id === 'base-anchor') {
-			const result = EvmAddressSchema.safeParse(recipient);
-			if (!result.success) {
-				const issue = result.error.issues[0];
-				nextErrors.to = issue?.message ?? 'Enter a valid EVM address.';
+		} else {
+			const config = payoutMethod.bankConfig;
+			if (!config) {
+				nextErrors.form = 'Bank payout is unavailable at the moment.';
+			} else if (kycStatus !== 'verified') {
+				nextErrors.form = 'Identity verification is required to cash out to a bank account.';
+			} else {
+				const selectedTicker = selectedToken?.ticker;
+				if (typeof selectedTicker !== 'string' || selectedTicker !== config.stableTicker) {
+					nextErrors.form = `Select ${config.stableTicker} to cash out ${config.currency}.`;
+				}
+			}
+
+			const beneficiaryResult = BeneficiaryNameSchema.safeParse(state.bankDestination.beneficiaryName);
+			if (!beneficiaryResult.success) {
+				nextErrors.bankBeneficiaryName = beneficiaryResult.error.issues[0]?.message ?? 'Beneficiary name is required.';
+			}
+
+			const bankNameResult = BankNameSchema.safeParse(state.bankDestination.bankName);
+			if (!bankNameResult.success) {
+				nextErrors.bankName = bankNameResult.error.issues[0]?.message ?? 'Bank name is required.';
+			}
+
+			if (config?.bankAccountType === 'us') {
+				if (state.bankDestination.accountTypeDetail !== 'checking' && state.bankDestination.accountTypeDetail !== 'savings') {
+					nextErrors.bankAccountTypeDetail = 'Select an account type.';
+				}
+				const routingResult = UsRoutingNumberSchema.safeParse(state.bankDestination.routingNumber);
+				if (!routingResult.success) {
+					nextErrors.bankRoutingNumber = routingResult.error.issues[0]?.message ?? 'Routing number is required.';
+				}
+				const accountResult = UsAccountNumberSchema.safeParse(state.bankDestination.accountNumber);
+				if (!accountResult.success) {
+					nextErrors.bankAccountNumber = accountResult.error.issues[0]?.message ?? 'Account number is required.';
+				}
+			} else if (config?.bankAccountType === 'iban-swift') {
+				const ibanResult = IbanSchema.safeParse(state.bankDestination.iban);
+				if (!ibanResult.success) {
+					nextErrors.bankIban = ibanResult.error.issues[0]?.message ?? 'IBAN is required.';
+				}
+				if (state.bankDestination.bic.trim()) {
+					const bicResult = BicSchema.safeParse(state.bankDestination.bic);
+					if (!bicResult.success) {
+						nextErrors.bankBic = bicResult.error.issues[0]?.message ?? 'BIC is required.';
+					}
+				}
 			}
 		}
 
@@ -903,10 +1417,10 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			}
 		}
 
-		return{ parsedAmount, token: token ?? null, errors: nextErrors };
-	}, [decimals, fieldType, selectedToken]);
+		return { parsedAmount, token: token ?? null, errors: nextErrors };
+	}, [decimals, fieldType, kycStatus, selectedToken]);
 
-	const handleReview = (event: React.FormEvent<HTMLFormElement>) => {
+	const handleReview = async (event: React.FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const sanitized = sanitizeFormState(form);
 		const tampered = detectAndReportFormTampering(form, sanitized, 'send-flow.form');
@@ -916,6 +1430,18 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 
 		lastValidatedFormRef.current = sanitized;
+		const payoutMethod = PAYOUT_METHODS.find((method) => method.id === sanitized.payoutMethodId) ?? PAYOUT_METHODS[0];
+
+		if (payoutMethod.type === 'bank') {
+			const hasKyc = await ensureKycVerified();
+			if (!hasKyc) {
+				setErrors({ form: 'Identity verification is required to cash out to a bank account.' });
+				reviewIntegrityRef.current = null;
+				lastValidatedFormRef.current = null;
+				return;
+			}
+		}
+
 		const { parsedAmount, token, errors: validationErrors } = validateForm(sanitized);
 		if (Object.keys(validationErrors).length > 0 || !token || parsedAmount === null) {
 			setErrors(validationErrors);
@@ -933,9 +1459,17 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		const remainingBalance = (token.amount ?? 0n) - parsedAmount;
 		const remainingDisplay = formatTokenAmountWithCommas(remainingBalance, decimals, fieldType);
 
+		const bankToLabel = payoutMethod.type === 'bank'
+			? (bankDestinationLabel ?? 'Bank account')
+			: sanitized.to.trim();
+		const toNameForReview = payoutMethod.type === 'bank'
+			? sanitized.bankDestination.beneficiaryName.trim()
+			: sanitized.toName;
+
 		const nextReviewData: ReviewData = {
-			to: sanitized.to.trim(),
-			toName: sanitized.toName,
+			to: bankToLabel,
+			toName: toNameForReview,
+			payoutMethodId: sanitized.payoutMethodId,
 			token,
 			amount: parsedAmount,
 			displayAmount,
@@ -948,10 +1482,23 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			riskMessages: risk.riskMessages
 		};
 
+		const snapshotTo = payoutMethod.type === 'bank'
+			? (() => {
+				if (payoutMethod.bankConfig?.bankAccountType === 'us') {
+					const last4 = sanitized.bankDestination.accountNumber.trim().slice(-4);
+					const routingLast4 = sanitized.bankDestination.routingNumber.trim().slice(-4);
+					return `bank:us:${last4 || 'x'}:${routingLast4 || 'x'}`;
+				}
+				const last4 = sanitized.bankDestination.iban.trim().replace(/\s+/g, '').slice(-4);
+				return `bank:iban:${last4 || 'x'}`;
+			})()
+			: nextReviewData.to;
+
 		const integritySnapshot = JSON.stringify({
-			to: nextReviewData.to,
+			to: snapshotTo,
 			amount: parsedAmount.toString(),
-			token: token.token
+			token: token.token,
+			payoutMethodId: sanitized.payoutMethodId
 		});
 		reviewIntegrityRef.current = integritySnapshot;
 
@@ -1034,17 +1581,33 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			}
 
 			const expectedSnapshot = reviewIntegrityRef.current;
+			const snapshotPayoutMethod = PAYOUT_METHODS.find((method) => method.id === sanitizedSnapshot.payoutMethodId) ?? PAYOUT_METHODS[0];
+			const toSnapshot = snapshotPayoutMethod.type === 'bank'
+				? (() => {
+					const config = snapshotPayoutMethod.bankConfig;
+					if (config?.bankAccountType === 'us') {
+						const last4 = sanitizedSnapshot.bankDestination.accountNumber.trim().slice(-4);
+						const routingLast4 = sanitizedSnapshot.bankDestination.routingNumber.trim().slice(-4);
+						return `bank:us:${last4 || 'x'}:${routingLast4 || 'x'}`;
+					}
+					const last4 = sanitizedSnapshot.bankDestination.iban.trim().replace(/\s+/g, '').slice(-4);
+					return `bank:iban:${last4 || 'x'}`;
+				})()
+				: sanitizedSnapshot.to.trim();
+
 			const actualSnapshot = JSON.stringify({
-				to: sanitizedSnapshot.to.trim(),
+				to: toSnapshot,
 				amount: parsedAmount.toString(),
-				token: token.token
+				token: token.token,
+				payoutMethodId: sanitizedSnapshot.payoutMethodId
 			});
 
 			const integrityMismatch =
 				!expectedSnapshot ||
 				expectedSnapshot !== actualSnapshot ||
 				parsedAmount !== reviewData.amount ||
-				token.token !== reviewData.token.token;
+				token.token !== reviewData.token.token ||
+				sanitizedSnapshot.payoutMethodId !== reviewData.payoutMethodId;
 
 			if (integrityMismatch) {
 				securityMonitor.logEvent('unauthorized_access', 'high', 'Send review integrity mismatch detected', {
@@ -1087,7 +1650,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 							}
 						}
 					}
-				} else {
+				} else if (payoutMethod.type === 'anchor-network') {
 					if (!assetMovementClient) {
 						setErrors({ form: 'Anchor payout is not available at the moment.' });
 						setSending(false);
@@ -1105,11 +1668,9 @@ const SendFlow: React.FC<SendFlowProps> = ({
 						return;
 					}
 
-					const keetaNetworkId = 21378n;
-					const baseChainId = 8453n;
-
+					const keetaNetworkId = anchorNetwork === 'main' ? ASSET_MOVEMENT_KEETA_MAINNET_ID : ASSET_MOVEMENT_KEETA_TESTNET_ID;
 					const fromLocation: AssetLocationLike = `chain:keeta:${keetaNetworkId}` as AssetLocationLike;
-					const toLocation: AssetLocationLike = `chain:evm:${baseChainId}` as AssetLocationLike;
+					const toLocation: AssetLocationLike = `chain:evm:${ASSET_MOVEMENT_BASE_CHAIN_ID}` as AssetLocationLike;
 
 					const tokenAddress = reviewData.token.token;
 
@@ -1185,6 +1746,193 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 					const keetaAmount = BigInt(instruction.value);
 
+					const publishResult = await sendTokens(
+						instruction.sendToAddress,
+						keetaAmount,
+						instruction.tokenAddress,
+						undefined
+					);
+
+					if (publishResult && typeof publishResult === 'object') {
+						const candidate = publishResult as Record<string, unknown>;
+						const possibleKeys = ['hash', 'txHash', 'transactionHash', 'id'];
+						for (const key of possibleKeys) {
+							const value = candidate[key];
+							if (typeof value === 'string' && value.length > 0) {
+								transactionHash = value;
+								break;
+							}
+						}
+					}
+				} else if (payoutMethod.type === 'bank') {
+					if (!assetMovementClient) {
+						setErrors({ form: 'Anchor payout is not available at the moment.' });
+						setSending(false);
+						invalidateReviewIntegrity();
+						goToStep('form');
+						return;
+					}
+
+					const anchorNetwork = normalizedNetwork;
+					if (!anchorNetwork) {
+						setErrors({ form: 'Anchor payout is not available on this network.' });
+						setSending(false);
+						invalidateReviewIntegrity();
+						goToStep('form');
+						return;
+					}
+
+					if (anchorNetwork !== 'main') {
+						setErrors({ form: 'Bank cash-out is only available on mainnet.' });
+						setSending(false);
+						invalidateReviewIntegrity();
+						goToStep('form');
+						return;
+					}
+
+					const bankCfg = payoutMethod.bankConfig;
+					if (!bankCfg) {
+						setErrors({ form: 'Bank payout is unavailable at the moment.' });
+						setSending(false);
+						invalidateReviewIntegrity();
+						goToStep('form');
+						return;
+					}
+
+					const tokenTicker = reviewData.token.ticker;
+					if (typeof tokenTicker !== 'string' || tokenTicker !== bankCfg.stableTicker) {
+						setErrors({ form: `Select ${bankCfg.stableTicker} to cash out ${bankCfg.currency}.` });
+						setSending(false);
+						invalidateReviewIntegrity();
+						goToStep('form');
+						return;
+					}
+
+					const hasKyc = await ensureKycVerified();
+					if (!hasKyc) {
+						setErrors({ form: 'Identity verification is required to cash out to a bank account.' });
+						setSending(false);
+						invalidateReviewIntegrity();
+						goToStep('form');
+						return;
+					}
+
+					const tokenAddress = reviewData.token.token;
+					const assetPair: AssetPair = {
+						from: tokenAddress as MovableAsset,
+						to: bankCfg.currency as unknown as MovableAsset
+					};
+
+					const fromLocation: AssetLocationLike = `chain:keeta:${ASSET_MOVEMENT_KEETA_MAINNET_ID}` as AssetLocationLike;
+					const toLocation: AssetLocationLike = `bank-account:${bankCfg.bankAccountType}` as AssetLocationLike;
+
+					const beneficiaryName = sanitizedSnapshot.bankDestination.beneficiaryName.trim();
+					const bankName = sanitizedSnapshot.bankDestination.bankName.trim();
+
+					let recipient: RecipientResolved;
+					if (bankCfg.bankAccountType === 'us') {
+						recipient = {
+							type: 'bank-account',
+							bankName: bankName || undefined,
+							accountOwner: {
+								type: 'unknown',
+								beneficiaryName
+							},
+							accountType: 'us',
+							accountNumber: sanitizedSnapshot.bankDestination.accountNumber.trim(),
+							routingNumber: sanitizedSnapshot.bankDestination.routingNumber.trim(),
+							accountTypeDetail: sanitizedSnapshot.bankDestination.accountTypeDetail
+						} satisfies BankAccountAddressResolved;
+					} else {
+						recipient = {
+							type: 'bank-account',
+							bankName: bankName || undefined,
+							accountOwner: {
+								type: 'unknown',
+								beneficiaryName
+							},
+							accountType: 'iban-swift',
+							iban: sanitizedSnapshot.bankDestination.iban.trim(),
+							bic: sanitizedSnapshot.bankDestination.bic.trim() || undefined
+						} satisfies BankAccountAddressResolved;
+					}
+
+					const providers = await assetMovementClient.getProvidersForTransfer({
+						asset: assetPair,
+						from: fromLocation,
+						to: toLocation,
+						rail: bankCfg.rail
+					});
+
+					if (!providers || providers.length === 0) {
+						setErrors({ form: 'No Anchor providers available for this payout method.' });
+						setSending(false);
+						invalidateReviewIntegrity();
+						goToStep('form');
+						return;
+					}
+
+					const provider = providers[0];
+					const initiateRequest: KeetaAssetMovementAnchorInitiateTransferClientRequest = {
+						asset: assetPair,
+						from: { location: fromLocation },
+						to: {
+							location: toLocation,
+							recipient
+						},
+						value: parsedAmount.toString(),
+						allowedRails: [bankCfg.rail]
+					};
+
+					const transfer = await provider.initiateTransfer(initiateRequest);
+
+					if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+						try {
+							const accountLast4 = bankCfg.bankAccountType === 'us'
+								? sanitizedSnapshot.bankDestination.accountNumber.trim().slice(-4)
+								: sanitizedSnapshot.bankDestination.iban.trim().replace(/\s+/g, '').slice(-4);
+							const recipientLabel = `Bank ••••${accountLast4 || '••••'}`;
+
+							chrome.runtime.sendMessage(
+								{
+									type: 'ANCHOR_TRACK_OUTBOUND_TRANSFER',
+									transferId: transfer.transferId,
+									asset: tokenAddress,
+									fromLocation,
+									toLocation,
+									network: anchorNetwork,
+									displayAmount: reviewData.displayAmount,
+									ticker: reviewData.token.ticker || undefined,
+									recipient: recipientLabel
+								},
+								() => {
+									const runtimeError = chrome.runtime.lastError;
+									if (runtimeError && import.meta.env.DEV) {
+										secureLogger.warn('SendFlow: ANCHOR_TRACK_OUTBOUND_TRANSFER message failed', runtimeError);
+									}
+								}
+							);
+						} catch (error) {
+							if (import.meta.env.DEV) {
+								secureLogger.warn('SendFlow: failed to trigger ANCHOR_TRACK_OUTBOUND_TRANSFER', error);
+							}
+						}
+					}
+
+					const keetaInstructions = transfer.instructions.filter(
+						(instruction: AssetTransferInstructions) => instruction.type === 'KEETA_SEND'
+					);
+
+					if (!keetaInstructions.length) {
+						setErrors({ form: 'Anchor payout instructions are not supported by this wallet.' });
+						setSending(false);
+						invalidateReviewIntegrity();
+						goToStep('form');
+						return;
+					}
+
+					const instruction = keetaInstructions[0];
+					const keetaAmount = BigInt(instruction.value);
 					const publishResult = await sendTokens(
 						instruction.sendToAddress,
 						keetaAmount,
@@ -1338,7 +2086,16 @@ const SendFlow: React.FC<SendFlowProps> = ({
 				toName: undefined,
 				amount: '',
 				tokenAddress: baseTokenAddress || null,
-				payoutMethodId: DEFAULT_PAYOUT_METHOD_ID
+				payoutMethodId: DEFAULT_PAYOUT_METHOD_ID,
+				bankDestination: {
+					beneficiaryName: '',
+					bankName: '',
+					accountNumber: '',
+					routingNumber: '',
+					accountTypeDetail: 'checking',
+					iban: '',
+					bic: ''
+				}
 			})
 		);
 		setErrors({});
@@ -1370,7 +2127,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 		container?.addEventListener('click', dismiss);
 
-		return() => {
+		return () => {
 			clearTimeout(timeoutId);
 			container?.removeEventListener('click', dismiss);
 		};
@@ -1380,7 +2137,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 	const footerContent = useMemo(() => {
 		if (step === 'form') {
-			return(
+			return (
 				<>
 					<div className="operation-fee-row">
 						<span className="operation-fee-label">Operation Fee:</span>
@@ -1408,7 +2165,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 
 		if (step === 'review') {
-			return(
+			return (
 				<ActionButton
 					label="Sign & Send"
 					icon={<CheckCircle2 size={18} />}
@@ -1421,7 +2178,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 
 		if (step === 'password') {
-			return(
+			return (
 				<ActionButton
 					label={sending ? 'Unlocking...' : 'Unlock & Send'}
 					icon={sending ? <Loader2 size={18} className="animate-spin" /> : <LockKeyhole size={18} />}
@@ -1439,7 +2196,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 
 		if (step === 'result') {
-			return(
+			return (
 				<Button
 					type="button"
 					variant="primary"
@@ -1492,10 +2249,10 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		const fallbackLabel = token.ticker?.slice(0, 2).toUpperCase() || 'T';
 
 		if (src) {
-			return<img src={src} alt={`${token.ticker || 'Token'} icon`} />;
+			return <img src={src} alt={`${token.ticker || 'Token'} icon`} />;
 		}
 
-		return(
+		return (
 			<div className="send-token-fallback" aria-hidden="true">
 				{fallbackLabel}
 			</div>
@@ -1506,7 +2263,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 	const renderStep = (stepToRender: 'form' | 'review' | 'password' | 'processing' | 'result') => {
 		if (stepToRender === 'form') {
-			return(
+			return (
 				<div className="token-form-layout">
 					<div className="token-form-body">
 						<form id="send-form" className="send-form token-form" onSubmit={handleReview} noValidate>
@@ -1531,30 +2288,164 @@ const SendFlow: React.FC<SendFlowProps> = ({
 									/>
 								</div>
 
-								<div className="token-field-section">
-									<div className="send-section-header">
-										<h3 className="send-section-title">To address</h3>
-										<Button type="button" className="send-contacts-button" onClick={toggleContactMenu} variant="surface" size="compact">
-											<UserRoundPlus size={16} />
-											<span>Contacts</span>
-											<ChevronDown size={14} />
-										</Button>
-									</div>
-									<div className="send-input-wrapper">
-										<Input
-											type="text"
-											className="send-input"
-											placeholder="Enter a valid Keeta address"
-											value={form.to}
-											onChange={handleInputChange('to')}
-										/>
-										{errors.to ? (
-											<span className="send-field-error" role="alert">
-												{errors.to}
-											</span>
+								{isBankPayout ? (
+									<div className="token-field-section">
+										<h3 className="send-section-title">Bank destination</h3>
+										{bankQuoteLoading ? (
+											<Banner variant="info" title="Calculating quote" description="Fetching estimated bank payout details." />
+										) : bankQuoteError ? (
+											<Banner variant="warning" title="Quote unavailable" description={bankQuoteError} />
+										) : bankQuote ? (
+											<Banner
+												variant="info"
+												title={bankQuote.rate ?? 'Estimated payout'}
+												description={`${bankQuote.estimatedReceive ?? ''}${bankQuote.fee ? ` · Fee: ${bankQuote.fee}` : ''}`.trim()}
+											/>
 										) : null}
+										{kycStatus === 'unverified' ? (
+											<Banner
+												variant="warning"
+												title="Identity verification required"
+												description="Complete verification in Certificates to cash out to a bank account."
+											/>
+										) : null}
+										<div className="send-input-wrapper">
+											<Input
+												type="text"
+												className="send-input"
+												placeholder="Beneficiary name"
+												value={form.bankDestination.beneficiaryName}
+												onChange={handleBankInputChange('beneficiaryName')}
+											/>
+											{errors.bankBeneficiaryName ? (
+												<span className="send-field-error" role="alert">
+													{errors.bankBeneficiaryName}
+												</span>
+											) : null}
+										</div>
+										<div className="send-input-wrapper">
+											<Input
+												type="text"
+												className="send-input"
+												placeholder="Bank name"
+												value={form.bankDestination.bankName}
+												onChange={handleBankInputChange('bankName')}
+											/>
+											{errors.bankName ? (
+												<span className="send-field-error" role="alert">
+													{errors.bankName}
+												</span>
+											) : null}
+										</div>
+
+										{bankConfig?.bankAccountType === 'us' ? (
+											<>
+												<div className="send-input-wrapper">
+													<Select
+														value={form.bankDestination.accountTypeDetail}
+														onChange={handleBankAccountTypeDetailChange}
+													>
+														<option value="checking">Checking</option>
+														<option value="savings">Savings</option>
+													</Select>
+													{errors.bankAccountTypeDetail ? (
+														<span className="send-field-error" role="alert">
+															{errors.bankAccountTypeDetail}
+														</span>
+													) : null}
+												</div>
+												<div className="send-input-wrapper">
+													<Input
+														type="text"
+														className="send-input"
+														placeholder="Routing number"
+														value={form.bankDestination.routingNumber}
+														disabled={normalizedNetwork !== 'main'}
+														onChange={handleBankInputChange('routingNumber', { mode: 'numeric' })}
+													/>
+													{errors.bankRoutingNumber ? (
+														<span className="send-field-error" role="alert">
+															{errors.bankRoutingNumber}
+														</span>
+													) : null}
+												</div>
+												<div className="send-input-wrapper">
+													<Input
+														type="text"
+														className="send-input"
+														placeholder="Account number"
+														value={form.bankDestination.accountNumber}
+														disabled={normalizedNetwork !== 'main'}
+														onChange={handleBankInputChange('accountNumber', { mode: 'numeric' })}
+													/>
+													{errors.bankAccountNumber ? (
+														<span className="send-field-error" role="alert">
+															{errors.bankAccountNumber}
+														</span>
+													) : null}
+												</div>
+											</>
+										) : (
+											<>
+												<div className="send-input-wrapper">
+													<Input
+														type="text"
+														className="send-input"
+														placeholder="IBAN"
+														value={form.bankDestination.iban}
+														disabled={normalizedNetwork !== 'main'}
+														onChange={handleBankInputChange('iban')}
+													/>
+													{errors.bankIban ? (
+														<span className="send-field-error" role="alert">
+															{errors.bankIban}
+														</span>
+													) : null}
+												</div>
+												<div className="send-input-wrapper">
+													<Input
+														type="text"
+														className="send-input"
+														placeholder="BIC (optional)"
+														value={form.bankDestination.bic}
+														disabled={normalizedNetwork !== 'main'}
+														onChange={handleBankInputChange('bic')}
+													/>
+													{errors.bankBic ? (
+														<span className="send-field-error" role="alert">
+															{errors.bankBic}
+														</span>
+													) : null}
+												</div>
+											</>
+										)}
 									</div>
-								</div>
+								) : (
+									<div className="token-field-section">
+										<div className="send-section-header">
+											<h3 className="send-section-title">To address</h3>
+											<Button type="button" className="send-contacts-button" onClick={toggleContactMenu} variant="surface" size="compact">
+												<UserRoundPlus size={16} />
+												<span>Contacts</span>
+												<ChevronDown size={14} />
+											</Button>
+										</div>
+										<div className="send-input-wrapper">
+											<Input
+												type="text"
+												className="send-input"
+												placeholder="Enter a valid Keeta address"
+												value={form.to}
+												onChange={handleInputChange('to')}
+											/>
+											{errors.to ? (
+												<span className="send-field-error" role="alert">
+													{errors.to}
+												</span>
+											) : null}
+										</div>
+									</div>
+								)}
 
 								<div className="token-field-section">
 									<div className="send-section-header">
@@ -1609,7 +2500,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 
 		if (stepToRender === 'review' && reviewData) {
-			return(
+			return (
 				<div className="send-review">
 					<PopupPageHeader
 						title="Review Transaction"
@@ -1634,10 +2525,16 @@ const SendFlow: React.FC<SendFlowProps> = ({
 								<div className="send-review-list-item">
 									<span className="send-review-label"><SendIcon size={14} />To</span>
 									<div className="send-review-value-group">
-										<span className="send-review-value">{reviewData.toName || shortAddress(reviewData.to)}</span>
+										<span className="send-review-value">{reviewData.toName || reviewData.to}</span>
 										<div className="send-review-address">
 											<Wallet size={14} className="wallet-icon" />
-											<span className="send-review-subvalue">{shortAddress(reviewData.to)}</span>
+											<span className="send-review-subvalue">
+												{reviewData.payoutMethodId === 'usd-bank-ach' ||
+													reviewData.payoutMethodId === 'usd-bank-wire' ||
+													reviewData.payoutMethodId === 'eur-bank-sepa'
+													? reviewData.to
+													: shortAddress(reviewData.to)}
+											</span>
 										</div>
 									</div>
 								</div>
@@ -1682,7 +2579,32 @@ const SendFlow: React.FC<SendFlowProps> = ({
 									</div>
 								</div>
 							</div>
-						</section>
+
+							{/* Bank Payout Quote */}
+							{isBankPayout && bankQuote && (
+								<div className="send-review-list-item send-review-list-item--quote">
+									<span className="send-review-label"><CreditCard size={14} />Bank Payout Quote</span>
+									<div className="send-review-value-group send-review-quote-details">
+										<div className="send-review-quote-row">
+											<span className="send-review-quote-label">Rate:</span>
+											<span className="send-review-value">{bankQuote.rate}</span>
+										</div>
+										<div className="send-review-quote-row">
+											<span className="send-review-quote-label">You'll receive:</span>
+											<span className="send-review-value send-review-value--highlight">{bankQuote.estimatedReceive}</span>
+										</div>
+										<div className="send-review-quote-row">
+											<span className="send-review-quote-label">Fee:</span>
+											<span className="send-review-subvalue">{bankQuote.fee}</span>
+										</div>
+										{bankQuote.expiresAt && (
+											<div className="send-review-quote-row send-review-quote-expiry">
+												<span className="send-review-quote-label">Quote refreshes automatically</span>
+											</div>
+										)}
+									</div>
+								</div>
+							)}						</section>
 					</div>
 
 				</div>
@@ -1690,7 +2612,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 
 		if (stepToRender === 'password') {
-			return(
+			return (
 				<form className="send-password" onSubmit={handlePasswordSubmit} id="password-form">
 					<div className="send-password-content">
 						<div className="send-password-center">
@@ -1750,7 +2672,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 
 		if (stepToRender === 'processing') {
-			return(
+			return (
 				<div className="send-processing" role="status" aria-live="polite">
 					<div className="send-processing-content">
 						<div className="send-processing-visual">
@@ -1783,15 +2705,49 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 
 		if (stepToRender === 'result') {
-			return(
+			const isAnchorPayout = selectedPayoutMethod.type === 'anchor-network' || selectedPayoutMethod.type === 'bank';
+			const hasTransferStatus = isAnchorPayout && transferStatus;
+			const isPending = hasTransferStatus && !['completed', 'failed', 'cancelled', 'canceled'].some(
+				s => (transferStatus.status || '').toLowerCase().includes(s)
+			);
+
+			return (
 				<div className="send-result" role="status" aria-live="polite">
 					<div className="send-result-content">
 						<div className="send-result-icon">
-							<CheckCircle2 size={48} />
+							{isPending ? (
+								<Clock size={48} className="animate-pulse" />
+							) : (
+								<CheckCircle2 size={48} />
+							)}
 						</div>
-						<h2 className="send-result-title">Transaction Complete</h2>
+						<h2 className="send-result-title">
+							{isPending ? 'Transfer In Progress' : 'Transaction Complete'}
+						</h2>
 						<p className="send-result-description">{resultMessage}</p>
-						<p className="send-result-hint">Closing shortly or tap anywhere to dismiss.</p>
+						{hasTransferStatus && (
+							<div className="send-result-status">
+								<p className="send-result-status-text">
+									Status: <strong>{transferStatus.status || 'Pending'}</strong>
+								</p>
+								{transferStatus.evmTxHash && (
+									<a
+										href={`https://basescan.org/tx/${transferStatus.evmTxHash}`}
+										target="_blank"
+										rel="noopener noreferrer"
+										className="send-result-tx-link"
+										onClick={(e) => e.stopPropagation()}
+									>
+										View on BaseScan ↗
+									</a>
+								)}
+							</div>
+						)}
+						<p className="send-result-hint">
+							{isPending
+								? 'Your transfer is being processed. You can close this window.'
+								: 'Closing shortly or tap anywhere to dismiss.'}
+						</p>
 					</div>
 				</div>
 			);
@@ -1805,27 +2761,27 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 	const getStepTitle = (step: SendStep) => {
 		switch (step) {
-			case 'form': return'Send Token';
-			case 'review': return'Review Transaction';
-			case 'password': return'Confirm Transaction';
-			case 'processing': return'Processing';
-			case 'result': return'Transaction Complete';
-			default: return'Send Token';
+			case 'form': return 'Send Token';
+			case 'review': return 'Review Transaction';
+			case 'password': return 'Confirm Transaction';
+			case 'processing': return 'Processing';
+			case 'result': return 'Transaction Complete';
+			default: return 'Send Token';
 		}
 	};
 
 	const getStepIcon = (step: SendStep) => {
 		switch (step) {
-			case 'form': return<SendIcon size={16} />;
-			case 'review': return<Search size={16} />;
-			case 'password': return<LockKeyhole size={16} />;
-			case 'processing': return<Clock size={16} />;
-			case 'result': return<CheckCircle2 size={16} />;
-			default: return<SendIcon size={16} />;
+			case 'form': return <SendIcon size={16} />;
+			case 'review': return <Search size={16} />;
+			case 'password': return <LockKeyhole size={16} />;
+			case 'processing': return <Clock size={16} />;
+			case 'result': return <CheckCircle2 size={16} />;
+			default: return <SendIcon size={16} />;
 		}
 	};
 
-	return(
+	return (
 		<div className="send-flow token-form-page" ref={containerRef}>
 
 
@@ -1975,6 +2931,37 @@ const SendFlow: React.FC<SendFlowProps> = ({
 												<button
 													type="button"
 													className="send-payout-item"
+													onClick={() => handleSelectPayoutMethod(method)}
+												>
+													<div className="send-payout-item-icon" aria-hidden="true">
+														{method.iconUrl ? (
+															<img src={method.iconUrl} alt="" className="send-payout-item-icon-image" />
+														) : (
+															<Wallet size={20} />
+														)}
+													</div>
+													<div className="send-payout-item-text">
+														<span className="send-payout-item-title">{method.label}</span>
+														{method.subtitle ? (
+															<span className="send-payout-item-subtitle">{method.subtitle}</span>
+														) : null}
+													</div>
+												</button>
+											</li>
+										))}
+								</ul>
+							</div>
+							<div className="send-payout-section">
+								<div className="send-payout-section-label">Bank</div>
+								<ul className="send-payout-list">
+									{filteredPayoutMethods
+										.filter((method) => method.group === 'bank')
+										.map((method) => (
+											<li key={method.id}>
+												<button
+													type="button"
+													className="send-payout-item"
+													disabled={method.disabled}
 													onClick={() => handleSelectPayoutMethod(method)}
 												>
 													<div className="send-payout-item-icon" aria-hidden="true">

@@ -5,7 +5,7 @@
     "": {
       "name": "keythings-wallet",
       "dependencies": {
-        "@keetanetwork/anchor": "0.0.31",
+        "@keetanetwork/anchor": "0.0.33",
         "@keetanetwork/currency-info": "1.2.5",
         "@keetanetwork/keetanet-client": "0.14.12",
         "@keetanetwork/wallet-core": "0.0.1",
@@ -43,7 +43,7 @@
         "class-variance-authority": "0.7.0",
         "clsx": "2.1.1",
         "esbuild": "0.25.10",
-        "eslint": "^9.39.1",
+        "eslint": "9.39.1",
         "eslint-plugin-jsx-a11y": "6.10.2",
         "eslint-plugin-package-json-dependencies": "1.0.18",
         "eslint-plugin-react": "7.37.5",
@@ -274,7 +274,7 @@
 
     "@js-sdsl/ordered-map": ["@js-sdsl/ordered-map@4.4.2", "", {}, "sha512-iUKgm52T8HOE/makSxjqoWhe95ZJA1/G1sYsGev2JDKUSS14KAgg1LHb+Ba+IPow0xflbnSkOsZcO08C7w1gYw=="],
 
-    "@keetanetwork/anchor": ["@keetanetwork/anchor@0.0.31", "", { "dependencies": { "@keetanetwork/currency-info": "1.2.5", "@keetanetwork/keetanet-client": "0.14.12", "typia": "9.5.0" } }, "sha512-mABqRRbHHUKqJCuHTaxe6r3YNem+6jZmnHF8gCu6qC+8UxUHYrEpv2dFpo7eq1VtS4HfAQYJS/HbpG0CHh5ikQ=="],
+    "@keetanetwork/anchor": ["@keetanetwork/anchor@0.0.33", "", { "dependencies": { "@keetanetwork/currency-info": "1.2.5", "@keetanetwork/keetanet-client": "0.14.12", "typia": "9.5.0" } }, "sha512-wXB4rSsQ7tryBBa6Icu8aVcPOEHkLtTuXcVawVcLeVeZaU/uSNOspxaTR+KjacHxVHjpvPZUv2uCw99DHWaWWQ=="],
 
     "@keetanetwork/asn1-napi-rs": ["@keetanetwork/asn1-napi-rs@1.2.0", "", {}, "sha512-gg6IhT8aL4nO/VSPfX6uQXDdBNyB3USRO+RM/Letaz1e6F9kLHJcR7/PrOCXEgcVRK9QtZASw4M2jBE2/6hsgA=="],
 
