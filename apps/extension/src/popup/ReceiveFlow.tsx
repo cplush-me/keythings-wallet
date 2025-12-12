@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { QrCode, Copy, Check } from 'lucide-react';
 import { QRCode } from 'react-qrcode-logo';
-import { Button } from '~/components/ui';
+import { Button } from '~/components/shadcn';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import { secureLogger } from '~/lib/secure-logger';
+import { safeParseJsonSimple } from '~/lib/safe-json';
 import { useTokenService } from '~/lib/token-service';
 import { AssetMovement } from '@keetanetwork/anchor';
 import type { AssetLocationLike, MovableAsset } from '@keetanetwork/anchor/services/asset-movement/common.js';
@@ -120,7 +121,7 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 		try {
 			const cachedData = localStorage.getItem(cacheKey);
 			if (cachedData) {
-				const parsed = JSON.parse(cachedData) as { address: string; timestamp: number };
+				const parsed = safeParseJsonSimple(cachedData) as { address: string; timestamp: number };
 				const ageMs = Date.now() - parsed.timestamp;
 				const oneDayMs = 24 * 60 * 60 * 1000;
 				if (parsed.address && ageMs < oneDayMs) {
@@ -192,7 +193,7 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 		try {
 			const cachedData = localStorage.getItem(cacheKey);
 			if (cachedData) {
-				const parsed = JSON.parse(cachedData) as { address: string; timestamp: number };
+				const parsed = safeParseJsonSimple(cachedData) as { address: string; timestamp: number };
 				const ageMs = Date.now() - parsed.timestamp;
 				const oneDayMs = 24 * 60 * 60 * 1000;
 				if (parsed.address && ageMs < oneDayMs) {

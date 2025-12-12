@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, Loader2, Plus, Trash2, CheckCircle } from 'lucide-react';
-import { Button } from '~/components/ui';
+import { Button } from '~/components/shadcn';
 import './components/contacts-row.css';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import { getAccountsWithAccess } from '~/lib/blocked-accounts';

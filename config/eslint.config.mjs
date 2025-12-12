@@ -25,6 +25,8 @@ const baseConfig = {
 				'../tsconfig.eslint.json',
 				'../tsconfig.json',
 				'../tsconfig.app.json',
+				'../apps/mobile/tsconfig.json',
+				'../packages/mobile-ui/tsconfig.json',
 				'../packages/wallet-core/tsconfig.eslint.json'
 			],
 			tsconfigRootDir: __dirname
@@ -210,7 +212,72 @@ export default [
 		}
 	},
 	{
+		files: ['apps/mobile/**/*.{ts,tsx}'],
+		languageOptions: {
+			parser: tsParser,
+			parserOptions: {
+				ecmaVersion: 'latest',
+				sourceType: 'module',
+				project: [path.join(__dirname, '..', 'apps/mobile/tsconfig.json')],
+				tsconfigRootDir: __dirname
+			},
+			globals: {
+				...globals.browser,
+				...globals.node
+			}
+		},
+		rules: {
+			'@stylistic/comma-dangle': 'off',
+			'@stylistic/indent': 'off',
+			'return-parens/return-parens': 'off',
+			'@typescript-eslint/consistent-indexed-object-style': 'off',
+			'@typescript-eslint/return-await': 'off',
+			'spaced-comment': 'off'
+		}
+	},
+	{
+		files: ['packages/mobile-ui/**/*.{ts,tsx}'],
+		languageOptions: {
+			parser: tsParser,
+			parserOptions: {
+				ecmaVersion: 'latest',
+				sourceType: 'module',
+				project: [path.join(__dirname, '..', 'packages/mobile-ui/tsconfig.json')],
+				tsconfigRootDir: __dirname
+			},
+			globals: {
+				...globals.node
+			}
+		}
+	},
+	{
+		files: [
+			'packages/wallet-core/tests/**/*.{ts,tsx}',
+			'packages/wallet-core/vitest.config.ts'
+		],
+		languageOptions: {
+			parser: tsParser,
+			parserOptions: {
+				ecmaVersion: 'latest',
+				sourceType: 'module',
+				project: [
+					path.join(__dirname, '..', 'packages/wallet-core/tsconfig.tests.json')
+				],
+				tsconfigRootDir: __dirname
+			},
+			globals: {
+				...globals.node
+			}
+		}
+	},
+	{
 		files: ['apps/extension/src/lib/safe-json.ts'],
+		rules: {
+			'no-restricted-syntax': 'off'
+		}
+	},
+	{
+		files: ['packages/wallet-core/src/utils/safe-json.ts'],
 		rules: {
 			'no-restricted-syntax': 'off'
 		}

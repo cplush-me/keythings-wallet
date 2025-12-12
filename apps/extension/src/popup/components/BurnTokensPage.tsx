@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Flame, Loader2 } from 'lucide-react';
-import { Button, Input } from '~/components/ui';
+import { Button, Input } from '~/components/shadcn';
 import ActionButton from './ActionButton';
 import { formatSupplyAmount } from '~/lib/token-supply';
 import type { TokenFieldType } from '~/types/token';

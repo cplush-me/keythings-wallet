@@ -92,7 +92,7 @@ const safeParse = (summary: TechniqueSummary, testCase: ParseTestCase) => {
 	const { technique, input, decimals, fieldType, note, expectation = 'ok', validator } = testCase;
 	summary.totalCases += 1;
 	try {
-		const value = parseDecimalStringToBigInt(input, decimals, fieldType);
+		const value = parseDecimalStringToBigInt(input, decimals);
 		if (expectation === 'error') {
 			recordFailure(summary, {
 				technique,

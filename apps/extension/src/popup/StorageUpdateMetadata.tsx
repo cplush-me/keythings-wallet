@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { HardDrive, Loader2, Save } from 'lucide-react';
 import { PopupShellAction } from './components/PopupShellAction';
-import { Banner, Button, Input, Textarea } from '~/components/ui';
+import { Banner, Button, Input, Textarea } from '~/components/shadcn';
 import ActionButton from './components/ActionButton';
 import { z } from 'zod';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
@@ -10,6 +10,7 @@ import { secureLogger } from '../lib/secure-logger';
 import { ensureDefaultPermission, toOptionalBaseFlagNames } from '../lib/permissions-utils';
 import { sanitizeAndReportInput } from '../lib/ui-security';
 import { assertSignerAccount } from '../lib/keeta-account-types';
+import { safeParseJsonSimple } from '~/lib/safe-json';
 import './pages/storage.css';
 import './pages/contacts.css';
 
@@ -109,7 +110,7 @@ export const StorageUpdateMetadata: React.FC<StorageUpdateMetadataProps> = ({ st
 			let loadedName = '';
 			try {
 				if (loadedMetadata) {
-					const parsedMetadata = JSON.parse(loadedMetadata);
+					const parsedMetadata = safeParseJsonSimple(loadedMetadata) as { name?: string };
 					if (parsedMetadata && typeof parsedMetadata.name === 'string' && parsedMetadata.name.trim()) {
 						loadedName = parsedMetadata.name;
 					}
@@ -256,7 +257,7 @@ export const StorageUpdateMetadata: React.FC<StorageUpdateMetadataProps> = ({ st
 				finalMetadata = JSON.stringify({ name: displayMixedName });
 			} else {
 				try {
-					const parsed = JSON.parse(finalMetadata);
+					const parsed = safeParseJsonSimple(finalMetadata) as { name?: string };
 					if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
 						// Case 2: Valid JSON object
 						parsed.name = displayMixedName;

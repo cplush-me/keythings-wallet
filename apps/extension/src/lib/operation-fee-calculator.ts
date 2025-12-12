@@ -112,7 +112,7 @@ export async function calculateOperationFee(
           const decimalPlaces = typeof processed.decimalPlaces === 'number' && processed.decimalPlaces >= 0 ? processed.decimalPlaces : 0;
           const fieldType: TokenFieldType = processed.fieldType || 'decimalPlaces';
           const ticker = processed.ticker || (processed.isBaseToken ? 'KTA' : '');
-          const formatted = formatTokenAmountWithCommas(fee, decimalPlaces, fieldType);
+          const formatted = formatTokenAmountWithCommas(fee, decimalPlaces);
           feeKta = `${formatted} ${ticker}`.trim();
           summary = {
           	amount: fee.toString(),

@@ -19,7 +19,7 @@ import {
 	type WalletDefaultLayout
 } from '~/lib/settings';
 import { secureLogger } from '~/lib/secure-logger';
-import { Button } from '~/components/ui';
+import { Button } from '~/components/shadcn';
 import { applyWalletPreferencesToDom } from './applyWalletPreferences';
 import { PopupShellAction } from './components/PopupShellAction';
 import { PopupPageHeader } from './components/PopupPageHeader';
@@ -71,7 +71,7 @@ const getThemeLabel = (value: WalletTheme): string => getOptionLabel(THEME_OPTIO
 const getLanguageLabel = (value: WalletLanguage): string => getOptionLabel(LANGUAGE_OPTIONS, value, 'English');
 const getFontFamilyLabel = (value: WalletFontFamily): string => {
 	if (value === 'rounded') {
-		return'Roboto (Clean)';
+		return 'Roboto (Clean)';
 	}
 	return getOptionLabel(FONT_FAMILY_OPTIONS, value, 'Roboto (Clean)');
 };
@@ -97,7 +97,7 @@ function useFeedback() {
 		}
 	}, []);
 
-	return{
+	return {
 		feedback,
 		showFeedback,
 		clear: () => setFeedback(initialFeedback)
@@ -160,7 +160,7 @@ export default function Preferences({ onClose }: PreferencesProps) {
 		}
 
 		document.addEventListener('mousedown', handleClickOutside);
-		return() => document.removeEventListener('mousedown', handleClickOutside);
+		return () => document.removeEventListener('mousedown', handleClickOutside);
 	}, [openDropdown]);
 
 	const handleThemeSelect = (value: WalletTheme) => {
@@ -500,7 +500,7 @@ export default function Preferences({ onClose }: PreferencesProps) {
 		</div>
 	);
 
-	return(
+	return (
 		<PopupShellAction
 			onBack={handleBack}
 		>

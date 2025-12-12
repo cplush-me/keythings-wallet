@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Copy, Loader2, Plus, Trash2, UserX } from 'lucide-react';
-import { Button } from '~/components/ui';
+import { Button } from '~/components/shadcn';
 import './components/contacts-row.css';
 import { getBlockedAccountsFromSDK } from '~/lib/blocked-accounts';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
@@ -34,10 +34,10 @@ const BlockedAccountRow: React.FC<{
 			return;
 		}
 		const timeout = window.setTimeout(() => setCopied(false), 1200);
-		return() => window.clearTimeout(timeout);
+		return () => window.clearTimeout(timeout);
 	}, [copied]);
 
-	return(
+	return (
 		<div className="contacts-row">
 			<div className="contacts-row-avatar" aria-hidden="true">
 				<UserX size={18} />
@@ -169,10 +169,10 @@ export const StorageBlockedAccounts: React.FC<StorageBlockedAccountsProps> = ({ 
 	};
 
 	const sortedAccounts = useMemo(() => {
-		return[...accounts].sort((a, b) => a.account.localeCompare(b.account));
+		return [...accounts].sort((a, b) => a.account.localeCompare(b.account));
 	}, [accounts]);
 
-	return(
+	return (
 		<div className="contacts-content developer-content">
 			<div className="unified-page-header">
 				<h1>Blocked Accounts</h1>

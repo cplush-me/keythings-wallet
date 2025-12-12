@@ -32,11 +32,11 @@ export function useTokenBalance() {
 	const formatBalance = useCallback((
 		amount: bigint,
 		decimalPlaces: number = 0,
-		fieldType: TokenFieldType = 'decimalPlaces',
+		_ignoreFieldType: TokenFieldType = 'decimalPlaces',
 		ticker?: string
 	): string => {
 		try {
-			return(formatTokenAmountWithCommas(amount, decimalPlaces, fieldType));
+			return(formatTokenAmountWithCommas(amount, decimalPlaces));
 		} catch (error) {
 			secureLogger.warn(
 				`Failed to format token balance${ticker ? ` for ${ticker}` : ''}`,

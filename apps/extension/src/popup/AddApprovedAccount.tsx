@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Loader2, Plus, CheckCircle } from 'lucide-react';
 import { PopupShellAction } from '~/popup/components/PopupShellAction';
 import { PopupPageHeader } from '~/popup/components/PopupPageHeader';
-import { Input, Textarea } from '~/components/ui';
+import { Input, Textarea } from '~/components/shadcn';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';

@@ -2587,7 +2587,7 @@ class WalletProviderHandler {
 					}
 				}
 
-				const formatted = formatTokenAmountWithCommas(BigInt(fee), decimalPlaces, fieldType);
+				const formatted = formatTokenAmountWithCommas(BigInt(fee), decimalPlaces);
 
 				const summary = {
 					amount: fee.toString(),
@@ -5656,7 +5656,7 @@ class WalletProviderHandler {
 					let formattedAmount = balanceStr;
 					try {
 						const amountBig = BigInt(balanceStr);
-						formattedAmount = formatTokenAmountWithCommas(amountBig, finalDecimalPlaces, finalField);
+						formattedAmount = formatTokenAmountWithCommas(amountBig, finalDecimalPlaces);
 					} catch {
 						// keep raw string
 					}

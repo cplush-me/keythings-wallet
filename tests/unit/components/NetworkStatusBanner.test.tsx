@@ -4,7 +4,7 @@ import NetworkStatusBanner from '~/popup/components/NetworkStatusBanner';
 import { NetworkStatusChecker, NetworkErrorHandler } from '~/lib/network-error-handler';
 
 // Mock UI components
-vi.mock('~/components/ui', () => ({
+vi.mock('~/components/shadcn', () => ({
 	Banner: ({ children, variant, className }: any) => <div data-testid="banner" data-variant={variant} className={className}>{children}</div>,
 	Button: ({ children, onClick, title }: any) => <button onClick={onClick} title={title}>{children}</button>
 }));

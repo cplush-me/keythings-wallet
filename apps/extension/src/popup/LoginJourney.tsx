@@ -21,7 +21,7 @@ import { parseSecretInput } from '~/lib/secret-parsing';
 import { copyTextToClipboardSecure, CLIPBOARD_CLEAR_DELAY_MS } from '~/lib/clipboard';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/useSlidingPanels';
 import { v4 as uuidv4 } from 'uuid';
-import { BackButton, Button, Input, Select } from '~/components/ui';
+import { BackButton, Button, Input } from '~/components/shadcn';
 import ActionButton from './components/ActionButton';
 
 import {
@@ -148,12 +148,12 @@ const getPasswordStrength = (password: string): { score: number; feedback: strin
 	const validation = PASSWORD_REQUIREMENTS_SCHEMA.safeParse(password);
 	if (validation.success) {
 		const strongFeedback = bonusScore > 0 ? 'Strong (16+ chars)' : 'Strong';
-		return{ score, feedback: strongFeedback, valid: true };
+		return { score, feedback: strongFeedback, valid: true };
 	}
 
 	const missing = validation.error.issues.map((issue) => issue.message);
 	const uniqueMissing = Array.from(new Set(missing));
-	return{ score, feedback: uniqueMissing.join(', '), valid: false };
+	return { score, feedback: uniqueMissing.join(', '), valid: false };
 };
 
 /**
@@ -191,7 +191,7 @@ const PasswordInput: React.FC<{
 				: 'password-strength-weak'
 		: '';
 
-	return(
+	return (
 		<div>
 			<div className="password-input-container">
 				<Input
@@ -230,7 +230,7 @@ const PasswordInput: React.FC<{
 };
 
 const shortIdentifier = (value: string) => {
-	if (!value) return'';
+	if (!value) return '';
 	return value.length > 12 ? `${value.slice(0, 4)}…${value.slice(-4)}` : value;
 };
 
@@ -407,7 +407,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 				setImportName(nextAvailableName(list));
 			}
 		})();
-		return() => {
+		return () => {
 			ignore = true;
 		};
 	}, [applyWallets, createNameTouched, importNameTouched]);
@@ -487,7 +487,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 
 	// Cleanup timeout on unmount
 	React.useEffect(() => {
-		return() => {
+		return () => {
 			if (copyTimeoutRef.current) {
 				clearTimeout(copyTimeoutRef.current);
 			}
@@ -919,7 +919,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 
 	const renderNavbar = (view: Step) => {
 		if (view === 'landing') {
-			return(
+			return (
 				<div className="journey-navbar journey-navbar--landing">
 					<div className="journey-navbar-left">
 						{/* Empty for landing page */}
@@ -934,27 +934,27 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 
 		const getViewTitle = (view: Step) => {
 			switch (view) {
-				case 'create': return'Create Wallet';
-				case 'backup': return'Backup Wallet';
-				case 'challenge': return'Verify Backup';
-				case 'import': return'Import Wallet';
-				case 'unlock': return'Unlock Wallet';
-				default: return'Wallet';
+				case 'create': return 'Create Wallet';
+				case 'backup': return 'Backup Wallet';
+				case 'challenge': return 'Verify Backup';
+				case 'import': return 'Import Wallet';
+				case 'unlock': return 'Unlock Wallet';
+				default: return 'Wallet';
 			}
 		};
 
 		const getViewIcon = (view: Step) => {
 			switch (view) {
-				case 'create': return<Plus size={16} />;
-				case 'backup': return<ShieldCheck size={16} />;
-				case 'challenge': return<CheckCircle2 size={16} />;
-				case 'import': return<Download size={16} />;
-				case 'unlock': return<Unlock size={16} />;
-				default: return<Wallet size={16} />;
+				case 'create': return <Plus size={16} />;
+				case 'backup': return <ShieldCheck size={16} />;
+				case 'challenge': return <CheckCircle2 size={16} />;
+				case 'import': return <Download size={16} />;
+				case 'unlock': return <Unlock size={16} />;
+				default: return <Wallet size={16} />;
 			}
 		};
 
-		return(
+		return (
 			<div className="journey-navbar">
 				<div className="journey-navbar-left">
 					<BackButton onClick={goBack} icon={<ArrowLeft size={14} />}>
@@ -975,7 +975,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 	const renderStepContent = (view: Step): React.ReactNode => {
 		switch (view) {
 			case 'landing':
-				return(
+				return (
 					<section className="journey-section journey-section--landing" aria-label="Welcome to Keeta Wallet">
 						<div className="journey-avatar">
 							<div className="journey-avatar-ring">
@@ -1066,7 +1066,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 					</section>
 				);
 			case 'create':
-				return(
+				return (
 					<section className="journey-section" aria-label="Create a wallet">
 						<div className="journey-header">
 							<h2 className="journey-title">Set up your wallet</h2>
@@ -1155,7 +1155,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 				);
 			case 'backup':
 				if (!mnemonic) {
-					return(
+					return (
 						<section className="journey-section" aria-label="Backup unavailable">
 							<div className="journey-feedback journey-feedback--error">
 								We could not load your recovery phrase. Start over to generate a new wallet.
@@ -1171,7 +1171,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 						</section>
 					);
 				}
-				return(
+				return (
 					<section className="journey-section" aria-label="Back up your recovery phrase">
 						<div className="journey-header">
 							<h2 className="journey-title">Secure your recovery phrase</h2>
@@ -1189,7 +1189,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 											{Array.from({ length: 3 }, (_, colIndex) => {
 												const wordIndex = rowIndex * 3 + colIndex;
 												const word = mnemonicWords[wordIndex];
-												return(
+												return (
 													<td key={colIndex} className="mnemonic-cell">
 														<span className="mnemonic-index">{String(wordIndex + 1).padStart(2, '0')}</span>
 														<span className="mnemonic-word">{word}</span>
@@ -1220,7 +1220,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 					</section>
 				);
 			case 'challenge':
-				return(
+				return (
 					<section className="journey-section" aria-label="Verify your recovery phrase">
 						<div className="journey-header">
 							<h2 className="journey-title">Verify your recovery phrase</h2>
@@ -1270,7 +1270,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 					</section>
 				);
 			case 'import':
-				return(
+				return (
 					<section className="journey-section journey-section--import" aria-label="Import a wallet">
 						<div className="journey-header">
 							<h2 className="journey-title">Import an existing wallet</h2>
@@ -1383,7 +1383,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 					</section>
 				);
 			case 'unlock':
-				return(
+				return (
 					<section className="journey-section" aria-label="Unlock a saved wallet">
 						<div className="journey-header">
 							<h2 className="journey-title">Unlock a saved wallet</h2>
@@ -1397,11 +1397,11 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 							) : (
 								<div className="journey-input-group">
 									<label htmlFor="walletSelect">Select wallet</label>
-									<Select
+									<select
 										id="walletSelect"
 										value={selectedWalletId || ''}
 										onChange={(e) => setSelectedWalletId(e.target.value)}
-										className="input-full"
+										className="flex h-9 w-full rounded-md border border-border bg-transparent px-3 py-1 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50 md:text-sm input-full"
 									>
 										<option value="" disabled>Select a wallet...</option>
 										{wallets.map((wallet) => (
@@ -1409,7 +1409,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 												{wallet.name} ({shortIdentifier(wallet.address)})
 											</option>
 										))}
-									</Select>
+									</select>
 								</div>
 							)}
 							<div className="journey-input-group journey-input-group--unlock-password">
@@ -1455,7 +1455,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 	if (account) {
 		return null;
 	}
-	return(
+	return (
 		<div className="journey card card--full">
 			{renderNavbar(currentStep)}
 			{banner ? (

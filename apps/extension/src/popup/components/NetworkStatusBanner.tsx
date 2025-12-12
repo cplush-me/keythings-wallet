@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Wifi, WifiOff, RefreshCw } from 'lucide-react';
-import { Banner, Button } from '~/components/ui';
+import { Banner, Button } from '~/components/shadcn';
 import { cn } from '~/lib/utils';
 import { NetworkErrorHandler, NetworkStatusChecker } from '~/lib/network-error-handler';
 
@@ -49,7 +49,7 @@ export default function NetworkStatusBanner({ className = '' }: NetworkStatusBan
 		window.addEventListener('error', handleError);
 		window.addEventListener('unhandledrejection', handleUnhandledRejection);
 
-		return() => {
+		return () => {
 			removeListener();
 			window.removeEventListener('error', handleError);
 			window.removeEventListener('unhandledrejection', handleUnhandledRejection);
@@ -83,7 +83,7 @@ export default function NetworkStatusBanner({ className = '' }: NetworkStatusBan
 			return String((lastError as { message?: unknown }).message ?? '');
 		}
 		if (lastError == null) {
-			return'';
+			return '';
 		}
 		return String(lastError);
 	})();
@@ -91,7 +91,7 @@ export default function NetworkStatusBanner({ className = '' }: NetworkStatusBan
 		errorInfo?.isNetworkError && lastErrorMessage && NetworkErrorHandler.isAPIEndpointError(lastErrorMessage)
 	);
 
-	return(
+	return (
 		<Banner
 			variant={isOnline ? 'warning' : 'danger'}
 			className={cn('network-status-banner', className)}

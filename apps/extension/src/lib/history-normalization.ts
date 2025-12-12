@@ -792,7 +792,7 @@ export const resolveTokenAddressFromRecord = (
 export const normaliseAmount = (
 	candidate: unknown,
 	decimalPlaces: number,
-	fieldType: 'decimalPlaces'
+	_ignoreFieldType: 'decimalPlaces'
 ): { raw: string; value?: bigint } => {
 	if (typeof candidate === 'bigint') {
 		return({ raw: candidate.toString(), value: candidate });
@@ -821,7 +821,7 @@ export const normaliseAmount = (
 
 		// Fractional/decimal string – fall back to full decimal parsing using metadata
 		try {
-			const parsed = parseDecimalStringToBigInt(trimmed, decimalPlaces, fieldType);
+			const parsed = parseDecimalStringToBigInt(trimmed, decimalPlaces);
 			return({ raw: trimmed, value: parsed });
 		} catch {
 			return({ raw: trimmed });

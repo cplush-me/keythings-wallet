@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle, Coins } from 'lucide-react';
-import { Button } from '~/components/ui';
+import { Button } from '~/components/shadcn';
 import ActionButton from './components/ActionButton';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import { SkeletonCard } from './components/SkeletonCard';
@@ -156,7 +156,7 @@ export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, o
 		};
 		void loadCache();
 
-		return() => {
+		return () => {
 			cancelled = true;
 		};
 	}, [cacheKey]);
@@ -194,7 +194,7 @@ export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, o
 			);
 		} catch (err) {
 			secureLogger.warn('Failed to format token supply:', err);
-			return'0';
+			return '0';
 		}
 	}, [formatBalance]);
 
@@ -220,7 +220,7 @@ export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, o
 
 	// Reset list when component unmounts
 	React.useEffect(() => {
-		return() => {
+		return () => {
 			if (resetManageTokensList) {
 				resetManageTokensList();
 			}
@@ -279,7 +279,7 @@ export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, o
 	);
 
 	// Footer
-	return(
+	return (
 		<div className="manage-tokens-content">
 			<PopupPageHeader
 				title="Manage Tokens"
@@ -323,7 +323,7 @@ export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, o
 										const iconSrc = getTokenIconSrc(token);
 										const fallbackLabel = token.ticker?.substring(0, 2).toUpperCase() || 'T';
 
-										return(
+										return (
 											<div
 												key={token.address}
 												className="token-card token-card--clickable"

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { Send, Loader2, UserRoundPlus, ChevronDown, ArrowLeft, Plus } from 'lucide-react';
-import { Button, Input } from '~/components/ui';
+import { Button, Input } from '~/components/shadcn';
 import ActionButton from './ActionButton';
 import { formatSupplyAmount } from '~/lib/token-supply';
 import { parseDecimalStringToBigInt } from '~/lib/keeta-amount-utils';
@@ -81,7 +81,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
 		}
 
 		try {
-			return parseDecimalStringToBigInt(sanitizedAmount, decimals, supplyFieldType);
+			return parseDecimalStringToBigInt(sanitizedAmount, decimals);
 		} catch (error) {
 			secureLogger.debug('Distribution amount parsing failed for fee quote', error);
 			return undefined;
@@ -145,7 +145,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
 		try {
 			if (!baseTokenInfo) return feeKta;
 			const raw = BigInt(fee);
-			const formatted = formatTokenAmountWithCommas(raw, baseTokenInfo.decimalPlaces, baseTokenInfo.fieldType);
+			const formatted = formatTokenAmountWithCommas(raw, baseTokenInfo.decimalPlaces);
 			return `${formatted} ${baseTokenInfo.ticker}`.trim();
 		} catch {
 			return feeKta;

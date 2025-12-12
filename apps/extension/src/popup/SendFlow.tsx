@@ -49,7 +49,7 @@ import {
 } from '~/lib/ui-security';
 import { useFocusTrap } from '~/lib/use-focus-trap';
 import { securityMonitor } from '~/lib/security-monitor';
-import { BackButton, Banner, Button, Input, Select } from '~/components/ui';
+import { BackButton, Banner, Button, Input } from '~/components/shadcn';
 import ActionButton from './components/ActionButton';
 import AutoFitText from './components/AutoFitText';
 import { PopupPageHeader } from './components/PopupPageHeader';
@@ -192,7 +192,7 @@ const UsAccountNumberSchema = DigitsSchema.min(4, 'Account number is required.')
 const IbanSchema = z.string().trim().min(8, 'IBAN is required.');
 const BicSchema = z.string().trim().min(8, 'BIC is required.');
 
-type SendStep = 'form' | 'review' | 'password' | 'processing' | 'result';
+export type SendStep = 'form' | 'review' | 'password' | 'processing' | 'result';
 
 const SEND_STEP_FLOW: readonly SendStep[] = ['form', 'review', 'password', 'processing', 'result'];
 
@@ -873,7 +873,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			try {
 				const decimals = selectedToken.decimalPlaces ?? 0;
 				const fieldType = selectedToken.fieldType ?? 'decimalPlaces';
-				const parsedAmount = parseDecimalStringToBigInt(form.amount.trim(), decimals, fieldType);
+				const parsedAmount = parseDecimalStringToBigInt(form.amount.trim(), decimals);
 
 				if (parsedAmount <= 0n) {
 					setBankQuote(null);
@@ -968,7 +968,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		try {
 			const decimals = selectedToken.decimalPlaces ?? 0;
 			const fieldType: TokenFieldType = selectedToken.fieldType ?? 'decimalPlaces';
-			const parsed = parseDecimalStringToBigInt(form.amount.trim(), decimals, fieldType);
+			const parsed = parseDecimalStringToBigInt(form.amount.trim(), decimals);
 
 			if (parsed <= 0n) {
 				return undefined;
@@ -1024,7 +1024,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		try {
 			if (!baseTokenInfo) return feeKta;
 			const raw = BigInt(fee);
-			const formatted = formatTokenAmountWithCommas(raw, baseTokenInfo.decimalPlaces, baseTokenInfo.fieldType);
+			const formatted = formatTokenAmountWithCommas(raw, baseTokenInfo.decimalPlaces);
 			return `${formatted} ${baseTokenInfo.ticker}`.trim();
 		} catch {
 			return feeKta;
@@ -1036,7 +1036,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 	const fieldType: TokenFieldType = selectedToken?.fieldType ?? 'decimalPlaces';
 
 	const formattedAvailableBalance = useMemo(
-		() => formatTokenAmountWithCommas(availableBalance, decimals, fieldType),
+		() => formatTokenAmountWithCommas(availableBalance, decimals),
 		[availableBalance, decimals, fieldType]
 	);
 
@@ -1298,7 +1298,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		if (!selectedToken) {
 			return;
 		}
-		const plain = formatTokenAmount(availableBalance, decimals, fieldType);
+		const plain = formatTokenAmount(availableBalance, decimals);
 		invalidateReviewIntegrity();
 		setForm((prev) => sanitizeFormState({ ...prev, amount: plain }));
 		setErrors((prev) => {
@@ -1404,7 +1404,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 				nextErrors.amount = 'Enter a valid amount.';
 			} else if (token) {
 				try {
-					parsedAmount = parseDecimalStringToBigInt(numeric, decimals, fieldType);
+					parsedAmount = parseDecimalStringToBigInt(numeric, decimals);
 					if (parsedAmount <= 0n) {
 						nextErrors.amount = 'Amount must be greater than zero.';
 					} else if (parsedAmount > (token.amount ?? 0n)) {
@@ -1454,10 +1454,10 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 		const hasOtherHoldings = combinedTokens.some((t) => t.token !== token.token && (t.amount ?? 0n) > 0n);
 		const risk = computeRisk({ amount: parsedAmount, availableBalance: token.amount ?? 0n, token, hasOtherHoldings });
-		const availableDisplay = formatTokenAmountWithCommas(token.amount ?? 0n, decimals, fieldType);
-		const displayAmount = formatTokenAmountWithCommas(parsedAmount, decimals, fieldType);
+		const availableDisplay = formatTokenAmountWithCommas(token.amount ?? 0n, decimals);
+		const displayAmount = formatTokenAmountWithCommas(parsedAmount, decimals);
 		const remainingBalance = (token.amount ?? 0n) - parsedAmount;
-		const remainingDisplay = formatTokenAmountWithCommas(remainingBalance, decimals, fieldType);
+		const remainingDisplay = formatTokenAmountWithCommas(remainingBalance, decimals);
 
 		const bankToLabel = payoutMethod.type === 'bank'
 			? (bankDestinationLabel ?? 'Bank account')
@@ -2341,13 +2341,14 @@ const SendFlow: React.FC<SendFlowProps> = ({
 										{bankConfig?.bankAccountType === 'us' ? (
 											<>
 												<div className="send-input-wrapper">
-													<Select
+													<select
+														className="flex h-9 w-full rounded-md border border-border bg-transparent px-3 py-1 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
 														value={form.bankDestination.accountTypeDetail}
 														onChange={handleBankAccountTypeDetailChange}
 													>
 														<option value="checking">Checking</option>
 														<option value="savings">Savings</option>
-													</Select>
+													</select>
 													{errors.bankAccountTypeDetail ? (
 														<span className="send-field-error" role="alert">
 															{errors.bankAccountTypeDetail}
@@ -3027,7 +3028,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 											</div>
 											<div className="token-card-amount">
 												<span className="token-card-amount-value">
-													{formatTokenAmountWithCommas(token.amount ?? 0n, token.decimalPlaces, token.fieldType)}
+													{formatTokenAmountWithCommas(token.amount ?? 0n, token.decimalPlaces)}
 												</span>
 												{token.ticker ? (
 													<span className="token-card-amount-ticker">{token.ticker}</span>

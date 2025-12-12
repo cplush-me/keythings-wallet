@@ -2,12 +2,13 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Database, Loader2, Globe, Lock } from 'lucide-react';
 import { PopupShellAction } from './components/PopupShellAction';
 import { PopupPageHeader } from './components/PopupPageHeader';
-import { Banner } from '~/components/ui';
+import { Banner } from '~/components/shadcn';
 import ActionButton from './components/ActionButton';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { setStorageAccess } from '../lib/storage-access-control';
+import { safeParseJsonSimple } from '~/lib/safe-json';
 import './pages/storage.css';
 import './pages/storage-acl.css';
 
@@ -50,13 +51,9 @@ export const StoragePermissions: React.FC<StoragePermissionsProps> = ({
 
 			let displayName = typeof info.name === 'string' ? info.name : '';
 			if (typeof info.metadata === 'string' && info.metadata) {
-				try {
-					const parsed = JSON.parse(info.metadata);
-					if (parsed && typeof parsed.name === 'string' && parsed.name.trim()) {
-						displayName = parsed.name;
-					}
-				} catch {
-					// Invalid JSON, ignore
+				const parsed = safeParseJsonSimple(info.metadata) as { name?: string };
+				if (parsed && typeof parsed.name === 'string' && parsed.name.trim()) {
+					displayName = parsed.name;
 				}
 			}
 

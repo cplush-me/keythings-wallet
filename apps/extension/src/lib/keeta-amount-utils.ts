@@ -1,7 +1,31 @@
 /**
  * Keeta Amount Utilities
  * Handles decimal metadata parsing and token amount formatting
+ *
+ * NOTE: Core formatting functions are now exported from @keetanetwork/wallet-core.
+ * This file re-exports them for backward compatibility and adds extension-specific
+ * utilities like token icon handling.
  */
+
+// Re-export core amount utilities from wallet-core for backward compatibility
+// New code should import directly from @keetanetwork/wallet-core
+export {
+	formatTokenAmount,
+	formatTokenAmountWithCommas,
+	formatNumberWithCommas,
+	formatLargeNumber as formatNumberWithNotation,
+	trimTrailingZeros as trimImmaterialDecimalZeros,
+	parseDecimalStringToBigInt,
+	tokenAmountToNumber,
+	calculateUsdValue,
+	shortenAddress
+} from '@keetanetwork/wallet-core';
+
+// Also import for internal use within this file
+import {
+	formatTokenAmount,
+	formatTokenAmountWithCommas
+} from '@keetanetwork/wallet-core';
 
 import baseTokenIconDataUrl from '../../../../icons/keeta-logo.jpg?inline';
 import { secureLogger } from './secure-logger';
@@ -94,92 +118,6 @@ export function extractDecimalsAndFieldTypeFromMetadata(metadata?: string): {
 }
 
 /**
- * Format token amount for display with proper decimal handling
- * Divides by 10^decimalPlaces to convert from raw blockchain amount to display value
- * @param rawAmount - Raw BigInt amount from blockchain
- * @param decimalPlaces - Decimal places from token metadata (0 if not available)
- * @param _ignoreFieldType - Deprecated parameter, kept for API compatibility
- */
-export function formatTokenAmount(
-	rawAmount: bigint,
-	decimalPlaces: number = 0,
-	_ignoreFieldType: 'decimalPlaces' = 'decimalPlaces'
-): string {
-	// Cap decimalPlaces to prevent excessive string operations
-	const safeDecimalPlaces = Math.min(Math.max(0, decimalPlaces), MAX_DECIMAL_PLACES);
-
-	const amount = BigInt(rawAmount);
-
-	if (safeDecimalPlaces === 0) {
-		return (amount.toString());
-	}
-
-	// Divide by 10^safeDecimalPlaces
-	// Example: 14896999999 with safeDecimalPlaces=9 → 14.896999999
-	const divisor = 10n ** BigInt(safeDecimalPlaces);
-	const quotient = amount / divisor;
-	const remainder = amount % divisor;
-
-	if (remainder === 0n) {
-		return (quotient.toString());
-	}
-
-	// Format with proper decimal places
-	const remainderStr = remainder.toString().padStart(safeDecimalPlaces, '0');
-	const displayFractional = remainderStr.replace(/0+$/, '');
-
-	if (displayFractional === '') {
-		return (quotient.toString());
-	}
-
-	return (`${quotient}.${displayFractional}`);
-}
-
-/**
- * Formats numbers with comma separators for better readability
- * Used for displaying large numbers with comma separators (e.g., 1,000,000)
- */
-export function formatNumberWithCommas(value: bigint | number | string): string {
-	let numStr: string;
-
-	if (typeof value === 'bigint') {
-		numStr = value.toString();
-	} else if (typeof value === 'number') {
-		numStr = value.toString();
-	} else {
-		numStr = value;
-	}
-
-	// Split into integer and decimal parts
-	const [integerPart, decimalPart] = numStr.split('.');
-
-	// Add commas to integer part
-	const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-
-	// Return formatted number with decimal part if it exists
-	return (decimalPart !== undefined ? `${formattedInteger}.${decimalPart}` : formattedInteger);
-}
-
-/**
- * Removes trailing zeros from the decimal portion of a formatted number string.
- * If the fractional part becomes empty after trimming, the decimal point is removed entirely.
- */
-function trimImmaterialDecimalZeros(value: string): string {
-	if (!value.includes('.')) {
-		return (value);
-	}
-
-	const [integerPart, decimalPart] = value.split('.', 2);
-	const trimmedDecimals = decimalPart.replace(/0+$/, '');
-
-	if (trimmedDecimals.length === 0) {
-		return (integerPart);
-	}
-
-	return (`${integerPart}.${trimmedDecimals}`);
-}
-
-/**
  * Simplified version for most UI display cases
  * Uses decimalPlaces field type (matches the KeetaNet SDK)
  */
@@ -191,105 +129,6 @@ export function formatTokenAmountForDisplay(
 	return (formatTokenAmount(rawAmount, decimalPlaces));
 }
 
-/**
- * Format token amount with commas for better readability
- */
-export function formatTokenAmountWithCommas(
-	rawAmount: bigint,
-	decimalPlaces: number = 0,
-	_ignoreFieldType: 'decimalPlaces' = 'decimalPlaces'
-): string {
-	const formatted = formatTokenAmount(rawAmount, decimalPlaces);
-	const withCommas = formatNumberWithCommas(formatted);
-	return (trimImmaterialDecimalZeros(withCommas));
-}
-
-/**
- * Parse decimal string to BigInt using proper token decimals
- */
-const DECIMAL_SEGMENT_PATTERN = /^\d*$/;
-
-const normaliseDecimalInput = (
-	decimalString: string
-): { sign: 1n | -1n; integerPart: string; fractionalPart: string } | null => {
-	if (!decimalString) {
-		return (null);
-	}
-
-	const trimmed = decimalString.trim();
-	if (!trimmed) {
-		return (null);
-	}
-
-	const cleanString = trimmed.replace(/,/g, '');
-	const firstChar = cleanString[0];
-	const hasExplicitSign = firstChar === '-' || firstChar === '+';
-	const sign: 1n | -1n = firstChar === '-' ? -1n : 1n;
-	const unsigned = hasExplicitSign ? cleanString.slice(1) : cleanString;
-
-	if (!unsigned) {
-		return (null);
-	}
-
-	const dotCount = (unsigned.match(/\./g) ?? []).length;
-	if (dotCount > 1) {
-		throw (new Error('Invalid decimal amount'));
-	}
-
-	const [rawIntegerPart = '', rawFractionalPart = ''] = unsigned.split('.', 2);
-
-	if (
-		!DECIMAL_SEGMENT_PATTERN.test(rawIntegerPart) ||
-		!DECIMAL_SEGMENT_PATTERN.test(rawFractionalPart) ||
-		(rawIntegerPart === '' && rawFractionalPart === '')
-	) {
-		throw (new Error('Invalid decimal amount'));
-	}
-
-	const integerPart = rawIntegerPart === '' ? '0' : rawIntegerPart;
-	const fractionalPart = rawFractionalPart;
-
-	return ({
-		sign,
-		integerPart,
-		fractionalPart
-	});
-};
-
-/**
- * Parse decimal string to BigInt using proper token decimal places
- * Multiplies by 10^decimalPlaces to convert from display value to raw blockchain amount
- */
-export function parseDecimalStringToBigInt(
-	decimalString: string,
-	decimalPlaces: number = 0,
-	_ignoreFieldType: 'decimalPlaces' = 'decimalPlaces'
-): bigint {
-	// Cap decimalPlaces to prevent excessive string/BigInt operations
-	const safeDecimalPlaces = Math.min(Math.max(0, decimalPlaces), MAX_DECIMAL_PLACES);
-
-	const normalised = normaliseDecimalInput(decimalString);
-
-	if (!normalised) {
-		return (0n);
-	}
-
-	const { sign, integerPart, fractionalPart } = normalised;
-
-	if (safeDecimalPlaces >= 0) {
-		const overflow = fractionalPart.slice(safeDecimalPlaces);
-		const hasPrecisionOverflow = overflow.replace(/0+$/u, '').length > 0;
-		if (hasPrecisionOverflow) {
-			throw (new Error('Input exceeds token precision'));
-		}
-	}
-
-	const multiplier = 10n ** BigInt(safeDecimalPlaces);
-	const truncatedFraction = fractionalPart.slice(0, safeDecimalPlaces);
-	const paddedFraction = truncatedFraction.padEnd(safeDecimalPlaces, '0');
-	const fractionalValue = safeDecimalPlaces === 0 || paddedFraction === '' ? 0n : BigInt(paddedFraction);
-	return (sign * (BigInt(integerPart) * multiplier + fractionalValue));
-}
 
 /**
  * Get token display name from metadata
@@ -549,49 +388,6 @@ export function createBaseTokenKIS(): KeetaTokenIcon {
  */
 export function getBaseTokenIcon(): KeetaTokenIcon | null {
 	return (createBaseTokenKIS());
-}
-
-/**
- * Formats large numbers with scientific notation for compact display
- * Used for displaying very large numbers (>1T) in scientific notation (e.g., 1.3 x 10^10)
- */
-export function formatNumberWithNotation(value: bigint | number | string): string {
-	let num: number;
-
-	if (typeof value === 'bigint') {
-		// Convert bigint to number, but handle very large numbers
-		if (value > Number.MAX_SAFE_INTEGER) {
-			// For very large bigints, use string manipulation
-			const numStr = value.toString();
-			const length = numStr.length;
-
-			// If number is larger than 1 trillion (13 digits), use scientific notation
-			if (length > 12) {
-				const coefficient = parseFloat(numStr.substring(0, 3) + '.' + numStr.substring(3, 5));
-				const exponent = length - 1;
-				return (`${coefficient} x 10^${exponent}`);
-			}
-			num = Number(value);
-		} else {
-			num = Number(value);
-		}
-	} else if (typeof value === 'number') {
-		num = value;
-	} else {
-		num = parseFloat(value);
-	}
-
-	// If number is larger than 1 trillion (1,000,000,000,000), use scientific notation
-	if (num >= 1e12) {
-		const exponent = Math.floor(Math.log10(num));
-		const coefficient = num / Math.pow(10, exponent);
-		// Round to 1 decimal place
-		const roundedCoefficient = Math.round(coefficient * 10) / 10;
-		return (`${roundedCoefficient} x 10^${exponent}`);
-	}
-
-	// For smaller numbers, use comma formatting
-	return (formatNumberWithCommas(value));
 }
 
 /**

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Plus, Loader2 } from 'lucide-react';
-import { Button, Input } from '~/components/ui';
+import { Button, Input } from '~/components/shadcn';
 import ActionButton from './ActionButton';
 import { formatSupplyAmount } from '~/lib/token-supply';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';

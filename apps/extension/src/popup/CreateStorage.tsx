@@ -1,7 +1,7 @@
 import React from 'react';
 import { CheckCircle2, HardDrive, Loader2 } from 'lucide-react';
 import { z } from 'zod';
-import { Button, Checkbox, Input } from '~/components/ui';
+import { Button, Checkbox, Input } from '~/components/shadcn';
 import { useUserClient } from '~/lib/use-user-client';
 import { useMountedRef } from '~/lib/use-mounted-ref';
 import { sanitizeAndReportInput } from '~/lib/ui-security';
@@ -122,7 +122,7 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 				if (prev.includes(permission)) {
 					return prev;
 				}
-				return[...prev, permission];
+				return [...prev, permission];
 			}
 			return prev.filter((item) => item !== permission);
 		});
@@ -243,18 +243,18 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 		};
 
 		const timer = setTimeout(fetchFee, 500);
-		return() => {
+		return () => {
 			isActive = false;
 			clearTimeout(timer);
 		};
 	}, [client, formState.name, formState.description, formState.metadata, selectedPermissions]);
 
 	const formattedFee = React.useMemo(() => {
-		if (fee === null) return'—';
-		if (!baseTokenInfo) return'—';
+		if (fee === null) return '—';
+		if (!baseTokenInfo) return '—';
 
-		const formatted = formatTokenAmountWithCommas(fee, baseTokenInfo.decimalPlaces, baseTokenInfo.fieldType);
-		return`${formatted} ${baseTokenInfo.ticker}`.trim();
+		const formatted = formatTokenAmountWithCommas(fee, baseTokenInfo.decimalPlaces);
+		return `${formatted} ${baseTokenInfo.ticker}`.trim();
 	}, [fee, baseTokenInfo]);
 
 	// Build footer content
@@ -300,7 +300,7 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 
 	// Footer rendered internally
 
-	return(
+	return (
 		<div className="create-storage-content">
 			<div className="contacts-content">
 				<div className="p-4 pt-0">

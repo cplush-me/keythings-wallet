@@ -3,9 +3,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { calculateOperationFee, getDefaultOperationFee } from '~/lib/operation-fee-calculator';
 
 // Mock dependencies
-vi.mock('@keetanetwork/wallet-core', () => ({
-	quoteOperationFee: vi.fn()
-}));
+vi.mock('@keetanetwork/wallet-core', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('@keetanetwork/wallet-core')>();
+	return {
+		...actual,
+		quoteOperationFee: vi.fn()
+	};
+});
 vi.mock('~/lib/secure-logger', () => ({
 	secureLogger: { warn: vi.fn(), error: vi.fn() }
 }));
