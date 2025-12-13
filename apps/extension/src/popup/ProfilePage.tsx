@@ -27,9 +27,10 @@ const shortAddress = (value: { toString(): string } | string): string => {
 type ProfilePageProps = {
 	onEdit: () => void;
 	onAddContact?: (address: string) => void;
+	onFooterChange?: (footer: React.ReactNode | null) => void;
 };
 
-export default function ProfilePage({ onEdit, onAddContact }: ProfilePageProps) {
+export default function ProfilePage({ onEdit, onAddContact, onFooterChange }: ProfilePageProps) {
 	const { client, account } = useUserClient();
 	const mountedRef = useMountedRef();
 
@@ -167,11 +168,46 @@ export default function ProfilePage({ onEdit, onAddContact }: ProfilePageProps) 
 	};
 
 	// Handle add to contacts
-	const handleAddToContacts = () => {
+	const handleAddToContacts = useCallback(() => {
 		if (searchedAddress && onAddContact) {
 			onAddContact(searchedAddress);
 		}
-	};
+	}, [onAddContact, searchedAddress]);
+
+	const footerContent = React.useMemo(() => {
+		if (isOwnProfile) {
+			return (
+				<ActionButton
+					label="Edit Profile"
+					icon={<Edit2 size={16} />}
+					onClick={onEdit}
+					variant="primary"
+					fullWidth
+					disabled={loading}
+				/>
+			);
+		}
+
+		return (
+			<ActionButton
+				label="Add to Contacts"
+				icon={<UserPlus size={16} />}
+				onClick={handleAddToContacts}
+				variant="primary"
+				fullWidth
+				disabled={loading}
+			/>
+		);
+	}, [handleAddToContacts, isOwnProfile, loading, onEdit]);
+
+	useEffect(() => {
+		if (!onFooterChange) {
+			return;
+		}
+
+		onFooterChange(footerContent);
+		return () => onFooterChange(null);
+	}, [footerContent, onFooterChange]);
 
 	// Avatar Skeleton
 	const AvatarSkeleton = () => (
@@ -272,33 +308,6 @@ export default function ProfilePage({ onEdit, onAddContact }: ProfilePageProps) 
 						) : null}
 					</div>
 				)}
-			</div>
-
-			{/* Footer - Actions */}
-			<div className="profile-page-footer">
-				<div className="pinned-actions pinned-actions--footer token-form-actions">
-					<div className="pinned-actions-inner">
-						{isOwnProfile ? (
-							<ActionButton
-								label="Edit Profile"
-								icon={<Edit2 size={16} />}
-								onClick={onEdit}
-								variant="primary"
-								fullWidth
-								disabled={loading}
-							/>
-						) : (
-							<ActionButton
-								label="Add to Contacts"
-								icon={<UserPlus size={16} />}
-								onClick={handleAddToContacts}
-								variant="primary"
-								fullWidth
-								disabled={loading}
-							/>
-						)}
-					</div>
-				</div>
 			</div>
 		</div>
 	);

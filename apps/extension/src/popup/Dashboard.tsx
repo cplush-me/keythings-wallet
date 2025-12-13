@@ -335,6 +335,7 @@ export default function Dashboard() {
 	const [sendFooter, setSendFooter] = useState<React.ReactNode>(null);
 	const [swapFooter, setSwapFooter] = useState<React.ReactNode>(null);
 	const [receiveFooter, setReceiveFooter] = useState<React.ReactNode>(null);
+	const [profileFooter, setProfileFooter] = useState<React.ReactNode>(null);
 	const [initialCreatedTokenAddress, setInitialCreatedTokenAddress] = useState<string | null>(null);
 
 	const activeAccountKey = React.useMemo(() => {
@@ -1132,6 +1133,18 @@ export default function Dashboard() {
 		goToView('overview');
 	}, [goToView]);
 
+	const handleProfileEdit = useCallback(() => {
+		goToView('edit-profile');
+	}, [goToView]);
+
+	const handleProfileAddContact = useCallback(
+		(addressToAdd: string) => {
+			setContactPrefillAddress(addressToAdd);
+			goToView('add-contact');
+		},
+		[goToView]
+	);
+
 
 
 	// Calculate total wallet value
@@ -1251,13 +1264,12 @@ export default function Dashboard() {
 			return (
 				<PopupShellAction
 					onBack={() => goToView('overview')}
+					footer={profileFooter}
 				>
 					<ProfilePage
-						onEdit={() => goToView('edit-profile')}
-						onAddContact={(address) => {
-							setContactPrefillAddress(address);
-							goToView('add-contact');
-						}}
+						onEdit={handleProfileEdit}
+						onFooterChange={setProfileFooter}
+						onAddContact={handleProfileAddContact}
 					/>
 				</PopupShellAction>
 			);
