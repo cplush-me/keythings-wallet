@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle, Coins } from 'lucide-react';
-import { Button } from '~/components/shadcn';
+import { Button } from '@keythings/extension-ui';
 import ActionButton from './components/ActionButton';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import { SkeletonCard } from './components/SkeletonCard';
@@ -280,7 +280,7 @@ export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, o
 
 	// Footer
 	return (
-		<div className="manage-tokens-content">
+		<>
 			<PopupPageHeader
 				title="Manage Tokens"
 				subtitle="View and manage your created tokens"
@@ -373,7 +373,6 @@ export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, o
 												onClick={loadMoreTokens}
 												disabled={isLoadingMoreTokens}
 												variant="surface"
-												size="compact"
 											>
 												{isLoadingMoreTokens ? 'Loading more tokens…' : 'Load more tokens'}
 											</Button>
@@ -385,7 +384,6 @@ export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, o
 					</div>
 				)}
 			</div>
-
-		</div>
+		</>
 	);
 }

@@ -1,6 +1,6 @@
 import React, { useCallback, useState, useMemo, useEffect } from 'react';
 import { Loader2, UserRoundPlus, ChevronDown, ArrowLeft, Plus } from 'lucide-react';
-import { Button, Checkbox, Input } from '~/components/shadcn';
+import { Button, Checkbox, Input } from '@keythings/extension-ui';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
 import ActionButton from './components/ActionButton';
@@ -360,7 +360,6 @@ const AddStorageAdmin: React.FC<AddStorageAdminProps> = ({
 											onClick={toggleContactMenu}
 											disabled={loading}
 											variant="surface"
-											size="compact"
 										>
 											<UserRoundPlus size={16} />
 											<span>Contacts</span>
@@ -426,7 +425,6 @@ const AddStorageAdmin: React.FC<AddStorageAdminProps> = ({
 										onClick={toggleContactMenu}
 										aria-label="Close contact menu"
 										variant="ghost"
-										size="compact"
 									>
 										<ArrowLeft size={16} />
 									</Button>

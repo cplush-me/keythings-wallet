@@ -6,13 +6,14 @@
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { safeParseJsonSimple } from '../safe-json';
 
 // Storage Adapter for general data (non-sensitive)
 export const storageAdapter = {
     get: async (key: string): Promise<unknown> => {
         try {
             const value = await AsyncStorage.getItem(key);
-            return value ? JSON.parse(value) : null;
+            return value ? safeParseJsonSimple(value) : null;
         } catch {
             return null;
         }

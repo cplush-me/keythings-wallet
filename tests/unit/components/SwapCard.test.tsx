@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { SwapCard } from '~/components/shadcn';
+import { SwapCard } from '@keythings/extension-ui';
 
 describe('SwapCard', () => {
 	it('renders input mode with max balance button and calls handlers', async () => {

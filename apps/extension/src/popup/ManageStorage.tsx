@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Database, ExternalLink } from 'lucide-react';
-import { Button } from '~/components/shadcn';
+import { Button } from '@keythings/extension-ui';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import { PopupShellAction } from './components/PopupShellAction';
@@ -519,7 +519,7 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack, o
 					<Button
 						type="button"
 						variant="surface"
-						size="compact"
+						size="default"
 						onClick={() => {
 							void loadStorageAccounts();
 						}}
@@ -552,7 +552,6 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack, o
 													onClick={loadMoreStorage}
 													disabled={isLoadingMoreStorage}
 													variant="surface"
-													size="compact"
 												>
 													{isLoadingMoreStorage ? 'Loading more...' : 'Load more'}
 												</Button>
@@ -575,13 +574,9 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack, o
 	// Otherwise, wrap in PopupShellAction for backwards compatibility
 	return (
 		<PopupShellAction
-			title="Manage Storage"
-			titleIcon={<Database size={16} />}
 			onBack={onBack}
 		>
-			<div className="manage-storage-content">
-				{content}
-			</div>
+			{content}
 		</PopupShellAction>
 	);
 };

@@ -27,7 +27,7 @@ We are migrating from a monolithic `styles.css` (10k+ lines) to a modular struct
 - `styles/surfaces.css` - Card surface definitions
 - `styles/base.css` - Typography, global styles
 - `styles/forms.css` - Form elements
-- `swap-styles.css` - Swap page styles
+- `pages/swap.css` - Swap page styles
 
 ### 🚧 To Be Migrated (in main styles.css)
 - Dashboard-specific styles

@@ -1355,3 +1355,115 @@ textarea.glass-input {
   justify-content: center;
   box-sizing: border-box;
 }
+
+/* Wallet Locked Screen - Vertical Centering */
+.journey-section--locked {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+  min-height: 100% !important;
+  padding-top: 0 !important;
+  padding-bottom: var(--spacing-lg) !important;
+}
+
+/* Add spacing between logo and locked screen title */
+.journey-section--locked .journey-header {
+  margin-top: var(--spacing-xl) !important;
+  padding-top: var(--spacing-lg) !important;
+}
+
+/* Center the form content */
+.journey-section--locked .journey-inputs-section {
+  width: 100%;
+  max-width: 100%;
+}
+
+/* Wallet Picker Slide-Up (Similar to Resolvers) */
+.wallet-picker-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.4);
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  backdrop-filter: blur(2px);
+  animation: fadeIn 0.2s ease-out;
+}
+
+.wallet-picker-panel {
+  width: 100%;
+  max-width: 100%;
+  background: var(--surface);
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+  padding: 16px;
+  padding-bottom: 24px;
+  animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.15);
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.wallet-picker-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.wallet-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  max-height: 60vh;
+}
+
+.wallet-picker-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  width: 100%;
+  padding: 12px 16px;
+  background: var(--surface-secondary);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.wallet-picker-item:hover {
+  background: var(--surface-tertiary);
+  transform: translateY(-1px);
+}
+
+.wallet-picker-item.selected {
+  background: var(--accent-subtle);
+  border-color: var(--accent);
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}

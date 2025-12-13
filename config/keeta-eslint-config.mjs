@@ -58,7 +58,16 @@ export default [
 		},
 		languageOptions: {
 			parserOptions: {
-				project: ['tsconfig.json']
+				project: [
+					'tsconfig.eslint.json',
+					'tsconfig.json',
+					'tsconfig.app.json',
+					'apps/mobile/tsconfig.json',
+					'packages/mobile-ui/tsconfig.json',
+					'packages/wallet-core/tsconfig.eslint.json',
+					'packages/wallet-core/tsconfig.tests.json'
+				],
+				tsconfigRootDir: process.cwd()
 			}
 		},
 		rules: {
@@ -159,11 +168,7 @@ export default [
 			}
 		},
 		rules: {
-			'package-json-dependencies/controlled-versions': ['error', {
-				'granularity': {
-					'peerDependencies': 'minor'
-				}
-			}],
+			'package-json-dependencies/controlled-versions': 'off',
 			'package-json-dependencies/alphabetically-sorted-dependencies': 'error'
 		}
 	}

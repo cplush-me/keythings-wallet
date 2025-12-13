@@ -30,7 +30,7 @@ import {
 	ChevronDown,
 	Activity
 } from 'lucide-react';
-import { Button, Input } from '~/components/shadcn';
+import { Button, Input } from '@keythings/extension-ui';
 import './components/contacts-row.css';
 import { z } from 'zod';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
@@ -1182,7 +1182,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 								type="button"
 								onClick={() => navigateTo('create-storage')}
 								variant="surface"
-								size="compact"
+
 							>
 								<HardDrive size={16} />
 								<span>Create storage</span>
@@ -1200,218 +1200,213 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 
 		return (
 			<div className="contacts-content developer-content developer-content--create-token token-form-page">
-				<div className="token-form-layout">
-					<div className="unified-page-header token-form-header">
-						<h1>Create Token</h1>
-					</div>
+				<div className="unified-page-header token-form-header">
+					<h1>Create Token</h1>
+				</div>
 
-					<div className="token-form-body">
-						<form
-							id={formId}
-							className="developer-form token-form"
-							onSubmit={handleCreateToken}
-							ref={formRef}
-						>
-							<div className="token-form-fields">
-								{/* Token Icon Section */}
-								<div className="token-icon-section">
-									<div className="token-icon-content">
-										<div className="upload-icon-section">
-											<div className="upload-preview-row">
-												<div className="icon-preview">
-													<div className="icon-circle">
-														{uploadedImage ? (
-															<img
-																src={uploadedImage}
-																alt="Token icon preview"
-																className="uploaded-image"
-															/>
-														) : (
-															<Upload size={20} className="upload-placeholder" />
-														)}
-													</div>
-												</div>
+				<form
+					id={formId}
+					className="page-form developer-form token-form"
+					onSubmit={handleCreateToken}
+					ref={formRef}
+				>
+					<div className="token-form-fields">
+						{/* Token Icon Section */}
+						<div className="token-icon-section">
+							<div className="token-icon-content">
+								<div className="upload-icon-section">
+									<div className="upload-preview-row">
+										<div className="icon-preview">
+											<div className="icon-circle">
+												{uploadedImage ? (
+													<img
+														src={uploadedImage}
+														alt="Token icon preview"
+														className="uploaded-image"
+													/>
+												) : (
+													<Upload size={20} className="upload-placeholder" />
+												)}
+											</div>
+										</div>
 
-												<div className="upload-controls">
-													<div className="upload-info">
-														<span>Upload square image (500x500 recommended)</span>
-													</div>
+										<div className="upload-controls">
+											<div className="upload-info">
+												<span>Upload square image (500x500 recommended)</span>
+											</div>
 
-													<div>
-														<input
-															ref={fileInputRef}
-															type="file"
-															accept="image/*"
-															onChange={handleImageUpload}
-															disabled={tokenLoading}
-															className="hidden-file-input"
-															aria-label="Token icon image upload"
-														/>
-														<ActionButton
-															label={uploadedImage ? "Delete Image" : "Choose Image"}
-															icon={uploadedImage ? <Trash2 size={14} /> : <Upload size={14} />}
-															variant="primary"
-															fullWidth
-															onClick={handleImageButtonClick}
-															disabled={tokenLoading}
-														/>
-													</div>
-												</div>
+											<div>
+												<input
+													ref={fileInputRef}
+													type="file"
+													accept="image/*"
+													onChange={handleImageUpload}
+													disabled={tokenLoading}
+													className="hidden-file-input"
+													aria-label="Token icon image upload"
+												/>
+												<ActionButton
+													label={uploadedImage ? "Delete Image" : "Choose Image"}
+													icon={uploadedImage ? <Trash2 size={14} /> : <Upload size={14} />}
+													variant="primary"
+													fullWidth
+													onClick={handleImageButtonClick}
+													disabled={tokenLoading}
+												/>
 											</div>
 										</div>
 									</div>
-
-									{tokenImageError ? (
-										<p className="field-error" role="alert">{tokenImageError}</p>
-									) : null}
-
-									{/* Icon optimization is handled automatically to fit the metadata size limit */}
-								</div>
-
-								{/* Token Name */}
-								<div className="token-field-section">
-									<div className={`token-input-wrapper ${errors.name ? 'input-error' : ''}`}>
-										<span className="token-field-label">Token Name:</span>
-										<Input
-											value={tokenName}
-											onChange={(e) => {
-												setTokenName(e.target.value);
-												clearFieldError('name');
-											}}
-											disabled={tokenLoading}
-											placeholder="Enter token name"
-											className={`token-input ${errors.name ? 'input-error-text' : ''}`}
-										/>
-									</div>
-									{errors.name && (
-										<p className="field-error">{errors.name}</p>
-									)}
-								</div>
-
-								{/* Token Ticker */}
-								<div className="token-field-section">
-									<div className={`token-input-wrapper ${errors.ticker ? 'input-error' : ''}`}>
-										<span className="token-field-label">Token Ticker:</span>
-										<Input
-											value={tokenTicker}
-											onChange={(e) => {
-												const upperValue = e.target.value.toUpperCase();
-												// Restrict input to uppercase alphanumeric characters for compatibility
-												const filteredValue = upperValue.replace(/[^A-Z0-9]/g, '');
-												setTokenTicker(filteredValue);
-												clearFieldError('ticker');
-											}}
-											onBlur={() => {
-												// Re-run sanitization on blur to catch pasted characters
-												const filteredValue = tokenTicker.replace(/[^A-Z0-9]/g, '');
-												if (filteredValue !== tokenTicker) {
-													setTokenTicker(filteredValue);
-												}
-											}}
-											maxLength={4}
-											disabled={tokenLoading}
-											placeholder="DEMO"
-											className={`token-input ${errors.ticker ? 'input-error-text' : ''}`}
-										/>
-									</div>
-									{errors.ticker && (
-										<p className="field-error">{errors.ticker}</p>
-									)}
-								</div>
-
-								{/* Supply */}
-								<div className="token-field-section">
-									<div className={`token-input-wrapper ${errors.supply ? 'input-error' : ''}`}>
-										<span className="token-field-label">Supply:</span>
-										<Input
-											type="text"
-											value={tokenSupply.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-											onChange={(e) => {
-												const rawValue = e.target.value.replace(/,/g, '').replace(/[^0-9.]/g, '');
-												setTokenSupply(rawValue);
-												clearFieldError('supply');
-											}}
-											disabled={tokenLoading}
-											placeholder="Total amount of tokens to be created"
-											className={`token-input ${errors.supply ? 'input-error-text' : ''}`}
-										/>
-									</div>
-									{errors.supply && (
-										<p className="field-error">{errors.supply}</p>
-									)}
-								</div>
-
-								{/* Decimals */}
-								<div className="token-field-section">
-									<div className={`token-input-wrapper ${errors.decimalPlaces ? 'input-error' : ''}`}>
-										<span className="token-field-label">Decimal Places:</span>
-										<input
-											type="number"
-											value={tokenDecimals}
-											onChange={(e) => {
-												setTokenDecimals(e.target.value);
-												clearFieldError('decimalPlaces');
-											}}
-											disabled={tokenLoading}
-											placeholder="Number of decimal places (e.g., 8 for 0.00000001)"
-											className={`token-input ${errors.decimalPlaces ? 'input-error-text' : ''}`}
-										/>
-									</div>
-									{errors.decimalPlaces && (
-										<p className="field-error">{errors.decimalPlaces}</p>
-									)}
-								</div>
-
-								{/* Access Mode */}
-								<div className="access-mode-section">
-									<label className="access-mode-label">Access Mode</label>
-									<div className="access-mode-toggle">
-										<div className={`toggle-background ${tokenAccess === 'private' ? 'toggle-left' : 'toggle-right'}`} />
-										<Button
-											type="button"
-											onClick={() => setTokenAccess('private')}
-											disabled={tokenLoading}
-											className={`toggle-button ${tokenAccess === 'private' ? 'toggle-active' : 'toggle-inactive'}`}
-											variant="surface"
-											size="compact"
-										>
-											Private
-										</Button>
-										<Button
-											type="button"
-											onClick={() => setTokenAccess('public')}
-											disabled={tokenLoading}
-											className={`toggle-button ${tokenAccess === 'public' ? 'toggle-active' : 'toggle-inactive'}`}
-											variant="surface"
-											size="compact"
-										>
-											Public
-										</Button>
-									</div>
 								</div>
 							</div>
-						</form>
-					</div>
 
-					<div className="pinned-actions token-form-actions">
-						<ActionButton
-							type="submit"
-							form={formId}
-							label={tokenLoading ? 'Creating...' : 'Create token'}
-							icon={tokenLoading ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
-							variant="primary"
-							fullWidth
-							disabled={tokenLoading || !adminAddress || !tokenName || !tokenTicker || !tokenSupply}
-						/>
-					</div>
+							{tokenImageError ? (
+								<p className="field-error" role="alert">{tokenImageError}</p>
+							) : null}
 
-					{/* Scroll hint arrow */}
-					{showScrollHint && (
-						<div className="scroll-hint-arrow">
-							<ChevronDown size={20} />
+							{/* Icon optimization is handled automatically to fit the metadata size limit */}
 						</div>
-					)}
+
+						{/* Token Name */}
+						<div className="token-field-section">
+							<div className={`token-input-wrapper ${errors.name ? 'input-error' : ''}`}>
+								<span className="token-field-label">Token Name:</span>
+								<Input
+									value={tokenName}
+									onChange={(e) => {
+										setTokenName(e.target.value);
+										clearFieldError('name');
+									}}
+									disabled={tokenLoading}
+									placeholder="Enter token name"
+									className={`token-input ${errors.name ? 'input-error-text' : ''}`}
+								/>
+							</div>
+							{errors.name && (
+								<p className="field-error">{errors.name}</p>
+							)}
+						</div>
+
+						{/* Token Ticker */}
+						<div className="token-field-section">
+							<div className={`token-input-wrapper ${errors.ticker ? 'input-error' : ''}`}>
+								<span className="token-field-label">Token Ticker:</span>
+								<Input
+									value={tokenTicker}
+									onChange={(e) => {
+										const upperValue = e.target.value.toUpperCase();
+										// Restrict input to uppercase alphanumeric characters for compatibility
+										const filteredValue = upperValue.replace(/[^A-Z0-9]/g, '');
+										setTokenTicker(filteredValue);
+										clearFieldError('ticker');
+									}}
+									onBlur={() => {
+										// Re-run sanitization on blur to catch pasted characters
+										const filteredValue = tokenTicker.replace(/[^A-Z0-9]/g, '');
+										if (filteredValue !== tokenTicker) {
+											setTokenTicker(filteredValue);
+										}
+									}}
+									maxLength={4}
+									disabled={tokenLoading}
+									placeholder="DEMO"
+									className={`token-input ${errors.ticker ? 'input-error-text' : ''}`}
+								/>
+							</div>
+							{errors.ticker && (
+								<p className="field-error">{errors.ticker}</p>
+							)}
+						</div>
+
+						{/* Supply */}
+						<div className="token-field-section">
+							<div className={`token-input-wrapper ${errors.supply ? 'input-error' : ''}`}>
+								<span className="token-field-label">Supply:</span>
+								<Input
+									type="text"
+									value={tokenSupply.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+									onChange={(e) => {
+										const rawValue = e.target.value.replace(/,/g, '').replace(/[^0-9.]/g, '');
+										setTokenSupply(rawValue);
+										clearFieldError('supply');
+									}}
+									disabled={tokenLoading}
+									placeholder="Total amount of tokens to be created"
+									className={`token-input ${errors.supply ? 'input-error-text' : ''}`}
+								/>
+							</div>
+							{errors.supply && (
+								<p className="field-error">{errors.supply}</p>
+							)}
+						</div>
+
+						{/* Decimals */}
+						<div className="token-field-section">
+							<div className={`token-input-wrapper ${errors.decimalPlaces ? 'input-error' : ''}`}>
+								<span className="token-field-label">Decimal Places:</span>
+								<input
+									type="number"
+									value={tokenDecimals}
+									onChange={(e) => {
+										setTokenDecimals(e.target.value);
+										clearFieldError('decimalPlaces');
+									}}
+									disabled={tokenLoading}
+									placeholder="Number of decimal places (e.g., 8 for 0.00000001)"
+									className={`token-input ${errors.decimalPlaces ? 'input-error-text' : ''}`}
+								/>
+							</div>
+							{errors.decimalPlaces && (
+								<p className="field-error">{errors.decimalPlaces}</p>
+							)}
+						</div>
+
+						{/* Access Mode */}
+						<div className="access-mode-section">
+							<label className="access-mode-label">Access Mode</label>
+							<div className="access-mode-toggle">
+								<div className={`toggle-background ${tokenAccess === 'private' ? 'toggle-left' : 'toggle-right'}`} />
+								<Button
+									type="button"
+									onClick={() => setTokenAccess('private')}
+									disabled={tokenLoading}
+									className={`toggle-button ${tokenAccess === 'private' ? 'toggle-active' : 'toggle-inactive'}`}
+									variant="surface"
+
+								>
+									Private
+								</Button>
+								<Button
+									type="button"
+									onClick={() => setTokenAccess('public')}
+									disabled={tokenLoading}
+									className={`toggle-button ${tokenAccess === 'public' ? 'toggle-active' : 'toggle-inactive'}`}
+									variant="surface"
+
+								>
+									Public
+								</Button>
+							</div>
+						</div>
+					</div>
+				</form>
+
+				<div className="pinned-actions token-form-actions">
+					<ActionButton
+						type="submit"
+						form={formId}
+						label={tokenLoading ? 'Creating...' : 'Create token'}
+						icon={tokenLoading ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
+						variant="primary"
+						fullWidth
+						disabled={tokenLoading || !adminAddress || !tokenName || !tokenTicker || !tokenSupply}
+					/>
 				</div>
+
+				{showScrollHint && (
+					<div className="scroll-hint-arrow">
+						<ChevronDown size={20} />
+					</div>
+				)}
 			</div>
 		);
 	};
@@ -1587,7 +1582,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 
 					<Button
 						variant="surface"
-						size="compact"
+
 						className="gap-2"
 						onClick={() => navigateTo('token-detail-edit')}
 					>
@@ -1608,7 +1603,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 						<Button
 							type="button"
 							variant="ghost"
-							size="compact"
+
 							className="flex-1 gap-2"
 							onClick={() => {
 								if (navigator?.clipboard?.writeText && selectedToken) {
@@ -1624,7 +1619,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 						<Button
 							type="button"
 							variant="ghost"
-							size="compact"
+
 							className="flex-1 gap-2"
 							onClick={() => {
 								if (typeof window !== 'undefined' && selectedToken) {
@@ -2610,51 +2605,47 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 				footer={footer}
 				className="token-form-page"
 			>
-				<div className="token-form-layout">
-					<PopupPageHeader
-						title="Public Access"
-						subtitle="Configure who can access and use this token"
-					/>
+				<PopupPageHeader
+					title="Public Access"
+					subtitle="Configure who can access and use this token"
+				/>
 
-					<div className="token-form-body">
-						<div className="token-form-fields">
-							<div className="wallet-access-container">
-								{/* Private Mode Option */}
-								<div
-									className={`wallet-access-option ${walletAccessMode === 'private' ? 'selected' : ''}`}
-									onClick={() => setWalletAccessMode('private')}
-								>
-									<div className="wallet-access-option-content">
-										<div className="wallet-access-option-icon">
-											<Lock size={20} />
-										</div>
-										<div className="wallet-access-option-text">
-											<div className="wallet-access-option-title">Private Mode</div>
-											<div className="wallet-access-option-description">All wallets blocked; approve exceptions</div>
-										</div>
-										<div className="wallet-access-option-radio">
-											<div className={`radio-button ${walletAccessMode === 'private' ? 'selected' : ''}`} />
-										</div>
-									</div>
+				<div className="token-form-fields">
+					<div className="wallet-access-container">
+						{/* Private Mode Option */}
+						<div
+							className={`wallet-access-option ${walletAccessMode === 'private' ? 'selected' : ''}`}
+							onClick={() => setWalletAccessMode('private')}
+						>
+							<div className="wallet-access-option-content">
+								<div className="wallet-access-option-icon">
+									<Lock size={20} />
 								</div>
+								<div className="wallet-access-option-text">
+									<div className="wallet-access-option-title">Private Mode</div>
+									<div className="wallet-access-option-description">All wallets blocked; approve exceptions</div>
+								</div>
+								<div className="wallet-access-option-radio">
+									<div className={`radio-button ${walletAccessMode === 'private' ? 'selected' : ''}`} />
+								</div>
+							</div>
+						</div>
 
-								{/* Public Mode Option */}
-								<div
-									className={`wallet-access-option ${walletAccessMode === 'public' ? 'selected' : ''}`}
-									onClick={() => setWalletAccessMode('public')}
-								>
-									<div className="wallet-access-option-content">
-										<div className="wallet-access-option-icon">
-											<Globe size={20} />
-										</div>
-										<div className="wallet-access-option-text">
-											<div className="wallet-access-option-title">Public Mode</div>
-											<div className="wallet-access-option-description">Open to all wallets; block exceptions</div>
-										</div>
-										<div className="wallet-access-option-radio">
-											<div className={`radio-button ${walletAccessMode === 'public' ? 'selected' : ''}`} />
-										</div>
-									</div>
+						{/* Public Mode Option */}
+						<div
+							className={`wallet-access-option ${walletAccessMode === 'public' ? 'selected' : ''}`}
+							onClick={() => setWalletAccessMode('public')}
+						>
+							<div className="wallet-access-option-content">
+								<div className="wallet-access-option-icon">
+									<Globe size={20} />
+								</div>
+								<div className="wallet-access-option-text">
+									<div className="wallet-access-option-title">Public Mode</div>
+									<div className="wallet-access-option-description">Open to all wallets; block exceptions</div>
+								</div>
+								<div className="wallet-access-option-radio">
+									<div className={`radio-button ${walletAccessMode === 'public' ? 'selected' : ''}`} />
 								</div>
 							</div>
 						</div>
@@ -2931,7 +2922,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 						onClick={() => refreshSupplyState({ withHistory: true })}
 						disabled={isRefreshingSupply}
 						variant="surface"
-						size="compact"
+
 					>
 						{isRefreshingSupply ? (
 							<Loader2 size={14} className="animate-spin" />

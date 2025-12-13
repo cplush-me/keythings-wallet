@@ -19,7 +19,7 @@ import {
 	type WalletDefaultLayout
 } from '~/lib/settings';
 import { secureLogger } from '~/lib/secure-logger';
-import { Button } from '~/components/shadcn';
+import { Button } from '@keythings/extension-ui';
 import { applyWalletPreferencesToDom } from './applyWalletPreferences';
 import { PopupShellAction } from './components/PopupShellAction';
 import { PopupPageHeader } from './components/PopupPageHeader';
@@ -268,7 +268,6 @@ export default function Preferences({ onClose }: PreferencesProps) {
 							className="settings-dropdown-trigger"
 							onClick={() => handleDropdownToggle('theme')}
 							variant="surface"
-							size="compact"
 							aria-label="Select wallet theme"
 							aria-haspopup="listbox"
 							aria-expanded={openDropdown === 'theme'}
@@ -298,7 +297,6 @@ export default function Preferences({ onClose }: PreferencesProps) {
 											setOpenDropdown(null);
 										}}
 										variant="surface"
-										size="compact"
 										role="option"
 										aria-selected={settings.theme === option.value}
 									>
@@ -329,7 +327,6 @@ export default function Preferences({ onClose }: PreferencesProps) {
 							className="settings-dropdown-trigger"
 							onClick={() => handleDropdownToggle('layout')}
 							variant="surface"
-							size="compact"
 							aria-label="Select wallet layout"
 							aria-haspopup="listbox"
 							aria-expanded={openDropdown === 'layout'}
@@ -360,7 +357,6 @@ export default function Preferences({ onClose }: PreferencesProps) {
 											setOpenDropdown(null);
 										}}
 										variant="surface"
-										size="compact"
 										role="option"
 										aria-selected={settings.defaultLayout === option.value}
 									>
@@ -391,7 +387,6 @@ export default function Preferences({ onClose }: PreferencesProps) {
 							className="settings-dropdown-trigger"
 							onClick={() => handleDropdownToggle('language')}
 							variant="surface"
-							size="compact"
 							aria-label="Select language"
 							aria-haspopup="listbox"
 							aria-expanded={openDropdown === 'language'}
@@ -421,7 +416,6 @@ export default function Preferences({ onClose }: PreferencesProps) {
 											setOpenDropdown(null);
 										}}
 										variant="surface"
-										size="compact"
 										role="option"
 										aria-selected={settings.language === option.value}
 									>
@@ -452,7 +446,6 @@ export default function Preferences({ onClose }: PreferencesProps) {
 							className="settings-dropdown-trigger"
 							onClick={() => handleDropdownToggle('fontFamily')}
 							variant="surface"
-							size="compact"
 							aria-label="Select font family"
 							aria-haspopup="listbox"
 							aria-expanded={openDropdown === 'fontFamily'}
@@ -482,7 +475,6 @@ export default function Preferences({ onClose }: PreferencesProps) {
 											setOpenDropdown(null);
 										}}
 										variant="surface"
-										size="compact"
 										role="option"
 										aria-selected={settings.fontFamily === option.value}
 									>

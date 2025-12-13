@@ -87,8 +87,8 @@ section[role="tabpanel"][hidden] {
 .virtualized-card-list,
 .token-tab-container {
   flex: 1;
-  height: 100%;
-  min-height: 0;
+  height: auto;
+  min-height: 100%;
   width: 100%;
   /* Ensure full width */
 }

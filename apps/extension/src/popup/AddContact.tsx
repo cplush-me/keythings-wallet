@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { ArrowLeft, ChevronDown, Loader2, Plus, UserRoundPlus } from 'lucide-react';
-import { Button, Input, Textarea } from '~/components/shadcn';
+import { Button, Input, Textarea } from '@keythings/extension-ui';
 import { PopupShellAction } from '~/popup/components/PopupShellAction';
 import { PopupPageHeader } from '~/popup/components/PopupPageHeader';
 import { PayoutMethodSelector } from './components/PayoutMethodSelector';
@@ -213,96 +213,92 @@ const AddContact: React.FC<AddContactProps> = ({ onComplete, initialAddress, onB
 			onBack={onBack}
 			footer={footerContent}
 		>
-			<div className="add-contact-page">
-				<PopupPageHeader
-					title="Add contact"
-					subtitle="Save a new address to your contacts"
-				/>
-				<section className="add-contact-section">
-					<form
-						id="add-contact-form"
-						className="add-contact-form"
-						onSubmit={handleSubmit}
-						noValidate
-					>
-						{errors.form ? (
-							<div className="add-contact-form-error" role="alert">
-								{errors.form}
-							</div>
-						) : null}
+			<PopupPageHeader
+				title="Add contact"
+				subtitle="Save a new address to your contacts"
+			/>
+			<form
+				id="add-contact-form"
+				className="page-form add-contact-form"
+				onSubmit={handleSubmit}
+				noValidate
+			>
+				{errors.form ? (
+					<div className="add-contact-form-error" role="alert">
+						{errors.form}
+					</div>
+				) : null}
 
-						{/* Network */}
-						<div className="token-field-section">
-							<h3 className="add-contact-label">Network</h3>
-							<PayoutMethodSelector
-								payoutMethod={{
-									id: form.network,
-									label: NETWORK_OPTIONS.find((o) => o.value === form.network)?.label ?? 'Unknown',
-									iconUrl: getNetworkIconUrl(form.network),
-									subtitle: NETWORK_OPTIONS.find((o) => o.value === form.network)?.subtitle
-								}}
-								onClick={() => setIsNetworkMenuOpen(true)}
-							/>
-						</div>
+				{/* Network */}
+				<div className="token-field-section">
+					<h3 className="add-contact-label">Network</h3>
+					<PayoutMethodSelector
+						payoutMethod={{
+							id: form.network,
+							label: NETWORK_OPTIONS.find((o) => o.value === form.network)?.label ?? 'Unknown',
+							iconUrl: getNetworkIconUrl(form.network),
+							subtitle: NETWORK_OPTIONS.find((o) => o.value === form.network)?.subtitle
+						}}
+						onClick={() => setIsNetworkMenuOpen(true)}
+					/>
+				</div>
 
-						{errors.network ? (
-							<span className="add-contact-field-error" role="alert">
-								{errors.network}
-							</span>
-						) : null}
+				{errors.network ? (
+					<span className="add-contact-field-error" role="alert">
+						{errors.network}
+					</span>
+				) : null}
 
-						{/* Name */}
-						<div className="add-contact-label">
-							<label htmlFor="contact-name">Name</label>
-							<Input
-								id="contact-name"
-								type="text"
-								className="add-contact-input"
-								placeholder="Keeta Labs"
-								value={form.name}
-								onChange={handleInputChange('name')}
-								disabled={isSubmitting}
-							/>
-							{errors.name ? (
-								<span className="add-contact-field-error" role="alert">
-									{errors.name}
-								</span>
-							) : null}
-						</div>
+				{/* Name */}
+				<div className="add-contact-label">
+					<label htmlFor="contact-name">Name</label>
+					<Input
+						id="contact-name"
+						type="text"
+						className="add-contact-input"
+						placeholder="Keeta Labs"
+						value={form.name}
+						onChange={handleInputChange('name')}
+						disabled={isSubmitting}
+					/>
+					{errors.name ? (
+						<span className="add-contact-field-error" role="alert">
+							{errors.name}
+						</span>
+					) : null}
+				</div>
 
-						{/* Address */}
-						<div className="add-contact-label">
-							<label htmlFor="contact-address">
-								{form.network === 'keeta'
-									? 'Keeta address'
-									: form.network === 'base'
-										? 'Base address'
-										: 'Ethereum address'}
-							</label>
-							<Textarea
-								id="contact-address"
-								className="add-contact-textarea"
-								placeholder={
-									form.network === 'keeta'
-										? 'Paste a Keeta public key'
-										: form.network === 'base'
-											? 'Paste a Base address (0x...)'
-											: 'Paste an Ethereum address (0x...)'
-								}
-								rows={3}
-								value={form.address}
-								onChange={handleInputChange('address')}
-								disabled={isSubmitting}
-							/>
-							{errors.address ? (
-								<span className="add-contact-field-error" role="alert">
-									{errors.address}
-								</span>
-							) : null}
-						</div>
-					</form>
-				</section>
-			</div>
+				{/* Address */}
+				<div className="add-contact-label">
+					<label htmlFor="contact-address">
+						{form.network === 'keeta'
+							? 'Keeta address'
+							: form.network === 'base'
+								? 'Base address'
+								: 'Ethereum address'}
+					</label>
+					<Textarea
+						id="contact-address"
+						className="add-contact-textarea"
+						placeholder={
+							form.network === 'keeta'
+								? 'Paste a Keeta public key'
+								: form.network === 'base'
+									? 'Paste a Base address (0x...)'
+									: 'Paste an Ethereum address (0x...)'
+						}
+						rows={3}
+						value={form.address}
+						onChange={handleInputChange('address')}
+						disabled={isSubmitting}
+					/>
+					{errors.address ? (
+						<span className="add-contact-field-error" role="alert">
+							{errors.address}
+						</span>
+					) : null}
+				</div>
+			</form>
 			{isNetworkMenuOpen && (
 				<div className="add-contact-network-menu-backdrop" onClick={() => setIsNetworkMenuOpen(false)}>
 					<div
@@ -316,7 +312,6 @@ const AddContact: React.FC<AddContactProps> = ({ onComplete, initialAddress, onB
 							<Button
 								type="button"
 								variant="ghost"
-								size="compact"
 								className="add-contact-network-menu-close"
 								onClick={() => setIsNetworkMenuOpen(false)}
 							>

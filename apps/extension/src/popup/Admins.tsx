@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, Loader2, Plus, Trash2, Shield } from 'lucide-react';
-import { Button } from '~/components/shadcn';
+import { Button } from '@keythings/extension-ui';
 import './components/contacts-row.css';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
@@ -352,7 +352,6 @@ const Admins: React.FC<AdminsProps> = ({
 					className="contacts-add-text"
 					onClick={handleAddAdmin}
 					variant="surface"
-					size="compact"
 				>
 					<Plus size={14} />
 					Add an admin

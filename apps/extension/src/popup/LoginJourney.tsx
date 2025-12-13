@@ -21,7 +21,7 @@ import { parseSecretInput } from '~/lib/secret-parsing';
 import { copyTextToClipboardSecure, CLIPBOARD_CLEAR_DELAY_MS } from '~/lib/clipboard';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/useSlidingPanels';
 import { v4 as uuidv4 } from 'uuid';
-import { BackButton, Button, Input } from '~/components/shadcn';
+import { BackButton, Button, Input } from '@keythings/extension-ui';
 import ActionButton from './components/ActionButton';
 
 import {
@@ -40,7 +40,8 @@ import {
 	KeySquare,
 	ListChecks,
 	WandSparkles,
-	CheckCircle2
+	CheckCircle2,
+	ChevronDown
 } from 'lucide-react';
 import { secureLogger } from '~/lib/secure-logger';
 
@@ -209,7 +210,7 @@ const PasswordInput: React.FC<{
 					onClick={onToggleVisibility}
 					title={showPassword ? 'Hide password' : 'Show password'}
 					variant="surface"
-					size="compact"
+
 				>
 					{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
 				</Button>
@@ -218,8 +219,11 @@ const PasswordInput: React.FC<{
 				<div className={`password-strength ${strengthClass}`}>
 					<div className="password-strength-bar">
 						{strength && value ? (
-							<div className={`password-strength-fill password-strength-fill--${strength.valid ? 'strong' : strength.score >= 3 ? 'medium' : 'weak'
-							}`} />
+							<div
+								className={`password-strength-fill password-strength-fill--${
+									strength.valid ? 'strong' : strength.score >= 3 ? 'medium' : 'weak'
+								}`}
+							/>
 						) : null}
 					</div>
 					<span>{strength && value ? strength.feedback : ''}</span>
@@ -344,6 +348,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 	const [challengeComplete, setChallengeComplete] = React.useState(false);
 
 	// Wallet dropdown state
+	const [showWalletPicker, setShowWalletPicker] = React.useState(false);
 
 	const hasReachedWalletLimit = wallets.length >= MAX_WALLETS;
 
@@ -957,7 +962,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 		return (
 			<div className="journey-navbar">
 				<div className="journey-navbar-left">
-					<BackButton onClick={goBack} icon={<ArrowLeft size={14} />}>
+					<BackButton onClick={goBack}>
 						Back
 					</BackButton>
 				</div>
@@ -1397,19 +1402,62 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 							) : (
 								<div className="journey-input-group">
 									<label htmlFor="walletSelect">Select wallet</label>
-									<select
-										id="walletSelect"
-										value={selectedWalletId || ''}
-										onChange={(e) => setSelectedWalletId(e.target.value)}
-										className="flex h-9 w-full rounded-md border border-border bg-transparent px-3 py-1 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50 md:text-sm input-full"
-									>
-										<option value="" disabled>Select a wallet...</option>
-										{wallets.map((wallet) => (
-											<option key={wallet.id} value={wallet.id}>
-												{wallet.name} ({shortIdentifier(wallet.address)})
-											</option>
-										))}
-									</select>
+									<div className="relative">
+										<button
+											type="button"
+											id="walletSelect"
+											onClick={() => setShowWalletPicker(true)}
+											className="flex h-12 w-full items-center justify-between rounded-xl border border-border bg-surface-secondary px-4 text-sm font-medium transition-colors hover:bg-surface-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+										>
+											<span className="truncate">
+												{wallets.find(w => w.id === selectedWalletId)?.name
+													? `${wallets.find(w => w.id === selectedWalletId)?.name} (${shortIdentifier(wallets.find(w => w.id === selectedWalletId)?.address || '')})`
+													: 'Select a wallet...'}
+											</span>
+											<ChevronDown size={16} className="text-muted-foreground ml-2 flex-shrink-0" />
+										</button>
+									</div>
+
+									{/* Wallet Picker Slide-up Panel */}
+									{showWalletPicker && (
+										<div className="wallet-picker-backdrop" onClick={() => setShowWalletPicker(false)}>
+											<div className="wallet-picker-panel" onClick={e => e.stopPropagation()}>
+												<div className="wallet-picker-header">
+													<h3 className="text-lg font-semibold">Select Wallet</h3>
+													<button
+														type="button"
+														onClick={() => setShowWalletPicker(false)}
+														className="p-2 -mr-2 text-muted-foreground hover:text-foreground"
+													>
+														<ChevronDown size={20} />
+													</button>
+												</div>
+												<div className="wallet-picker-list">
+													{wallets.map((wallet) => (
+														<button
+															key={wallet.id}
+															type="button"
+															onClick={() => {
+																setSelectedWalletId(wallet.id);
+																setShowWalletPicker(false);
+															}}
+															className={`wallet-picker-item ${selectedWalletId === wallet.id ? 'selected' : ''}`}
+														>
+															<div className="flex flex-col items-start gap-1">
+																<span className="font-medium">{wallet.name}</span>
+																<span className="text-xs text-muted-foreground font-mono">
+																	{shortIdentifier(wallet.address)}
+																</span>
+															</div>
+															{selectedWalletId === wallet.id && (
+																<Check size={16} className="text-accent" />
+															)}
+														</button>
+													))}
+												</div>
+											</div>
+										</div>
+									)}
 								</div>
 							)}
 							<div className="journey-input-group journey-input-group--unlock-password">
@@ -1461,7 +1509,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 			{banner ? (
 				<div className={`journey-banner journey-banner--${banner.type}`}>
 					<span>{banner.message}</span>
-					<Button className="journey-banner-close" type="button" onClick={handleDismissBanner} aria-label="Dismiss message" variant="ghost" size="compact">
+					<Button className="journey-banner-close" type="button" onClick={handleDismissBanner} aria-label="Dismiss message" variant="ghost">
 						×
 					</Button>
 				</div>

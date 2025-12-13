@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { PopupShellAction } from '~/popup/components/PopupShellAction';
 import { PopupPageHeader } from '~/popup/components/PopupPageHeader';
-import { Button, Input, Card } from '~/components/shadcn';
+import { Button, Input, Card } from '@keythings/extension-ui';
 import { z } from 'zod';
 import { useUserClient } from '~/lib/use-user-client';
 import {
@@ -847,7 +847,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 							<div className="contacts-empty">
 								<AlertCircle size={18} />
 								<p>{certificateError}</p>
-								<Button type="button" variant="surface" size="compact" onClick={() => void loadCertificates()}>
+								<Button type="button" variant="surface" onClick={() => void loadCertificates()}>
 									<RefreshCw size={14} />
 									<span>Retry</span>
 								</Button>
@@ -966,7 +966,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 							>
 								<AlertCircle size={24} className="certificates-region-error-icon" />
 								<p className="certificates-region-error-text">{regionsError}</p>
-								<Button type="button" variant="surface" size="compact" onClick={() => void loadRegions()}>
+								<Button type="button" variant="surface" onClick={() => void loadRegions()}>
 									<RefreshCw size={14} style={{ marginRight: 6 }} />
 									Retry
 								</Button>
@@ -998,7 +998,6 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 												key={region.code}
 												type="button"
 												variant="surface"
-												size="compact"
 												onClick={() => handleRegionSelect(region)}
 												className="certificates-region-button"
 											>
@@ -1058,7 +1057,6 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 													key={provider.id}
 													type="button"
 													variant="surface"
-													size="compact"
 													className="token-card token-card--clickable certificates-provider-card"
 													onClick={() => {
 														if (!connecting) {

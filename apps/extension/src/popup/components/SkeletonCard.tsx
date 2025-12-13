@@ -1,5 +1,5 @@
 import React from 'react';
-import { Skeleton } from '~/components/shadcn';
+import { Skeleton } from '@keythings/extension-ui';
 
 interface SkeletonCardProps {
 	className?: string;

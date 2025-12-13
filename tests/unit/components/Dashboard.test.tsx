@@ -62,37 +62,40 @@ vi.mock('~/lib/settings', () => ({
 }));
 
 // Mock ALL sub-components to isolate Dashboard logic
-vi.mock('~/popup/components/BottomNavbar', () => ({ default: () => <div data-testid="bottom-navbar">Bottom Nav</div> }));
-vi.mock('~/popup/SendFlow', () => ({ default: () => <div data-testid="send-flow">Send Flow</div> }));
-vi.mock('~/popup/Swap', () => ({ default: () => <div data-testid="swap-page">Swap Page</div> }));
-vi.mock('~/popup/ManageStorage', () => ({ default: () => <div data-testid="manage-storage">Manage Storage</div> }));
-vi.mock('~/popup/Profile', () => ({ default: () => <div data-testid="profile-page">Profile</div> }));
-vi.mock('~/popup/Certificates', () => ({ default: () => <div data-testid="certificates-page">Certificates</div> }));
-vi.mock('~/popup/Settings', () => ({ default: () => <div data-testid="settings-page">Settings</div> }));
-vi.mock('~/popup/Preferences', () => ({ default: () => <div data-testid="preferences-page">Preferences</div> }));
-vi.mock('~/popup/Contacts', () => ({ default: () => <div data-testid="contacts-page">Contacts</div> }));
-vi.mock('~/popup/AddContact', () => ({ default: () => <div data-testid="add-contact">Add Contact</div> }));
-vi.mock('~/popup/AddResolver', () => ({ default: () => <div data-testid="add-resolver">Add Resolver</div> }));
-vi.mock('~/popup/ConnectedDapps', () => ({ default: () => <div data-testid="dapps-page">Connected Dapps</div> }));
-vi.mock('~/popup/Developer', () => ({ default: () => <div data-testid="developer-page">Developer Tools</div> }));
-vi.mock('~/popup/History', () => ({ default: () => <div data-testid="history-page">History</div> }));
-vi.mock('~/popup/ManageTokens', () => ({ default: () => <div data-testid="manage-tokens">Manage Tokens</div> }));
-vi.mock('~/popup/CreateToken', () => ({ default: () => <div data-testid="create-token">Create Token</div> }));
-vi.mock('~/popup/BuyOnRamp', () => ({ default: () => <div data-testid="buy-page">Buy Page</div> }));
-vi.mock('~/popup/CreateStorage', () => ({ default: () => <div data-testid="create-storage">Create Storage</div> }));
-vi.mock('~/popup/ReceiveFlow', () => ({ default: () => <div data-testid="receive-flow">Receive Flow</div> }));
+vi.mock('~/popup/components/BottomNavbar', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'bottom-navbar' }, 'Bottom Nav') }; });
+vi.mock('~/popup/SendFlow', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'send-flow' }, 'Send Flow') }; });
+vi.mock('~/popup/Swap', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'swap-page' }, 'Swap Page') }; });
+vi.mock('~/popup/ManageStorage', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'manage-storage' }, 'Manage Storage') }; });
+vi.mock('~/popup/Profile', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'profile-page' }, 'Profile') }; });
+vi.mock('~/popup/Certificates', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'certificates-page' }, 'Certificates') }; });
+vi.mock('~/popup/Settings', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'settings-page' }, 'Settings') }; });
+vi.mock('~/popup/Preferences', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'preferences-page' }, 'Preferences') }; });
+vi.mock('~/popup/Contacts', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'contacts-page' }, 'Contacts') }; });
+vi.mock('~/popup/AddContact', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'add-contact' }, 'Add Contact') }; });
+vi.mock('~/popup/AddResolver', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'add-resolver' }, 'Add Resolver') }; });
+vi.mock('~/popup/ConnectedDapps', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'dapps-page' }, 'Connected Dapps') }; });
+vi.mock('~/popup/Developer', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'developer-page' }, 'Developer Tools') }; });
+vi.mock('~/popup/History', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'history-page' }, 'History') }; });
+vi.mock('~/popup/ManageTokens', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'manage-tokens' }, 'Manage Tokens') }; });
+vi.mock('~/popup/CreateToken', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'create-token' }, 'Create Token') }; });
+vi.mock('~/popup/BuyOnRamp', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'buy-page' }, 'Buy Page') }; });
+vi.mock('~/popup/CreateStorage', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'create-storage' }, 'Create Storage') }; });
+vi.mock('~/popup/ReceiveFlow', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'receive-flow' }, 'Receive Flow') }; });
 
 // Mock specialized hooks if needed
-vi.mock('~/popup/hooks/useSlidingPanels', () => ({
-    useSlidingPanels: vi.fn(() => ({
-        active: 'overview', // Add this!
-        activePanel: 'overview',
-        direction: 'forward',
-        navigate: vi.fn(),
-        Panel: ({ children, id }: any) => <div data-panel-id={id}>{children}</div>
-    })),
-    SLIDING_PANEL_TRANSITION_DURATION: 0
-}));
+vi.mock('~/popup/hooks/useSlidingPanels', () => {
+    const React = require('react');
+    return {
+        useSlidingPanels: vi.fn(() => ({
+            active: 'overview',
+            activePanel: 'overview',
+            direction: 'forward',
+            navigate: vi.fn(),
+            Panel: ({ children, id }: any) => React.createElement('div', { 'data-panel-id': id }, children)
+        })),
+        SLIDING_PANEL_TRANSITION_DURATION: 0
+    };
+});
 
 describe('Dashboard', () => {
     beforeEach(() => {

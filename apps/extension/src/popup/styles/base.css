@@ -1,5 +1,6 @@
 @import '../../styles/tokens.css';
 @import './typography.css';
+@import './page-layout.css';
 
 .keeta-theme-shell {
   margin: 0;

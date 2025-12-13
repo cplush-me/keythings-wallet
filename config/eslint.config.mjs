@@ -27,7 +27,9 @@ const baseConfig = {
 				'../tsconfig.app.json',
 				'../apps/mobile/tsconfig.json',
 				'../packages/mobile-ui/tsconfig.json',
-				'../packages/wallet-core/tsconfig.eslint.json'
+				'../packages/wallet-core/tsconfig.eslint.json',
+				'../packages/wallet-core/tsconfig.tests.json',
+				'../packages/extension-ui/tsconfig.json'
 			],
 			tsconfigRootDir: __dirname
 		}
@@ -150,17 +152,17 @@ export default [
 						{
 							name: '~/styles/ui-primitives.css',
 							message:
-								'Import UI primitives via ~/components/ui/styles.css; do not pull ui-primitives.css directly from feature code.'
+								'Import UI primitives via @keythings/extension-ui/styles.css; do not pull ui-primitives.css directly from feature code.'
 						},
 						{
 							name: '../../styles/ui-primitives.css',
 							message:
-								'Import UI primitives via ~/components/ui/styles.css; do not pull ui-primitives.css directly from feature code.'
+								'Import UI primitives via @keythings/extension-ui/styles.css; do not pull ui-primitives.css directly from feature code.'
 						},
 						{
 							name: '../styles/ui-primitives.css',
 							message:
-								'Import UI primitives via ~/components/ui/styles.css; do not pull ui-primitives.css directly from feature code.'
+								'Import UI primitives via @keythings/extension-ui/styles.css; do not pull ui-primitives.css directly from feature code.'
 						}
 					],
 					patterns: [
@@ -175,13 +177,13 @@ export default [
 								'@nextui-org/*'
 							],
 							message:
-								'Use shared primitives from ~/components/ui instead of third-party UI kits.'
+								'Use shared primitives from @keythings/extension-ui instead of third-party UI kits.'
 						},
 						{
-							group: ['~/components/**'],
+							group: ['~/components/shadcn/**'],
 							importNames: ['*'],
 							message:
-								'Import shared primitives from ~/components/ui. Feature-scoped components should live under src/popup/components/** and be imported relatively.'
+								'Import shared primitives from @keythings/extension-ui.'
 						}
 					]
 				}
@@ -191,17 +193,17 @@ export default [
 				{
 					selector: 'JSXElement OpeningElement[name.name="button"]',
 					message:
-						'Use shared Button from ~/components/ui instead of raw <button> in src/popup/**'
+						'Use shared Button from @keythings/extension-ui instead of raw <button> in src/popup/**'
 				},
 				{
 					selector: 'JSXElement OpeningElement[name.name="input"]',
 					message:
-						'Use shared Input from ~/components/ui instead of raw <input> in src/popup/**'
+						'Use shared Input from @keythings/extension-ui instead of raw <input> in src/popup/**'
 				},
 				{
 					selector: 'JSXElement OpeningElement[name.name="textarea"]',
 					message:
-						'Use shared Textarea from ~/components/ui instead of raw <textarea> in src/popup/**'
+						'Use shared Textarea from @keythings/extension-ui instead of raw <textarea> in src/popup/**'
 				},
 				{
 					selector: 'Literal[value=/var\\(--/]',
@@ -233,6 +235,52 @@ export default [
 			'@typescript-eslint/consistent-indexed-object-style': 'off',
 			'@typescript-eslint/return-await': 'off',
 			'spaced-comment': 'off'
+		}
+	},
+	{
+		files: ['apps/mobile/**/*.{js,jsx}'],
+		languageOptions: {
+			parserOptions: {
+				ecmaVersion: 'latest',
+				sourceType: 'module',
+				ecmaFeatures: {
+					jsx: true
+				}
+			},
+			globals: {
+				...globals.browser,
+				...globals.node
+			}
+		},
+		rules: {
+			'@stylistic/indent': 'off'
+		}
+	},
+	{
+		files: ['packages/extension-ui/**/*.{ts,tsx}'],
+		languageOptions: {
+			parser: tsParser,
+			parserOptions: {
+				ecmaVersion: 'latest',
+				sourceType: 'module',
+				project: [path.join(__dirname, '..', 'packages/extension-ui/tsconfig.json')],
+				tsconfigRootDir: __dirname
+			},
+			globals: {
+				...globals.browser,
+				...globals.node,
+				...globals.webextensions
+			}
+		},
+		plugins: {
+			react: reactPlugin,
+			'react-hooks': reactHooksPlugin,
+			'jsx-a11y': jsxA11yPlugin
+		},
+		settings: {
+			react: {
+				version: 'detect'
+			}
 		}
 	},
 	{
@@ -278,6 +326,12 @@ export default [
 	},
 	{
 		files: ['packages/wallet-core/src/utils/safe-json.ts'],
+		rules: {
+			'no-restricted-syntax': 'off'
+		}
+	},
+	{
+		files: ['apps/mobile/lib/safe-json.ts'],
 		rules: {
 			'no-restricted-syntax': 'off'
 		}

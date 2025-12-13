@@ -1,6 +1,7 @@
 import React from 'react';
 import { Globe2, Loader2, PlugZap } from 'lucide-react';
-import { Button } from '~/components/shadcn';
+import { Button } from '@keythings/extension-ui';
+import { PopupPageHeader } from './components/PopupPageHeader';
 import './components/contacts-row.css';
 import { useMountedRef } from '~/lib/use-mounted-ref';
 import { RuntimeMessagingUnavailableError, sendRuntimeMessage } from '~/lib/runtime-messaging';
@@ -153,13 +154,11 @@ const ConnectedDapps: React.FC = () => {
 	);
 
 	return (
-		<div className="connected-dapps-content">
-			<div className="unified-page-header">
-				<h1>Connected dapps</h1>
-				<p>
-					Review the websites that you connected your wallet.
-				</p>
-			</div>
+		<>
+			<PopupPageHeader
+				title="Connected dapps"
+				subtitle="Review the websites that you connected your wallet."
+			/>
 
 			<div className="connected-dapps-list">
 				{error ? (
@@ -224,7 +223,7 @@ const ConnectedDapps: React.FC = () => {
 					</div>
 				</div>
 			</div>
-		</div>
+		</>
 	);
 };
 

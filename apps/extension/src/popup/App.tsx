@@ -25,7 +25,7 @@ import BuilderPublishRequest from './BuilderPublishRequest';
 import NetworkSwitchRequest from './NetworkSwitchRequest';
 import SetInfoRequest from './SetInfoRequest';
 import NetworkStatusBanner from './components/NetworkStatusBanner';
-import { Button, Input } from '~/components/shadcn';
+import { Button, Input } from '@keythings/extension-ui';
 import { usePendingApprovals } from './usePendingApprovals';
 import { usePendingRequests } from './usePendingRequests';
 import type { ApprovalDecision } from '~/types/approvals';
@@ -873,7 +873,7 @@ const AppContent: React.FC = () => {
 													onClick={() => setShowUnlockPassword((value) => !value)}
 													aria-label={showUnlockPassword ? 'Hide password' : 'Show password'}
 													variant="surface"
-													size="compact"
+
 												>
 													{showUnlockPassword ? <EyeOff size={16} /> : <Eye size={16} />}
 												</Button>
@@ -905,7 +905,7 @@ const AppContent: React.FC = () => {
 											className="journey-inline-button"
 											onClick={handleLogout}
 											variant="surface"
-											size="compact"
+
 										>
 											<ArrowRightLeft size={16} />
 											<span>Switch account</span>

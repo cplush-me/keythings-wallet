@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { BackButton } from '@keythings/extension-ui';
 import './PopupShellAction.css';
 
 interface PopupShellActionProps {
@@ -24,17 +24,16 @@ export const PopupShellAction: React.FC<PopupShellActionProps> = ({
 		return new URLSearchParams(window.location.search).get('view') === 'sidepanel';
 	}, []);
 
-	return(
+	return (
 		<div className={`popup-shell-action ${isSidePanel ? 'popup-shell-action--sidepanel' : ''} ${className || ''}`}>
 			{/* Universal Navbar */}
 			{(title || onBack) && (
 				<header className="popup-shell-action-navbar">
 					<div className="popup-shell-action-navbar-left">
 						{onBack && (
-							<button onClick={onBack} className="popup-back-button" type="button">
-								<ArrowLeft size={16} />
-								<span>Back</span>
-							</button>
+							<BackButton onClick={onBack} className="popup-back-button">
+								Back
+							</BackButton>
 						)}
 					</div>
 					<div className="popup-shell-action-navbar-right">

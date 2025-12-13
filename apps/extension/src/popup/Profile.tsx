@@ -16,7 +16,7 @@ import {
 	HardDrive,
 	FileText
 } from 'lucide-react';
-import { Button } from '~/components/shadcn';
+import { Button } from '@keythings/extension-ui';
 import { getActiveWalletName } from '~/lib/wallet-info';
 import { secureLogger } from '~/lib/secure-logger';
 

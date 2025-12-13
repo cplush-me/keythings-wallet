@@ -1,7 +1,7 @@
 import React from 'react';
 import { CheckCircle2, HardDrive, Loader2 } from 'lucide-react';
 import { z } from 'zod';
-import { Button, Checkbox, Input } from '~/components/shadcn';
+import { Button, Checkbox, Input } from '@keythings/extension-ui';
 import { useUserClient } from '~/lib/use-user-client';
 import { useMountedRef } from '~/lib/use-mounted-ref';
 import { sanitizeAndReportInput } from '~/lib/ui-security';
@@ -301,60 +301,55 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 	// Footer rendered internally
 
 	return (
-		<div className="create-storage-content">
-			<div className="contacts-content">
-				<div className="p-4 pt-0">
-					<PopupPageHeader
-						title="Create Storage"
-						subtitle="Provision a storage account using the KeetaNet SDK."
+		<>
+			<PopupPageHeader
+				title="Create Storage"
+				subtitle="Provision a storage account using the KeetaNet SDK."
+			/>
+			<form className="page-form add-contact-form" id="createStorageForm" onSubmit={handleSubmit} noValidate>
+				{errors.form ? (
+					<div className="add-contact-form-error" role="alert">
+						{errors.form}
+					</div>
+				) : null}
+
+				<div className="add-contact-label">
+					<label htmlFor="storage-name">Storage name</label>
+					<Input
+						id="storage-name"
+						type="text"
+						className="add-contact-input"
+						value={formState.name}
+						onChange={(event) => updateField('name', event.target.value)}
+						placeholder="DEX Storage Account"
+						disabled={isSubmitting}
 					/>
+					{errors.name ? (
+						<span className="add-contact-field-error" role="alert">
+							{errors.name}
+						</span>
+					) : null}
 				</div>
 
-				<section className="add-contact-section">
-					<form className="add-contact-form" id="createStorageForm" onSubmit={handleSubmit} noValidate>
-						{errors.form ? (
-							<div className="add-contact-form-error" role="alert">
-								{errors.form}
-							</div>
-						) : null}
+				<div className="add-contact-label">
+					<label htmlFor="storage-description">Description</label>
+					<Input
+						id="storage-description"
+						type="text"
+						className="add-contact-input"
+						value={formState.description}
+						onChange={(event) => updateField('description', event.target.value)}
+						placeholder="Describe how this storage account will be used"
+						disabled={isSubmitting}
+					/>
+					{errors.description ? (
+						<span className="add-contact-field-error" role="alert">
+							{errors.description}
+						</span>
+					) : null}
+				</div>
 
-						<div className="add-contact-label">
-							<label htmlFor="storage-name">Storage name</label>
-							<Input
-								id="storage-name"
-								type="text"
-								className="add-contact-input"
-								value={formState.name}
-								onChange={(event) => updateField('name', event.target.value)}
-								placeholder="DEX Storage Account"
-								disabled={isSubmitting}
-							/>
-							{errors.name ? (
-								<span className="add-contact-field-error" role="alert">
-									{errors.name}
-								</span>
-							) : null}
-						</div>
-
-						<div className="add-contact-label">
-							<label htmlFor="storage-description">Description</label>
-							<Input
-								id="storage-description"
-								type="text"
-								className="add-contact-input"
-								value={formState.description}
-								onChange={(event) => updateField('description', event.target.value)}
-								placeholder="Describe how this storage account will be used"
-								disabled={isSubmitting}
-							/>
-							{errors.description ? (
-								<span className="add-contact-field-error" role="alert">
-									{errors.description}
-								</span>
-							) : null}
-						</div>
-
-						{/* <div className="add-contact-label">
+				{/* <div className="add-contact-label">
 							<label htmlFor="storage-metadata">Metadata (optional)</label>
 							<Textarea
 								id="storage-metadata"
@@ -372,77 +367,74 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 							) : null}
 						</div> */}
 
-						<div className="add-contact-label">
-							<label>Default permissions</label>
-							<div className="permissions-list">
-								{PERMISSION_OPTIONS.map((permission) => (
-									<div key={permission.id} className="permission-item">
-										<Checkbox
-											className="permission-checkbox"
-											checked={selectedPermissions.includes(permission.id)}
-											onCheckedChange={(value) => togglePermission(permission.id, value)}
-											disabled={isSubmitting}
-											label={
-												<div className="permission-description">
-													<div className="permission-title">{permission.label}</div>
-													<div className="permission-subtitle">{permission.description}</div>
-												</div>
-											}
-										/>
-									</div>
-								))}
+				<div className="add-contact-label">
+					<label>Default permissions</label>
+					<div className="permissions-list">
+						{PERMISSION_OPTIONS.map((permission) => (
+							<div key={permission.id} className="permission-item">
+								<Checkbox
+									className="permission-checkbox"
+									checked={selectedPermissions.includes(permission.id)}
+									onCheckedChange={(value) => togglePermission(permission.id, value)}
+									disabled={isSubmitting}
+									label={
+										<div className="permission-description">
+											<div className="permission-title">{permission.label}</div>
+											<div className="permission-subtitle">{permission.description}</div>
+										</div>
+									}
+								/>
 							</div>
-							{errors.permissions ? (
-								<span className="add-contact-field-error" role="alert">
-									{errors.permissions}
-								</span>
-							) : null}
+						))}
+					</div>
+					{errors.permissions ? (
+						<span className="add-contact-field-error" role="alert">
+							{errors.permissions}
+						</span>
+					) : null}
+				</div>
+
+				{createdAddress ? (
+					<div className="journey-wallet-summary" role="status" aria-live="polite" style={{ marginTop: 16 }}>
+						<div className="journey-wallet-address">
+							<CheckCircle2 size={16} className="mr-2" />
+							<span>Storage created:</span>
 						</div>
+						<div className="journey-wallet-address">{createdAddress}</div>
+						<div className="token-card-actions" style={{ marginTop: 8 }}>
+							<Button
+								type="button"
+								variant="surface"
 
-						{createdAddress ? (
-							<div className="journey-wallet-summary" role="status" aria-live="polite" style={{ marginTop: 16 }}>
-								<div className="journey-wallet-address">
-									<CheckCircle2 size={16} className="mr-2" />
-									<span>Storage created:</span>
-								</div>
-								<div className="journey-wallet-address">{createdAddress}</div>
-								<div className="token-card-actions" style={{ marginTop: 8 }}>
-									<Button
-										type="button"
-										variant="surface"
-										size="compact"
-										onClick={() => {
-											if (navigator?.clipboard?.writeText) {
-												void navigator.clipboard.writeText(createdAddress).catch(() => {
-													// clipboard failures are non-critical; no-op
-												});
-											}
-										}}
-										disabled={isSubmitting}
-									>
-										Copy address
-									</Button>
-									<Button
-										type="button"
-										variant="surface"
-										size="compact"
-										onClick={() => {
-											if (typeof window !== 'undefined') {
-												window.open(`${explorerBase}${createdAddress}`, '_blank', 'noopener,noreferrer');
-											}
-										}}
-										disabled={!createdAddress}
-									>
-										View on Explorer
-									</Button>
-								</div>
-							</div>
-						) : null}
-					</form>
-				</section>
+								onClick={() => {
+									if (navigator?.clipboard?.writeText) {
+										void navigator.clipboard.writeText(createdAddress).catch(() => {
+											// clipboard failures are non-critical; no-op
+										});
+									}
+								}}
+								disabled={isSubmitting}
+							>
+								Copy address
+							</Button>
+							<Button
+								type="button"
+								variant="surface"
 
-			</div>
-		</div>
+								onClick={() => {
+									if (typeof window !== 'undefined') {
+										window.open(`${explorerBase}${createdAddress}`, '_blank', 'noopener,noreferrer');
+									}
+								}}
+								disabled={!createdAddress}
+							>
+								View on Explorer
+							</Button>
+						</div>
+					</div>
+				) : null}
+			</form>
+		</>
 	);
 };
 
