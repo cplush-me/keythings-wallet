@@ -50,8 +50,8 @@ describe('Safe JSON Utils', () => {
 		});
 
 		it('removes non-serializable fields (via JSON.stringify behavior)', () => {
-			const obj: any = { a: 1 };
-			obj.b = obj; // circular
+			const obj: { a: number; b?: unknown } = { a: 1 };
+			obj.b = obj;
 			expect(safeSerialize(obj)).toBeNull();
 		});
 	});

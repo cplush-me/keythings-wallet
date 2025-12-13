@@ -12,7 +12,7 @@ import {
 	RefreshCw,
 	ShieldCheck
 } from 'lucide-react';
-import { Button, Input } from '~/components/shadcn';
+import { Button, Input } from '@keythings/extension-ui';
 import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
 import { AssetMovement } from '@keetanetwork/anchor';

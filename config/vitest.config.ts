@@ -45,7 +45,8 @@ export default defineConfig({
 		alias: {
 			'~': resolve(__dirname, '../apps/extension/src'),
 			'@': resolve(__dirname, '../apps/extension/src'),
-			'~background': resolve(__dirname, '../apps/extension/src/background')
+			'~background': resolve(__dirname, '../apps/extension/src/background'),
+			'@keythings/extension-ui': resolve(__dirname, '../packages/extension-ui/src/index.ts')
 		},
 		unstubGlobals: true
 

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Plus, Loader2 } from 'lucide-react';
-import { Button, Input } from '~/components/shadcn';
+import { Button, Input } from '@keythings/extension-ui';
 import ActionButton from './ActionButton';
 import { formatSupplyAmount } from '~/lib/token-supply';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
@@ -248,7 +248,7 @@ export const MintTokensPage: React.FC<MintTokensPageProps> = ({
 											onClick={() => handlePercentageClick(10)}
 											className="token-percentage-btn"
 											variant="surface"
-											size="compact"
+
 										>
 											+10%
 										</Button>
@@ -257,7 +257,7 @@ export const MintTokensPage: React.FC<MintTokensPageProps> = ({
 											onClick={() => handlePercentageClick(33)}
 											className="token-percentage-btn"
 											variant="surface"
-											size="compact"
+
 										>
 											+33%
 										</Button>
@@ -266,7 +266,7 @@ export const MintTokensPage: React.FC<MintTokensPageProps> = ({
 											onClick={() => handlePercentageClick(50)}
 											className="token-percentage-btn"
 											variant="surface"
-											size="compact"
+
 										>
 											+50%
 										</Button>
@@ -275,7 +275,7 @@ export const MintTokensPage: React.FC<MintTokensPageProps> = ({
 											onClick={() => handlePercentageClick(100)}
 											className="token-percentage-btn"
 											variant="surface"
-											size="compact"
+
 										>
 											+100%
 										</Button>

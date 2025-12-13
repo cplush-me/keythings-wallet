@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { Loader2, Plus, Server } from 'lucide-react';
-import { Button, Input, Textarea } from '~/components/shadcn';
+import { Button, Input, Textarea } from '@keythings/extension-ui';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { z } from 'zod';
 import { secureLogger } from '~/lib/secure-logger';

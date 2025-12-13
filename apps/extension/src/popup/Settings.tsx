@@ -25,7 +25,7 @@ import { DEFAULT_WALLET_SETTINGS, getWalletSettings, saveWalletSettings, type Wa
 import { getActiveId, loadWallets, saveWallets, setActiveId } from '~/lib/wallet-store';
 import type { WalletMeta } from '~/lib/wallet-store';
 import { secureLogger } from '~/lib/secure-logger';
-import { Button, Checkbox, Input, Toggle } from '~/components/shadcn';
+import { Button, Checkbox, Input, Toggle } from '@keythings/extension-ui';
 import ActionButton from './components/ActionButton';
 import { PopupShellAction } from './components/PopupShellAction';
 import './pages/settings.css';
@@ -725,7 +725,6 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 									className="settings-dropdown-trigger"
 									onClick={() => setShowAutoLockDropdown(!showAutoLockDropdown)}
 									variant="surface"
-									size="compact"
 								>
 									<div className="settings-dropdown-content">
 										<Clock size={16} className="settings-dropdown-icon" />
@@ -747,7 +746,6 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 												}`}
 												onClick={() => handleAutoLockChange(option)}
 												variant="surface"
-												size="compact"
 											>
 												<Clock size={16} className="settings-dropdown-option-icon" />
 												<div className="settings-dropdown-option-text">
@@ -812,7 +810,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 									variant="primary"
 									fullWidth
 									align="start"
-									size="compact"
+
 									onClick={handleExportHex}
 								/>
 								<ActionButton
@@ -822,7 +820,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 									variant="primary"
 									fullWidth
 									align="start"
-									size="compact"
+
 									onClick={handleExportSeedPhrase}
 								/>
 							</div>
@@ -833,7 +831,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 								variant="danger"
 								fullWidth
 								align="start"
-								size="compact"
+
 								onClick={handleDeleteWallet}
 							/>
 						</div>
@@ -1101,8 +1099,8 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 
 	return (
 		<PopupShellAction
-			title="Wallet settings"
-			titleIcon={<Settings size={16} />}
+			title={view === 'overview' ? "Wallet settings" : undefined}
+			titleIcon={view === 'overview' ? <Settings size={16} /> : undefined}
 			onBack={handleBack}
 		>
 			<div className="wallet-settings">

@@ -41,8 +41,9 @@ vi.mock('~/lib/settings', () => ({
     saveWalletSettings: vi.fn()
 }));
 
-vi.mock('~/components/shadcn', () => ({
-    Button: (props: any) => <button {...props}>{props.children}</button>
+vi.mock('@keythings/extension-ui', () => ({
+    Button: (props: any) => <button {...props}>{props.children}</button>,
+    BackButton: (props: any) => <button {...props}>Back</button>
 }));
 vi.mock('~/popup/components/PopupPageHeader', () => ({ PopupPageHeader: ({ title }: any) => <h1>{title}</h1> }));
 

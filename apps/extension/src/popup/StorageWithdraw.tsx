@@ -6,7 +6,7 @@ import { PopupPageHeader } from './components/PopupPageHeader';
 import { FromSelector } from './components/FromSelector';
 import { z } from 'zod';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
-import { Button, Input } from '~/components/shadcn';
+import { Button, Input } from '@keythings/extension-ui';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import { sanitizeAndReportInput } from '../lib/ui-security';
@@ -362,8 +362,6 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 
 	return (
 		<PopupShellAction
-			title={getPageTitle()}
-			titleIcon={getTitleIcon()}
 			onBack={(step === 'processing' || step === 'result') ? undefined : (step === 'review' ? () => setStep('form') : onBack)}
 			className="token-form-page"
 		>
@@ -443,7 +441,6 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 								className="send-contacts-button"
 								onClick={() => setContactsMenuOpen(true)}
 								variant="surface"
-								size="compact"
 							>
 								<UserRoundPlus size={16} />
 								<span>Contacts</span>
@@ -477,7 +474,6 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 								className="send-max-button"
 								onClick={() => selectedAsset && handleWithdrawFieldChange('amount', selectedAsset.formatted)}
 								variant="surface"
-								size="compact"
 								disabled={!selectedAsset}
 							>
 								Available: {selectedAsset?.formatted ?? '0'}
@@ -489,7 +485,6 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 								className="send-token-selector"
 								onClick={() => setTokenSelectorOpen(true)}
 								variant="surface"
-								size="compact"
 							>
 								{selectedAsset ? (
 									<>
@@ -680,7 +675,6 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 										onClick={() => setContactsMenuOpen(false)}
 										aria-label="Close contact menu"
 										variant="ghost"
-										size="compact"
 									>
 										<ArrowLeft size={16} />
 									</Button>

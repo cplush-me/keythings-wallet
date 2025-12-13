@@ -429,8 +429,6 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 
 	return (
 		<PopupShellAction
-			title="Recent Activity"
-			titleIcon={<Clock size={16} />}
 			onBack={onBack}
 		>
 			<PopupPageHeader

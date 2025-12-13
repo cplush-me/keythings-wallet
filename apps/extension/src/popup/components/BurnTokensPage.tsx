@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Flame, Loader2 } from 'lucide-react';
-import { Button, Input } from '~/components/shadcn';
+import { Button, Input } from '@keythings/extension-ui';
 import ActionButton from './ActionButton';
 import { formatSupplyAmount } from '~/lib/token-supply';
 import type { TokenFieldType } from '~/types/token';
@@ -283,7 +283,7 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
 											onClick={() => handlePercentageClick(10)}
 											className="token-percentage-btn"
 											variant="surface"
-											size="compact"
+
 										>
 											-10%
 										</Button>
@@ -292,7 +292,7 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
 											onClick={() => handlePercentageClick(25)}
 											className="token-percentage-btn"
 											variant="surface"
-											size="compact"
+
 										>
 											-25%
 										</Button>
@@ -301,7 +301,7 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
 											onClick={() => handlePercentageClick(50)}
 											className="token-percentage-btn"
 											variant="surface"
-											size="compact"
+
 										>
 											-50%
 										</Button>
@@ -310,7 +310,7 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
 											onClick={() => handlePercentageClick(100)}
 											className="token-percentage-btn"
 											variant="surface"
-											size="compact"
+
 										>
 											-100%
 										</Button>

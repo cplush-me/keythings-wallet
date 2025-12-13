@@ -1,11 +1,11 @@
-﻿import React, { useCallback, useState, useEffect, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
 import type { TokenMetadata } from '~/lib/keeta-provider';
 import type { TokenInfo, TokenRow, TokenFieldType } from '~/types/token';
 import { useTokenBalance } from '~/lib/use-token-balance';
 import Storage from './Storage';
-import { Tabs, TabsList, TabTrigger, Button } from '~/components/shadcn';
+import { Tabs, TabsList, TabTrigger, Button } from '@keythings/extension-ui';
 
 
 const NETWORK_LABELS: Record<'test' | 'main', string> = {
@@ -397,7 +397,7 @@ export default function Dashboard() {
 			balances?: NormalizedBalance[]
 		): Promise<{ formatted: string; info: { amount: bigint; decimalPlaces: number; fieldType: TokenFieldType; ticker: string } | null }> => {
 			if (!account) {
-				return { formatted: 'â€”', info: null };
+				return { formatted: '—', info: null };
 			}
 
 			const metadataKey = `${network ?? 'unknown'}:${baseTokenAddress ?? 'base-token'}`;
@@ -1222,8 +1222,6 @@ export default function Dashboard() {
 		if (view === 'contacts') {
 			return (
 				<PopupShellAction
-					title="Contacts"
-					titleIcon={<UserRoundPlus size={16} />}
 					onBack={handleContactsBack}
 				>
 					<ContactsPage onAddContact={() => goToView('add-contact')} />
@@ -1238,8 +1236,6 @@ export default function Dashboard() {
 		if (view === 'connected-dapps') {
 			return (
 				<PopupShellAction
-					title="Connected dapps"
-					titleIcon={<Globe2 size={16} />}
 					onBack={handleConnectedDappsBack}
 				>
 					<ConnectedDapps />
@@ -1275,8 +1271,6 @@ export default function Dashboard() {
 		if (view === 'send') {
 			return (
 				<PopupShellAction
-					title="Send"
-					titleIcon={<Send size={16} />}
 					onBack={handleCloseSendFlow}
 					footer={sendFooter}
 				>
@@ -1372,8 +1366,6 @@ export default function Dashboard() {
 		if (view === 'manage-tokens') {
 			return (
 				<PopupShellAction
-					title="Manage Tokens"
-					titleIcon={<Coins size={16} />}
 					onBack={handleManageTokensBack}
 				>
 					<ManageTokens
@@ -1404,8 +1396,6 @@ export default function Dashboard() {
 		if (view === 'create-storage') {
 			return (
 				<PopupShellAction
-					title="Create Storage"
-					titleIcon={<HardDrive size={16} />}
 					onBack={handleCreateStorageBack}
 					footer={createStorageFooter}
 				>
@@ -1567,7 +1557,7 @@ export default function Dashboard() {
 							onValueChange={(tab) => handleTabChange(tab as 'tokens' | 'storage' | 'history')}
 						>
 							<div className="dashboard-section">
-								<TabsList aria-label="Dashboard Tabs" style={{ justifyContent: 'space-around' }}>
+								<TabsList aria-label="Dashboard Tabs">
 									<TabTrigger
 										value="tokens"
 										id="dashboard-tab-tokens"

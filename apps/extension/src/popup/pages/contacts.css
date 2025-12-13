@@ -630,6 +630,11 @@
   margin-bottom: 0;
 }
 
+/**
+ * @deprecated Use .page-form class instead.
+ * Legacy wrapper retained for backward compatibility.
+ * See: page-layout.css for modern alternatives.
+ */
 .token-form-layout {
   display: flex;
   flex-direction: column;
@@ -654,6 +659,10 @@
   padding-top: var(--spacing-md);
 }
 
+/**
+ * @deprecated Unnecessary wrapper.
+ * Shell content area handles scrolling. Remove in future refactor.
+ */
 .token-form-body {
   flex: 1;
   width: 100%;

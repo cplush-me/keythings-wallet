@@ -1,4 +1,4 @@
-﻿export type DiagnosticEventType = 'error' | 'unhandledrejection';
+export type DiagnosticEventType = 'error' | 'unhandledrejection';
 
 export type DiagnosticEvent = {
 	readonly type: DiagnosticEventType;

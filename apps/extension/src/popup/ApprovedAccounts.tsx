@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, Loader2, Plus, Trash2, CheckCircle } from 'lucide-react';
-import { Button } from '~/components/shadcn';
+import { Button } from '@keythings/extension-ui';
 import './components/contacts-row.css';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import { getAccountsWithAccess } from '~/lib/blocked-accounts';
@@ -80,7 +80,6 @@ const ApprovedAccountRow: React.FC<{
 					disabled={copied}
 					title={copied ? 'Copied!' : 'Copy address'}
 					variant="ghost"
-					size="icon"
 					className={copied ? 'text-green-500' : 'text-muted-foreground'}
 				>
 					{copied ? <Loader2 size={16} className="animate-spin" /> : <Copy size={16} />}
@@ -91,7 +90,6 @@ const ApprovedAccountRow: React.FC<{
 					disabled={removing}
 					title="Remove from approved accounts"
 					variant="ghost"
-					size="icon"
 					className="text-destructive hover:text-destructive/90"
 				>
 					{removing ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}

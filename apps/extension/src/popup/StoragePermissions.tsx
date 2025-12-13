@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Database, Loader2, Globe, Lock } from 'lucide-react';
 import { PopupShellAction } from './components/PopupShellAction';
 import { PopupPageHeader } from './components/PopupPageHeader';
-import { Banner } from '~/components/shadcn';
+import { Banner } from '@keythings/extension-ui';
 import ActionButton from './components/ActionButton';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
@@ -175,8 +175,6 @@ export const StoragePermissions: React.FC<StoragePermissionsProps> = ({
 
 	return (
 		<PopupShellAction
-			title="Permissions"
-			titleIcon={<Database size={16} />}
 			onBack={onBack}
 			footer={footerContent}
 		>

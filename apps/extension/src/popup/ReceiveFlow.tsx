@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { QrCode, Copy, Check } from 'lucide-react';
 import { QRCode } from 'react-qrcode-logo';
-import { Button } from '~/components/shadcn';
+import { Button } from '@keythings/extension-ui';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
@@ -369,7 +369,6 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 								<Button
 									type="button"
 									variant="surface"
-									size="compact"
 									onClick={() => void handleCreateAnchorDepositAddress()}
 								>
 									Retry

@@ -1,12 +1,16 @@
 module.exports = {
-	content: ['./apps/extension/src/**/*.{html,js,ts,jsx,tsx}'],
+	content: [
+		'./apps/extension/src/**/*.{html,js,ts,jsx,tsx}',
+		'./packages/extension-ui/src/**/*.{html,js,ts,jsx,tsx}'
+	],
 	safelist: [
 		'text-danger',
 		'text-success',
 		'text-warning',
 		'text-accent',
 		'text-muted',
-		'text-text'
+		'text-text',
+		'min-h-10'
 	],
 	theme: {
 		extend: {

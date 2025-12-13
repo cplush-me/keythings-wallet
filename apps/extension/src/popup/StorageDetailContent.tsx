@@ -7,7 +7,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Send, Copy, Check, Clock, Settings, ArrowRight, Globe, Lock, ExternalLink, UserX, Shield } from 'lucide-react';
-import { Button, Skeleton } from '~/components/shadcn';
+import { Button, Skeleton } from '@keythings/extension-ui';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
@@ -312,7 +312,6 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 				{/* Edit Metadata Button */}
 				<Button
 					variant="surface"
-					size="compact"
 					className="gap-2"
 					onClick={() => onNavigate('storage-metadata', { storageAddress })}
 					disabled={loading}
@@ -411,7 +410,6 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 				<Button
 					type="button"
 					variant="ghost"
-					size="compact"
 					className="flex-1 gap-2"
 					onClick={() => {
 						if (navigator?.clipboard?.writeText) {
@@ -427,7 +425,6 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 				<Button
 					type="button"
 					variant="ghost"
-					size="compact"
 					className="flex-1 gap-2"
 					onClick={() => {
 						if (typeof window !== 'undefined') {

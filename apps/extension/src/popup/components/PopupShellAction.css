@@ -14,7 +14,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 12px;
+    padding: 0 var(--page-padding-inline);
     /* Match content padding */
     min-height: var(--journey-navbar-height, 60px);
     flex-shrink: 0;
@@ -84,16 +84,16 @@
     /* display: flex; removed to fix spacing gap */
     /* flex-direction: column; removed */
     /* gap: var(--spacing-md); removed */
-    flex: 1;
+    flex: 1 1 0;
     min-height: 0;
     /* Required for flex children to shrink and enable overflow */
     overflow-y: auto;
     /* Use clip to avoid horizontal scrollbars without reserving gutter space */
-    overflow-x: clip;
+    overflow-x: hidden;
     /* Prevent horizontal overflow */
     position: relative;
     /* Enforce 12px side padding */
-    padding: 0 12px;
+    padding: 0 var(--page-padding-inline);
     /* Enforce 12px side padding while neutralizing any reserved scrollbar gutter */
     box-sizing: border-box;
     scrollbar-width: none;
@@ -156,7 +156,7 @@
 
 .popup-shell-action-footer {
     flex-shrink: 0;
-    padding: 0 12px 12px;
+    padding: 0 var(--page-padding-inline) var(--page-padding-inline);
     background: inherit;
     border-top: none;
 }

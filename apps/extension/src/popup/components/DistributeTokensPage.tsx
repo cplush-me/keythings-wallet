@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { Send, Loader2, UserRoundPlus, ChevronDown, ArrowLeft, Plus } from 'lucide-react';
-import { Button, Input } from '~/components/shadcn';
+import { Button, Input } from '@keythings/extension-ui';
 import ActionButton from './ActionButton';
 import { formatSupplyAmount } from '~/lib/token-supply';
 import { parseDecimalStringToBigInt } from '~/lib/keeta-amount-utils';
@@ -405,7 +405,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
 										onClick={toggleContactMenu}
 										disabled={isLoading}
 										variant="surface"
-										size="compact"
+
 									>
 										<UserRoundPlus size={16} />
 										<span>Contacts</span>
@@ -492,7 +492,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
 											onClick={() => handlePercentageClick(10)}
 											className="token-percentage-btn"
 											variant="surface"
-											size="compact"
+
 										>
 											10%
 										</Button>
@@ -501,7 +501,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
 											onClick={() => handlePercentageClick(25)}
 											className="token-percentage-btn"
 											variant="surface"
-											size="compact"
+
 										>
 											25%
 										</Button>
@@ -510,7 +510,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
 											onClick={() => handlePercentageClick(50)}
 											className="token-percentage-btn"
 											variant="surface"
-											size="compact"
+
 										>
 											50%
 										</Button>
@@ -519,7 +519,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
 											onClick={() => handlePercentageClick(100)}
 											className="token-percentage-btn"
 											variant="surface"
-											size="compact"
+
 										>
 											100%
 										</Button>
@@ -554,7 +554,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
 								onClick={toggleContactMenu}
 								aria-label="Close contact menu"
 								variant="ghost"
-								size="compact"
+
 							>
 								<ArrowLeft size={16} />
 							</Button>

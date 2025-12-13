@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Copy, Loader2, Plus, Trash2, UserX } from 'lucide-react';
-import { Button } from '~/components/shadcn';
+import { Button } from '@keythings/extension-ui';
 import './components/contacts-row.css';
 import { getBlockedAccountsFromSDK } from '~/lib/blocked-accounts';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
@@ -186,7 +186,6 @@ export const StorageBlockedAccounts: React.FC<StorageBlockedAccountsProps> = ({ 
 					className="contacts-add-text"
 					onClick={onAddBlockedAccount}
 					variant="ghost"
-					size="compact"
 				>
 					<Plus size={14} className="mr-2" />
 					Add a blocked account
@@ -210,7 +209,6 @@ export const StorageBlockedAccounts: React.FC<StorageBlockedAccountsProps> = ({ 
 								onClick={() => void loadAccounts()}
 								disabled={loading}
 								variant="ghost"
-								size="compact"
 							>
 								<Plus size={14} className="mr-2" />
 								Retry loading

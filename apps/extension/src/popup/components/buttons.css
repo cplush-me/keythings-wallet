@@ -142,6 +142,11 @@
   color: var(--accent);
 }
 
+/* Global Action Button Pill Shape Enforcement */
+.action-btn {
+  border-radius: 9999px;
+}
+
 /* Virtualized load more button */
 .virtualized-load-more {
   display: inline-flex;
@@ -169,4 +174,34 @@
 .virtualized-load-more:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+/* Action Button Gap Overrides */
+.action-btn__row {
+  gap: 12px;
+}
+
+.action-btn--stacked .action-btn__row {
+  gap: 12px;
+}
+
+/* Action Button Light Mode Borders */
+.keeta-theme[data-theme='light'] .keeta-button,
+.keeta-theme[data-theme='light'] .action-btn {
+  border-color: var(--border-mid);
+}
+
+.keeta-theme[data-theme='light'] .keeta-button--primary,
+.keeta-theme[data-theme='light'] .action-btn--primary {
+  border-color: var(--button-primary-border);
+}
+
+.keeta-theme[data-theme='light'] .keeta-button--surface,
+.keeta-theme[data-theme='light'] .action-btn--surface {
+  border-color: transparent;
+}
+
+.keeta-theme[data-theme='light'] .keeta-button--ghost,
+.keeta-theme[data-theme='light'] .action-btn--ghost {
+  border-color: var(--border-mid);
 }

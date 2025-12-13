@@ -6,7 +6,7 @@ import murphyLogo from '../../../../icons/murphy-logo.png';
 import { FX, lib as AnchorLib } from '@keetanetwork/anchor';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { z } from 'zod';
-import { Button, Input, SwapCard, BackButton } from '~/components/ui';
+import { Button, Input, SwapCard, BackButton } from '@keythings/extension-ui';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import ActionButton from './components/ActionButton';
 import { secureLogger } from '~/lib/secure-logger';
@@ -49,12 +49,12 @@ const PROCESSING_AVATAR_URL = new URL('../../../../icons/processing-animation.mp
 const sanitizeAmount = (value: string): string => {
 	const trimmed = value.trim();
 	if (!trimmed) {
-		return'';
+		return '';
 	}
 
 	const normalized = trimmed.replace(/,/g, '.').replace(/[^0-9.]/g, '');
 	if (!normalized) {
-		return'';
+		return '';
 	}
 
 	const [whole, ...rest] = normalized.split('.');
@@ -65,13 +65,13 @@ const sanitizeAmount = (value: string): string => {
 	}
 
 	const safeFractional = combinedFractional.slice(0, 9);
-	return`${safeWhole}.${safeFractional}`.replace(/\.$/, '');
+	return `${safeWhole}.${safeFractional}`.replace(/\.$/, '');
 };
 
 const formatDecimalWithCommas = (value: string): string => {
 	const trimmed = value.trim();
 	if (!trimmed) {
-		return'';
+		return '';
 	}
 
 	const [intPart, fracPart] = trimmed.split('.');
@@ -88,14 +88,14 @@ const formatResolverAddress = (value: string): string => {
 	const trimmed = value.trim();
 	const prefix = 'keeta_';
 	if (trimmed.startsWith(prefix) && trimmed.length > prefix.length + 5) {
-		return`${prefix}${trimmed.slice(-5)}`;
+		return `${prefix}${trimmed.slice(-5)}`;
 	}
 	return trimmed;
 };
 
 const _formatTokenLabel = (token: TokenRow): string => {
 	if (token.ticker && token.name) {
-		return`${token.ticker} · ${token.name}`;
+		return `${token.ticker} · ${token.name}`;
 	}
 	if (token.ticker) {
 		return token.ticker;
@@ -270,7 +270,7 @@ export default function Swap({
 
 		container?.addEventListener('click', dismiss);
 
-		return() => {
+		return () => {
 			window.clearTimeout(timeoutId);
 			container?.removeEventListener('click', dismiss);
 		};
@@ -298,7 +298,7 @@ export default function Swap({
 
 		void loadResolvers();
 
-		return() => {
+		return () => {
 			cancelled = true;
 		};
 	}, []);
@@ -318,13 +318,13 @@ export default function Swap({
 
 		void loadSettings();
 
-		return() => {
+		return () => {
 			mounted = false;
 		};
 	}, []);
 
 	const sortedTokens = useMemo(() => {
-		return[...tokens].sort((a, b) => {
+		return [...tokens].sort((a, b) => {
 			const tickerA = a.ticker ?? '';
 			const tickerB = b.ticker ?? '';
 			if (tickerA && tickerB) {
@@ -351,7 +351,7 @@ export default function Swap({
 			const preferred = baseTokenAddress
 				? sortedTokens.find((token) => token.token === baseTokenAddress)
 				: undefined;
-			return(preferred ?? sortedTokens[0]).token;
+			return (preferred ?? sortedTokens[0]).token;
 		});
 
 		setToToken((previous) => {
@@ -383,7 +383,7 @@ export default function Swap({
 
 	const filteredToTokens = useMemo(() => {
 		if (allTradeableToTokens.length === 0) {
-			return[] as TokenRow[];
+			return [] as TokenRow[];
 		}
 		const allowed = new Set(allTradeableToTokens);
 		// Include owned tokens that are FX-tradeable
@@ -417,27 +417,27 @@ export default function Swap({
 		// If we have data, filter by valid sources
 		// If validSourceAddresses is empty after loading, it means no tokens are supported
 		if (!isTokensLoading && validSourceAddresses.size === 0) {
-			return[];
+			return [];
 		}
 		return fromTokenOptions.filter((token) => validSourceAddresses.has(token.token));
 	}, [fromTokenOptions, validSourceAddresses, isTokensLoading]);
 
 	const fromBalanceDisplay = useMemo(() => {
 		if (!fromTokenRow) {
-			return'0';
+			return '0';
 		}
 		const decimals = fromTokenRow.decimalPlaces ?? 0;
 		const fieldType = fromTokenRow.fieldType ?? 'decimalPlaces';
-		return formatTokenAmountWithCommas(fromTokenRow.amount, decimals, fieldType);
+		return formatTokenAmountWithCommas(fromTokenRow.amount, decimals);
 	}, [fromTokenRow]);
 
 	const toBalanceDisplay = useMemo(() => {
 		if (!toTokenRow) {
-			return'0';
+			return '0';
 		}
 		const decimals = toTokenRow.decimalPlaces ?? 0;
 		const fieldType = toTokenRow.fieldType ?? 'decimalPlaces';
-		return formatTokenAmountWithCommas(toTokenRow.amount, decimals, fieldType);
+		return formatTokenAmountWithCommas(toTokenRow.amount, decimals);
 	}, [toTokenRow]);
 	const handleUseMax = () => {
 		if (!fromTokenRow) {
@@ -445,7 +445,7 @@ export default function Swap({
 		}
 		const decimals = fromTokenRow.decimalPlaces ?? 0;
 		const fieldType = fromTokenRow.fieldType ?? 'decimalPlaces';
-		const display = formatTokenAmount(fromTokenRow.amount, decimals, fieldType);
+		const display = formatTokenAmount(fromTokenRow.amount, decimals);
 		setAmount(display);
 	};
 
@@ -510,7 +510,7 @@ export default function Swap({
 
 		void refreshTradeableToTokens();
 
-		return() => {
+		return () => {
 			cancelled = true;
 		};
 	}, [client, fromTokenRow, resolverAddress]);
@@ -575,7 +575,7 @@ export default function Swap({
 
 		void refreshAllTradeableToTokens();
 
-		return() => {
+		return () => {
 			cancelled = true;
 		};
 	}, [client, fromTokenOptions, resolverAddress]);
@@ -641,7 +641,7 @@ export default function Swap({
 
 		void fetchExternalTokenMetadata();
 
-		return() => {
+		return () => {
 			cancelled = true;
 		};
 	}, [allTradeableToTokens, sortedTokens, getTokenMetadata]);
@@ -718,7 +718,7 @@ export default function Swap({
 			const fieldType = fromTokenRow.fieldType ?? 'decimalPlaces';
 			let parsedAmount: bigint;
 			try {
-				parsedAmount = parseDecimalStringToBigInt(amountValue, decimals, fieldType);
+				parsedAmount = parseDecimalStringToBigInt(amountValue, decimals);
 			} catch {
 				setIsReceivePreviewLoading(false);
 				return;
@@ -761,7 +761,7 @@ export default function Swap({
 
 				const toDecimals = toTokenRow.decimalPlaces ?? 0;
 				const toFieldType = toTokenRow.fieldType ?? 'decimalPlaces';
-				const receiveDisplay = formatTokenAmount(estimate.convertedAmount, toDecimals, toFieldType);
+				const receiveDisplay = formatTokenAmount(estimate.convertedAmount, toDecimals);
 
 				// Calculate rate: "1 FROM = X TO"
 				const fromDecimals = fromTokenRow.decimalPlaces ?? 0;
@@ -771,7 +771,7 @@ export default function Swap({
 				if (parsedAmount > 0n && estimate.convertedAmount > 0n) {
 					// Calculate: (convertedAmount / parsedAmount) * oneUnit
 					const rateReceive = (estimate.convertedAmount * oneUnit) / parsedAmount;
-					const rateReceiveDisplay = formatTokenAmount(rateReceive, toDecimals, toFieldType);
+					const rateReceiveDisplay = formatTokenAmount(rateReceive, toDecimals);
 					const fromTicker = fromTokenRow.ticker ?? 'Token';
 					const toTicker = toTokenRow.ticker ?? 'Token';
 					rateText = `1 ${fromTicker} = ${rateReceiveDisplay} ${toTicker}`;
@@ -785,8 +785,8 @@ export default function Swap({
 					// Cost is typically in base token (KTA)
 					const costDecimals = fromDecimals; // Assume cost token is same as from token for now
 					const costFieldType = fromFieldType;
-					const costMinDisplay = formatTokenAmount(costMin, costDecimals, costFieldType);
-					const costMaxDisplay = formatTokenAmount(costMax, costDecimals, costFieldType);
+					const costMinDisplay = formatTokenAmount(costMin, costDecimals);
+					const costMaxDisplay = formatTokenAmount(costMax, costDecimals);
 					const costTicker = fromTokenRow.ticker ?? 'Token';
 					if (costMin === costMax) {
 						costText = `${costMinDisplay} ${costTicker}`;
@@ -815,7 +815,7 @@ export default function Swap({
 			void run();
 		}, 400);
 
-		return() => {
+		return () => {
 			cancelled = true;
 			window.clearTimeout(timerId);
 		};
@@ -829,11 +829,11 @@ export default function Swap({
 			error?: string;
 		} => {
 			if (!client) {
-				return{ parsedAmount: null, from: null, to: null, error: 'Wallet is not connected.' };
+				return { parsedAmount: null, from: null, to: null, error: 'Wallet is not connected.' };
 			}
 
 			if (!fromTokenRow || !toTokenRow) {
-				return{ parsedAmount: null, from: null, to: null, error: 'Select tokens to swap.' };
+				return { parsedAmount: null, from: null, to: null, error: 'Select tokens to swap.' };
 			}
 
 			const executionCandidate: SwapExecutionInput = {
@@ -845,7 +845,7 @@ export default function Swap({
 			const baseValidation = SwapExecutionSchema.safeParse(executionCandidate);
 			if (!baseValidation.success) {
 				const issue = baseValidation.error.issues[0];
-				return{
+				return {
 					parsedAmount: null,
 					from: null,
 					to: null,
@@ -858,7 +858,7 @@ export default function Swap({
 			const amountResult = amountSchema.safeParse(baseValidation.data.amount);
 			if (!amountResult.success) {
 				const issue = amountResult.error.issues[0];
-				return{
+				return {
 					parsedAmount: null,
 					from: null,
 					to: null,
@@ -870,10 +870,10 @@ export default function Swap({
 			const fieldType = fromTokenRow.fieldType ?? 'decimalPlaces';
 			let parsedAmount: bigint;
 			try {
-				parsedAmount = parseDecimalStringToBigInt(amountValue, decimals, fieldType);
+				parsedAmount = parseDecimalStringToBigInt(amountValue, decimals);
 			} catch (error) {
 				secureLogger.warn('Swap: amount parsing error during review preparation', error);
-				return{
+				return {
 					parsedAmount: null,
 					from: null,
 					to: null,
@@ -882,7 +882,7 @@ export default function Swap({
 			}
 
 			if (parsedAmount <= 0n) {
-				return{
+				return {
 					parsedAmount: null,
 					from: null,
 					to: null,
@@ -890,7 +890,7 @@ export default function Swap({
 				};
 			}
 
-			return{ parsedAmount, from: fromTokenRow, to: toTokenRow };
+			return { parsedAmount, from: fromTokenRow, to: toTokenRow };
 		},
 		[amount, client, fromTokenRow, toTokenRow]
 	);
@@ -913,7 +913,7 @@ export default function Swap({
 		try {
 			const fromDecimals = from.decimalPlaces ?? 0;
 			const fromFieldType = from.fieldType ?? 'decimalPlaces';
-			const sendDisplay = formatTokenAmountWithCommas(parsedAmount, fromDecimals, fromFieldType);
+			const sendDisplay = formatTokenAmountWithCommas(parsedAmount, fromDecimals);
 			const receiveDisplay =
 				estimatedReceive ??
 				(receiveAmountPreview && to.ticker
@@ -986,8 +986,7 @@ export default function Swap({
 				const toFieldType = to.fieldType ?? 'decimalPlaces';
 				const receiveDisplay = formatTokenAmountWithCommas(
 					estimate.convertedAmount,
-					toDecimals,
-					toFieldType
+					toDecimals
 				);
 				const receiveTicker = to.ticker ?? 'Token';
 				setEstimatedReceive(`${receiveDisplay} ${receiveTicker}`.trim());
@@ -1041,16 +1040,14 @@ export default function Swap({
 					const fromFieldType = from.fieldType ?? 'decimalPlaces';
 					const sendDisplay = formatTokenAmountWithCommas(
 						parsedAmount,
-						fromDecimals,
-						fromFieldType
+						fromDecimals
 					);
 
 					const toDecimals = to.decimalPlaces ?? 0;
 					const toFieldType = to.fieldType ?? 'decimalPlaces';
 					const receiveDisplay = formatTokenAmountWithCommas(
 						estimate.convertedAmount,
-						toDecimals,
-						toFieldType
+						toDecimals
 					);
 
 					const sendTickerSafe =
@@ -1140,7 +1137,7 @@ export default function Swap({
 
 	const footerContent = useMemo(() => {
 		if (step === 'form') {
-			return(
+			return (
 				<>
 					{client && fromTokenOptions.length > 0 && allTradeableToTokens.length === 0 && !isTokensLoading ? (
 						<div className="text-xs text-text-secondary mb-2 text-center">
@@ -1159,6 +1156,7 @@ export default function Swap({
 						icon={<ArrowUpDown size={18} />}
 						variant="primary"
 						fullWidth
+						className="bg-[#90D1C0] hover:bg-[#7BC1AF] text-white border-none rounded-2xl h-12 w-full py-3 text-base font-semibold shadow-sm"
 						disabled={!hasValidForm || isTokensLoading}
 					/>
 				</>
@@ -1166,12 +1164,13 @@ export default function Swap({
 		}
 
 		if (step === 'review') {
-			return(
+			return (
 				<ActionButton
 					label="Sign swap"
 					icon={<ArrowUpDown size={18} />}
 					variant="primary"
 					fullWidth
+					className="bg-[#90D1C0] hover:bg-[#7BC1AF] text-white border-none rounded-2xl h-12 w-full py-3 text-base font-semibold shadow-sm"
 					onClick={handleSign}
 					disabled={sending}
 				/>
@@ -1179,7 +1178,7 @@ export default function Swap({
 		}
 
 		if (step === 'password') {
-			return(
+			return (
 				<ActionButton
 					type="submit"
 					form="swap-password-form"
@@ -1188,6 +1187,7 @@ export default function Swap({
 					variant="primary"
 					fullWidth
 					align="center"
+					className="bg-[#90D1C0] hover:bg-[#7BC1AF] text-white border-none rounded-2xl h-12 w-full py-3 text-base font-semibold shadow-sm"
 					disabled={!password.trim() || sending}
 				/>
 			);
@@ -1222,10 +1222,12 @@ export default function Swap({
 		const fallbackLabel = token.ticker?.slice(0, 2).toUpperCase() || 'T';
 
 		if (src) {
-			return<img src={src} alt={`${token.ticker || 'Token'} icon`} className="swap-token-icon-img" style={{ width: '100%', height: '100%', borderRadius: '50%' }} />;
+			if (src) {
+				return <img src={src} alt={`${token.ticker || 'Token'} icon`} className="swap-token-icon-img" style={{ width: '20px', height: '20px', borderRadius: '50%', objectFit: 'cover', maxWidth: 'none' }} />;
+			}
 		}
 
-		return(
+		return (
 			<div className="token-fallback-icon" aria-hidden="true">
 				{fallbackLabel}
 			</div>
@@ -1284,34 +1286,34 @@ export default function Swap({
 	const getStepTitle = (value: SwapStep) => {
 		switch (value) {
 			case 'form':
-				return'Swap tokens';
+				return 'Swap tokens';
 			case 'review':
-				return'Review Swap';
+				return 'Review Swap';
 			case 'password':
-				return'Confirm Swap';
+				return 'Confirm Swap';
 			case 'processing':
-				return'Processing';
+				return 'Processing';
 			case 'result':
-				return'Swap Complete';
+				return 'Swap Complete';
 			default:
-				return'Swap tokens';
+				return 'Swap tokens';
 		}
 	};
 
 	const getStepIcon = (value: SwapStep) => {
 		switch (value) {
 			case 'form':
-				return<ArrowUpDown size={16} />;
+				return <ArrowUpDown size={16} />;
 			case 'review':
-				return<Search size={16} />;
+				return <Search size={16} />;
 			case 'password':
-				return<LockKeyhole size={16} />;
+				return <LockKeyhole size={16} />;
 			case 'processing':
-				return<Clock size={16} />;
+				return <Clock size={16} />;
 			case 'result':
-				return<CheckCircle2 size={16} />;
+				return <CheckCircle2 size={16} />;
 			default:
-				return<ArrowUpDown size={16} />;
+				return <ArrowUpDown size={16} />;
 		}
 	};
 
@@ -1326,34 +1328,46 @@ export default function Swap({
 	};
 	const renderStep = (stepToRender: SwapStep) => {
 		if (stepToRender === 'form') {
-			return(
+			return (
 				<div className="token-form-layout" style={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
 					<div className="token-form-body" style={{ flex: 1 }}>
 						<form id={formId} className="token-form" onSubmit={handleReviewSubmit}>
+							{/* Custom Navigation Header */}
+							<div className="flex items-center justify-between px-1 mb-2">
+								<BackButton onClick={handleBack}>
+									Back
+								</BackButton>
+								<div className="flex items-center text-muted-foreground font-medium">
+									<ArrowUpDown size={16} className="mr-1.5" />
+									<span className="text-sm">Swap</span>
+								</div>
+							</div>
+
 							<PopupPageHeader
 								title="Swap tokens"
 								subtitle="Exchange one token for another."
+								className="mb-8 text-center"
 							/>
 							{/* Resolver Section - First Step */}
-							<div className="token-field-section swap-resolver-section">
-								<div className="send-section-header">
-									<h3 className="send-section-title">Resolver</h3>
+							<div className="flex flex-col gap-2 mb-4">
+								<div className="flex justify-between items-end px-1">
+									<h3 className="text-sm text-muted-foreground">Resolver</h3>
 									<Button
 										type="button"
-										className="send-contacts-button"
+										className="h-auto p-0 text-muted-foreground hover:text-foreground font-normal text-xs"
 										onClick={toggleResolverMenu}
-										variant="surface"
-										size="compact"
+										variant="ghost"
+										size="default"
 									>
-										<UserRoundPlus size={16} />
+										<UserRoundPlus size={14} className="mr-1" />
 										<span>Resolvers</span>
-										<ChevronDown size={14} />
+										<ChevronDown size={12} className="ml-1" />
 									</Button>
 								</div>
-								<div className="send-input-wrapper">
+								<div className="relative">
 									<Input
 										type="text"
-										className="send-input"
+										className="swap-resolver-input"
 										placeholder="Enter resolver address"
 										value={resolverAddress}
 										onChange={(e) => setResolverAddress(e.target.value)}
@@ -1362,7 +1376,7 @@ export default function Swap({
 							</div>
 
 							{/* Token Swap Module */}
-							<div className="swap-module-container" style={{ position: 'relative' }}>
+							<div className="swap-module-container relative flex flex-col gap-2">
 								<SwapCard
 									label="You Pay"
 									token={fromTokenRow}
@@ -1375,14 +1389,13 @@ export default function Swap({
 									renderTokenIcon={renderTokenIcon}
 								/>
 
-								<div className="swap-direction-wrapper">
+								<div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
 									<Button
 										type="button"
 										className="swap-direction-btn"
 										onClick={handleSwapDirection}
 										aria-label="Swap direction"
-										variant="surface"
-										size="compact"
+										variant="ghost"
 									>
 										<ArrowUpDown size={20} />
 									</Button>
@@ -1424,7 +1437,7 @@ export default function Swap({
 		}
 
 		if (stepToRender === 'review' && reviewData) {
-			return(
+			return (
 				<div className="token-form-layout">
 					<div className="token-form-body">
 						<div className="send-review">
@@ -1485,7 +1498,7 @@ export default function Swap({
 		}
 
 		if (stepToRender === 'password') {
-			return(
+			return (
 				<form className="send-password" onSubmit={handlePasswordSubmit} id="swap-password-form">
 					<div className="send-password-content">
 						<PopupPageHeader
@@ -1499,7 +1512,6 @@ export default function Swap({
 										className="send-settings-link"
 										onClick={onNavigateToSettings}
 										variant="surface"
-										size="compact"
 									>
 										<Settings size={14} />
 										Settings
@@ -1529,7 +1541,7 @@ export default function Swap({
 		}
 
 		if (stepToRender === 'processing') {
-			return(
+			return (
 				<div className="send-processing" role="status" aria-live="polite">
 					<div className="send-processing-content">
 						<div className="send-processing-visual">
@@ -1561,7 +1573,7 @@ export default function Swap({
 		}
 
 		if (stepToRender === 'result') {
-			return(
+			return (
 				<div className="send-result" role="status" aria-live="polite">
 					<div className="send-result-content">
 						<div className="send-result-icon">
@@ -1578,7 +1590,7 @@ export default function Swap({
 		return null;
 	};
 
-	return(
+	return (
 		<div className="send-flow token-form-page" ref={containerRef}>
 
 
@@ -1612,7 +1624,6 @@ export default function Swap({
 								onClick={closeTokenMenu}
 								aria-label="Close token menu"
 								variant="ghost"
-								size="compact"
 							>
 								<ArrowLeft size={16} />
 							</Button>
@@ -1629,7 +1640,7 @@ export default function Swap({
 											</div>
 											<div className="token-card-amount">
 												<span className="token-card-amount-value">
-													{formatTokenAmountWithCommas(token.amount ?? 0n, token.decimalPlaces, token.fieldType)}
+													{formatTokenAmountWithCommas(token.amount ?? 0n, token.decimalPlaces)}
 												</span>
 												{token.ticker && <span className="token-card-amount-ticker">{token.ticker}</span>}
 											</div>
@@ -1654,7 +1665,7 @@ export default function Swap({
 					>
 						<div className="send-contacts-menu-header">
 							<h3 className="send-contacts-menu-title">Select Resolver</h3>
-							<Button type="button" className="send-contacts-menu-close" onClick={toggleResolverMenu} aria-label="Close resolver menu" variant="ghost" size="compact">
+							<Button type="button" className="send-contacts-menu-close" onClick={toggleResolverMenu} aria-label="Close resolver menu" variant="ghost">
 								<ArrowLeft size={16} />
 							</Button>
 						</div>

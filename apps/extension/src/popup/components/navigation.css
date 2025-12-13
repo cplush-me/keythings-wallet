@@ -52,7 +52,7 @@
 }
 
 .account-name {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   color: var(--text);
   overflow: hidden;
@@ -61,7 +61,7 @@
 }
 
 .account-address {
-  font-size: 0.65rem;
+  font-size: var(--font-size-2xs, 0.625rem);
   color: var(--muted);
   font-family: var(--font-mono);
   overflow: hidden;
@@ -89,7 +89,7 @@
 }
 
 .network-name {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   color: var(--text);
   white-space: nowrap;
@@ -103,7 +103,7 @@
   background: var(--glass-surface);
   border: 1px solid var(--glass-border);
   border-radius: 4px;
-  font-size: 0.65rem;
+  font-size: var(--font-size-2xs, 0.625rem);
   font-weight: var(--font-weight-medium);
   color: var(--text);
   text-transform: uppercase;
@@ -152,13 +152,13 @@
 
 .account-selector-yellow .account-info .account-name {
   color: var(--warning-strong);
-  font-size: 0.9rem;
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
 }
 
 .account-selector-yellow .account-info .account-address {
   color: var(--warning);
-  font-size: 0.8rem;
+  font-size: var(--font-size-xs);
 }
 
 /* Nav tabs */
@@ -426,7 +426,7 @@
   position: relative;
   z-index: 10;
   /* Override button typography */
-  font-size: 0.875rem !important;
+  font-size: var(--font-size-sm) !important;
   font-weight: var(--font-weight-medium) !important;
   letter-spacing: normal !important;
 }
@@ -516,14 +516,14 @@
 }
 
 .balance-display {
-  font-size: 28px;
+  font-size: var(--font-size-2xl, 1.75rem);
   font-weight: var(--font-weight-bold);
   color: var(--text);
   margin: 4px 0;
 }
 
 .balance-subtitle {
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   color: var(--muted);
   margin-top: 4px;
 }
@@ -546,7 +546,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--spacing-md);
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   flex: 1;
   min-height: var(--control-height);
@@ -576,7 +576,7 @@
   cursor: pointer;
   border-bottom: 2px solid transparent;
   transition: all var(--anim-short) ease;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
 }
 
@@ -594,4 +594,53 @@
 .nav-tab--disabled:hover {
   color: var(--muted-dark);
   border-bottom-color: transparent;
+}
+
+/* Bottom Navbar */
+.bottom-navbar {
+  position: fixed !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 72px !important;
+  background: var(--surface) !important;
+  backdrop-filter: blur(12px) !important;
+  border-top: 1px solid var(--border-mid) !important;
+  display: flex !important;
+  justify-content: space-around !important;
+  align-items: center !important;
+  z-index: 1000 !important;
+  padding-bottom: env(safe-area-inset-bottom) !important;
+}
+
+.bottom-nav-item {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: none !important;
+  border: none !important;
+  color: var(--muted) !important;
+  cursor: pointer !important;
+  padding: 4px !important;
+  flex: 1 !important;
+  height: 100% !important;
+  transition: color 0.2s ease !important;
+}
+
+.bottom-nav-item:hover {
+  color: var(--text) !important;
+}
+
+.bottom-nav-item.active {
+  color: var(--accent) !important;
+}
+
+.bottom-nav-icon {
+  margin-bottom: 0 !important;
+}
+
+.bottom-nav-label {
+  font-size: var(--font-size-2xs) !important;
+  font-weight: 500 !important;
 }

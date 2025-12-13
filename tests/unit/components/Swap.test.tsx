@@ -76,7 +76,7 @@ vi.mock('~/lib/settings', () => ({
 }));
 
 // Mock sub-components
-vi.mock('~/components/shadcn', () => ({
+vi.mock('@keythings/extension-ui', () => ({
     Button: (props: any) => <button {...props}>{props.children}</button>,
     Input: (props: any) => <input {...props} />,
     SwapCard: (props: any) => <div data-testid="swap-card">{props.label}</div>,
@@ -105,7 +105,7 @@ describe('Swap Component', () => {
 
         await waitFor(() => {
             // Check specific text in Swap page
-            expect(screen.getByText(/Swap/i)).toBeInTheDocument();
+            expect(screen.getByRole('heading', { name: /Swap tokens/i })).toBeInTheDocument();
         });
     });
 });

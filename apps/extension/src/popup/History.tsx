@@ -18,7 +18,7 @@ import { useTokenService, useBaseTokenInfo, processTokenMetadata, hydrateTokenIn
 import { useTokenBalance } from '~/lib/use-token-balance';
 import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
 import { secureLogger } from '~/lib/secure-logger';
-import { Button } from '~/components/shadcn';
+import { Button } from '@keythings/extension-ui';
 import {
 	getTokenIconFromMetadata,
 	getTokenIconDataUrl,
@@ -854,7 +854,7 @@ const History: React.FC = () => {
 											onClick={handleLoadMore}
 											disabled={isLoadingMore}
 											variant="surface"
-											size="compact"
+
 										>
 											{isLoadingMore ? 'Loading...' : 'Load More'}
 										</Button>

@@ -49,7 +49,7 @@ import {
 } from '~/lib/ui-security';
 import { useFocusTrap } from '~/lib/use-focus-trap';
 import { securityMonitor } from '~/lib/security-monitor';
-import { BackButton, Banner, Button, Input } from '~/components/shadcn';
+import { BackButton, Banner, Button, Input } from '@keythings/extension-ui';
 import ActionButton from './components/ActionButton';
 import AutoFitText from './components/AutoFitText';
 import { PopupPageHeader } from './components/PopupPageHeader';
@@ -2264,239 +2264,234 @@ const SendFlow: React.FC<SendFlowProps> = ({
 	const renderStep = (stepToRender: 'form' | 'review' | 'password' | 'processing' | 'result') => {
 		if (stepToRender === 'form') {
 			return (
-				<div className="token-form-layout">
-					<div className="token-form-body">
-						<form id="send-form" className="send-form token-form" onSubmit={handleReview} noValidate>
-							<PopupPageHeader
-								title="Send tokens"
-								subtitle="Send tokens from your wallet"
+				<form id="send-form" className="page-form send-form token-form" onSubmit={handleReview} noValidate>
+					<PopupPageHeader
+						title="Send tokens"
+						subtitle="Send tokens from your wallet"
+					/>
+					<div className="token-form-fields">
+						<div className="token-field-section">
+							<h3 className="send-section-title">Payout Method</h3>
+							<PayoutMethodSelector
+								payoutMethod={selectedPayoutMethod}
+								onClick={togglePayoutMenu}
 							/>
-							<div className="token-form-fields">
-								<div className="token-field-section">
-									<h3 className="send-section-title">Payout Method</h3>
-									<PayoutMethodSelector
-										payoutMethod={selectedPayoutMethod}
-										onClick={togglePayoutMenu}
+						</div>
+
+						<div className="token-field-section">
+							<h3 className="send-section-title">From</h3>
+							<FromSelector
+								walletName={walletName}
+								address={shortAddress(accountAddress)}
+							/>
+						</div>
+
+						{isBankPayout ? (
+							<div className="token-field-section">
+								<h3 className="send-section-title">Bank destination</h3>
+								{bankQuoteLoading ? (
+									<Banner variant="info" title="Calculating quote" description="Fetching estimated bank payout details." />
+								) : bankQuoteError ? (
+									<Banner variant="warning" title="Quote unavailable" description={bankQuoteError} />
+								) : bankQuote ? (
+									<Banner
+										variant="info"
+										title={bankQuote.rate ?? 'Estimated payout'}
+										description={`${bankQuote.estimatedReceive ?? ''}${bankQuote.fee ? ` · Fee: ${bankQuote.fee}` : ''}`.trim()}
 									/>
-								</div>
-
-								<div className="token-field-section">
-									<h3 className="send-section-title">From</h3>
-									<FromSelector
-										walletName={walletName}
-										address={shortAddress(accountAddress)}
+								) : null}
+								{kycStatus === 'unverified' ? (
+									<Banner
+										variant="warning"
+										title="Identity verification required"
+										description="Complete verification in Certificates to cash out to a bank account."
 									/>
-								</div>
-
-								{isBankPayout ? (
-									<div className="token-field-section">
-										<h3 className="send-section-title">Bank destination</h3>
-										{bankQuoteLoading ? (
-											<Banner variant="info" title="Calculating quote" description="Fetching estimated bank payout details." />
-										) : bankQuoteError ? (
-											<Banner variant="warning" title="Quote unavailable" description={bankQuoteError} />
-										) : bankQuote ? (
-											<Banner
-												variant="info"
-												title={bankQuote.rate ?? 'Estimated payout'}
-												description={`${bankQuote.estimatedReceive ?? ''}${bankQuote.fee ? ` · Fee: ${bankQuote.fee}` : ''}`.trim()}
-											/>
-										) : null}
-										{kycStatus === 'unverified' ? (
-											<Banner
-												variant="warning"
-												title="Identity verification required"
-												description="Complete verification in Certificates to cash out to a bank account."
-											/>
-										) : null}
-										<div className="send-input-wrapper">
-											<Input
-												type="text"
-												className="send-input"
-												placeholder="Beneficiary name"
-												value={form.bankDestination.beneficiaryName}
-												onChange={handleBankInputChange('beneficiaryName')}
-											/>
-											{errors.bankBeneficiaryName ? (
-												<span className="send-field-error" role="alert">
-													{errors.bankBeneficiaryName}
-												</span>
-											) : null}
-										</div>
-										<div className="send-input-wrapper">
-											<Input
-												type="text"
-												className="send-input"
-												placeholder="Bank name"
-												value={form.bankDestination.bankName}
-												onChange={handleBankInputChange('bankName')}
-											/>
-											{errors.bankName ? (
-												<span className="send-field-error" role="alert">
-													{errors.bankName}
-												</span>
-											) : null}
-										</div>
-
-										{bankConfig?.bankAccountType === 'us' ? (
-											<>
-												<div className="send-input-wrapper">
-													<select
-														className="flex h-9 w-full rounded-md border border-border bg-transparent px-3 py-1 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
-														value={form.bankDestination.accountTypeDetail}
-														onChange={handleBankAccountTypeDetailChange}
-													>
-														<option value="checking">Checking</option>
-														<option value="savings">Savings</option>
-													</select>
-													{errors.bankAccountTypeDetail ? (
-														<span className="send-field-error" role="alert">
-															{errors.bankAccountTypeDetail}
-														</span>
-													) : null}
-												</div>
-												<div className="send-input-wrapper">
-													<Input
-														type="text"
-														className="send-input"
-														placeholder="Routing number"
-														value={form.bankDestination.routingNumber}
-														disabled={normalizedNetwork !== 'main'}
-														onChange={handleBankInputChange('routingNumber', { mode: 'numeric' })}
-													/>
-													{errors.bankRoutingNumber ? (
-														<span className="send-field-error" role="alert">
-															{errors.bankRoutingNumber}
-														</span>
-													) : null}
-												</div>
-												<div className="send-input-wrapper">
-													<Input
-														type="text"
-														className="send-input"
-														placeholder="Account number"
-														value={form.bankDestination.accountNumber}
-														disabled={normalizedNetwork !== 'main'}
-														onChange={handleBankInputChange('accountNumber', { mode: 'numeric' })}
-													/>
-													{errors.bankAccountNumber ? (
-														<span className="send-field-error" role="alert">
-															{errors.bankAccountNumber}
-														</span>
-													) : null}
-												</div>
-											</>
-										) : (
-											<>
-												<div className="send-input-wrapper">
-													<Input
-														type="text"
-														className="send-input"
-														placeholder="IBAN"
-														value={form.bankDestination.iban}
-														disabled={normalizedNetwork !== 'main'}
-														onChange={handleBankInputChange('iban')}
-													/>
-													{errors.bankIban ? (
-														<span className="send-field-error" role="alert">
-															{errors.bankIban}
-														</span>
-													) : null}
-												</div>
-												<div className="send-input-wrapper">
-													<Input
-														type="text"
-														className="send-input"
-														placeholder="BIC (optional)"
-														value={form.bankDestination.bic}
-														disabled={normalizedNetwork !== 'main'}
-														onChange={handleBankInputChange('bic')}
-													/>
-													{errors.bankBic ? (
-														<span className="send-field-error" role="alert">
-															{errors.bankBic}
-														</span>
-													) : null}
-												</div>
-											</>
-										)}
-									</div>
-								) : (
-									<div className="token-field-section">
-										<div className="send-section-header">
-											<h3 className="send-section-title">To address</h3>
-											<Button type="button" className="send-contacts-button" onClick={toggleContactMenu} variant="surface" size="compact">
-												<UserRoundPlus size={16} />
-												<span>Contacts</span>
-												<ChevronDown size={14} />
-											</Button>
-										</div>
-										<div className="send-input-wrapper">
-											<Input
-												type="text"
-												className="send-input"
-												placeholder="Enter a valid Keeta address"
-												value={form.to}
-												onChange={handleInputChange('to')}
-											/>
-											{errors.to ? (
-												<span className="send-field-error" role="alert">
-													{errors.to}
-												</span>
-											) : null}
-										</div>
-									</div>
-								)}
-
-								<div className="token-field-section">
-									<div className="send-section-header">
-										<h3 className="send-section-title">Amount (Token)</h3>
-										<Button type="button" className="send-max-button" onClick={handleUseMaxAmount} variant="surface" size="compact">
-											Available: {formattedAvailableBalance}
-										</Button>
-									</div>
-									<div className="send-amount-input-container">
-										<Input
-											type="text"
-											className="send-amount-input"
-											value={form.amount}
-											onChange={handleInputChange('amount')}
-											placeholder="0.00"
-											inputMode="decimal"
-											autoComplete="off"
-										/>
-										<Button type="button" className="send-token-selector" onClick={toggleTokenMenu} variant="surface" size="compact">
-											{selectedToken ? (
-												<>
-													<div className="send-token-icon">{renderTokenIcon(selectedToken)}</div>
-													<span className="send-token-symbol">{selectedToken.ticker || '—'}</span>
-												</>
-											) : (
-												<span className="send-token-placeholder">Select Token</span>
-											)}
-											<ChevronDown size={12} />
-										</Button>
-									</div>
-									{errors.amount ? (
+								) : null}
+								<div className="send-input-wrapper">
+									<Input
+										type="text"
+										className="send-input"
+										placeholder="Beneficiary name"
+										value={form.bankDestination.beneficiaryName}
+										onChange={handleBankInputChange('beneficiaryName')}
+									/>
+									{errors.bankBeneficiaryName ? (
 										<span className="send-field-error" role="alert">
-											{errors.amount}
+											{errors.bankBeneficiaryName}
+										</span>
+									) : null}
+								</div>
+								<div className="send-input-wrapper">
+									<Input
+										type="text"
+										className="send-input"
+										placeholder="Bank name"
+										value={form.bankDestination.bankName}
+										onChange={handleBankInputChange('bankName')}
+									/>
+									{errors.bankName ? (
+										<span className="send-field-error" role="alert">
+											{errors.bankName}
 										</span>
 									) : null}
 								</div>
 
-								<div
-									className="send-form-error"
-									role="alert"
-									aria-live="polite"
-									aria-atomic="true"
-								>
-									{errors.form ?? ''}
+								{bankConfig?.bankAccountType === 'us' ? (
+									<>
+										<div className="send-input-wrapper">
+											<select
+												className="flex h-9 w-full rounded-md border border-border bg-transparent px-3 py-1 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
+												value={form.bankDestination.accountTypeDetail}
+												onChange={handleBankAccountTypeDetailChange}
+											>
+												<option value="checking">Checking</option>
+												<option value="savings">Savings</option>
+											</select>
+											{errors.bankAccountTypeDetail ? (
+												<span className="send-field-error" role="alert">
+													{errors.bankAccountTypeDetail}
+												</span>
+											) : null}
+										</div>
+										<div className="send-input-wrapper">
+											<Input
+												type="text"
+												className="send-input"
+												placeholder="Routing number"
+												value={form.bankDestination.routingNumber}
+												disabled={normalizedNetwork !== 'main'}
+												onChange={handleBankInputChange('routingNumber', { mode: 'numeric' })}
+											/>
+											{errors.bankRoutingNumber ? (
+												<span className="send-field-error" role="alert">
+													{errors.bankRoutingNumber}
+												</span>
+											) : null}
+										</div>
+										<div className="send-input-wrapper">
+											<Input
+												type="text"
+												className="send-input"
+												placeholder="Account number"
+												value={form.bankDestination.accountNumber}
+												disabled={normalizedNetwork !== 'main'}
+												onChange={handleBankInputChange('accountNumber', { mode: 'numeric' })}
+											/>
+											{errors.bankAccountNumber ? (
+												<span className="send-field-error" role="alert">
+													{errors.bankAccountNumber}
+												</span>
+											) : null}
+										</div>
+									</>
+								) : (
+									<>
+										<div className="send-input-wrapper">
+											<Input
+												type="text"
+												className="send-input"
+												placeholder="IBAN"
+												value={form.bankDestination.iban}
+												disabled={normalizedNetwork !== 'main'}
+												onChange={handleBankInputChange('iban')}
+											/>
+											{errors.bankIban ? (
+												<span className="send-field-error" role="alert">
+													{errors.bankIban}
+												</span>
+											) : null}
+										</div>
+										<div className="send-input-wrapper">
+											<Input
+												type="text"
+												className="send-input"
+												placeholder="BIC (optional)"
+												value={form.bankDestination.bic}
+												disabled={normalizedNetwork !== 'main'}
+												onChange={handleBankInputChange('bic')}
+											/>
+											{errors.bankBic ? (
+												<span className="send-field-error" role="alert">
+													{errors.bankBic}
+												</span>
+											) : null}
+										</div>
+									</>
+								)}
+							</div>
+						) : (
+							<div className="token-field-section">
+								<div className="send-section-header">
+									<h3 className="send-section-title">To address</h3>
+									<Button type="button" className="send-contacts-button" onClick={toggleContactMenu} variant="surface">
+										<UserRoundPlus size={16} />
+										<span>Contacts</span>
+										<ChevronDown size={14} />
+									</Button>
 								</div>
-							</div >
-						</form >
-					</div >
+								<div className="send-input-wrapper">
+									<Input
+										type="text"
+										className="send-input"
+										placeholder="Enter a valid Keeta address"
+										value={form.to}
+										onChange={handleInputChange('to')}
+									/>
+									{errors.to ? (
+										<span className="send-field-error" role="alert">
+											{errors.to}
+										</span>
+									) : null}
+								</div>
+							</div>
+						)}
 
-				</div >
+						<div className="token-field-section">
+							<div className="send-section-header">
+								<h3 className="send-section-title">Amount (Token)</h3>
+								<Button type="button" className="send-max-button" onClick={handleUseMaxAmount} variant="surface">
+									Available: {formattedAvailableBalance}
+								</Button>
+							</div>
+							<div className="send-amount-input-container">
+								<Input
+									type="text"
+									className="send-amount-input"
+									value={form.amount}
+									onChange={handleInputChange('amount')}
+									placeholder="0.00"
+									inputMode="decimal"
+									autoComplete="off"
+								/>
+								<Button type="button" className="send-token-selector" onClick={toggleTokenMenu} variant="surface">
+									{selectedToken ? (
+										<>
+											<div className="send-token-icon">{renderTokenIcon(selectedToken)}</div>
+											<span className="send-token-symbol">{selectedToken.ticker || '—'}</span>
+										</>
+									) : (
+										<span className="send-token-placeholder">Select Token</span>
+									)}
+									<ChevronDown size={12} />
+								</Button>
+							</div>
+							{errors.amount ? (
+								<span className="send-field-error" role="alert">
+									{errors.amount}
+								</span>
+							) : null}
+						</div>
+
+						<div
+							className="send-form-error"
+							role="alert"
+							aria-live="polite"
+							aria-atomic="true"
+						>
+							{errors.form ?? ''}
+						</div>
+					</div >
+				</form >
 			);
 		}
 
@@ -2630,7 +2625,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 												className="send-settings-link"
 												onClick={onNavigateToSettings}
 												variant="surface"
-												size="compact"
 											>
 												<Settings size={14} />
 												Settings
@@ -2655,7 +2649,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 										onClick={() => setShowPassword((value) => !value)}
 										aria-label={showPassword ? 'Hide password' : 'Show password'}
 										variant="surface"
-										size="compact"
 									>
 										{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
 									</Button>
@@ -2808,7 +2801,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 					>
 						<div className="send-contacts-menu-header">
 							<h3 className="send-contacts-menu-title">Select Contact</h3>
-							<Button type="button" className="send-contacts-menu-close" onClick={toggleContactMenu} aria-label="Close contact menu" variant="ghost" size="compact">
+							<Button type="button" className="send-contacts-menu-close" onClick={toggleContactMenu} aria-label="Close contact menu" variant="ghost">
 								<ArrowLeft size={16} />
 							</Button>
 						</div>
@@ -2883,7 +2876,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 								onClick={togglePayoutMenu}
 								aria-label="Close payout method menu"
 								variant="ghost"
-								size="compact"
 							>
 								<ArrowLeft size={16} />
 							</Button>
@@ -3005,7 +2997,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 								onClick={toggleTokenMenu}
 								aria-label="Close token menu"
 								variant="ghost"
-								size="compact"
 							>
 								<ArrowLeft size={16} />
 							</Button>

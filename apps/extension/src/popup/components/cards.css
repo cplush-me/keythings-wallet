@@ -8,7 +8,6 @@
   padding-top: 0;
   padding-bottom: var(--spacing-sm);
   will-change: contents;
-  contain: layout;
 }
 
 .virtualized-card-list {

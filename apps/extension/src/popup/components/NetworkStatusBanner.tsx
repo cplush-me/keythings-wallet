@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Wifi, WifiOff, RefreshCw } from 'lucide-react';
-import { Banner, Button } from '~/components/shadcn';
+import { Banner, Button } from '@keythings/extension-ui';
 import { cn } from '~/lib/utils';
 import { NetworkErrorHandler, NetworkStatusChecker } from '~/lib/network-error-handler';
 
@@ -124,7 +124,7 @@ export default function NetworkStatusBanner({ className = '' }: NetworkStatusBan
 						onClick={handleRetry}
 						className="network-status-retry-btn"
 						title="Retry connection"
-						size="compact"
+
 						variant="primary"
 					>
 						<RefreshCw size={14} />
@@ -134,7 +134,7 @@ export default function NetworkStatusBanner({ className = '' }: NetworkStatusBan
 						onClick={handleDismiss}
 						className="network-status-dismiss-btn"
 						title="Dismiss"
-						size="compact"
+
 						variant="ghost"
 					>
 						×

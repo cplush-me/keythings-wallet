@@ -1,6 +1,6 @@
 import React from 'react';
 import { Home, Inbox, User, Settings, Users } from 'lucide-react';
-import { Button } from '~/components/shadcn';
+import { Button } from '@keythings/extension-ui';
 
 export type BottomNavView = 'overview' | 'contacts' | 'settings' | 'profile' | 'inbox';
 

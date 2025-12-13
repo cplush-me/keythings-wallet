@@ -9,7 +9,7 @@ import { useTokenOperationFeeQuote } from "~/lib/use-token-operation-fee-quote";
 import { getActiveWalletName } from "~/lib/wallet-info";
 import { getWalletSettings } from "~/lib/settings";
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from "./hooks/useSlidingPanels";
-import { Button, Input } from "~/components/ui";
+import { Button, Input } from "@keythings/extension-ui";
 import ActionButton from "./components/ActionButton";
 import AutoFitText from "./components/AutoFitText";
 import { secureLogger } from "~/lib/secure-logger";
@@ -216,7 +216,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 				)
 				: buildMetadataWithIcon(metadataBase, undefined);
 
-			return{
+			return {
 				fits: candidate.fits,
 				size: candidate.size,
 				metadata: candidate.metadata
@@ -239,7 +239,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 
 		checkOverflow();
 		window.addEventListener("resize", checkOverflow);
-		return() => window.removeEventListener("resize", checkOverflow);
+		return () => window.removeEventListener("resize", checkOverflow);
 	}, []);
 
 	React.useEffect(() => {
@@ -261,7 +261,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 
 		void loadSettingsAndName();
 
-		return() => {
+		return () => {
 			mounted = false;
 		};
 	}, []);
@@ -318,7 +318,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 			if (!baseTokenInfo || !fee) return feeKta;
 			const raw = BigInt(fee);
 			const formatted = formatTokenAmountWithCommas(raw, baseTokenInfo.decimalPlaces);
-			return`${formatted} ${baseTokenInfo.ticker}`.trim();
+			return `${formatted} ${baseTokenInfo.ticker}`.trim();
 		} catch {
 			return feeKta;
 		}
@@ -544,7 +544,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 		};
 
 		setErrors({});
-		return{ payload, review };
+		return { payload, review };
 	}, [
 		client,
 		tokenName,
@@ -725,7 +725,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 	// Build footer content
 	const footerContent = React.useMemo(() => {
 		if (step === "form") {
-			return(
+			return (
 				<>
 					<div className="operation-fee-row">
 						<span className="operation-fee-label">Operation Fee:</span>
@@ -759,7 +759,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 		}
 
 		if (step === "review") {
-			return(
+			return (
 				<ActionButton
 					label="Create token"
 					icon={tokenLoading ? <Loader2 size={18} className="animate-spin" /> : <CheckCircle2 size={18} />}
@@ -772,7 +772,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 		}
 
 		if (step === "password") {
-			return(
+			return (
 				<ActionButton
 					label={tokenLoading ? "Unlocking..." : "Unlock & Create"}
 					icon={tokenLoading ? <Loader2 size={18} className="animate-spin" /> : <LockKeyhole size={18} />}
@@ -790,7 +790,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 		}
 
 		if (step === "success") {
-			return(
+			return (
 				<ActionButton
 					label="View in Manage Tokens"
 					icon={<CheckCircle2 size={18} />}
@@ -824,237 +824,233 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 
 	const renderStep = (stepToRender: CreateTokenStep) => {
 		if (stepToRender === "form") {
-			return(
-				<div className="token-form-layout">
-					<div className="token-form-body">
-						<form
-							id={formId}
-							className="developer-form token-form"
-							onSubmit={handleReview}
-							ref={formRef}
-						>
-							<PopupPageHeader
-								title="Create Token"
-								subtitle="Define supply, precision and access controls"
-							/>
-							<div className="token-form-fields">
-								{/* Upload Preview Row - Integrated Design */}
-								<div className="upload-preview-row">
-									<div className="upload-preview-container">
-										{/* Clickable Icon Circle */}
-										<button
-											type="button"
-											className="icon-circle icon-circle--clickable"
-											onClick={handleImageButtonClick}
-											disabled={tokenLoading}
-											aria-label={
-												uploadedImage ? "Delete token icon" : "Upload token icon"
-											}
-										>
-											{uploadedImage ? (
-												<>
-													<img
-														src={uploadedImage}
-														alt="Token icon preview"
-														className="uploaded-image"
-													/>
-													<div className="icon-circle-overlay">
-														<Trash2 size={24} />
-													</div>
-												</>
-											) : (
-												<div className="upload-placeholder-wrapper">
-													<Upload size={24} className="upload-placeholder" />
-												</div>
-											)}
-										</button>
-
-										{/* Hidden file input */}
-										<input
-											ref={fileInputRef}
-											type="file"
-											accept="image/*"
-											onChange={handleImageUpload}
-											disabled={tokenLoading}
-											className="hidden-file-input"
-											aria-label="Token icon image upload"
-										/>
-
-										{/* Upload info and metadata size below circle */}
-										<div className="upload-info-container">
-											{/* Upload error message under KIS size */}
-											{tokenImageError && (
-												<div className="upload-error" role="alert">
-													{tokenImageError}
-												</div>
-											)}
-										</div>
-									</div>
-
-									{/* Token Image Upload/Remove Button */}
-									<div className="upload-actions">
-										<p className="upload-hint">
-											SVG recommended. Max 5MB.
-										</p>
-									</div>
-								</div>
-
-								{/* Token Details Fields */}
-								<div className="token-details-grid">
-									{/* Token Name */}
-									<div className="token-detail-field">
-										<div className="token-detail-label">
-											<h3 className="send-section-title">Token Name</h3>
-											<span className="token-detail-helper">Visible on dashboards and history</span>
-										</div>
-										<div className={`tip-input-wrapper ${errors.name ? "input-error" : ""}`}>
-											<input
-												type="text"
-												value={tokenName}
-												onChange={(e) => {
-													setTokenName(e.target.value);
-													clearFieldError("name");
-												}}
-												maxLength={32}
-												disabled={tokenLoading}
-												placeholder="Keeta Demo Token"
-												className={`tip-input ${errors.name ? "input-error-text" : ""}`}
-											/>
-										</div>
-										{errors.name && <p className="field-error">{errors.name}</p>}
-									</div>
-
-									{/* Token Ticker */}
-									<div className="token-detail-field">
-										<div className="token-detail-label">
-											<h3 className="send-section-title">Ticker</h3>
-											<span className="token-detail-helper">Max 4 letters</span>
-										</div>
-										<div className={`tip-input-wrapper ${errors.ticker ? "input-error" : ""}`}>
-											<input
-												type="text"
-												value={tokenTicker}
-												onChange={(e) => {
-													const value = e.target.value.toUpperCase();
-													const filteredValue = value.replace(/[^A-Z0-9]/g, "");
-													if (filteredValue !== tokenTicker) {
-														setTokenTicker(filteredValue);
-													}
-													clearFieldError("ticker");
-												}}
-												maxLength={4}
-												disabled={tokenLoading}
-												placeholder="DEMO"
-												className={`tip-input ${errors.ticker ? "input-error-text" : ""}`}
-											/>
-										</div>
-										{errors.ticker && (
-											<p className="field-error">{errors.ticker}</p>
-										)}
-									</div>
-								</div>
-
-								{/* Supply and Decimals Row */}
-								<div className="create-token-row">
-									<div className="create-token-field create-token-field--supply">
-										<h3 className="send-section-title">Supply</h3>
-										<div
-											className={`tip-input-wrapper ${errors.supply ? "input-error" : ""}`}
-										>
-											<input
-												type="text"
-												inputMode="decimal"
-												value={tokenSupply.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
-												onChange={(e) => {
-													const rawValue = e.target.value
-														.replace(/,/g, "")
-														.replace(/[^0-9.]/g, "");
-													setTokenSupply(rawValue);
-													clearFieldError("supply");
-												}}
-												disabled={tokenLoading}
-												placeholder="Total amount of tokens to be created"
-												className={`tip-input ${errors.supply ? "input-error-text" : ""}`}
-											/>
-										</div>
-										{errors.supply && (
-											<p className="field-error">{errors.supply}</p>
-										)}
-									</div>
-
-									<div className="create-token-field create-token-field--decimals">
-										<h3 className="send-section-title">Decimal Places</h3>
-										<div
-											className={`tip-input-wrapper ${errors.decimals ? "input-error" : ""}`}
-										>
-											<input
-												type="text"
-												inputMode="numeric"
-												pattern="[0-9]*"
-												value={tokenDecimals}
-												onChange={(e) => {
-													const val = e.target.value.replace(/[^0-9]/g, "");
-													setTokenDecimals(val);
-													clearFieldError("decimals");
-												}}
-												disabled={tokenLoading}
-												placeholder="8"
-												className={`tip-input ${errors.decimals ? "input-error-text" : ""}`}
-											/>
-										</div>
-										{errors.decimals && (
-											<p className="field-error">{errors.decimals}</p>
-										)}
-									</div>
-								</div>
-
-								{/* Access Mode */}
-								<div className="access-mode-section">
-									<label className="access-mode-label">Access Mode</label>
-									<div className="access-mode-toggle">
-										<div
-											className={`toggle-background ${tokenAccess === "private" ? "toggle-left" : "toggle-right"}`}
-										/>
-										<Button
-											type="button"
-											onClick={() => setTokenAccess("private")}
-											disabled={tokenLoading}
-											className={`toggle-button ${tokenAccess === "private" ? "toggle-active" : "toggle-inactive"}`}
-											variant="surface"
-											size="compact"
-										>
-											Private
-										</Button>
-										<Button
-											type="button"
-											onClick={() => setTokenAccess("public")}
-											disabled={tokenLoading}
-											className={`toggle-button ${tokenAccess === "public" ? "toggle-active" : "toggle-inactive"}`}
-											variant="surface"
-											size="compact"
-										>
-											Public
-										</Button>
-									</div>
-								</div>
-
-								<div
-									className="send-form-error"
-									role="alert"
-									aria-live="polite"
-									aria-atomic="true"
+			return (
+				<form
+					id={formId}
+					className="page-form developer-form token-form"
+					onSubmit={handleReview}
+					ref={formRef}
+				>
+					<PopupPageHeader
+						title="Create Token"
+						subtitle="Define supply, precision and access controls"
+					/>
+					<div className="token-form-fields">
+						{/* Upload Preview Row - Integrated Design */}
+						<div className="upload-preview-row">
+							<div className="upload-preview-container">
+								{/* Clickable Icon Circle */}
+								<button
+									type="button"
+									className="icon-circle icon-circle--clickable"
+									onClick={handleImageButtonClick}
+									disabled={tokenLoading}
+									aria-label={
+										uploadedImage ? "Delete token icon" : "Upload token icon"
+									}
 								>
-									{errors.form ?? ""}
+									{uploadedImage ? (
+										<>
+											<img
+												src={uploadedImage}
+												alt="Token icon preview"
+												className="uploaded-image"
+											/>
+											<div className="icon-circle-overlay">
+												<Trash2 size={24} />
+											</div>
+										</>
+									) : (
+										<div className="upload-placeholder-wrapper">
+											<Upload size={24} className="upload-placeholder" />
+										</div>
+									)}
+								</button>
+
+								{/* Hidden file input */}
+								<input
+									ref={fileInputRef}
+									type="file"
+									accept="image/*"
+									onChange={handleImageUpload}
+									disabled={tokenLoading}
+									className="hidden-file-input"
+									aria-label="Token icon image upload"
+								/>
+
+								{/* Upload info and metadata size below circle */}
+								<div className="upload-info-container">
+									{/* Upload error message under KIS size */}
+									{tokenImageError && (
+										<div className="upload-error" role="alert">
+											{tokenImageError}
+										</div>
+									)}
 								</div>
 							</div>
-						</form>
+
+							{/* Token Image Upload/Remove Button */}
+							<div className="upload-actions">
+								<p className="upload-hint">
+									SVG recommended. Max 5MB.
+								</p>
+							</div>
+						</div>
+
+						{/* Token Details Fields */}
+						<div className="token-details-grid">
+							{/* Token Name */}
+							<div className="token-detail-field">
+								<div className="token-detail-label">
+									<h3 className="send-section-title">Token Name</h3>
+									<span className="token-detail-helper">Visible on dashboards and history</span>
+								</div>
+								<div className={`tip-input-wrapper ${errors.name ? "input-error" : ""}`}>
+									<input
+										type="text"
+										value={tokenName}
+										onChange={(e) => {
+											setTokenName(e.target.value);
+											clearFieldError("name");
+										}}
+										maxLength={32}
+										disabled={tokenLoading}
+										placeholder="Keeta Demo Token"
+										className={`tip-input ${errors.name ? "input-error-text" : ""}`}
+									/>
+								</div>
+								{errors.name && <p className="field-error">{errors.name}</p>}
+							</div>
+
+							{/* Token Ticker */}
+							<div className="token-detail-field">
+								<div className="token-detail-label">
+									<h3 className="send-section-title">Ticker</h3>
+									<span className="token-detail-helper">Max 4 letters</span>
+								</div>
+								<div className={`tip-input-wrapper ${errors.ticker ? "input-error" : ""}`}>
+									<input
+										type="text"
+										value={tokenTicker}
+										onChange={(e) => {
+											const value = e.target.value.toUpperCase();
+											const filteredValue = value.replace(/[^A-Z0-9]/g, "");
+											if (filteredValue !== tokenTicker) {
+												setTokenTicker(filteredValue);
+											}
+											clearFieldError("ticker");
+										}}
+										maxLength={4}
+										disabled={tokenLoading}
+										placeholder="DEMO"
+										className={`tip-input ${errors.ticker ? "input-error-text" : ""}`}
+									/>
+								</div>
+								{errors.ticker && (
+									<p className="field-error">{errors.ticker}</p>
+								)}
+							</div>
+						</div>
+
+						{/* Supply and Decimals Row */}
+						<div className="create-token-row">
+							<div className="create-token-field create-token-field--supply">
+								<h3 className="send-section-title">Supply</h3>
+								<div
+									className={`tip-input-wrapper ${errors.supply ? "input-error" : ""}`}
+								>
+									<input
+										type="text"
+										inputMode="decimal"
+										value={tokenSupply.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
+										onChange={(e) => {
+											const rawValue = e.target.value
+												.replace(/,/g, "")
+												.replace(/[^0-9.]/g, "");
+											setTokenSupply(rawValue);
+											clearFieldError("supply");
+										}}
+										disabled={tokenLoading}
+										placeholder="Total amount of tokens to be created"
+										className={`tip-input ${errors.supply ? "input-error-text" : ""}`}
+									/>
+								</div>
+								{errors.supply && (
+									<p className="field-error">{errors.supply}</p>
+								)}
+							</div>
+
+							<div className="create-token-field create-token-field--decimals">
+								<h3 className="send-section-title">Decimal Places</h3>
+								<div
+									className={`tip-input-wrapper ${errors.decimals ? "input-error" : ""}`}
+								>
+									<input
+										type="text"
+										inputMode="numeric"
+										pattern="[0-9]*"
+										value={tokenDecimals}
+										onChange={(e) => {
+											const val = e.target.value.replace(/[^0-9]/g, "");
+											setTokenDecimals(val);
+											clearFieldError("decimals");
+										}}
+										disabled={tokenLoading}
+										placeholder="8"
+										className={`tip-input ${errors.decimals ? "input-error-text" : ""}`}
+									/>
+								</div>
+								{errors.decimals && (
+									<p className="field-error">{errors.decimals}</p>
+								)}
+							</div>
+						</div>
+
+						{/* Access Mode */}
+						<div className="access-mode-section">
+							<label className="access-mode-label">Access Mode</label>
+							<div className="access-mode-toggle">
+								<div
+									className={`toggle-background ${tokenAccess === "private" ? "toggle-left" : "toggle-right"}`}
+								/>
+								<Button
+									type="button"
+									onClick={() => setTokenAccess("private")}
+									disabled={tokenLoading}
+									className={`toggle-button ${tokenAccess === "private" ? "toggle-active" : "toggle-inactive"}`}
+									variant="surface"
+
+								>
+									Private
+								</Button>
+								<Button
+									type="button"
+									onClick={() => setTokenAccess("public")}
+									disabled={tokenLoading}
+									className={`toggle-button ${tokenAccess === "public" ? "toggle-active" : "toggle-inactive"}`}
+									variant="surface"
+
+								>
+									Public
+								</Button>
+							</div>
+						</div>
+
+						<div
+							className="send-form-error"
+							role="alert"
+							aria-live="polite"
+							aria-atomic="true"
+						>
+							{errors.form ?? ""}
+						</div>
 					</div>
-				</div>
+				</form>
 			);
 		}
 
 		if (stepToRender === "review" && reviewData) {
-			return(
+			return (
 				<div className="send-review">
 					<PopupPageHeader
 						title="Review Token"
@@ -1154,7 +1150,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 		}
 
 		if (stepToRender === "password") {
-			return(
+			return (
 				<form className="send-password" onSubmit={handlePasswordSubmit} id="password-form">
 					<PopupPageHeader
 						title="Confirm Password"
@@ -1186,7 +1182,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 										onClick={() => setShowPassword((value) => !value)}
 										aria-label={showPassword ? "Hide password" : "Show password"}
 										variant="surface"
-										size="compact"
+
 									>
 										{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
 									</Button>
@@ -1204,7 +1200,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 		}
 
 		if (stepToRender === "processing") {
-			return(
+			return (
 				<div className="send-processing" role="status" aria-live="polite">
 					<div className="send-processing-content">
 						<div className="send-processing-visual">
@@ -1233,7 +1229,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 		}
 
 		if (stepToRender === "success") {
-			return(
+			return (
 				<div className="send-result" role="status" aria-live="polite">
 					<div className="send-result-content">
 						<div className="send-result-icon">
@@ -1253,32 +1249,32 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 	const getStepTitle = (value: CreateTokenStep): string => {
 		switch (value) {
 			case "review":
-				return"Review Token";
+				return "Review Token";
 			case "password":
-				return"Confirm Password";
+				return "Confirm Password";
 			case "processing":
-				return"Creating Token";
+				return "Creating Token";
 			case "success":
-				return"Token Created";
+				return "Token Created";
 			case "form":
 			default:
-				return"Create Token";
+				return "Create Token";
 		}
 	};
 
 	const getStepSubtitle = (value: CreateTokenStep): string => {
 		switch (value) {
 			case "review":
-				return"Review token details before creating.";
+				return "Review token details before creating.";
 			case "password":
-				return"Enter your password to continue.";
+				return "Enter your password to continue.";
 			case "processing":
-				return"Please wait while your token is being created.";
+				return "Please wait while your token is being created.";
 			case "success":
-				return"You can manage this token from the dashboard.";
+				return "You can manage this token from the dashboard.";
 			case "form":
 			default:
-				return"Define supply, precision, and access controls.";
+				return "Define supply, precision, and access controls.";
 		}
 	};
 
@@ -1291,7 +1287,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 	const previousTitle = previousStep ? getStepTitle(previousStep) : currentTitle;
 	const previousSubtitle = previousStep ? getStepSubtitle(previousStep) : currentSubtitle;
 
-	return(
+	return (
 		<div className="create-token-content developer-content--create-token token-form-layout">
 			<div className={stageClasses.join(" ")} data-direction={stepDirection}>
 				<div className="sliding-panel sliding-panel--current">
