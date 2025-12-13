@@ -77,6 +77,7 @@ import Swap from './Swap';
 import CreateStorage from './CreateStorage';
 import ReceiveFlow from './ReceiveFlow';
 import SupportedTokens from './SupportedTokens';
+import EditProfile from './EditProfile';
 import type { BottomNavView } from './components/BottomNavbar';
 const BottomNavbar = React.lazy(() => import('./components/BottomNavbar'));
 import { safeParseJsonSimple } from '~/lib/safe-json';
@@ -117,6 +118,7 @@ type DashboardView =
 	| 'inbox'
 	| 'history'
 	| 'buy-fiat'
+	| 'edit-profile'
 	| 'supported-tokens';
 
 const TOKEN_SKELETON_COUNT = 6;
@@ -145,6 +147,7 @@ const StoredDashboardViewSchema = z.object({
 		'inbox',
 		'history',
 		'buy-fiat',
+		'edit-profile',
 		'supported-tokens'
 	]),
 	timestamp: z.number().optional()
@@ -175,6 +178,7 @@ const VIEW_HIERARCHY: readonly DashboardView[] = [
 	'receive',
 	'settings',
 	'history',
+	'edit-profile',
 	'supported-tokens'
 ];
 const ADD_CONTACT_SOURCE_RESET_DELAY = VIEW_TRANSITION_DURATION + 50;
@@ -1229,6 +1233,15 @@ export default function Dashboard() {
 			return <Certificates onBack={handleContactsBack} />;
 		}
 
+		if (view === 'edit-profile') {
+			return (
+				<EditProfile
+					onBack={() => goToView('overview')}
+					onSuccess={() => goToView('overview')}
+				/>
+			);
+		}
+
 		if (view === 'connected-dapps') {
 			return (
 				<PopupShellAction
@@ -1432,7 +1445,7 @@ export default function Dashboard() {
 					onBack={() => goToView('overview')}
 				>
 					<PopupPageHeader title="Inbox" />
-					<div style={{ padding: '24px', textAlign: 'center', color: 'var(--muted)', marginTop: '20vh' }}>
+					<div className="px-6 text-center text-muted mt-[20vh]">
 						<Inbox size={48} style={{ margin: '0 auto 16px', opacity: 0.5 }} />
 						<div className="text-muted">No new messages</div>
 					</div>
@@ -1462,6 +1475,7 @@ export default function Dashboard() {
 							onSelectCreateStorage={handleShowCreateStorage}
 							onSelectManageTokens={handleShowManageTokens}
 							onSelectManageStorage={handleShowManageStorage}
+							onSelectEditProfile={() => goToView('edit-profile')}
 							onSelectSettings={() => goToView('settings')}
 							onSelectPreferences={() => goToView('preferences')}
 							onSelectLock={() => {
@@ -1614,7 +1628,7 @@ export default function Dashboard() {
 				goToView('history');
 				break;
 			case 'profile':
-				goToView('settings');
+				goToView('edit-profile');
 				break;
 		}
 	};
@@ -1635,22 +1649,24 @@ export default function Dashboard() {
 						</div>
 					) : null}
 				</div>
-				<React.Suspense fallback={null}>
-					<BottomNavbar
-						activeView={
-							activeView === 'overview' ? 'home' :
-								activeView === 'inbox' ? 'inbox' :
-									activeView === 'buy-fiat' ? 'buy' :
-										activeView === 'history' ? 'history' :
-											activeView === 'settings' ? 'profile' :
-												'' // No active state
-						}
-						onNavigate={handleBottomNavNavigate}
-					/>
-				</React.Suspense>
+				{/* Bottom navbar: Show always in sidepanel mode, only in overview for popup mode */}
+				{(isSidePanel || activeView === 'overview') && (
+					<React.Suspense fallback={null}>
+						<BottomNavbar
+							activeView={
+								activeView === 'overview' ? 'home' :
+									activeView === 'inbox' ? 'inbox' :
+										activeView === 'buy-fiat' ? 'buy' :
+											activeView === 'history' ? 'history' :
+												activeView === 'edit-profile' ? 'profile' :
+													'' // No active state
+							}
+							onNavigate={handleBottomNavNavigate}
+						/>
+					</React.Suspense>
+				)}
 			</div>
 		</>
 	);
 }
-
 

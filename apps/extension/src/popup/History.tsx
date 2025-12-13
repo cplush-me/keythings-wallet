@@ -744,7 +744,7 @@ const History: React.FC = () => {
 														: anchorStatusMeta.tone === 'pending' || anchorStatusMeta.tone === 'in_progress'
 															? ' text-muted'
 															: ''
-													}`}
+												}`}
 											>
 												{anchorStatusMeta.label}
 											</span>
@@ -809,7 +809,7 @@ const History: React.FC = () => {
 														: anchorFxStatusMeta.tone === 'pending' || anchorFxStatusMeta.tone === 'in_progress'
 															? ' text-muted'
 															: ''
-													}`}
+												}`}
 											>
 												{anchorFxStatusMeta.label}
 											</span>

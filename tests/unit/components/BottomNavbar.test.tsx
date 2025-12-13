@@ -21,15 +21,15 @@ describe('BottomNavbar', () => {
 		render(<BottomNavbar activeView="overview" onNavigate={vi.fn()} />);
 		expect(screen.getByLabelText('Home')).toBeInTheDocument();
 		expect(screen.getByLabelText('Inbox')).toBeInTheDocument();
-		expect(screen.getByLabelText('Contacts')).toBeInTheDocument();
+		expect(screen.getByLabelText('Buy')).toBeInTheDocument();
+		expect(screen.getByLabelText('Transactions')).toBeInTheDocument();
 		expect(screen.getByLabelText('Profile')).toBeInTheDocument();
-		expect(screen.getByLabelText('Settings')).toBeInTheDocument();
 	});
 
 	it('highlights active view', () => {
-		render(<BottomNavbar activeView="settings" onNavigate={vi.fn()} />);
-		const settingsBtn = screen.getByLabelText('Settings');
-		expect(settingsBtn.className).toContain('active');
+		render(<BottomNavbar activeView="profile" onNavigate={vi.fn()} />);
+		const profileBtn = screen.getByLabelText('Profile');
+		expect(profileBtn.className).toContain('active');
 		const homeBtn = screen.getByLabelText('Home');
 		expect(homeBtn.className).not.toContain('active');
 	});
@@ -38,24 +38,16 @@ describe('BottomNavbar', () => {
 		const onNavigate = vi.fn();
 		render(<BottomNavbar activeView="overview" onNavigate={onNavigate} />);
 
-		fireEvent.click(screen.getByLabelText('Settings'));
-		expect(onNavigate).toHaveBeenCalledWith('settings');
+		fireEvent.click(screen.getByLabelText('Profile'));
+		expect(onNavigate).toHaveBeenCalledWith('profile');
 	});
 
-	it('does not call onNavigate when clicking disabled item', () => {
-		const onNavigate = vi.fn();
-		render(<BottomNavbar activeView="overview" onNavigate={onNavigate} />);
-
-		// Inbox is disabled in code
-		fireEvent.click(screen.getByLabelText('Inbox'));
-		expect(onNavigate).not.toHaveBeenCalled();
-	});
-
-	it('maps developer view to profile active state', () => {
-		render(<BottomNavbar activeView="developer" onNavigate={vi.fn()} />);
-		const profileBtn = screen.getByLabelText('Profile');
-		expect(profileBtn.className).toContain('active'); // Needs logic update in component if Profile is disabled but highlighted? 
-		// Component logic: const isActive = activeView === item.id || (item.id === 'profile' && activeView === 'developer');
-		// It sets class 'active'.
+	it('does not highlight any item for unknown view', () => {
+		render(<BottomNavbar activeView="overview" onNavigate={vi.fn()} />);
+		expect(screen.getByLabelText('Home').className).not.toContain('active');
+		expect(screen.getByLabelText('Inbox').className).not.toContain('active');
+		expect(screen.getByLabelText('Buy').className).not.toContain('active');
+		expect(screen.getByLabelText('Transactions').className).not.toContain('active');
+		expect(screen.getByLabelText('Profile').className).not.toContain('active');
 	});
 });

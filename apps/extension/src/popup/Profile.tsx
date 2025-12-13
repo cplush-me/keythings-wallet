@@ -14,7 +14,8 @@ import {
 	Check,
 	Database,
 	HardDrive,
-	FileText
+	FileText,
+	User
 } from 'lucide-react';
 import { Button } from '@keythings/extension-ui';
 import { getActiveWalletName } from '~/lib/wallet-info';
@@ -31,6 +32,7 @@ type ProfileProps = {
 	onSelectManageTokens?: () => void;
 	onSelectManageStorage?: () => void;
 	onSelectCertificates?: () => void;
+	onSelectEditProfile?: () => void;
 	onSelectLock?: () => void;
 	onSelectLogout?: () => void;
 	onRecoverFromVotingConflict?: () => Promise<void>;
@@ -48,6 +50,7 @@ export default function Profile({
 	onSelectManageTokens,
 	onSelectManageStorage,
 	onSelectCertificates,
+	onSelectEditProfile,
 	onSelectLock,
 	onSelectLogout,
 	onRecoverFromVotingConflict,
@@ -152,7 +155,8 @@ export default function Profile({
 						onClick={(e) => e.stopPropagation()}
 					>
 						<div className="account-menu-content" role="menu">
-							{/* Group 1: Lock Wallet, Contacts, Connected dapps */}
+							{/* Group 1: Edit Profile, Lock Wallet, Contacts, Connected dapps */}
+
 							<Button
 								type="button"
 								variant="surface"
