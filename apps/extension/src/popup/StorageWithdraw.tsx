@@ -12,8 +12,7 @@ import { secureLogger } from '../lib/secure-logger';
 import { sanitizeAndReportInput } from '../lib/ui-security';
 import { formatTokenAmountWithCommas, getTokenIconFromMetadata, getTokenIconDataUrl, createFallbackTokenIcon, getTokenTicker, getTokenDisplayName, extractDecimalsAndFieldTypeFromMetadata, getBaseTokenIcon, parseDecimalStringToBigInt } from '../lib/keeta-amount-utils';
 import { getContacts, type ContactRecord } from '../lib/contacts';
-import './pages/storage.css';
-import './pages/send.css';
+
 
 const PROCESSING_AVATAR_URL = new URL('../../../../icons/processing-animation.mp4', import.meta.url).href;
 const SHORT_WAIT_TIME = 1500; // Time in ms to show processing state for better UX

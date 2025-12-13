@@ -3,7 +3,7 @@ import { HardDrive } from 'lucide-react';
 import { PopupShellAction } from './components/PopupShellAction';
 import { useUserClient } from '../lib/use-user-client';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
-import './pages/storage.css';
+
 
 import { StorageUpdateMetadata } from './StorageUpdateMetadata';
 import { StoragePermissions } from './StoragePermissions';

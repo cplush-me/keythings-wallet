@@ -220,8 +220,7 @@ const PasswordInput: React.FC<{
 					<div className="password-strength-bar">
 						{strength && value ? (
 							<div
-								className={`password-strength-fill password-strength-fill--${
-									strength.valid ? 'strong' : strength.score >= 3 ? 'medium' : 'weak'
+								className={`password-strength-fill password-strength-fill--${strength.valid ? 'strong' : strength.score >= 3 ? 'medium' : 'weak'
 								}`}
 							/>
 						) : null}
@@ -1407,7 +1406,7 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 											type="button"
 											id="walletSelect"
 											onClick={() => setShowWalletPicker(true)}
-											className="flex h-12 w-full items-center justify-between rounded-xl border border-border bg-surface-secondary px-4 text-sm font-medium transition-colors hover:bg-surface-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+											className="flex h-10 w-full items-center justify-between rounded-sm border border-glass-border bg-glass-overlay px-3 text-sm font-medium transition-colors hover:bg-glass-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
 										>
 											<span className="truncate">
 												{wallets.find(w => w.id === selectedWalletId)?.name

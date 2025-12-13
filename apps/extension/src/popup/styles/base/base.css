@@ -1,4 +1,4 @@
-@import '../../styles/tokens.css';
+@import '@keythings/extension-ui/styles/tokens.css';
 @import './typography.css';
 @import './page-layout.css';
 

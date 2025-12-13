@@ -13,7 +13,7 @@ import {
 	sanitizeAndReportInput,
 	sanitizeUserInput
 } from '~/lib/ui-security';
-import './pages/token.css'; // Import token styles to ensure 1:1 match
+
 
 type StorageAddBlockedAccountProps = {
 	onComplete: () => void;

@@ -42,7 +42,7 @@ export const manifestJson = ManifestSchema.parse({
 	name: 'Keythings Wallet - Keeta Extension Wallet',
 	description: 'Secure, self-custodial Keeta extension wallet to manage assets and connect safely to Keeta dApps.',
 	manifest_version: 3,
-	version: '0.5.0',
+	version: '0.6.0',
 	action: {
 		default_popup: 'apps/extension/src/popup/index.html',
 		default_title: 'Keythings Wallet'

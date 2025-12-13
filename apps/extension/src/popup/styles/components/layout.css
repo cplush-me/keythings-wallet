@@ -55,6 +55,12 @@
   /* Allow scrolling within this container */
   padding-bottom: var(--spacing-md);
   /* Add some padding at the bottom of content */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.dashboard-overview-scroll::-webkit-scrollbar {
+  display: none;
 }
 
 /* Tab content area fills remaining space */

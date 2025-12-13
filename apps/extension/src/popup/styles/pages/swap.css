@@ -55,7 +55,8 @@
 .swap-resolver-input {
     width: 100%;
     background-color: #E0DED7;
-    border: none;
+    border: 1px solid #e5e7eb;
+    /* Gray hairline */
     border-radius: 0.5rem;
     /* Softened square edges */
     height: 3rem;
@@ -63,7 +64,7 @@
     padding-right: 1rem;
     box-shadow: none;
     font-size: 0.875rem;
-    color: var(--foreground);
+    color: var(--text);
     outline: none;
 }
 
@@ -82,7 +83,8 @@
     padding: 1rem;
     border-radius: 1.5rem;
     background: #EBE9E2;
-    border: none;
+    border: 1px solid #e5e7eb;
+    /* Gray hairline */
     box-shadow: none;
 }
 
@@ -98,12 +100,12 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: var(--muted-foreground);
+    color: var(--text-muted);
 }
 
 .swap-balance {
     font-size: 10px;
-    color: var(--muted-foreground);
+    color: var(--text-muted);
 }
 
 .swap-balance--clickable {
@@ -118,7 +120,7 @@
 }
 
 .swap-balance--clickable:hover {
-    color: var(--foreground);
+    color: var(--text);
 }
 
 .swap-input-row {
@@ -135,7 +137,7 @@
     font-weight: 600;
     outline: none;
     border: none;
-    color: var(--foreground);
+    color: var(--text);
 }
 
 .swap-amount-input::placeholder {
@@ -198,7 +200,39 @@
 
 .swap-conversion-rate {
     font-size: 0.75rem;
-    color: var(--muted-foreground);
+    color: var(--text-muted);
+}
+
+/* Dark mode overrides for swap cards */
+.keeta-theme[data-theme='dark'] .swap-card {
+    background: #2a2a2a;
+    border-color: var(--border);
+}
+
+.keeta-theme[data-theme='dark'] .swap-resolver-input {
+    background-color: #2a2a2a;
+    border-color: var(--border);
+    color: var(--text);
+}
+
+.keeta-theme[data-theme='dark'] .swap-resolver-input::placeholder {
+    color: var(--text-muted);
+}
+
+.keeta-theme[data-theme='dark'] .swap-amount-input::placeholder {
+    color: var(--text-muted);
+}
+
+.keeta-theme[data-theme='dark'] .swap-token-pill {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.keeta-theme[data-theme='dark'] .swap-token-pill:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+.keeta-theme[data-theme='dark'] .swap-direction-btn {
+    border-color: var(--bg);
 }
 
 /* Remove scrollbar gutter to prevent unwanted padding */

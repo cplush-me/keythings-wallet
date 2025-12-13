@@ -9,8 +9,7 @@ import { secureLogger } from '../lib/secure-logger';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { setStorageAccess } from '../lib/storage-access-control';
 import { safeParseJsonSimple } from '~/lib/safe-json';
-import './pages/storage.css';
-import './pages/storage-acl.css';
+
 
 type StoragePermissionsProps = {
 	storageAddress: string;

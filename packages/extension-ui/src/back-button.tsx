@@ -15,12 +15,12 @@ const BackButton = React.forwardRef<HTMLButtonElement, BackButtonProps>(
 				ref={ref}
 				variant="ghost"
 				className={cn(
-					"h-auto p-0 hover:bg-transparent text-muted hover:text-foreground font-medium gap-1.5 border-none",
+					"h-10 min-w-10 px-0 hover:bg-transparent text-muted hover:text-foreground font-medium gap-1.5 border-none",
 					className
 				)}
 				{...props}
 			>
-				{icon ?? <ArrowLeft className="h-3 w-3" />}
+				{icon ?? <ArrowLeft className="h-4 w-4" />}
 				{children && <span className="text-sm">{children}</span>}
 			</Button>
 		)

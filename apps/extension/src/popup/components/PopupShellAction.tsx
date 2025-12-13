@@ -1,6 +1,6 @@
 import React from 'react';
 import { BackButton } from '@keythings/extension-ui';
-import './PopupShellAction.css';
+
 
 interface PopupShellActionProps {
 	title?: string;

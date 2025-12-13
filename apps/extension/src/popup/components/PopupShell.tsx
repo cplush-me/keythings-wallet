@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
-import './PopupShellAction.css';
+
 
 interface PopupShellProps {
 	title?: string;
@@ -24,7 +24,7 @@ export const PopupShell: React.FC<PopupShellProps> = ({
 		return new URLSearchParams(window.location.search).get('view') === 'sidepanel';
 	}, []);
 
-	return(
+	return (
 		<div className={`popup-shell-action ${isSidePanel ? 'popup-shell-action--sidepanel' : ''} ${className || ''}`}>
 			{/* Universal Navbar */}
 			{(title || onBack) && (
