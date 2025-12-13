@@ -138,6 +138,8 @@ type SwapExecutionInput = z.infer<typeof SwapExecutionSchema>;
 
 type SwapStep = 'form' | 'review' | 'password' | 'processing' | 'result';
 
+const SWAP_STEP_FLOW: readonly SwapStep[] = ['form', 'review', 'password', 'processing', 'result'];
+
 type SwapReviewData = {
 	fromToken: TokenRow;
 	toToken: TokenRow;
@@ -153,6 +155,7 @@ type SwapProps = {
 	onNavigateToAddResolver?: () => void;
 	onNavigateToSettings?: () => void;
 	onFooterChange?: (footer: React.ReactNode) => void;
+	onProgressChange?: (progress: number | null) => void;
 };
 
 // Type helper for FX client token parameters - the FX client accepts token address strings
@@ -191,7 +194,8 @@ export default function Swap({
 	baseTokenAddress,
 	onNavigateToAddResolver,
 	onNavigateToSettings,
-	onFooterChange
+	onFooterChange,
+	onProgressChange
 }: SwapProps) {
 	const { client, accountAddress } = useUserClient();
 	const { unlockSession, getTokenMetadata } = useKeeta((state) => ({
@@ -241,7 +245,7 @@ export default function Swap({
 		goTo: goToStepInternal
 	} = useSlidingPanels<SwapStep>({
 		initial: 'form',
-		order: ['form', 'review', 'password', 'processing', 'result'],
+		order: SWAP_STEP_FLOW,
 		duration: SLIDING_PANEL_TRANSITION_DURATION
 	});
 	const isSidePanel = useMemo(() => {
@@ -1213,6 +1217,32 @@ export default function Swap({
 			onFooterChange(footerContent);
 		}
 	}, [onFooterChange, footerContent]);
+
+	const progress = useMemo(() => {
+		const progressSteps: readonly SwapStep[] = requirePasswordPerTransaction
+			? SWAP_STEP_FLOW
+			: SWAP_STEP_FLOW.filter((value) => value !== 'password');
+
+		const currentIndex = progressSteps.indexOf(step);
+		if (currentIndex === -1) {
+			return 0;
+		}
+
+		if (progressSteps.length <= 1) {
+			return 100;
+		}
+
+		return Math.round(((currentIndex + 1) / progressSteps.length) * 100);
+	}, [requirePasswordPerTransaction, step]);
+
+	useEffect(() => {
+		if (!onProgressChange) {
+			return;
+		}
+
+		onProgressChange(progress);
+		return () => onProgressChange(null);
+	}, [onProgressChange, progress]);
 
 	const renderTokenIcon = (token: TokenRow) => {
 		const tokenIcon = token.metadata ? getTokenIconFromMetadata(token.metadata) : null;

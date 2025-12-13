@@ -39,6 +39,7 @@
 @import './styles/components/utilities.css';
 @import './styles/components/PopupShellAction.css';
 @import './styles/components/PopupPageHeader.css';
+@import './styles/components/slide-up-panel.css';
 
 /* ==========================================================================
    PAGES - Page-specific styles

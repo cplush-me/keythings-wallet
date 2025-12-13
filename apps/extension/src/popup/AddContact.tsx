@@ -3,6 +3,7 @@ import { ChevronDown, Loader2, Plus } from 'lucide-react';
 import { Button, Input, Textarea } from '@keythings/extension-ui';
 import { PopupShellAction } from '~/popup/components/PopupShellAction';
 import { PopupPageHeader } from '~/popup/components/PopupPageHeader';
+import { SlideUpPanel } from '~/popup/components/SlideUpPanel';
 import ActionButton from './components/ActionButton';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { z } from 'zod';
@@ -311,58 +312,37 @@ const AddContact: React.FC<AddContactProps> = ({ onComplete, initialAddress, onB
 					) : null}
 				</div>
 			</form>
-			{isNetworkMenuOpen && (
-				<div className="add-contact-network-menu-backdrop" onClick={() => setIsNetworkMenuOpen(false)}>
-					<div
-						className="add-contact-network-menu"
-						role="dialog"
-						aria-modal="true"
-						id="add-contact-network-menu"
-						onClick={(e) => e.stopPropagation()}
-					>
-						<div className="add-contact-network-menu-header">
-							<h3 className="add-contact-network-menu-title">Select Network</h3>
-							<Button
+			<SlideUpPanel
+				isOpen={isNetworkMenuOpen}
+				onClose={() => setIsNetworkMenuOpen(false)}
+				title="Select Network"
+			>
+				<ul className="add-contact-network-list">
+					{NETWORK_OPTIONS.map((option) => (
+						<li key={option.value}>
+							<button
 								type="button"
-								variant="ghost"
-								className="add-contact-network-menu-close"
-								onClick={() => setIsNetworkMenuOpen(false)}
+								className="add-contact-network-item"
+								onClick={() => handleNetworkSelect(option.value)}
 							>
-								<ChevronDown size={20} />
-							</Button>
-						</div>
-						<div className="add-contact-network-menu-content">
-							<ul className="add-contact-network-list">
-								{NETWORK_OPTIONS.map((option) => (
-									<li key={option.value}>
-										<button
-											type="button"
-											className="add-contact-network-item"
-											onClick={() => {
-												handleNetworkSelect(option.value);
-											}}
-										>
-											<div className="add-contact-network-item-icon">
-												{getNetworkIconUrl(option.value) ? (
-													<img src={getNetworkIconUrl(option.value)} alt="" />
-												) : (
-													<div className="w-full h-full bg-gray-200" />
-												)}
-											</div>
-											<div className="add-contact-network-item-text">
-												<span className="add-contact-network-item-title">{option.label}</span>
-												{option.subtitle && (
-													<span className="add-contact-network-item-subtitle">{option.subtitle}</span>
-												)}
-											</div>
-										</button>
-									</li>
-								))}
-							</ul>
-						</div>
-					</div>
-				</div>
-			)}
+								<div className="add-contact-network-item-icon">
+									{getNetworkIconUrl(option.value) ? (
+										<img src={getNetworkIconUrl(option.value)} alt="" />
+									) : (
+										<div className="w-full h-full bg-gray-200" />
+									)}
+								</div>
+								<div className="add-contact-network-item-text">
+									<span className="add-contact-network-item-title">{option.label}</span>
+									{option.subtitle && (
+										<span className="add-contact-network-item-subtitle">{option.subtitle}</span>
+									)}
+								</div>
+							</button>
+						</li>
+					))}
+				</ul>
+			</SlideUpPanel>
 		</PopupShellAction>
 	);
 };
