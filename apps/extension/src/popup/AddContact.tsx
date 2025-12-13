@@ -1,9 +1,8 @@
 import React, { useCallback, useState } from 'react';
-import { ArrowLeft, ChevronDown, Loader2, Plus, UserRoundPlus } from 'lucide-react';
+import { ChevronDown, Loader2, Plus } from 'lucide-react';
 import { Button, Input, Textarea } from '@keythings/extension-ui';
 import { PopupShellAction } from '~/popup/components/PopupShellAction';
 import { PopupPageHeader } from '~/popup/components/PopupPageHeader';
-import { PayoutMethodSelector } from './components/PayoutMethodSelector';
 import ActionButton from './components/ActionButton';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { z } from 'zod';
@@ -128,6 +127,12 @@ const AddContact: React.FC<AddContactProps> = ({ onComplete, initialAddress, onB
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [isNetworkMenuOpen, setIsNetworkMenuOpen] = useState(false);
 
+	const handleNetworkSelect = useCallback((network: ContactNetwork) => {
+		setForm((prev) => ({ ...prev, network }));
+		setIsNetworkMenuOpen(false);
+		setErrors((prev) => ({ ...prev, network: undefined, address: undefined }));
+	}, []);
+
 	const handleInputChange = useCallback((field: keyof ContactFormState) => {
 		return (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
 			const sanitized = sanitizeAndReportInput(event.target.value, `add-contact.${field}`, {
@@ -232,15 +237,31 @@ const AddContact: React.FC<AddContactProps> = ({ onComplete, initialAddress, onB
 				{/* Network */}
 				<div className="token-field-section">
 					<h3 className="add-contact-label">Network</h3>
-					<PayoutMethodSelector
-						payoutMethod={{
-							id: form.network,
-							label: NETWORK_OPTIONS.find((o) => o.value === form.network)?.label ?? 'Unknown',
-							iconUrl: getNetworkIconUrl(form.network),
-							subtitle: NETWORK_OPTIONS.find((o) => o.value === form.network)?.subtitle
-						}}
-						onClick={() => setIsNetworkMenuOpen(true)}
-					/>
+					<div className="add-contact-network-control">
+						<div className="add-contact-network-icon" aria-hidden="true">
+							{getNetworkIconUrl(form.network) ? (
+								<img
+									src={getNetworkIconUrl(form.network)}
+									alt=""
+									className="add-contact-network-icon-image"
+								/>
+							) : null}
+						</div>
+						<button
+							type="button"
+							className="add-contact-network-select"
+							onClick={() => setIsNetworkMenuOpen(true)}
+							disabled={isSubmitting}
+							aria-haspopup="dialog"
+							aria-expanded={isNetworkMenuOpen}
+							aria-controls="add-contact-network-menu"
+						>
+							<span className="add-contact-network-select-label">
+								{NETWORK_OPTIONS.find((option) => option.value === form.network)?.label ?? 'Unknown'}
+							</span>
+							<ChevronDown size={16} className="add-contact-network-select-chevron" aria-hidden="true" />
+						</button>
+					</div>
 				</div>
 
 				{errors.network ? (
@@ -305,6 +326,7 @@ const AddContact: React.FC<AddContactProps> = ({ onComplete, initialAddress, onB
 						className="add-contact-network-menu"
 						role="dialog"
 						aria-modal="true"
+						id="add-contact-network-menu"
 						onClick={(e) => e.stopPropagation()}
 					>
 						<div className="add-contact-network-menu-header">
@@ -315,7 +337,7 @@ const AddContact: React.FC<AddContactProps> = ({ onComplete, initialAddress, onB
 								className="add-contact-network-menu-close"
 								onClick={() => setIsNetworkMenuOpen(false)}
 							>
-								<ArrowLeft size={20} />
+								<ChevronDown size={20} />
 							</Button>
 						</div>
 						<div className="add-contact-network-menu-content">
@@ -326,11 +348,7 @@ const AddContact: React.FC<AddContactProps> = ({ onComplete, initialAddress, onB
 											type="button"
 											className="add-contact-network-item"
 											onClick={() => {
-												const event = {
-													target: { value: option.value }
-												} as unknown as React.ChangeEvent<HTMLInputElement>;
-												handleInputChange('network')(event);
-												setIsNetworkMenuOpen(false);
+												handleNetworkSelect(option.value);
 											}}
 										>
 											<div className="add-contact-network-item-icon">
