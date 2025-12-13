@@ -43,7 +43,7 @@ const ProfileFormSchema = z.object({
 		.optional()
 });
 
-const PROCESSING_AVATAR_URL = new URL('../../../../icons/processing-animation.mp4', import.meta.url).href;
+import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL } from './lib/assets';
 
 export const EditProfile: React.FC<EditProfileProps> = ({ onBack, onSuccess }) => {
 	const { client, account } = useUserClient();

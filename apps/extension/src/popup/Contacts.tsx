@@ -8,15 +8,8 @@ import { secureLogger } from '~/lib/secure-logger';
 
 const short = (value: string): string => (value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value);
 
-const KEETA_NETWORK_ICON_URL = new URL('../../../../icons/keeta-logo.jpg', import.meta.url).href;
-const BASE_NETWORK_ICON_URL = new URL('../../../../icons/base-network-logo.png', import.meta.url).href;
-const ETHEREUM_NETWORK_ICON_URL = new URL('../../../../icons/ethereum-logo.png', import.meta.url).href;
-
-const getContactNetworkIconUrl = (network?: ContactRecord['network']): string => {
-	if (network === 'base') return BASE_NETWORK_ICON_URL;
-	if (network === 'ethereum') return ETHEREUM_NETWORK_ICON_URL;
-	return KEETA_NETWORK_ICON_URL;
-};
+import { getNetworkIconUrl, NETWORK_ICONS } from './lib/assets';
+const getContactNetworkIconUrl = (network?: string) => getNetworkIconUrl(network || '') ?? NETWORK_ICONS.keeta;
 
 type ContactsProps = {
 	onAddContact?: () => void;

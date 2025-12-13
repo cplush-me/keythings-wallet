@@ -85,7 +85,7 @@ import { securityMonitor } from '~/lib/security-monitor';
 import { PopupShellAction } from './components/PopupShellAction';
 import { PopupShell } from './components/PopupShell';
 
-const PROCESSING_AVATAR_URL = new URL('../../../../icons/processing-animation.mp4', import.meta.url).href;
+import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL } from './lib/assets';
 
 // Animation is now handled by Dashboard
 

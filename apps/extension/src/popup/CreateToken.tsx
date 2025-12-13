@@ -35,7 +35,7 @@ type TokenIconPayload =
 const shortAddress = (value: string): string =>
 	value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
 
-const PROCESSING_AVATAR_URL = new URL("../../../../icons/processing-animation.mp4", import.meta.url).href;
+import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL } from './lib/assets';
 
 type CreateTokenStep = "form" | "review" | "password" | "processing" | "success";
 

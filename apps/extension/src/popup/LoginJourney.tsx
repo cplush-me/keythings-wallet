@@ -237,7 +237,7 @@ const shortIdentifier = (value: string) => {
 	return value.length > 12 ? `${value.slice(0, 4)}…${value.slice(-4)}` : value;
 };
 
-const AVATAR_VIDEO_URL = new URL('../../../../icons/processing-animation.mp4', import.meta.url).href;
+import { PROCESSING_ANIMATION_URL as AVATAR_VIDEO_URL } from './lib/assets';
 
 const DEFAULT_NETWORK: WalletMeta['network'] = 'test';
 const MAX_WALLETS = 3;

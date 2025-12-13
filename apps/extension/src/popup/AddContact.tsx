@@ -23,16 +23,7 @@ type AddContactProps = {
 
 type ContactNetwork = 'keeta' | 'base' | 'ethereum';
 
-const KEETA_NETWORK_ICON_URL = new URL('../../../../icons/keeta-logo.jpg', import.meta.url).href;
-const BASE_NETWORK_ICON_URL = new URL('../../../../icons/base-network-logo.png', import.meta.url).href;
-const ETHEREUM_NETWORK_ICON_URL = new URL('../../../../icons/ethereum-logo.png', import.meta.url).href;
-
-const getNetworkIconUrl = (network: ContactNetwork): string | undefined => {
-	if (network === 'keeta') return KEETA_NETWORK_ICON_URL;
-	if (network === 'base') return BASE_NETWORK_ICON_URL;
-	if (network === 'ethereum') return ETHEREUM_NETWORK_ICON_URL;
-	return undefined;
-};
+import { NETWORK_ICONS, getNetworkIconUrl } from './lib/assets';
 
 const NETWORK_OPTIONS: readonly { value: ContactNetwork; label: string; subtitle?: string }[] = [
 	{ value: 'keeta', label: 'Keeta', subtitle: 'Native Network' },
