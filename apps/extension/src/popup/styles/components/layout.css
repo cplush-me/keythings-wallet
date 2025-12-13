@@ -27,6 +27,11 @@
   /* Prevent double scrollbars */
 }
 
+/* Reserve space at the bottom for the BottomNavbar whenever it's visible */
+.dashboard-stage--with-bottom-nav {
+  padding-bottom: 72px;
+}
+
 /* In side-panel mode, reserve space at the bottom for the BottomNavbar */
 .popup-root.side-panel-mode .dashboard-stage {
   padding-bottom: 72px;

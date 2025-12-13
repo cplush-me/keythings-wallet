@@ -5,8 +5,8 @@
  * Shows the user's own profile by default, or the profile of a searched address.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { User, Edit2, Loader2, Copy, Check, Search, UserPlus, X, BadgeCheck } from 'lucide-react';
-import { Button, Textarea } from '@keythings/extension-ui';
+import { User, Edit2, Copy, Check, Search, UserPlus, X, BadgeCheck } from 'lucide-react';
+import { Input } from '@keythings/extension-ui';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import ActionButton from './components/ActionButton';
 import { useUserClient } from '~/lib/use-user-client';
@@ -175,142 +175,130 @@ export default function ProfilePage({ onEdit, onAddContact }: ProfilePageProps) 
 
 	// Avatar Skeleton
 	const AvatarSkeleton = () => (
-		<div className="w-28 h-28 rounded-full bg-surface-veil animate-pulse" />
+		<div className="profile-avatar-skeleton" />
 	);
 
 	// Profile Info Skeleton
 	const ProfileInfoSkeleton = () => (
-		<div className="text-center w-full space-y-3">
-			<div className="h-7 w-40 bg-surface-veil rounded-md mx-auto animate-pulse" />
-			<div className="h-5 w-32 bg-surface-veil rounded-md mx-auto animate-pulse" />
-			<div className="h-4 w-56 bg-surface-veil rounded-md mx-auto animate-pulse mt-4" />
+		<div className="profile-info-skeleton">
+			<div className="profile-line-skeleton profile-line-skeleton--lg" />
+			<div className="profile-line-skeleton profile-line-skeleton--md" />
+			<div className="profile-line-skeleton profile-line-skeleton--sm" />
 		</div>
 	);
 
 	return (
-		<div className="profile-page-container flex flex-col h-full">
+		<div className="profile-page-container">
 			<PopupPageHeader
 				title="Profile"
 				subtitle={isOwnProfile ? 'Manage your identity' : 'Viewing profile'}
 			/>
 
 			{/* Search Bar */}
-			<div className="px-4 mb-4">
-				<div className="relative">
-					<Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
-					<Textarea
-						placeholder="Enter a valid Keeta address"
+			<div className="profile-search">
+				<div className="profile-search-field">
+					<Input
+						placeholder="Search a profile using a valid Keeta address"
 						value={searchQuery}
-						onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
+						onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
 							setSearchQuery(sanitizeAndReportInput(e.target.value, 'profile.search', { mode: 'address', maxLength: 100 }));
 							setSearchError(null);
 						}}
-						onKeyDown={(e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+						onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
 							if (e.key === 'Enter') {
 								e.preventDefault();
 								handleSearch();
 							}
 						}}
-						className="w-full pl-10 pr-10 min-h-[40px] resize-none"
-						rows={1}
+						className="profile-input profile-search-input"
 					/>
-					{searchQuery && (
+					{searchQuery ? (
 						<button
 							type="button"
 							onClick={handleClearSearch}
-							className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-foreground transition-colors"
+							className="profile-search-clear"
 							aria-label="Clear search"
 						>
 							<X size={14} />
 						</button>
-					)}
+					) : null}
+					<Search size={16} className="profile-search-icon" aria-hidden="true" />
 				</div>
-				{searchError && (
-					<span className="text-xs text-danger mt-1 block">{searchError}</span>
-				)}
+				{searchError ? (
+					<span className="profile-field-error" role="alert">{searchError}</span>
+				) : null}
 			</div>
 
 			{/* Profile Content */}
-			<div className="flex-1 overflow-y-auto px-4">
-				<div className="flex flex-col items-center gap-4 pt-4">
-					{/* Avatar */}
-					<div className="relative">
-						{loading ? (
-							<AvatarSkeleton />
-						) : (
-							<div className="w-28 h-28 rounded-full overflow-hidden bg-surface-veil ring-4 ring-surface-glass shadow-xl">
-								{avatarUrl ? (
-									<img
-										src={avatarUrl}
-										alt="Profile"
-										className="w-full h-full object-cover"
-									/>
-								) : (
-									<div className="w-full h-full flex items-center justify-center text-muted">
-										<User size={44} />
-									</div>
-								)}
-							</div>
-						)}
-					</div>
-
-					{/* Identity Info */}
-					{loading ? (
+			<div className="profile-page-scroll">
+				{loading ? (
+					<div className="profile-identity-card">
+						<AvatarSkeleton />
 						<ProfileInfoSkeleton />
-					) : (
-						<div className="text-center w-full space-y-3">
-							<h2 className="text-xl font-bold text-foreground inline-flex items-center justify-center gap-1.5">
-								{profile?.displayName || 'Anonymous'}
-								{isKycVerified && (
-									<BadgeCheck size={18} className="text-accent" aria-label="KYC Verified" />
-								)}
-							</h2>
-
-							<div className="flex items-center justify-center gap-2">
-								<span className="text-xs text-muted font-mono bg-surface-veil px-2 py-1 rounded-md">
-									{shortAddress(displayAddress)}
-								</span>
-								<button
-									className="p-1 hover:bg-surface-veil-strong rounded-md transition-colors text-muted hover:text-foreground"
-									onClick={handleCopyAddress}
-									title="Copy address"
-								>
-									{copied ? <Check size={14} className="text-success" /> : <Copy size={14} />}
-								</button>
-							</div>
-
-							{profile?.bio && (
-								<p className="text-muted text-sm max-w-[280px] mx-auto leading-relaxed">
-									{profile.bio}
-								</p>
+					</div>
+				) : (
+					<div className="profile-identity-card">
+						<div className="profile-avatar-view" aria-hidden="true">
+							{avatarUrl ? (
+								<img src={avatarUrl} alt="" className="profile-avatar-image" />
+							) : (
+								<div className="profile-avatar-placeholder">
+									<User size={44} />
+								</div>
 							)}
 						</div>
-					)}
-				</div>
+
+						<div className="profile-identity-name-row">
+							<h2 className="profile-identity-name">{profile?.displayName || 'Anonymous'}</h2>
+							{isKycVerified ? (
+								<BadgeCheck size={18} className="profile-kyc-icon" aria-label="KYC Verified" />
+							) : null}
+						</div>
+
+						<div className="profile-address-row">
+							<span className="profile-address-chip">{shortAddress(displayAddress)}</span>
+							<button
+								type="button"
+								className="profile-copy-button"
+								onClick={handleCopyAddress}
+								title="Copy address"
+							>
+								{copied ? <Check size={14} className="text-success" /> : <Copy size={14} />}
+							</button>
+						</div>
+
+						{profile?.bio ? (
+							<p className="profile-bio">{profile.bio}</p>
+						) : null}
+					</div>
+				)}
 			</div>
 
 			{/* Footer - Actions */}
-			<div className="px-4 py-4 mt-auto border-t border-surface-veil">
-				{isOwnProfile ? (
-					<ActionButton
-						label="Edit Profile"
-						icon={<Edit2 size={16} />}
-						onClick={onEdit}
-						variant="primary"
-						fullWidth
-						disabled={loading}
-					/>
-				) : (
-					<ActionButton
-						label="Add to Contacts"
-						icon={<UserPlus size={16} />}
-						onClick={handleAddToContacts}
-						variant="primary"
-						fullWidth
-						disabled={loading}
-						className="rounded-full"
-					/>
-				)}
+			<div className="profile-page-footer">
+				<div className="pinned-actions pinned-actions--footer token-form-actions">
+					<div className="pinned-actions-inner">
+						{isOwnProfile ? (
+							<ActionButton
+								label="Edit Profile"
+								icon={<Edit2 size={16} />}
+								onClick={onEdit}
+								variant="primary"
+								fullWidth
+								disabled={loading}
+							/>
+						) : (
+							<ActionButton
+								label="Add to Contacts"
+								icon={<UserPlus size={16} />}
+								onClick={handleAddToContacts}
+								variant="primary"
+								fullWidth
+								disabled={loading}
+							/>
+						)}
+					</div>
+				</div>
 			</div>
 		</div>
 	);

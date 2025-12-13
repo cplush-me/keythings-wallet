@@ -19,57 +19,13 @@
     padding: var(--spacing-sm) 0;
 }
 
-.receive-chain-card {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-md);
-    padding: var(--spacing-md);
-    background: var(--glass-surface);
-    border: 1px solid var(--glass-border);
-    border-radius: 16px;
-    cursor: pointer;
-    transition: all var(--anim-short) ease;
+/* Receive network cards should match Send Token token-card styling */
+.receive-chains-list .token-card:first-child {
+    margin-top: 0;
 }
 
-.receive-chain-card:hover {
-    background: var(--glass-bg);
-    border-color: var(--surface-veil-bright);
-}
-
-.receive-chain-card:focus {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
-}
-
-.receive-chain-icon {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    overflow: hidden;
-}
-
-.receive-chain-icon img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.receive-chain-info {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-}
-
-.receive-chain-name {
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-semibold);
-    color: var(--text);
+.receive-chains-list .token-card:last-child {
+    margin-bottom: 0;
 }
 
 .receive-chain-address {
@@ -79,34 +35,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-.receive-chain-actions {
-    display: flex;
-    gap: var(--spacing-xs);
-    flex-shrink: 0;
-}
-
-.receive-qr-btn,
-.receive-copy-btn {
-    width: 36px;
-    height: 36px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--glass-border);
-    background: var(--surface-veil);
-    color: var(--muted);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: all var(--anim-short) ease;
-}
-
-.receive-qr-btn:hover,
-.receive-copy-btn:hover {
-    background: var(--surface-veil-strong);
-    color: var(--text);
-    border-color: var(--surface-veil-bright);
 }
 
 /* QR Code View */

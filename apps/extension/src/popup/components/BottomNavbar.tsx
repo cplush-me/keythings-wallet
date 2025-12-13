@@ -1,8 +1,8 @@
 import React from 'react';
-import { ArrowLeftRight, CreditCard, History, Home, Inbox, User } from 'lucide-react';
+import { History, Home, Inbox, User } from 'lucide-react';
 import { Button } from '@keythings/extension-ui';
 
-export type BottomNavView = 'home' | 'inbox' | 'buy' | 'history' | 'profile';
+export type BottomNavView = 'home' | 'inbox' | 'history' | 'profile';
 
 interface BottomNavbarProps {
 	activeView: string;
@@ -13,7 +13,6 @@ const BottomNavbar: React.FC<BottomNavbarProps> = ({ activeView, onNavigate }) =
 	const navItems = [
 		{ id: 'home', icon: <Home size={24} />, label: 'Home' },
 		{ id: 'inbox', icon: <Inbox size={24} />, label: 'Inbox' },
-		{ id: 'buy', icon: <CreditCard size={24} />, label: 'Buy' },
 		{ id: 'history', icon: <History size={24} />, label: 'Transactions' },
 		{ id: 'profile', icon: <User size={24} />, label: 'Profile' }
 	];

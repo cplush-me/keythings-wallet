@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { QrCode, Copy, Check } from 'lucide-react';
+import { Copy, Check } from 'lucide-react';
 import { QRCode } from 'react-qrcode-logo';
 import { Button } from '@keythings/extension-ui';
 import { PopupPageHeader } from './components/PopupPageHeader';
@@ -289,7 +289,7 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 					{(['keeta', 'base'] as const).map((chain) => (
 						<div
 							key={chain}
-							className="receive-chain-card"
+							className="token-card token-card--clickable receive-chain-row"
 							role="button"
 							tabIndex={0}
 							onClick={() => handleChainSelect(chain)}
@@ -300,41 +300,16 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 								}
 							}}
 						>
-							<div className="receive-chain-icon">
+							<div className="token-card-icon" aria-hidden="true">
 								<img src={chain === 'keeta' ? KEETA_NETWORK_ICON_URL : BASE_NETWORK_ICON_URL} alt={CHAIN_CONFIG[chain].name} />
 							</div>
-							<div className="receive-chain-info">
-								<span className="receive-chain-name">{CHAIN_CONFIG[chain].name}</span>
-								<span className="receive-chain-address">
+							<div className="token-card-meta">
+								<span className="token-card-name">{CHAIN_CONFIG[chain].name}</span>
+								<span className="token-card-symbol receive-chain-address">
 									{chain === 'base'
 										? (anchorDepositAddress ? shortenAddress(anchorDepositAddress) : 'Select to generate address')
 										: shortenAddress(address)}
 								</span>
-							</div>
-							<div className="receive-chain-actions">
-								<button
-									type="button"
-									className="receive-qr-btn"
-									onClick={(e) => {
-										e.stopPropagation();
-										handleChainSelect(chain);
-									}}
-									title="Show QR Code"
-								>
-									<QrCode size={18} />
-								</button>
-								<button
-									type="button"
-									className="receive-copy-btn"
-									onClick={(e) => {
-										e.stopPropagation();
-										setSelectedChain(chain);
-										void handleCopyAddress();
-									}}
-									title="Copy Address"
-								>
-									<Copy size={18} />
-								</button>
 							</div>
 						</div>
 					))}

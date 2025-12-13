@@ -165,6 +165,7 @@ const PendingCertificateSchema = z.object({
 });
 const VIEW_HIERARCHY: readonly DashboardView[] = [
 	'overview',
+	'inbox',
 	'manage-tokens',
 	'create-token',
 	'manage-storage',
@@ -1628,27 +1629,45 @@ export default function Dashboard() {
 	};
 
 	const handleBottomNavNavigate = (navView: BottomNavView) => {
+		const resolveActiveNavView = (view: DashboardView): BottomNavView | null => {
+			if (view === 'overview') return 'home';
+			if (view === 'inbox') return 'inbox';
+			if (view === 'history') return 'history';
+			if (view === 'profile' || view === 'edit-profile') return 'profile';
+			return null;
+		};
+
+		const navOrder: readonly BottomNavView[] = ['home', 'inbox', 'history', 'profile'];
+		const currentNav = resolveActiveNavView(activeView);
+		const currentIndex = currentNav ? navOrder.indexOf(currentNav) : -1;
+		const nextIndex = navOrder.indexOf(navView);
+		const direction: SlideDirection | undefined =
+			currentIndex === -1 || nextIndex === -1
+				? undefined
+				: nextIndex >= currentIndex
+					? 'forward'
+					: 'backward';
+
 		switch (navView) {
 			case 'home':
-				goToView('overview');
+				goToView('overview', direction ? { direction } : undefined);
 				break;
 			case 'inbox':
-				goToView('inbox');
-				break;
-			case 'buy':
-				goToView('buy-fiat');
+				goToView('inbox', direction ? { direction } : undefined);
 				break;
 			case 'history':
-				goToView('history');
+				goToView('history', direction ? { direction } : undefined);
 				break;
 			case 'profile':
-				goToView('profile');
+				goToView('profile', direction ? { direction } : undefined);
 				break;
 		}
 	};
 
+	const showBottomNavbar = isSidePanel || activeView === 'overview' || activeView === 'inbox' || activeView === 'history' || activeView === 'profile';
 	const stageClasses = ['dashboard-stage', 'sliding-stage'];
 	if (isViewAnimating) stageClasses.push('dashboard-stage--animating', 'sliding-stage--animating');
+	if (showBottomNavbar) stageClasses.push('dashboard-stage--with-bottom-nav');
 
 	return (
 		<>
@@ -1664,16 +1683,15 @@ export default function Dashboard() {
 					) : null}
 				</div>
 				{/* Bottom navbar: Show always in sidepanel mode, only in overview for popup mode */}
-				{(isSidePanel || activeView === 'overview') && (
+				{showBottomNavbar && (
 					<React.Suspense fallback={null}>
 						<BottomNavbar
 							activeView={
 								activeView === 'overview' ? 'home' :
 									activeView === 'inbox' ? 'inbox' :
-										activeView === 'buy-fiat' ? 'buy' :
-											activeView === 'history' ? 'history' :
-												activeView === 'edit-profile' ? 'profile' :
-													'' // No active state
+										activeView === 'history' ? 'history' :
+											(activeView === 'profile' || activeView === 'edit-profile') ? 'profile' :
+												'' // No active state
 							}
 							onNavigate={handleBottomNavNavigate}
 						/>
