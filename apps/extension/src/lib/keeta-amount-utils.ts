@@ -103,7 +103,15 @@ export function parseMetadata(metadata?: string | null): MetadataRecord | null {
 
 	const trimmed = metadataJson.trim();
 	const looksJson = trimmed.startsWith('{') || trimmed.startsWith('[');
-	const hasControlChars = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(metadataJson);
+	const hasControlChars = (() => {
+		for (let index = 0; index < metadataJson.length; index += 1) {
+			const code = metadataJson.charCodeAt(index);
+			if ((code >= 0x00 && code <= 0x1f) || code === 0x7f) {
+				return (true);
+			}
+		}
+		return (false);
+	})();
 
 	if (!trimmed || !looksJson || hasControlChars) {
 		secureLogger.warn('KeetaAmountUtils.parseMetadata: dropped non-JSON metadata');

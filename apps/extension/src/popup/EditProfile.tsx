@@ -1,0 +1,480 @@
+/**
+ * EditProfile.tsx
+ * 
+ * Profile editing page where users can set their display name, bio, and avatar.
+ * Follows the Add Contact pattern for form layout and styling.
+ */
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Camera, CheckCircle2, Loader2, Trash2, User } from 'lucide-react';
+import { z } from 'zod';
+import { Input, Textarea } from '@keythings/extension-ui';
+import { PopupShellAction } from './components/PopupShellAction';
+import { PopupPageHeader } from './components/PopupPageHeader';
+import ActionButton from './components/ActionButton';
+import { useUserClient } from '~/lib/use-user-client';
+import { useMountedRef } from '~/lib/use-mounted-ref';
+import { secureLogger } from '~/lib/secure-logger';
+import { sanitizeAndReportInput } from '~/lib/ui-security';
+import { getProfileInfo, updateProfile, type ProfileInfo } from '~/lib/profile-update';
+import { convertImageSmart, getIconUrlFromResult } from '~/lib/image-to-svg';
+
+type EditProfileProps = {
+	onBack: () => void;
+	onSuccess?: () => void;
+};
+
+type ProfileStep = 'form' | 'processing' | 'success';
+
+type AvatarPayload = {
+	format: 'svg' | 'webp';
+	data: string;
+};
+
+const ProfileFormSchema = z.object({
+	displayName: z
+		.string()
+		.trim()
+		.min(1, 'Display name is required.')
+		.max(50, 'Display name must be 50 characters or less.'),
+	bio: z
+		.string()
+		.trim()
+		.max(280, 'Bio must be 280 characters or less.')
+		.optional()
+});
+
+const PROCESSING_AVATAR_URL = new URL('../../../../icons/processing-animation.mp4', import.meta.url).href;
+
+export const EditProfile: React.FC<EditProfileProps> = ({ onBack, onSuccess }) => {
+	const { client, account } = useUserClient();
+	const mountedRef = useMountedRef();
+
+	// Form state
+	const [displayName, setDisplayName] = useState('');
+	const [bio, setBio] = useState('');
+	const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+	const [avatarPayload, setAvatarPayload] = useState<AvatarPayload | null>(null);
+	const [avatarError, setAvatarError] = useState<string | null>(null);
+
+	// Initial values to detect changes
+	const [initialProfile, setInitialProfile] = useState<ProfileInfo | null>(null);
+
+	// UI state
+	const [step, setStep] = useState<ProfileStep>('form');
+	const [loading, setLoading] = useState(true);
+	const [saving, setSaving] = useState(false);
+	const [errors, setErrors] = useState<{ displayName?: string; bio?: string; form?: string }>({});
+	const [processingVideoError, setProcessingVideoError] = useState(false);
+
+	// File input ref
+	const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+	// Load current profile
+	useEffect(() => {
+		let mounted = true;
+
+		const loadProfile = async () => {
+			if (!client) {
+				setLoading(false);
+				return;
+			}
+
+			try {
+				setLoading(true);
+				const profile = await getProfileInfo(client);
+
+				if (mounted) {
+					setDisplayName(profile.displayName);
+					setBio(profile.bio);
+					setInitialProfile(profile);
+
+					// Set avatar preview if exists
+					if (profile.avatar) {
+						const previewUrl = profile.avatar.format === 'svg'
+							? `data:image/svg+xml;utf8,${encodeURIComponent(profile.avatar.data)}`
+							: `data:image/webp;base64,${profile.avatar.data}`;
+						setAvatarPreview(previewUrl);
+						setAvatarPayload(profile.avatar);
+					}
+				}
+			} catch (error) {
+				secureLogger.warn('EditProfile: failed to load profile', error);
+			} finally {
+				if (mounted) {
+					setLoading(false);
+				}
+			}
+		};
+
+		void loadProfile();
+		return () => { mounted = false; };
+	}, [client]);
+
+	// Check if form has changes
+	const hasChanges = useMemo(() => {
+		if (!initialProfile) return false;
+
+		const nameChanged = displayName.trim() !== (initialProfile.displayName || '');
+		const bioChanged = bio.trim() !== (initialProfile.bio || '');
+		const avatarChanged = avatarPayload !== initialProfile.avatar;
+
+		return nameChanged || bioChanged || avatarChanged;
+	}, [displayName, bio, avatarPayload, initialProfile]);
+
+	const canSave = useMemo(() => {
+		return !!displayName.trim() && hasChanges && !!client && !!account;
+	}, [displayName, hasChanges, client, account]);
+
+	// Handle name change
+	const handleNameChange = useCallback((value: string) => {
+		const sanitized = sanitizeAndReportInput(value, 'edit-profile.displayName', {
+			maxLength: 50,
+			preserveNewLines: false
+		});
+		setDisplayName(sanitized);
+		setErrors(prev => {
+			if (!prev.displayName) return prev;
+			const next = { ...prev };
+			delete next.displayName;
+			return next;
+		});
+	}, []);
+
+	// Handle bio change
+	const handleBioChange = useCallback((value: string) => {
+		const sanitized = sanitizeAndReportInput(value, 'edit-profile.bio', {
+			maxLength: 280,
+			preserveNewLines: true
+		});
+		setBio(sanitized);
+		setErrors(prev => {
+			if (!prev.bio) return prev;
+			const next = { ...prev };
+			delete next.bio;
+			return next;
+		});
+	}, []);
+
+	// Handle avatar upload
+	const handleAvatarUpload = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
+		const file = event.target.files?.[0];
+		if (!file) return;
+
+		// Validate file type
+		if (!file.type.startsWith('image/')) {
+			setAvatarError('Please select a valid image file.');
+			return;
+		}
+
+		// Validate file size (5MB limit)
+		if (file.size > 5 * 1024 * 1024) {
+			setAvatarError('Image size must be less than 5MB.');
+			return;
+		}
+
+		try {
+			const dataUrl = await new Promise<string>((resolve, reject) => {
+				const reader = new FileReader();
+				reader.onload = (e) => {
+					const result = e.target?.result;
+					if (!result || typeof result !== 'string') {
+						reject(new Error('Invalid image data.'));
+						return;
+					}
+					resolve(result);
+				};
+				reader.onerror = () => reject(new Error('Failed to read image file.'));
+				reader.readAsDataURL(file);
+			});
+
+			// Convert image to optimal format
+			const result = await convertImageSmart(dataUrl, {
+				maxSize: 2048, // Allow larger avatars than token icons
+				maxDimension: 128,
+				webpQuality: 0.75
+			});
+
+			if (!mountedRef.current) return;
+
+			const payload: AvatarPayload = result.format === 'svg'
+				? { format: 'svg', data: result.data }
+				: { format: 'webp', data: result.data };
+
+			setAvatarPreview(getIconUrlFromResult(result));
+			setAvatarPayload(payload);
+			setAvatarError(null);
+		} catch (error) {
+			secureLogger.error('EditProfile: avatar upload failed', error);
+			if (mountedRef.current) {
+				setAvatarError('Failed to process image.');
+			}
+		}
+	}, [mountedRef]);
+
+	// Handle avatar button click
+	const handleAvatarButtonClick = useCallback(() => {
+		if (avatarPreview) {
+			// Delete avatar
+			setAvatarPreview(null);
+			setAvatarPayload(null);
+			setAvatarError(null);
+			if (fileInputRef.current) {
+				fileInputRef.current.value = '';
+			}
+		} else {
+			// Upload new avatar
+			fileInputRef.current?.click();
+		}
+	}, [avatarPreview]);
+
+	// Handle form submit
+	const handleSave = useCallback(async () => {
+		if (!client) {
+			setErrors({ form: 'Unlock your wallet to update profile.' });
+			return;
+		}
+
+		// Validate form
+		const validation = ProfileFormSchema.safeParse({ displayName, bio });
+		if (!validation.success) {
+			const fieldErrors: { displayName?: string; bio?: string } = {};
+			for (const issue of validation.error.issues) {
+				const field = issue.path[0];
+				if (field === 'displayName' || field === 'bio') {
+					fieldErrors[field] = issue.message;
+				}
+			}
+			setErrors(fieldErrors);
+			return;
+		}
+
+		try {
+			setSaving(true);
+			setErrors({});
+			setStep('processing');
+
+			await updateProfile({
+				client,
+				displayName: validation.data.displayName,
+				bio: validation.data.bio,
+				avatar: avatarPayload ?? undefined
+			});
+
+			if (mountedRef.current) {
+				setStep('success');
+
+				// Auto-close after success
+				setTimeout(() => {
+					if (mountedRef.current && onSuccess) {
+						onSuccess();
+					}
+				}, 2000);
+			}
+		} catch (error) {
+			const message = error instanceof Error ? error.message : 'Failed to update profile.';
+			secureLogger.error('EditProfile: save failed', error);
+
+			if (mountedRef.current) {
+				setErrors({ form: message });
+				setStep('form');
+			}
+		} finally {
+			if (mountedRef.current) {
+				setSaving(false);
+			}
+		}
+	}, [client, displayName, bio, avatarPayload, mountedRef, onSuccess]);
+
+	// Render form step
+	const renderForm = () => (
+		<>
+			<PopupPageHeader
+				title="Edit Profile"
+				subtitle="Set your display name and avatar"
+			/>
+
+			<form
+				className="profile-form"
+				onSubmit={(e) => {
+					e.preventDefault();
+					void handleSave();
+				}}
+			>
+				{/* Avatar Section */}
+				<div className="profile-avatar-section">
+					<div
+						className="profile-avatar-container"
+						onClick={handleAvatarButtonClick}
+						role="button"
+						tabIndex={0}
+						onKeyDown={(e) => {
+							if (e.key === 'Enter' || e.key === ' ') {
+								e.preventDefault();
+								handleAvatarButtonClick();
+							}
+						}}
+						aria-label={avatarPreview ? 'Change avatar' : 'Upload avatar'}
+					>
+						{avatarPreview ? (
+							<img
+								src={avatarPreview}
+								alt="Profile avatar"
+								className="profile-avatar-image"
+							/>
+						) : (
+							<div className="profile-avatar-placeholder">
+								<User size={40} />
+							</div>
+						)}
+						<div className="profile-avatar-badge">
+							{avatarPreview ? <Trash2 size={14} /> : <Camera size={14} />}
+						</div>
+					</div>
+					<input
+						ref={fileInputRef}
+						type="file"
+						accept="image/*"
+						onChange={handleAvatarUpload}
+						className="sr-only"
+						aria-hidden="true"
+					/>
+					{avatarError && <span className="profile-field-error">{avatarError}</span>}
+				</div>
+
+				{/* Form Error */}
+				{errors.form && (
+					<div className="profile-form-error" role="alert">
+						{errors.form}
+					</div>
+				)}
+
+				{/* Display Name Field */}
+				<div className="profile-label">
+					<label htmlFor="profileDisplayName">Display Name</label>
+					<Input
+						id="profileDisplayName"
+						type="text"
+						value={displayName}
+						onChange={(e) => handleNameChange(e.target.value)}
+						placeholder="Enter your name"
+						maxLength={50}
+						disabled={saving}
+						className="profile-input"
+					/>
+					{errors.displayName && <span className="profile-field-error">{errors.displayName}</span>}
+				</div>
+
+				{/* Bio Field */}
+				<div className="profile-label">
+					<label htmlFor="profileBio">
+						Bio
+						<span className="text-muted font-normal ml-2 text-xs">Optional, max 280 characters</span>
+					</label>
+					<Textarea
+						id="profileBio"
+						value={bio}
+						onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleBioChange(e.target.value)}
+						placeholder="Tell the world about yourself..."
+						maxLength={280}
+						rows={3}
+						disabled={saving}
+						className="profile-textarea"
+					/>
+					{errors.bio && <span className="profile-field-error">{errors.bio}</span>}
+				</div>
+			</form>
+		</>
+	);
+
+	// Render processing step
+	const renderProcessing = () => (
+		<div className="send-processing" role="status" aria-live="polite">
+			<div className="send-processing-content">
+				<div className="send-processing-visual">
+					{processingVideoError ? (
+						<div className="send-processing-fallback" role="img" aria-label="Processing">
+							<User size={48} />
+						</div>
+					) : (
+						<video
+							className="send-processing-video"
+							autoPlay
+							loop
+							muted
+							playsInline
+							onError={() => setProcessingVideoError(true)}
+							onLoadedData={() => setProcessingVideoError(false)}
+						>
+							<source src={PROCESSING_AVATAR_URL} type="video/mp4" />
+							Your browser does not support the video tag.
+						</video>
+					)}
+				</div>
+				<h2 className="send-processing-title">Updating Profile</h2>
+				<p className="send-processing-description">
+					Please wait while your profile is being updated...
+				</p>
+			</div>
+		</div>
+	);
+
+	// Render success step
+	const renderSuccess = () => (
+		<div className="send-result" role="status" aria-live="polite">
+			<div className="send-result-content">
+				<div className="send-result-icon">
+					<CheckCircle2 size={48} />
+				</div>
+				<h2 className="send-result-title">Profile Updated</h2>
+				<p className="send-result-description">
+					Your profile has been saved on-chain.
+				</p>
+				<p className="send-result-hint">
+					Closing shortly...
+				</p>
+			</div>
+		</div>
+	);
+
+	// Footer content based on step
+	const footerContent = useMemo(() => {
+		if (step === 'form') {
+			return (
+				<ActionButton
+					type="submit"
+					label={saving ? 'Saving...' : 'Save Profile'}
+					icon={saving ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
+					variant="primary"
+					fullWidth
+					onClick={handleSave}
+					disabled={!canSave || saving || loading}
+				/>
+			);
+		}
+
+		return null;
+	}, [step, saving, canSave, loading, handleSave]);
+
+	return (
+		<PopupShellAction
+			onBack={step === 'form' ? onBack : undefined}
+			footer={footerContent}
+			className="profile-page"
+		>
+			{loading ? (
+				<div className="profile-loading-state">
+					<Loader2 size={24} className="animate-spin text-muted" />
+					<span className="text-muted">Loading profile...</span>
+				</div>
+			) : step === 'form' ? (
+				renderForm()
+			) : step === 'processing' ? (
+				renderProcessing()
+			) : (
+				renderSuccess()
+			)}
+		</PopupShellAction>
+	);
+};
+
+export default EditProfile;

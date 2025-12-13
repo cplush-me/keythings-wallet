@@ -64,7 +64,7 @@ const FUNDING_METHODS: readonly FundingMethod[] = [
 		subtitle: 'SEPA',
 		icon: <Building2 size={20} />,
 		bankLocation: 'bank-account:iban-swift' as AssetLocationLike
-	},
+	}
 ];
 
 type OnRampStep = 'method' | 'amount' | 'instructions' | 'processing' | 'complete';
