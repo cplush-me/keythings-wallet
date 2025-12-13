@@ -26,6 +26,7 @@ import {
 	getBaseTokenIcon
 } from '~/lib/keeta-amount-utils';
 import SkeletonCard from './components/SkeletonCard';
+import { PopupPageHeader } from './components/PopupPageHeader';
 import {
 	AnchorFxSwapStatusSchema,
 	AnchorOutboundStatusSchema,
@@ -715,166 +716,172 @@ const History: React.FC = () => {
 	};
 
 	return (
-		<div className="virtualized-card-list activity-tab-container">
-			<div className="activity-card-list" aria-live="polite">
-				{anchorStatus && anchorStatusMeta && !loading && !isInitialLoad && (
-					<div className="activity-card" data-activity-id={anchorStatus.transferId}>
-						<div className="activity-card-meta">
-							<div className="activity-card-header">
-								<div className="activity-card-type">
-									<div className="activity-card-icon-wrapper">
-										{getOperationIcon('SEND', false)}
+		<>
+			<PopupPageHeader
+				title="History"
+				subtitle="Recent transactions"
+			/>
+			<div className="virtualized-card-list activity-tab-container">
+				<div className="activity-card-list" aria-live="polite">
+					{anchorStatus && anchorStatusMeta && !loading && !isInitialLoad && (
+						<div className="activity-card" data-activity-id={anchorStatus.transferId}>
+							<div className="activity-card-meta">
+								<div className="activity-card-header">
+									<div className="activity-card-type">
+										<div className="activity-card-icon-wrapper">
+											{getOperationIcon('SEND', false)}
+										</div>
+										<span className="activity-card-operation">Anchor payout</span>
+										<span className="activity-card-age">{timeAgo(anchorStatus.updatedAt)}</span>
 									</div>
-									<span className="activity-card-operation">Anchor payout</span>
-									<span className="activity-card-age">{timeAgo(anchorStatus.updatedAt)}</span>
-								</div>
-								<div className="activity-card-amount">
-									<div className="activity-card-amount-value text-text">
-										<span
-											className={`activity-card-amount-number${anchorStatusMeta.tone === 'success'
-												? ' text-success'
-												: anchorStatusMeta.tone === 'error'
-													? ' text-error'
-													: anchorStatusMeta.tone === 'pending' || anchorStatusMeta.tone === 'in_progress'
-														? ' text-muted'
-														: ''
-											}`}
-										>
-											{anchorStatusMeta.label}
-										</span>
-									</div>
-								</div>
-							</div>
-
-							{anchorStatus.displayAmount && (
-								<div className="activity-card-address">
-									<span className="activity-card-label">Amount</span>
-									<span className="activity-card-text">
-										{anchorStatus.displayAmount}
-										{anchorStatus.ticker ? ` ${anchorStatus.ticker}` : ''}
-									</span>
-								</div>
-							)}
-
-							{anchorStatus.recipient && (
-								<div className="activity-card-address">
-									<span className="activity-card-label">To (Base)</span>
-									<span className="activity-card-text" title={anchorStatus.recipient}>
-										{shorten(anchorStatus.recipient)}
-									</span>
-								</div>
-							)}
-
-							{anchorStatus.evmTxHash && (
-								<div className="activity-card-address">
-									<span className="activity-card-label">Base tx</span>
-									<a
-										href={`https://basescan.org/tx/${anchorStatus.evmTxHash}`}
-										target="_blank"
-										rel="noopener noreferrer"
-										className="activity-card-block"
-										title={anchorStatus.evmTxHash}
-									>
-										<SquareArrowOutUpRight className="w-4 h-4" />
-									</a>
-								</div>
-							)}
-						</div>
-					</div>
-				)}
-				{anchorFxStatus && anchorFxStatusMeta && !loading && !isInitialLoad && (
-					<div className="activity-card" data-activity-id={anchorFxStatus.exchangeId}>
-						<div className="activity-card-meta">
-							<div className="activity-card-header">
-								<div className="activity-card-type">
-									<div className="activity-card-icon-wrapper">
-										{getOperationIcon('SEND', false)}
-									</div>
-									<span className="activity-card-operation">FX swap</span>
-									<span className="activity-card-age">{timeAgo(anchorFxStatus.updatedAt)}</span>
-								</div>
-								<div className="activity-card-amount">
-									<div className="activity-card-amount-value text-text">
-										<span
-											className={`activity-card-amount-number${anchorFxStatusMeta.tone === 'success'
-												? ' text-success'
-												: anchorFxStatusMeta.tone === 'error'
-													? ' text-error'
-													: anchorFxStatusMeta.tone === 'pending' || anchorFxStatusMeta.tone === 'in_progress'
-														? ' text-muted'
-														: ''
-											}`}
-										>
-											{anchorFxStatusMeta.label}
-										</span>
-									</div>
-								</div>
-							</div>
-
-							<div className="activity-card-address">
-								<span className="activity-card-label">Pair</span>
-								<span className="activity-card-text">
-									{anchorFxStatus.sendTicker ?? 'Token'} → {anchorFxStatus.receiveTicker ?? 'Token'}
-								</span>
-							</div>
-
-							<div className="activity-card-address">
-								<span className="activity-card-label">Amount</span>
-								<span className="activity-card-text">
-									{anchorFxStatus.sendAmount}
-									{anchorFxStatus.sendTicker ? ` ${anchorFxStatus.sendTicker}` : ''} →{' '}
-									{anchorFxStatus.receiveAmount}
-									{anchorFxStatus.receiveTicker ? ` ${anchorFxStatus.receiveTicker}` : ''}
-								</span>
-							</div>
-						</div>
-					</div>
-				)}
-				{loading || isInitialLoad ? (
-					skeletonItems
-				) : rows.length === 0 ? (
-					<div className="virtual-table-empty">No history found</div>
-				) : (
-					<>
-						{rows.map((row, index) => renderHistoryCard(row, index))}
-						{isLoadingMore && (
-							<>
-								{Array.from({ length: 3 }, (_, index) => (
-									<HistoryCardSkeleton key={`loading-skeleton-${index}`} />
-								))}
-							</>
-						)}
-						{!loading && rows.length > 0 && (
-							<>
-								{hasMore ? (
-									<div className="virtualized-list-end">
-										<Button
-											type="button"
-											className="virtualized-load-more"
-											onClick={handleLoadMore}
-											disabled={isLoadingMore}
-											variant="surface"
-
-										>
-											{isLoadingMore ? 'Loading...' : 'Load More'}
-										</Button>
-									</div>
-								) : (
-									<div className="virtualized-list-end">
-										<div className="flex flex-col items-center gap-1">
-											<span className="text-[13px] font-semibold text-text">You've reached the beginning</span>
-											<span className="text-[11px] text-muted">
-												{rows.length} {rows.length === 1 ? 'transaction' : 'transactions'} in total
+									<div className="activity-card-amount">
+										<div className="activity-card-amount-value text-text">
+											<span
+												className={`activity-card-amount-number${anchorStatusMeta.tone === 'success'
+													? ' text-success'
+													: anchorStatusMeta.tone === 'error'
+														? ' text-error'
+														: anchorStatusMeta.tone === 'pending' || anchorStatusMeta.tone === 'in_progress'
+															? ' text-muted'
+															: ''
+													}`}
+											>
+												{anchorStatusMeta.label}
 											</span>
 										</div>
 									</div>
+								</div>
+
+								{anchorStatus.displayAmount && (
+									<div className="activity-card-address">
+										<span className="activity-card-label">Amount</span>
+										<span className="activity-card-text">
+											{anchorStatus.displayAmount}
+											{anchorStatus.ticker ? ` ${anchorStatus.ticker}` : ''}
+										</span>
+									</div>
 								)}
-							</>
-						)}
-					</>
-				)}
+
+								{anchorStatus.recipient && (
+									<div className="activity-card-address">
+										<span className="activity-card-label">To (Base)</span>
+										<span className="activity-card-text" title={anchorStatus.recipient}>
+											{shorten(anchorStatus.recipient)}
+										</span>
+									</div>
+								)}
+
+								{anchorStatus.evmTxHash && (
+									<div className="activity-card-address">
+										<span className="activity-card-label">Base tx</span>
+										<a
+											href={`https://basescan.org/tx/${anchorStatus.evmTxHash}`}
+											target="_blank"
+											rel="noopener noreferrer"
+											className="activity-card-block"
+											title={anchorStatus.evmTxHash}
+										>
+											<SquareArrowOutUpRight className="w-4 h-4" />
+										</a>
+									</div>
+								)}
+							</div>
+						</div>
+					)}
+					{anchorFxStatus && anchorFxStatusMeta && !loading && !isInitialLoad && (
+						<div className="activity-card" data-activity-id={anchorFxStatus.exchangeId}>
+							<div className="activity-card-meta">
+								<div className="activity-card-header">
+									<div className="activity-card-type">
+										<div className="activity-card-icon-wrapper">
+											{getOperationIcon('SEND', false)}
+										</div>
+										<span className="activity-card-operation">FX swap</span>
+										<span className="activity-card-age">{timeAgo(anchorFxStatus.updatedAt)}</span>
+									</div>
+									<div className="activity-card-amount">
+										<div className="activity-card-amount-value text-text">
+											<span
+												className={`activity-card-amount-number${anchorFxStatusMeta.tone === 'success'
+													? ' text-success'
+													: anchorFxStatusMeta.tone === 'error'
+														? ' text-error'
+														: anchorFxStatusMeta.tone === 'pending' || anchorFxStatusMeta.tone === 'in_progress'
+															? ' text-muted'
+															: ''
+													}`}
+											>
+												{anchorFxStatusMeta.label}
+											</span>
+										</div>
+									</div>
+								</div>
+
+								<div className="activity-card-address">
+									<span className="activity-card-label">Pair</span>
+									<span className="activity-card-text">
+										{anchorFxStatus.sendTicker ?? 'Token'} → {anchorFxStatus.receiveTicker ?? 'Token'}
+									</span>
+								</div>
+
+								<div className="activity-card-address">
+									<span className="activity-card-label">Amount</span>
+									<span className="activity-card-text">
+										{anchorFxStatus.sendAmount}
+										{anchorFxStatus.sendTicker ? ` ${anchorFxStatus.sendTicker}` : ''} →{' '}
+										{anchorFxStatus.receiveAmount}
+										{anchorFxStatus.receiveTicker ? ` ${anchorFxStatus.receiveTicker}` : ''}
+									</span>
+								</div>
+							</div>
+						</div>
+					)}
+					{loading || isInitialLoad ? (
+						skeletonItems
+					) : rows.length === 0 ? (
+						<div className="virtual-table-empty">No history found</div>
+					) : (
+						<>
+							{rows.map((row, index) => renderHistoryCard(row, index))}
+							{isLoadingMore && (
+								<>
+									{Array.from({ length: 3 }, (_, index) => (
+										<HistoryCardSkeleton key={`loading-skeleton-${index}`} />
+									))}
+								</>
+							)}
+							{!loading && rows.length > 0 && (
+								<>
+									{hasMore ? (
+										<div className="virtualized-list-end">
+											<Button
+												type="button"
+												className="virtualized-load-more"
+												onClick={handleLoadMore}
+												disabled={isLoadingMore}
+												variant="surface"
+
+											>
+												{isLoadingMore ? 'Loading...' : 'Load More'}
+											</Button>
+										</div>
+									) : (
+										<div className="virtualized-list-end">
+											<div className="flex flex-col items-center gap-1">
+												<span className="text-[13px] font-semibold text-text">You've reached the beginning</span>
+												<span className="text-[11px] text-muted">
+													{rows.length} {rows.length === 1 ? 'transaction' : 'transactions'} in total
+												</span>
+											</div>
+										</div>
+									)}
+								</>
+							)}
+						</>
+					)}
+				</div>
 			</div>
-		</div>
+		</>
 	);
 };
 

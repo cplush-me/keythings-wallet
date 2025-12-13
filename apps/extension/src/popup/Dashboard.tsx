@@ -5,7 +5,7 @@ import type { TokenMetadata } from '~/lib/keeta-provider';
 import type { TokenInfo, TokenRow, TokenFieldType } from '~/types/token';
 import { useTokenBalance } from '~/lib/use-token-balance';
 import Storage from './Storage';
-import { Tabs, TabsList, TabTrigger, Button } from '@keythings/extension-ui';
+import { Button } from '@keythings/extension-ui';
 
 
 const NETWORK_LABELS: Record<'test' | 'main', string> = {
@@ -13,6 +13,7 @@ const NETWORK_LABELS: Record<'test' | 'main', string> = {
 	main: 'Keeta Mainnet'
 };
 import {
+	Inbox,
 	Send,
 	QrCode,
 	ChevronDown,
@@ -33,7 +34,8 @@ import {
 	Plus,
 	HardDrive,
 	Coins,
-	Database
+	Database,
+	History as HistoryIcon
 } from 'lucide-react';
 
 import {
@@ -55,6 +57,7 @@ import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION, type SlideDirectio
 import ActionButton from './components/ActionButton';
 import { PopupShellAction } from './components/PopupShellAction';
 import SkeletonCard from './components/SkeletonCard';
+import { PopupPageHeader } from './components/PopupPageHeader';
 import Profile from './Profile';
 import Certificates from './Certificates';
 import SettingsPanel from './Settings';
@@ -111,6 +114,8 @@ type DashboardView =
 	| 'add-resolver'
 	| 'add-resolver'
 	| 'receive'
+	| 'inbox'
+	| 'history'
 	| 'buy-fiat'
 	| 'supported-tokens';
 
@@ -135,7 +140,10 @@ const StoredDashboardViewSchema = z.object({
 		'add-resolver',
 		'preferences',
 		'settings',
+		'settings',
 		'receive',
+		'inbox',
+		'history',
 		'buy-fiat',
 		'supported-tokens'
 	]),
@@ -166,6 +174,7 @@ const VIEW_HIERARCHY: readonly DashboardView[] = [
 	'preferences',
 	'receive',
 	'settings',
+	'history',
 	'supported-tokens'
 ];
 const ADD_CONTACT_SOURCE_RESET_DELAY = VIEW_TRANSITION_DURATION + 50;
@@ -246,7 +255,7 @@ export default function Dashboard() {
 
 		return result.data.view;
 	}, []);
-	const [activeTab, setActiveTab] = React.useState<'tokens' | 'storage' | 'history'>('tokens');
+
 	const {
 		active: activeView,
 		previous: previousView,
@@ -304,7 +313,7 @@ export default function Dashboard() {
 		reviewData?: unknown; // ReviewData type from SendFlow
 		initialStep?: SendStep | 'form';
 	} | null>(null);
-	const [historyMounted, setHistoryMounted] = useState(false);
+
 	const [selectedTokenForSend, setSelectedTokenForSend] = useState<string | null>(null);
 	const [selectedToken, setSelectedToken] = useState<TokenInfo | null>(null);
 	const [recoveryLoading, setRecoveryLoading] = useState(false);
@@ -1114,20 +1123,7 @@ export default function Dashboard() {
 		goToView('overview');
 	}, [goToView]);
 
-	const handleTabChange = useCallback(
-		(tab: 'tokens' | 'storage' | 'history') => {
-			secureLogger.debug('[WALLET POPUP] Tab change to:', tab);
-			setActiveTab(tab);
-			if (tab === 'history') {
-				setHistoryMounted(true);
-			}
-			// Refresh token data when switching to tokens tab
-			if (tab === 'tokens') {
-				void loadTokenData();
-			}
-		},
-		[loadTokenData]
-	);
+
 
 	// Calculate total wallet value
 
@@ -1430,6 +1426,30 @@ export default function Dashboard() {
 			);
 		}
 
+		if (view === 'inbox') {
+			return (
+				<PopupShellAction
+					onBack={() => goToView('overview')}
+				>
+					<PopupPageHeader title="Inbox" />
+					<div style={{ padding: '24px', textAlign: 'center', color: 'var(--muted)', marginTop: '20vh' }}>
+						<Inbox size={48} style={{ margin: '0 auto 16px', opacity: 0.5 }} />
+						<div className="text-muted">No new messages</div>
+					</div>
+				</PopupShellAction>
+			);
+		}
+
+		if (view === 'history') {
+			return (
+				<PopupShellAction
+					onBack={() => goToView('overview')}
+				>
+					<History />
+				</PopupShellAction>
+			);
+		}
+
 		return (
 			<>
 				<div className="dashboard-view">
@@ -1552,65 +1572,27 @@ export default function Dashboard() {
 							/>
 						</div>
 
-						<Tabs
-							value={activeTab}
-							onValueChange={(tab) => handleTabChange(tab as 'tokens' | 'storage' | 'history')}
-						>
-							<div className="dashboard-section">
-								<TabsList aria-label="Dashboard Tabs">
-									<TabTrigger
-										value="tokens"
-										id="dashboard-tab-tokens"
-										aria-controls="dashboard-tabpanel-tokens"
-									>
-										Tokens
-									</TabTrigger>
-									<TabTrigger
-										value="history"
-										id="dashboard-tab-history"
-										aria-controls="dashboard-tabpanel-history"
-									>
-										History
-									</TabTrigger>
-								</TabsList>
-							</div>
 
-							<div className="dashboard-tab-content">
-								<section
-									role="tabpanel"
-									id="dashboard-tabpanel-tokens"
-									aria-labelledby="dashboard-tab-tokens"
-									hidden={activeTab !== 'tokens'}
-								>
-									<div className="virtualized-card-list token-tab-container">
-										<div className="token-card-list" aria-busy={loading} aria-live="polite">
-											{loading ? (
-												skeletonItems
-											) : tokens.length === 0 && malformedTokens.length === 0 ? (
-												<div className="virtual-table-empty">
-													No tokens found in this wallet
-												</div>
-											) : (
-												<>
-													{tokens.map(renderTokenCard)}
-													{malformedTokens.map(renderTokenCard)}
-												</>
-											)}
+
+
+						<div className="dashboard-tab-content">
+							<div className="virtualized-card-list token-tab-container">
+								<div className="token-card-list" aria-busy={loading} aria-live="polite">
+									{loading ? (
+										skeletonItems
+									) : tokens.length === 0 && malformedTokens.length === 0 ? (
+										<div className="virtual-table-empty">
+											No tokens found in this wallet
 										</div>
-									</div>
-								</section>
-
-
-								<section
-									role="tabpanel"
-									id="dashboard-tabpanel-history"
-									aria-labelledby="dashboard-tab-history"
-									hidden={activeTab !== 'history'}
-								>
-									{historyMounted ? <History /> : null}
-								</section>
+									) : (
+										<>
+											{tokens.map(renderTokenCard)}
+											{malformedTokens.map(renderTokenCard)}
+										</>
+									)}
+								</div>
 							</div>
-						</Tabs>
+						</div>
 					</div>
 				</div>
 			</>
@@ -1619,20 +1601,20 @@ export default function Dashboard() {
 
 	const handleBottomNavNavigate = (navView: BottomNavView) => {
 		switch (navView) {
-			case 'overview':
+			case 'home':
 				goToView('overview');
 				break;
 			case 'inbox':
-				goToView('contacts');
+				goToView('inbox');
+				break;
+			case 'buy':
+				goToView('buy-fiat');
+				break;
+			case 'history':
+				goToView('history');
 				break;
 			case 'profile':
-				goToView('overview');
-				break;
-			case 'settings':
 				goToView('settings');
-				break;
-			case 'contacts':
-				goToView('contacts');
 				break;
 		}
 	};
@@ -1653,29 +1635,22 @@ export default function Dashboard() {
 						</div>
 					) : null}
 				</div>
-				{isSidePanel && (
-					<React.Suspense fallback={null}>
-						<BottomNavbar
-							activeView={
-								activeView === 'overview' ? 'overview' :
-									activeView === 'contacts' ? 'contacts' :
-										activeView === 'settings' ? 'settings' :
-											activeView === 'developer' ? 'profile' :
-												'overview' // Default fallback
-							}
-							onNavigate={handleBottomNavNavigate}
-						/>
-					</React.Suspense>
-				)}
+				<React.Suspense fallback={null}>
+					<BottomNavbar
+						activeView={
+							activeView === 'overview' ? 'home' :
+								activeView === 'inbox' ? 'inbox' :
+									activeView === 'buy-fiat' ? 'buy' :
+										activeView === 'history' ? 'history' :
+											activeView === 'settings' ? 'profile' :
+												'' // No active state
+						}
+						onNavigate={handleBottomNavNavigate}
+					/>
+				</React.Suspense>
 			</div>
 		</>
 	);
 }
-
-
-
-
-
-
 
 

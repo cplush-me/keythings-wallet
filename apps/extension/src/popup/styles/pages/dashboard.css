@@ -769,20 +769,15 @@
   min-height: 300px;
   max-height: calc(100vh - 200px);
   display: flex;
-
-  /* Extend to edges to place scrollbar at viewport edge */
-  margin-left: calc(var(--page-padding-inline) * -1);
-  margin-right: calc(var(--page-padding-inline) * -1);
-  width: calc(100% + (var(--page-padding-inline) * 2));
+  width: 100%;
+  padding-inline: 0 !important;
+  margin-inline: 0 !important;
 }
 
 .dashboard-tab-content .virtualized-card-list.activity-tab-container .activity-card-list {
   padding-bottom: 120px;
   /* Fixed large padding to ensure button is always reachable */
   width: 100%;
-  /* Restore padding for content */
-  padding-left: var(--page-padding-inline);
-  padding-right: var(--page-padding-inline);
   box-sizing: border-box;
 }
 
