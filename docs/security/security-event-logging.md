@@ -2,7 +2,7 @@
 
 This document describes how the Keythings Wallet records **security events** in a way that protects user privacy while still giving developers enough information to debug issues.
 
-The implementation lives in `src/background/session-controller.ts` and is used by the background service worker only.
+The implementation lives in `apps/extension/src/background/security-events.ts` and is used by the background service worker only (invoked from `apps/extension/src/background/session-controller.ts`).
 
 ## Goals
 
@@ -66,11 +66,12 @@ Sanitised events are stored in an encrypted log managed by `secure-store`:
   - `version` (currently `1`)
   - `events: SanitizedSecurityEvent[]`
 
-The encrypted payload is created by `createSecurityEventSecret`:
+The payload that gets persisted is created by `createSecurityEventSecret`:
 
-- Generates a random salt and IV (`SECURITY_EVENT_SECRET_VERSION`).
 - Serialises the log as JSON and encodes it with `TextEncoder`.
-- Stores `{ version, saltB64, ivB64, dataB64 }` in secure storage.
+- Wraps it in the `StoredSecret` envelope `{ version, saltB64, ivB64, dataB64 }`.
+
+The `StoredSecret` envelope is then encrypted-at-rest by `secure-store` (AES-GCM under a per-installation master key stored in IndexedDB).
 
 On read, `parseSecurityEventSecret`:
 
