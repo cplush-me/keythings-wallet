@@ -1340,22 +1340,22 @@ export default function Swap({
 								className="text-center"
 							/>
 							{/* Resolver Section - First Step */}
-							<div className="flex flex-col gap-2 mb-4">
-								<div className="flex justify-between items-end px-1">
-									<h3 className="text-sm text-muted">Resolver</h3>
+							<div className="swap-resolver-section">
+								<div className="swap-resolver-header">
+									<h3 className="swap-section-title">Resolver</h3>
 									<Button
 										type="button"
-										className="h-auto p-0 font-normal text-xs border-none bg-transparent hover:bg-transparent text-muted"
+										className="swap-resolver-menu-button"
 										onClick={toggleResolverMenu}
 										variant="ghost"
 										size="default"
 									>
-										<UserRoundPlus size={14} className="mr-1" />
+										<UserRoundPlus size={14} className="swap-resolver-menu-icon" />
 										<span>Resolvers</span>
-										<ChevronDown size={12} className="ml-1" />
+										<ChevronDown size={12} className="swap-resolver-menu-chevron" />
 									</Button>
 								</div>
-								<div className="relative">
+								<div className="swap-resolver-field">
 									<Input
 										type="text"
 										className="swap-resolver-input"

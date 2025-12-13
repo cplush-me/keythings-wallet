@@ -6,6 +6,8 @@ interface PopupShellActionProps {
 	title?: string;
 	titleIcon?: React.ReactNode;
 	onBack?: () => void;
+	/** Optional progress percentage (0-100) rendered as the navbar bottom border */
+	progress?: number;
 	footer?: React.ReactNode;
 	children: React.ReactNode;
 	className?: string;
@@ -15,6 +17,7 @@ export const PopupShellAction: React.FC<PopupShellActionProps> = ({
 	title,
 	titleIcon,
 	onBack,
+	progress,
 	footer,
 	children,
 	className
@@ -24,11 +27,22 @@ export const PopupShellAction: React.FC<PopupShellActionProps> = ({
 		return new URLSearchParams(window.location.search).get('view') === 'sidepanel';
 	}, []);
 
+	const progressValue = React.useMemo(() => {
+		if (typeof progress !== 'number' || Number.isNaN(progress)) {
+			return null;
+		}
+
+		return Math.max(0, Math.min(100, progress));
+	}, [progress]);
+
 	return (
 		<div className={`popup-shell-action ${isSidePanel ? 'popup-shell-action--sidepanel' : ''} ${className || ''}`}>
 			{/* Universal Navbar */}
 			{(title || onBack) && (
-				<header className="popup-shell-action-navbar">
+				<header
+					className="popup-shell-action-navbar"
+					data-has-progress={progressValue !== null}
+				>
 					<div className="popup-shell-action-navbar-left">
 						{onBack && (
 							<BackButton onClick={onBack} className="popup-back-button">
@@ -46,6 +60,20 @@ export const PopupShellAction: React.FC<PopupShellActionProps> = ({
 							</div>
 						)}
 					</div>
+					{progressValue !== null ? (
+						<div
+							className="popup-shell-action-progress"
+							role="progressbar"
+							aria-valuemin={0}
+							aria-valuemax={100}
+							aria-valuenow={Math.round(progressValue)}
+						>
+							<div
+								className="popup-shell-action-progress-indicator"
+								style={{ width: `${progressValue}%` }}
+							/>
+						</div>
+					) : null}
 				</header>
 			)}
 

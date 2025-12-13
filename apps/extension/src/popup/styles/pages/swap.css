@@ -51,30 +51,80 @@
     height: 20px;
 }
 
-/* Resolver Input - square with soft edges */
-.swap-resolver-input {
-    width: 100%;
-    background-color: #E0DED7;
-    border: 1px solid #e5e7eb;
-    /* Gray hairline */
-    border-radius: 0.5rem;
-    /* Softened square edges */
-    height: 3rem;
-    padding-left: 1rem;
-    padding-right: 1rem;
-    box-shadow: none;
-    font-size: 0.875rem;
+/* Resolver Section */
+.swap-resolver-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-md);
+}
+
+.swap-resolver-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+    padding: 0 4px;
+}
+
+.swap-section-title {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--text);
+}
+
+.swap-resolver-menu-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    height: auto;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+}
+
+.swap-resolver-menu-button:hover,
+.swap-resolver-menu-button:focus-visible {
+    background: transparent;
     color: var(--text);
     outline: none;
 }
 
+.swap-resolver-menu-chevron {
+    color: currentColor;
+}
+
+.swap-resolver-field {
+    position: relative;
+}
+
+/* Resolver Input */
+.swap-resolver-input {
+    width: 100%;
+    border-radius: var(--radius);
+    border: 1px solid var(--input-border);
+    background: var(--input-bg);
+    color: var(--text);
+    font-size: var(--font-size-sm);
+    padding: 0 var(--control-padding-inline);
+    min-height: var(--control-height);
+    height: var(--control-height);
+    box-sizing: border-box;
+    transition: border-color var(--anim-short) ease, box-shadow var(--anim-short) ease, background var(--anim-short) ease;
+}
+
 .swap-resolver-input:focus-visible {
-    box-shadow: none;
-    /* No border/ring on focus */
+    outline: none;
+    border: 1px solid var(--input-border-hover);
+    box-shadow: var(--focus);
 }
 
 .swap-resolver-input::placeholder {
-    color: rgba(107, 114, 128, 0.5);
+    color: var(--muted);
 }
 
 /* SwapCard fixed dimensions to prevent layout shift */
@@ -207,16 +257,6 @@
 .keeta-theme[data-theme='dark'] .swap-card {
     background: #2a2a2a;
     border-color: var(--border);
-}
-
-.keeta-theme[data-theme='dark'] .swap-resolver-input {
-    background-color: #2a2a2a;
-    border-color: var(--border);
-    color: var(--text);
-}
-
-.keeta-theme[data-theme='dark'] .swap-resolver-input::placeholder {
-    color: var(--text-muted);
 }
 
 .keeta-theme[data-theme='dark'] .swap-amount-input::placeholder {

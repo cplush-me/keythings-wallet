@@ -461,12 +461,36 @@
   color: var(--text);
 }
 
-.keeta-theme .send-section-title,
-.keeta-theme .contacts-section-title {
-  margin: 0 0 var(--spacing-sm) 0;
+.send-from-card {
+  height: auto;
+  min-height: 57px;
+}
+
+.send-from-card .token-card-meta {
+  gap: 4px;
+}
+
+.send-from-card-address {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+}
+
+.send-from-card-address-text {
+  font-family: var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.send-from-card-fallback {
+  background: var(--glass-overlay);
+  color: var(--text);
   font-size: var(--font-size-sm) !important;
   font-weight: var(--font-weight-medium) !important;
-  color: var(--text) !important;
   line-height: var(--line-height-tight) !important;
 }
 
@@ -478,17 +502,6 @@
   padding: 0;
   margin: 0;
   position: relative;
-}
-
-.send-from-card {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: var(--spacing-sm);
-  background: var(--input-bg);
-  border: 1px solid var(--input-border);
-  border-radius: 8px;
-  margin: 0;
 }
 
 .send-payout-selector {

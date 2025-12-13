@@ -2796,12 +2796,30 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 	};
 
+	const progress = useMemo(() => {
+		const progressSteps: readonly SendStep[] = requirePasswordPerTransaction
+			? SEND_STEP_FLOW
+			: SEND_STEP_FLOW.filter((value) => value !== 'password');
+
+		const currentIndex = progressSteps.indexOf(step);
+		if (currentIndex <= 0) {
+			return 0;
+		}
+
+		if (progressSteps.length <= 1) {
+			return 100;
+		}
+
+		return Math.round((currentIndex / (progressSteps.length - 1)) * 100);
+	}, [requirePasswordPerTransaction, step]);
+
 
 	return (
 		<PopupShellAction
 			title={getStepTitle(step)}
 			titleIcon={getStepIcon(step)}
 			onBack={handleBack}
+			progress={progress}
 			footer={footerContent}
 			className="send-flow-shell"
 		>
