@@ -43,29 +43,29 @@ function normaliseControlCharacters(value: string, preserveNewLines: boolean): s
 		result += char;
 	}
 
-	return(result);
+	return (result);
 }
 
 function normaliseWhitespace(value: string, preserveNewLines: boolean): string {
-	return(normaliseControlCharacters(value, preserveNewLines));
+	return (normaliseControlCharacters(value, preserveNewLines));
 }
 
 function applyMode(value: string, mode: SanitizeMode): string {
 	switch (mode) {
 		case 'address':
-			return(value.replace(/[^A-Za-z0-9:_-]/g, ''));
+			return (value.replace(/[^A-Za-z0-9:_-]/g, ''));
 		case 'numeric':
-			return(value.replace(/[^0-9.,]/g, ''));
+			return (value.replace(/[^0-9.,]/g, ''));
 		case 'note':
-			return(value);
+			return (value);
 		default:
-			return(value);
+			return (value);
 	}
 }
 
 export function sanitizeUserInput(value: string, options: SanitizeOptions = {}): string {
 	if (typeof value !== 'string') {
-		return('');
+		return ('');
 	}
 
 	const { preserveNewLines = false, maxLength = DEFAULT_MAX_INPUT_LENGTH, mode = 'default' } = options;
@@ -89,14 +89,14 @@ export function sanitizeUserInput(value: string, options: SanitizeOptions = {}):
 		sanitized = sanitized.slice(0, maxLength);
 	}
 
-	return(sanitized);
+	return (sanitized);
 }
 
 export function sanitizeAndReportInput(value: string, context: string, options?: SanitizeOptions): string {
 	const sanitized = sanitizeUserInput(value, options);
 
 	if (!value) {
-		return(sanitized);
+		return (sanitized);
 	}
 
 	const trimmedValue = value.trim();
@@ -112,7 +112,7 @@ export function sanitizeAndReportInput(value: string, context: string, options?:
 		});
 	}
 
-	return(sanitized);
+	return (sanitized);
 }
 
 export function detectAndReportFormTampering<T extends { [key: string]: unknown }>(
@@ -120,17 +120,35 @@ export function detectAndReportFormTampering<T extends { [key: string]: unknown 
 	sanitized: T,
 	context: string
 ): boolean {
-	const tamperedFields = Object.keys(sanitized).filter((key) => sanitized[key] !== original[key]);
+	const tamperedFields = Object.keys(sanitized).filter((key) => {
+		const originalValue = original[key];
+		const sanitizedValue = sanitized[key];
+
+		if (originalValue === sanitizedValue) {
+			return (false);
+		}
+
+		if (
+			typeof originalValue === 'object' &&
+			originalValue !== null &&
+			typeof sanitizedValue === 'object' &&
+			sanitizedValue !== null
+		) {
+			return (JSON.stringify(originalValue) !== JSON.stringify(sanitizedValue));
+		}
+
+		return (true);
+	});
 
 	if (tamperedFields.length > 0) {
 		securityMonitor.logEvent('unauthorized_access', 'high', `Form tampering detected in ${context}`, {
 			context,
 			fields: tamperedFields
 		});
-		return(true);
+		return (true);
 	}
 
-	return(false);
+	return (false);
 }
 
 type SecureButtonConfig = {
@@ -141,7 +159,7 @@ type SecureButtonConfig = {
 
 function monitorOverlay(element: HTMLButtonElement, label: string): () => void {
 	if (typeof window === 'undefined' || typeof document === 'undefined') {
-		return(() => {});
+		return (() => { });
 	}
 
 	let cancelled = false;
@@ -182,7 +200,7 @@ function monitorOverlay(element: HTMLButtonElement, label: string): () => void {
 
 	timeoutId = window.setTimeout(checkOverlay, 1500);
 
-	return(() => {
+	return (() => {
 		cancelled = true;
 		if (typeof window !== 'undefined' && timeoutId) {
 			window.clearTimeout(timeoutId);
@@ -199,7 +217,7 @@ export function enforceActionButtonSecurity(element: HTMLButtonElement, config: 
 
 	if (IS_DEVELOPMENT) {
 		// In development, just return a no-op cleanup function
-		return(() => {});
+		return (() => { });
 	}
 
 	let tamperDetected = false;
@@ -268,7 +286,7 @@ export function enforceActionButtonSecurity(element: HTMLButtonElement, config: 
 
 	const overlayCleanup = monitorOverlay(element, label);
 
-	return(() => {
+	return (() => {
 		isCleaningUp = true;
 		if (debounceTimer) {
 			window.clearTimeout(debounceTimer);
@@ -288,7 +306,7 @@ export function createSanitizedChangeHandler<
 	clearError?: () => void,
 	options?: SanitizeOptions
 ): (event: ChangeEvent<T>) => void {
-	return((event: ChangeEvent<T>) => {
+	return ((event: ChangeEvent<T>) => {
 		const sanitized = sanitizeAndReportInput(event.target.value, `${context}.${field}`, options);
 		if (sanitized !== event.target.value) {
 			event.target.value = sanitized;
