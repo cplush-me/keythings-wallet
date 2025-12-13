@@ -39,7 +39,7 @@ type AssetMovementProvider = AssetMovementProvidersResult extends (infer Provide
 const ASSET_MOVEMENT_KEETA_MAINNET_ID = 21378n;
 
 // Funding method configuration
-type FundingMethodId = 'usd-bank' | 'eur-bank' | 'bridge-base';
+type FundingMethodId = 'usd-bank' | 'eur-bank';
 
 type FundingMethod = {
 	id: FundingMethodId;
@@ -65,12 +65,6 @@ const FUNDING_METHODS: readonly FundingMethod[] = [
 		icon: <Building2 size={20} />,
 		bankLocation: 'bank-account:iban-swift' as AssetLocationLike
 	},
-	{
-		id: 'bridge-base',
-		label: 'Bridge from Base',
-		subtitle: 'Receive USDC via Base chain',
-		icon: <ExternalLink size={20} />
-	}
 ];
 
 type OnRampStep = 'method' | 'amount' | 'instructions' | 'processing' | 'complete';
@@ -300,8 +294,9 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 			try {
 				const keetaLocation: AssetLocationLike = `chain:keeta:${ASSET_MOVEMENT_KEETA_MAINNET_ID}` as AssetLocationLike;
 				const bankLocations = Array.from(
+
 					new Set(
-						FUNDING_METHODS.filter((m) => m.id !== 'bridge-base')
+						FUNDING_METHODS
 							.map((m) => m.bankLocation)
 							.filter((value): value is AssetLocationLike => typeof value === 'string')
 					)
@@ -359,13 +354,7 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 	const handleMethodSelect = (method: FundingMethod) => {
 		if (method.disabled) return;
 
-		if (method.id === 'bridge-base') {
-			// Navigate to ReceiveFlow with Base chain
-			if (onNavigateToReceive) {
-				onNavigateToReceive();
-			}
-			return;
-		}
+		// if (method.id === 'bridge-base') block removed
 
 		setSelectedMethod(method);
 		setStep('amount');
@@ -667,10 +656,8 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 	// Determine method availability
 	const methodsWithAvailability = useMemo(() => {
 		return FUNDING_METHODS.map((method) => {
-			if (method.id === 'bridge-base') {
-				// Bridge is always available (uses ReceiveFlow)
-				return method;
-			}
+			// Bridge from Base removed
+
 
 			if (normalizedNetwork !== 'main') {
 				return {

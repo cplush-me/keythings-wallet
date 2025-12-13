@@ -2138,29 +2138,15 @@ const SendFlow: React.FC<SendFlowProps> = ({
 	const footerContent = useMemo(() => {
 		if (step === 'form') {
 			return (
-				<>
-					<div className="operation-fee-row">
-						<span className="operation-fee-label">Operation Fee:</span>
-						<span className="operation-fee-value">
-							{!isFeeEnabled
-								? '-'
-								: feeLoading
-									? <span className="btn-spinner" role="status" aria-label="Calculating fee" />
-									: feeError
-										? 'Error'
-										: (displayFee ?? feeKta ?? '—')}
-						</span>
-					</div>
-					<ActionButton
-						label="Review Transaction"
-						icon={<SendIcon size={18} />}
-						variant="primary"
-						fullWidth
-						type="submit"
-						form="send-form"
-						disabled={!canReview}
-					/>
-				</>
+				<ActionButton
+					label="Review Transaction"
+					icon={<SendIcon size={18} />}
+					variant="primary"
+					fullWidth
+					type="submit"
+					form="send-form"
+					disabled={!canReview}
+				/>
 			);
 		}
 
@@ -2211,11 +2197,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		return null;
 	}, [
 		step,
-		isFeeEnabled,
-		feeLoading,
-		feeError,
-		displayFee,
-		feeKta,
 		canReview,
 		handleSign,
 		sending,

@@ -55,6 +55,9 @@ const MAX_DECIMAL_PLACES = 100; // Cap decimal places to prevent excessive strin
 const isRecord = (value: unknown): value is MetadataRecord =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
 
+// Track bad metadata payloads so we only warn once per unique base64 string
+const invalidMetadataCache = new Set<string>();
+
 const coerceNumber = (value: unknown): number | null => {
 	if (typeof value === 'number' && Number.isFinite(value)) {
 		return (value);
@@ -85,14 +88,36 @@ const MetadataRecordSchema = z.record(z.string(), z.unknown());
 export function parseMetadata(metadata?: string | null): MetadataRecord | null {
 	if (!metadata) { return (null); }
 
-	try {
-		const metadataJson = decodeBase64(metadata);
-		const parsed = safeParseJson(metadataJson, MetadataRecordSchema, 'KeetaAmountUtils.parseMetadata');
-		return (parsed.success && isRecord(parsed.data) ? parsed.data : null);
-	} catch (error) {
-		secureLogger.warn('KeetaAmountUtils: failed to decode metadata', error);
+	if (invalidMetadataCache.has(metadata)) {
 		return (null);
 	}
+
+	let metadataJson: string;
+	try {
+		metadataJson = decodeBase64(metadata);
+	} catch (error) {
+		secureLogger.warn('KeetaAmountUtils: failed to decode metadata', error);
+		invalidMetadataCache.add(metadata);
+		return (null);
+	}
+
+	const trimmed = metadataJson.trim();
+	const looksJson = trimmed.startsWith('{') || trimmed.startsWith('[');
+	const hasControlChars = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(metadataJson);
+
+	if (!trimmed || !looksJson || hasControlChars) {
+		secureLogger.warn('KeetaAmountUtils.parseMetadata: dropped non-JSON metadata');
+		invalidMetadataCache.add(metadata);
+		return (null);
+	}
+
+	const parsed = safeParseJson(metadataJson, MetadataRecordSchema, 'KeetaAmountUtils.parseMetadata');
+	if (!parsed.success || !isRecord(parsed.data)) {
+		invalidMetadataCache.add(metadata);
+		return (null);
+	}
+
+	return (parsed.data);
 }
 
 /**
