@@ -75,10 +75,13 @@ import type {
 const shortAddress = (value: string): string =>
 	value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
 
-const PROCESSING_AVATAR_URL = new URL('../../../../icons/processing-animation.mp4', import.meta.url).href;
-const KEETA_NETWORK_ICON_URL = new URL('../../../../icons/keeta-logo.jpg', import.meta.url).href;
-const BASE_NETWORK_ICON_URL = new URL('../../../../icons/base-network-logo.png', import.meta.url).href;
-const ETHEREUM_NETWORK_ICON_URL = new URL('../../../../icons/ethereum-logo.png', import.meta.url).href;
+import {
+	PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL,
+	NETWORK_ICONS
+} from './lib/assets';
+const KEETA_NETWORK_ICON_URL = NETWORK_ICONS.keeta;
+const BASE_NETWORK_ICON_URL = NETWORK_ICONS.base;
+const ETHEREUM_NETWORK_ICON_URL = NETWORK_ICONS.ethereum;
 
 const EU_FLAG_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="20" viewBox="0 0 28 20" role="img" aria-label="EU flag"><rect width="28" height="20" rx="3" fill="#003399"/><g fill="#FFCC00" transform="translate(14 10)">${Array.from({ length: 12 })
 	.map((_, idx) => {
@@ -2802,7 +2805,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			: SEND_STEP_FLOW.filter((value) => value !== 'password');
 
 		const currentIndex = progressSteps.indexOf(step);
-		if (currentIndex <= 0) {
+		if (currentIndex === -1) {
 			return 0;
 		}
 
@@ -2810,7 +2813,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			return 100;
 		}
 
-		return Math.round((currentIndex / (progressSteps.length - 1)) * 100);
+		return Math.round(((currentIndex + 1) / progressSteps.length) * 100);
 	}, [requirePasswordPerTransaction, step]);
 
 

@@ -14,7 +14,7 @@ import { formatTokenAmountWithCommas, getTokenIconFromMetadata, getTokenIconData
 import { getContacts, type ContactRecord } from '../lib/contacts';
 
 
-const PROCESSING_AVATAR_URL = new URL('../../../../icons/processing-animation.mp4', import.meta.url).href;
+import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL } from './lib/assets';
 const SHORT_WAIT_TIME = 1500; // Time in ms to show processing state for better UX
 
 

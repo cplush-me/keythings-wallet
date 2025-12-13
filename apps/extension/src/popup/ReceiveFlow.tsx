@@ -13,8 +13,9 @@ import { AssetMovement } from '@keetanetwork/anchor';
 import type { AssetLocationLike, MovableAsset } from '@keetanetwork/anchor/services/asset-movement/common.js';
 
 
-const BASE_NETWORK_ICON_URL = new URL('../../../../icons/base-network-logo.png', import.meta.url).href;
-const KEETA_NETWORK_ICON_URL = new URL('../../../../icons/keeta-logo.jpg', import.meta.url).href;
+import { NETWORK_ICONS } from './lib/assets';
+const BASE_NETWORK_ICON_URL = NETWORK_ICONS.base;
+const KEETA_NETWORK_ICON_URL = NETWORK_ICONS.keeta;
 
 const ASSET_MOVEMENT_KEETA_MAINNET_ID = 21378n;
 const ASSET_MOVEMENT_KEETA_TESTNET_ID = 1413829460n;

@@ -2457,15 +2457,7 @@
   margin-bottom: 0;
 }
 
-@keyframes slideUp {
-  from {
-    transform: translateY(100%);
-  }
 
-  to {
-    transform: translateY(0);
-  }
-}
 
 .burn-dialog-header,
 .mint-dialog-header,

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Eye, EyeOff, KeySquare, Loader2, ArrowRightLeft, Clock, CheckCircle2, ShieldAlert, XCircle } from 'lucide-react';
 import keythingsLogo from '../../../../icons/keythings-logo.png';
 
-const PROCESSING_AVATAR_URL = new URL('../../../../icons/processing-animation.mp4', import.meta.url).href;
+import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL } from './lib/assets';
 import { KeetaProvider, useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
 import { useUserClient } from '~/lib/use-user-client';

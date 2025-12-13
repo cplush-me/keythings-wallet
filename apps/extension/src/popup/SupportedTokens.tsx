@@ -2,7 +2,8 @@ import React from 'react';
 import { PopupPageHeader } from './components/PopupPageHeader';
 
 
-const KEETA_NETWORK_ICON_URL = new URL('../../../../icons/keeta-logo.jpg', import.meta.url).href;
+import { NETWORK_ICONS } from './lib/assets';
+const KEETA_NETWORK_ICON_URL = NETWORK_ICONS.keeta;
 
 type SupportedTokensProps = {
 	onBack: () => void;
