@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures/extension-fixture';
 import { TEST_TIMEOUTS } from './fixtures/test-wallet-data';
+import type { ExtensionPage } from './fixtures/extension-page';
 
 // E2E coverage for the Send flow inside the popup UI. These tests focus on
 // validating the send form behaviour and reaching the review screen without
@@ -11,17 +12,37 @@ test.describe('Send Flow', () => {
 		await extensionHarness.importPrimaryWallet();
 	});
 
-	test('opens send form from dashboard and validates required fields', async ({ extensionPage }) => {
-		await extensionPage.expectDashboardVisible(TEST_TIMEOUTS.WALLET_IMPORT);
-
+	const openSendForm = async (extensionPage: ExtensionPage) => {
 		// Open the Send flow from the dashboard primary action buttons
 		await extensionPage.page.click('text=Send');
 
-		// Ensure the Send form is visible (unique heading selector to avoid strict-mode issues)
-		const sendHeading = extensionPage.page.getByRole('heading', { name: 'Send' });
-		await expect(sendHeading).toBeVisible({
+		// New flow starts with a "Select Destination" step; older builds may land directly on the form.
+		const selectDestinationHeading = extensionPage.page.getByRole('heading', { name: 'Select Destination' });
+		const sendTokensHeading = extensionPage.page.getByRole('heading', { name: 'Send tokens' });
+
+		let requiresDestinationSelection = false;
+		try {
+			await expect(selectDestinationHeading).toBeVisible({
+				timeout: TEST_TIMEOUTS.ANIMATION
+			});
+			requiresDestinationSelection = true;
+		} catch {
+			// ignore and fall through to form assertion below
+		}
+
+		if (requiresDestinationSelection) {
+			await extensionPage.page.getByRole('button', { name: /Keeta Network/i }).click();
+		}
+
+		await expect(sendTokensHeading).toBeVisible({
 			timeout: TEST_TIMEOUTS.ANIMATION
 		});
+	};
+
+	test('opens send form from dashboard and validates required fields', async ({ extensionPage }) => {
+		await extensionPage.expectDashboardVisible(TEST_TIMEOUTS.WALLET_IMPORT);
+
+		await openSendForm(extensionPage);
 
 		// Review button should be disabled when required fields are empty
 		const reviewButton = extensionPage.page.locator('button:has-text("Review Transaction")');
@@ -32,12 +53,7 @@ test.describe('Send Flow', () => {
 		const DESTINATION = 'keeta_aabsrdwxse6eg6kqtifx7we6ldkzbgrws3lnurk6wuvtvr2nj4pjvfstzndll3a';
 
 		await extensionPage.expectDashboardVisible(TEST_TIMEOUTS.WALLET_IMPORT);
-		await extensionPage.page.click('text=Send');
-
-		const sendHeading = extensionPage.page.getByRole('heading', { name: 'Send' });
-		await expect(sendHeading).toBeVisible({
-			timeout: TEST_TIMEOUTS.ANIMATION
-		});
+		await openSendForm(extensionPage);
 
 		// Enter an obviously invalid address and a small amount
 		await extensionPage.page.fill('.send-input', 'not-a-keeta-address');
@@ -64,12 +80,7 @@ test.describe('Send Flow', () => {
 		const DESTINATION = 'keeta_aabsrdwxse6eg6kqtifx7we6ldkzbgrws3lnurk6wuvtvr2nj4pjvfstzndll3a';
 
 		await extensionPage.expectDashboardVisible(TEST_TIMEOUTS.WALLET_IMPORT);
-		await extensionPage.page.click('text=Send');
-
-		const sendHeading = extensionPage.page.getByRole('heading', { name: 'Send' });
-		await expect(sendHeading).toBeVisible({
-			timeout: TEST_TIMEOUTS.ANIMATION
-		});
+		await openSendForm(extensionPage);
 
 		// Fill minimal valid form values
 		await extensionPage.page.fill('.send-input', DESTINATION);

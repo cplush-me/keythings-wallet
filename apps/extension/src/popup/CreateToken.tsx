@@ -69,6 +69,7 @@ type CreateTokenPayload = {
 type CreateTokenProps = {
 	onBack?: () => void;
 	onFooterChange?: (footer: React.ReactNode) => void;
+	onProgressChange?: (progress: number | null) => void;
 	onSuccess?: (tokenAddress: string) => void;
 };
 
@@ -105,7 +106,7 @@ const TokenCreationFormSchema = z.object({
 /**
  * CreateToken content component - displays token creation form.
  */
-const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuccess }) => {
+const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onProgressChange, onSuccess }) => {
 	const { client, accountAddress } = useUserClient();
 	const { unlockSession } = useKeeta(
 		state => ({ unlockSession: state.unlockSession }),
@@ -821,6 +822,32 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onSuc
 			onFooterChange(footerContent);
 		}
 	}, [onFooterChange, footerContent]);
+
+	const progress = React.useMemo(() => {
+		const progressSteps: readonly CreateTokenStep[] = requirePasswordPerTransaction
+			? CREATE_TOKEN_FLOW
+			: CREATE_TOKEN_FLOW.filter((value) => value !== 'password');
+
+		const currentIndex = progressSteps.indexOf(step);
+		if (currentIndex === -1) {
+			return 0;
+		}
+
+		if (progressSteps.length <= 1) {
+			return 100;
+		}
+
+		return Math.round(((currentIndex + 1) / progressSteps.length) * 100);
+	}, [requirePasswordPerTransaction, step]);
+
+	React.useEffect(() => {
+		if (!onProgressChange) {
+			return;
+		}
+
+		onProgressChange(progress);
+		return () => onProgressChange(null);
+	}, [onProgressChange, progress]);
 
 	const renderStep = (stepToRender: CreateTokenStep) => {
 		if (stepToRender === "form") {

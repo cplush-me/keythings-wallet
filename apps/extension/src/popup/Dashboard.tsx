@@ -79,8 +79,7 @@ import ReceiveFlow from './ReceiveFlow';
 import SupportedTokens from './SupportedTokens';
 import ProfilePage from './ProfilePage';
 import EditProfile from './EditProfile';
-import type { BottomNavView } from './components/BottomNavbar';
-const BottomNavbar = React.lazy(() => import('./components/BottomNavbar'));
+import BottomNavbar, { type BottomNavView } from './components/BottomNavbar';
 import { safeParseJsonSimple } from '~/lib/safe-json';
 import { z } from 'zod';
 
@@ -330,10 +329,12 @@ export default function Dashboard() {
 
 	const [developerInitialView, setDeveloperInitialView] = useState<'main' | 'manage-storage' | null>(null);
 	const [createTokenFooter, setCreateTokenFooter] = useState<React.ReactNode>(null);
+	const [createTokenProgress, setCreateTokenProgress] = useState<number | null>(null);
 	const [createStorageFooter, setCreateStorageFooter] = useState<React.ReactNode>(null);
 	const [manageStorageFooter, setManageStorageFooter] = useState<React.ReactNode>(null);
 	const [sendFooter, setSendFooter] = useState<React.ReactNode>(null);
 	const [swapFooter, setSwapFooter] = useState<React.ReactNode>(null);
+	const [swapProgress, setSwapProgress] = useState<number | null>(null);
 	const [receiveFooter, setReceiveFooter] = useState<React.ReactNode>(null);
 	const [profileFooter, setProfileFooter] = useState<React.ReactNode>(null);
 	const [initialCreatedTokenAddress, setInitialCreatedTokenAddress] = useState<string | null>(null);
@@ -903,6 +904,7 @@ export default function Dashboard() {
 
 	const handleSwapBack = useCallback(() => {
 		setSwapFooter(null);
+		setSwapProgress(null);
 		goToView('overview', { direction: 'backward' });
 	}, [goToView]);
 
@@ -976,6 +978,8 @@ export default function Dashboard() {
 	}, [goToView]);
 
 	const handleCreateTokenBack = useCallback(() => {
+		setCreateTokenFooter(null);
+		setCreateTokenProgress(null);
 		goToView('overview');
 	}, [goToView]);
 
@@ -1341,6 +1345,7 @@ export default function Dashboard() {
 					title="Swap"
 					titleIcon={<ArrowUpDown size={16} />}
 					onBack={handleSwapBack}
+					progress={swapProgress ?? undefined}
 					footer={swapFooter}
 				>
 					<Swap
@@ -1350,6 +1355,7 @@ export default function Dashboard() {
 						onNavigateToAddResolver={() => goToView('add-resolver')}
 						onNavigateToSettings={() => goToView('settings')}
 						onFooterChange={setSwapFooter}
+						onProgressChange={setSwapProgress}
 					/>
 				</PopupShellAction>
 			);
@@ -1418,11 +1424,13 @@ export default function Dashboard() {
 			return (
 				<PopupShellAction
 					onBack={handleCreateTokenBack}
+					progress={createTokenProgress ?? undefined}
 					footer={createTokenFooter}
 				>
 					<CreateToken
 						onBack={handleCreateTokenBack}
 						onFooterChange={setCreateTokenFooter}
+						onProgressChange={setCreateTokenProgress}
 						onSuccess={handleCreateTokenSuccess}
 					/>
 				</PopupShellAction>
@@ -1696,18 +1704,16 @@ export default function Dashboard() {
 				</div>
 				{/* Bottom navbar: Show always in sidepanel mode, only in overview for popup mode */}
 				{showBottomNavbar && (
-					<React.Suspense fallback={null}>
-						<BottomNavbar
-							activeView={
-								activeView === 'overview' ? 'home' :
-									activeView === 'inbox' ? 'inbox' :
-										activeView === 'history' ? 'history' :
-											(activeView === 'profile' || activeView === 'edit-profile') ? 'profile' :
-												'' // No active state
-							}
-							onNavigate={handleBottomNavNavigate}
-						/>
-					</React.Suspense>
+					<BottomNavbar
+						activeView={
+							activeView === 'overview' ? 'home' :
+								activeView === 'inbox' ? 'inbox' :
+									activeView === 'history' ? 'history' :
+										(activeView === 'profile' || activeView === 'edit-profile') ? 'profile' :
+											'' // No active state
+						}
+						onNavigate={handleBottomNavNavigate}
+					/>
 				)}
 			</div>
 		</>
