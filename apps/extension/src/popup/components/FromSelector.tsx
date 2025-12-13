@@ -1,6 +1,6 @@
 import React from 'react';
 import { Wallet } from 'lucide-react';
-import '../pages/send.css';
+
 
 export interface FromSelectorProps {
 	walletName: string;
@@ -17,7 +17,7 @@ export const FromSelector: React.FC<FromSelectorProps> = ({
 	address,
 	className = ''
 }) => {
-	return(
+	return (
 		<div className={`send-from-card ${className}`}>
 			<div className="send-from-avatar">
 				<Wallet size={20} />

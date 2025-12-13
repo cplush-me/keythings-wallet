@@ -18,7 +18,7 @@ import {
 	isStorageCacheStale,
 	type CachedStorageRow
 } from '../lib/storage-cache';
-import './pages/storage.css';
+
 
 const truncateAddress = (address: string, startChars = 6, endChars = 4): string => {
 	if (!address || address.length <= startChars + endChars + 3) {

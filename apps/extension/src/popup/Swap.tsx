@@ -1332,29 +1332,20 @@ export default function Swap({
 				<div className="token-form-layout" style={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
 					<div className="token-form-body" style={{ flex: 1 }}>
 						<form id={formId} className="token-form" onSubmit={handleReviewSubmit}>
-							{/* Custom Navigation Header */}
-							<div className="flex items-center justify-between px-1 mb-2">
-								<BackButton onClick={handleBack}>
-									Back
-								</BackButton>
-								<div className="flex items-center text-muted-foreground font-medium">
-									<ArrowUpDown size={16} className="mr-1.5" />
-									<span className="text-sm">Swap</span>
-								</div>
-							</div>
+
 
 							<PopupPageHeader
 								title="Swap tokens"
 								subtitle="Exchange one token for another."
-								className="mb-8 text-center"
+								className="text-center"
 							/>
 							{/* Resolver Section - First Step */}
 							<div className="flex flex-col gap-2 mb-4">
 								<div className="flex justify-between items-end px-1">
-									<h3 className="text-sm text-muted-foreground">Resolver</h3>
+									<h3 className="text-sm text-muted">Resolver</h3>
 									<Button
 										type="button"
-										className="h-auto p-0 text-muted-foreground hover:text-foreground font-normal text-xs"
+										className="h-auto p-0 font-normal text-xs border-none bg-transparent hover:bg-transparent text-muted"
 										onClick={toggleResolverMenu}
 										variant="ghost"
 										size="default"
@@ -1389,7 +1380,7 @@ export default function Swap({
 									renderTokenIcon={renderTokenIcon}
 								/>
 
-								<div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
+								<div className="swap-direction-wrapper">
 									<Button
 										type="button"
 										className="swap-direction-btn"

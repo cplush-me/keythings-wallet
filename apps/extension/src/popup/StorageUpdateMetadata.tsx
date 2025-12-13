@@ -11,8 +11,7 @@ import { ensureDefaultPermission, toOptionalBaseFlagNames } from '../lib/permiss
 import { sanitizeAndReportInput } from '../lib/ui-security';
 import { assertSignerAccount } from '../lib/keeta-account-types';
 import { safeParseJsonSimple } from '~/lib/safe-json';
-import './pages/storage.css';
-import './pages/contacts.css';
+
 
 type StorageUpdateMetadataProps = {
 	storageAddress: string;

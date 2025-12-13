@@ -31,7 +31,6 @@ import {
 	Activity
 } from 'lucide-react';
 import { Button, Input } from '@keythings/extension-ui';
-import './components/contacts-row.css';
 import { z } from 'zod';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import type { TokenAddress } from '~/lib/keeta-account-types';

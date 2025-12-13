@@ -373,7 +373,6 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 						{PERMISSION_OPTIONS.map((permission) => (
 							<div key={permission.id} className="permission-item">
 								<Checkbox
-									className="permission-checkbox"
 									checked={selectedPermissions.includes(permission.id)}
 									onCheckedChange={(value) => togglePermission(permission.id, value)}
 									disabled={isSubmitting}

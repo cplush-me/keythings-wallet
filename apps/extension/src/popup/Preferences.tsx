@@ -23,7 +23,7 @@ import { Button } from '@keythings/extension-ui';
 import { applyWalletPreferencesToDom } from './applyWalletPreferences';
 import { PopupShellAction } from './components/PopupShellAction';
 import { PopupPageHeader } from './components/PopupPageHeader';
-import './pages/settings.css';
+
 
 type PreferencesProps = {
 	onClose: () => void;

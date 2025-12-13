@@ -393,11 +393,10 @@ const AddStorageAdmin: React.FC<AddStorageAdminProps> = ({
 										{permissions.map((permission) => (
 											<div key={permission.id} className="permission-item">
 												<Checkbox
-													className="permission-checkbox"
 													checked={permission.checked}
 													onCheckedChange={(value) => handlePermissionChange(permission.id, value)}
 													disabled={loading}
-													label={<div className="permission-description">{permission.description}</div>}
+													label={<div className="permission-title">{permission.description}</div>}
 												/>
 											</div>
 										))}

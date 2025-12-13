@@ -1,6 +1,6 @@
 import React from 'react';
 import { PopupPageHeader } from './components/PopupPageHeader';
-import './pages/receive.css';
+
 
 const KEETA_NETWORK_ICON_URL = new URL('../../../../icons/keeta-logo.jpg', import.meta.url).href;
 
@@ -9,7 +9,7 @@ type SupportedTokensProps = {
 };
 
 const SupportedTokens: React.FC<SupportedTokensProps> = ({ onBack }) => {
-	return(
+	return (
 		<div className="supported-tokens-page">
 			<PopupPageHeader
 				title="Supported Tokens"

@@ -2,82 +2,65 @@
  * Keythings Wallet - Popup Styles
  * 
  * Modular CSS architecture - this file orchestrates all style imports.
- * See: src/popup/styles/README.md for documentation
+ * All CSS is consolidated in the styles/ directory:
+ *   - styles/base/     : Foundation styles (tokens, typography, forms)
+ *   - styles/components/: Reusable component styles
+ *   - styles/pages/    : Page-specific styles
  */
 
 /* ==========================================================================
-   IMPORTS - Tokens, Base, and Modular CSS
+   BASE - Foundation styles, tokens, typography
    ========================================================================== */
+@import './styles/base/base.css';
+@import '@keythings/extension-ui/styles/ui-primitives.css';
+@import './styles/base/surfaces.css';
+@import './styles/base/forms.css';
 
-/* Base styles */
-@import './styles/base.css';
-@import '../styles/ui-primitives.css';
-@import './styles/surfaces.css';
-@import './styles/forms.css';
+/* ==========================================================================
+   COMPONENTS - Reusable UI component styles
+   ========================================================================== */
+@import './styles/components/action-footer.css';
+@import './styles/components/animations.css';
+@import './styles/components/avatars.css';
+@import './styles/components/banners.css';
+@import './styles/components/buttons.css';
+@import './styles/components/cards.css';
+@import './styles/components/contacts-row.css';
+@import './styles/components/dropdowns.css';
+@import './styles/components/feedback.css';
+@import './styles/components/form-controls.css';
+@import './styles/components/inputs.css';
+@import './styles/components/layout.css';
+@import './styles/components/mnemonic.css';
+@import './styles/components/modals.css';
+@import './styles/components/navigation.css';
+@import './styles/components/sections.css';
+@import './styles/components/tables.css';
+@import './styles/components/utilities.css';
+@import './styles/components/PopupShellAction.css';
+@import './styles/components/PopupPageHeader.css';
 
-/* Components */
-@import './components/action-footer.css';
-/* Action footer with operation fee */
-@import './components/animations.css';
-/* Animation keyframes */
-@import './components/avatars.css';
-/* Avatar components */
-@import './components/banners.css';
-/* Network status banner */
-@import './components/buttons.css';
-/* Button variants */
-@import './components/cards.css';
-/* Token/Activity/Storage cards */
-@import './components/contacts-row.css';
-/* Contact rows */
-@import './components/dropdowns.css';
-/* Dropdown menus & selectors */
-@import './components/feedback.css';
-/* Feedback & status messages */
-@import './components/form-controls.css';
-/* Form groups, labels, inputs */
-@import './components/inputs.css';
-/* Input fields */
-@import './components/layout.css';
-/* Layout utilities */
-@import './components/mnemonic.css';
-/* Mnemonic & wallet components */
-@import './components/modals.css';
-/* Dialogs, modals, backdrops */
-@import './components/navigation.css';
-/* Navigation & selectors */
-@import './components/sections.css';
-/* Sections & containers */
-@import './components/tables.css';
-/* Virtual tables */
-@import './components/utilities.css';
-/* Utility classes */
+/* ==========================================================================
+   PAGES - Page-specific styles
+   ========================================================================== */
+@import './styles/pages/connection-approval.css';
+@import './styles/pages/contacts.css';
+@import './styles/pages/dashboard.css';
+@import './styles/pages/journey-shared.css';
+@import './styles/pages/onboarding.css';
+@import './styles/pages/send.css';
+@import './styles/pages/settings.css';
+@import './styles/pages/token-details.css';
+@import './styles/pages/token.css';
+@import './styles/pages/swap.css';
+@import './styles/pages/buy-onramp.css';
+@import './styles/pages/receive.css';
+@import './styles/pages/storage.css';
+@import './styles/pages/storage-acl.css';
 
-/* Pages */
-@import './pages/connection-approval.css';
-/* Transaction review/approval */
-@import './pages/contacts.css';
-/* Contacts & developer tools */
-@import './pages/dashboard.css';
-/* Dashboard layout and tabs */
-@import './pages/journey-shared.css';
-/* Journey/onboarding shared styles */
-@import './pages/onboarding.css';
-/* Journey/onboarding flow */
-@import './pages/send.css';
-/* Send transaction flow */
-@import './pages/settings.css';
-/* Wallet settings */
-@import './pages/token-details.css';
-/* Token detail view */
-@import './pages/token.css';
-/* Token creation, developer tools, dialogs */
-@import './pages/swap.css';
-/* Swap page styles */
-@import './pages/buy-onramp.css';
-/* Buy on-ramp styles */
-
-/* Tailwind utilities (must be last) */
+/* ==========================================================================
+   TAILWIND - Utility classes (must be last)
+   ========================================================================== */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

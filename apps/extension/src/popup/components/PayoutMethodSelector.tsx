@@ -1,6 +1,6 @@
 import React from 'react';
 import { Wallet, ChevronDown } from 'lucide-react';
-import '../pages/send.css';
+
 
 export interface PayoutMethodData {
 	id: string;
@@ -27,7 +27,7 @@ export const PayoutMethodSelector: React.FC<PayoutMethodSelectorProps> = ({
 	className = '',
 	compact = false
 }) => {
-	return(
+	return (
 		<button
 			type="button"
 			className={`send-payout-selector ${compact ? 'send-payout-selector--compact' : ''} ${className}`}

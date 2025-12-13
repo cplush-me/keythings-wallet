@@ -1,5 +1,5 @@
 import React from 'react';
-import './PopupPageHeader.css';
+
 
 interface PopupPageHeaderProps {
 	title: string;
@@ -14,7 +14,7 @@ export const PopupPageHeader: React.FC<PopupPageHeaderProps> = ({
 	children,
 	className = ''
 }) => {
-	return(
+	return (
 		<div className={`popup-page-header ${className}`}>
 			<div className="popup-page-header-text">
 				<h1>{title}</h1>

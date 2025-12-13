@@ -47,7 +47,7 @@ import {
 	Account,
 	type HistoryRecord
 } from '../lib/keeta-sdk-service';
-import './pages/storage.css';
+
 
 type StorageRecentActivityProps = {
 	storageAddress: string;

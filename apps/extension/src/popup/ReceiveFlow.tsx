@@ -11,7 +11,7 @@ import { safeParseJsonSimple } from '~/lib/safe-json';
 import { useTokenService } from '~/lib/token-service';
 import { AssetMovement } from '@keetanetwork/anchor';
 import type { AssetLocationLike, MovableAsset } from '@keetanetwork/anchor/services/asset-movement/common.js';
-import './pages/receive.css';
+
 
 const BASE_NETWORK_ICON_URL = new URL('../../../../icons/base-network-logo.png', import.meta.url).href;
 const KEETA_NETWORK_ICON_URL = new URL('../../../../icons/keeta-logo.jpg', import.meta.url).href;

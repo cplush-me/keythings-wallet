@@ -897,7 +897,19 @@
 }
 
 .permission-description {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.permission-title {
   font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text);
+}
+
+.permission-subtitle {
+  font-size: var(--font-size-xs);
   color: var(--muted);
   line-height: 1.4;
 }
@@ -1015,6 +1027,7 @@
   font-weight: 600;
   color: var(--text);
 }
+
 /* Storage Card Specific Styles */
 .token-card-permissions {
   display: flex;

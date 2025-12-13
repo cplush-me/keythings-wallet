@@ -28,7 +28,7 @@ import { secureLogger } from '~/lib/secure-logger';
 import { Button, Checkbox, Input, Toggle } from '@keythings/extension-ui';
 import ActionButton from './components/ActionButton';
 import { PopupShellAction } from './components/PopupShellAction';
-import './pages/settings.css';
+
 
 const AUTO_LOCK_OPTIONS = [1, 5, 10, 30, 60];
 const MESSAGE_TIMEOUT = 4000;

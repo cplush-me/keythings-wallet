@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Copy, Loader2, Plus, Trash2, UserX } from 'lucide-react';
 import { Button } from '@keythings/extension-ui';
-import './components/contacts-row.css';
 import { getBlockedAccountsFromSDK } from '~/lib/blocked-accounts';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
