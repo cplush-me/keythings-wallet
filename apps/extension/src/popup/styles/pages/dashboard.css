@@ -1533,3 +1533,8 @@
   flex: 1;
   min-width: 0;
 }
+
+/* Side panel alignment fix */
+.popup-root.side-panel-mode .dashboard-overview-scroll {
+  justify-content: flex-start;
+}

@@ -9,8 +9,8 @@ const iconButtonVariants = cva(
 			variant: {
 				surface: "bg-surface text-text hover:bg-surface/80",
 				ghost: "hover:bg-surface hover:text-text",
-				primary: "bg-accent text-white hover:bg-accent/90",
-				danger: "bg-danger text-white hover:bg-danger/90"
+				primary: "bg-primary text-primary-foreground hover:bg-primary/90",
+				danger: "bg-danger text-primary-foreground hover:bg-danger/90"
 			},
 			size: {
 				sm: "h-8 w-8",
