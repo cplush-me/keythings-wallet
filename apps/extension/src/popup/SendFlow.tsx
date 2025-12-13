@@ -55,6 +55,8 @@ import AutoFitText from './components/AutoFitText';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import { FromSelector } from './components/FromSelector';
 import { PayoutMethodSelector } from './components/PayoutMethodSelector';
+import { PayoutMethodStep } from './components/PayoutMethodStep';
+import { PopupShellAction } from './components/PopupShellAction';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/useSlidingPanels';
 import { secureLogger } from '~/lib/secure-logger';
 import { getProfileInfo, type ProfileInfo } from '~/lib/profile-update';
@@ -193,9 +195,10 @@ const UsAccountNumberSchema = DigitsSchema.min(4, 'Account number is required.')
 const IbanSchema = z.string().trim().min(8, 'IBAN is required.');
 const BicSchema = z.string().trim().min(8, 'BIC is required.');
 
-export type SendStep = 'form' | 'review' | 'password' | 'processing' | 'result';
+export type SendStep = 'payout' | 'form' | 'review' | 'password' | 'processing' | 'result';
 
-const SEND_STEP_FLOW: readonly SendStep[] = ['form', 'review', 'password', 'processing', 'result'];
+const SEND_STEP_FLOW: readonly SendStep[] = ['payout', 'form', 'review', 'password', 'processing', 'result'];
+
 
 type SendFlowProps = {
 	accountAddress: string;
@@ -358,7 +361,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 	initialToAddress,
 	initialToName,
 	initialAmount,
-	initialStep = 'form',
+	initialStep = 'payout',
 	initialReviewData,
 	onInitialDataApplied,
 	onClose,
@@ -2189,6 +2192,10 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			);
 		}
 
+		if (step === 'payout') {
+			return null;
+		}
+
 		return null;
 	}, [
 		step,
@@ -2198,6 +2205,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		password,
 		handleClose
 	]);
+
 
 	useEffect(() => {
 		if (onFooterChange) {
@@ -2211,11 +2219,14 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			goToStep('form');
 		} else if (step === 'password') {
 			goToStep('review');
+		} else if (step === 'form') {
+			goToStep('payout');
 		} else {
-			// form step - go back to dashboard
+			// payout or result step - go back to dashboard/close
 			handleClose();
 		}
 	};
+
 
 	const renderTokenIcon = (token: TokenRow) => {
 		const tokenIcon = token.metadata ? getTokenIconFromMetadata(token.metadata) : null;
@@ -2237,8 +2248,42 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 
 
-	const renderStep = (stepToRender: 'form' | 'review' | 'password' | 'processing' | 'result') => {
+	const renderStep = (stepToRender: 'payout' | 'form' | 'review' | 'password' | 'processing' | 'result') => {
+		if (stepToRender === 'payout') {
+			// Filter methods based on network (same logic as PayoutMethodSelector)
+			const methodsToRender = PAYOUT_METHODS.filter((m) => {
+				if (m.type === 'internal-keeta') return true;
+				if (m.type === 'anchor-network') return normalizedNetwork === 'main' || normalizedNetwork === 'test';
+				if (m.type === 'bank') {
+					if (normalizedNetwork !== 'main') return false;
+					if (m.bankConfig?.currency === 'EUR') return false; // Disable EUR for now if needed, or keep
+					return true;
+				}
+				return false;
+			}).map(m => ({
+				...m,
+				disabled: false // Add logic if needed
+			}));
+
+			return (
+				<div className="send-payout-step">
+					<PopupPageHeader
+						title="Select Destination"
+						subtitle="Where do you want to send tokens?"
+					/>
+					<PayoutMethodStep
+						options={methodsToRender}
+						onSelect={(method) => {
+							handleSelectPayoutMethod(method as unknown as PayoutMethod);
+							goToStep('form');
+						}}
+					/>
+				</div>
+			);
+		}
+
 		if (stepToRender === 'form') {
+
 			return (
 				<form id="send-form" className="page-form send-form token-form" onSubmit={handleReview} noValidate>
 					<PopupPageHeader
@@ -2246,19 +2291,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 						subtitle="Send tokens from your wallet"
 					/>
 					<div className="token-form-fields">
-						<div className="token-field-section">
-							<h3 className="send-section-title">Payout Method</h3>
-							<h3 className="send-section-title">Payout Method</h3>
-							<PayoutMethodSelector
-								value={form.payoutMethodId}
-								onValueChange={(val) => {
-									const method = PAYOUT_METHODS.find((m) => m.id === val);
-									if (method) handleSelectPayoutMethod(method);
-								}}
-								options={payoutMethodsForNetwork}
-								className="mb-2"
-							/>
-						</div>
+
 
 						<div className="token-field-section">
 							<h3 className="send-section-title">From</h3>
@@ -2743,6 +2776,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 	const getStepTitle = (step: SendStep) => {
 		switch (step) {
+			case 'payout': return 'Select Destination';
 			case 'form': return 'Send Token';
 			case 'review': return 'Review Transaction';
 			case 'password': return 'Confirm Transaction';
@@ -2754,6 +2788,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 	const getStepIcon = (step: SendStep) => {
 		switch (step) {
+			case 'payout': return <Wallet size={16} />;
 			case 'form': return <SendIcon size={16} />;
 			case 'review': return <Search size={16} />;
 			case 'password': return <LockKeyhole size={16} />;
@@ -2763,145 +2798,154 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 	};
 
+
 	return (
-		<div className="send-flow token-form-page" ref={containerRef}>
+		<PopupShellAction
+			title={getStepTitle(step)}
+			titleIcon={getStepIcon(step)}
+			onBack={handleBack}
+			footer={footerContent}
+			className="send-flow-shell"
+		>
+			<div className="send-flow token-form-page" ref={containerRef}>
 
 
-			<div className={stageClasses.join(' ')} data-direction={stepDirection}>
-				<div className="send-flow-panel send-flow-panel--current sliding-panel sliding-panel--current">
-					{renderStep(step)}
-				</div>
-				{isStepAnimating && previousStep ? (
-					<div className="send-flow-panel send-flow-panel--previous sliding-panel sliding-panel--previous">
-						{renderStep(previousStep)}
+				<div className={stageClasses.join(' ')} data-direction={stepDirection}>
+					<div className="send-flow-panel send-flow-panel--current sliding-panel sliding-panel--current">
+						{renderStep(step)}
 					</div>
-				) : null}
-			</div>
-			{/* Contact, Payout, and Token menus */}
-			{isContactMenuOpen && (
-				<div className="send-contacts-menu-backdrop" onClick={toggleContactMenu}>
-					<div
-						className="send-contacts-menu"
-						role="dialog"
-						aria-modal="true"
-						onClick={(e) => e.stopPropagation()}
-						ref={contactMenuRef}
-					>
-						<div className="send-contacts-menu-header">
-							<h3 className="send-contacts-menu-title">Select Contact</h3>
-							<Button type="button" className="send-contacts-menu-close" onClick={toggleContactMenu} aria-label="Close contact menu" variant="ghost">
-								<ArrowLeft size={16} />
-							</Button>
+					{isStepAnimating && previousStep ? (
+						<div className="send-flow-panel send-flow-panel--previous sliding-panel sliding-panel--previous">
+							{renderStep(previousStep)}
 						</div>
-						<div className="send-contacts-menu-content">
-							{isLoadingContacts ? (
-								<div className="send-contacts-loading">Loading contacts...</div>
-							) : (
-								<ul className="send-contacts-menu-list">
-									{/* Add Contact Row */}
-									<li>
-										<Button
-											type="button"
-											className="send-contacts-menu-item send-contacts-menu-item--add"
-											onClick={() => onNavigateToAddContact()}
-											variant="surface"
-										>
-											<div className="send-contacts-menu-avatar" aria-hidden="true">
-												<Plus size={16} />
-											</div>
-											<div className="send-contacts-menu-info">
-												<span className="send-contacts-menu-name">Add a new contact</span>
-											</div>
-										</Button>
-									</li>
-									{/* Existing Contacts */}
-									{contacts.map((contact) => (
-										<li key={contact.address}>
+					) : null}
+				</div>
+				{/* Contact, Payout, and Token menus */}
+				{isContactMenuOpen && (
+					<div className="send-contacts-menu-backdrop" onClick={toggleContactMenu}>
+						<div
+							className="send-contacts-menu"
+							role="dialog"
+							aria-modal="true"
+							onClick={(e) => e.stopPropagation()}
+							ref={contactMenuRef}
+						>
+							<div className="send-contacts-menu-header">
+								<h3 className="send-contacts-menu-title">Select Contact</h3>
+								<Button type="button" className="send-contacts-menu-close" onClick={toggleContactMenu} aria-label="Close contact menu" variant="ghost">
+									<ArrowLeft size={16} />
+								</Button>
+							</div>
+							<div className="send-contacts-menu-content">
+								{isLoadingContacts ? (
+									<div className="send-contacts-loading">Loading contacts...</div>
+								) : (
+									<ul className="send-contacts-menu-list">
+										{/* Add Contact Row */}
+										<li>
 											<Button
 												type="button"
-												className="send-contacts-menu-item"
-												onClick={() => handleSelectContact(contact)}
+												className="send-contacts-menu-item send-contacts-menu-item--add"
+												onClick={() => onNavigateToAddContact()}
 												variant="surface"
 											>
 												<div className="send-contacts-menu-avatar" aria-hidden="true">
-													<UserRoundPlus size={16} />
-													<div className="send-contacts-menu-avatar-indicator">
-														<img
-															src={getContactNetworkIconUrl(contact.network)}
-															alt=""
-															className="send-contacts-menu-avatar-indicator-image"
-														/>
-													</div>
+													<Plus size={16} />
 												</div>
 												<div className="send-contacts-menu-info">
-													<span className="send-contacts-menu-name">{contact.name}</span>
-													<span className="send-contacts-menu-address">{shortAddress(contact.address)}</span>
+													<span className="send-contacts-menu-name">Add a new contact</span>
 												</div>
 											</Button>
 										</li>
-									))}
-								</ul>
-							)}
-						</div>
-					</div>
-				</div>
-			)}
-
-			{isTokenMenuOpen && (
-				<div className="send-token-menu-backdrop" onClick={toggleTokenMenu}>
-					<div
-						className="send-token-menu"
-						role="dialog"
-						aria-labelledby="token-menu-title"
-						aria-modal="true"
-						onClick={(e) => e.stopPropagation()}
-						ref={tokenMenuRef}
-					>
-						<div className="send-token-menu-header">
-							<h3 id="token-menu-title" className="send-token-menu-title">Select Token</h3>
-							<Button
-								type="button"
-								className="send-token-menu-close"
-								onClick={toggleTokenMenu}
-								aria-label="Close token menu"
-								variant="ghost"
-							>
-								<ArrowLeft size={16} />
-							</Button>
-						</div>
-						<div className="send-token-menu-content">
-							<div className="send-token-menu-list">
-								<ul role="listbox" aria-label="Available tokens">
-									{combinedTokens.map((token) => (
-										<li
-											key={token.token}
-											role="option"
-											tabIndex={0}
-											onClick={() => handleSelectToken(token)}
-											className="token-card token-card--clickable"
-										>
-											<div className="token-card-icon">{renderTokenIcon(token)}</div>
-											<div className="token-card-meta">
-												<span className="token-card-name">{token.name || 'Unknown token'}</span>
-												{token.ticker ? <span className="token-card-symbol">{token.ticker}</span> : null}
-											</div>
-											<div className="token-card-amount">
-												<span className="token-card-amount-value">
-													{formatTokenAmountWithCommas(token.amount ?? 0n, token.decimalPlaces)}
-												</span>
-												{token.ticker ? (
-													<span className="token-card-amount-ticker">{token.ticker}</span>
-												) : null}
-											</div>
-										</li>
-									))}
-								</ul>
+										{/* Existing Contacts */}
+										{contacts.map((contact) => (
+											<li key={contact.address}>
+												<Button
+													type="button"
+													className="send-contacts-menu-item"
+													onClick={() => handleSelectContact(contact)}
+													variant="surface"
+												>
+													<div className="send-contacts-menu-avatar" aria-hidden="true">
+														<UserRoundPlus size={16} />
+														<div className="send-contacts-menu-avatar-indicator">
+															<img
+																src={getContactNetworkIconUrl(contact.network)}
+																alt=""
+																className="send-contacts-menu-avatar-indicator-image"
+															/>
+														</div>
+													</div>
+													<div className="send-contacts-menu-info">
+														<span className="send-contacts-menu-name">{contact.name}</span>
+														<span className="send-contacts-menu-address">{shortAddress(contact.address)}</span>
+													</div>
+												</Button>
+											</li>
+										))}
+									</ul>
+								)}
 							</div>
 						</div>
 					</div>
-				</div>
-			)}
-		</div>
+				)}
+
+				{isTokenMenuOpen && (
+					<div className="send-token-menu-backdrop" onClick={toggleTokenMenu}>
+						<div
+							className="send-token-menu"
+							role="dialog"
+							aria-labelledby="token-menu-title"
+							aria-modal="true"
+							onClick={(e) => e.stopPropagation()}
+							ref={tokenMenuRef}
+						>
+							<div className="send-token-menu-header">
+								<h3 id="token-menu-title" className="send-token-menu-title">Select Token</h3>
+								<Button
+									type="button"
+									className="send-token-menu-close"
+									onClick={toggleTokenMenu}
+									aria-label="Close token menu"
+									variant="ghost"
+								>
+									<ArrowLeft size={16} />
+								</Button>
+							</div>
+							<div className="send-token-menu-content">
+								<div className="send-token-menu-list">
+									<ul role="listbox" aria-label="Available tokens">
+										{combinedTokens.map((token) => (
+											<li
+												key={token.token}
+												role="option"
+												tabIndex={0}
+												onClick={() => handleSelectToken(token)}
+												className="token-card token-card--clickable"
+											>
+												<div className="token-card-icon">{renderTokenIcon(token)}</div>
+												<div className="token-card-meta">
+													<span className="token-card-name">{token.name || 'Unknown token'}</span>
+													{token.ticker ? <span className="token-card-symbol">{token.ticker}</span> : null}
+												</div>
+												<div className="token-card-amount">
+													<span className="token-card-amount-value">
+														{formatTokenAmountWithCommas(token.amount ?? 0n, token.decimalPlaces)}
+													</span>
+													{token.ticker ? (
+														<span className="token-card-amount-ticker">{token.ticker}</span>
+													) : null}
+												</div>
+											</li>
+										))}
+									</ul>
+								</div>
+							</div>
+						</div>
+					</div>
+				)}
+			</div>
+		</PopupShellAction>
 	);
 };
 

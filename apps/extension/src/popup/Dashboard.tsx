@@ -1299,32 +1299,26 @@ export default function Dashboard() {
 
 		if (view === 'send') {
 			return (
-				<PopupShellAction
-					onBack={handleCloseSendFlow}
-					footer={sendFooter}
-				>
-					<SendFlow
-						accountAddress={address}
-						tokens={tokens}
-						malformedTokens={malformedTokens}
-						baseTokenAddress={baseTokenAddress}
-						selectedTokenAddress={selectedTokenForSend}
-						initialToAddress={sendPrefill?.to}
-						initialToName={sendPrefill?.name}
-						initialAmount={sendPrefill?.amount}
-						initialStep={sendPrefill?.initialStep}
-						initialReviewData={sendPrefill?.reviewData as ReviewData | undefined}
-						onInitialDataApplied={() => setSendPrefill(null)}
-						onClose={handleCloseSendFlow}
-						onComplete={async () => {
-							lastWalletEventTimestampRef.current = Date.now();
-							await loadTokenData({ force: true });
-						}}
-						onNavigateToAddContact={handleNavigateToAddContact}
-						onNavigateToSettings={() => goToView('settings')}
-						onFooterChange={setSendFooter}
-					/>
-				</PopupShellAction>
+				<SendFlow
+					accountAddress={address}
+					tokens={tokens}
+					malformedTokens={malformedTokens}
+					baseTokenAddress={baseTokenAddress}
+					selectedTokenAddress={selectedTokenForSend}
+					initialToAddress={sendPrefill?.to}
+					initialToName={sendPrefill?.name}
+					initialAmount={sendPrefill?.amount}
+					initialStep={sendPrefill?.initialStep}
+					initialReviewData={sendPrefill?.reviewData as ReviewData | undefined}
+					onInitialDataApplied={() => setSendPrefill(null)}
+					onClose={handleCloseSendFlow}
+					onComplete={async () => {
+						lastWalletEventTimestampRef.current = Date.now();
+						await loadTokenData({ force: true });
+					}}
+					onNavigateToAddContact={handleNavigateToAddContact}
+					onNavigateToSettings={() => goToView('settings')}
+				/>
 			);
 		}
 
