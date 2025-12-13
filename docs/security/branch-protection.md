@@ -4,7 +4,7 @@ This document describes the security controls for the Keythings Wallet repositor
 
 ## Branch Protection Rules
 
-The `main` branch has the following protections enabled:
+The `main` branch should have the following protections enabled:
 
 ### Required Status Checks
 - **CI / Quality and Tests** must pass before merging
@@ -23,7 +23,7 @@ The `main` branch has the following protections enabled:
 
 ## CODEOWNERS
 
-The `.github/CODEOWNERS` file enforces mandatory review for security-critical files:
+The `.github/CODEOWNERS` file enforces mandatory review for security-critical files.
 
 | Category | Files | Rationale |
 |----------|-------|-----------|
@@ -33,7 +33,7 @@ The `.github/CODEOWNERS` file enforces mandatory review for security-critical fi
 | Build | `config/vite.config.ts`, `tailwind.config.cjs` | Prevent supply chain attacks |
 | Dependencies | `package.json`, `*.lock` | Prevent dependency confusion |
 | Security | `SECURITY.md`, `docs/security/` | Protect security documentation |
-| Core Security Code | `session-controller.ts`, `security-events.ts`, `wallet-core/` | Protect cryptographic operations |
+| Core Security Code | `apps/extension/src/background/session-controller.ts`, `apps/extension/src/background/security-events.ts`, `packages/wallet-core/` | Protect sensitive operations |
 
 ## Setting Up Branch Protection
 

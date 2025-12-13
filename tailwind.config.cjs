@@ -30,7 +30,13 @@ module.exports = {
 					border: 'var(--glass-border)',
 					overlay: 'var(--glass-overlay)',
 					surface: 'var(--surface-glass)'
-				}
+				},
+				primary: {
+					DEFAULT: 'var(--accent)',
+					foreground: 'var(--bg)'
+				},
+				input: 'var(--border-mid)',
+				ring: 'var(--accent)'
 			},
 			borderRadius: {
 				xs: 'var(--radius-xs)',

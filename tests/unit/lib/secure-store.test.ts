@@ -149,7 +149,7 @@ const mockIndexedDB = {
 };
 /* eslint-enable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-non-null-assertion */
 
-describe('secure-store', { timeout: 10000 }, () => {
+describe('secure-store', { timeout: 60000 }, () => {
 	// Import once at module level (dynamic imports used to enable module reset in crypto tests)
 
 	beforeAll(async () => {

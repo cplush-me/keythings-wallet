@@ -53,7 +53,7 @@
 # ============================================
 # Core Security-Critical Code
 # ============================================
-/src/background/session-controller.ts @keythings/maintainers
-/src/background/security-events.ts @keythings/maintainers
-/src/inpage/capability-token-utils.ts @keythings/maintainers
+/apps/extension/src/background/session-controller.ts @keythings/maintainers
+/apps/extension/src/background/security-events.ts @keythings/maintainers
+/apps/extension/src/inpage/capability-token-utils.ts @keythings/maintainers
 /packages/wallet-core/ @keythings/maintainers
