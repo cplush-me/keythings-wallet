@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { enforceActionButtonSecurity } from '~/lib/ui-security';
 import { cn } from '~/lib/utils';
-import { Button } from '~/components/shadcn';
+import { Button } from '~/components/ui';
 
 export type ActionButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 	label: string;
@@ -53,12 +53,13 @@ const ActionButton: React.FC<ActionButtonProps> = ({
 		});
 	}, [description, label, type]);
 
-	return (
+	return(
 		<Button
 			ref={buttonRef}
 			type={type}
 			variant={variant}
 			size={size === 'compact' ? 'compact' : 'default'}
+			fullWidth={fullWidth}
 			className={classes}
 			data-security-role="action-button"
 			{...rest}
