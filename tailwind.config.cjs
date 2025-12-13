@@ -1,4 +1,8 @@
 module.exports = {
+	darkMode: ['class'],
+	corePlugins: {
+		preflight: false
+	},
 	content: [
 		'./apps/extension/src/**/*.{html,js,ts,jsx,tsx}',
 		'./packages/extension-ui/src/**/*.{html,js,ts,jsx,tsx}'
@@ -15,6 +19,7 @@ module.exports = {
 	theme: {
 		extend: {
 			colors: {
+				// Existing custom colors
 				bg: 'var(--bg)',
 				surface: 'var(--surface)',
 				text: 'var(--text)',
@@ -31,9 +36,29 @@ module.exports = {
 					overlay: 'var(--glass-overlay)',
 					surface: 'var(--surface-glass)'
 				},
+				// shadcn semantic colors
+				background: 'var(--bg)',
+				foreground: 'var(--text)',
+				card: {
+					DEFAULT: 'var(--surface)',
+					foreground: 'var(--text)'
+				},
+				popover: {
+					DEFAULT: 'var(--surface)',
+					foreground: 'var(--text)'
+				},
 				primary: {
 					DEFAULT: 'var(--accent)',
 					foreground: 'var(--bg)'
+				},
+				secondary: {
+					DEFAULT: 'var(--surface-glass)',
+					foreground: 'var(--text)'
+				},
+				'muted-foreground': 'var(--text-muted)',
+				destructive: {
+					DEFAULT: 'var(--danger)',
+					foreground: 'var(--text)'
 				},
 				input: 'var(--border-mid)',
 				ring: 'var(--accent)'
@@ -59,10 +84,25 @@ module.exports = {
 			fontFamily: {
 				sans: 'var(--font-sans)',
 				mono: 'var(--font-mono)'
+			},
+			keyframes: {
+				'accordion-down': {
+					from: { height: '0' },
+					to: { height: 'var(--radix-accordion-content-height)' }
+				},
+				'accordion-up': {
+					from: { height: 'var(--radix-accordion-content-height)' },
+					to: { height: '0' }
+				}
+			},
+			animation: {
+				'accordion-down': 'accordion-down 0.2s ease-out',
+				'accordion-up': 'accordion-up 0.2s ease-out'
 			}
 		}
 	},
-	plugins: []
+	plugins: [require('tailwindcss-animate')]
 };
+
 
 
