@@ -77,6 +77,7 @@ import Swap from './Swap';
 import CreateStorage from './CreateStorage';
 import ReceiveFlow from './ReceiveFlow';
 import SupportedTokens from './SupportedTokens';
+import ProfilePage from './ProfilePage';
 import EditProfile from './EditProfile';
 import type { BottomNavView } from './components/BottomNavbar';
 const BottomNavbar = React.lazy(() => import('./components/BottomNavbar'));
@@ -118,6 +119,7 @@ type DashboardView =
 	| 'inbox'
 	| 'history'
 	| 'buy-fiat'
+	| 'profile'
 	| 'edit-profile'
 	| 'supported-tokens';
 
@@ -147,6 +149,7 @@ const StoredDashboardViewSchema = z.object({
 		'inbox',
 		'history',
 		'buy-fiat',
+		'profile',
 		'edit-profile',
 		'supported-tokens'
 	]),
@@ -178,6 +181,7 @@ const VIEW_HIERARCHY: readonly DashboardView[] = [
 	'receive',
 	'settings',
 	'history',
+	'profile',
 	'edit-profile',
 	'supported-tokens'
 ];
@@ -1236,9 +1240,25 @@ export default function Dashboard() {
 		if (view === 'edit-profile') {
 			return (
 				<EditProfile
-					onBack={() => goToView('overview')}
-					onSuccess={() => goToView('overview')}
+					onBack={() => goToView('profile', { direction: 'backward' })}
+					onSuccess={() => goToView('profile', { direction: 'backward' })}
 				/>
+			);
+		}
+
+		if (view === 'profile') {
+			return (
+				<PopupShellAction
+					onBack={() => goToView('overview')}
+				>
+					<ProfilePage
+						onEdit={() => goToView('edit-profile')}
+						onAddContact={(address) => {
+							setContactPrefillAddress(address);
+							goToView('add-contact');
+						}}
+					/>
+				</PopupShellAction>
 			);
 		}
 
@@ -1628,7 +1648,7 @@ export default function Dashboard() {
 				goToView('history');
 				break;
 			case 'profile':
-				goToView('edit-profile');
+				goToView('profile');
 				break;
 		}
 	};

@@ -57,6 +57,7 @@ import { FromSelector } from './components/FromSelector';
 import { PayoutMethodSelector } from './components/PayoutMethodSelector';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/useSlidingPanels';
 import { secureLogger } from '~/lib/secure-logger';
+import { getProfileInfo, type ProfileInfo } from '~/lib/profile-update';
 import { fetchAccountCertificates } from '~/lib/certificate-service';
 import { getFlagSvg, type ISOCountryCode } from '@keetanetwork/currency-info';
 import type {
@@ -381,6 +382,28 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		shallow
 	);
 	const [walletName, setWalletName] = useState('Account 1');
+	const [profile, setProfile] = useState<ProfileInfo | null>(null);
+
+	// Load profile info
+	useEffect(() => {
+		let mounted = true;
+
+		const loadProfile = async () => {
+			if (!client) return;
+			try {
+				const info = await getProfileInfo(client);
+				if (mounted) {
+					setProfile(info);
+				}
+			} catch {
+				// Silently fail, just show wallet info
+			}
+		};
+
+		void loadProfile();
+		return () => { mounted = false; };
+	}, [client]);
+
 	const [requirePasswordPerTransaction, setRequirePasswordPerTransaction] = useState(false);
 	const [form, setForm] = useState<SendFormState>({
 		to: initialToAddress ?? '',
@@ -2264,6 +2287,12 @@ const SendFlow: React.FC<SendFlowProps> = ({
 							<FromSelector
 								walletName={walletName}
 								address={shortAddress(accountAddress)}
+								profileName={profile?.displayName}
+								avatarUrl={profile?.avatar
+									? (profile.avatar.format === 'svg'
+										? `data:image/svg+xml;utf8,${encodeURIComponent(profile.avatar.data)}`
+										: `data:image/webp;base64,${profile.avatar.data}`)
+									: undefined}
 							/>
 						</div>
 

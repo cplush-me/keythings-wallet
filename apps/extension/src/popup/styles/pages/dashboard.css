@@ -71,7 +71,7 @@
   flex-direction: column;
   gap: var(--spacing-md);
   overflow-y: auto;
-  padding: var(--spacing-lg) 0 var(--spacing-lg);
+  padding: var(--spacing-lg) 0 calc(var(--spacing-lg) + 120px);
   box-sizing: border-box;
   align-items: center;
   justify-content: center;

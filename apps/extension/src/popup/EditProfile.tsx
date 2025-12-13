@@ -15,7 +15,7 @@ import { useUserClient } from '~/lib/use-user-client';
 import { useMountedRef } from '~/lib/use-mounted-ref';
 import { secureLogger } from '~/lib/secure-logger';
 import { sanitizeAndReportInput } from '~/lib/ui-security';
-import { getProfileInfo, updateProfile, type ProfileInfo } from '~/lib/profile-update';
+import { getProfileInfo, updateProfile, calculateAvatarBudget, type ProfileInfo } from '~/lib/profile-update';
 import { convertImageSmart, getIconUrlFromResult } from '~/lib/image-to-svg';
 
 type EditProfileProps = {
@@ -187,21 +187,50 @@ export const EditProfile: React.FC<EditProfileProps> = ({ onBack, onSuccess }) =
 				reader.readAsDataURL(file);
 			});
 
-			// Convert image to optimal format
-			const result = await convertImageSmart(dataUrl, {
-				maxSize: 2048, // Allow larger avatars than token icons
-				maxDimension: 128,
-				webpQuality: 0.75
-			});
+			// Calculate budget based on current display name
+			const budget = calculateAvatarBudget(displayName);
+
+			const conversionAttempts = [
+				{ maxDimension: 128, webpQuality: 0.75 },
+				{ maxDimension: 96, webpQuality: 0.65 },
+				{ maxDimension: 72, webpQuality: 0.55 },
+				{ maxDimension: 48, webpQuality: 0.45 }
+			];
+
+			let chosenPayload: AvatarPayload | null = null;
+			let chosenResult: Awaited<ReturnType<typeof convertImageSmart>> | null = null;
+
+			// Progressive compression loop
+			for (const options of conversionAttempts) {
+				try {
+					const result = await convertImageSmart(dataUrl, {
+						...options,
+						maxSize: budget
+					});
+
+					if (result.size <= budget) {
+						chosenResult = result;
+						chosenPayload = result.format === 'svg'
+							? { format: 'svg', data: result.data }
+							: { format: 'webp', data: result.data };
+						break;
+					}
+				} catch (conversionError) {
+					secureLogger.warn('EditProfile: icon conversion attempt failed', conversionError);
+				}
+			}
 
 			if (!mountedRef.current) return;
 
-			const payload: AvatarPayload = result.format === 'svg'
-				? { format: 'svg', data: result.data }
-				: { format: 'webp', data: result.data };
+			if (!chosenPayload || !chosenResult) {
+				setAvatarError('Image is too complex to fit in profile. Please try a simpler image.');
+				setAvatarPayload(null);
+				setAvatarPreview(null);
+				return;
+			}
 
-			setAvatarPreview(getIconUrlFromResult(result));
-			setAvatarPayload(payload);
+			setAvatarPreview(getIconUrlFromResult(chosenResult));
+			setAvatarPayload(chosenPayload);
 			setAvatarError(null);
 		} catch (error) {
 			secureLogger.error('EditProfile: avatar upload failed', error);
@@ -209,7 +238,7 @@ export const EditProfile: React.FC<EditProfileProps> = ({ onBack, onSuccess }) =
 				setAvatarError('Failed to process image.');
 			}
 		}
-	}, [mountedRef]);
+	}, [displayName, mountedRef]);
 
 	// Handle avatar button click
 	const handleAvatarButtonClick = useCallback(() => {
@@ -366,9 +395,9 @@ export const EditProfile: React.FC<EditProfileProps> = ({ onBack, onSuccess }) =
 
 				{/* Bio Field */}
 				<div className="profile-label">
-					<label htmlFor="profileBio">
-						Bio
-						<span className="text-muted font-normal ml-2 text-xs">Optional, max 280 characters</span>
+					<label htmlFor="profileBio" className="flex justify-between items-baseline w-full">
+						<span>Bio <span className="text-muted font-normal text-xs ml-1">(Optional)</span></span>
+						<span className="text-muted font-normal text-xs">max 280 characters</span>
 					</label>
 					<Textarea
 						id="profileBio"
