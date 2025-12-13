@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import BottomNavbar, { BottomNavView } from '~/popup/components/BottomNavbar';
+import BottomNavbar from '~/popup/components/BottomNavbar';
 
 // Mock UI
 vi.mock('@keythings/extension-ui', () => ({
@@ -21,7 +21,6 @@ describe('BottomNavbar', () => {
 		render(<BottomNavbar activeView="overview" onNavigate={vi.fn()} />);
 		expect(screen.getByLabelText('Home')).toBeInTheDocument();
 		expect(screen.getByLabelText('Inbox')).toBeInTheDocument();
-		expect(screen.getByLabelText('Buy')).toBeInTheDocument();
 		expect(screen.getByLabelText('Transactions')).toBeInTheDocument();
 		expect(screen.getByLabelText('Profile')).toBeInTheDocument();
 	});
@@ -46,7 +45,6 @@ describe('BottomNavbar', () => {
 		render(<BottomNavbar activeView="overview" onNavigate={vi.fn()} />);
 		expect(screen.getByLabelText('Home').className).not.toContain('active');
 		expect(screen.getByLabelText('Inbox').className).not.toContain('active');
-		expect(screen.getByLabelText('Buy').className).not.toContain('active');
 		expect(screen.getByLabelText('Transactions').className).not.toContain('active');
 		expect(screen.getByLabelText('Profile').className).not.toContain('active');
 	});

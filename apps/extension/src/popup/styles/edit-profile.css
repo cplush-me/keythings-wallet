@@ -148,3 +148,207 @@
     padding: 48px 16px;
     color: var(--muted);
 }
+
+.profile-page-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.profile-search {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: var(--spacing-md);
+}
+
+.profile-search-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.profile-search-icon {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+}
+
+.profile-search-input {
+    padding-left: var(--control-padding-inline);
+    padding-right: 68px;
+    min-height: var(--control-height);
+}
+
+.profile-search-clear {
+    position: absolute;
+    right: 38px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-overlay);
+    color: var(--muted);
+    cursor: pointer;
+    transition: background var(--anim-short) ease, color var(--anim-short) ease, border-color var(--anim-short) ease;
+}
+
+.profile-search-clear:hover,
+.profile-search-clear:focus-visible {
+    background: var(--glass-surface);
+    border-color: var(--accent-muted);
+    color: var(--text);
+    outline: none;
+}
+
+.profile-page-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-bottom: var(--spacing-md);
+}
+
+.profile-avatar-skeleton {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: var(--surface-veil);
+}
+
+.profile-info-skeleton {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.profile-line-skeleton {
+    height: 12px;
+    border-radius: 6px;
+    background: var(--surface-veil);
+}
+
+.profile-line-skeleton--lg {
+    width: 160px;
+    height: 20px;
+}
+
+.profile-line-skeleton--md {
+    width: 120px;
+}
+
+.profile-line-skeleton--sm {
+    width: 220px;
+}
+
+.profile-identity-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-lg);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--glass-border);
+    background: var(--glass-bg);
+    box-sizing: border-box;
+}
+
+.profile-avatar-view {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--glass-overlay);
+    border: 1px solid var(--glass-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.profile-avatar-view .profile-avatar-image,
+.profile-avatar-view .profile-avatar-placeholder {
+    width: 100%;
+    height: 100%;
+}
+
+.profile-identity-name-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.profile-identity-name {
+    margin: 0;
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+    color: var(--text);
+    line-height: 1.2;
+}
+
+.profile-kyc-icon {
+    color: var(--accent);
+}
+
+.profile-address-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.profile-address-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-overlay);
+    color: var(--muted);
+    font-size: var(--font-size-xs);
+    font-family: var(--font-mono);
+}
+
+.profile-copy-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-overlay);
+    color: var(--muted);
+    cursor: pointer;
+    transition: background var(--anim-short) ease, color var(--anim-short) ease, border-color var(--anim-short) ease;
+}
+
+.profile-copy-button:hover,
+.profile-copy-button:focus-visible {
+    background: var(--glass-surface);
+    border-color: var(--accent-muted);
+    color: var(--text);
+    outline: none;
+}
+
+.profile-bio {
+    margin: 0;
+    max-width: 280px;
+    color: var(--muted);
+    font-size: var(--font-size-sm);
+    line-height: 1.5;
+}
+
+.profile-page-footer {
+    margin-top: 0;
+}

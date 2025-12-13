@@ -27,34 +27,30 @@ export const PayoutMethodStep: React.FC<PayoutMethodStepProps> = ({
 		<button
 			key={method.id}
 			type="button"
-			className="send-payout-item"
+			className="token-card token-card--clickable send-payout-card"
 			onClick={() => onSelect(method)}
 			disabled={method.disabled}
 		>
-			<span className="send-payout-item-icon" aria-hidden="true">
+			<div className="token-card-icon" aria-hidden="true">
 				{method.iconUrl ? (
-					<img
-						src={method.iconUrl}
-						alt=""
-						className="send-payout-item-icon-image"
-					/>
+					<img src={method.iconUrl} alt="" />
 				) : method.group === 'bank' ? (
-					<Building2 size={16} />
+					<Building2 size={18} />
 				) : (
-					<Globe size={16} />
+					<Globe size={18} />
 				)}
-			</span>
+			</div>
 
-			<span className="send-payout-item-text">
-				<span className="send-payout-item-title">{method.label}</span>
+			<div className="token-card-meta">
+				<span className="token-card-name">{method.label}</span>
 				{method.subtitle ? (
-					<span className="send-payout-item-subtitle">{method.subtitle}</span>
+					<span className="token-card-symbol">{method.subtitle}</span>
 				) : null}
-			</span>
+			</div>
 
-			<span className="send-payout-item-chevron" aria-hidden="true">
+			<div className="token-card-amount" aria-hidden="true">
 				<ChevronRight size={18} />
-			</span>
+			</div>
 		</button>
 	);
 

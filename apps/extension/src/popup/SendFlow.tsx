@@ -2251,7 +2251,8 @@ const SendFlow: React.FC<SendFlowProps> = ({
 	const renderStep = (stepToRender: 'payout' | 'form' | 'review' | 'password' | 'processing' | 'result') => {
 		if (stepToRender === 'payout') {
 			// Filter methods based on network (same logic as PayoutMethodSelector)
-			const methodsToRender = PAYOUT_METHODS.filter((m) => {
+			// Note: payoutMethodsForNetwork also applies themed bank icons (flags) and mainnet-only disabling.
+			const methodsToRender = payoutMethodsForNetwork.filter((m) => {
 				if (m.type === 'internal-keeta') return true;
 				if (m.type === 'anchor-network') return normalizedNetwork === 'main' || normalizedNetwork === 'test';
 				if (m.type === 'bank') {
@@ -2260,10 +2261,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 					return true;
 				}
 				return false;
-			}).map(m => ({
-				...m,
-				disabled: false // Add logic if needed
-			}));
+			});
 
 			return (
 				<div className="send-payout-step">

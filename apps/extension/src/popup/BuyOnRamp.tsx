@@ -28,7 +28,7 @@ import type {
 	AssetPair,
 	Rail
 } from '@keetanetwork/anchor/services/asset-movement/common.js';
-import { Currency } from '@keetanetwork/currency-info';
+import { Currency, getFlagSvg, type ISOCountryCode } from '@keetanetwork/currency-info';
 
 type AssetMovementProvidersResult = NonNullable<
 	Awaited<ReturnType<InstanceType<typeof AssetMovement.Client>['getProvidersForTransfer']>>
@@ -37,6 +37,15 @@ type AssetMovementProvider = AssetMovementProvidersResult extends (infer Provide
 
 // Constants (matching ReceiveFlow/SendFlow)
 const ASSET_MOVEMENT_KEETA_MAINNET_ID = 21378n;
+
+const EU_FLAG_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="20" viewBox="0 0 28 20" role="img" aria-label="EU flag"><rect width="28" height="20" rx="3" fill="#003399"/><g fill="#FFCC00" transform="translate(14 10)">${Array.from({ length: 12 })
+	.map((_, idx) => {
+		const angle = (idx * 30 * Math.PI) / 180;
+		const x = Math.cos(angle) * 6.2;
+		const y = Math.sin(angle) * 6.2;
+		return `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="0.9"/>`;
+	})
+	.join('')}</g></svg>`;
 
 // Funding method configuration
 type FundingMethodId = 'usd-bank' | 'eur-bank';
@@ -128,6 +137,30 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 
 	const { baseTokenAddress, getTokenMetadata } = useTokenService();
 	const accountAddress = account?.publicKeyString?.toString?.() ?? '';
+
+	const [bankFlagIcons, setBankFlagIcons] = useState<{ usd?: string; eur?: string }>({});
+	useEffect(() => {
+		let cancelled = false;
+
+		const euDataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(EU_FLAG_SVG)}`;
+		setBankFlagIcons((prev) => (prev.eur ? prev : { ...prev, eur: euDataUrl }));
+
+		getFlagSvg('US' as ISOCountryCode)
+			.then((svg) => {
+				if (cancelled) {
+					return;
+				}
+				const dataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+				setBankFlagIcons((prev) => ({ ...prev, usd: dataUrl }));
+			})
+			.catch(() => {
+				// ignore - fallback to default icon
+			});
+
+		return () => {
+			cancelled = true;
+		};
+	}, []);
 
 	// Step management
 	const [step, setStep] = useState<OnRampStep>('method');
@@ -773,16 +806,26 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 								<button
 									key={method.id}
 									type="button"
-									className={`funding-method-card ${method.disabled ? 'disabled' : ''}`}
+									className="token-card token-card--clickable buy-onramp-method-card"
 									onClick={() => handleMethodSelect(method)}
 									disabled={method.disabled}
 								>
-									<div className="funding-method-icon">{method.icon}</div>
-									<div className="funding-method-info">
-										<span className="funding-method-label">{method.label}</span>
-										<span className="funding-method-subtitle">{method.subtitle}</span>
+									<div className="token-card-icon" aria-hidden="true">
+										{method.id === 'usd-bank' && bankFlagIcons.usd ? (
+											<img src={bankFlagIcons.usd} alt="" />
+										) : method.id === 'eur-bank' && bankFlagIcons.eur ? (
+											<img src={bankFlagIcons.eur} alt="" />
+										) : (
+											method.icon
+										)}
 									</div>
-									<ChevronDown size={16} className="funding-method-chevron" style={{ transform: 'rotate(-90deg)' }} />
+									<div className="token-card-meta">
+										<span className="token-card-name">{method.label}</span>
+										<span className="token-card-symbol">{method.subtitle}</span>
+									</div>
+									<div className="token-card-amount" aria-hidden="true">
+										<ChevronDown size={16} style={{ transform: 'rotate(-90deg)' }} />
+									</div>
 								</button>
 							))}
 						</div>

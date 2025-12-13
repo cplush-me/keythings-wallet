@@ -17,6 +17,25 @@
 	gap: var(--spacing-sm);
 }
 
+/* Buy crypto funding method cards should match Send Token token-card styling */
+.funding-methods-list .token-card:first-child {
+	margin-top: 0;
+}
+
+.funding-methods-list .token-card:last-child {
+	margin-bottom: 0;
+}
+
+.buy-onramp-method-card:disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+
+.buy-onramp-method-card:disabled:hover {
+	background: var(--glass-bg);
+	border-color: var(--glass-border);
+}
+
 .funding-method-card {
 	display: flex;
 	align-items: center;
