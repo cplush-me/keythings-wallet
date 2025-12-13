@@ -460,7 +460,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 	const [contacts, setContacts] = useState<ContactRecord[]>([]);
 	const [isContactMenuOpen, setContactMenuOpen] = useState(false);
 	const [isTokenMenuOpen, setTokenMenuOpen] = useState(false);
-	const [isPayoutMenuOpen, setPayoutMenuOpen] = useState(false);
 	const [isLoadingContacts, setIsLoadingContacts] = useState(false);
 	const [sending, setSending] = useState(false);
 	const [resultMessage, setResultMessage] = useState<string | null>(null);
@@ -468,14 +467,11 @@ const SendFlow: React.FC<SendFlowProps> = ({
 	const containerRef = useRef<HTMLDivElement | null>(null);
 	const contactMenuRef = useRef<HTMLDivElement | null>(null);
 	const tokenMenuRef = useRef<HTMLDivElement | null>(null);
-	const payoutMenuRef = useRef<HTMLDivElement | null>(null);
 	const handleCloseRef = useRef<() => void>(() => { });
 	const isMountedRef = useRef(true);
 	const lastAppliedInitialDataRef = useRef<string | null>(null);
 	const lastValidatedFormRef = useRef<SendFormState | null>(null);
 	const reviewIntegrityRef = useRef<string | null>(null);
-	const [payoutSearch, setPayoutSearch] = useState('');
-	const [payoutFilter, setPayoutFilter] = useState<PayoutFilter>('all');
 
 	// Transfer status tracking for anchor payouts
 	const [transferStatus, setTransferStatus] = useState<{
@@ -493,7 +489,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 	useFocusTrap(contactMenuRef, isContactMenuOpen, 'send-flow.contact-menu');
 	useFocusTrap(tokenMenuRef, isTokenMenuOpen, 'send-flow.token-menu');
-	useFocusTrap(payoutMenuRef, isPayoutMenuOpen, 'send-flow.payout-menu');
 
 	useEffect(() => () => {
 		isMountedRef.current = false;
@@ -969,18 +964,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		return Boolean(form.bankDestination.iban.trim());
 	}, [bankConfig, form.amount, form.bankDestination, form.to, form.tokenAddress, isBankPayout, kycStatus]);
 
-	const filteredPayoutMethods = useMemo(() => {
-		const search = payoutSearch.trim().toLowerCase();
-		return payoutMethodsForNetwork.filter((method) => {
-			if (payoutFilter !== 'all' && method.group !== payoutFilter) {
-				return false;
-			}
-			if (!search) {
-				return true;
-			}
-			return method.label.toLowerCase().includes(search);
-		});
-	}, [payoutFilter, payoutSearch, payoutMethodsForNetwork]);
+
 
 	// Calculate operation fee for send operation
 	const amountBigInt = useMemo(() => {
@@ -1066,7 +1050,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 	const closeMenus = useCallback(() => {
 		setContactMenuOpen(false);
 		setTokenMenuOpen(false);
-		setPayoutMenuOpen(false);
 	}, []);
 
 	useEffect(() => {
@@ -1079,14 +1062,14 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			}
 		};
 
-		if (isContactMenuOpen || isTokenMenuOpen || isPayoutMenuOpen) {
+		if (isContactMenuOpen || isTokenMenuOpen) {
 			document.addEventListener('mousedown', handleClickOutside);
 		}
 
 		return () => {
 			document.removeEventListener('mousedown', handleClickOutside);
 		};
-	}, [isContactMenuOpen, isTokenMenuOpen, isPayoutMenuOpen, closeMenus]);
+	}, [isContactMenuOpen, isTokenMenuOpen, closeMenus]);
 
 	const loadContacts = useCallback(async () => {
 		setIsLoadingContacts(true);
@@ -1277,22 +1260,12 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			const next = !open;
 			if (next) {
 				setContactMenuOpen(false);
-				setPayoutMenuOpen(false);
 			}
 			return next;
 		});
 	};
 
-	const togglePayoutMenu = () => {
-		setPayoutMenuOpen((open) => {
-			const next = !open;
-			if (next) {
-				setContactMenuOpen(false);
-				setTokenMenuOpen(false);
-			}
-			return next;
-		});
-	};
+
 
 	const handleSelectToken = (token: TokenRow) => {
 		invalidateReviewIntegrity();
@@ -1314,7 +1287,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 		invalidateReviewIntegrity();
 		setForm((prev) => sanitizeFormState({ ...prev, payoutMethodId: method.id }));
-		setPayoutMenuOpen(false);
 	};
 
 	const handleUseMaxAmount = () => {
@@ -2276,9 +2248,15 @@ const SendFlow: React.FC<SendFlowProps> = ({
 					<div className="token-form-fields">
 						<div className="token-field-section">
 							<h3 className="send-section-title">Payout Method</h3>
+							<h3 className="send-section-title">Payout Method</h3>
 							<PayoutMethodSelector
-								payoutMethod={selectedPayoutMethod}
-								onClick={togglePayoutMenu}
+								value={form.payoutMethodId}
+								onValueChange={(val) => {
+									const method = PAYOUT_METHODS.find((m) => m.id === val);
+									if (method) handleSelectPayoutMethod(method);
+								}}
+								options={payoutMethodsForNetwork}
+								className="mb-2"
 							/>
 						</div>
 
@@ -2868,127 +2846,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 					</div>
 				</div>
 			)}
-			{isPayoutMenuOpen && (
-				<div className="send-payout-menu-backdrop" onClick={togglePayoutMenu}>
-					<div
-						className="send-payout-menu"
-						role="dialog"
-						aria-labelledby="payout-menu-title"
-						aria-modal="true"
-						onClick={(e) => e.stopPropagation()}
-						ref={payoutMenuRef}
-					>
-						<div className="send-payout-menu-header">
-							<h3 id="payout-menu-title" className="send-payout-menu-title">Select Payout Method</h3>
-							<Button
-								type="button"
-								className="send-payout-menu-close"
-								onClick={togglePayoutMenu}
-								aria-label="Close payout method menu"
-								variant="ghost"
-							>
-								<ArrowLeft size={16} />
-							</Button>
-						</div>
-						<div className="send-payout-menu-content">
-							<div className="send-payout-search">
-								<Search size={16} className="send-payout-search-icon" />
-								<Input
-									type="text"
-									className="send-payout-search-input"
-									placeholder="Search network or bank transfers"
-									value={payoutSearch}
-									onChange={(event) => setPayoutSearch(event.target.value)}
-								/>
-							</div>
-							<div className="send-payout-filter-row">
-								<button
-									type="button"
-									className={`send-payout-filter-chip${payoutFilter === 'all' ? ' send-payout-filter-chip--active' : ''}`}
-									onClick={() => setPayoutFilter('all')}
-								>
-									All
-								</button>
-								<button
-									type="button"
-									className={`send-payout-filter-chip${payoutFilter === 'network' ? ' send-payout-filter-chip--active' : ''}`}
-									onClick={() => setPayoutFilter('network')}
-								>
-									Network
-								</button>
-								<button
-									type="button"
-									className={`send-payout-filter-chip${payoutFilter === 'bank' ? ' send-payout-filter-chip--active' : ''}`}
-									onClick={() => setPayoutFilter('bank')}
-								>
-									Bank
-								</button>
-							</div>
-							<div className="send-payout-section">
-								<div className="send-payout-section-label">Network</div>
-								<ul className="send-payout-list">
-									{filteredPayoutMethods
-										.filter((method) => method.group === 'network')
-										.map((method) => (
-											<li key={method.id}>
-												<button
-													type="button"
-													className="send-payout-item"
-													onClick={() => handleSelectPayoutMethod(method)}
-												>
-													<div className="send-payout-item-icon" aria-hidden="true">
-														{method.iconUrl ? (
-															<img src={method.iconUrl} alt="" className="send-payout-item-icon-image" />
-														) : (
-															<Wallet size={20} />
-														)}
-													</div>
-													<div className="send-payout-item-text">
-														<span className="send-payout-item-title">{method.label}</span>
-														{method.subtitle ? (
-															<span className="send-payout-item-subtitle">{method.subtitle}</span>
-														) : null}
-													</div>
-												</button>
-											</li>
-										))}
-								</ul>
-							</div>
-							<div className="send-payout-section">
-								<div className="send-payout-section-label">Bank</div>
-								<ul className="send-payout-list">
-									{filteredPayoutMethods
-										.filter((method) => method.group === 'bank')
-										.map((method) => (
-											<li key={method.id}>
-												<button
-													type="button"
-													className="send-payout-item"
-													disabled={method.disabled}
-													onClick={() => handleSelectPayoutMethod(method)}
-												>
-													<div className="send-payout-item-icon" aria-hidden="true">
-														{method.iconUrl ? (
-															<img src={method.iconUrl} alt="" className="send-payout-item-icon-image" />
-														) : (
-															<Wallet size={20} />
-														)}
-													</div>
-													<div className="send-payout-item-text">
-														<span className="send-payout-item-title">{method.label}</span>
-														{method.subtitle ? (
-															<span className="send-payout-item-subtitle">{method.subtitle}</span>
-														) : null}
-													</div>
-												</button>
-											</li>
-										))}
-								</ul>
-							</div>
-						</div>
-					</div>
-				</div>
-			)}
+
 			{isTokenMenuOpen && (
 				<div className="send-token-menu-backdrop" onClick={toggleTokenMenu}>
 					<div
