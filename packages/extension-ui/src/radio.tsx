@@ -27,13 +27,13 @@ const RadioGroupItem = React.forwardRef<
 		<RadioGroupPrimitive.Item
 			ref={ref}
 			className={cn(
-				"aspect-square h-4 w-4 rounded-full border border-accent text-accent shadow focus:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+				"aspect-square h-4 w-4 rounded-full border border-primary text-primary shadow focus:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
 				className
 			)}
 			{...props}
 		>
 			<RadioGroupPrimitive.Indicator className="flex items-center justify-center">
-				<Circle className="h-2.5 w-2.5 fill-accent text-accent" />
+				<Circle className="h-2.5 w-2.5 fill-primary text-primary" />
 			</RadioGroupPrimitive.Indicator>
 		</RadioGroupPrimitive.Item>
 	)
@@ -73,14 +73,14 @@ const Radio = React.forwardRef<HTMLLabelElement, RadioProps>(
 					disabled={disabled}
 					onClick={() => onCheckedChange(!checked)}
 					className={cn(
-						"mt-0.5 aspect-square h-4 w-4 rounded-full border border-accent text-accent shadow focus:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
-						checked && "bg-accent"
+						"mt-0.5 aspect-square h-4 w-4 rounded-full border border-primary text-primary shadow focus:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+						checked && "bg-primary"
 					)}
 					{...props}
 				>
 					{checked && (
 						<span className="flex items-center justify-center">
-							<Circle className="h-2 w-2 fill-white text-white" />
+							<Circle className="h-2 w-2 fill-primary-foreground text-primary-foreground" />
 						</span>
 					)}
 				</button>
