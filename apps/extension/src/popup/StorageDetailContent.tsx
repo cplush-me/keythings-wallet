@@ -5,9 +5,9 @@
  * Does NOT include its own PopupShellAction wrapper - the parent (Developer.tsx) provides that.
  * This ensures proper scroll behavior in popup mode.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Send, Copy, Check, Clock, Settings, ArrowRight, Globe, Lock, ExternalLink, UserX, Shield } from 'lucide-react';
-import { Button, Skeleton } from '@keythings/extension-ui';
+import React, { useCallback, useEffect, useState } from 'react';
+import { AlertTriangle, Send, Copy, Check, Clock, Settings, ArrowRight, Globe, Lock, UserX, Shield } from 'lucide-react';
+import { Skeleton } from '@keythings/extension-ui';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
@@ -126,11 +126,6 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 	const [loading, setLoading] = useState(true);
 
 	const hasAccessToManage = !!account;
-
-	const explorerBase = useMemo(
-		() => (network === 'main' ? 'https://explorer.keeta.com/account/' : 'https://explorer.test.keeta.com/account/'),
-		[network]
-	);
 
 	const loadStorageInfo = useCallback(async () => {
 		if (!client || !storageAddress) {
@@ -261,13 +256,36 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 			{/* Storage Header - Token Overview Style */}
 			<div
 				style={{
+					position: 'relative',
 					display: 'flex',
 					flexDirection: 'column',
 					alignItems: 'center',
-					padding: '20px 0 24px',
-					gap: '12px'
+					padding: '16px 0 20px',
+					gap: '8px'
 				}}
 			>
+				{/* Edit Metadata Button - Upper Right Corner */}
+				{loading ? (
+					<div
+						className="profile-card-edit-button"
+						style={{ opacity: 0.5, pointerEvents: 'none' }}
+						aria-hidden="true"
+					>
+						<Skeleton className="w-[14px] h-[14px] rounded" />
+						<Skeleton className="h-[14px] w-[85px]" />
+					</div>
+				) : (
+					<button
+						type="button"
+						className="profile-card-edit-button"
+						onClick={() => onNavigate('storage-metadata', { storageAddress })}
+						aria-label="Edit Metadata"
+					>
+						<Settings size={14} />
+						<span>Edit Metadata</span>
+					</button>
+				)}
+
 				{/* Avatar */}
 				{loading ? (
 					<Skeleton className="w-[80px] h-[80px] rounded-full" />
@@ -291,38 +309,35 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 					</div>
 				)}
 
-				{/* Name and Subtitle */}
-				<div className="text-center flex flex-col items-center">
-					{loading ? (
-						<Skeleton className="h-8 w-48 mb-2" />
-					) : (
-						<h1 className="text-2xl font-bold mb-1 text-text">
-							{storageInfo?.name || 'Storage Account'}
-						</h1>
-					)}
-					<div
-						className="inline-flex items-center gap-[6px] text-muted bg-surface text-[14px] font-medium rounded-[20px] px-[10px] py-[4px]"
-					>
-						<span>{shortenAddress(storageAddress)}</span>
-						<span>•</span>
-						<span>Storage Overview</span>
-					</div>
-				</div>
+				{/* Name */}
+				{loading ? (
+					<Skeleton className="h-8 w-48 mb-2" />
+				) : (
+					<h1 className="text-xl font-bold mb-0 text-text">
+						{storageInfo?.name || 'Storage Account'}
+					</h1>
+				)}
 
-				{/* Edit Metadata Button */}
-				<Button
-					variant="surface"
-					className="gap-2"
-					onClick={() => onNavigate('storage-metadata', { storageAddress })}
-					disabled={loading}
+				{/* Address Chip - Copy Functionality */}
+				<button
+					type="button"
+					className="profile-address-chip profile-address-chip--clickable"
+					onClick={() => {
+						if (navigator?.clipboard?.writeText) {
+							void navigator.clipboard.writeText(storageAddress);
+							setAddressCopied(true);
+							setTimeout(() => setAddressCopied(false), 2000);
+						}
+					}}
+					title="Copy address"
 				>
-					<Settings size={14} />
-					Edit Metadata
-				</Button>
+					<span className="profile-address-text">{shortenAddress(storageAddress)}</span>
+					{addressCopied ? <Check size={14} className="text-success" /> : <Copy size={14} className="profile-address-icon" />}
+				</button>
 			</div>
 
 			{/* Configuration Section */}
-			<div className="token-card-list" style={{ gap: '8px' }}>
+			<div className="token-card-list" style={{ marginTop: '16px', gap: '8px' }}>
 				<h3 className="text-xs font-semibold text-muted mb-1 pl-1">
 					Configuration
 				</h3>
@@ -398,44 +413,7 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 				/>
 			</div>
 
-			{/* Quick Actions */}
-			<div
-				style={{
-					display: 'flex',
-					gap: '8px',
-					marginTop: '16px',
-					padding: '0 4px'
-				}}
-			>
-				<Button
-					type="button"
-					variant="ghost"
-					className="flex-1 gap-2"
-					onClick={() => {
-						if (navigator?.clipboard?.writeText) {
-							void navigator.clipboard.writeText(storageAddress);
-							setAddressCopied(true);
-							setTimeout(() => setAddressCopied(false), 2000);
-						}
-					}}
-				>
-					{addressCopied ? <Check size={14} className="text-success" /> : <Copy size={14} />}
-					{addressCopied ? 'Copied' : 'Copy Address'}
-				</Button>
-				<Button
-					type="button"
-					variant="ghost"
-					className="flex-1 gap-2"
-					onClick={() => {
-						if (typeof window !== 'undefined') {
-							window.open(`${explorerBase}${storageAddress}`, '_blank', 'noopener,noreferrer');
-						}
-					}}
-				>
-					<ExternalLink size={14} />
-					View on Explorer
-				</Button>
-			</div>
+
 		</>
 	);
 };

@@ -1426,6 +1426,10 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 			);
 		}
 
+		// Helper to shorten address for display
+		const shortenAddress = (value: string): string =>
+			value.length > 20 ? `${value.slice(0, 12)}...${value.slice(-6)}` : value;
+
 		// Helper to render a compact detail card (horizontal layout with optional description)
 		const DetailCard = ({
 			icon,
@@ -1536,10 +1540,21 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 						display: 'flex',
 						flexDirection: 'column',
 						alignItems: 'center',
-						padding: '20px 0 24px', // Reduced padding
-						gap: '12px' // Reduced gap
+						padding: '16px 0 20px',
+						gap: '8px'
 					}}
 				>
+					{/* Edit Metadata Button - Upper Right Corner */}
+					<button
+						type="button"
+						className="profile-card-edit-button"
+						onClick={() => navigateTo('token-detail-edit')}
+						aria-label="Edit Metadata"
+					>
+						<Settings size={14} />
+						<span>Edit Metadata</span>
+					</button>
+
 					<div
 						className="bg-glass-surface"
 						style={{
@@ -1563,79 +1578,35 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 						<h1
 							className="text-text"
 							style={{
-								fontSize: '24px',
+								fontSize: '20px',
 								fontWeight: '700',
 								margin: '0 0 4px 0'
 							}}
 						>
 							{getTokenDisplayName(selectedToken.metadata)}
 						</h1>
-						<div
-							className="inline-flex items-center gap-[6px] text-muted bg-surface text-[14px] font-medium rounded-[20px] px-[10px] py-[4px]"
-						>
-							<span>{selectedToken.ticker}</span>
-							<span>•</span>
-							<span>Token Overview</span>
-						</div>
 					</div>
 
-					<Button
-						variant="surface"
-
-						className="gap-2"
-						onClick={() => navigateTo('token-detail-edit')}
-					>
-						<Settings size={14} />
-						Edit Metadata
-					</Button>
-
-					{/* Quick Actions */}
-					<div
-						style={{
-							display: 'flex',
-							gap: '8px',
-							marginTop: '12px',
-							width: '100%',
-							maxWidth: '280px'
+					{/* Address Chip - Copy Functionality */}
+					<button
+						type="button"
+						className="profile-address-chip profile-address-chip--clickable"
+						onClick={() => {
+							if (navigator?.clipboard?.writeText && selectedToken) {
+								void navigator.clipboard.writeText(selectedToken.address);
+								setTokenAddressCopied(true);
+								setTimeout(() => setTokenAddressCopied(false), 2000);
+							}
 						}}
+						title="Copy address"
 					>
-						<Button
-							type="button"
-							variant="ghost"
+						<span className="profile-address-text">{shortenAddress(selectedToken.address)}</span>
+						{tokenAddressCopied ? <Check size={14} className="text-success" /> : <Copy size={14} className="profile-address-icon" />}
+					</button>
 
-							className="flex-1 gap-2"
-							onClick={() => {
-								if (navigator?.clipboard?.writeText && selectedToken) {
-									void navigator.clipboard.writeText(selectedToken.address);
-									setTokenAddressCopied(true);
-									setTimeout(() => setTokenAddressCopied(false), 2000);
-								}
-							}}
-						>
-							{tokenAddressCopied ? <Check size={14} className="text-success" /> : <Copy size={14} />}
-							{tokenAddressCopied ? 'Copied' : 'Copy Address'}
-						</Button>
-						<Button
-							type="button"
-							variant="ghost"
-
-							className="flex-1 gap-2"
-							onClick={() => {
-								if (typeof window !== 'undefined' && selectedToken) {
-									const explorerBase = network === 'main'
-										? 'https://explorer.keeta.com/account/'
-										: 'https://explorer.test.keeta.com/account/';
-									window.open(`${explorerBase}${selectedToken.address}`, '_blank', 'noopener,noreferrer');
-								}
-							}}
-						>
-							<ExternalLink size={14} />
-							View on Explorer
-						</Button>
-					</div>
 				</div>
 
-				<div className="token-card-list" style={{ gap: '8px' }}>
+				<div className="token-card-list" style={{ marginTop: '16px', gap: '8px' }}>
 					<h3
 						className="text-muted"
 						style={{

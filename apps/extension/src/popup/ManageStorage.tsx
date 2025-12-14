@@ -3,9 +3,14 @@ import { AlertTriangle, Database, ExternalLink } from 'lucide-react';
 import { Button } from '@keythings/extension-ui';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
+import {
+	getTokenIconDataUrl,
+	createFallbackTokenIcon
+} from '~/lib/keeta-amount-utils';
 import { PopupShellAction } from './components/PopupShellAction';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import ActionButton from './components/ActionButton';
+import { SkeletonCard } from './components/SkeletonCard';
 
 import StorageDetail from './StorageDetail';
 import { decodeBase64 } from '../lib/base64';
@@ -105,6 +110,18 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onCreateStorage, onFooter
 
 	const accountAddress = account?.publicKeyString?.toString?.() ?? '';
 	const cacheKey = accountAddress && network ? buildStorageAccountsCacheKey(network, accountAddress) : null;
+
+	// Helper function for storage icon generation
+	const getStorageIconSrc = useCallback((storage: StorageRow): string | null => {
+		try {
+			const label = storage.name || 'S';
+			const fallbackIcon = createFallbackTokenIcon(label);
+			return getTokenIconDataUrl(fallbackIcon);
+		} catch (err) {
+			secureLogger.warn('Failed to create storage icon:', err);
+			return null;
+		}
+	}, []);
 
 	const isPrintable = useCallback((value: string): boolean => {
 		for (const char of value) {
@@ -393,31 +410,20 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onCreateStorage, onFooter
 		initialCount: 20
 	});
 
-	const StorageCardSkeleton: React.FC = () => (
-		<div className="storage-card storage-card--skeleton">
-			<div className="storage-card-icon">
-				<div className="skeleton-icon" />
-			</div>
-			<div className="storage-card-content">
-				<div className="skeleton-text skeleton-text--name" />
-				<div className="skeleton-text skeleton-text--address" />
-			</div>
-			<div className="storage-card-action">
-				<div className="skeleton-action" />
-			</div>
-		</div>
-	);
+
 
 	const renderStorageCard = useCallback(
 		(storage: StorageRow) => {
 			const displayName = storage.name || 'Unnamed Storage';
 			const truncatedAddr = truncateAddress(storage.address);
 			const hasPermissions = storage.permissions?.allowDeposits || storage.permissions?.allowHolding;
+			const iconSrc = getStorageIconSrc(storage);
+			const fallbackLabel = displayName.substring(0, 2).toUpperCase();
 
 			return (
 				<div
 					key={storage.address}
-					className="storage-card"
+					className="token-card token-card--clickable"
 					onClick={() => {
 						if (onSelectStorage) {
 							onSelectStorage(storage.address);
@@ -438,43 +444,61 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onCreateStorage, onFooter
 						}
 					}}
 				>
-					<div className="storage-card-icon">
-						<Database size={18} />
-					</div>
-					<div className="storage-card-content">
-						<div className="storage-card-name" title={displayName}>{displayName}</div>
-						<div className="storage-card-address">{truncatedAddr}</div>
-						{hasPermissions && (
-							<div className="storage-card-badges">
-								{storage.permissions?.allowDeposits && (
-									<span className="storage-badge storage-badge--deposit">Deposit</span>
-								)}
-								{storage.permissions?.allowHolding && (
-									<span className="storage-badge storage-badge--hold">Hold</span>
-								)}
+					<div className="token-card-icon">
+						{iconSrc ? (
+							<img src={iconSrc} alt={`${displayName} icon`} />
+						) : (
+							<div className="token-card-fallback">
+								<span>{fallbackLabel}</span>
 							</div>
 						)}
 					</div>
-					<a
-						href={`${explorerBase}${storage.address}`}
-						target="_blank"
-						rel="noopener noreferrer"
-						className="storage-card-action"
-						title="View in explorer"
-						onClick={(e) => e.stopPropagation()}
-					>
-						<ExternalLink size={16} />
-					</a>
+					<div className="token-card-meta">
+						<span className="token-card-name" title={displayName}>
+							{displayName}
+						</span>
+						<div className="token-card-symbol storage-token-row">
+							<span>{truncatedAddr}</span>
+							{hasPermissions && (
+								<div className="storage-card-badges">
+									{storage.permissions?.allowDeposits && (
+										<span className="storage-inline-badge storage-inline-badge--success">
+											DEP
+										</span>
+									)}
+									{storage.permissions?.allowHolding && (
+										<span className="storage-inline-badge storage-inline-badge--info">
+											HOLD
+										</span>
+									)}
+								</div>
+							)}
+						</div>
+					</div>
+					<div className="token-card-amount">
+						<a
+							href={`${explorerBase}${storage.address}`}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="storage-inline-link"
+							onClick={(e) => {
+								e.stopPropagation();
+							}}
+							title="View in explorer"
+						>
+							<ExternalLink size={16} />
+						</a>
+					</div>
 				</div>
 			);
 		},
-		[explorerBase]
+		[explorerBase, getStorageIconSrc, onSelectStorage, setSelectedStorageAddress]
 	);
 
 	const shouldShowSkeleton = loading && storageAccounts.length === 0;
 
 	const skeletonItems = useMemo(
-		() => Array.from({ length: 3 }, (_, index) => <StorageCardSkeleton key={`storage-skeleton-${index}`} />),
+		() => Array.from({ length: 3 }, (_, index) => <SkeletonCard key={`storage-skeleton-${index}`} className="token-card token-card--skeleton" />),
 		[]
 	);
 
@@ -552,7 +576,7 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onCreateStorage, onFooter
 										{hasMoreStorage && (
 											<>
 												{isLoadingMoreStorage && (
-													<StorageCardSkeleton />
+													<SkeletonCard className="token-card token-card--skeleton" />
 												)}
 												<div ref={storageSentinelRef} className="virtualized-list-sentinel" aria-hidden="true" />
 												<Button

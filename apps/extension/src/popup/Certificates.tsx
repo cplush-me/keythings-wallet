@@ -13,6 +13,7 @@ import {
 	Plus,
 	ChevronRight
 } from 'lucide-react';
+import ActionButton from './components/ActionButton';
 import { PopupShellAction } from '~/popup/components/PopupShellAction';
 import { PopupPageHeader } from '~/popup/components/PopupPageHeader';
 import { Button, Input, Card } from '@keythings/extension-ui';
@@ -807,23 +808,47 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 
 
 
+
+
+	const progress = React.useMemo(() => {
+		switch (step) {
+			case 'region':
+				return 33;
+			case 'provider':
+				return 66;
+			case 'connected':
+				return 100;
+			default:
+				return undefined;
+		}
+	}, [step]);
+
 	return (
 		<PopupShellAction
 			className="contacts-page"
 			title="Certificates"
 			titleIcon={<ShieldCheck size={20} />}
 			onBack={handleNavbarBack}
+			progress={progress}
+
 			footer={
 				step === 'list' && !loadingCertificates && !certificateError ? (
-					<Button
-						type="button"
+					<ActionButton
+						label="Add certificate"
+						icon={<Plus size={16} />}
 						variant="primary"
-						className="w-full"
+						fullWidth
 						onClick={handleStartAddCertificate}
-					>
-						<Plus size={16} />
-						<span>Add certificate</span>
-					</Button>
+					/>
+				) : step === 'connected' ? (
+					<ActionButton
+						label="Continue to Provider"
+						icon={<ExternalLink size={16} />}
+						variant="primary"
+						fullWidth
+						onClick={handleConnectedContinue}
+						disabled={publishingCertificates}
+					/>
 				) : undefined
 			}
 		>
@@ -976,28 +1001,24 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 						{/* Region list */}
 						{!loadingRegions && !regionsError && regions.length > 0 && (
 							<>
-								<div style={{ position: 'relative', marginBottom: 16 }}>
-									<Input
-										type="text"
-										placeholder="Search country..."
-										value={searchQuery}
-										onChange={(event) => setSearchQuery(event.target.value)}
-										style={{ paddingLeft: 36 }}
-									/>
-									<Search size={16} className="certificates-region-search-icon" />
+								<div className="profile-search">
+									<div className="profile-search-field">
+										<Search size={16} className="profile-search-icon" />
+										<Input
+											type="text"
+											placeholder="Search country..."
+											value={searchQuery}
+											onChange={(event: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(event.target.value)}
+											className="profile-input profile-search-input"
+										/>
+									</div>
 								</div>
 								<Card className="certificates-region-card">
-									<div
-										style={{
-											maxHeight: 320,
-											overflowY: 'auto'
-										}}
-									>
+									<div className="certificates-region-scroll">
 										{filteredRegions.map((region) => (
-											<Button
+											<button
 												key={region.code}
 												type="button"
-												variant="surface"
 												onClick={() => handleRegionSelect(region)}
 												className="certificates-region-button"
 											>
@@ -1006,7 +1027,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 													<span className="certificates-region-name">{region.name}</span>
 												</div>
 												<ChevronRight size={16} className="certificates-region-chevron" />
-											</Button>
+											</button>
 										))}
 									</div>
 								</Card>
@@ -1110,15 +1131,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 								We&apos;ll open the provider&apos;s verification page in a new tab. Complete their process to receive your
 								identity certificate.
 							</p>
-							<Button
-								type="button"
-								variant="primary"
-								onClick={handleConnectedContinue}
-								disabled={publishingCertificates}
-							>
-								<ExternalLink size={16} style={{ marginRight: 6 }} />
-								Continue to Provider
-							</Button>
+
 							{publishingCertificates && (
 								<div className="certificates-connected-status">
 									<Loader2 size={16} className="animate-spin" aria-hidden="true" />
