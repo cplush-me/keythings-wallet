@@ -83,7 +83,7 @@ export class ExtensionPage {
    */
 	async getMnemonicWords(): Promise<string[]> {
 		const cells = await this.page.locator('.mnemonic-word').allTextContents();
-		return(cells);
+		return (cells);
 	}
 
 	/**
@@ -138,7 +138,7 @@ export class ExtensionPage {
    * Check if dashboard is visible
    */
 	async isDashboardVisible(): Promise<boolean> {
-		return(await this.page.locator('[data-testid="dashboard"], .dashboard-view').first().isVisible());
+		return (await this.page.locator('[data-testid="dashboard"], .dashboard-view').first().isVisible());
 	}
 
 	/**
@@ -183,7 +183,7 @@ export class ExtensionPage {
 						const match = text.match(/keeta_[a-z0-9]{60,}/i);
 						if (match) {
 							console.log(`Found wallet address using selector ${selector}`);
-							return(match[0]);
+							return (match[0]);
 						}
 					} catch (elementError) {
 						console.error('Error inspecting potential address element', elementError);
@@ -196,17 +196,17 @@ export class ExtensionPage {
 				const match = pageContent.match(/keeta_[a-z0-9]{60,}/i);
 				if (match) {
 					console.log('Found wallet address in page content');
-					return(match[0]);
+					return (match[0]);
 				}
 			} catch (contentError) {
 				console.error('Error searching page content for wallet address', contentError);
 			}
 
 			console.log('Wallet address not found in UI');
-			return(null);
+			return (null);
 		} catch (error) {
 			console.error('Error in getWalletAddress', error);
-			return(null);
+			return (null);
 		}
 	}
 
@@ -228,7 +228,7 @@ export class ExtensionPage {
    * Check if wallet is showing lock screen
    */
 	async isLockScreenVisible(): Promise<boolean> {
-		return(await this.page.locator('text=Wallet locked').isVisible());
+		return (await this.page.locator('text=Wallet locked').isVisible());
 	}
 
 	/**
@@ -272,7 +272,7 @@ export class ExtensionPage {
 			if (errorElement) {
 				const errorText = await errorElement.textContent();
 				if (errorText?.trim()) {
-					return(errorText.trim());
+					return (errorText.trim());
 				}
 			}
 
@@ -292,7 +292,7 @@ export class ExtensionPage {
 				if (await toast.isVisible({ timeout: 1000 })) {
 					const toastText = await toast.textContent();
 					if (toastText?.trim()) {
-						return(toastText.trim());
+						return (toastText.trim());
 					}
 				}
 			}
@@ -305,7 +305,7 @@ export class ExtensionPage {
 			if (await redText.isVisible({ timeout: 1000 })) {
 				const redTextContent = await redText.textContent();
 				if (redTextContent?.trim()) {
-					return(redTextContent.trim());
+					return (redTextContent.trim());
 				}
 			}
 
@@ -316,10 +316,10 @@ export class ExtensionPage {
 			// Take a screenshot for debugging
 			await this.page.screenshot({ path: 'error-not-found.png' });
 
-			return(null);
+			return (null);
 		} catch (error) {
 			console.error('Error in waitForError:', error);
-			return(null);
+			return (null);
 		}
 	}
 
@@ -332,7 +332,7 @@ export class ExtensionPage {
 		await this.goto();
 
 		await this.page.evaluate(() => {
-			return(new Promise<void>((resolve, reject) => {
+			return (new Promise<void>((resolve, reject) => {
 				if (typeof chrome === 'undefined' || !chrome.storage?.local) {
 					reject(new Error('Chrome storage API is not available in this context'));
 					return;
@@ -374,8 +374,8 @@ export class ExtensionPage {
 	 * Open Profile/Account menu
 	 */
 	async clickProfileMenu(): Promise<void> {
-		await this.page.click('.account-selector, [title="Account menu"]');
-		await this.page.waitForSelector('.account-menu-content', { state: 'visible' });
+		await this.page.click('.profile-trigger');
+		await this.page.waitForSelector('.profile-menu', { state: 'visible' });
 	}
 
 	/**
@@ -391,7 +391,7 @@ export class ExtensionPage {
 	 */
 	async clickManageStorage(): Promise<void> {
 		await this.clickProfileMenu();
-		await this.page.click('button:has-text("Manage Storage")');
+		await this.page.click('button:has-text("Storage")');
 	}
 
 	/**
