@@ -69,7 +69,7 @@ vi.mock('~/popup/ManageStorage', () => { const React = require('react'); return 
 vi.mock('~/popup/Profile', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'profile-page' }, 'Profile') }; });
 vi.mock('~/popup/Certificates', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'certificates-page' }, 'Certificates') }; });
 vi.mock('~/popup/Settings', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'settings-page' }, 'Settings') }; });
-vi.mock('~/popup/Preferences', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'preferences-page' }, 'Preferences') }; });
+
 vi.mock('~/popup/Contacts', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'contacts-page' }, 'Contacts') }; });
 vi.mock('~/popup/AddContact', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'add-contact' }, 'Add Contact') }; });
 vi.mock('~/popup/AddResolver', () => { const React = require('react'); return { default: () => React.createElement('div', { 'data-testid': 'add-resolver' }, 'Add Resolver') }; });

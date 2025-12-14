@@ -5,6 +5,7 @@ import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import { PopupShellAction } from './components/PopupShellAction';
 import { PopupPageHeader } from './components/PopupPageHeader';
+import ActionButton from './components/ActionButton';
 
 import StorageDetail from './StorageDetail';
 import { decodeBase64 } from '../lib/base64';
@@ -93,7 +94,7 @@ const StorageInfoSchema = z.object({
 	metadata: z.string().optional()
 }).loose();
 
-const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack, onSelectStorage, onNavigateToAddContact }) => {
+const ManageStorage: React.FC<ManageStorageProps> = ({ onCreateStorage, onFooterChange, onBack, onSelectStorage, onNavigateToAddContact }) => {
 	const { client, account, network } = useUserClient();
 	const [storageAccounts, setStorageAccounts] = useState<StorageRow[]>([]);
 	const [loading, setLoading] = useState(false);
@@ -477,12 +478,20 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack, o
 		[]
 	);
 
-	// Clear footer - no Create Storage button
+	// Set footer with Create Storage button
 	useEffect(() => {
-		if (onFooterChange) {
-			onFooterChange(null);
+		if (onFooterChange && onCreateStorage) {
+			onFooterChange(
+				<ActionButton
+					label="Create Storage"
+					icon={<Database size={16} />}
+					variant="primary"
+					fullWidth
+					onClick={onCreateStorage}
+				/>
+			);
 		}
-	}, [onFooterChange]);
+	}, [onFooterChange, onCreateStorage]);
 
 	// When using callback pattern, don't render StorageDetail here - parent handles it
 	if (!onSelectStorage && selectedStorageAddress) {
@@ -572,9 +581,20 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onFooterChange, onBack, o
 	}
 
 	// Otherwise, wrap in PopupShellAction for backwards compatibility
+	const footer = onCreateStorage ? (
+		<ActionButton
+			label="Create Storage"
+			icon={<Database size={16} />}
+			variant="primary"
+			fullWidth
+			onClick={onCreateStorage}
+		/>
+	) : null;
+
 	return (
 		<PopupShellAction
 			onBack={onBack}
+			footer={footer}
 		>
 			{content}
 		</PopupShellAction>

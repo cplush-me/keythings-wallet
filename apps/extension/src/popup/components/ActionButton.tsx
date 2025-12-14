@@ -7,7 +7,7 @@ export type ActionButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & 
 	label: string;
 	description?: string;
 	icon?: React.ReactNode;
-	variant?: 'primary' | 'surface' | 'ghost' | 'danger';
+	variant?: 'primary' | 'surface' | 'ghost' | 'danger' | 'outline';
 	fullWidth?: boolean;
 	align?: 'center' | 'start';
 	size?: 'default' | 'compact';

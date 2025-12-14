@@ -727,35 +727,15 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 	const footerContent = React.useMemo(() => {
 		if (step === "form") {
 			return (
-				<>
-					<div className="operation-fee-row">
-						<span className="operation-fee-label">Operation Fee:</span>
-						<span className="operation-fee-value">
-							{!isFeeEnabled ? (
-								"-"
-							) : feeLoading ? (
-								<span
-									className="btn-spinner"
-									role="status"
-									aria-label="Calculating fee"
-								/>
-							) : feeError ? (
-								"Error"
-							) : (
-								displayFee ?? "—"
-							)}
-						</span>
-					</div>
-					<ActionButton
-						type="submit"
-						form={formId}
-						label="Review token"
-						icon={<Sparkles size={16} />}
-						variant="primary"
-						fullWidth
-						disabled={!canReview}
-					/>
-				</>
+				<ActionButton
+					type="submit"
+					form={formId}
+					label="Review token"
+					icon={<Sparkles size={16} />}
+					variant="primary"
+					fullWidth
+					disabled={!canReview}
+				/>
 			);
 		}
 
@@ -979,58 +959,31 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 							</div>
 						</div>
 
-						{/* Supply and Decimals Row */}
-						<div className="create-token-row">
-							<div className="create-token-field create-token-field--supply">
-								<h3 className="send-section-title">Supply</h3>
-								<div
-									className={`tip-input-wrapper ${errors.supply ? "input-error" : ""}`}
-								>
-									<input
-										type="text"
-										inputMode="decimal"
-										value={tokenSupply.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
-										onChange={(e) => {
-											const rawValue = e.target.value
-												.replace(/,/g, "")
-												.replace(/[^0-9.]/g, "");
-											setTokenSupply(rawValue);
-											clearFieldError("supply");
-										}}
-										disabled={tokenLoading}
-										placeholder="Total amount of tokens to be created"
-										className={`tip-input ${errors.supply ? "input-error-text" : ""}`}
-									/>
-								</div>
-								{errors.supply && (
-									<p className="field-error">{errors.supply}</p>
-								)}
+						{/* Supply Field */}
+						<div className="token-detail-field">
+							<h3 className="send-section-title">Supply</h3>
+							<div
+								className={`tip-input-wrapper ${errors.supply ? "input-error" : ""}`}
+							>
+								<input
+									type="text"
+									inputMode="decimal"
+									value={tokenSupply.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
+									onChange={(e) => {
+										const rawValue = e.target.value
+											.replace(/,/g, "")
+											.replace(/[^0-9.]/g, "");
+										setTokenSupply(rawValue);
+										clearFieldError("supply");
+									}}
+									disabled={tokenLoading}
+									placeholder="Total amount of tokens to create"
+									className={`tip-input ${errors.supply ? "input-error-text" : ""}`}
+								/>
 							</div>
-
-							<div className="create-token-field create-token-field--decimals">
-								<h3 className="send-section-title">Decimal Places</h3>
-								<div
-									className={`tip-input-wrapper ${errors.decimals ? "input-error" : ""}`}
-								>
-									<input
-										type="text"
-										inputMode="numeric"
-										pattern="[0-9]*"
-										value={tokenDecimals}
-										onChange={(e) => {
-											const val = e.target.value.replace(/[^0-9]/g, "");
-											setTokenDecimals(val);
-											clearFieldError("decimals");
-										}}
-										disabled={tokenLoading}
-										placeholder="8"
-										className={`tip-input ${errors.decimals ? "input-error-text" : ""}`}
-									/>
-								</div>
-								{errors.decimals && (
-									<p className="field-error">{errors.decimals}</p>
-								)}
-							</div>
+							{errors.supply && (
+								<p className="field-error">{errors.supply}</p>
+							)}
 						</div>
 
 						{/* Access Mode */}
@@ -1134,21 +1087,6 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 									<div className="send-review-value-group">
 										<span className="send-review-value">
 											{reviewData.access === "private" ? "Private (restricted)" : "Public"}
-										</span>
-									</div>
-								</div>
-
-								<div className="send-review-list-item">
-									<span className="send-review-label">Operation Fee</span>
-									<div className="send-review-value-group">
-										<span className="send-review-value">
-											{!isFeeEnabled
-												? "-"
-												: feeLoading
-													? "Calculating..."
-													: feeError
-														? "Error"
-														: displayFee ?? "—"}
 										</span>
 									</div>
 								</div>

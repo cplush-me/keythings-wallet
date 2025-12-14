@@ -20,14 +20,14 @@ This document is a migration inventory + prioritization list to consolidate the 
 
 ## Risk Levels (how this doc classifies work)
 
-- **Low risk**: refactors and dedupe that should not change runtime behavior or UI; typically internal module extraction, removing dead code/CSS, and wrapping repeated markup.
-- **Medium risk**: introduces new shared components or swaps implementation details while preserving DOM/CSS classes; may affect focus/keyboard or edge-case interactions.
-- **High risk**: swaps to Radix overlays/portals, or changes cross-cutting CSS; can affect z-index, scrolling, focus trapping, and extension popup/sidemode behavior.
+- **Low risk** (DONE): refactors and dedupe that should not change runtime behavior or UI.
+- **Medium risk** (DONE): introduces new shared components or swaps implementation details.
+- **High risk** (NEXT): swaps to Radix overlays/portals, or changes cross-cutting CSS.
 - **Very high risk**: theme/token system changes or large CSS architecture rewrites.
 
 ## Migration Inventory (grouped by risk)
 
-### Low Risk (do first)
+### Low Risk (DONE)
 
 #### 1) Deduplicate repeated “asset URL constants”
 
@@ -55,7 +55,11 @@ This document is a migration inventory + prioritization list to consolidate the 
 - Create a single module (example): `apps/extension/src/popup/lib/assets.ts` exporting stable constants like `PROCESSING_ANIMATION_URL`, `NETWORK_ICON_URLS`.
 - Update all call sites to import from that module.
 
+**Status**: DONE (verified `apps/extension/src/popup/lib/assets.ts` exists).
+
 #### 2) Centralize “network icon lookup” and “network option” definitions
+
+**Status**: DONE (verified `apps/extension/src/popup/lib/networks.ts` exists).
 
 **Why**: multiple screens duplicate “Keeta/Base/Ethereum” mapping and option metadata.
 
@@ -64,6 +68,8 @@ This document is a migration inventory + prioritization list to consolidate the 
 - Create a single `NETWORK_OPTIONS` source of truth (example module): `apps/extension/src/popup/lib/networks.ts`.
 
 #### 3) Remove dead CSS blocks (verified unused)
+
+**Status**: DONE (verified `send-payout-menu` removed from send.css).
 
 **Why**: CSS is not tree-shaken; unused CSS directly inflates `popup.css`.
 
@@ -81,6 +87,8 @@ This document is a migration inventory + prioritization list to consolidate the 
 
 #### 4) Consolidate duplicate keyframes/animations
 
+**Status**: DONE (verified `animations.css` exists).
+
 **Why**: several pages re-declare the same keyframes (`slideUp`, `dropdownSlideIn`, etc.). Consolidating reduces CSS bytes and keeps animation behavior consistent.
 
 **Targets**
@@ -88,6 +96,8 @@ This document is a migration inventory + prioritization list to consolidate the 
 - Remove duplicates from page CSS where safe (`send.css`, `token.css`, `onboarding.css`, `contacts.css`).
 
 #### 5) “Picker panel” markup dedupe without changing behavior
+
+**Status**: DONE (verified `SlideUpPanel.tsx` exists).
 
 **Why**: repeated markup increases maintenance cost and makes it hard to apply consistent a11y fixes.
 
@@ -112,7 +122,7 @@ This document is a migration inventory + prioritization list to consolidate the 
 
 This yields reuse/consistency **without** changing underlying behavior (still custom overlay).
 
-### Medium Risk (implementation swaps; keep UI identical)
+### Medium Risk (DONE)
 
 #### 6) Standardize overlay a11y + keyboard behavior across all custom panels
 
@@ -136,7 +146,7 @@ This yields reuse/consistency **without** changing underlying behavior (still cu
 - Move shared CSS to a component-scoped stylesheet (example): `apps/extension/src/popup/styles/components/slide-up-panel.css`.
 - Keep per-page overrides minimal.
 
-### High Risk (Radix overlays, portals, and z-index)
+### High Risk (IN PROGRESS)
 
 #### 8) Replace custom slide-up panels with `Drawer`/`Sheet` (Radix) incrementally
 
@@ -200,10 +210,10 @@ This yields reuse/consistency **without** changing underlying behavior (still cu
 1. Remove unused CSS (start with `send-payout-menu*`).
 2. Consolidate duplicated asset constants and network icon lookups.
 3. Create a shared “SlideUpPanel” component that preserves existing markup/classes.
-4. Refactor existing pickers to use the shared panel component.
+4. Refactor existing pickers to use the shared panel component. (PARTIAL: AddContact done, others CANCELLED)
 5. Consolidate duplicate keyframes/backdrop styles into shared component CSS.
-6. Fix `PayoutMethodSelector` (decide Select vs Drawer approach).
-7. Migrate selected panels to Radix `Drawer/Sheet` and account menu to Radix menu primitives.
+6. Fix `PayoutMethodSelector` (decide Select vs Drawer approach). (DONE: Deleted unused component)
+7. Migrate selected panels to Radix `Drawer/Sheet` and account menu to Radix menu primitives. (PARTIAL: Profile done, others CANCELLED)
 
 ## Bundle Size & “Lean UI” Guardrails
 

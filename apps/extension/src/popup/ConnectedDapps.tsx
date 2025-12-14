@@ -155,7 +155,7 @@ const ConnectedDapps: React.FC = () => {
 	return (
 		<>
 			<PopupPageHeader
-				title="Connected dapps"
+				title="Connections"
 				subtitle="Review the websites that you connected your wallet."
 			/>
 

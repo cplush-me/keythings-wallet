@@ -1,9 +1,8 @@
 import React, { useCallback, useState } from 'react';
-import { ChevronDown, Loader2, Plus } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Loader2, Plus } from 'lucide-react';
 import { Button, Input, Textarea } from '@keythings/extension-ui';
 import { PopupShellAction } from '~/popup/components/PopupShellAction';
 import { PopupPageHeader } from '~/popup/components/PopupPageHeader';
-import { SlideUpPanel } from '~/popup/components/SlideUpPanel';
 import ActionButton from './components/ActionButton';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { z } from 'zod';
@@ -118,6 +117,7 @@ const AddContact: React.FC<AddContactProps> = ({ onComplete, initialAddress, onB
 	const [errors, setErrors] = useState<ContactFormErrors>({});
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [isNetworkMenuOpen, setIsNetworkMenuOpen] = useState(false);
+	const selectedNetworkOption = NETWORK_OPTIONS.find((option) => option.value === form.network);
 
 	const handleNetworkSelect = useCallback((network: ContactNetwork) => {
 		setForm((prev) => ({ ...prev, network }));
@@ -227,9 +227,18 @@ const AddContact: React.FC<AddContactProps> = ({ onComplete, initialAddress, onB
 				) : null}
 
 				{/* Network */}
-				<div className="token-field-section">
-					<h3 className="add-contact-label">Network</h3>
-					<div className="add-contact-network-control">
+				<div className="add-contact-label">
+					<label id="contact-network-label">Network</label>
+					<button
+						type="button"
+						className="add-contact-network-control"
+						onClick={() => setIsNetworkMenuOpen(true)}
+						disabled={isSubmitting}
+						aria-haspopup="dialog"
+						aria-expanded={isNetworkMenuOpen}
+						aria-controls="add-contact-network-menu"
+						aria-labelledby="contact-network-label"
+					>
 						<div className="add-contact-network-icon" aria-hidden="true">
 							{getNetworkIconUrl(form.network) ? (
 								<img
@@ -239,21 +248,14 @@ const AddContact: React.FC<AddContactProps> = ({ onComplete, initialAddress, onB
 								/>
 							) : null}
 						</div>
-						<button
-							type="button"
-							className="add-contact-network-select"
-							onClick={() => setIsNetworkMenuOpen(true)}
-							disabled={isSubmitting}
-							aria-haspopup="dialog"
-							aria-expanded={isNetworkMenuOpen}
-							aria-controls="add-contact-network-menu"
-						>
-							<span className="add-contact-network-select-label">
-								{NETWORK_OPTIONS.find((option) => option.value === form.network)?.label ?? 'Unknown'}
-							</span>
-							<ChevronDown size={16} className="add-contact-network-select-chevron" aria-hidden="true" />
-						</button>
-					</div>
+						<span className="add-contact-network-select-text">
+							<span className="add-contact-network-select-label">{selectedNetworkOption?.label ?? 'Unknown'}</span>
+							{selectedNetworkOption?.subtitle ? (
+								<span className="add-contact-network-select-subtitle">{selectedNetworkOption.subtitle}</span>
+							) : null}
+						</span>
+						<ChevronDown size={16} className="add-contact-network-select-chevron" aria-hidden="true" />
+					</button>
 				</div>
 
 				{errors.network ? (
@@ -312,37 +314,58 @@ const AddContact: React.FC<AddContactProps> = ({ onComplete, initialAddress, onB
 					) : null}
 				</div>
 			</form>
-			<SlideUpPanel
-				isOpen={isNetworkMenuOpen}
-				onClose={() => setIsNetworkMenuOpen(false)}
-				title="Select Network"
-			>
-				<ul className="add-contact-network-list">
-					{NETWORK_OPTIONS.map((option) => (
-						<li key={option.value}>
-							<button
+			{isNetworkMenuOpen && (
+				<div className="send-contacts-menu-backdrop" onClick={() => setIsNetworkMenuOpen(false)}>
+					<div
+						id="add-contact-network-menu"
+						className="send-contacts-menu"
+						role="dialog"
+						aria-modal="true"
+						onClick={(e) => e.stopPropagation()}
+					>
+						<div className="send-contacts-menu-header">
+							<h3 className="send-contacts-menu-title">Select Network</h3>
+							<Button
 								type="button"
-								className="add-contact-network-item"
-								onClick={() => handleNetworkSelect(option.value)}
+								className="send-contacts-menu-close"
+								onClick={() => setIsNetworkMenuOpen(false)}
+								aria-label="Close network menu"
+								variant="ghost"
 							>
-								<div className="add-contact-network-item-icon">
-									{getNetworkIconUrl(option.value) ? (
-										<img src={getNetworkIconUrl(option.value)} alt="" />
-									) : (
-										<div className="w-full h-full bg-gray-200" />
-									)}
-								</div>
-								<div className="add-contact-network-item-text">
-									<span className="add-contact-network-item-title">{option.label}</span>
-									{option.subtitle && (
-										<span className="add-contact-network-item-subtitle">{option.subtitle}</span>
-									)}
-								</div>
-							</button>
-						</li>
-					))}
-				</ul>
-			</SlideUpPanel>
+								<ArrowLeft size={16} />
+							</Button>
+						</div>
+						<div className="send-contacts-menu-content">
+							<ul className="send-contacts-menu-list">
+								{NETWORK_OPTIONS.map((option) => (
+									<li key={option.value}>
+										<Button
+											type="button"
+											className={`send-contacts-menu-item ${form.network === option.value ? 'send-contacts-menu-item--selected' : ''}`}
+											onClick={() => handleNetworkSelect(option.value)}
+											variant="surface"
+										>
+											<div className="send-contacts-menu-avatar" aria-hidden="true">
+												<img
+													src={getNetworkIconUrl(option.value) ?? NETWORK_ICONS.keeta}
+													alt=""
+													className="send-contacts-menu-avatar-image"
+												/>
+											</div>
+											<div className="send-contacts-menu-info">
+												<span className="send-contacts-menu-name">{option.label}</span>
+												{option.subtitle ? (
+													<span className="send-contacts-menu-address">{option.subtitle}</span>
+												) : null}
+											</div>
+										</Button>
+									</li>
+								))}
+							</ul>
+						</div>
+					</div>
+				</div>
+			)}
 		</PopupShellAction>
 	);
 };

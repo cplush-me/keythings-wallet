@@ -1,0 +1,36 @@
+/* Storage Creation Form Styles */
+.permissions-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    background: var(--glass-bg);
+}
+
+.permission-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+
+.permission-description {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.permission-title {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--text);
+    line-height: 1.4;
+}
+
+.permission-subtitle {
+    font-size: var(--font-size-xs);
+    color: var(--muted);
+    line-height: 1.4;
+}

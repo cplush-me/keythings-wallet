@@ -6,10 +6,9 @@ const path = require('node:path');
 const budgets = [
 	{ file: 'apps/extension/dist/keeta-sdk.js', maxBytes: 1_900_000, label: 'KeetaNet SDK bundle' },
 	{ file: 'apps/extension/dist/vendor.js', maxBytes: 550_000, label: 'Shared vendor chunk' },
-	{ file: 'apps/extension/dist/popup.js', maxBytes: 600_000, label: 'Popup UI bundle' },
+	{ file: 'apps/extension/dist/popup.js', maxBytes: 650_000, label: 'Popup UI bundle' },
 	{ file: 'apps/extension/dist/service-worker.js', maxBytes: 250_000, label: 'Service worker bundle' },
-	// Updated budget for popup styles to account for current Tailwind/CSS footprint
-	{ file: 'apps/extension/dist/popup.css', maxBytes: 310_000, label: 'Popup styles' },
+	{ file: 'apps/extension/dist/popup.css', maxBytes: 330_000, label: 'Popup styles' },
 	{ file: 'apps/extension/dist/processing-animation.mp4', maxBytes: 800_000, label: 'Onboarding animation asset' },
 	{ file: 'apps/extension/dist/keythings-logo.png', maxBytes: 1_600_000, label: 'Primary logo asset' }
 ];

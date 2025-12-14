@@ -35,7 +35,8 @@ import {
 	HardDrive,
 	Coins,
 	Database,
-	History as HistoryIcon
+	History as HistoryIcon,
+	Sparkles
 } from 'lucide-react';
 
 import {
@@ -61,7 +62,6 @@ import { PopupPageHeader } from './components/PopupPageHeader';
 import Profile from './Profile';
 import Certificates from './Certificates';
 import SettingsPanel from './Settings';
-import Preferences from './Preferences';
 import SendFlow, { type ReviewData, type SendStep } from './SendFlow';
 import ContactsPage from './Contacts';
 import AddContact from './AddContact';
@@ -75,6 +75,7 @@ import CreateToken from './CreateToken';
 import BuyOnRamp from './BuyOnRamp';
 import Swap from './Swap';
 import CreateStorage from './CreateStorage';
+import StorageDetail from './StorageDetail';
 import ReceiveFlow from './ReceiveFlow';
 import SupportedTokens from './SupportedTokens';
 import ProfilePage from './ProfilePage';
@@ -102,9 +103,9 @@ type DashboardView =
 	| 'manage-tokens'
 	| 'create-token'
 	| 'manage-storage'
+	| 'storage-detail'
 	| 'create-storage'
 	| 'settings'
-	| 'preferences'
 	| 'contacts'
 	| 'connected-dapps'
 	| 'certificates'
@@ -132,6 +133,7 @@ const StoredDashboardViewSchema = z.object({
 		'manage-tokens',
 		'create-token',
 		'manage-storage',
+		'storage-detail',
 		'create-storage',
 		'certificates',
 		'contacts',
@@ -141,8 +143,6 @@ const StoredDashboardViewSchema = z.object({
 		'send',
 		'swap',
 		'add-resolver',
-		'preferences',
-		'settings',
 		'settings',
 		'receive',
 		'inbox',
@@ -168,6 +168,7 @@ const VIEW_HIERARCHY: readonly DashboardView[] = [
 	'manage-tokens',
 	'create-token',
 	'manage-storage',
+	'storage-detail',
 	'create-storage',
 	'certificates',
 	'contacts',
@@ -177,7 +178,6 @@ const VIEW_HIERARCHY: readonly DashboardView[] = [
 	'send',
 	'swap',
 	'add-resolver',
-	'preferences',
 	'receive',
 	'settings',
 	'history',
@@ -324,6 +324,7 @@ export default function Dashboard() {
 
 	const [selectedTokenForSend, setSelectedTokenForSend] = useState<string | null>(null);
 	const [selectedToken, setSelectedToken] = useState<TokenInfo | null>(null);
+	const [selectedStorage, setSelectedStorage] = useState<string | null>(null);
 	const [recoveryLoading, setRecoveryLoading] = useState(false);
 	const [recoveryCompleted, setRecoveryCompleted] = useState(false);
 
@@ -911,9 +912,10 @@ export default function Dashboard() {
 	const handleNavigateToAddContact = useCallback(
 		(prefillAddress?: string) => {
 			setContactPrefillAddress(prefillAddress && typeof prefillAddress === 'string' ? prefillAddress.trim() : null);
+			setAddContactSource(activeView);
 			goToView('add-contact');
 		},
-		[goToView]
+		[goToView, activeView]
 	);
 
 	const handleAddContactBack = useCallback(() => {
@@ -950,10 +952,6 @@ export default function Dashboard() {
 		goToView('certificates');
 	}, [goToView]);
 
-	const handleOpenConnectedDapps = useCallback(() => {
-		goToView('connected-dapps');
-	}, [goToView]);
-
 	const handleConnectedDappsBack = useCallback(() => {
 		goToView('overview');
 	}, [goToView]);
@@ -980,7 +978,7 @@ export default function Dashboard() {
 	const handleCreateTokenBack = useCallback(() => {
 		setCreateTokenFooter(null);
 		setCreateTokenProgress(null);
-		goToView('overview');
+		goToView('manage-tokens');
 	}, [goToView]);
 
 	const handleCreateTokenSuccess = useCallback((tokenAddress: string) => {
@@ -998,7 +996,7 @@ export default function Dashboard() {
 	}, [goToView]);
 
 	const handleCreateStorageBack = useCallback(() => {
-		goToView('overview');
+		goToView('manage-storage');
 	}, [goToView]);
 
 	const handleShowManageTokens = useCallback(() => {
@@ -1083,41 +1081,21 @@ export default function Dashboard() {
 		if (newNetwork !== network) {
 			try {
 				await setNetwork(newNetwork);
-				setShowNetworkSelector(false);
 			} catch (error) {
 				secureLogger.error('Failed to switch network:', error);
 			}
 		}
 	}, [network, setNetwork]);
 
+
+
+
+
 	useEffect(() => {
-		if (!showNetworkSelector) {
-			return;
+		if (activeView === 'storage-detail' && !selectedStorage) {
+			goToView('manage-storage');
 		}
-
-		const handleClickOutside = (event: Event) => {
-			if (!networkSelectorRef.current) {
-				return;
-			}
-
-			const target = event.target as Node | null;
-			if (!target) {
-				return;
-			}
-
-			if (!networkSelectorRef.current.contains(target)) {
-				setShowNetworkSelector(false);
-			}
-		};
-
-		document.addEventListener('mousedown', handleClickOutside);
-		document.addEventListener('touchstart', handleClickOutside);
-
-		return () => {
-			document.removeEventListener('mousedown', handleClickOutside);
-			document.removeEventListener('touchstart', handleClickOutside);
-		};
-	}, [showNetworkSelector, setShowNetworkSelector]);
+	}, [activeView, selectedStorage, goToView]);
 
 	const handleDeveloperBack = useCallback(() => {
 		setDeveloperInitialView(null);
@@ -1134,7 +1112,7 @@ export default function Dashboard() {
 
 	const handleContactsBack = useCallback(() => {
 		setContactPrefillAddress(null);
-		goToView('overview');
+		goToView('overview', { direction: 'backward' });
 	}, [goToView]);
 
 	const handleProfileEdit = useCallback(() => {
@@ -1144,9 +1122,10 @@ export default function Dashboard() {
 	const handleProfileAddContact = useCallback(
 		(addressToAdd: string) => {
 			setContactPrefillAddress(addressToAdd);
+			setAddContactSource(activeView);
 			goToView('add-contact');
 		},
-		[goToView]
+		[goToView, activeView]
 	);
 
 
@@ -1225,9 +1204,6 @@ export default function Dashboard() {
 	if (!account) return null;
 
 	const renderView = (view: DashboardView, options?: { isPrevious?: boolean }) => {
-		if (view === 'preferences') {
-			return <Preferences onClose={() => goToView('overview')} />;
-		}
 
 		if (view === 'settings') {
 			return (
@@ -1237,6 +1213,9 @@ export default function Dashboard() {
 						goToView('overview');
 						disconnect();
 					}}
+
+					currentNetwork={network}
+					onNetworkChange={handleNetworkChange}
 				/>
 			);
 		}
@@ -1409,6 +1388,15 @@ export default function Dashboard() {
 			return (
 				<PopupShellAction
 					onBack={handleManageTokensBack}
+					footer={
+						<ActionButton
+							label="Create Token"
+							icon={<Sparkles size={16} />}
+							variant="primary"
+							fullWidth
+							onClick={handleShowCreateToken}
+						/>
+					}
 				>
 					<ManageTokens
 						onNavigateToTokenDetail={handleNavigateToTokenDetail}
@@ -1453,10 +1441,37 @@ export default function Dashboard() {
 
 		if (view === 'manage-storage') {
 			return (
-				<ManageStorage
-					onCreateStorage={() => goToView('create-storage')}
-					onFooterChange={setManageStorageFooter}
+				<PopupShellAction
 					onBack={handleManageStorageBack}
+					footer={manageStorageFooter}
+				>
+					<ManageStorage
+						onCreateStorage={() => goToView('create-storage')}
+						onFooterChange={setManageStorageFooter}
+						onBack={handleManageStorageBack}
+						onSelectStorage={(address) => {
+							setSelectedStorage(address);
+							goToView('storage-detail');
+						}}
+						onNavigateToAddContact={handleNavigateToAddContact}
+					/>
+				</PopupShellAction>
+			);
+		}
+
+		if (view === 'storage-detail') {
+			if (!selectedStorage) {
+				// Fallback if no storage selected (handled by useEffect)
+				return null;
+			}
+			return (
+				<StorageDetail
+					storageAddress={selectedStorage}
+					onBack={() => {
+						setSelectedStorage(null);
+						goToView('manage-storage', { direction: 'backward' });
+					}}
+					onNavigateToAddContact={handleNavigateToAddContact}
 				/>
 			);
 		}
@@ -1503,16 +1518,13 @@ export default function Dashboard() {
 				<div className="dashboard-view">
 					<div className="dashboard-navbar">
 						<Profile
+							// onSelectContacts={handleOpenContacts} moved to Settings
 							onSelectContacts={handleOpenContacts}
 							onSelectCertificates={handleOpenCertificates}
-							onSelectConnectedDapps={handleOpenConnectedDapps}
-							onSelectCreateToken={handleShowCreateToken}
-							onSelectCreateStorage={handleShowCreateStorage}
 							onSelectManageTokens={handleShowManageTokens}
 							onSelectManageStorage={handleShowManageStorage}
 							onSelectEditProfile={() => goToView('edit-profile')}
 							onSelectSettings={() => goToView('settings')}
-							onSelectPreferences={() => goToView('preferences')}
 							onSelectLock={() => {
 								lockSession();
 							}}
@@ -1525,29 +1537,6 @@ export default function Dashboard() {
 							recoveryCompleted={recoveryCompleted}
 						/>
 						<div className="dashboard-navbar-right">
-							<div ref={networkSelectorRef} style={{ position: 'relative' }}>
-								<div className="network-selector-compact" onClick={() => setShowNetworkSelector(!showNetworkSelector)}>
-									<div className={`network-status-dot ${isConnected ? 'connected' : 'disconnected'}`} />
-									<div className="network-content">{NETWORK_LABELS[network]}</div>
-									<ChevronDown size={12} />
-								</div>
-								{showNetworkSelector && (
-									<div className="network-dropdown">
-										{(['test', 'main'] as const).map((net) => (
-											<div
-												key={net}
-												className={`network-option ${network === net ? 'selected' : ''}`}
-												onClick={() => handleNetworkChange(net)}
-											>
-												<div className="network-option-content">
-													<div className="network-option-label">{NETWORK_LABELS[net]}</div>
-													{network === net && <Check size={16} />}
-												</div>
-											</div>
-										))}
-									</div>
-								)}
-							</div>
 							<div className="side-panel-trigger" onClick={handleToggleViewMode} title={isSidePanel ? "Switch to Popup" : "Open Side Panel"}>
 								{isSidePanel ? <Minimize2 size={20} /> : <PanelRight size={20} />}
 							</div>
@@ -1651,13 +1640,14 @@ export default function Dashboard() {
 	const handleBottomNavNavigate = (navView: BottomNavView) => {
 		const resolveActiveNavView = (view: DashboardView): BottomNavView | null => {
 			if (view === 'overview') return 'home';
+			if (view === 'connected-dapps') return 'connections';
 			if (view === 'inbox') return 'inbox';
 			if (view === 'history') return 'history';
 			if (view === 'profile' || view === 'edit-profile') return 'profile';
 			return null;
 		};
 
-		const navOrder: readonly BottomNavView[] = ['home', 'inbox', 'history', 'profile'];
+		const navOrder: readonly BottomNavView[] = ['home', 'connections', 'inbox', 'history', 'profile'];
 		const currentNav = resolveActiveNavView(activeView);
 		const currentIndex = currentNav ? navOrder.indexOf(currentNav) : -1;
 		const nextIndex = navOrder.indexOf(navView);
@@ -1672,6 +1662,9 @@ export default function Dashboard() {
 			case 'home':
 				goToView('overview', direction ? { direction } : undefined);
 				break;
+			case 'connections':
+				goToView('connected-dapps', direction ? { direction } : undefined);
+				break;
 			case 'inbox':
 				goToView('inbox', direction ? { direction } : undefined);
 				break;
@@ -1684,7 +1677,13 @@ export default function Dashboard() {
 		}
 	};
 
-	const showBottomNavbar = isSidePanel || activeView === 'overview' || activeView === 'inbox' || activeView === 'history' || activeView === 'profile';
+	const showBottomNavbar =
+		isSidePanel ||
+		activeView === 'overview' ||
+		activeView === 'connected-dapps' ||
+		activeView === 'inbox' ||
+		activeView === 'history' ||
+		activeView === 'profile';
 	const stageClasses = ['dashboard-stage', 'sliding-stage'];
 	if (isViewAnimating) stageClasses.push('dashboard-stage--animating', 'sliding-stage--animating');
 	if (showBottomNavbar) stageClasses.push('dashboard-stage--with-bottom-nav');
@@ -1694,11 +1693,45 @@ export default function Dashboard() {
 			<div className="dashboard card card--full">
 				<div className={stageClasses.join(' ')} data-direction={viewDirection}>
 					<div className="dashboard-panel dashboard-panel--current sliding-panel sliding-panel--current">
-						{renderView(activeView)}
+						{activeView === 'profile' ? (
+							<PopupShellAction
+								onBack={() => goToView('overview')}
+								footer={profileFooter}
+								noPadding={true}
+							>
+								<ProfilePage
+									onEdit={() => goToView('edit-profile')}
+									onAddContact={handleNavigateToAddContact}
+									onFooterChange={setProfileFooter}
+									onContactAdded={() => {
+										goToView('contacts');
+									}}
+								/>
+							</PopupShellAction>
+						) : (
+							renderView(activeView)
+						)}
 					</div>
 					{isViewAnimating && previousView ? (
 						<div className="dashboard-panel dashboard-panel--previous sliding-panel sliding-panel--previous">
-							{renderView(previousView, { isPrevious: true })}
+							{previousView === 'profile' ? (
+								<PopupShellAction
+									onBack={() => goToView('overview')}
+									footer={profileFooter}
+									noPadding={true}
+								>
+									<ProfilePage
+										onEdit={() => goToView('edit-profile')}
+										onAddContact={handleNavigateToAddContact}
+										onFooterChange={setProfileFooter}
+										onContactAdded={() => {
+											goToView('contacts');
+										}}
+									/>
+								</PopupShellAction>
+							) : (
+								renderView(previousView, { isPrevious: true })
+							)}
 						</div>
 					) : null}
 				</div>
@@ -1707,10 +1740,11 @@ export default function Dashboard() {
 					<BottomNavbar
 						activeView={
 							activeView === 'overview' ? 'home' :
-								activeView === 'inbox' ? 'inbox' :
-									activeView === 'history' ? 'history' :
-										(activeView === 'profile' || activeView === 'edit-profile') ? 'profile' :
-											'' // No active state
+								activeView === 'connected-dapps' ? 'connections' :
+									activeView === 'inbox' ? 'inbox' :
+										activeView === 'history' ? 'history' :
+											(activeView === 'profile' || activeView === 'edit-profile') ? 'profile' :
+												'' // No active state
 						}
 						onNavigate={handleBottomNavNavigate}
 					/>
@@ -1718,5 +1752,5 @@ export default function Dashboard() {
 			</div>
 		</>
 	);
-}
 
+}
