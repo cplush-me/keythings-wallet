@@ -31,7 +31,8 @@ vi.mock('~/lib/certificate-service', () => ({
 vi.mock('~/lib/ui-security', () => ({
     sanitizeUserInput: vi.fn((val) => val),
     sanitizeAndReportInput: vi.fn((val) => val),
-    detectAndReportFormTampering: vi.fn(() => false)
+    detectAndReportFormTampering: vi.fn(() => false),
+    enforceActionButtonSecurity: vi.fn(() => vi.fn())
 }));
 vi.mock('~/lib/security-monitor', () => ({
     securityMonitor: { recordEvent: vi.fn(), logEvent: vi.fn() }

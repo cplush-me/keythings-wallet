@@ -25,7 +25,13 @@ vi.mock('@keetanetwork/keetanet-client', () => ({
 vi.mock('@keetanetwork/anchor', () => ({
     Anchor: vi.fn().mockImplementation(() => ({
         // proper mock implementation if needed
-    }))
+    })),
+    AssetMovement: {
+        Client: class {
+            constructor() { }
+            getProvidersForTransfer() { return Promise.resolve([]); }
+        }
+    }
 }));
 
 vi.mock('~/lib/use-token-balance', () => ({
@@ -99,7 +105,8 @@ vi.mock('~/lib/use-token-operation-fee-quote', () => ({
 vi.mock('~/lib/ui-security', () => ({
     sanitizeUserInput: vi.fn((val) => val),
     sanitizeAndReportInput: vi.fn((val) => val),
-    detectAndReportFormTampering: vi.fn(() => false)
+    detectAndReportFormTampering: vi.fn(() => false),
+    enforceActionButtonSecurity: vi.fn(() => vi.fn())
 }));
 vi.mock('~/lib/security-monitor', () => ({
     securityMonitor: {
@@ -114,7 +121,7 @@ vi.mock('~/lib/use-focus-trap', () => ({
 // Mock sub-components
 vi.mock('~/popup/components/ActionButton', () => ({ default: (props: any) => <button {...props}>{props.children}</button> }));
 vi.mock('@keythings/extension-ui', () => ({
-    Button: (props: any) => <button {...props}>{props.children}</button>,
+    Button: ({ fullWidth, variant, size, isLoading, ...props }: any) => <button {...props}>{props.children}</button>,
     Input: (props: any) => <input aria-label={props.placeholder} {...props} />, // Map placeholder to aria-label for easy testing if needed, or just standard
     BackButton: (props: any) => <button onClick={props.onClick}>Back</button>,
     Banner: (props: any) => <div data-testid="banner">{props.children}</div>,
