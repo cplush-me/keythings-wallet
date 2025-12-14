@@ -60,6 +60,7 @@ import { PopupShellAction } from './components/PopupShellAction';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/useSlidingPanels';
 import { secureLogger } from '~/lib/secure-logger';
 import { getProfileInfo, type ProfileInfo } from '~/lib/profile-update';
+import { useContactProfile } from '~/lib/profile-cache';
 import { fetchAccountCertificates } from '~/lib/certificate-service';
 import { getFlagSvg, type ISOCountryCode } from '@keetanetwork/currency-info';
 import type {
@@ -354,6 +355,93 @@ const isTokenRow = (token: TokenRow | null | undefined): token is TokenRow =>
 
 // Utility function to prepare review data for tip transactions
 
+
+const ReviewAddressDisplay: React.FC<{
+	client: KeetaNet.UserClient | null;
+	address: string;
+	fallbackName?: string;
+	network?: string;
+}> = ({ client, address, fallbackName, network }) => {
+	const profile = useContactProfile(client, address, network);
+
+	const displayName = (profile?.displayName && profile.displayName !== 'Anonymous')
+		? profile.displayName
+		: (fallbackName || shortAddress(address));
+
+	const avatarUrl = profile?.avatar
+		? (profile.avatar.format === 'svg'
+			? `data:image/svg+xml;utf8,${encodeURIComponent(profile.avatar.data)}`
+			: `data:image/webp;base64,${profile.avatar.data}`)
+		: null;
+
+	return (
+		<div className="send-review-address-row">
+			<div className="send-review-info">
+				<span className="send-review-name" title={displayName}>{displayName}</span>
+				<div className="send-review-short-address">
+					<Wallet size={12} className="send-review-address-icon" />
+					<span>{shortAddress(address)}</span>
+				</div>
+			</div>
+			<div className="send-review-avatar">
+				{avatarUrl ? (
+					<img src={avatarUrl} alt="" className="send-review-avatar-image" />
+				) : (
+					<div className="send-review-avatar-placeholder">
+						<Wallet size={16} />
+					</div>
+				)}
+			</div>
+		</div>
+	);
+};
+
+const CachedContactItem: React.FC<{
+	contact: ContactRecord;
+	onSelect: (contact: ContactRecord) => void;
+	getNetworkIconUrl: (network?: ContactRecord['network']) => string;
+	client: KeetaNet.UserClient | null;
+}> = ({ contact, onSelect, getNetworkIconUrl, client }) => {
+	const profile = useContactProfile(client, contact.address, contact.network);
+
+	const displayName = (profile?.displayName && profile.displayName !== 'Anonymous')
+		? profile.displayName
+		: contact.name;
+
+	const avatarUrl = profile?.avatar
+		? (profile.avatar.format === 'svg'
+			? `data:image/svg+xml;utf8,${encodeURIComponent(profile.avatar.data)}`
+			: `data:image/webp;base64,${profile.avatar.data}`)
+		: null;
+
+	return (
+		<Button
+			type="button"
+			className="send-contacts-menu-item"
+			onClick={() => onSelect(contact)}
+			variant="surface"
+		>
+			<div className="send-contacts-menu-avatar" aria-hidden="true">
+				{avatarUrl ? (
+					<img src={avatarUrl} alt="" className="send-contacts-menu-avatar-image" />
+				) : (
+					<UserRoundPlus size={16} />
+				)}
+				<div className="send-contacts-menu-avatar-indicator">
+					<img
+						src={getNetworkIconUrl(contact.network)}
+						alt=""
+						className="send-contacts-menu-avatar-indicator-image"
+					/>
+				</div>
+			</div>
+			<div className="send-contacts-menu-info">
+				<span className="send-contacts-menu-name">{displayName}</span>
+				<span className="send-contacts-menu-address">{shortAddress(contact.address)}</span>
+			</div>
+		</Button>
+	);
+};
 
 const SendFlow: React.FC<SendFlowProps> = ({
 	accountAddress,
@@ -2522,11 +2610,12 @@ const SendFlow: React.FC<SendFlowProps> = ({
 								<div className="send-review-list-item">
 									<span className="send-review-label"><Wallet size={14} />From</span>
 									<div className="send-review-value-group">
-										<span className="send-review-value">{walletName}</span>
-										<div className="send-review-address">
-											<Wallet size={14} className="wallet-icon" />
-											<span className="send-review-subvalue">{shortAddress(accountAddress)}</span>
-										</div>
+										<ReviewAddressDisplay
+											client={client}
+											address={accountAddress}
+											fallbackName={walletName}
+											network="keeta" // Default to Keeta for own profile
+										/>
 									</div>
 								</div>
 
@@ -2534,17 +2623,12 @@ const SendFlow: React.FC<SendFlowProps> = ({
 								<div className="send-review-list-item">
 									<span className="send-review-label"><SendIcon size={14} />To</span>
 									<div className="send-review-value-group">
-										<span className="send-review-value">{reviewData.toName || reviewData.to}</span>
-										<div className="send-review-address">
-											<Wallet size={14} className="wallet-icon" />
-											<span className="send-review-subvalue">
-												{reviewData.payoutMethodId === 'usd-bank-ach' ||
-													reviewData.payoutMethodId === 'usd-bank-wire' ||
-													reviewData.payoutMethodId === 'eur-bank-sepa'
-													? reviewData.to
-													: shortAddress(reviewData.to)}
-											</span>
-										</div>
+										<ReviewAddressDisplay
+											client={client}
+											address={reviewData.to}
+											fallbackName={reviewData.toName || (reviewData.to === accountAddress ? 'Self' : undefined)}
+											network="keeta" // Default assumption for simple sends
+										/>
 									</div>
 								</div>
 
@@ -2870,27 +2954,12 @@ const SendFlow: React.FC<SendFlowProps> = ({
 										{/* Existing Contacts */}
 										{contacts.map((contact) => (
 											<li key={contact.address}>
-												<Button
-													type="button"
-													className="send-contacts-menu-item"
-													onClick={() => handleSelectContact(contact)}
-													variant="surface"
-												>
-													<div className="send-contacts-menu-avatar" aria-hidden="true">
-														<UserRoundPlus size={16} />
-														<div className="send-contacts-menu-avatar-indicator">
-															<img
-																src={getContactNetworkIconUrl(contact.network)}
-																alt=""
-																className="send-contacts-menu-avatar-indicator-image"
-															/>
-														</div>
-													</div>
-													<div className="send-contacts-menu-info">
-														<span className="send-contacts-menu-name">{contact.name}</span>
-														<span className="send-contacts-menu-address">{shortAddress(contact.address)}</span>
-													</div>
-												</Button>
+												<CachedContactItem
+													contact={contact}
+													onSelect={handleSelectContact}
+													getNetworkIconUrl={getContactNetworkIconUrl}
+													client={client}
+												/>
 											</li>
 										))}
 									</ul>

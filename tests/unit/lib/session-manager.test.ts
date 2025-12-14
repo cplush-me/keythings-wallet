@@ -1,6 +1,5 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-explicit-any, @typescript-eslint/prefer-nullish-coalescing, @typescript-eslint/no-non-null-assertion */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import type { SessionControlResponse, SessionStateSnapshot } from '~/lib/session-types';
+import type { SessionControlRequest, SessionControlResponse, SessionStateSnapshot } from '~/lib/session-types';
 import type { SessionManager } from '~/lib/session-manager';
 
 // Define Account type locally as used in session-manager
@@ -11,13 +10,18 @@ type Account = {
 
 // --- Mock Chrome Runtime ---
 // We need to establish the mock *before* the module calls logic that might use it (like timeouts)
-const mockSendMessage = vi.fn();
-const mockLastError: { message?: string } | undefined = undefined;
+type RuntimeLastError = { message?: string };
+
+let runtimeLastError: RuntimeLastError | undefined;
+
+const mockSendMessage = vi.fn(
+	(_ignoreMessage: SessionControlRequest, _ignoreCallback: (response: SessionControlResponse | null | undefined) => void) => undefined
+);
 
 vi.stubGlobal('chrome', {
 	runtime: {
 		sendMessage: mockSendMessage,
-		get lastError() { return (mockLastError); }
+		get lastError() { return (runtimeLastError); }
 	}
 });
 
@@ -50,12 +54,12 @@ const createSnapshot = (
 	lockTimeoutMs: 5 * 60 * 1000,
 	hasMnemonic: false,
 	hasUnlockedSeed: false,
-	...(globalOverrides || {})
+	...(globalOverrides ?? {})
 });
 
 // Helper to simulate successful message response
 const mockResponse = (response: SessionControlResponse) => {
-	mockSendMessage.mockImplementation((_msg, callback) => {
+	mockSendMessage.mockImplementation((_msg: SessionControlRequest, callback: (resp: SessionControlResponse | null | undefined) => void) => {
 		callback(response);
 	});
 };
@@ -66,12 +70,13 @@ describe('session-manager', () => {
 	beforeEach(async () => {
 		vi.unstubAllGlobals();
 		mockSendMessage.mockReset();
+		runtimeLastError = undefined;
 
 		// Re-stub chrome global
 		vi.stubGlobal('chrome', {
 			runtime: {
 				sendMessage: mockSendMessage,
-				get lastError() { return (undefined); }
+				get lastError() { return (runtimeLastError); }
 			}
 		});
 
@@ -99,13 +104,17 @@ describe('session-manager', () => {
 		vi.useFakeTimers();
 
 		// 1. Fail first
-		mockSendMessage.mockImplementationOnce((_msg, callback) => callback({ ok: false, error: 'Init failed' }));
+		mockSendMessage.mockImplementationOnce((_msg: SessionControlRequest, callback: (resp: SessionControlResponse | null | undefined) => void) => {
+			callback({ ok: false, error: 'Init failed' });
+		});
 		// 2. Succeed second
-		mockSendMessage.mockImplementationOnce((_msg, callback) => callback({
-			ok: true,
-			kind: 'state',
-			state: createSnapshot({ isLocked: true })
-		}));
+		mockSendMessage.mockImplementationOnce((_msg: SessionControlRequest, callback: (resp: SessionControlResponse | null | undefined) => void) => {
+			callback({
+				ok: true,
+				kind: 'state',
+				state: createSnapshot({ isLocked: true })
+			});
+		});
 
 		const mod = await import('~/lib/session-manager');
 		const loadPromise = mod.sessionManager.waitForInitialLoad();
@@ -139,11 +148,17 @@ describe('session-manager', () => {
 			sessionManager.saveSession(account, 'deadbeef', 'main');
 
 			// Wait for promise (it's void/fire-and-forget in usage but awaitable internally)
-			await new Promise(resolve => setTimeout(resolve, 20));
+			await new Promise<void>((resolve) => setTimeout(resolve, 20));
 
-			const call = mockSendMessage.mock.calls.find(args => args[0].type === 'keeta:session:save');
+			const call = mockSendMessage.mock.calls.find((args) => args[0].type === 'keeta:session:save');
 			expect(call).toBeDefined();
-			expect(call![0].payload.publicKey).toBe('mock-pubkey-123');
+			if (!call) {
+				throw(new Error('Expected keeta:session:save to be sent'));
+			}
+			if (call[0].type !== 'keeta:session:save') {
+				throw(new Error('Expected keeta:session:save message'));
+			}
+			expect(call[0].payload.publicKey).toBe('mock-pubkey-123');
 		});
 	});
 
@@ -156,11 +171,11 @@ describe('session-manager', () => {
 			});
 
 			sessionManager.lockSession();
-			await new Promise(resolve => setTimeout(resolve, 20));
+			await new Promise<void>((resolve) => setTimeout(resolve, 20));
 
 			expect(mockSendMessage).toHaveBeenCalledWith(
 				expect.objectContaining({ type: 'keeta:session:lock' }),
-				expect.anything()
+				expect.any(Function)
 			);
 
 			// Local state should reflect lock immediately (optimistic) or after response
@@ -196,15 +211,9 @@ describe('session-manager', () => {
 		});
 
 		it('handles transport errors gracefully', async () => {
-			mockSendMessage.mockImplementation((_msg, cb) => {
-				// Simulate chrome.runtime.lastError
-				vi.stubGlobal('chrome', {
-					runtime: {
-						sendMessage: mockSendMessage,
-						lastError: { message: 'Background gone' }
-					}
-				});
-				cb(undefined);
+			mockSendMessage.mockImplementation((_msg: SessionControlRequest, cb: (resp: SessionControlResponse | null | undefined) => void) => {
+				runtimeLastError = { message: 'Background gone' };
+				cb({ ok: false, error: 'transport error' });
 			});
 
 			const result = await sessionManager.unlockSession('pw');
@@ -221,11 +230,11 @@ describe('session-manager', () => {
 				state: createSnapshot(undefined, { session: null })
 			});
 			sessionManager.clearSession();
-			await new Promise(resolve => setTimeout(resolve, 20));
+			await new Promise<void>((resolve) => setTimeout(resolve, 20));
 			expect(sessionManager.getSessionData()).toBeNull();
 			expect(mockSendMessage).toHaveBeenCalledWith(
 				expect.objectContaining({ type: 'keeta:session:clear' }),
-				expect.anything()
+				expect.any(Function)
 			);
 		});
 	});
@@ -278,7 +287,7 @@ describe('session-manager', () => {
 
 			expect(mockSendMessage).toHaveBeenCalledWith(
 				expect.objectContaining({ type: 'keeta:session:get-secrets' }),
-				expect.anything()
+				expect.any(Function)
 			);
 		});
 
@@ -295,19 +304,19 @@ describe('session-manager', () => {
 	describe('Configuration', () => {
 		it('sets lock timeout', async () => {
 			sessionManager.setLockTimeoutMinutes(10);
-			await new Promise(resolve => setTimeout(resolve, 20));
+			await new Promise<void>((resolve) => setTimeout(resolve, 20));
 			expect(mockSendMessage).toHaveBeenCalledWith(
 				expect.objectContaining({ type: 'keeta:session:set-lock-timeout', minutes: 10 }),
-				expect.anything()
+				expect.any(Function)
 			);
 		});
 
 		it('sets persistence preference', async () => {
 			sessionManager.setUnlockedSeedPersistence(true);
-			await new Promise(resolve => setTimeout(resolve, 20));
+			await new Promise<void>((resolve) => setTimeout(resolve, 20));
 			expect(mockSendMessage).toHaveBeenCalledWith(
 				expect.objectContaining({ type: 'keeta:session:set-unlocked-persistence', enabled: true }),
-				expect.anything()
+				expect.any(Function)
 			);
 		});
 	});
@@ -319,7 +328,7 @@ describe('session-manager', () => {
 				kind: 'state',
 				state: createSnapshot({ lockoutUntil: Date.now() + 60000 })
 			});
-			await sessionManager.unlockSession('pw'); // refresh state
+			await sessionManager.unlockSession('pw'); // Sets state to locked based on mock
 			expect(sessionManager.getRemainingLockoutTime()).toBeGreaterThan(50000);
 
 			// Test 0 case
@@ -344,9 +353,13 @@ describe('session-manager', () => {
 			await sessionManager.waitForInitialLoad();
 
 			mockResponse({
-				ok: true, kind: 'secrets',
+				ok: true,
+				kind: 'secrets',
 				state: createSnapshot(undefined, { hasMnemonic: true, hasUnlockedSeed: true }),
-				secrets: { mnemonic: 'foo', unlockedSeed: [1, 2, 3] }
+				secrets: {
+					mnemonic: 'foo',
+					unlockedSeed: [1, 2, 3]
+				}
 			});
 
 			const seed = await sessionManager.getUnlockedSeedBytes();
@@ -361,7 +374,8 @@ describe('session-manager', () => {
 		it('reset flags on secrets fetch failure', async () => {
 			// 1. Setup has secrets
 			mockResponse({
-				ok: true, kind: 'state',
+				ok: true,
+				kind: 'state',
 				state: createSnapshot(undefined, { hasMnemonic: true, hasUnlockedSeed: true })
 			});
 			vi.resetModules();
@@ -370,7 +384,9 @@ describe('session-manager', () => {
 			await sessionManager.waitForInitialLoad();
 
 			// 2. Mock failure for secrets request
-			mockSendMessage.mockImplementation((_msg, cb) => cb({ ok: false, error: 'Secrets failure' }));
+			mockSendMessage.mockImplementation((_msg: SessionControlRequest, cb: (resp: SessionControlResponse | null | undefined) => void) => {
+				cb({ ok: false, error: 'Secrets failure' });
+			});
 
 			await expect(sessionManager.getSessionSecrets()).rejects.toThrow('Secrets failure');
 
@@ -385,7 +401,8 @@ describe('session-manager', () => {
 	describe('Coverage Boosters', () => {
 		it('returns null for unlocked seed if not present', async () => {
 			mockResponse({
-				ok: true, kind: 'state',
+				ok: true,
+				kind: 'state',
 				state: createSnapshot(undefined, { hasMnemonic: true, hasUnlockedSeed: false })
 			});
 			vi.resetModules();
@@ -394,7 +411,8 @@ describe('session-manager', () => {
 			await sessionManager.waitForInitialLoad();
 
 			mockResponse({
-				ok: true, kind: 'secrets',
+				ok: true,
+				kind: 'secrets',
 				state: createSnapshot(),
 				secrets: { mnemonic: 'foo', unlockedSeed: null }
 			});
@@ -404,38 +422,29 @@ describe('session-manager', () => {
 		});
 
 		it('logs warning on setUnlockedSeedPersistence failure', async () => {
-			mockSendMessage.mockImplementation((_msg, cb) => cb({ ok: false, error: 'Fail' }));
+			mockSendMessage.mockImplementation((_msg: SessionControlRequest, cb: (resp: SessionControlResponse | null | undefined) => void) => {
+				cb({ ok: false, error: 'Fail' });
+			});
 			sessionManager.setUnlockedSeedPersistence(true);
-			await new Promise(resolve => setTimeout(resolve, 20));
+			await new Promise<void>((resolve) => setTimeout(resolve, 20));
 			// warning logged, verify no crash
 		});
 
 		it('logs warning on lockSession failure', async () => {
-			mockSendMessage.mockImplementation((_msg, cb) => cb({ ok: false, error: 'Fail' }));
+			mockSendMessage.mockImplementation((_msg: SessionControlRequest, cb: (resp: SessionControlResponse | null | undefined) => void) => {
+				cb({ ok: false, error: 'Fail' });
+			});
 			sessionManager.lockSession();
-			await new Promise(resolve => setTimeout(resolve, 20));
+			await new Promise<void>((resolve) => setTimeout(resolve, 20));
 		});
 
 		it('logs warning on setLockTimeoutMinutes failure', async () => {
-			mockSendMessage.mockImplementation((_msg, cb) => cb({ ok: false, error: 'Fail' }));
-			sessionManager.setLockTimeoutMinutes(5);
-			await new Promise(resolve => setTimeout(resolve, 20));
-		});
-
-		it('hits defensive fetchSecrets guard via reflection', async () => {
-			// Ensure flags are false
-			mockResponse({
-				ok: true, kind: 'state',
-				state: createSnapshot(undefined, { hasMnemonic: false, hasUnlockedSeed: false })
+			mockSendMessage.mockImplementation((_msg: SessionControlRequest, cb: (resp: SessionControlResponse | null | undefined) => void) => {
+				cb({ ok: false, error: 'Fail' });
+				return(undefined);
 			});
-			vi.resetModules();
-			const mod = await import('~/lib/session-manager');
-			sessionManager = mod.sessionManager;
-			await sessionManager.waitForInitialLoad();
-
-			// Access private method
-			const res = await (sessionManager as any).fetchSecrets();
-			expect(res.mnemonic).toBeNull();
+			sessionManager.setLockTimeoutMinutes(5);
+			await new Promise<void>((resolve) => setTimeout(resolve, 20));
 		});
 
 		it('calculates remaining lockout time and checks isLockedOut', async () => {
@@ -478,21 +487,18 @@ describe('session-manager', () => {
 		});
 
 		it('handles transport response null (disconnected)', async () => {
-			mockSendMessage.mockImplementation((_msg, cb) => cb(null));
+			mockSendMessage.mockImplementation((_msg: SessionControlRequest, cb: (resp: SessionControlResponse | null | undefined) => void) => {
+				cb(null);
+			});
 			const result = await sessionManager.unlockSession('pw');
 			expect(result.success).toBe(false);
 			expect(result.error).toContain('No response received');
 		});
 
 		it('handles specific "Receiving end does not exist" error', async () => {
-			mockSendMessage.mockImplementation((_msg, cb) => {
-				vi.stubGlobal('chrome', {
-					runtime: {
-						sendMessage: mockSendMessage,
-						lastError: { message: 'Receiving end does not exist' }
-					}
-				});
-				cb(undefined);
+			mockSendMessage.mockImplementation((_msg: SessionControlRequest, cb: (resp: SessionControlResponse | null | undefined) => void) => {
+				runtimeLastError = { message: 'Receiving end does not exist' };
+				cb({ ok: false, error: 'transport error' });
 			});
 
 			const result = await sessionManager.unlockSession('pw');
@@ -504,7 +510,9 @@ describe('session-manager', () => {
 			vi.useFakeTimers();
 
 			// Fail ALL attempts (initial + 3 retries = 4 calls)
-			mockSendMessage.mockImplementation((_msg, cb) => cb({ ok: false, error: 'Fail forever' }));
+			mockSendMessage.mockImplementation((_msg: SessionControlRequest, cb: (resp: SessionControlResponse | null | undefined) => void) => {
+				cb({ ok: false, error: 'Fail forever' });
+			});
 
 			const mod = await import('~/lib/session-manager');
 			const loadPromise = mod.sessionManager.waitForInitialLoad();

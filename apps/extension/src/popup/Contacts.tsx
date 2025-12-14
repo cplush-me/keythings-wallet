@@ -5,6 +5,8 @@ import { PopupPageHeader } from './components/PopupPageHeader';
 import { getContacts, removeContact, type ContactRecord } from '~/lib/contacts';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import { secureLogger } from '~/lib/secure-logger';
+import { useUserClient } from '~/lib/use-user-client';
+import { useContactProfile } from '~/lib/profile-cache';
 
 const short = (value: string): string => (value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value);
 
@@ -35,10 +37,27 @@ const ContactRow: React.FC<{
 		return () => window.clearTimeout(timeout);
 	}, [copied]);
 
+	const { client } = useUserClient();
+	const profile = useContactProfile(client, contact.address, contact.network);
+
+	const displayName = (profile?.displayName && profile.displayName !== 'Anonymous')
+		? profile.displayName
+		: contact.name;
+
+	const avatarUrl = profile?.avatar
+		? (profile.avatar.format === 'svg'
+			? `data:image/svg+xml;utf8,${encodeURIComponent(profile.avatar.data)}`
+			: `data:image/webp;base64,${profile.avatar.data}`)
+		: null;
+
 	return (
 		<div className="contacts-row">
 			<div className="contacts-row-avatar" aria-hidden="true">
-				<UserRoundPlus size={18} />
+				{avatarUrl ? (
+					<img src={avatarUrl} alt="" className="contacts-row-avatar-image" />
+				) : (
+					<UserRoundPlus size={18} />
+				)}
 				<div className="contacts-row-avatar-indicator">
 					<img
 						src={getContactNetworkIconUrl(contact.network)}
@@ -48,7 +67,7 @@ const ContactRow: React.FC<{
 				</div>
 			</div>
 			<div className="contacts-row-info">
-				<div className="contacts-row-name">{contact.name}</div>
+				<div className="contacts-row-name">{displayName}</div>
 				<div className="contacts-row-address" title={contact.address}>
 					{short(contact.address)}
 				</div>

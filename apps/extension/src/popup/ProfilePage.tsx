@@ -206,31 +206,31 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange, onCo
 		}
 	}, [onAddContact, searchedAddress, profile, onContactAdded, mountedRef]);
 
-	const footerContent = React.useMemo(() => {
-		if (isOwnProfile) {
-			return null;
-		}
+	// const footerContent = React.useMemo(() => {
+	// 	if (isOwnProfile) {
+	// 		return null;
+	// 	}
 
-		return (
-			<ActionButton
-				label="Add to Contacts"
-				icon={<UserPlus size={16} />}
-				onClick={handleAddToContacts}
-				variant="primary"
-				fullWidth
-				disabled={loading}
-			/>
-		);
-	}, [handleAddToContacts, isOwnProfile, loading, onEdit]);
+	// 	return (
+	// 		<ActionButton
+	// 			label="Add to Contacts"
+	// 			icon={<UserPlus size={16} />}
+	// 			onClick={handleAddToContacts}
+	// 			variant="primary"
+	// 			fullWidth
+	// 			disabled={loading}
+	// 		/>
+	// 	);
+	// }, [handleAddToContacts, isOwnProfile, loading, onEdit]);
 
-	useEffect(() => {
-		if (!onFooterChange) {
-			return;
-		}
+	// useEffect(() => {
+	// 	if (!onFooterChange) {
+	// 		return;
+	// 	}
 
-		onFooterChange(footerContent);
-		return () => onFooterChange(null);
-	}, [footerContent, onFooterChange]);
+	// 	onFooterChange(footerContent);
+	// 	return () => onFooterChange(null);
+	// }, [footerContent, onFooterChange]);
 
 	// Avatar Skeleton
 	const AvatarSkeleton = () => (
@@ -338,6 +338,24 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange, onCo
 						{profile?.bio ? (
 							<p className="profile-bio">{profile.bio}</p>
 						) : null}
+
+						{!isOwnProfile && (
+							<button
+								type="button"
+								className="profile-add-contact-button"
+								onClick={handleAddToContacts}
+								disabled={loading}
+							>
+								{loading ? (
+									<span className="animate-spin mr-2">
+										<UserPlus size={16} />
+									</span>
+								) : (
+									<UserPlus size={16} />
+								)}
+								<span>Add to Contacts</span>
+							</button>
+						)}
 					</div>
 				)}
 			</div>

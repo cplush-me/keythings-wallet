@@ -277,6 +277,55 @@ const persistHistoryUnseenState = async (state: unknown): Promise<void> => {
 	}
 };
 
+const incrementHistoryUnseenForScope = async (payload: {
+	network: 'test' | 'main';
+	accountAddress: string;
+	timestamp: number;
+}): Promise<void> => {
+	const normalizedAccount = normalizeAccountPublicKey(payload.accountAddress);
+	if (!normalizedAccount) {
+		return;
+	}
+
+	const timestamp =
+		typeof payload.timestamp === 'number' && Number.isFinite(payload.timestamp) && payload.timestamp > 0
+			? payload.timestamp
+			: Date.now();
+
+	const scopeKey = buildHistoryUnseenScopeKey({
+		network: payload.network,
+		accountAddress: normalizedAccount
+	});
+
+	const state = await loadHistoryUnseenState();
+	const existingScope = state.stateByScope[scopeKey];
+
+	if (!existingScope) {
+		state.stateByScope[scopeKey] = {
+			count: 1,
+			lastSeenTimestamp: timestamp
+		};
+		await persistHistoryUnseenState(state);
+		return;
+	}
+
+	const lastSeenTimestamp =
+		typeof existingScope.lastSeenTimestamp === 'number'
+			? existingScope.lastSeenTimestamp
+			: timestamp;
+
+	if (timestamp <= lastSeenTimestamp) {
+		return;
+	}
+
+	state.stateByScope[scopeKey] = {
+		...existingScope,
+		count: existingScope.count + 1
+	};
+
+	await persistHistoryUnseenState(state);
+};
+
 const updateHistoryUnseenAfterSync = async (
 	network: 'test' | 'main',
 	accountAddress: string,
@@ -1016,10 +1065,43 @@ chrome.runtime.onMessage.addListener(
 					secureLogger.debug('SERVICE_WORKER optimistic history record inserted', {
 						fingerprint: optimisticRecord.fingerprint
 					});
+
+					void incrementHistoryUnseenForScope({
+						network: optimisticRecord.network,
+						accountAddress: optimisticRecord.accountAddress,
+						timestamp: optimisticRecord.timestamp
+					});
 				}).catch((error: unknown) => {
 					// Log but don't fail - it's okay if optimistic insert fails (e.g., duplicate)
 					secureLogger.warn('SERVICE_WORKER failed to insert optimistic history record', error);
 				});
+			} else {
+				void (async () => {
+					try {
+						const state = await sessionController.getState();
+						if (!state.session || state.session.isLocked) {
+							return;
+						}
+
+						const network = state.session.network;
+						if (network !== 'test' && network !== 'main') {
+							return;
+						}
+
+						const accountAddress = normalizeAccountPublicKey(state.session.account.publicKeyString);
+						if (!accountAddress) {
+							return;
+						}
+
+						await incrementHistoryUnseenForScope({
+							network,
+							accountAddress,
+							timestamp
+						});
+					} catch (error) {
+						secureLogger.warn('SERVICE_WORKER failed to increment unseen history for transaction-submitted', error);
+					}
+				})();
 			}
 
 			sendResponse(ACTIVITY_REFRESHED_RESPONSE);

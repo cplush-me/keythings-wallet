@@ -2,45 +2,44 @@
 import { describe, it, expect, beforeEach, afterEach, beforeAll, vi } from 'vitest';
 // Dynamic imports used to enable module reset between tests
 
+import type { DecryptedSecret, NormalisedStoredSecret, StoredSecret } from '~/lib/secure-store';
+
 
 
 // Types used in tests
 
-// No type imports needed currently
-/* eslint-disable @typescript-eslint/consistent-type-imports */
-// import type { DecryptedSecret, NormalisedStoredSecret } from '~/lib/secure-store';
-
-let encryptSeed: typeof import('~/lib/secure-store').encryptSeed;
-let decryptSeed: typeof import('~/lib/secure-store').decryptSeed;
-let secureStoreSet: typeof import('~/lib/secure-store').secureStoreSet;
-let secureStoreGet: typeof import('~/lib/secure-store').secureStoreGet;
-let secureStoreRemove: typeof import('~/lib/secure-store').secureStoreRemove;
-let migrateStoredSecret: typeof import('~/lib/secure-store').migrateStoredSecret;
+let encryptSeed: (seed: Uint8Array, password: string, mnemonic?: string) => Promise<StoredSecret>;
+let decryptSeed: (stored: NormalisedStoredSecret, password: string) => Promise<DecryptedSecret>;
+let secureStoreSet: (key: string, secret: StoredSecret) => Promise<void>;
+let secureStoreGet: (key: string) => Promise<NormalisedStoredSecret | null>;
+let secureStoreRemove: (key: string) => Promise<void>;
+let migrateStoredSecret: (key: string, password: string, decrypted: DecryptedSecret) => Promise<void>;
 
 
 // ========== Custom IndexedDB Mock ==========
 // We implement a minimal in-memory IndexedDB mock to handle CryptoKey storage
 // which some standard mocks struggle with (structured cloning issues).
-// ESLint disabled for mock utilities since they intentionally use permissive types.
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-non-null-assertion */
-class MockIDBRequest {
-	public result: any;
-	public error: any;
-	public onsuccess: ((ev: any) => void) | null = null;
-	public onerror: ((ev: any) => void) | null = null;
-	public onupgradeneeded: ((ev: any) => void) | null = null;
-	public transaction: any = null;
+const isRecord = (value: unknown): value is { [key: string]: unknown } =>
+	typeof value === 'object' && value !== null;
 
+type MockRequestEvent<T> = { target: MockIDBRequest<T> };
 
+class MockIDBRequest<T = unknown> {
+	public result: T | undefined;
+	public error: unknown;
+	public onsuccess: ((ev: MockRequestEvent<T>) => void) | null = null;
+	public onerror: ((ev: MockRequestEvent<T>) => void) | null = null;
+	public onupgradeneeded: ((ev: MockRequestEvent<MockIDBDatabase>) => void) | null = null;
+	public transaction: MockIDBTransaction | null = null;
 
-	triggerSuccess(result: any) {
+	triggerSuccess(result: T) {
 		this.result = result;
-		if (this.onsuccess) { this.onsuccess({ target: this }); }
+		this.onsuccess?.({ target: this });
 	}
 
-	triggerError(error: any) {
+	triggerError(error: unknown) {
 		this.error = error;
-		if (this.onerror) { this.onerror({ target: this }); }
+		this.onerror?.({ target: this });
 	}
 }
 
@@ -48,43 +47,59 @@ class MockIDBObjectStore {
 	constructor(public name: string, public db: MockIDBDatabase) { }
 
 	get(key: string) {
-		const req = new MockIDBRequest();
+		const req = new MockIDBRequest<unknown>();
 		setTimeout(() => {
-			const storeData = this.db.data.get(this.name) ?? new Map();
+			const storeData = this.db.data.get(this.name) ?? new Map<string, unknown>();
 			const result = storeData.get(key);
 			req.triggerSuccess(result);
 		}, 0);
 		return (req);
 	}
 
-	put(value: any, key?: string) {
-		const req = new MockIDBRequest();
+	put(value: unknown, key?: string) {
+		const req = new MockIDBRequest<string>();
 		// In a real DB, keyPath is used. Here we assume the value has the key or key is passed.
 		// For Keythings:
 		// secrets store has keyPath 'keyId'
 		// keys store has keyPath 'id'
 		setTimeout(() => {
-			let actualKey = key;
-			if (!actualKey) {
-				if (this.name === 'secrets') { actualKey = value.keyId; }
-				if (this.name === 'keys') { actualKey = value.id; }
-			}
+			const resolvedKey = (() => {
+				if (typeof key === 'string' && key.length > 0) {
+					return (key);
+				}
+				if (!isRecord(value)) {
+					throw (new Error('MockIDBObjectStore.put expected record-like value'));
+				}
+				if (this.name === 'secrets') {
+					const keyId = value.keyId;
+					if (typeof keyId === 'string' && keyId.length > 0) {
+						return (keyId);
+					}
+				}
+				if (this.name === 'keys') {
+					const id = value.id;
+					if (typeof id === 'string' && id.length > 0) {
+						return (id);
+					}
+				}
+				throw (new Error(`MockIDBObjectStore.put could not resolve key for store ${this.name}`));
+			})();
 
-			if (!this.db.data.has(this.name)) {
-				this.db.data.set(this.name, new Map());
+			const existing = this.db.data.get(this.name);
+			const store = existing ?? new Map<string, unknown>();
+			store.set(resolvedKey, value);
+			if (!existing) {
+				this.db.data.set(this.name, store);
 			}
-			this.db.data.get(this.name)!.set(actualKey, value);
-			req.triggerSuccess(actualKey);
+			req.triggerSuccess(resolvedKey);
 		}, 0);
 		return (req);
 	}
 
 	delete(key: string) {
-		const req = new MockIDBRequest();
+		const req = new MockIDBRequest<unknown>();
 		setTimeout(() => {
-			if (this.db.data.has(this.name)) {
-				this.db.data.get(this.name)!.delete(key);
-			}
+			this.db.data.get(this.name)?.delete(key);
 			req.triggerSuccess(undefined);
 		}, 0);
 		return (req);
@@ -107,7 +122,7 @@ class MockIDBTransaction {
 }
 
 // Persistent storage across connections for the mock
-const globalMockData = new Map<string, Map<any, any>>();
+const globalMockData = new Map<string, Map<string, unknown>>();
 
 class MockIDBDatabase {
 	public objectStoreNames = {
@@ -119,7 +134,7 @@ class MockIDBDatabase {
 
 	createObjectStore(name: string) {
 		if (!globalMockData.has(name)) {
-			globalMockData.set(name, new Map());
+			globalMockData.set(name, new Map<string, unknown>());
 		}
 	}
 
@@ -130,7 +145,7 @@ class MockIDBDatabase {
 
 const mockIndexedDB = {
 	open: (_ignoreName: string, _ignoreVersion: number) => {
-		const req = new MockIDBRequest();
+		const req = new MockIDBRequest<MockIDBDatabase>();
 		setTimeout(() => {
 			const db = new MockIDBDatabase();
 			// Simulate upgrade needed if stores don't exist
@@ -141,13 +156,11 @@ const mockIndexedDB = {
 					req.onupgradeneeded({ target: req });
 				}
 			}
-			req.result = db;
 			req.triggerSuccess(db);
 		}, 0);
 		return (req);
 	}
 };
-/* eslint-enable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-non-null-assertion */
 
 describe('secure-store', { timeout: 60000 }, () => {
 	// Import once at module level (dynamic imports used to enable module reset in crypto tests)
@@ -168,10 +181,14 @@ describe('secure-store', { timeout: 60000 }, () => {
 		vi.stubGlobal('chrome', {
 			storage: {
 				local: {
-					// eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call
-					get: vi.fn((key, cb) => cb({})),
-					// eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call
-					remove: vi.fn((key, cb) => cb?.())
+					get: vi.fn((_ignoreKey: string, callback: (items: { [key: string]: unknown }) => void) => {
+						callback({});
+						return (undefined);
+					}),
+					remove: vi.fn((_ignoreKey: string, callback: () => void) => {
+						callback();
+						return (undefined);
+					})
 				}
 			}
 		});
@@ -253,7 +270,7 @@ describe('secure-store', { timeout: 60000 }, () => {
 			const secret = await encryptSeed(new Uint8Array(32), 'pw');
 
 			await secureStoreSet(key, secret);
-			await new Promise(resolve => setTimeout(resolve, 20));
+			await new Promise<void>((resolve) => setTimeout(resolve, 20));
 
 			const retrieved = await secureStoreGet(key);
 
@@ -269,7 +286,7 @@ describe('secure-store', { timeout: 60000 }, () => {
 			const key = 'to-remove';
 			const secret = await encryptSeed(new Uint8Array(32), 'pw');
 			await secureStoreSet(key, secret);
-			await new Promise(resolve => setTimeout(resolve, 20));
+			await new Promise<void>((resolve) => setTimeout(resolve, 20));
 
 			// Confirm set
 			expect(await secureStoreGet(key)).not.toBeNull();
@@ -295,13 +312,14 @@ describe('secure-store', { timeout: 60000 }, () => {
 			vi.stubGlobal('chrome', {
 				storage: {
 					local: {
-						get: vi.fn((k, cb) => {
-							// Return legacy format
-							// eslint-disable-next-line @typescript-eslint/no-unsafe-call
-							cb({ [`keeta.secret.${key}`]: legacySecret });
+						get: vi.fn((_ignoreKey: string, callback: (items: { [key: string]: unknown }) => void) => {
+							callback({ [`keeta.secret.${key}`]: legacySecret });
+							return (undefined);
 						}),
-						// eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call
-						remove: vi.fn((k, cb) => cb())
+						remove: vi.fn((_ignoreKey: string, callback: () => void) => {
+							callback();
+							return (undefined);
+						})
 					}
 				}
 			});
@@ -326,16 +344,18 @@ describe('secure-store', { timeout: 60000 }, () => {
 			const password = 'pw';
 			const encrypted = await encryptSeed(seed, password, 'mnemonic phrase');
 			await secureStoreSet('main', encrypted);
-			await new Promise(resolve => setTimeout(resolve, 20));
+			await new Promise<void>((resolve) => setTimeout(resolve, 20));
 
 			// 2. Retrieve
 			const stored = await secureStoreGet('main');
 			expect(stored).toBeDefined();
 			expect(stored).not.toBeNull();
+			if (!stored) {
+				throw(new Error('Expected secureStoreGet to return a stored secret'));
+			}
 
 			// 3. Decrypt
-			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-			const decrypted = await decryptSeed(stored!, password);
+			const decrypted = await decryptSeed(stored, password);
 			expect(decrypted.seed).toEqual(seed);
 			expect(decrypted.mnemonic).toBe('mnemonic phrase');
 
@@ -347,9 +367,11 @@ describe('secure-store', { timeout: 60000 }, () => {
 			const updated = await secureStoreGet('main');
 			expect(updated).toBeDefined();
 			expect(updated).not.toBeNull();
+			if (!updated) {
+				throw(new Error('Expected secureStoreGet to return an updated secret'));
+			}
 			// Re-decrypt to ensure integrity
-			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-			const reDecrypted = await decryptSeed(updated!, password);
+			const reDecrypted = await decryptSeed(updated, password);
 			expect(reDecrypted.seed).toEqual(seed);
 			expect(reDecrypted.needsMigration).toBe(false);
 		});
