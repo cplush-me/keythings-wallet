@@ -239,6 +239,12 @@
     min-height: 0;
     overflow-y: auto;
     padding-bottom: var(--spacing-md);
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.profile-page-scroll::-webkit-scrollbar {
+    display: none;
 }
 
 .profile-avatar-skeleton {
@@ -283,8 +289,8 @@
     gap: var(--spacing-sm);
     padding: var(--spacing-lg);
     border-radius: 1.5rem;
-    border: 1px solid #e5e7eb;
-    background: #EBE9E2;
+    border: none;
+    background: transparent;
     position: relative;
     box-sizing: border-box;
     box-shadow: none;
@@ -415,8 +421,33 @@
 }
 
 /* Dark mode overrides */
-.keeta-theme[data-theme='dark'] .profile-search-field,
-.keeta-theme[data-theme='dark'] .profile-identity-card {
+.keeta-theme[data-theme='dark'] .profile-search-field {
     background: #2a2a2a;
     border-color: var(--border);
+}
+
+.profile-add-contact-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+    transition: color var(--anim-short) ease, transform var(--anim-short) ease;
+    margin-top: var(--spacing-sm);
+}
+
+.profile-add-contact-button:hover {
+    color: var(--accent);
+    transform: translateY(-1px);
+}
+
+.profile-add-contact-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
 }

@@ -134,10 +134,11 @@
 }
 
 /* Dashboard action buttons: hover = text/icon highlight only, container stays the same */
-.action-row .keeta-button:hover,
-.action-row .keeta-button:focus-visible {
+/* Dashboard action buttons: hover = text/icon highlight only, container stays the same */
+.action-row .action-btn:hover,
+.action-row .action-btn:focus-visible {
   background: var(--glass-surface);
-  border-color: var(--glass-border);
+  border-color: var(--accent);
   box-shadow: none;
   color: var(--accent);
 }

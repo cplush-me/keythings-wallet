@@ -5,7 +5,8 @@ const textDecoder = new TextDecoder();
 
 export function encodeBase64(str: string): string {
 	const bytes = textEncoder.encode(str);
-	return(KeetaNet.lib.Utils.Buffer.EncodeBase64(bytes.buffer));
+	const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+	return(KeetaNet.lib.Utils.Buffer.EncodeBase64(buffer));
 }
 
 export function decodeBase64(str: string): string {

@@ -63,7 +63,7 @@ const CLIPBOARD_CLEAR_SECONDS = Math.max(1, Math.round(CLIPBOARD_CLEAR_DELAY_MS 
 type PreferenceOption<T extends string> = { value: T; label: string; description?: string };
 
 const THEME_OPTIONS: PreferenceOption<WalletTheme>[] = [
-	{ value: 'light', label: 'Light' },
+
 	{ value: 'dark', label: 'Dark' },
 	{ value: 'dawn', label: 'Solarized Dawn' }
 ];

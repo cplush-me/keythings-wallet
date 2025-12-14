@@ -2,6 +2,7 @@ import * as KeetaNet from '@keetanetwork/keetanet-client';
 import type { UserClient } from '@keetanetwork/keetanet-client';
 import type { Networks as KeetaSdkNetworkConfig } from '@keetanetwork/keetanet-client/config';
 import { z } from 'zod';
+import { encodeBase64 } from './utils/base64';
 
 const { Account, Permissions } = KeetaNet.lib;
 
@@ -1263,10 +1264,7 @@ const encodePlaceholderMetadataForCreateToken = (accessMode: 'public' | 'private
 		v: '2'
 	};
 
-	const encoder = new TextEncoder();
-	const bytes = encoder.encode(JSON.stringify(payload));
-
-	return(KeetaNet.lib.Utils.Buffer.EncodeBase64(bytes.buffer));
+	return(encodeBase64(JSON.stringify(payload)));
 };
 
 export async function quoteOperationFee(options: QuoteOperationFeeOptions): Promise<bigint> {
