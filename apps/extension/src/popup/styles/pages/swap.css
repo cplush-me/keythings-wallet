@@ -146,7 +146,7 @@
 }
 
 .swap-label {
-    font-size: 10px;
+    font-size: 13px;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -154,7 +154,7 @@
 }
 
 .swap-balance {
-    font-size: 10px;
+    font-size: 13px;
     color: var(--text-muted);
 }
 
@@ -183,7 +183,7 @@
     flex: 1;
     min-width: 0;
     background: transparent;
-    font-size: 1.875rem;
+    font-size: 1.5rem;
     font-weight: 600;
     outline: none;
     border: none;
@@ -201,7 +201,7 @@
 
 .swap-amount-display {
     display: block;
-    font-size: 1.875rem;
+    font-size: 1.5rem;
     font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -249,7 +249,7 @@
 }
 
 .swap-conversion-rate {
-    font-size: 0.75rem;
+    font-size: 0.85rem;
     color: var(--text-muted);
 }
 

@@ -167,9 +167,9 @@
     position: relative;
     display: flex;
     align-items: center;
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
-    border-radius: 12px;
+    background: #EBE9E2;
+    border: 1px solid #e5e7eb;
+    border-radius: 1.5rem;
     transition: border-color var(--anim-short) ease, box-shadow var(--anim-short) ease;
 }
 
@@ -185,6 +185,7 @@
     transform: translateY(-50%);
     color: var(--muted);
     pointer-events: none;
+    z-index: 10;
 }
 
 .profile-search-input {
@@ -197,6 +198,7 @@
     border-radius: 12px;
     font-size: var(--font-size-sm);
     color: var(--text);
+    backdrop-filter: none;
 }
 
 .profile-search-input:focus {
@@ -280,11 +282,12 @@
     text-align: center;
     gap: var(--spacing-sm);
     padding: var(--spacing-lg);
-    border-radius: var(--radius-md);
-    border: 1px solid var(--glass-border);
-    background: var(--glass-bg);
+    border-radius: 1.5rem;
+    border: 1px solid #e5e7eb;
+    background: #EBE9E2;
     position: relative;
     box-sizing: border-box;
+    box-shadow: none;
 }
 
 .profile-card-edit-button {
@@ -409,4 +412,11 @@
 
 .profile-page-footer {
     margin-top: 0;
+}
+
+/* Dark mode overrides */
+.keeta-theme[data-theme='dark'] .profile-search-field,
+.keeta-theme[data-theme='dark'] .profile-identity-card {
+    background: #2a2a2a;
+    border-color: var(--border);
 }

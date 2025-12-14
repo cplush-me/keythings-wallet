@@ -1440,7 +1440,7 @@ export default function Swap({
 								/>
 
 								<div
-									className="swap-preview-info mt-2 px-3 py-2 bg-surface-secondary rounded-lg text-xs"
+									className="swap-preview-info mt-2 px-3 py-2 bg-surface-secondary rounded-lg text-sm"
 									style={{ visibility: previewCostText ? 'visible' : 'hidden', minHeight: '32px' }}
 								>
 									<div className="flex justify-between items-center">

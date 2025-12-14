@@ -1,0 +1,66 @@
+/* Certificates Page Styles */
+
+.certificates-region-card {
+    padding: 0;
+    overflow: hidden;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.certificates-region-button {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px;
+    border: none;
+    background: var(--surface-primary);
+    border-bottom: 1px solid var(--border-light);
+    border-radius: 0;
+    cursor: pointer;
+    transition: background 0.2s ease;
+    text-align: left;
+}
+
+.certificates-region-button:last-child {
+    border-bottom: none;
+}
+
+.certificates-region-button:hover {
+    background: var(--surface-hover);
+}
+
+.certificates-region-button-main {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.certificates-region-name {
+    font-size: var(--font-size-sm);
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.certificates-region-chevron {
+    color: var(--icon-muted);
+}
+
+/* Dark mode overrides */
+.keeta-theme[data-theme='dark'] .certificates-region-button {
+    background: var(--surface-elevated);
+    border-bottom-color: var(--border-mid);
+}
+
+.keeta-theme[data-theme='dark'] .certificates-region-button:hover {
+    background: var(--surface-veil);
+}
+
+/* Ensure the scroll container has a transparent scrollbar */
+.certificates-region-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+    max-height: 320px;
+    overflow-y: auto;
+}

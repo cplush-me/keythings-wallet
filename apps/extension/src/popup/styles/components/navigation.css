@@ -640,6 +640,30 @@
   margin-bottom: 0 !important;
 }
 
+.bottom-nav-icon--badge {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.bottom-nav-badge {
+  position: absolute !important;
+  top: -6px !important;
+  right: -10px !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  padding: 0 5px !important;
+  border-radius: 999px !important;
+  background: var(--danger) !important;
+  color: white !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 18px !important;
+  text-align: center !important;
+  pointer-events: none !important;
+}
+
 .bottom-nav-label {
   font-size: var(--font-size-2xs) !important;
   font-weight: 500 !important;

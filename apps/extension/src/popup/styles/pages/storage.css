@@ -32,7 +32,53 @@
     text-align: center;
 }
 
-/* Storage card - compact design */
+/* Mirroring token card row styles */
+.storage-token-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.storage-inline-badge {
+    font-size: 9px;
+    padding: 1px 4px;
+    border-radius: 3px;
+    line-height: 1.2;
+    text-transform: uppercase;
+    font-weight: 600;
+}
+
+.storage-inline-badge--success {
+    background: var(--success-bg);
+    color: var(--success);
+    border: 1px solid var(--success-border);
+}
+
+.storage-inline-badge--info {
+    background: var(--info-bg);
+    color: var(--info);
+    border: 1px solid var(--info-border);
+}
+
+.storage-inline-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    padding: 4px;
+    border-radius: 6px;
+    transition: background-color 0.2s, color 0.2s;
+    background: transparent;
+}
+
+.storage-inline-link:hover {
+    background-color: var(--surface-veil);
+    color: var(--text);
+}
+
+/* Storage card - compact design (legacy needed for detail view?) */
+/* Keeping existing classes but they might be less used now if we switched to token-card */
 .storage-card {
     display: flex;
     align-items: flex-start;
@@ -338,7 +384,7 @@
     padding-bottom: 24px;
 }
 
-/* 
+/*
  * Storage Detail Scroll Fix for Popup Mode
  * The .developer-content has overflow-y: auto but the parent .popup-shell-action-content
  * also has overflow-y: auto, creating nested scroll containers.

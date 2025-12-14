@@ -30,6 +30,12 @@ import { z } from 'zod';
 import { getWalletSettings, SETTINGS_STORAGE_KEY, type WalletSettings } from '../lib/settings';
 import { AssetMovement, KYC } from '@keetanetwork/anchor';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
+import {
+	HISTORY_UNSEEN_STORAGE_KEY,
+	HistoryUnseenStateSchema,
+	buildHistoryUnseenScopeKey,
+	defaultHistoryUnseenState
+} from '../lib/history-unseen';
 import type {
 	MovableAsset,
 	AssetLocationLike,
@@ -158,6 +164,12 @@ const RuntimeSyncHistoryMessageSchema = z.object({
 	force: z.boolean().optional()
 });
 
+const RuntimeMarkHistorySeenSchema = z.object({
+	type: z.literal('MARK_HISTORY_SEEN'),
+	network: z.enum(['test', 'main']),
+	accountAddress: z.string().min(1)
+});
+
 const RuntimeLoadMoreHistorySchema = z.object({
 	type: z.literal('LOAD_MORE_HISTORY')
 });
@@ -202,6 +214,7 @@ const RuntimeMessageSchema = z.union([
 	RuntimeSecureStorePingSchema,
 	RuntimeSecureStoreDirectSchema,
 	RuntimeSyncHistoryMessageSchema,
+	RuntimeMarkHistorySeenSchema,
 	RuntimeLoadMoreHistorySchema,
 	RuntimeAnchorTrackOutboundSchema,
 	RuntimeAnchorFxSwapStatusSchema,
@@ -227,17 +240,116 @@ const parseRuntimeMessage = (value: unknown): RuntimeMessage | null => {
 	return (result.data);
 };
 
+const loadHistoryUnseenState = async () => {
+	try {
+		const stored = await chrome.storage.local.get([HISTORY_UNSEEN_STORAGE_KEY]);
+		const raw = (stored as { [key: string]: unknown })[HISTORY_UNSEEN_STORAGE_KEY];
+		if (raw === undefined) {
+			return (defaultHistoryUnseenState());
+		}
+
+		const parsed = HistoryUnseenStateSchema.safeParse(raw);
+		if (parsed.success) {
+			return (parsed.data);
+		}
+	} catch (error) {
+		secureLogger.warn('Failed to load unseen history state', error);
+	}
+
+	return (defaultHistoryUnseenState());
+};
+
+const persistHistoryUnseenState = async (state: unknown): Promise<void> => {
+	const parsed = HistoryUnseenStateSchema.safeParse(state);
+	if (!parsed.success) {
+		secureLogger.warn('Rejected invalid unseen history state payload', {
+			issues: parsed.error.issues
+		});
+		return;
+	}
+
+	try {
+		await chrome.storage.local.set({
+			[HISTORY_UNSEEN_STORAGE_KEY]: parsed.data
+		});
+	} catch (error) {
+		secureLogger.warn('Failed to persist unseen history state', error);
+	}
+};
+
+const updateHistoryUnseenAfterSync = async (
+	network: 'test' | 'main',
+	accountAddress: string,
+	newEntryTimestamps: number[],
+	loadMore: boolean
+): Promise<void> => {
+	if (loadMore) {
+		return;
+	}
+
+	const scopeKey = buildHistoryUnseenScopeKey({ network, accountAddress });
+	const state = await loadHistoryUnseenState();
+	const existingScope = state.stateByScope[scopeKey];
+
+	if (!existingScope) {
+		const maxTimestamp = newEntryTimestamps.length > 0
+			? Math.max(...newEntryTimestamps.filter((value) => typeof value === 'number' && Number.isFinite(value)))
+			: Date.now();
+
+		state.stateByScope[scopeKey] = {
+			count: 0,
+			lastSeenTimestamp: Number.isFinite(maxTimestamp) ? maxTimestamp : Date.now()
+		};
+		await persistHistoryUnseenState(state);
+		return;
+	}
+
+	if (newEntryTimestamps.length === 0) {
+		return;
+	}
+
+	const lastSeenTimestamp =
+		typeof existingScope.lastSeenTimestamp === 'number'
+			? existingScope.lastSeenTimestamp
+			: Date.now();
+
+	let increment = 0;
+	for (const timestamp of newEntryTimestamps) {
+		if (typeof timestamp === 'number' && Number.isFinite(timestamp) && timestamp > lastSeenTimestamp) {
+			increment += 1;
+		}
+	}
+
+	if (increment === 0) {
+		return;
+	}
+
+	state.stateByScope[scopeKey] = {
+		...existingScope,
+		count: existingScope.count + increment
+	};
+
+	await persistHistoryUnseenState(state);
+};
+
 const runHistorySyncTransaction = async (
 	client: UserClient,
 	network: 'test' | 'main',
 	accountAddress: string,
 	loadMore: boolean
 ): Promise<void> => {
+	const normalizedAccount = normalizeAccountPublicKey(accountAddress);
+	if (!normalizedAccount) {
+		return;
+	}
+
+	const newEntryTimestamps: number[] = [];
+
 	await db.transaction('rw', [db.history, db.syncState], async () => {
 		// Get current sync state
 		const syncStates = await db.syncState
 			.where('[network+accountAddress]')
-			.equals([network, accountAddress])
+			.equals([network, normalizedAccount])
 			.toArray();
 
 		const currentSyncState = syncStates[0];
@@ -291,7 +403,7 @@ const runHistorySyncTransaction = async (
 			} else {
 				await db.syncState.add({
 					network,
-					accountAddress,
+					accountAddress: normalizedAccount,
 					lastSyncTimestamp: Date.now(),
 					lastCursor: null,
 					hasMore: false
@@ -309,7 +421,7 @@ const runHistorySyncTransaction = async (
 
 			return ({
 				network,
-				accountAddress,
+				accountAddress: normalizedAccount,
 				tokenAddress: typeof record.token === 'string' ? record.token : undefined,
 				timestamp: typeof record.timestamp === 'number' ? record.timestamp : Date.now(),
 				data: record,
@@ -337,6 +449,10 @@ const runHistorySyncTransaction = async (
 		});
 
 		if (newEntries.length > 0) {
+			for (const entry of newEntries) {
+				newEntryTimestamps.push(entry.timestamp);
+			}
+
 			const addedKeys = await db.history.bulkAdd(newEntries, { allKeys: true });
 			secureLogger.debug('[PAGINATION] Added to IndexedDB:', {
 				count: newEntries.length,
@@ -349,7 +465,7 @@ const runHistorySyncTransaction = async (
 		// Update sync state with new cursor and hasMore flag
 		const syncStateUpdate = {
 			network,
-			accountAddress,
+			accountAddress: normalizedAccount,
 			lastSyncTimestamp: Date.now(),
 			lastCursor: historyPage.cursor,
 			hasMore: historyPage.hasMore
@@ -365,6 +481,8 @@ const runHistorySyncTransaction = async (
 
 		secureLogger.debug('[PAGINATION] Sync complete');
 	});
+
+	await updateHistoryUnseenAfterSync(network, normalizedAccount, newEntryTimestamps, loadMore);
 };
 
 const createAssetMovementClientForSession = async () => {
@@ -915,7 +1033,29 @@ chrome.runtime.onMessage.addListener(
 			sendResponse({ ok: true });
 
 			// Run sync in background
-			void syncHistory(runtimeMessage.force);
+			void syncHistory(false);
+
+			return (true);
+		} else if (runtimeMessage.type === 'MARK_HISTORY_SEEN') {
+			sendResponse({ ok: true });
+
+			const normalizedAccount = normalizeAccountPublicKey(runtimeMessage.accountAddress);
+			if (!normalizedAccount) {
+				return (true);
+			}
+
+			void (async () => {
+				const scopeKey = buildHistoryUnseenScopeKey({
+					network: runtimeMessage.network,
+					accountAddress: normalizedAccount
+				});
+				const state = await loadHistoryUnseenState();
+				state.stateByScope[scopeKey] = {
+					count: 0,
+					lastSeenTimestamp: Date.now()
+				};
+				await persistHistoryUnseenState(state);
+			})();
 
 			return (true);
 		} else if (runtimeMessage.type === 'LOAD_MORE_HISTORY') {
