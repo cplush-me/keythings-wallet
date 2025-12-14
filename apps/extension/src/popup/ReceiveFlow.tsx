@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Copy, Check } from 'lucide-react';
+import { Copy, Check, X } from 'lucide-react';
 import { QRCode } from 'react-qrcode-logo';
 import { Button } from '@keythings/extension-ui';
 import { PopupPageHeader } from './components/PopupPageHeader';
+import ActionButton from './components/ActionButton';
 import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
@@ -241,16 +242,14 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 	useEffect(() => {
 		if (onFooterChange) {
 			onFooterChange(
-				<Button
+				<ActionButton
 					type="button"
+					label="Close"
+					icon={<X size={18} />}
 					variant="primary"
-					size="default"
-					className="receive-close-btn"
+					fullWidth
 					onClick={onBack}
-					style={{ width: '100%' }}
-				>
-					Close
-				</Button>
+				/>
 			);
 		}
 

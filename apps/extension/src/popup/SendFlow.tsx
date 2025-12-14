@@ -54,7 +54,7 @@ import ActionButton from './components/ActionButton';
 import AutoFitText from './components/AutoFitText';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import { FromSelector } from './components/FromSelector';
-import { PayoutMethodSelector } from './components/PayoutMethodSelector';
+
 import { PayoutMethodStep } from './components/PayoutMethodStep';
 import { PopupShellAction } from './components/PopupShellAction';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/useSlidingPanels';
@@ -2183,16 +2183,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 
 		if (step === 'result') {
-			return (
-				<Button
-					type="button"
-					variant="primary"
-					className="w-full"
-					onClick={handleClose}
-				>
-					Close
-				</Button>
-			);
+			return null;
 		}
 
 		if (step === 'payout') {

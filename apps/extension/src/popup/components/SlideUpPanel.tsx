@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@keythings/extension-ui';
 
@@ -19,37 +19,13 @@ export const SlideUpPanel: React.FC<SlideUpPanelProps> = ({
 	className = '',
 	showCloseButton = true
 }) => {
-	const panelRef = useRef<HTMLDivElement>(null);
-	const previousActiveElement = useRef<HTMLElement | null>(null);
-
-	// Focus management
-	useEffect(() => {
-		if (isOpen) {
-			previousActiveElement.current = document.activeElement as HTMLElement;
-			// Small timeout to ensure DOM is rendered and transition started
-			setTimeout(() => {
-				panelRef.current?.focus();
-			}, 50);
-			document.body.style.overflow = 'hidden';
-		} else {
-			document.body.style.overflow = '';
-			if (previousActiveElement.current) {
-				previousActiveElement.current.focus();
-			}
+	React.useEffect(() => {
+		if (!isOpen) {
+			return;
 		}
 
-		return () => {
-			document.body.style.overflow = '';
-		};
-	}, [isOpen]);
-
-	// Keyboard handling
-	useEffect(() => {
-		const handleKeyDown = (e: KeyboardEvent) => {
-			if (!isOpen) return;
-
-			if (e.key === 'Escape') {
-				e.preventDefault();
+		const handleKeyDown = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') {
 				onClose();
 			}
 		};
@@ -58,29 +34,23 @@ export const SlideUpPanel: React.FC<SlideUpPanelProps> = ({
 		return () => document.removeEventListener('keydown', handleKeyDown);
 	}, [isOpen, onClose]);
 
-	if (!isOpen) return null;
+	if (!isOpen) {
+		return null;
+	}
 
 	return (
-		<div
-			className="slide-up-panel-backdrop"
-			onClick={onClose}
-			role="presentation"
-			style={{ animation: 'fadeIn 0.2s ease-out' }}
-		>
+		<div className="slide-up-panel-backdrop" role="presentation" onClick={onClose}>
 			<div
-				ref={panelRef}
 				className={`slide-up-panel ${className}`}
-				onClick={(e) => e.stopPropagation()}
 				role="dialog"
 				aria-modal="true"
-				aria-labelledby={title ? "slide-up-panel-title" : undefined}
-				tabIndex={-1}
-				style={{ animation: 'slideUp 0.25s ease-out' }}
+				aria-label={title || 'Dialog'}
+				onClick={(e) => e.stopPropagation()}
 			>
 				{(title || showCloseButton) && (
 					<div className="slide-up-panel-header">
 						{title && (
-							<h3 id="slide-up-panel-title" className="slide-up-panel-title">
+							<h3 className="slide-up-panel-title" aria-hidden="true">
 								{title}
 							</h3>
 						)}
@@ -90,17 +60,15 @@ export const SlideUpPanel: React.FC<SlideUpPanelProps> = ({
 								variant="ghost"
 								size="icon"
 								className="slide-up-panel-close"
-								onClick={onClose}
 								aria-label="Close panel"
+								onClick={onClose}
 							>
 								<X size={20} />
 							</Button>
 						)}
 					</div>
 				)}
-				<div className="slide-up-panel-content">
-					{children}
-				</div>
+				<div className="slide-up-panel-content">{children}</div>
 			</div>
 		</div>
 	);

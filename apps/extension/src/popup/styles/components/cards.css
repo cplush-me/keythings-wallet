@@ -983,11 +983,7 @@
   vertical-align: middle;
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
+
 
 .storage-address-link {
   color: var(--info);

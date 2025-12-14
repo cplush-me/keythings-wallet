@@ -167,11 +167,20 @@
     position: relative;
     display: flex;
     align-items: center;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    transition: border-color var(--anim-short) ease, box-shadow var(--anim-short) ease;
+}
+
+.profile-search-field:focus-within {
+    border-color: var(--accent-muted);
+    box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .profile-search-icon {
     position: absolute;
-    right: 10px;
+    left: 12px;
     top: 50%;
     transform: translateY(-50%);
     color: var(--muted);
@@ -179,14 +188,28 @@
 }
 
 .profile-search-input {
-    padding-left: var(--control-padding-inline);
-    padding-right: 68px;
+    flex: 1;
+    padding-left: 40px;
+    padding-right: 44px;
     min-height: var(--control-height);
+    background: transparent;
+    border: none;
+    border-radius: 12px;
+    font-size: var(--font-size-sm);
+    color: var(--text);
+}
+
+.profile-search-input:focus {
+    outline: none;
+}
+
+.profile-search-input::placeholder {
+    color: var(--muted);
 }
 
 .profile-search-clear {
     position: absolute;
-    right: 38px;
+    right: 8px;
     top: 50%;
     transform: translateY(-50%);
     display: inline-flex;
@@ -195,17 +218,16 @@
     width: 28px;
     height: 28px;
     border-radius: 8px;
-    border: 1px solid var(--glass-border);
-    background: var(--glass-overlay);
+    border: none;
+    background: var(--surface-veil);
     color: var(--muted);
     cursor: pointer;
-    transition: background var(--anim-short) ease, color var(--anim-short) ease, border-color var(--anim-short) ease;
+    transition: background var(--anim-short) ease, color var(--anim-short) ease;
 }
 
 .profile-search-clear:hover,
 .profile-search-clear:focus-visible {
-    background: var(--glass-surface);
-    border-color: var(--accent-muted);
+    background: var(--surface-veil-bold);
     color: var(--text);
     outline: none;
 }
@@ -261,7 +283,32 @@
     border-radius: var(--radius-md);
     border: 1px solid var(--glass-border);
     background: var(--glass-bg);
+    position: relative;
     box-sizing: border-box;
+}
+
+.profile-card-edit-button {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+    cursor: pointer;
+    padding: 6px 10px;
+    border-radius: 8px;
+    transition: all var(--anim-short) ease;
+    z-index: 10;
+}
+
+.profile-card-edit-button:hover {
+    background: var(--surface-veil);
+    color: var(--text);
 }
 
 .profile-avatar-view {
@@ -310,35 +357,46 @@
 .profile-address-chip {
     display: inline-flex;
     align-items: center;
-    padding: 6px 10px;
-    border-radius: 999px;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 12px;
     border: 1px solid var(--glass-border);
     background: var(--glass-overlay);
     color: var(--muted);
     font-size: var(--font-size-xs);
     font-family: var(--font-mono);
+    cursor: default;
+    transition: all var(--anim-short) ease;
 }
 
-.profile-copy-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-    border: 1px solid var(--glass-border);
-    background: var(--glass-overlay);
-    color: var(--muted);
+.profile-address-chip--clickable {
     cursor: pointer;
-    transition: background var(--anim-short) ease, color var(--anim-short) ease, border-color var(--anim-short) ease;
+    background: var(--surface-veil);
 }
 
-.profile-copy-button:hover,
-.profile-copy-button:focus-visible {
+.profile-address-chip--clickable:hover {
     background: var(--glass-surface);
     border-color: var(--accent-muted);
     color: var(--text);
-    outline: none;
+    transform: translateY(-1px);
+}
+
+.profile-address-chip--clickable:active {
+    transform: translateY(0);
+}
+
+.profile-address-text {
+    font-family: var(--font-mono);
+    letter-spacing: 0.02em;
+}
+
+.profile-address-icon {
+    opacity: 0.7;
+}
+
+.profile-address-chip--clickable:hover .profile-address-icon {
+    opacity: 1;
+    color: var(--accent);
 }
 
 .profile-bio {

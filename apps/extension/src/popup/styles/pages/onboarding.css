@@ -5,21 +5,7 @@
    TODO: Extract to pages/onboarding.css
    ========================================================================== */
 
-.sliding-stage--animating[data-direction='forward'] .sliding-panel--current {
-  animation: journey-forward-enter var(--anim-medium) cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-}
 
-.sliding-stage--animating[data-direction='forward'] .sliding-panel--previous {
-  animation: journey-forward-exit var(--anim-medium) cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-}
-
-.sliding-stage--animating[data-direction='backward'] .sliding-panel--current {
-  animation: journey-backward-enter var(--anim-medium) cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-}
-
-.sliding-stage--animating[data-direction='backward'] .sliding-panel--previous {
-  animation: journey-backward-exit var(--anim-medium) cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-}
 
 
 .journey-stage {
@@ -693,27 +679,7 @@ video.keeta-avatar {
   z-index: 10;
 }
 
-@keyframes fadeInOut {
-  0% {
-    opacity: 0;
-    transform: translateX(-50%) translateY(-4px);
-  }
 
-  20% {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-
-  80% {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-
-  100% {
-    opacity: 0;
-    transform: translateX(-50%) translateY(-4px);
-  }
-}
 
 .wallet-list {
   display: flex;

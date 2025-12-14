@@ -1400,59 +1400,81 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 								</div>
 							) : (
 								<div className="journey-input-group">
-									<label htmlFor="walletSelect">Select wallet</label>
-									<div className="relative">
-										<button
-											type="button"
-											id="walletSelect"
-											onClick={() => setShowWalletPicker(true)}
-											className="flex h-10 w-full items-center justify-between rounded-sm border border-glass-border bg-glass-overlay px-3 text-sm font-medium transition-colors hover:bg-glass-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-										>
-											<span className="truncate">
-												{wallets.find(w => w.id === selectedWalletId)?.name
-													? `${wallets.find(w => w.id === selectedWalletId)?.name} (${shortIdentifier(wallets.find(w => w.id === selectedWalletId)?.address || '')})`
-													: 'Select a wallet...'}
+									<label htmlFor="walletSelect" id="wallet-select-label">Select wallet</label>
+									<button
+										type="button"
+										id="walletSelect"
+										onClick={() => setShowWalletPicker(true)}
+										className="add-contact-network-control"
+										aria-haspopup="dialog"
+										aria-expanded={showWalletPicker}
+										aria-controls="wallet-picker-menu"
+										aria-labelledby="wallet-select-label"
+									>
+										<div className="add-contact-network-icon" aria-hidden="true">
+											<Wallet size={20} />
+										</div>
+										<span className="add-contact-network-select-text">
+											<span className="add-contact-network-select-label">
+												{wallets.find(w => w.id === selectedWalletId)?.name || 'Select a wallet...'}
 											</span>
-											<ChevronDown size={16} className="text-muted-foreground ml-2 flex-shrink-0" />
-										</button>
-									</div>
+											{wallets.find(w => w.id === selectedWalletId)?.address && (
+												<span className="add-contact-network-select-subtitle">
+													{shortIdentifier(wallets.find(w => w.id === selectedWalletId)!.address)}
+												</span>
+											)}
+										</span>
+										<ChevronDown size={16} className="add-contact-network-select-chevron" aria-hidden="true" />
+									</button>
 
 									{/* Wallet Picker Slide-up Panel */}
 									{showWalletPicker && (
-										<div className="wallet-picker-backdrop" onClick={() => setShowWalletPicker(false)}>
-											<div className="wallet-picker-panel" onClick={e => e.stopPropagation()}>
-												<div className="wallet-picker-header">
-													<h3 className="text-lg font-semibold">Select Wallet</h3>
-													<button
+										<div className="send-contacts-menu-backdrop" onClick={() => setShowWalletPicker(false)}>
+											<div
+												id="wallet-picker-menu"
+												className="send-contacts-menu"
+												role="dialog"
+												aria-modal="true"
+												onClick={(e) => e.stopPropagation()}
+											>
+												<div className="send-contacts-menu-header">
+													<h3 className="send-contacts-menu-title">Select Wallet</h3>
+													<Button
 														type="button"
+														className="send-contacts-menu-close"
 														onClick={() => setShowWalletPicker(false)}
-														className="p-2 -mr-2 text-muted-foreground hover:text-foreground"
+														aria-label="Close wallet menu"
+														variant="ghost"
 													>
-														<ChevronDown size={20} />
-													</button>
+														<ArrowLeft size={16} />
+													</Button>
 												</div>
-												<div className="wallet-picker-list">
-													{wallets.map((wallet) => (
-														<button
-															key={wallet.id}
-															type="button"
-															onClick={() => {
-																setSelectedWalletId(wallet.id);
-																setShowWalletPicker(false);
-															}}
-															className={`wallet-picker-item ${selectedWalletId === wallet.id ? 'selected' : ''}`}
-														>
-															<div className="flex flex-col items-start gap-1">
-																<span className="font-medium">{wallet.name}</span>
-																<span className="text-xs text-muted-foreground font-mono">
-																	{shortIdentifier(wallet.address)}
-																</span>
-															</div>
-															{selectedWalletId === wallet.id && (
-																<Check size={16} className="text-accent" />
-															)}
-														</button>
-													))}
+												<div className="send-contacts-menu-content">
+													<ul className="send-contacts-menu-list">
+														{wallets.map((wallet) => (
+															<li key={wallet.id}>
+																<Button
+																	type="button"
+																	className={`send-contacts-menu-item ${selectedWalletId === wallet.id ? 'send-contacts-menu-item--selected' : ''}`}
+																	onClick={() => {
+																		setSelectedWalletId(wallet.id);
+																		setShowWalletPicker(false);
+																	}}
+																	variant="surface"
+																>
+																	<div className="send-contacts-menu-avatar" aria-hidden="true">
+																		<Wallet size={20} />
+																	</div>
+																	<div className="send-contacts-menu-info">
+																		<span className="send-contacts-menu-name">{wallet.name}</span>
+																		<span className="send-contacts-menu-address">
+																			{shortIdentifier(wallet.address)}
+																		</span>
+																	</div>
+																</Button>
+															</li>
+														))}
+													</ul>
 												</div>
 											</div>
 										</div>

@@ -322,6 +322,14 @@
   gap: var(--spacing-sm);
 }
 
+.upload-hint {
+  margin: 0;
+  margin-top: var(--spacing-sm);
+  font-size: var(--font-size-xs);
+  color: var(--muted);
+  text-align: center;
+}
+
 .change-button {
   flex: 1;
   display: flex;

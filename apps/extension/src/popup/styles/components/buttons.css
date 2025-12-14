@@ -205,3 +205,14 @@
 .keeta-theme[data-theme='light'] .action-btn--ghost {
   border-color: var(--border-mid);
 }
+
+.action-btn--outline {
+  background: transparent;
+  border: 1px solid var(--border-mid);
+  color: var(--text);
+}
+
+.action-btn--outline:hover {
+  border-color: var(--text);
+  background: var(--surface-veil);
+}

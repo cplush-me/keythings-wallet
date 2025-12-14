@@ -10,6 +10,7 @@ import { secureLogger } from '~/lib/secure-logger';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import { formatTokenAmountWithCommas } from '~/lib/keeta-amount-utils';
 import { useBaseTokenInfo } from '~/lib/token-service';
+import './styles/pages/create-storage.css';
 
 const StoragePermissionSchema = z.enum(['ACCESS', 'STORAGE_DEPOSIT', 'STORAGE_CAN_HOLD']);
 

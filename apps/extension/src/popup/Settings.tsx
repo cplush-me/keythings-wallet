@@ -10,7 +10,12 @@ import {
 	LockKeyhole,
 	Settings,
 	ShieldCheck,
-	Trash2
+	Trash2,
+	Languages,
+	Type,
+	PanelLeft,
+	Palette,
+	ChevronRight
 } from 'lucide-react';
 import { applyWalletPreferencesToDom } from './applyWalletPreferences';
 import { CLIPBOARD_CLEAR_DELAY_MS, copyTextToClipboardSecure } from '~/lib/clipboard';
@@ -21,13 +26,23 @@ import {
 	secureStoreRemove
 } from '~/lib/secure-store';
 import { sessionManager } from '~/lib/session-manager';
-import { DEFAULT_WALLET_SETTINGS, getWalletSettings, saveWalletSettings, type WalletFontFamily, type WalletSettings } from '~/lib/settings';
+import {
+	DEFAULT_WALLET_SETTINGS,
+	getWalletSettings,
+	saveWalletSettings,
+	type WalletFontFamily,
+	type WalletSettings,
+	type WalletTheme,
+	type WalletLanguage,
+	type WalletDefaultLayout
+} from '~/lib/settings';
 import { getActiveId, loadWallets, saveWallets, setActiveId } from '~/lib/wallet-store';
 import type { WalletMeta } from '~/lib/wallet-store';
 import { secureLogger } from '~/lib/secure-logger';
 import { Button, Checkbox, Input, Toggle } from '@keythings/extension-ui';
 import ActionButton from './components/ActionButton';
 import { PopupShellAction } from './components/PopupShellAction';
+import { PopupPageHeader } from './components/PopupPageHeader';
 
 
 const AUTO_LOCK_OPTIONS = [1, 5, 10, 30, 60];
@@ -45,9 +60,58 @@ const HEX_PLACEHOLDER_ROWS = Array.from({ length: 4 }, () =>
 const SEED_PLACEHOLDER_WORDS = Array.from({ length: 24 }, () => '••••••••');
 const CLIPBOARD_CLEAR_SECONDS = Math.max(1, Math.round(CLIPBOARD_CLEAR_DELAY_MS / 1000));
 
+type PreferenceOption<T extends string> = { value: T; label: string; description?: string };
+
+const THEME_OPTIONS: PreferenceOption<WalletTheme>[] = [
+	{ value: 'light', label: 'Light' },
+	{ value: 'dark', label: 'Dark' },
+	{ value: 'dawn', label: 'Solarized Dawn' }
+];
+
+const LANGUAGE_OPTIONS: PreferenceOption<WalletLanguage>[] = [
+	{ value: 'en', label: 'English' },
+	{ value: 'es', label: 'Spanish' },
+	{ value: 'fr', label: 'French' },
+	{ value: 'de', label: 'German' }
+];
+
+const FONT_FAMILY_OPTIONS: PreferenceOption<WalletFontFamily>[] = [
+	{ value: 'mono', label: 'Mono (Developer)' }
+];
+
+const NETWORK_OPTIONS: PreferenceOption<'test' | 'main'>[] = [
+	{ value: 'test', label: 'Keeta Testnet' },
+	{ value: 'main', label: 'Keeta Mainnet' }
+];
+
+const LAYOUT_OPTIONS: PreferenceOption<WalletDefaultLayout>[] = [
+	{ value: 'popup', label: 'Popup' },
+	{ value: 'sidepanel', label: 'Side Panel' }
+];
+
+const getOptionLabel = <T extends string>(
+	options: PreferenceOption<T>[],
+	value: T,
+	fallback: string
+): string => options.find((option) => option.value === value)?.label ?? fallback;
+
+const getThemeLabel = (value: WalletTheme): string => getOptionLabel(THEME_OPTIONS, value, 'Solarized Dawn');
+const getLanguageLabel = (value: WalletLanguage): string => getOptionLabel(LANGUAGE_OPTIONS, value, 'English');
+const getFontFamilyLabel = (value: WalletFontFamily): string => {
+	if (value === 'rounded') {
+		return 'Roboto (Clean)';
+	}
+	return getOptionLabel(FONT_FAMILY_OPTIONS, value, 'Roboto (Clean)');
+};
+const getLayoutLabel = (value: WalletDefaultLayout): string => getOptionLabel(LAYOUT_OPTIONS, value, 'Popup');
+const getNetworkLabel = (value: 'test' | 'main'): string => getOptionLabel(NETWORK_OPTIONS, value, 'Keeta Testnet');
+
 type SettingsPanelProps = {
 	onClose: () => void;
 	onWalletDeleted: () => void;
+
+	currentNetwork?: 'test' | 'main';
+	onNetworkChange?: (network: 'test' | 'main') => void;
 };
 
 type ExportTarget = 'hex' | 'seed';
@@ -71,13 +135,6 @@ type RevealResult =
 	};
 
 const initialFeedback: FeedbackState = { type: 'info', message: '' };
-
-const VIEW_TITLES: Record<SettingsView, string> = {
-	overview: 'Wallet settings',
-	'export-hex': 'Export hex key',
-	'export-seed': 'Export seed phrase',
-	delete: 'Delete wallet'
-};
 
 function useFeedback() {
 	const [feedback, setFeedback] = React.useState<FeedbackState>(initialFeedback);
@@ -157,11 +214,14 @@ const getSeedRows = (value: string | null): string[][] => {
 	return rows;
 };
 
-const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted }) => {
+const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted, currentNetwork, onNetworkChange }) => {
 	const [settings, setSettings] = React.useState<WalletSettings>(DEFAULT_WALLET_SETTINGS);
 	const [activeWallet, setActiveWallet] = React.useState<WalletMeta | null>(null);
 	const [loading, setLoading] = React.useState(true);
-	const [showAutoLockDropdown, setShowAutoLockDropdown] = React.useState(false);
+
+	// Dropdown states
+	const [openDropdown, setOpenDropdown] = React.useState<string | null>(null);
+
 	const { feedback, showFeedback, clear } = useFeedback();
 	const [view, setView] = React.useState<SettingsView>('overview');
 	const [previousView, setPreviousView] = React.useState<SettingsView | null>(null);
@@ -195,6 +255,18 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 	const deletePasswordInputId = React.useId();
 	const hexRows = React.useMemo(() => getHexRows(hexExport.value), [hexExport.value]);
 	const seedRows = React.useMemo(() => getSeedRows(seedExport.value), [seedExport.value]);
+
+	const applyPreferencesToDocument = React.useCallback(
+		(next: WalletSettings) => {
+			const container = document.getElementById('root');
+			applyWalletPreferencesToDom(container, {
+				theme: next.theme,
+				language: next.language,
+				fontFamily: next.fontFamily
+			});
+		},
+		[]
+	);
 
 	const scrubExportSecrets = React.useCallback(() => {
 		setHexExport((previous) => {
@@ -243,6 +315,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 				]);
 
 				setSettings(storedSettings);
+				applyPreferencesToDocument(storedSettings);
 				const wallet = wallets.find((item) => item.id === activeId) || null;
 				setActiveWallet(wallet || null);
 			} catch (error) {
@@ -254,23 +327,23 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 		};
 
 		load();
-	}, [showFeedback]);
+	}, [applyPreferencesToDocument, showFeedback]);
 
 	React.useEffect(() => {
 		const handleClickOutside = (event: MouseEvent) => {
 			const target = event.target as Element;
 			if (!target.closest('.settings-dropdown')) {
-				setShowAutoLockDropdown(false);
+				setOpenDropdown(null);
 			}
 		};
 
-		if (!showAutoLockDropdown) {
+		if (!openDropdown) {
 			return;
 		}
 
 		document.addEventListener('mousedown', handleClickOutside);
 		return () => document.removeEventListener('mousedown', handleClickOutside);
-	}, [showAutoLockDropdown]);
+	}, [openDropdown]);
 
 	React.useEffect(() => {
 		return () => {
@@ -320,7 +393,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 
 	React.useEffect(() => {
 		if (view !== 'overview') {
-			setShowAutoLockDropdown(false);
+			setOpenDropdown(null);
 		}
 		if (view !== 'export-hex') {
 			setHexPassword('');
@@ -347,7 +420,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 			if (view === 'export-hex' || view === 'export-seed') {
 				scrubExportSecrets();
 			}
-			setShowAutoLockDropdown(false);
+			setOpenDropdown(null);
 			setPreviousView(view);
 			setView(next);
 			setDirection(next === 'overview' ? 'backward' : 'forward');
@@ -368,15 +441,13 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 			const updated = await saveWalletSettings({ autoLockMinutes: value });
 			setSettings(updated);
 			sessionManager.setLockTimeoutMinutes(updated.autoLockMinutes);
-			setShowAutoLockDropdown(false);
+			setOpenDropdown(null);
 			showFeedback('success', `Auto-lock updated to ${formatMinutesLabel(updated.autoLockMinutes)}.`);
 		} catch (error) {
 			secureLogger.warn('Failed to update auto-lock duration:', error);
 			showFeedback('error', 'Could not update auto-lock duration.');
 		}
 	};
-
-
 
 	const handleRequirePasswordToggle = (next: boolean) => {
 		(async () => {
@@ -409,6 +480,90 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 			} catch (error) {
 				secureLogger.warn('Failed to update unlocked seed persistence setting:', error);
 				showFeedback('error', 'Could not update session persistence setting.');
+			}
+		})();
+	};
+
+	// Preference Handlers
+	const handleThemeSelect = (value: WalletTheme) => {
+		(async () => {
+			try {
+				const updated = await saveWalletSettings({
+					theme: value
+				});
+				setSettings(updated);
+				applyPreferencesToDocument(updated);
+				setOpenDropdown(null);
+				showFeedback('success', `Theme set to ${getThemeLabel(value)}.`);
+			} catch (error) {
+				secureLogger.warn('Failed to update theme preference:', error);
+				showFeedback('error', 'Could not update theme preference.');
+			}
+		})();
+	};
+
+	const handleLanguageSelect = (value: WalletLanguage) => {
+		(async () => {
+			try {
+				const updated = await saveWalletSettings({
+					language: value
+				});
+				setSettings(updated);
+				applyPreferencesToDocument(updated);
+				setOpenDropdown(null);
+				showFeedback('success', `Language set to ${getLanguageLabel(value)}.`);
+			} catch (error) {
+				secureLogger.warn('Failed to update language preference:', error);
+				showFeedback('error', 'Could not update language preference.');
+			}
+		})();
+	};
+
+	const handleFontFamilySelect = (value: WalletFontFamily) => {
+		(async () => {
+			try {
+				const updated = await saveWalletSettings({
+					fontFamily: value
+				});
+				setSettings(updated);
+				applyPreferencesToDocument(updated);
+				setOpenDropdown(null);
+				showFeedback('success', `Font family set to ${getFontFamilyLabel(value)}.`);
+			} catch (error) {
+				secureLogger.warn('Failed to update font family preference:', error);
+				showFeedback('error', 'Could not update font family.');
+			}
+		})();
+	};
+
+	const handleLayoutSelect = (value: WalletDefaultLayout) => {
+		(async () => {
+			try {
+				const updated = await saveWalletSettings({
+					defaultLayout: value
+				});
+				setSettings(updated);
+				setOpenDropdown(null);
+				showFeedback('success', `Layout set to ${getLayoutLabel(value)}.`);
+
+				if (
+					value === 'sidepanel' &&
+					typeof chrome !== 'undefined' &&
+					chrome.windows?.getCurrent &&
+					chrome.sidePanel?.open
+				) {
+					try {
+						const window = await chrome.windows.getCurrent();
+						if (window.id) {
+							await chrome.sidePanel.open({ windowId: window.id });
+						}
+					} catch (error) {
+						secureLogger.warn('Failed to open side panel immediately:', error);
+					}
+				}
+			} catch (error) {
+				secureLogger.warn('Failed to update layout preference:', error);
+				showFeedback('error', 'Could not update layout preference.');
 			}
 		})();
 	};
@@ -701,6 +856,60 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 		onClose();
 	};
 
+	const toggleDropdown = (id: string) => {
+		setOpenDropdown(current => current === id ? null : id);
+	};
+
+	const renderDropdown = <T extends string>(
+		id: string,
+		options: PreferenceOption<T>[],
+		currentValue: T,
+		onSelect: (value: T) => void,
+		icon: React.ReactNode,
+		label: string
+	) => {
+		const isOpen = openDropdown === id;
+		return (
+			<div className="settings-dropdown">
+				<Button
+					type="button"
+					className="settings-dropdown-trigger"
+					onClick={() => toggleDropdown(id)}
+					variant="surface"
+				>
+					<div className="settings-dropdown-content">
+						{icon}
+						<span>{label}</span>
+						<ChevronDown
+							size={16}
+							className={`settings-dropdown-chevron ${isOpen ? 'settings-dropdown-chevron--open' : ''}`}
+						/>
+					</div>
+				</Button>
+				{isOpen && (
+					<div className="settings-dropdown-menu">
+						{options.map((option) => (
+							<Button
+								key={option.value}
+								type="button"
+								className={`settings-dropdown-option ${currentValue === option.value ? 'settings-dropdown-option--selected' : ''}`}
+								onClick={() => {
+									onSelect(option.value);
+								}}
+								variant="surface"
+							>
+								{icon && React.cloneElement(icon as React.ReactElement<{ className?: string }>, { className: 'settings-dropdown-option-icon' })}
+								<div className="settings-dropdown-option-text">
+									<span className="settings-dropdown-option-name">{option.label}</span>
+								</div>
+							</Button>
+						))}
+					</div>
+				)}
+			</div>
+		);
+	};
+
 	const renderOverview = () => (
 		<div className="wallet-settings-scroll">
 			{loading ? (
@@ -710,20 +919,111 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 				</div>
 			) : (
 				<div className="wallet-settings-groups">
-					<div className="wallet-settings-item">
+					{/* General Section */}
+					<div className="settings-section">
 						<header>
-							<Clock size={16} />
-							<h3>Auto-lock</h3>
+							<h3>General</h3>
 						</header>
+
+						{/* Network */}
+						{currentNetwork && onNetworkChange && (
+							<div className="settings-toggle">
+								<div className="settings-toggle-text">
+									<span>Network</span>
+									<p>Switch between Testnet and Mainnet.</p>
+								</div>
+								{renderDropdown(
+									'network',
+									NETWORK_OPTIONS,
+									currentNetwork,
+									onNetworkChange,
+									<div className={`network-status-dot ${currentNetwork === 'main' ? 'bg-green-500' : 'bg-yellow-500'}`} style={{ width: 8, height: 8, borderRadius: '50%', marginRight: 8 }} />,
+									getNetworkLabel(currentNetwork)
+								)}
+							</div>
+						)}
+
+						{/* Theme */}
 						<div className="settings-toggle">
 							<div className="settings-toggle-text">
-								<p>Choose how long the wallet stays unlocked after activity.</p>
+								<span>Theme</span>
+								<p>Choose a theme for the wallet UI.</p>
+							</div>
+							{renderDropdown(
+								'theme',
+								THEME_OPTIONS,
+								settings.theme,
+								handleThemeSelect,
+								<Palette size={16} className="settings-dropdown-icon" />,
+								getThemeLabel(settings.theme)
+							)}
+						</div>
+
+						{/* Layout */}
+						<div className="settings-toggle">
+							<div className="settings-toggle-text">
+								<span>Layout</span>
+								<p>Choose how the wallet opens.</p>
+							</div>
+							{renderDropdown(
+								'layout',
+								LAYOUT_OPTIONS,
+								settings.defaultLayout,
+								handleLayoutSelect,
+								<PanelLeft size={16} className="settings-dropdown-icon" />,
+								getLayoutLabel(settings.defaultLayout)
+							)}
+						</div>
+
+						{/* Language */}
+						<div className="settings-toggle">
+							<div className="settings-toggle-text">
+								<span>Language</span>
+								<p>Choose your preferred language.</p>
+							</div>
+							{renderDropdown(
+								'language',
+								LANGUAGE_OPTIONS,
+								settings.language,
+								handleLanguageSelect,
+								<Languages size={16} className="settings-dropdown-icon" />,
+								getLanguageLabel(settings.language)
+							)}
+						</div>
+
+						{/* Font Family */}
+						<div className="settings-toggle">
+							<div className="settings-toggle-text">
+								<span>Font Family</span>
+								<p>Pick the typeface you want.</p>
+							</div>
+							{renderDropdown(
+								'fontFamily',
+								FONT_FAMILY_OPTIONS,
+								settings.fontFamily,
+								handleFontFamilySelect,
+								<Type size={16} className="settings-dropdown-icon" />,
+								getFontFamilyLabel(settings.fontFamily)
+							)}
+						</div>
+					</div>
+
+					{/* Security Section */}
+					<div className="settings-section">
+						<header>
+							<h3>Security</h3>
+						</header>
+
+						<div className="settings-toggle">
+							<div className="settings-toggle-text">
+								<span>Auto-lock</span>
+								<p>Timer to lock wallet after inactivity.</p>
 							</div>
 							<div className="settings-dropdown">
 								<Button
 									type="button"
 									className="settings-dropdown-trigger"
-									onClick={() => setShowAutoLockDropdown(!showAutoLockDropdown)}
+									onClick={() => toggleDropdown('autolock')}
 									variant="surface"
 								>
 									<div className="settings-dropdown-content">
@@ -731,19 +1031,17 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 										<span>{formatMinutesLabel(settings.autoLockMinutes)}</span>
 										<ChevronDown
 											size={16}
-											className={`settings-dropdown-chevron ${showAutoLockDropdown ? 'settings-dropdown-chevron--open' : ''
-											}`}
+											className={`settings-dropdown-chevron ${openDropdown === 'autolock' ? 'settings-dropdown-chevron--open' : ''}`}
 										/>
 									</div>
 								</Button>
-								{showAutoLockDropdown && (
+								{openDropdown === 'autolock' && (
 									<div className="settings-dropdown-menu">
 										{AUTO_LOCK_OPTIONS.map((option) => (
 											<Button
 												key={option}
 												type="button"
-												className={`settings-dropdown-option ${settings.autoLockMinutes === option ? 'settings-dropdown-option--selected' : ''
-												}`}
+												className={`settings-dropdown-option ${settings.autoLockMinutes === option ? 'settings-dropdown-option--selected' : ''}`}
 												onClick={() => handleAutoLockChange(option)}
 												variant="surface"
 											>
@@ -757,16 +1055,11 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 								)}
 							</div>
 						</div>
-					</div>
 
-					<div className="wallet-settings-item">
-						<header>
-							<ShieldCheck size={16} />
-							<h3>Password per transaction</h3>
-						</header>
 						<div className="settings-toggle">
 							<div className="settings-toggle-text">
-								<p>Require your password every time you send assets.</p>
+								<span>Password per transaction</span>
+								<p>Require password for sending.</p>
 							</div>
 							<Toggle
 								aria-label="Require password per transaction"
@@ -774,16 +1067,11 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 								onCheckedChange={handleRequirePasswordToggle}
 							/>
 						</div>
-					</div>
 
-					<div className="wallet-settings-item">
-						<header>
-							<LockKeyhole size={16} />
-							<h3>Stay unlocked after restart</h3>
-						</header>
 						<div className="settings-toggle">
 							<div className="settings-toggle-text">
-								<p>Use encrypted cache to keep wallet unlocked after restarts. Turn off on shared devices.</p>
+								<span>Stay unlocked after restart</span>
+								<p>Keep unlocked (less secure).</p>
 							</div>
 							<Toggle
 								aria-label="Stay unlocked after restart"
@@ -793,48 +1081,48 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 						</div>
 					</div>
 
-
-
-					<div className="wallet-settings-item">
+					{/* Data & Privacy Section */}
+					<div className="settings-section">
 						<header>
-							<KeyRound size={16} />
-							<h3>Manage keys</h3>
+							<h3>Data & Privacy</h3>
 						</header>
-						<p>Export or remove sensitive key material from this device.</p>
 						<div className="settings-actions">
-							<div className="settings-actions-row">
-								<ActionButton
-									type="button"
-									label="Export hex key"
-									icon={<FileCode2 size={16} />}
-									variant="primary"
-									fullWidth
-									align="start"
-
-									onClick={handleExportHex}
-								/>
-								<ActionButton
-									type="button"
-									label="Export seed phrase"
-									icon={<FileText size={16} />}
-									variant="primary"
-									fullWidth
-									align="start"
-
-									onClick={handleExportSeedPhrase}
-								/>
-							</div>
 							<ActionButton
 								type="button"
-								label="Delete current wallet"
-								icon={<Trash2 size={16} />}
-								variant="danger"
+								label="Export hex key"
+								icon={<FileCode2 size={16} />}
+								variant="outline"
 								fullWidth
-								align="start"
-
-								onClick={handleDeleteWallet}
+								align="center"
+								onClick={handleExportHex}
+							/>
+							<ActionButton
+								type="button"
+								label="Export seed phrase"
+								icon={<FileText size={16} />}
+								variant="outline"
+								fullWidth
+								align="center"
+								onClick={handleExportSeedPhrase}
 							/>
 						</div>
+					</div>
+
+					{/* Danger Zone */}
+					<div className="settings-section settings-section--danger">
+						<header>
+							<h3 className="text-danger">Danger Zone</h3>
+						</header>
+						<p>Irreversible actions.</p>
+						<ActionButton
+							type="button"
+							label="Delete current wallet"
+							icon={<Trash2 size={16} />}
+							variant="danger"
+							fullWidth
+							align="center"
+							onClick={handleDeleteWallet}
+						/>
 					</div>
 
 				</div>
@@ -1099,11 +1387,16 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted 
 
 	return (
 		<PopupShellAction
-			title={view === 'overview' ? "Wallet settings" : undefined}
-			titleIcon={view === 'overview' ? <Settings size={16} /> : undefined}
 			onBack={handleBack}
 		>
 			<div className="wallet-settings">
+				{view === 'overview' && (
+					<PopupPageHeader
+						title="Settings"
+						subtitle="Manage preferences and security"
+					/>
+				)}
+
 				{feedback.type !== 'info' && feedback.message ? (
 					<div className={`journey-feedback journey-feedback--${feedback.type}`} role="status">
 						{feedback.message}

@@ -11,6 +11,7 @@ interface PopupShellActionProps {
 	footer?: React.ReactNode;
 	children: React.ReactNode;
 	className?: string;
+	noPadding?: boolean;
 }
 
 export const PopupShellAction: React.FC<PopupShellActionProps> = ({
@@ -20,7 +21,8 @@ export const PopupShellAction: React.FC<PopupShellActionProps> = ({
 	progress,
 	footer,
 	children,
-	className
+	className,
+	noPadding
 }) => {
 	const isSidePanel = React.useMemo(() => {
 		if (typeof window === 'undefined') return false;
@@ -78,7 +80,7 @@ export const PopupShellAction: React.FC<PopupShellActionProps> = ({
 			)}
 
 			{/* Scrollable Content */}
-			<div className="popup-shell-action-content">
+			<div className={`popup-shell-action-content ${noPadding ? 'popup-shell-action-content--no-padding' : ''}`}>
 				{children}
 			</div>
 

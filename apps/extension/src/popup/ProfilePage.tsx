@@ -12,6 +12,7 @@ import ActionButton from './components/ActionButton';
 import { useUserClient } from '~/lib/use-user-client';
 import { useMountedRef } from '~/lib/use-mounted-ref';
 import { getProfileInfo, getProfileInfoForAddress, type ProfileInfo } from '~/lib/profile-update';
+import { addContact } from '~/lib/contacts';
 import { fetchCertificatesForAccount } from '~/lib/certificate-service';
 import { secureLogger } from '~/lib/secure-logger';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
@@ -28,9 +29,10 @@ type ProfilePageProps = {
 	onEdit: () => void;
 	onAddContact?: (address: string) => void;
 	onFooterChange?: (footer: React.ReactNode | null) => void;
+	onContactAdded?: () => void;
 };
 
-export default function ProfilePage({ onEdit, onAddContact, onFooterChange }: ProfilePageProps) {
+export default function ProfilePage({ onEdit, onAddContact, onFooterChange, onContactAdded }: ProfilePageProps) {
 	const { client, account } = useUserClient();
 	const mountedRef = useMountedRef();
 
@@ -168,24 +170,45 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange }: Pr
 	};
 
 	// Handle add to contacts
-	const handleAddToContacts = useCallback(() => {
+	const handleAddToContacts = useCallback(async () => {
 		if (searchedAddress && onAddContact) {
-			onAddContact(searchedAddress);
+			const displayName = profile?.displayName;
+			if (displayName && displayName !== 'Anonymous' && displayName.trim().length > 0) {
+				// We have a name, save immediately
+				setLoading(true);
+				try {
+					await addContact({
+						name: displayName,
+						address: searchedAddress,
+						network: 'keeta' // Defaulting to keeta for now as profiles are keeta-specific
+					});
+
+					// Change button state or notify
+					if (onContactAdded) {
+						onContactAdded();
+					} else {
+						// If no callback, maybe show checkmark on button?
+						// For now, let's just reload so the "Add to Contacts" button might go away or change
+					}
+				} catch (error) {
+					secureLogger.warn('Failed to quick add contact', error);
+					// Fallback to manual add if quick add fails
+					onAddContact(searchedAddress);
+				} finally {
+					if (mountedRef.current) {
+						setLoading(false);
+					}
+				}
+			} else {
+				// No name, navigate to add contact form
+				onAddContact(searchedAddress);
+			}
 		}
-	}, [onAddContact, searchedAddress]);
+	}, [onAddContact, searchedAddress, profile, onContactAdded, mountedRef]);
 
 	const footerContent = React.useMemo(() => {
 		if (isOwnProfile) {
-			return (
-				<ActionButton
-					label="Edit Profile"
-					icon={<Edit2 size={16} />}
-					onClick={onEdit}
-					variant="primary"
-					fullWidth
-					disabled={loading}
-				/>
-			);
+			return null;
 		}
 
 		return (
@@ -233,6 +256,7 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange }: Pr
 			{/* Search Bar */}
 			<div className="profile-search">
 				<div className="profile-search-field">
+					<Search size={16} className="profile-search-icon" aria-hidden="true" />
 					<Input
 						placeholder="Search a profile using a valid Keeta address"
 						value={searchQuery}
@@ -258,7 +282,6 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange }: Pr
 							<X size={14} />
 						</button>
 					) : null}
-					<Search size={16} className="profile-search-icon" aria-hidden="true" />
 				</div>
 				{searchError ? (
 					<span className="profile-field-error" role="alert">{searchError}</span>
@@ -274,6 +297,17 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange }: Pr
 					</div>
 				) : (
 					<div className="profile-identity-card">
+						{isOwnProfile && (
+							<button
+								type="button"
+								className="profile-card-edit-button"
+								onClick={onEdit}
+								aria-label="Edit Profile"
+							>
+								<Edit2 size={14} />
+								<span>Edit Profile</span>
+							</button>
+						)}
 						<div className="profile-avatar-view" aria-hidden="true">
 							{avatarUrl ? (
 								<img src={avatarUrl} alt="" className="profile-avatar-image" />
@@ -291,17 +325,15 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange }: Pr
 							) : null}
 						</div>
 
-						<div className="profile-address-row">
-							<span className="profile-address-chip">{shortAddress(displayAddress)}</span>
-							<button
-								type="button"
-								className="profile-copy-button"
-								onClick={handleCopyAddress}
-								title="Copy address"
-							>
-								{copied ? <Check size={14} className="text-success" /> : <Copy size={14} />}
-							</button>
-						</div>
+						<button
+							type="button"
+							className="profile-address-chip profile-address-chip--clickable"
+							onClick={handleCopyAddress}
+							title="Copy address"
+						>
+							<span className="profile-address-text">{shortAddress(displayAddress)}</span>
+							{copied ? <Check size={14} className="text-success" /> : <Copy size={14} className="profile-address-icon" />}
+						</button>
 
 						{profile?.bio ? (
 							<p className="profile-bio">{profile.bio}</p>

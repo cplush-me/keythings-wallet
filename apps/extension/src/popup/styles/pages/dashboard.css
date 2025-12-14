@@ -442,11 +442,7 @@
   animation: recent-activity-spin 0.8s linear infinite;
 }
 
-@keyframes recent-activity-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
+
 
 .dashboard-tab-content {
   display: flex;
