@@ -1,4 +1,4 @@
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { formatTokenAmount } from './token-service';
 import type { TokenFieldType } from './token-service';
 import type { GenericAccount, TokenAddress } from '@keetanetwork/wallet-core';

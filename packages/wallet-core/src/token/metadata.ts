@@ -50,8 +50,13 @@ export function parseTokenMetadata(metadata?: string | null): MetadataRecord | n
 		return (null);
 	}
 
-	// Decode base64 and parse JSON safely
-	const metadataJson = decodeBase64(metadata);
+	let metadataJson: string;
+	try {
+		metadataJson = decodeBase64(metadata);
+	} catch {
+		return(null);
+	}
+
 	const parsed = safeParseJson(metadataJson, MetadataRecordSchema, 'parseTokenMetadata');
 	return (parsed.success && isRecord(parsed.data) ? parsed.data : null);
 }

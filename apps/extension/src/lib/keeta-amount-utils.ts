@@ -27,15 +27,21 @@ import {
 	formatTokenAmountWithCommas
 } from '@keetanetwork/wallet-core';
 
+import {
+	extractDecimalsFromMetadata as extractDecimalsFromMetadataCore,
+	getTokenAccessMode as getTokenAccessModeCore,
+	getTokenDisplayName as getTokenDisplayNameCore,
+	getTokenTicker as getTokenTickerCore,
+	parseTokenMetadata as parseTokenMetadataCore,
+	type MetadataRecord as WalletCoreMetadataRecord
+} from '@keetanetwork/wallet-core';
+
 import baseTokenIconDataUrl from '../../../../icons/keeta-logo.jpg?inline';
 import { secureLogger } from './secure-logger';
-import { safeParseJson } from './safe-json';
-import { decodeBase64 } from './base64';
-import { z } from 'zod';
 import { CoinGeckoSimplePriceResponseSchema } from './coingecko-schemas';
 import type { TokenFieldType } from '~/types/token';
 
-export type MetadataRecord = { [key: string]: unknown };
+export type MetadataRecord = WalletCoreMetadataRecord;
 
 export type KeetaTokenIcon = MetadataRecord & {
 	type: 'badge' | 'badge-square' | 'image' | 'url';
@@ -50,24 +56,11 @@ export type KeetaTokenIcon = MetadataRecord & {
 	url?: string; // Remote URL for icon (e.g., from Alpaca DEX logoURI)
 };
 
-const MAX_DECIMAL_PLACES = 100; // Cap decimal places to prevent excessive string operations
-
 const isRecord = (value: unknown): value is MetadataRecord =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
 
 // Track bad metadata payloads so we only warn once per unique base64 string
 const invalidMetadataCache = new Set<string>();
-
-const coerceNumber = (value: unknown): number | null => {
-	if (typeof value === 'number' && Number.isFinite(value)) {
-		return (value);
-	}
-	if (typeof value === 'string' && value.trim().length > 0) {
-		const parsed = Number(value);
-		return (Number.isFinite(parsed) ? parsed : null);
-	}
-	return (null);
-};
 
 const coerceString = (value: unknown): string | null => {
 	if (typeof value === 'string') {
@@ -79,53 +72,27 @@ const coerceString = (value: unknown): string | null => {
 	return (null);
 };
 
-/**
- * Parse base64 encoded metadata
- * Uses browser-compatible base64 decoding
- */
-const MetadataRecordSchema = z.record(z.string(), z.unknown());
-
 export function parseMetadata(metadata?: string | null): MetadataRecord | null {
-	if (!metadata) { return (null); }
+	if (!metadata) {
+		return(null);
+	}
 
 	if (invalidMetadataCache.has(metadata)) {
-		return (null);
+		return(null);
 	}
 
-	let metadataJson: string;
-	try {
-		metadataJson = decodeBase64(metadata);
-	} catch (error) {
-		secureLogger.warn('KeetaAmountUtils: failed to decode metadata', error);
+	const parsed = parseTokenMetadataCore(metadata);
+	if (!parsed) {
 		invalidMetadataCache.add(metadata);
-		return (null);
+		return(null);
 	}
 
-	const trimmed = metadataJson.trim();
-	const looksJson = trimmed.startsWith('{') || trimmed.startsWith('[');
-	const hasControlChars = (() => {
-		for (let index = 0; index < metadataJson.length; index += 1) {
-			const code = metadataJson.charCodeAt(index);
-			if ((code >= 0x00 && code <= 0x1f) || code === 0x7f) {
-				return (true);
-			}
-		}
-		return (false);
-	})();
-
-	if (!trimmed || !looksJson || hasControlChars) {
-		secureLogger.warn('KeetaAmountUtils.parseMetadata: dropped non-JSON metadata');
+	if (!isRecord(parsed)) {
 		invalidMetadataCache.add(metadata);
-		return (null);
+		return(null);
 	}
 
-	const parsed = safeParseJson(metadataJson, MetadataRecordSchema, 'KeetaAmountUtils.parseMetadata');
-	if (!parsed.success || !isRecord(parsed.data)) {
-		invalidMetadataCache.add(metadata);
-		return (null);
-	}
-
-	return (parsed.data);
+	return(parsed);
 }
 
 /**
@@ -136,18 +103,8 @@ export function extractDecimalsAndFieldTypeFromMetadata(metadata?: string): {
 	decimalPlaces: number;
 	fieldType: 'decimalPlaces';
 } {
-	const metadataObj = parseMetadata(metadata);
-	if (!metadataObj) { return ({ decimalPlaces: 0, fieldType: 'decimalPlaces' }); }
-
-	const decimalPlaces = 'decimalPlaces' in metadataObj
-		? coerceNumber(metadataObj.decimalPlaces)
-		: null;
-
-	const safeDecimalPlaces = (decimalPlaces !== null && decimalPlaces >= 0 && decimalPlaces <= MAX_DECIMAL_PLACES)
-		? decimalPlaces
-		: 0;
-
-	return ({ decimalPlaces: safeDecimalPlaces, fieldType: 'decimalPlaces' });
+	const extracted = extractDecimalsFromMetadataCore(metadata);
+	return({ decimalPlaces: extracted.decimalPlaces, fieldType: extracted.fieldType });
 }
 
 /**
@@ -168,16 +125,7 @@ export function formatTokenAmountForDisplay(
  * V2 metadata: Uses 'name' field for display name, falls back to 'ticker'
  */
 export function getTokenDisplayName(metadata?: string): string {
-	const metadataObj = parseMetadata(metadata);
-	if (!metadataObj) { return (''); }
-
-	// V2: Check for 'name' field (display name)
-	const name = 'name' in metadataObj ? coerceString(metadataObj.name) : null;
-	if (name) { return (name); }
-
-	// V2: Fallback to ticker
-	const ticker = 'ticker' in metadataObj ? coerceString(metadataObj.ticker) : null;
-	return (ticker ?? '');
+	return(getTokenDisplayNameCore(metadata));
 }
 
 /**
@@ -185,27 +133,14 @@ export function getTokenDisplayName(metadata?: string): string {
  * V2 metadata: Uses 'ticker' field only (SDK naming convention)
  */
 export function getTokenTicker(metadata?: string): string {
-	const metadataObj = parseMetadata(metadata);
-	if (!metadataObj) { return (''); }
-
-	// V2: Only check 'ticker' field (SDK naming)
-	const ticker = 'ticker' in metadataObj ? coerceString(metadataObj.ticker) : null;
-	return (ticker ?? '');
+	return(getTokenTickerCore(metadata));
 }
 
 /**
  * Get token access mode from metadata
  */
 export function getTokenAccessModeFromMetadata(metadata?: string | null): 'private' | 'public' | null {
-	const metadataObj = parseMetadata(metadata);
-	if (!metadataObj) { return (null); }
-
-	const accessMode = 'accessMode' in metadataObj ? coerceString(metadataObj.accessMode) : null;
-	if (accessMode === 'private' || accessMode === 'public') {
-		return (accessMode);
-	}
-
-	return (null);
+	return(getTokenAccessModeCore(metadata));
 }
 
 /**

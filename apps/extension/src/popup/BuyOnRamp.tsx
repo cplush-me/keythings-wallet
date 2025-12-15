@@ -15,7 +15,7 @@ import {
 import { Button, Input } from '@keythings/extension-ui';
 import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
-import { AssetMovement } from '@keetanetwork/anchor';
+import { AssetMovement } from '~/lib/platform/keeta-anchor';
 import { secureLogger } from '~/lib/secure-logger';
 import { fetchAccountCertificates } from '~/lib/certificate-service';
 import { processTokenMetadata, useTokenService } from '~/lib/token-service';
@@ -27,7 +27,7 @@ import type {
 	MovableAsset,
 	AssetPair,
 	Rail
-} from '@keetanetwork/anchor/services/asset-movement/common.js';
+} from '~/lib/platform/keeta-anchor';
 import { Currency, getFlagSvg, type ISOCountryCode } from '@keetanetwork/currency-info';
 
 type AssetMovementProvidersResult = NonNullable<

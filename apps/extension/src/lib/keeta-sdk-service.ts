@@ -1,4 +1,4 @@
-import type { UserClient } from '@keetanetwork/keetanet-client';
+import type { UserClient } from '~/lib/platform/keetanet-client';
 import * as WalletCore from '@keetanetwork/wallet-core';
 
 import type { KeetaNetworkName } from './wallet-provider';

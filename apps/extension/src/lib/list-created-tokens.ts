@@ -1,4 +1,4 @@
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { z } from 'zod';
 import {
 	extractDecimalsAndFieldTypeFromMetadata,

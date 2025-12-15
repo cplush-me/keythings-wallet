@@ -27,8 +27,8 @@ export default defineConfig({
 			reporter: ['text', 'lcov'],
 			reportsDirectory: 'temp/coverage',
 			include: [
-				'apps/extension/src/**/*.{ts,tsx}',
-				'packages/extension-ui/src/**/*.{ts,tsx}'
+				'apps/extension/src/lib/**/*.{ts,tsx}',
+				'packages/extension-ui/src/lib/**/*.{ts,tsx}'
 			],
 			exclude: [
 				'**/*.d.ts',
@@ -59,6 +59,5 @@ export default defineConfig({
 			'@keythings/extension-ui': resolve(__dirname, '../packages/extension-ui/src/index.ts')
 		},
 		unstubGlobals: true
-
 	}
 });

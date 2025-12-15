@@ -6,7 +6,7 @@ import { secureLogger } from '../lib/secure-logger';
 import { SkeletonCard } from './components/SkeletonCard';
 import { decodeBase64 } from '../lib/base64';
 import { safeParseJsonSimple } from '../lib/safe-json';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 
 type StorageRow = {
 	address: string;

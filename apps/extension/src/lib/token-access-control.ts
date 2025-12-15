@@ -5,12 +5,13 @@
  * using the Keeta SDK directly without wrappers.
  */
 
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 
 import { secureLogger } from './secure-logger';
 import type { GenericAccount, TokenAddress } from './keeta-account-types';
 import { assertSignerAccount } from './keeta-account-types';
 import { toBaseFlagNames, type BaseFlagNames } from './permissions-utils';
+import { applyBuilderPlan, buildUpdatePermissionsBundle } from '@keetanetwork/wallet-core';
 
 type PublishResult = Awaited<ReturnType<KeetaNet.UserClient['publishBuilder']>>;
 
@@ -159,21 +160,19 @@ export async function grantTokenAccess(
 	try {
 		const builder = userClient.initBuilder();
 
-		// CRITICAL: Update accounts context to establish proper permission checks
 		const signerAccount = assertSignerAccount(userClient.account);
-		builder.updateAccounts({
-			account: userClient.account,
-			signer: signerAccount
+		const bundle = buildUpdatePermissionsBundle({
+			principalAddress: targetAccount.publicKeyString.get(),
+			permissions,
+			method: 'ADD',
+			accountRef: 'target'
 		});
 
-		// Grant specific permissions to the target account
-		builder.updatePermissions(
-			targetAccount,
-			new KeetaNet.lib.Permissions(permissions),
-			undefined, // No specific target token
-			undefined, // No specific target account
-			{ account: token }
-		);
+		applyBuilderPlan(builder, bundle.plan, {
+			account: userClient.account,
+			signer: signerAccount,
+			target: token
+		});
 
 		// Compute and publish the transaction
 		await builder.computeBlocks();
@@ -205,21 +204,19 @@ export async function revokeTokenAccess(
 	try {
 		const builder = userClient.initBuilder();
 
-		// CRITICAL: Update accounts context to establish proper permission checks
 		const signerAccount = assertSignerAccount(userClient.account);
-		builder.updateAccounts({
-			account: userClient.account,
-			signer: signerAccount
+		const bundle = buildUpdatePermissionsBundle({
+			principalAddress: targetAccount.publicKeyString.get(),
+			permissions,
+			method: 'SUBTRACT',
+			accountRef: 'target'
 		});
 
-		// Revoke specific permissions from the target account
-		builder.updatePermissions(
-			targetAccount,
-			new KeetaNet.lib.Permissions(permissions),
-			undefined, // No specific target token
-			KeetaNet.lib.Block.AdjustMethod.SUBTRACT,
-			{ account: token }
-		);
+		applyBuilderPlan(builder, bundle.plan, {
+			account: userClient.account,
+			signer: signerAccount,
+			target: token
+		});
 
 		// Compute and publish the transaction
 		await builder.computeBlocks();

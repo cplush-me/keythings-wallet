@@ -4,8 +4,8 @@
  * Provides functionality for fetching and managing Keeta identity certificates
  * using the KeetaNet SDK and Anchor KYC services.
  */
-import * as KeetaNet from '@keetanetwork/keetanet-client';
-import type { UserClient } from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
+import type { UserClient } from '~/lib/platform/keetanet-client';
 import { z } from 'zod';
 import { secureLogger } from './secure-logger';
 

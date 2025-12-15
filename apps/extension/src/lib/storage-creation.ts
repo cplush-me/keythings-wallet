@@ -1,7 +1,7 @@
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 
-import { AccountKeyAlgorithm, assertSignerAccount } from './keeta-account-types';
-import { toBaseFlagNames } from './permissions-utils';
+import { applyBuilderPlanAsync, buildStorageCreateBundle } from '@keetanetwork/wallet-core';
+import { assertSignerAccount } from './keeta-account-types';
 import { secureLogger } from './secure-logger';
 import { safeParseJsonSimple } from './safe-json';
 import { normalizeAccountPublicKey } from './public-key-utils';
@@ -14,7 +14,7 @@ export interface CreateStorageAccountParams {
 	permissions: string[];
 }
 
-const { Account, Permissions } = KeetaNet.lib;
+const { Account } = KeetaNet.lib;
 
 const isRecord = (value: unknown): value is { [key: string]: unknown } =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -44,22 +44,6 @@ const normaliseErrorMessage = (error: unknown): string => {
 	return('Unknown error');
 };
 
-const normaliseStorageName = (value: string): string => {
-	const trimmed = (value ?? '').trim();
-	if (!trimmed) {
-		return('STORAGE_ACCOUNT');
-	}
-
-	// SDK constraint: ^[A-Z_]*$ length <= 50. Mirror token override by coercing to uppercase
-	// and replacing unsupported characters, while keeping a readable fallback in description.
-	const upper = trimmed.toUpperCase();
-	const cleaned = upper.replace(/[^A-Z_]/g, '_');
-	const squashed = cleaned.replace(/_+/g, '_').replace(/^_+|_+$/g, '');
-	const limited = squashed.slice(0, 50);
-
-	return(limited.length > 0 ? limited : 'STORAGE_ACCOUNT');
-};
-
 export async function createStorageAccount({
 	client,
 	name,
@@ -76,46 +60,27 @@ export async function createStorageAccount({
 	try {
 		const builder = client.initBuilder();
 
-		builder.updateAccounts({
-			signer: signerAccount,
-			account: signerAccount
+		const bundle = buildStorageCreateBundle({
+			name,
+			description,
+			metadata,
+			permissions
 		});
 
-		const pendingStorage = builder.generateIdentifier(AccountKeyAlgorithm.STORAGE, {
-			signer: signerAccount,
-			account: signerAccount
+		const planState = await applyBuilderPlanAsync(builder, bundle.plan, {
+			account: signerAccount,
+			signer: signerAccount
 		});
 
-		await builder.computeBlocks();
-
-		const storageAccountCandidate = isRecord(pendingStorage) && 'account' in pendingStorage && pendingStorage.account
-			? pendingStorage.account
-			: pendingStorage;
-
-		const storageAddress = normalizeAccountPublicKey(storageAccountCandidate);
-
+		const storageAddress = normalizeAccountPublicKey(planState.target);
 		if (!storageAddress) {
 			throw(new Error('Unable to resolve storage account identifier.'));
 		}
 
-		const resolvedStorageAccount = Account.fromPublicKeyString(storageAddress);
-
-		const onChainName = normaliseStorageName(name);
-		const infoDescription = description?.trim() || name;
-		const infoMetadata = metadata?.trim() || '';
-
-		const normalisedPermissions = toBaseFlagNames(permissions);
-		const defaultPermissions = new Permissions(normalisedPermissions);
-
-		builder.setInfo(
-			{
-				name: onChainName,
-				description: infoDescription,
-				metadata: infoMetadata,
-				defaultPermission: defaultPermissions
-			},
-			{ account: resolvedStorageAccount }
-		);
+		secureLogger.info('Storage create intent prepared', {
+			onChainName: bundle.intent.onChainName,
+			permissions: Array.from(bundle.intent.permissions)
+		});
 
 		await client.publishBuilder(builder);
 
@@ -150,46 +115,26 @@ export async function estimateCreateStorageFee({
 	try {
 		const builder = client.initBuilder();
 
-		builder.updateAccounts({
-			signer: signerAccount,
-			account: signerAccount
+		const bundle = buildStorageCreateBundle({
+			name,
+			description,
+			metadata,
+			permissions
 		});
 
-		const pendingStorage = builder.generateIdentifier(AccountKeyAlgorithm.STORAGE, {
-			signer: signerAccount,
-			account: signerAccount
+		const planState = await applyBuilderPlanAsync(builder, bundle.plan, {
+			account: signerAccount,
+			signer: signerAccount
 		});
 
-		const storageAccountCandidate = isRecord(pendingStorage) && 'account' in pendingStorage && pendingStorage.account
-			? pendingStorage.account
-			: pendingStorage;
-
-		const storageAddress = normalizeAccountPublicKey(storageAccountCandidate);
-
+		const storageAddress = normalizeAccountPublicKey(planState.target);
 		if (!storageAddress) {
 			return('0');
 		}
 
-		const resolvedStorageAccount = Account.fromPublicKeyString(storageAddress);
-
-		const onChainName = normaliseStorageName(name);
-		const infoDescription = description?.trim() || name;
-		const infoMetadata = metadata?.trim() || '';
-
-		const normalisedPermissions = toBaseFlagNames(permissions);
-		const defaultPermissions = new Permissions(normalisedPermissions);
-
-		builder.setInfo(
-			{
-				name: onChainName,
-				description: infoDescription,
-				metadata: infoMetadata,
-				defaultPermission: defaultPermissions
-			},
-			{ account: resolvedStorageAccount }
-		);
-
-		await builder.computeBlocks();
+		// Ensure account is parsable; not strictly required to compute fee, but
+		// keeps a stable contract consistent with createStorageAccount.
+		Account.fromPublicKeyString(storageAddress);
 
 		// Access the fee from the transaction builder
 		// Note: Using 'any' cast as direct property access might vary by SDK version definitions

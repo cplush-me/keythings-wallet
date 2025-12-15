@@ -1,4 +1,9 @@
-import type { ZodType } from 'zod';
+import type { SafeParseSchema } from '@keetanetwork/wallet-core';
+import {
+	safeParseJson as safeParseJsonCore,
+	safeParseJsonSimple as safeParseJsonSimpleCore,
+	safeSerialize as safeSerializeCore
+} from '@keetanetwork/wallet-core';
 import { secureLogger } from './secure-logger';
 
 type ParseSuccess<T> = {
@@ -13,27 +18,13 @@ type ParseFailure = {
 
 export type SafeJsonParseResult<T> = ParseSuccess<T> | ParseFailure;
 
-export function safeParseJson<T>(raw: string, schema: ZodType<T>, context: string): SafeJsonParseResult<T> {
-	let parsed: unknown;
-	try {
-
-		parsed = JSON.parse(raw);
-	} catch (error) {
-		const parseError = error instanceof Error ? error : new Error('Invalid JSON payload');
-		secureLogger.warn(`${context}: failed to parse JSON`, parseError);
-		return ({ success: false, error: parseError });
+export function safeParseJson<T>(raw: string, schema: SafeParseSchema<T>, context: string): SafeJsonParseResult<T> {
+	const parsed = safeParseJsonCore(raw, schema, context);
+	if (!parsed.success) {
+		secureLogger.warn(`${context}: failed to parse JSON`, parsed.error);
+		return ({ success: false, error: parsed.error });
 	}
-
-	const validation = schema.safeParse(parsed);
-	if (!validation.success) {
-		const validationError = new Error(validation.error.message);
-		secureLogger.warn(`${context}: failed to validate parsed JSON`, {
-			issues: validation.error.issues
-		});
-		return ({ success: false, error: validationError });
-	}
-
-	return ({ success: true, data: validation.data });
+	return ({ success: true, data: parsed.data });
 }
 
 /**
@@ -44,13 +35,11 @@ export function safeParseJson<T>(raw: string, schema: ZodType<T>, context: strin
  * @returns The parsed object or null if parsing fails
  */
 export function safeParseJsonSimple(raw: string): unknown {
-	try {
-
-		return (JSON.parse(raw));
-	} catch (error) {
-		secureLogger.warn('safeParseJsonSimple: failed to parse JSON', error);
-		return (null);
+	const parsed = safeParseJsonSimpleCore(raw);
+	if (parsed === null) {
+		secureLogger.warn('safeParseJsonSimple: failed to parse JSON');
 	}
+	return (parsed);
 }
 
 /**
@@ -63,12 +52,9 @@ export function safeParseJsonSimple(raw: string): unknown {
  * @returns The serialized object or null if serialization fails
  */
 export function safeSerialize(obj: unknown, context: string): unknown {
-	try {
-
-		const serialized: unknown = JSON.parse(JSON.stringify(obj));
-		return (serialized);
-	} catch (error) {
-		secureLogger.error(`${context}: Failed to serialize object`, error);
-		return (null);
+	const serialized = safeSerializeCore(obj);
+	if (serialized === null) {
+		secureLogger.error(`${context}: Failed to serialize object`);
 	}
+	return (serialized);
 }

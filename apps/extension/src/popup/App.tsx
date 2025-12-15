@@ -10,7 +10,7 @@ import { createStorageAccount } from '~/lib/storage-creation';
 import { createTokenWithMetadata } from '~/lib/token-creation';
 import { parseDecimalStringToBigInt } from '~/lib/keeta-amount-utils';
 import { useBaseTokenInfo } from '~/lib/token-service';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { extractPublishIdentifier } from '~/lib/token-access-control';
 import { sessionManager } from '~/lib/session-manager';
 import LoginJourney from './LoginJourney';

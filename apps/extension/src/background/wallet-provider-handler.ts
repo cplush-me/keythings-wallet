@@ -86,7 +86,7 @@ import {
 	type NormalisedStoredSecret,
 	type StoredSecret
 } from '../lib/secure-store';
-import { quoteBuilderFee, type PermissionFlagNames } from '@keetanetwork/wallet-core';
+import { applyBuilderPlanAsync, buildTokenSupplyDeltaBundle, quoteBuilderFee, type PermissionFlagNames } from '@keetanetwork/wallet-core';
 import { getCachedNetworkFee, setCachedNetworkFee, invalidateCachedNetworkFee } from '../lib/network-fee-cache';
 import {
 	DEV_ORIGINS,
@@ -3429,7 +3429,22 @@ class WalletProviderHandler {
 						amount: amountValue
 					});
 
-					builder.modifyTokenSupply(BigInt(amountValue), { account: tokenAccount });
+					if (finalTokenAccountStr && finalTokenAccountStr !== userAccountStr) {
+						try {
+							const supplyBundle = buildTokenSupplyDeltaBundle({
+								tokenAddress: finalTokenAccountStr,
+								delta: BigInt(amountValue)
+							});
+							await applyBuilderPlanAsync(builder, supplyBundle.plan, {
+								account: tokenAccount,
+								signer: options?.signer
+							});
+						} catch {
+							builder.modifyTokenSupply(BigInt(amountValue), { account: tokenAccount });
+						}
+					} else {
+						builder.modifyTokenSupply(BigInt(amountValue), { account: tokenAccount });
+					}
 					break;
 				}
 

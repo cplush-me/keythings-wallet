@@ -5,9 +5,9 @@
  * extension APIs.
  */
 
-import type { Networks as KeetaSdkNetwork } from '@keetanetwork/keetanet-client/config';
+import type { KeetaNetworkName as WalletCoreKeetaNetworkName } from '@keetanetwork/wallet-core';
 
-export type KeetaNetworkName = Extract<KeetaSdkNetwork, 'test' | 'main'>;
+export type KeetaNetworkName = WalletCoreKeetaNetworkName;
 
 const isRecord = (value: unknown): value is { [key: string]: unknown } =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);

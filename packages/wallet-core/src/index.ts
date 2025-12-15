@@ -506,11 +506,16 @@ export async function testMessagingAdapter(
 
 export * from './keeta-sdk';
 
+export * from './network';
+
 // Amount formatting and parsing utilities
 export * from './amount';
 
+export * from './intents';
+
 // Token metadata utilities
 export * from './token';
+export * from './profile';
 
 // General utilities
 export * from './utils';

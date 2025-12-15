@@ -3,8 +3,8 @@ import { ArrowLeft, ArrowUpDown, CheckCircle2, ChevronDown, Clock, LockKeyhole, 
 import keetaLogo from '../../../../icons/keeta-logo.jpg';
 import alpacaLogo from '../../../../icons/alpaca-logo.png';
 import murphyLogo from '../../../../icons/murphy-logo.png';
-import { FX, lib as AnchorLib } from '@keetanetwork/anchor';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import { FX, lib as AnchorLib } from '~/lib/platform/keeta-anchor';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { z } from 'zod';
 import { Button, Input, SwapCard, BackButton } from '@keythings/extension-ui';
 import { PopupPageHeader } from './components/PopupPageHeader';

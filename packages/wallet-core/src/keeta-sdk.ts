@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { encodeBase64 } from './utils/base64';
 
 const { Account, Permissions } = KeetaNet.lib;
+const { Block } = KeetaNet.lib;
 
 /** Class type alias for the Keeta Account implementation. */
 export type AccountClass = typeof Account;
@@ -47,6 +48,38 @@ export type PermissionFlagNames = Extract<
 	string[]
 >;
 
+const KNOWN_PERMISSION_FLAGS = [
+	'ACCESS',
+	'OWNER',
+	'ADMIN',
+	'UPDATE_INFO',
+	'SEND_ON_BEHALF',
+	'TOKEN_ADMIN_CREATE',
+	'TOKEN_ADMIN_SUPPLY',
+	'TOKEN_ADMIN_MODIFY_BALANCE',
+	'STORAGE_CREATE',
+	'STORAGE_CAN_HOLD',
+	'STORAGE_DEPOSIT',
+	'PERMISSION_DELEGATE_ADD',
+	'PERMISSION_DELEGATE_REMOVE',
+	'MANAGE_CERTIFICATE',
+	'MULTISIG_SIGNER'
+] as const;
+
+const KNOWN_PERMISSION_FLAG_SET = new Set<string>(KNOWN_PERMISSION_FLAGS);
+
+export const toPermissionFlagNames = (flags?: readonly string[] | null): PermissionFlagNames | undefined => {
+	if (!flags?.length) {
+		return(undefined);
+	}
+
+	const filtered = flags.filter(
+		(flag): flag is string => typeof flag === 'string' && KNOWN_PERMISSION_FLAG_SET.has(flag)
+	);
+
+	return(filtered.length ? (filtered as PermissionFlagNames) : undefined);
+};
+
 /** All accepted inputs for permissions helper functions. */
 export type PermissionsInput =
   | PermissionsInstance
@@ -69,6 +102,8 @@ export const PermissionsAcceptedInputSchema = z.tuple([
 const DEFAULT_ACCESS_PERMISSION_INPUT: PermissionsAcceptedInput = [['ACCESS'], [] as number[]];
 
 export { Account, Permissions };
+
+export const AdjustMethod = Block.AdjustMethod;
 
 const HEX_PATTERN = /^[0-9a-fA-F]+$/;
 
@@ -942,7 +977,6 @@ export async function fetchHistoryPage(
 				} else {
 					// Keep this warning local to wallet-core so consumers can correlate
 					// malformed history entries with specific SDK versions.
-					console.warn('[KeetaSdk] Dropped invalid history record', parsedRecord.error.issues);
 				}
 			}
 		}

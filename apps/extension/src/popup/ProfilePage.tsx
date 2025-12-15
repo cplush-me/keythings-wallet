@@ -17,7 +17,7 @@ import { fetchCertificatesForAccount } from '~/lib/certificate-service';
 import { secureLogger } from '~/lib/secure-logger';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import { sanitizeAndReportInput } from '~/lib/ui-security';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { useKeeta } from '~/lib/keeta-provider';
 
 const shortAddress = (value: { toString(): string } | string): string => {

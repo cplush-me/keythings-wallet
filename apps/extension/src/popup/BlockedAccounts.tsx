@@ -1,19 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Copy, Loader2, Plus, Trash2, UserX } from 'lucide-react';
 import { Button } from '@keythings/extension-ui';
-import { getBlockedAccountsFromSDK } from '~/lib/blocked-accounts';
+import { getBlockedAccountsFromSDK, removeBlockedAccount } from '~/lib/blocked-accounts';
 import { getBlockedAccountName, removeBlockedAccountName } from '~/lib/blocked-account-names';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
 import { NetworkErrorHandler } from '~/lib/network-error-handler';
+import type { UserClient } from '~/lib/platform/keetanet-client';
 import type { TokenAddress } from '~/lib/keeta-account-types';
+import { applyBuilderPlan, buildUpdatePermissionsBundle } from '@keetanetwork/wallet-core';
 
 const short = (value: string): string => (value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value);
 
 type BlockedAccountsProps = {
 	onAddBlockedAccount?: () => void;
-	userClient?: KeetaNet.UserClient;
+	userClient?: UserClient;
 	tokenAccount?: TokenAddress;
 	onAccountChange?: () => void;
 };
@@ -150,17 +151,20 @@ const BlockedAccounts: React.FC<BlockedAccountsProps> = ({ onAddBlockedAccount, 
 				throw new Error('Missing client or token account');
 			}
 
-			// Grant ACCESS permission to unblock the account
-			const targetAccount = KeetaNet.lib.Account.fromPublicKeyString(account.account);
 			const builder = userClient.initBuilder();
+			const signerAccount = userClient.signer ?? undefined;
+			const bundle = buildUpdatePermissionsBundle({
+				principalAddress: account.account,
+				permissions: ['ACCESS'],
+				method: 'ADD',
+				accountRef: 'account',
+				targetAddress: tokenAccount.publicKeyString.get()
+			});
 
-			builder.updatePermissions(
-				targetAccount,
-				new KeetaNet.lib.Permissions(['ACCESS']),
-				tokenAccount,
-				KeetaNet.lib.Block.AdjustMethod.ADD,
-				{ account: tokenAccount }
-			);
+			applyBuilderPlan(builder, bundle.plan, {
+				account: tokenAccount,
+				signer: signerAccount
+			});
 
 			await userClient.publishBuilder(builder);
 

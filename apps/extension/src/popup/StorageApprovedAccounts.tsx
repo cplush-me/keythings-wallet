@@ -3,9 +3,10 @@ import { Copy, Loader2, Plus, Trash2, CheckCircle } from 'lucide-react';
 import { Button } from '@keythings/extension-ui';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import { getAccountsWithAccess } from '~/lib/blocked-accounts';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
 import { useUserClient } from '../lib/use-user-client';
+import { applyBuilderPlan, buildUpdatePermissionsBundle } from '@keetanetwork/wallet-core';
 
 const short = (value: string): string => (value.length > 12 ? `${value.slice(0, 8)}...${value.slice(-4)}` : value);
 
@@ -129,19 +130,20 @@ export const StorageApprovedAccounts: React.FC<StorageApprovedAccountsProps> = (
 				throw new Error('Missing client or storage account');
 			}
 
-			// Remove ACCESS permission from blockchain via SDK
-			const targetAccount = KeetaNet.lib.Account.fromPublicKeyString(account.account);
 			const storageAccount = KeetaNet.lib.Account.fromPublicKeyString(storageAddress);
 			const builder = client.initBuilder();
+			const signerAccount = client.signer ?? undefined;
+			const bundle = buildUpdatePermissionsBundle({
+				principalAddress: account.account,
+				permissions: ['ACCESS'],
+				method: 'SUBTRACT',
+				accountRef: 'account'
+			});
 
-			// Remove ACCESS permission
-			builder.updatePermissions(
-				targetAccount,
-				new KeetaNet.lib.Permissions(['ACCESS']),
-				undefined,
-				KeetaNet.lib.Block.AdjustMethod.SUBTRACT,
-				{ account: storageAccount }
-			);
+			applyBuilderPlan(builder, bundle.plan, {
+				account: storageAccount,
+				signer: signerAccount
+			});
 
 			await builder.computeBlocks();
 			await client.publishBuilder(builder);

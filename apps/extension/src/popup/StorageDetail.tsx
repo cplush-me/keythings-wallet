@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { HardDrive } from 'lucide-react';
 import { PopupShellAction } from './components/PopupShellAction';
 import { useUserClient } from '../lib/use-user-client';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 
 
 import { StorageUpdateMetadata } from './StorageUpdateMetadata';

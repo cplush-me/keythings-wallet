@@ -1,5 +1,5 @@
-import * as KeetaNet from '@keetanetwork/keetanet-client';
-import type { PermissionsInstance } from '@keetanetwork/wallet-core';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
+import { applyBuilderPlan, buildUpdatePermissionsBundle } from '@keetanetwork/wallet-core';
 import { z } from 'zod';
 
 import { NetworkErrorHandler, retryNetworkOperation } from './network-error-handler';
@@ -47,21 +47,20 @@ export async function blockAccount(
 
 		const builder = userClient.initBuilder();
 
-		// CRITICAL: Update accounts context to establish proper permission checks
 		const signerAccount = userClient.signer ?? undefined;
-		builder.updateAccounts({
-			account: userClient.account,
-			...(signerAccount ? { signer: signerAccount } : {})
+		const bundle = buildUpdatePermissionsBundle({
+			principalAddress: targetAccount.publicKeyString.get(),
+			permissions: ['ACCESS'],
+			method: 'SUBTRACT',
+			accountRef: 'target',
+			targetAddress: tokenAddress.publicKeyString.get()
 		});
 
-		// Remove ACCESS permission from the target account for this token
-		builder.updatePermissions(
-			targetAccount,
-      new KeetaNet.lib.Permissions(['ACCESS']) satisfies PermissionsInstance, // Permissions to remove
-      tokenAddress, // Target token
-      KeetaNet.lib.Block.AdjustMethod.SUBTRACT, // Remove permissions
-      { account: tokenAddress } // Token account context
-		);
+		applyBuilderPlan(builder, bundle.plan, {
+			account: userClient.account,
+			signer: signerAccount,
+			target: tokenAddress
+		});
 
 		secureLogger.debug('Computing block-account transaction');
 		await builder.computeBlocks();
@@ -99,21 +98,20 @@ export async function unblockAccount(
 
 		const builder = userClient.initBuilder();
 
-		// CRITICAL: Update accounts context to establish proper permission checks
 		const signerAccount = userClient.signer ?? undefined;
-		builder.updateAccounts({
-			account: userClient.account,
-			...(signerAccount ? { signer: signerAccount } : {})
+		const bundle = buildUpdatePermissionsBundle({
+			principalAddress: targetAccount.publicKeyString.get(),
+			permissions: ['ACCESS'],
+			method: 'ADD',
+			accountRef: 'target',
+			targetAddress: tokenAddress.publicKeyString.get()
 		});
 
-		// Grant ACCESS permission back to the target account for this token
-		builder.updatePermissions(
-			targetAccount,
-      new KeetaNet.lib.Permissions(['ACCESS']) satisfies PermissionsInstance, // Permissions to add
-      tokenAddress, // Target token
-      KeetaNet.lib.Block.AdjustMethod.ADD, // Add permissions
-      { account: tokenAddress } // Token account context
-		);
+		applyBuilderPlan(builder, bundle.plan, {
+			account: userClient.account,
+			signer: signerAccount,
+			target: tokenAddress
+		});
 
 		secureLogger.debug('Computing unblock-account transaction');
 		await builder.computeBlocks();

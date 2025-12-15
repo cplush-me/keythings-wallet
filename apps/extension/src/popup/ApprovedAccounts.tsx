@@ -2,17 +2,18 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, Loader2, Plus, Trash2, CheckCircle } from 'lucide-react';
 import { Button } from '@keythings/extension-ui';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
+import { secureLogger } from '~/lib/secure-logger';
 import { getAccountsWithAccess } from '~/lib/blocked-accounts';
 import { getApprovedAccountName, removeApprovedAccountName } from '~/lib/approved-account-names';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
-import { secureLogger } from '~/lib/secure-logger';
+import type { UserClient } from '~/lib/platform/keetanet-client';
 import type { TokenAddress } from '~/lib/keeta-account-types';
+import { applyBuilderPlan, buildUpdatePermissionsBundle } from '@keetanetwork/wallet-core';
 
 const short = (value: string): string => (value.length > 12 ? `${value.slice(0, 8)}...${value.slice(-4)}` : value);
 
 type ApprovedAccountsProps = {
 	onAddApprovedAccount?: () => void;
-	userClient?: KeetaNet.UserClient;
+	userClient?: UserClient;
 	tokenAccount?: TokenAddress;
 	onAccountChange?: () => void;
 	reloadKey?: number; // Add reload trigger like in Admins component
@@ -146,18 +147,20 @@ const ApprovedAccounts: React.FC<ApprovedAccountsProps> = ({ onAddApprovedAccoun
 				throw new Error('Missing client or token account');
 			}
 
-			// Remove ACCESS permission from blockchain via SDK
-			const targetAccount = KeetaNet.lib.Account.fromPublicKeyString(account.account);
 			const builder = userClient.initBuilder();
+			const signerAccount = userClient.signer ?? undefined;
+			const bundle = buildUpdatePermissionsBundle({
+				principalAddress: account.account,
+				permissions: ['ACCESS'],
+				method: 'SUBTRACT',
+				accountRef: 'account',
+				targetAddress: tokenAccount.publicKeyString.get()
+			});
 
-			// Remove ACCESS permission
-			builder.updatePermissions(
-				targetAccount,
-				new KeetaNet.lib.Permissions(['ACCESS']),
-				tokenAccount,
-				KeetaNet.lib.Block.AdjustMethod.SUBTRACT,
-				{ account: tokenAccount }
-			);
+			applyBuilderPlan(builder, bundle.plan, {
+				account: tokenAccount,
+				signer: signerAccount
+			});
 
 			await userClient.publishBuilder(builder);
 

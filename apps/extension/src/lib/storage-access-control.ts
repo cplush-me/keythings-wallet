@@ -2,12 +2,12 @@
  * Storage Access Control Utilities
  *
  * Provides functionality to manage storage access permissions (Private/Public mode)
- * using the Keeta SDK directly without wrappers.
+ * using the Keeta SDK * Storage Access Control Utilities
  *
  * Similar to token-access-control.ts but tailored for storage accounts.
  */
 
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 
 import { secureLogger } from './secure-logger';
 import { assertSignerAccount } from './keeta-account-types';

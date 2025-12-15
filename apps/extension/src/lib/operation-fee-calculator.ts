@@ -1,5 +1,5 @@
-import type * as KeetaNet from '@keetanetwork/keetanet-client';
-import type { UserClient } from '@keetanetwork/keetanet-client';
+import type * as KeetaNet from '~/lib/platform/keetanet-client';
+import type { UserClient } from '~/lib/platform/keetanet-client';
 import { EnhancedNetworkErrorHandler } from './circuit-breaker';
 import type { TokenAddress } from './keeta-account-types';
 import { quoteOperationFee, type PermissionFlagNames } from '@keetanetwork/wallet-core';

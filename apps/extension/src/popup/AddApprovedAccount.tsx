@@ -3,7 +3,8 @@ import { Loader2, Plus, CheckCircle } from 'lucide-react';
 import { PopupShellAction } from '~/popup/components/PopupShellAction';
 import { PopupPageHeader } from '~/popup/components/PopupPageHeader';
 import { Input, Textarea } from '@keythings/extension-ui';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
+import { applyBuilderPlan, buildUpdatePermissionsBundle } from '@keetanetwork/wallet-core';
 import { secureLogger } from '~/lib/secure-logger';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
 import ActionButton from '~/popup/components/ActionButton';
@@ -149,17 +150,20 @@ const AddApprovedAccount: React.FC<AddApprovedAccountProps> = ({ onComplete, onB
 		try {
 			secureLogger.info('Adding approved account to blockchain ACL', { address: sanitizedForm.address.trim() });
 
-			// Grant ACCESS permission to the target account
-			const targetAccount = KeetaNet.lib.Account.fromPublicKeyString(sanitizedForm.address.trim());
 			const builder = userClient.initBuilder();
+			const signerAccount = userClient.signer ?? undefined;
+			const bundle = buildUpdatePermissionsBundle({
+				principalAddress: sanitizedForm.address.trim(),
+				permissions: ['ACCESS'],
+				method: 'ADD',
+				accountRef: 'account',
+				targetAddress: tokenAccount.publicKeyString.get()
+			});
 
-			builder.updatePermissions(
-				targetAccount,
-				new KeetaNet.lib.Permissions(['ACCESS']),
-				tokenAccount,
-				KeetaNet.lib.Block.AdjustMethod.ADD,
-				{ account: tokenAccount }
-			);
+			applyBuilderPlan(builder, bundle.plan, {
+				account: tokenAccount,
+				signer: signerAccount
+			});
 
 			await userClient.publishBuilder(builder);
 

@@ -4,7 +4,7 @@ import { Button, Input, Textarea } from '@keythings/extension-ui';
 import { PopupShellAction } from '~/popup/components/PopupShellAction';
 import { PopupPageHeader } from '~/popup/components/PopupPageHeader';
 import ActionButton from './components/ActionButton';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { z } from 'zod';
 import { addContact, type ContactRecord } from '~/lib/contacts';
 import { secureLogger } from '~/lib/secure-logger';

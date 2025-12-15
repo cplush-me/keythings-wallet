@@ -21,8 +21,6 @@
     "config/vite.config.ts",
     "config/vitest.config.ts",
     "config/playwright.config.ts",
-    "apps/extension/inject-provider.ts",
-    "apps/extension/service-worker.ts",
     "packages/wallet-core/src"
   ],
   "exclude": [

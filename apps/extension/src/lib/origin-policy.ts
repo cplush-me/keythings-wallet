@@ -39,8 +39,8 @@ export const DEV_ORIGINS: ReadonlySet<string> = new Set([
  * Parsed origin rule for allowlist matching.
  */
 export type OriginRule =
-  | { type: 'exact'; origin: string }
-  | { type: 'wildcard'; protocol: string; hostnameSuffix: string };
+	| { type: 'exact'; origin: string }
+	| { type: 'wildcard'; protocol: string; hostnameSuffix: string };
 
 /**
  * Default allowlist combining dev origins and production wildcards.
@@ -59,7 +59,7 @@ export const DEFAULT_ORIGIN_ALLOWLIST = '';
  */
 export function parseOriginRules(raw: string | undefined): OriginRule[] {
 	if (!raw || raw.trim().length === 0) {
-		return([]);
+		return ([]);
 	}
 
 	const rules: OriginRule[] = [];
@@ -88,7 +88,7 @@ export function parseOriginRules(raw: string | undefined): OriginRule[] {
 		// Invalid entry - skip silently (logging handled by caller if needed)
 	}
 
-	return(rules);
+	return (rules);
 }
 
 // ============================================================================
@@ -103,22 +103,22 @@ export function matchesOriginRules(origin: string, rules: OriginRule[]): boolean
 	try {
 		parsed = new URL(origin);
 	} catch {
-		return(false);
+		return (false);
 	}
 
 	const protocol = parsed.protocol.toLowerCase();
 	const hostname = parsed.hostname.toLowerCase();
 
-	return(rules.some((rule) => {
+	return (rules.some((rule) => {
 		if (rule.type === 'exact') {
-			return(parsed.origin === rule.origin);
+			return (parsed.origin === rule.origin);
 		}
 
 		if (rule.protocol !== protocol) {
-			return(false);
+			return (false);
 		}
 
-		return(hostname === rule.hostnameSuffix || hostname.endsWith(`.${rule.hostnameSuffix}`));
+		return (hostname === rule.hostnameSuffix || hostname.endsWith(`.${rule.hostnameSuffix}`));
 	}));
 }
 
@@ -132,16 +132,16 @@ export function matchesOriginRules(origin: string, rules: OriginRule[]): boolean
 export function isSupportedOrigin(origin: string, protocol: string): boolean {
 	// HTTPS origins are always supported
 	if (protocol === 'https:') {
-		return(true);
+		return (true);
 	}
 
 	// HTTP origins must be in the dev allowlist
 	if (protocol === 'http:') {
-		return(DEV_ORIGINS.has(origin));
+		return (DEV_ORIGINS.has(origin));
 	}
 
 	// Other protocols (file://, chrome-extension://, etc.) are not supported
-	return(false);
+	return (false);
 }
 
 /**
@@ -157,30 +157,30 @@ export function isOriginAllowlisted(origin: string, rules: OriginRule[]): boolea
 	try {
 		parsed = new URL(origin);
 	} catch {
-		return(false);
+		return (false);
 	}
 
 	const protocol = parsed.protocol.toLowerCase();
 
 	// Development HTTP origins: explicitly allow from DEV_ORIGINS
 	if (protocol === 'http:' && DEV_ORIGINS.has(origin)) {
-		return(true);
+		return (true);
 	}
 
 	// Check against explicit rules (env-provided or default). This remains an
 	// optional tightening mechanism for enterprise builds.
 	if (rules.length > 0 && matchesOriginRules(origin, rules)) {
-		return(true);
+		return (true);
 	}
 
 	// Fallback: allow any HTTPS origin (standard consumer wallet behavior to
 	// preserve broad dapp compatibility while keeping HTTP locked to dev).
 	if (protocol === 'https:') {
-		return(true);
+		return (true);
 	}
 
 	// Reject non-allowlisted HTTP origins and other protocols
-	return(false);
+	return (false);
 }
 
 /**
@@ -190,13 +190,13 @@ export function isOriginAllowlisted(origin: string, rules: OriginRule[]): boolea
 export function isBlockedExecutionContext(href: string, protocol: string): boolean {
 	// Don't inject into extension pages
 	if (protocol === 'chrome-extension:' || protocol === 'moz-extension:') {
-		return(true);
+		return (true);
 	}
 
 	// Don't inject into extension popup pages
 	if (href.includes('extension://') || href.includes('src/popup/')) {
-		return(true);
+		return (true);
 	}
 
-	return(false);
+	return (false);
 }

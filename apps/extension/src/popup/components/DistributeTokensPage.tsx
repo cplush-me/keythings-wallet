@@ -8,7 +8,7 @@ import { getContacts, type ContactRecord } from '~/lib/contacts';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
 import { useTokenService, processTokenMetadata, type TokenFieldType } from '~/lib/token-service';
 import { formatTokenAmountWithCommas } from '~/lib/keeta-amount-utils';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
 import { sanitizeAndReportInput, sanitizeUserInput, detectAndReportFormTampering } from '~/lib/ui-security';
 import { useFocusTrap } from '~/lib/use-focus-trap';
