@@ -1,11 +1,13 @@
-import type * as KeetaNet from '@keetanetwork/keetanet-client';
-import { encodeBase64 } from './base64';
-import { ensureDefaultPermission, toOptionalBaseFlagNames } from './permissions-utils';
+import type * as KeetaNet from '~/lib/platform/keetanet-client';
 import { assertCanUpdateTokenInfo } from './token-permissions';
 import { assertSignerAccount, type TokenAddress } from './keeta-account-types';
 import { extractPublishIdentifier } from './token-access-control';
 import { secureLogger } from './secure-logger';
-import { parseMetadata } from './keeta-amount-utils';
+import {
+	applyBuilderPlan,
+	buildTokenUpdateInfoBundle,
+	parseTokenMetadataV2
+} from '@keetanetwork/wallet-core';
 import { z } from 'zod';
 
 /**
@@ -45,17 +47,13 @@ const ParsedTokenMetadataSchema: z.ZodType<ParsedTokenMetadata> = z.object({
 }).catchall(z.unknown());
 
 export function parseTokenMetadata(metadataBase64?: string | null): ParsedTokenMetadata | null {
-	const metadataRecord = parseMetadata(metadataBase64 ?? undefined);
-	if (!metadataRecord) {
+	const parsed = parseTokenMetadataV2(metadataBase64 ?? undefined);
+	if (!parsed) {
 		return(null);
 	}
 
-	const parsed = ParsedTokenMetadataSchema.safeParse(metadataRecord);
-	if (!parsed.success) {
-		return(null);
-	}
-
-	return(parsed.data);
+	const validated = ParsedTokenMetadataSchema.safeParse(parsed);
+	return(validated.success ? validated.data : null);
 }
 
 /**
@@ -86,40 +84,22 @@ export async function updateTokenInfo(params: {
 		secureLogger.warn('Could not load token state, continuing with defaults:', error);
 	}
 
-	// Preserve existing metadata payload so we do not lose decimals/access mode
-	let metadata: ParsedTokenMetadata = {};
-	if (accountState?.info?.metadata) {
-		const decoded = parseTokenMetadata(accountState.info.metadata);
-		if (decoded) {
-			metadata = decoded;
-		}
-	}
+	const previousMetadataBase64 = accountState?.info?.metadata ?? null;
+	const previousDefaultPermInput = accountState?.info?.defaultPermission ?? undefined;
 
-	// V2: Use 'name' field (not 'displayName') for display name
-	const mergedMetadata: ParsedTokenMetadata = {
-		...metadata,
-		v: '2',
+	const bundle = buildTokenUpdateInfoBundle({
+		tokenAddress: token.publicKeyString.get(),
+		adminAddress,
 		name,
-		ticker
-	};
+		ticker,
+		previousMetadataBase64,
+		defaultPermissionInput: previousDefaultPermInput
+	});
 
-	const metadataBase64 = encodeBase64(JSON.stringify(mergedMetadata));
-
-	// Preserve existing default permissions (required by Keeta for identifier accounts)
-	const flags: string[] | undefined = accountState?.info?.defaultPermission?.base?.flags;
-	const defaultPerm = ensureDefaultPermission(
-		Array.isArray(flags) ? toOptionalBaseFlagNames(flags) : undefined
-	);
-
-	// Use ticker for on-chain name (short identifier); description holds the long name
-	builder.setInfo(
-		{
-			name: ticker,
-			description: name,
-			metadata: metadataBase64,
-			defaultPermission: defaultPerm
-		},
-		{ account: token }
+	applyBuilderPlan(
+		builder,
+		bundle.plan,
+		{ account: client.account, signer: signerAccount, target: token }
 	);
 
 	await builder.computeBlocks();

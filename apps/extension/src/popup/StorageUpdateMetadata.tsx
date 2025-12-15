@@ -4,14 +4,13 @@ import { PopupShellAction } from './components/PopupShellAction';
 import { Banner, Button, Input, Textarea } from '@keythings/extension-ui';
 import ActionButton from './components/ActionButton';
 import { z } from 'zod';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import { ensureDefaultPermission, toOptionalBaseFlagNames } from '../lib/permissions-utils';
 import { sanitizeAndReportInput } from '../lib/ui-security';
 import { assertSignerAccount } from '../lib/keeta-account-types';
 import { safeParseJsonSimple } from '~/lib/safe-json';
-
 
 type StorageUpdateMetadataProps = {
 	storageAddress: string;

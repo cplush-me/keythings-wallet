@@ -1,4 +1,4 @@
-import type * as KeetaNet from '@keetanetwork/keetanet-client';
+import type * as KeetaNet from '~/lib/platform/keetanet-client';
 import type { TokenAddress } from './keeta-account-types';
 import { z } from 'zod';
 import { normalizeAccountPublicKey } from './public-key-utils';

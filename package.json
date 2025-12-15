@@ -33,7 +33,7 @@
     "check:bundle": "bun tests/validation/check-bundle-size.js",
     "lint": "eslint --config ./config/eslint.config.mjs .",
     "lint:fix": "eslint --config ./config/eslint.config.mjs . --fix",
-    "lint:watch": "eslint --config ./config/eslint.config.mjs apps/extension/src apps/extension/inject-provider.ts apps/extension/service-worker.ts --cache",
+    "lint:watch": "eslint --config ./config/eslint.config.mjs apps/extension/src --cache",
     "typecheck": "node tools/scripts/run-typecheck.cjs",
     "typecheck:watch": "node tools/scripts/run-typecheck.cjs --watch",
     "check": "bun run lint && bun run typecheck",

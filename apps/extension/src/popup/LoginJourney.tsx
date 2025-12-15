@@ -1,7 +1,7 @@
 import React from 'react';
 import { generateMnemonic } from '@scure/bip39';
 import { wordlist as english } from '@scure/bip39/wordlists/english.js';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { z } from 'zod';
 
 import type { DecryptedSecret } from '~/lib/secure-store';

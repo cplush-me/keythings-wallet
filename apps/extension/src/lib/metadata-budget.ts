@@ -1,18 +1,22 @@
-import { encodeBase64 } from './base64';
+import {
+	calculateMetadataSize as calculateMetadataSizeCore,
+	metadataFits as metadataFitsCore,
+	calculateIconBudget as calculateIconBudgetCore,
+	buildMetadataWithIcon as buildMetadataWithIconCore
+} from '@keetanetwork/wallet-core';
 import type { TokenMetadataV2 } from '~/types/token';
 
 /**
  * Canonical metadata character limit enforced by the Keeta blockchain.
  * Applies to the base64-encoded metadata string stored on-chain.
  */
-export const METADATA_CHAR_LIMIT = 5464;
+export { METADATA_CHAR_LIMIT } from '@keetanetwork/wallet-core';
 
 /**
  * Calculate the base64 length of a TokenMetadataV2 payload.
  */
 export function calculateMetadataSize(metadata: TokenMetadataV2): number {
-	const metadataJson = JSON.stringify(metadata);
-	return(encodeBase64(metadataJson).length);
+	return (calculateMetadataSizeCore(metadata));
 }
 
 /**
@@ -23,13 +27,7 @@ export function metadataFits(metadata: TokenMetadataV2): {
 	remaining: number;
 	fits: boolean;
 } {
-	const size = calculateMetadataSize(metadata);
-	const remaining = METADATA_CHAR_LIMIT - size;
-	return({
-		size,
-		remaining,
-		fits: remaining >= 0
-	});
+	return (metadataFitsCore(metadata));
 }
 
 /**
@@ -39,13 +37,7 @@ export function metadataFits(metadata: TokenMetadataV2): {
 export function calculateIconBudget(
 	metadataBase: Omit<TokenMetadataV2, 'icon' | 'iconSvg' | 'iconType'>
 ): number {
-	const sizeWithEmptyIcon = calculateMetadataSize({
-		...metadataBase,
-		icon: '',
-		iconType: 'image/webp'
-	});
-
-	return(Math.max(0, METADATA_CHAR_LIMIT - sizeWithEmptyIcon));
+	return (calculateIconBudgetCore(metadataBase as unknown as { [key: string]: unknown }));
 }
 
 /**
@@ -60,22 +52,14 @@ export function buildMetadataWithIcon(
 		remaining: number;
 		fits: boolean;
 	} {
-	const metadata: TokenMetadataV2 = {
-		...metadataBase,
-		...(icon?.format === 'svg'
-			? { iconSvg: icon.data }
-			: icon
-				? { icon: icon.data, iconType: icon.iconType ?? 'image/webp' }
-				: {})
-	};
-
-	const size = calculateMetadataSize(metadata);
-	const remaining = METADATA_CHAR_LIMIT - size;
-
-	return({
-		metadata,
-		size,
-		remaining,
-		fits: remaining >= 0
+	const result = buildMetadataWithIconCore(
+		metadataBase as unknown as { [key: string]: unknown },
+		icon as unknown as Parameters<typeof buildMetadataWithIconCore>[1]
+	);
+	return (result as unknown as {
+		metadata: TokenMetadataV2;
+		size: number;
+		remaining: number;
+		fits: boolean;
 	});
 }

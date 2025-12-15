@@ -10,7 +10,7 @@ import { AlertTriangle, Send, Copy, Check, Clock, Settings, ArrowRight, Globe, L
 import { Skeleton } from '@keythings/extension-ui';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { safeParseJsonSimple } from '~/lib/safe-json';
 import { getBlockedAccountsFromSDK } from '~/lib/blocked-accounts';
 

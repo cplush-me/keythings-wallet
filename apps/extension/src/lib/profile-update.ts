@@ -4,35 +4,30 @@
  * Handles updating user account profile information using the Keeta SDK setInfo method.
  * Follows the same patterns as StorageUpdateMetadata.tsx and token-metadata.ts.
  */
-import type * as KeetaNet from '@keetanetwork/keetanet-client';
+import type * as KeetaNet from '~/lib/platform/keetanet-client';
+import {
+	applyBuilderPlan,
+	buildProfileUpdateBundle,
+	calculateAvatarBudget as calculateAvatarBudgetCore,
+	calculateProfileSize as calculateProfileSizeCore,
+	getProfileInfo as getProfileInfoCore,
+	getProfileInfoForAddress as getProfileInfoForAddressCore,
+	parseProfileMetadata as parseProfileMetadataCore,
+	type ProfileAvatar as ProfileAvatarCore,
+	type ProfileInfo as ProfileInfoCore,
+	type ProfileMetadata as ProfileMetadataCore
+} from '@keetanetwork/wallet-core';
 import { assertSignerAccount } from './keeta-account-types';
+import { normalizeAccountPublicKey } from './public-key-utils';
 import { secureLogger } from './secure-logger';
-import { safeParseJsonSimple } from './safe-json';
-import { z } from 'zod';
-import { encodeBase64, decodeBase64 } from './base64';
-import { METADATA_CHAR_LIMIT } from './metadata-budget';
+
+export type ProfileAvatar = ProfileAvatarCore;
 
 /**
  * Profile metadata structure stored in the account's metadata field.
  * storage format: Base64 encoded string of this JSON structure.
  */
-export interface ProfileMetadata {
-	v: '1';
-	displayName: string;
-	avatar?: {
-		format: 'svg' | 'webp';
-		data: string;
-	};
-}
-
-const ProfileMetadataSchema = z.object({
-	v: z.literal('1'),
-	displayName: z.string(),
-	avatar: z.object({
-		format: z.enum(['svg', 'webp']),
-		data: z.string()
-	}).optional()
-});
+export type ProfileMetadata = ProfileMetadataCore;
 
 /**
  * Parameters for updating user profile
@@ -41,59 +36,19 @@ export interface UpdateProfileParams {
 	client: KeetaNet.UserClient;
 	displayName: string;
 	bio?: string;
-	avatar?: {
-		format: 'svg' | 'webp';
-		data: string;
-	};
+	avatar?: ProfileAvatarCore;
 }
 
 /**
  * Profile info returned from the chain
  */
-export interface ProfileInfo {
-	displayName: string;
-	bio: string;
-	avatar?: {
-		format: 'svg' | 'webp';
-		data: string;
-	};
-	rawMetadata?: string;
-}
-
-/**
- * Normalize a display name to UPPER_SNAKE_CASE for the SDK name field.
- * The mixed-case display name is preserved in metadata.
- */
-const normalizeProfileName = (input: string): string => {
-	if (!input) { return ('PROFILE'); }
-
-	// Handle camelCase by inserting underscore before uppercase letters
-	let result = input.replace(/([a-z])([A-Z])/g, '$1_$2');
-
-	// Replace spaces, hyphens with underscore
-	result = result.replace(/[-\s]+/g, '_');
-
-	// Convert to uppercase
-	result = result.toUpperCase();
-
-	// Remove any characters that aren't A-Z or underscore
-	result = result.replace(/[^A-Z_]/g, '');
-
-	// Clean up underscores
-	result = result.replace(/^_+|_+$/g, '').replace(/_+/g, '_');
-
-	// Truncate to 50 chars (SDK limit)
-	const limited = result.slice(0, 50);
-
-	return (limited.length > 0 ? limited : 'PROFILE');
-};
+export type ProfileInfo = ProfileInfoCore;
 
 /**
  * Calculate the base64 length of a ProfileMetadata payload.
  */
 export function calculateProfileSize(metadata: ProfileMetadata): number {
-	const metadataJson = JSON.stringify(metadata);
-	return (encodeBase64(metadataJson).length);
+	return (calculateProfileSizeCore(metadata));
 }
 
 /**
@@ -103,106 +58,21 @@ export function calculateProfileSize(metadata: ProfileMetadata): number {
 export function calculateAvatarBudget(
 	displayName: string
 ): number {
-	const baseMetadata: ProfileMetadata = {
-		v: '1',
-		displayName: displayName.trim(),
-		avatar: { format: 'webp', data: '' }
-	};
-
-	const sizeWithEmptyAvatar = calculateProfileSize(baseMetadata);
-	return (Math.max(0, METADATA_CHAR_LIMIT - sizeWithEmptyAvatar));
+	return (calculateAvatarBudgetCore(displayName));
 }
 
 /**
  * Parse profile metadata from a metadata string (JSON or Base64)
  */
 export function parseProfileMetadata(metadataStr?: string | null): ProfileMetadata | null {
-	if (!metadataStr) {
-		return (null);
-	}
-
-	try {
-		let jsonStr = metadataStr;
-
-		// If string looks like Base64 (no braces), try decoding
-		if (!metadataStr.trim().startsWith('{')) {
-			try {
-				jsonStr = decodeBase64(metadataStr);
-			} catch {
-				// Failed to decode, assume plain string or invalid
-			}
-		}
-
-		const parsed = safeParseJsonSimple(jsonStr);
-		if (!parsed || typeof parsed !== 'object') {
-			return (null);
-		}
-
-		const result = ProfileMetadataSchema.safeParse(parsed);
-		if (result.success) {
-			return (result.data);
-		}
-
-		// Fallback: try to extract displayName from any object
-		const obj = parsed as { displayName?: unknown; name?: unknown; avatar?: unknown };
-		const displayName = typeof obj.displayName === 'string' ? obj.displayName :
-			typeof obj.name === 'string' ? obj.name : null;
-
-		if (displayName) {
-			return ({
-				v: '1',
-				displayName,
-				avatar: undefined
-			});
-		}
-
-		return (null);
-	} catch {
-		return (null);
-	}
+	return (parseProfileMetadataCore(metadataStr));
 }
 
 /**
  * Get current profile info from the user's account
  */
 export async function getProfileInfo(client: KeetaNet.UserClient): Promise<ProfileInfo> {
-	const defaultProfile: ProfileInfo = {
-		displayName: '',
-		bio: '',
-		avatar: undefined,
-		rawMetadata: undefined
-	};
-
-	if (!client?.account) {
-		return (defaultProfile);
-	}
-
-	try {
-		const state = await client.state({ account: client.account }) as {
-			info?: {
-				name?: string;
-				description?: string;
-				metadata?: string;
-			};
-		};
-
-		const info = state.info ?? {};
-		const bio = typeof info.description === 'string' ? info.description : '';
-		const rawMetadata = typeof info.metadata === 'string' ? info.metadata : undefined;
-
-		// Parse metadata for display name and avatar
-		const profileMeta = parseProfileMetadata(rawMetadata);
-
-		return ({
-			displayName: profileMeta?.displayName ?? '',
-			bio,
-			avatar: profileMeta?.avatar,
-			rawMetadata
-		});
-	} catch (error) {
-		secureLogger.warn('Failed to load profile info', error);
-		return (defaultProfile);
-	}
+	return (await getProfileInfoCore(client));
 }
 
 /**
@@ -212,47 +82,7 @@ export async function getProfileInfoForAddress(
 	client: KeetaNet.UserClient,
 	address: string
 ): Promise<ProfileInfo> {
-	const defaultProfile: ProfileInfo = {
-		displayName: '',
-		bio: '',
-		avatar: undefined,
-		rawMetadata: undefined
-	};
-
-	if (!client || !address) {
-		return (defaultProfile);
-	}
-
-	try {
-		// Use the SDK to get account state for the given address
-		const KeetaLib = await import('@keetanetwork/keetanet-client');
-		const accountToQuery = KeetaLib.lib.Account.fromPublicKeyString(address);
-
-		const state = await client.state({ account: accountToQuery }) as {
-			info?: {
-				name?: string;
-				description?: string;
-				metadata?: string;
-			};
-		};
-
-		const info = state.info ?? {};
-		const bio = typeof info.description === 'string' ? info.description : '';
-		const rawMetadata = typeof info.metadata === 'string' ? info.metadata : undefined;
-
-		// Parse metadata for display name and avatar
-		const profileMeta = parseProfileMetadata(rawMetadata);
-
-		return ({
-			displayName: profileMeta?.displayName ?? '',
-			bio,
-			avatar: profileMeta?.avatar,
-			rawMetadata
-		});
-	} catch (error) {
-		secureLogger.warn('Failed to load profile info for address', error);
-		return (defaultProfile);
-	}
+	return (await getProfileInfoForAddressCore(client, address));
 }
 
 /**
@@ -293,51 +123,27 @@ export async function updateProfile(params: UpdateProfileParams): Promise<string
 	try {
 		const builder = client.initBuilder();
 
-		// Update accounts context with signer for permission checks
-		builder.updateAccounts({
-			account: client.account,
-			signer: signerAccount
+		const bundle = buildProfileUpdateBundle({
+			displayName,
+			bio,
+			avatar,
+			account: normalizeAccountPublicKey(client.account) ?? undefined
 		});
 
-		// Build metadata JSON with display name and avatar
-		const metadata: ProfileMetadata = {
-			v: '1',
-			displayName: displayName.trim() || 'Anonymous'
-		};
-
-		if (avatar) {
-			metadata.avatar = avatar;
-		}
-
-		// Ensure metadata fits within limit
-		const size = calculateProfileSize(metadata);
-		if (size > METADATA_CHAR_LIMIT) {
-			throw (new Error(`Profile metadata too large (${size} chars). Limit is ${METADATA_CHAR_LIMIT}.`));
-		}
-
-		const metadataJson = JSON.stringify(metadata);
-		const metadataBase64 = encodeBase64(metadataJson);
-
-		// Normalize name for SDK (UPPER_SNAKE_CASE)
-		const normalizedName = normalizeProfileName(displayName);
+		applyBuilderPlan(
+			builder,
+			bundle.plan,
+			{ account: client.account, signer: signerAccount }
+		);
 
 		secureLogger.info('Updating profile', {
-			normalizedName,
-			displayName,
-			hasBio: !!bio,
-			hasAvatar: !!avatar,
-			metadataSize: size,
-			limit: METADATA_CHAR_LIMIT
+			normalizedName: bundle.intent.normalizedName,
+			displayName: bundle.intent.displayName,
+			hasBio: !!bundle.intent.bio,
+			hasAvatar: !!bundle.intent.avatar,
+			metadataSize: bundle.intent.metadataSize,
+			limit: bundle.intent.metadataLimit
 		});
-
-		builder.setInfo(
-			{
-				name: normalizedName,
-				description: bio?.trim() ?? '',
-				metadata: metadataBase64
-			},
-			{ account: client.account }
-		);
 
 		await builder.computeBlocks();
 		const publishResult = await client.publishBuilder(builder);

@@ -29,10 +29,10 @@ import {
 } from '~/lib/certificate-service';
 import { secureLogger } from '~/lib/secure-logger';
 import { getFlagSvg, type ISOCountryCode } from '@keetanetwork/currency-info';
-import { KYC } from '@keetanetwork/anchor';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import { KYC } from '~/lib/platform/keeta-anchor';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { safeParseJsonSimple } from '~/lib/safe-json';
-import { generateSignedData } from '@keetanetwork/anchor/services/kyc/common.js';
+import { generateSignedData } from '~/lib/platform/keeta-anchor';
 import { sendRuntimeMessage } from '~/lib/runtime-messaging';
 
 type CertificatesProps = {

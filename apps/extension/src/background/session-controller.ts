@@ -393,6 +393,13 @@ class SessionController {
 	private async notifyLockStateChange(isLocked: boolean): Promise<void> {
 		try {
 			await walletProviderHandler.broadcastLockChange(isLocked);
+			// Broadcast to extension views (popup, sidepanel)
+			await chrome.runtime.sendMessage({
+				type: 'keeta:session:lock-changed',
+				isLocked
+			}).catch(() => {
+				// Ignore errors if no views are open
+			});
 		} catch (error) {
 			secureLogger.warn('[KeetaWallet] Failed to broadcast lock state change:', error);
 		}

@@ -74,7 +74,7 @@ export const manifestJson = ManifestSchema.parse({
 				'https://*/*',
 				'http://*/*'
 			],
-			js: ['apps/extension/inject-provider.ts'],
+			js: ['apps/extension/src/content-scripts/inject-provider.ts'],
 			run_at: 'document_start',
 			all_frames: true
 		}

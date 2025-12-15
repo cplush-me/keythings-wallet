@@ -44,6 +44,7 @@ export interface SessionManager {
 	setLockTimeoutMinutes: (minutes: number) => void;
 	setUnlockedSeedPersistence: (enabled: boolean) => void;
 	waitForInitialLoad: () => Promise<void>;
+	subscribe: (listener: () => void) => () => void;
 }
 
 const delay = (ms: number): Promise<void> =>
@@ -98,9 +99,37 @@ class SessionManagerProxy implements SessionManager {
 	private sessionMnemonic: string | null = null;
 	private unlockedSeed: Uint8Array | null = null;
 	private lastActivityAt: number | null = null;
+	private listeners = new Set<() => void>();
 
 	constructor() {
 		this.initialLoadPromise = this.refreshState();
+
+		if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
+			chrome.runtime.onMessage.addListener((message) => {
+				if (message && typeof message === 'object' && (message as { type?: unknown }).type === 'keeta:session:lock-changed') {
+					void this.refreshState().then(() => {
+						this.notifyListeners();
+					});
+				}
+			});
+		}
+	}
+
+	subscribe(listener: () => void): () => void {
+		this.listeners.add(listener);
+		return (() => {
+			this.listeners.delete(listener);
+		});
+	}
+
+	private notifyListeners(): void {
+		for (const listener of this.listeners) {
+			try {
+				listener();
+			} catch (error) {
+				secureLogger.error('Session listener error:', error);
+			}
+		}
 	}
 
 	private applySnapshot(snapshot: SessionStateSnapshot | null): void {

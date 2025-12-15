@@ -6,7 +6,7 @@ import { Banner } from '@keythings/extension-ui';
 import ActionButton from './components/ActionButton';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { setStorageAccess } from '../lib/storage-access-control';
 import { safeParseJsonSimple } from '~/lib/safe-json';
 

@@ -10,9 +10,8 @@ import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import { secureLogger } from '~/lib/secure-logger';
 import { safeParseJsonSimple } from '~/lib/safe-json';
 import { useTokenService } from '~/lib/token-service';
-import { AssetMovement } from '@keetanetwork/anchor';
-import type { AssetLocationLike, MovableAsset } from '@keetanetwork/anchor/services/asset-movement/common.js';
-
+import { AssetMovement } from '~/lib/platform/keeta-anchor';
+import type { AssetLocationLike, MovableAsset } from '~/lib/platform/keeta-anchor';
 
 import { NETWORK_ICONS } from './lib/assets';
 const BASE_NETWORK_ICON_URL = NETWORK_ICONS.base;

@@ -18,10 +18,8 @@ import {
 	UserRoundPlus,
 	Wallet
 } from 'lucide-react';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
-import { AssetMovement } from '@keetanetwork/anchor';
-import { Errors as AssetMovementErrors } from '@keetanetwork/anchor/services/asset-movement/common.js';
-import { KeetaAnchorUserValidationError } from '@keetanetwork/anchor/lib/error.js';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
+import { AssetMovement, AssetMovementErrors, KeetaAnchorUserValidationError } from '~/lib/platform/keeta-anchor';
 import { z } from 'zod';
 import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
@@ -71,7 +69,7 @@ import type {
 	AssetTransferInstructions,
 	BankAccountAddressResolved,
 	RecipientResolved
-} from '@keetanetwork/anchor/services/asset-movement/common.js';
+} from '~/lib/platform/keeta-anchor';
 
 const shortAddress = (value: string): string =>
 	value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;

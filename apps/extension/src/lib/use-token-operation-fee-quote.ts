@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { useOperationFee, type UseOperationFeeProps } from './use-operation-fee';
 import { isTokenPublicKeyString } from './keeta-utils';
 import { isSignerAccount, type TokenAddress } from './keeta-account-types';

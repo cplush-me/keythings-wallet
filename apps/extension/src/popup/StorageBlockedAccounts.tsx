@@ -3,10 +3,11 @@ import { AlertTriangle, Copy, Loader2, Plus, Trash2, UserX } from 'lucide-react'
 import { Button } from '@keythings/extension-ui';
 import { getBlockedAccountsFromSDK } from '~/lib/blocked-accounts';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
 import { NetworkErrorHandler } from '~/lib/network-error-handler';
 import { useUserClient } from '../lib/use-user-client';
+import { applyBuilderPlan, buildUpdatePermissionsBundle } from '@keetanetwork/wallet-core';
 
 const short = (value: string): string => (value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value);
 
@@ -135,18 +136,20 @@ export const StorageBlockedAccounts: React.FC<StorageBlockedAccountsProps> = ({ 
 				throw new Error('Missing client or storage account');
 			}
 
-			// Grant ACCESS permission to unblock the account
-			const targetAccount = KeetaNet.lib.Account.fromPublicKeyString(account.account);
 			const storageAccount = KeetaNet.lib.Account.fromPublicKeyString(storageAddress);
 			const builder = client.initBuilder();
+			const signerAccount = client.signer ?? undefined;
+			const bundle = buildUpdatePermissionsBundle({
+				principalAddress: account.account,
+				permissions: ['ACCESS'],
+				method: 'ADD',
+				accountRef: 'account'
+			});
 
-			builder.updatePermissions(
-				targetAccount,
-				new KeetaNet.lib.Permissions(['ACCESS']),
-				undefined,
-				KeetaNet.lib.Block.AdjustMethod.ADD,
-				{ account: storageAccount }
-			);
+			applyBuilderPlan(builder, bundle.plan, {
+				account: storageAccount,
+				signer: signerAccount
+			});
 
 			await builder.computeBlocks();
 			await client.publishBuilder(builder);

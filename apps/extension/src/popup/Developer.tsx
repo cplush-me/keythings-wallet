@@ -32,7 +32,8 @@ import {
 } from 'lucide-react';
 import { Button, Input } from '@keythings/extension-ui';
 import { z } from 'zod';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
+import { applyBuilderPlanAsync, buildTokenDistributeBundle, buildTokenSupplyBundle } from '@keetanetwork/wallet-core';
 import type { TokenAddress } from '~/lib/keeta-account-types';
 import { useUserClient } from '~/lib/use-user-client';
 import { useMountedRef } from '~/lib/use-mounted-ref';
@@ -1781,14 +1782,17 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 
 			const builder = client.initBuilder();
 
-			// CRITICAL: Update accounts context to establish proper permission checks
 			const signerAccount = client.signer ?? undefined;
-			builder.updateAccounts({
-				account: tokenAccount,
-				...(signerAccount ? { signer: signerAccount } : {})
+			const bundle = buildTokenSupplyBundle({
+				tokenAddress: selectedToken.address,
+				action: 'mint',
+				amount
 			});
 
-			builder.modifyTokenSupply(amount, { account: tokenAccount });
+			await applyBuilderPlanAsync(builder, bundle.plan, {
+				account: tokenAccount,
+				signer: signerAccount
+			});
 			secureLogger.debug('Publishing mint transaction');
 
 			await client.publishBuilder(builder);
@@ -1850,14 +1854,17 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 
 			const builder = client.initBuilder();
 
-			// CRITICAL: Update accounts context to establish proper permission checks
 			const signerAccount = client.signer ?? undefined;
-			builder.updateAccounts({
-				account: tokenAccount,
-				...(signerAccount ? { signer: signerAccount } : {})
+			const bundle = buildTokenSupplyBundle({
+				tokenAddress: selectedToken.address,
+				action: 'burn',
+				amount
 			});
 
-			builder.modifyTokenSupply(-amount, { account: tokenAccount });
+			await applyBuilderPlanAsync(builder, bundle.plan, {
+				account: tokenAccount,
+				signer: signerAccount
+			});
 			secureLogger.debug('Publishing burn transaction');
 
 			await client.publishBuilder(builder);
@@ -1958,17 +1965,17 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 
 			const builder = client.initBuilder();
 
-			// CRITICAL: Update accounts context to establish proper permission checks
-			// The operation must be performed on the token account, not the signer account
 			const signerAccount = client.signer ?? undefined;
-			builder.updateAccounts({
-				account: tokenAccount,
-				...(signerAccount ? { signer: signerAccount } : {})
+			const bundle = buildTokenDistributeBundle({
+				tokenAddress: selectedToken.address,
+				recipientAddress: validatedRecipient,
+				amount: validatedAmount
 			});
 
-			// Distribute tokens from unallocated supply to recipient
-			// This sends tokens from the token account to the recipient
-			builder.send(recipientAccount, validatedAmount, tokenAccount);
+			await applyBuilderPlanAsync(builder, bundle.plan, {
+				account: tokenAccount,
+				signer: signerAccount
+			});
 			secureLogger.debug('Publishing distribution transaction');
 
 			await client.publishBuilder(builder);

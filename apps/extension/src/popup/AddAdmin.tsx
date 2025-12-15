@@ -3,9 +3,10 @@ import { Loader2, UserRoundPlus, ChevronDown, ArrowLeft, Plus } from 'lucide-rea
 import { Button, Checkbox, Input } from '@keythings/extension-ui';
 import { PopupShellAction } from '~/popup/components/PopupShellAction';
 import { PopupPageHeader } from '~/popup/components/PopupPageHeader';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
 import type { TokenAddress } from '~/lib/keeta-account-types';
+import { applyBuilderPlan, buildUpdatePermissionsBundle } from '@keetanetwork/wallet-core';
 import ActionButton from './components/ActionButton';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
 import { validateKeetaAddress } from '~/lib/input-validation';
@@ -222,9 +223,8 @@ const AddAdmin: React.FC<AddAdminProps> = ({
 
 		try {
 			// Validate the address format
-			let targetAccount: ReturnType<typeof KeetaNet.lib.Account.fromPublicKeyString>;
 			try {
-				targetAccount = KeetaNet.lib.Account.fromPublicKeyString(sanitizedAddress.trim());
+				KeetaNet.lib.Account.fromPublicKeyString(sanitizedAddress.trim());
 			} catch {
 				setError('Invalid Keeta address format');
 				return;
@@ -233,12 +233,7 @@ const AddAdmin: React.FC<AddAdminProps> = ({
 			// Initialize builder
 			const builder = userClient.initBuilder();
 
-			// Update accounts context - use the explicit signer when available
 			const signerAccount = userClient.signer ?? undefined;
-			builder.updateAccounts({
-				account: tokenAccount,
-				...(signerAccount ? { signer: signerAccount } : {})
-			});
 
 			// Use the pre-mapped Keeta permissions from the memoized value
 
@@ -257,13 +252,18 @@ const AddAdmin: React.FC<AddAdminProps> = ({
 			// The account context should be the token account, not the user account
 			// Use the same adjust method as the fee calculation
 
-			builder.updatePermissions(
-				targetAccount,
-				new KeetaNet.lib.Permissions(keetaPermissions),
-				tokenAccount,
-				adjustMethod,
-				{ account: tokenAccount }
-			);
+			const bundle = buildUpdatePermissionsBundle({
+				principalAddress: sanitizedAddress.trim(),
+				permissions: keetaPermissions,
+				method: adjustMethod === KeetaNet.lib.Block.AdjustMethod.SET ? 'SET' : 'ADD',
+				accountRef: 'account',
+				targetAddress: tokenAccount.publicKeyString.get()
+			});
+
+			applyBuilderPlan(builder, bundle.plan, {
+				account: tokenAccount,
+				signer: signerAccount
+			});
 
 			// Compute and publish the blocks
 			await userClient.publishBuilder(builder);

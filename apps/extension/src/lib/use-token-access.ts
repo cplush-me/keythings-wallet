@@ -8,7 +8,7 @@
 import { useState, useCallback } from 'react';
 import { useKeeta } from './keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 import type { GenericAccount, TokenAddress } from './keeta-account-types';
 import { secureLogger } from './secure-logger';
 import {

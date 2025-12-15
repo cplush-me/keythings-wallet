@@ -8,7 +8,7 @@ const swallowBrokenPipe = (stream?: NodeJS.WritableStream) => {
 	stream?.on('error', (err) => {
 		const code = (err as NodeJS.ErrnoException | undefined)?.code;
 		if (code !== 'EPIPE') {
-			throw(err);
+			throw (err);
 		}
 	});
 };
@@ -19,7 +19,7 @@ swallowBrokenPipe(process.stderr);
 export default defineConfig(({ mode }) => {
 	const isDevelopment = mode === 'development';
 
-	return({
+	return ({
 		base: '/',
 		plugins: [react(), crx({ manifest: manifest as unknown as ManifestV3Export })],
 		build: {
@@ -42,9 +42,9 @@ export default defineConfig(({ mode }) => {
 			rollupOptions: {
 				input: {
 					popup: 'apps/extension/src/popup/index.html',
-					'inject-provider': 'apps/extension/inject-provider.ts',
+					'inject-provider': 'apps/extension/src/content-scripts/inject-provider.ts',
 					'inpage-provider': 'apps/extension/src/inpage/inpage-provider.ts',
-					'service-worker': 'apps/extension/service-worker.ts',
+					'service-worker': 'apps/extension/src/background/service-worker.ts',
 					offscreen: 'apps/extension/src/offscreen/index.html'
 				},
 				output: {
@@ -55,38 +55,38 @@ export default defineConfig(({ mode }) => {
 					manualChunks: (id) => {
 						// Service worker should be self-contained - no chunking for service worker files
 						if (id.includes('service-worker') || id.includes('background/')) {
-							return(undefined);
+							return (undefined);
 						}
 
 						if (id.includes('node_modules')) {
 							// Split large dependencies into separate chunks
 							if (id.includes('@keetanetwork/keetanet-client')) {
-								return('keeta-sdk');
+								return ('keeta-sdk');
 							}
 							if (id.includes('@keetanetwork/anchor')) {
-								return('anchor');
+								return ('anchor');
 							}
 							if (id.includes('lucide-react')) {
-								return('icons');
+								return ('icons');
 							}
 							if (id.includes('@keetanetwork/currency-info')) {
-								return('currency-info');
+								return ('currency-info');
 							}
 							if (id.includes('zod')) {
-								return('validation');
+								return ('validation');
 							}
 							if (id.includes('dexie')) {
-								return('indexeddb');
+								return ('indexeddb');
 							}
 							// Keep React and related modules in vendor to avoid circular dependencies
 							if (id.includes('@crxjs') || id.includes('vite')) {
-								return('crx-tools');
+								return ('crx-tools');
 							}
 							// Group all other vendor modules (including React) together
-							return('vendor');
+							return ('vendor');
 						}
 						// Force all source files into their respective entry chunks
-						return(undefined);
+						return (undefined);
 					},
 					// Ensure Service Worker compatibility
 					format: 'es',

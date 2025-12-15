@@ -2,10 +2,11 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, Loader2, Plus, Trash2, Shield } from 'lucide-react';
 import { Button } from '@keythings/extension-ui';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
 import { useUserClient } from '../lib/use-user-client';
 import { toBaseFlagNames, type BaseFlagName, type BaseFlagNames } from '~/lib/permissions-utils';
+import { applyBuilderPlan, buildUpdatePermissionsBundle } from '@keetanetwork/wallet-core';
 
 const short = (value: string): string => (value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value);
 
@@ -193,6 +194,7 @@ export const StorageAdmins: React.FC<StorageAdminsProps> = ({
 			const target = KeetaNet.lib.Account.fromPublicKeyString(admin.account);
 
 			const builder = client.initBuilder();
+			const signerAccount = client.signer ?? undefined;
 			// const signerAccount = client.signer ?? undefined;
 			// builder.updateAccounts({ account: storageAccount, ...(signerAccount ? { signer: signerAccount } : {}) });
 			// Using implicit context if possible, or explicit
@@ -216,14 +218,17 @@ export const StorageAdmins: React.FC<StorageAdminsProps> = ({
 					});
 				}
 
-				// OWNER and ACCESS cannot use SUBTRACT (delegation) - must use SET instead
-				builder.updatePermissions(
-					target,
-					new KeetaNet.lib.Permissions([]),
-					undefined,
-					KeetaNet.lib.Block.AdjustMethod.SET,
-					{ account: storageAccount }
-				);
+				const bundle = buildUpdatePermissionsBundle({
+					principalAddress: target.publicKeyString.get(),
+					permissions: [],
+					method: 'SET',
+					accountRef: 'account'
+				});
+
+				applyBuilderPlan(builder, bundle.plan, {
+					account: storageAccount,
+					signer: signerAccount
+				});
 
 				await builder.computeBlocks();
 				await client.publishBuilder(builder);
@@ -243,13 +248,17 @@ export const StorageAdmins: React.FC<StorageAdminsProps> = ({
 				// Owner can remove all admin permissions
 				// Use SET with empty permissions to completely revoke access
 				// This handles ADMIN, ACCESS, and OWNER correctly without delegation errors
-				builder.updatePermissions(
-					target,
-					new KeetaNet.lib.Permissions([]),
-					undefined,
-					KeetaNet.lib.Block.AdjustMethod.SET,
-					{ account: storageAccount }
-				);
+				const bundle = buildUpdatePermissionsBundle({
+					principalAddress: target.publicKeyString.get(),
+					permissions: [],
+					method: 'SET',
+					accountRef: 'account'
+				});
+
+				applyBuilderPlan(builder, bundle.plan, {
+					account: storageAccount,
+					signer: signerAccount
+				});
 			} else {
 				// Non-owner can only remove delegable flags
 				const delegableFlags = admin.permissions.filter(flag =>
@@ -261,13 +270,17 @@ export const StorageAdmins: React.FC<StorageAdminsProps> = ({
 				);
 
 				if (delegableFlags.length > 0) {
-					builder.updatePermissions(
-						target,
-						new KeetaNet.lib.Permissions(delegableFlags),
-						undefined,
-						KeetaNet.lib.Block.AdjustMethod.SUBTRACT,
-						{ account: storageAccount }
-					);
+					const bundle = buildUpdatePermissionsBundle({
+						principalAddress: target.publicKeyString.get(),
+						permissions: delegableFlags,
+						method: 'SUBTRACT',
+						accountRef: 'account'
+					});
+
+					applyBuilderPlan(builder, bundle.plan, {
+						account: storageAccount,
+						signer: signerAccount
+					});
 				}
 			}
 

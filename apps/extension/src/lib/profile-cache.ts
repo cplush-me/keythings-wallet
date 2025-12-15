@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import type { UserClient } from '@keetanetwork/keetanet-client';
+import type { UserClient } from '~/lib/platform/keetanet-client';
 import { getProfileInfoForAddress, type ProfileInfo } from './profile-update';
 
 type CacheEntry = {

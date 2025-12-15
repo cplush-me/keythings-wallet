@@ -1,16 +1,13 @@
-import type { Networks as KeetaSdkNetwork } from '@keetanetwork/keetanet-client/config';
-import type { KeetaNetworkName } from './wallet-provider';
+import {
+	mapNetworkToSDK as mapNetworkToSDKCore,
+	type KeetaSdkNetwork,
+	type KeetaNetworkName
+} from '@keetanetwork/wallet-core';
 
 /**
  * Map wallet-supported network to SDK network type.
  * The wallet only supports 'test' and 'main', which map directly.
  */
 export function mapNetworkToSDK(network: KeetaNetworkName): KeetaSdkNetwork {
-	switch (network) {
-		case 'main':
-			return('main');
-		case 'test':
-		default:
-			return('test');
-	}
+	return (mapNetworkToSDKCore(network));
 }

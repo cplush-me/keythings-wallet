@@ -1,9 +1,10 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import type { ReactNode } from 'react';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
-import type { UserClient } from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
+import type { UserClient } from '~/lib/platform/keetanet-client';
 import { useStore } from 'zustand';
 import { assertSignerAccount } from './keeta-account-types';
+import { applyBuilderPlan, buildSendBundle } from '@keetanetwork/wallet-core';
 import {
 	accountFromSeed,
 	deriveAccountPublicKeys,
@@ -318,10 +319,17 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 			}
 		};
 
+		const unsubscribe = sessionManager.subscribe(() => {
+			if (!cancelled) {
+				void restoreSession();
+			}
+		});
+
 		void restoreSession();
 
 		return () => {
 			cancelled = true;
+			unsubscribe();
 		};
 	}, [
 		refreshActiveWalletMeta,
@@ -570,22 +578,8 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 		const client = clientRef.current;
 		// Ensure amount is bigint
 		const amt = typeof amount === 'bigint' ? amount : BigInt(amount);
-		const recipient = typeof to === 'string' ? KeetaNet.lib.Account.fromPublicKeyString(to) : to;
-		const tokenAccount: TokenAddress = (() => {
-			if (typeof token === 'string') {
-				const parsed = KeetaNet.lib.Account.fromPublicKeyString(token);
-				if (parsed.keyType !== KeetaNet.lib.Account.AccountKeyAlgorithm.TOKEN) {
-					throw new Error('Provided token identifier is not a token account');
-				}
-				return parsed as TokenAddress;
-			}
-
-			if (token) {
-				return token;
-			}
-
-			return client.baseToken;
-		})();
+		const recipientAddress = typeof to === 'string' ? to : to.publicKeyString.get();
+		const tokenAddress = typeof token === 'string' ? token : token ? token.publicKeyString.get() : client.baseToken.publicKeyString.get();
 		const builder = client.initBuilder();
 
 		// CRITICAL: Update accounts context to establish proper permission checks
@@ -596,14 +590,15 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 		};
 		builder.updateAccounts(accountOptions);
 
-		builder.send(recipient, amt, tokenAccount, external);
-		if (memo) {
-			// The builder memo helper is not typed in the current SDK definition.
-			const maybeSetMemo = (builder as { setMemo?: (value: string) => void }).setMemo;
-			if (typeof maybeSetMemo === 'function') {
-				maybeSetMemo.call(builder, memo);
-			}
-		}
+		const bundle = buildSendBundle({
+			toAddress: recipientAddress,
+			tokenAddress,
+			amount: amt,
+			memo,
+			external
+		});
+
+		applyBuilderPlan(builder, bundle.plan, { account: client.account, signer: signerAccount });
 		return client.publishBuilder(builder);
 	}, []);
 

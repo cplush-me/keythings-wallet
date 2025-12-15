@@ -1,7 +1,7 @@
 import React, { useCallback, useState, useMemo } from 'react';
 import { Loader2, Plus } from 'lucide-react';
 import { Input, Textarea } from '@keythings/extension-ui';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { addBlockedAccount } from '~/lib/blocked-accounts';
 import { saveBlockedAccountName } from '~/lib/blocked-account-names';
 import { secureLogger } from '~/lib/secure-logger';

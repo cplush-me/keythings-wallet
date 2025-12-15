@@ -1,12 +1,13 @@
 import React, { useCallback, useState, useMemo, useEffect } from 'react';
 import { Loader2, UserRoundPlus, ChevronDown, ArrowLeft, Plus } from 'lucide-react';
 import { Button, Checkbox, Input } from '@keythings/extension-ui';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
 import ActionButton from './components/ActionButton';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
 import { validateKeetaAddress } from '~/lib/input-validation';
 import { getContacts, getContactNetworkIconUrl, type ContactRecord } from '~/lib/contacts';
+import { applyBuilderPlan, buildUpdatePermissionsBundle } from '@keetanetwork/wallet-core';
 import {
 	detectAndReportFormTampering,
 	sanitizeAndReportInput,
@@ -237,9 +238,8 @@ const AddStorageAdmin: React.FC<AddStorageAdminProps> = ({
 
 		try {
 			// Validate the address format
-			let targetAccount: ReturnType<typeof KeetaNet.lib.Account.fromPublicKeyString>;
 			try {
-				targetAccount = KeetaNet.lib.Account.fromPublicKeyString(sanitizedAddress.trim());
+				KeetaNet.lib.Account.fromPublicKeyString(sanitizedAddress.trim());
 			} catch {
 				setError('Invalid Keeta address format');
 				return;
@@ -248,12 +248,7 @@ const AddStorageAdmin: React.FC<AddStorageAdminProps> = ({
 			// Initialize builder
 			const builder = userClient.initBuilder();
 
-			// Update accounts context - use the explicit signer when available
 			const signerAccount = userClient.signer ?? undefined;
-			builder.updateAccounts({
-				account: storageAccount,
-				...(signerAccount ? { signer: signerAccount } : {})
-			});
 
 			// Check if we have ADMIN or need ADMIN (due to delegation flags)
 			const needsAdmin = keetaPermissions.includes('ADMIN') || keetaPermissions.some(p =>
@@ -268,14 +263,17 @@ const AddStorageAdmin: React.FC<AddStorageAdminProps> = ({
 				finalPermissions = ['ADMIN'];
 			}
 
-			// Add the permissions using the SDK
-			builder.updatePermissions(
-				targetAccount,
-				new KeetaNet.lib.Permissions(finalPermissions),
-				storageAccount,
-				adjustMethod,
-				{ account: storageAccount }
-			);
+			const bundle = buildUpdatePermissionsBundle({
+				principalAddress: sanitizedAddress.trim(),
+				permissions: finalPermissions,
+				method: adjustMethod === KeetaNet.lib.Block.AdjustMethod.SET ? 'SET' : 'ADD',
+				accountRef: 'account'
+			});
+
+			applyBuilderPlan(builder, bundle.plan, {
+				account: storageAccount,
+				signer: signerAccount
+			});
 
 			// Compute and publish the blocks
 			await userClient.publishBuilder(builder);

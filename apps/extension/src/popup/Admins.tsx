@@ -2,9 +2,10 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, Loader2, Plus, Trash2, Shield } from 'lucide-react';
 import { Button } from '@keythings/extension-ui';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
 import type { PermissionFlagNames } from '~/lib/keeta-sdk-service';
+import { applyBuilderPlan, buildUpdatePermissionsBundle } from '@keetanetwork/wallet-core';
 
 const short = (value: string): string => (value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value);
 
@@ -215,7 +216,6 @@ const Admins: React.FC<AdminsProps> = ({
 			// Determine which permissions can be removed based on signer's rights
 			const builder = userClient.initBuilder();
 			const signerAccount = userClient.signer ?? undefined;
-			builder.updateAccounts({ account: targetAccount, ...(signerAccount ? { signer: signerAccount } : {}) });
 
 			if (admin.permissions.includes('OWNER')) {
 				// Only OWNER can remove OWNER permission
@@ -238,15 +238,18 @@ const Admins: React.FC<AdminsProps> = ({
 					});
 				}
 
-				// OWNER and ACCESS cannot use SUBTRACT (delegation) - must use SET instead
-				// To completely remove ownership, set permissions to empty array
-				builder.updatePermissions(
-					target,
-					new KeetaNet.lib.Permissions([]),
-					targetAccount,
-					KeetaNet.lib.Block.AdjustMethod.SET,
-					{ account: targetAccount }
-				);
+				const bundle = buildUpdatePermissionsBundle({
+					principalAddress: target.publicKeyString.get(),
+					permissions: [],
+					method: 'SET',
+					accountRef: 'account',
+					targetAddress: targetAccount.publicKeyString.get()
+				});
+
+				applyBuilderPlan(builder, bundle.plan, {
+					account: targetAccount,
+					signer: signerAccount
+				});
 
 				// After removing OWNER, we're done - no need to process other permissions
 				await userClient.publishBuilder(builder);
@@ -267,13 +270,18 @@ const Admins: React.FC<AdminsProps> = ({
 				// Owner can remove all admin permissions
 				// Use SET with empty permissions to completely revoke access
 				// This handles ADMIN, ACCESS, and OWNER correctly without delegation errors
-				builder.updatePermissions(
-					target,
-					new KeetaNet.lib.Permissions([]),
-					targetAccount,
-					KeetaNet.lib.Block.AdjustMethod.SET,
-					{ account: targetAccount }
-				);
+				const bundle = buildUpdatePermissionsBundle({
+					principalAddress: target.publicKeyString.get(),
+					permissions: [],
+					method: 'SET',
+					accountRef: 'account',
+					targetAddress: targetAccount.publicKeyString.get()
+				});
+
+				applyBuilderPlan(builder, bundle.plan, {
+					account: targetAccount,
+					signer: signerAccount
+				});
 			} else {
 				// Non-owner can only remove delegable flags (no ADMIN/OWNER/ACCESS)
 				const delegableFlags = admin.permissions.filter(flag =>
@@ -287,13 +295,18 @@ const Admins: React.FC<AdminsProps> = ({
 				);
 
 				if (delegableFlags.length > 0) {
-					builder.updatePermissions(
-						target,
-						new KeetaNet.lib.Permissions(delegableFlags),
-						targetAccount,
-						KeetaNet.lib.Block.AdjustMethod.SUBTRACT,
-						{ account: targetAccount }
-					);
+					const bundle = buildUpdatePermissionsBundle({
+						principalAddress: target.publicKeyString.get(),
+						permissions: delegableFlags,
+						method: 'SUBTRACT',
+						accountRef: 'account',
+						targetAddress: targetAccount.publicKeyString.get()
+					});
+
+					applyBuilderPlan(builder, bundle.plan, {
+						account: targetAccount,
+						signer: signerAccount
+					});
 				}
 			}
 

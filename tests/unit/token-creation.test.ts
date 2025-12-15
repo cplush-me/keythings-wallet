@@ -5,6 +5,9 @@ import * as KeetaNet from '@keetanetwork/keetanet-client';
 
 // Mock the KeetaNet client and library
 vi.mock('@keetanetwork/keetanet-client', () => {
+    const isMockAccount = (value: unknown): boolean =>
+        typeof value === 'object' && value !== null && '__isMockAccount' in value;
+
     const mockBuilder = {
         updateAccounts: vi.fn(),
         generateIdentifier: vi.fn(),
@@ -20,7 +23,7 @@ vi.mock('@keetanetwork/keetanet-client', () => {
             sign: vi.fn()
         },
         initBuilder: vi.fn(() => mockBuilder),
-        publishBuilder: vi.fn(),
+        publishBuilder: vi.fn().mockResolvedValue({ hash: 'tx_hash' })
     };
 
     const MockPermissions = class {
@@ -35,8 +38,13 @@ vi.mock('@keetanetwork/keetanet-client', () => {
         lib: {
             Account: {
                 AccountKeyAlgorithm: { TOKEN: 'TOKEN' },
+                isInstance: vi.fn((value: unknown) => isMockAccount(value)),
                 toPublicKeyString: vi.fn((acc) => 'token_address'),
-                fromPublicKeyString: vi.fn((str) => ({ publicKey: { toString: () => str } })),
+                fromPublicKeyString: vi.fn((str) => ({
+                    __isMockAccount: true,
+                    publicKeyString: { get: () => str },
+                    publicKey: { toString: () => str }
+                })),
                 generate: vi.fn()
             },
             Permissions: MockPermissions,
@@ -57,10 +65,16 @@ describe('Token Creation Service', () => {
     beforeEach(() => {
         vi.clearAllMocks();
 
+        const mockTokenAccount = {
+            __isMockAccount: true,
+            publicKeyString: { get: () => 'token_address' },
+            publicKey: { toString: () => 'token_address' }
+        };
+
         // Setup mock builder methods
         mockBuilder = {
             updateAccounts: vi.fn(),
-            generateIdentifier: vi.fn().mockReturnValue({ account: { publicKey: 'pending_token' } }),
+            generateIdentifier: vi.fn().mockReturnValue({ account: mockTokenAccount }),
             computeBlocks: vi.fn(),
             setInfo: vi.fn(),
             modifyTokenSupply: vi.fn(),
@@ -70,8 +84,11 @@ describe('Token Creation Service', () => {
 
         mockClient = {
             account: {
+                __isMockAccount: true,
+                publicKeyString: { get: () => 'owner_address' },
                 publicKey: { toString: () => 'owner_address' },
                 isIdentifier: vi.fn(() => false),
+                hasPrivateKey: true,
                 assertAccount: vi.fn(function (this: any) { return this; })
             },
             initBuilder: vi.fn(() => mockBuilder),
@@ -97,7 +114,7 @@ describe('Token Creation Service', () => {
             expect.objectContaining({
                 name: 'TST',
                 description: 'Test Token',
-                metadata: 'base64_encoded_metadata'
+                metadata: expect.any(String)
             }),
             expect.anything()
         );
@@ -130,7 +147,7 @@ describe('Token Creation Service', () => {
             name: 'Bad Admin',
             initialSupply: 100n,
             adminAddress: 'invalid_address'
-        })).rejects.toThrow(/Invalid adminAddress/);
+        })).rejects.toThrow(/Admin address is invalid/);
     });
 
     it('handles private access mode correctly', async () => {

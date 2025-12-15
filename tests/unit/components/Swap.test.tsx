@@ -22,16 +22,74 @@ vi.mock('@keetanetwork/anchor', () => ({
 }));
 
 // Mock KeetaNet Client (Likely used)
-vi.mock('@keetanetwork/keetanet-client', () => ({
-    lib: {
-        Account: {
-            fromPublicKeyString: vi.fn(() => ({ publicKey: 'valid' }))
-        },
-        Utils: {
-            Buffer: { EncodeBase64: vi.fn() }
-        }
-    }
-}));
+vi.mock('@keetanetwork/keetanet-client', () => {
+	class MockPermissions {
+		public base: { flags: string[] };
+		constructor(flags: string[] = []) {
+			this.base = { flags };
+		}
+		static FromAcceptedTypes(value: unknown): MockPermissions {
+			if (value instanceof MockPermissions) {
+				return(value);
+			}
+			if (Array.isArray(value) && value.every((flag) => typeof flag === 'string')) {
+				return(new MockPermissions(value));
+			}
+			if (Array.isArray(value) && Array.isArray(value[0])) {
+				return(new MockPermissions((value[0] as unknown[]).filter((flag): flag is string => typeof flag === 'string')));
+			}
+			return(new MockPermissions([]));
+		}
+		static BaseSet = {
+			Create: (flags: string[]) => flags
+		};
+	}
+
+	const isAccountLike = (value: unknown): value is { publicKeyString?: { get?: () => string } } =>
+		typeof value === 'object' && value !== null && 'publicKeyString' in value;
+
+	return({
+		lib: {
+			Block: {
+				AdjustMethod: {
+					ADD: 'ADD',
+					SUBTRACT: 'SUBTRACT',
+					SET: 'SET'
+				}
+			},
+			Account: {
+				AccountKeyAlgorithm: {
+					TOKEN: 'TOKEN',
+					STORAGE: 'STORAGE',
+					NETWORK: 'NETWORK',
+					MULTISIG: 'MULTISIG',
+					ECDSA_SECP256K1: 'ECDSA_SECP256K1',
+					ED25519: 'ED25519',
+					ECDSA_SECP256R1: 'ECDSA_SECP256R1'
+				},
+				isInstance: vi.fn((value: unknown) => isAccountLike(value)),
+				toPublicKeyString: vi.fn((value: unknown) => {
+					if (typeof value === 'string') {
+						return(value);
+					}
+					if (isAccountLike(value) && typeof value.publicKeyString?.get === 'function') {
+						return(value.publicKeyString.get());
+					}
+					return('valid');
+				}),
+				fromPublicKeyString: vi.fn((value: string) => ({
+					publicKeyString: { get: () => value },
+					publicKey: { toString: () => value },
+					keyType: 'TOKEN'
+				}))
+			},
+			Permissions: MockPermissions,
+			Utils: {
+				Buffer: { EncodeBase64: vi.fn() }
+			}
+		}
+	});
+});
 
 vi.mock('~/lib/use-token-balance', () => ({
     useTokenBalance: vi.fn(() => 1000n)

@@ -31,8 +31,6 @@
     "config/vite.config.ts",
     "config/vitest.config.ts",
     "config/playwright.config.ts",
-    "manifest.json",
-    "apps/extension/inject-provider.ts",
-    "apps/extension/service-worker.ts"
+    "manifest.json"
   ]
 }

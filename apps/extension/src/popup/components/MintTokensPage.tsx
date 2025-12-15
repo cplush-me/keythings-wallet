@@ -4,7 +4,7 @@ import { Button, Input } from '@keythings/extension-ui';
 import ActionButton from './ActionButton';
 import { formatSupplyAmount } from '~/lib/token-supply';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
-import type * as KeetaNet from '@keetanetwork/keetanet-client';
+import type * as KeetaNet from '~/lib/platform/keetanet-client';
 import type { TokenFieldType } from '~/types/token';
 import { secureLogger } from '~/lib/secure-logger';
 import { PopupShellAction } from './PopupShellAction';

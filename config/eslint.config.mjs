@@ -150,6 +150,16 @@ export default [
 				{
 					paths: [
 						{
+							name: '@keetanetwork/keetanet-client',
+							message:
+								'Extension code must not import privileged Keeta SDKs directly. Import from ~/lib/platform/keetanet-client (or use @keetanetwork/wallet-core) instead.'
+						},
+						{
+							name: '@keetanetwork/anchor',
+							message:
+								'Extension code must not import privileged Keeta SDK helpers directly. Import from ~/lib/platform/keeta-anchor (or use @keetanetwork/wallet-core) instead.'
+						},
+						{
 							name: '~/styles/ui-primitives.css',
 							message:
 								'Import UI primitives via @keythings/extension-ui/styles.css; do not pull ui-primitives.css directly from feature code.'
@@ -184,6 +194,16 @@ export default [
 							importNames: ['*'],
 							message:
 								'Import shared primitives from @keythings/extension-ui.'
+						},
+						{
+							group: ['@keetanetwork/keetanet-client/*', '@keetanetwork/keetanet-client/**'],
+							message:
+								'Extension code must not import privileged Keeta SDK subpaths directly. Import from ~/lib/platform/keetanet-client (or use @keetanetwork/wallet-core) instead.'
+						},
+						{
+							group: ['@keetanetwork/anchor/*', '@keetanetwork/anchor/**'],
+							message:
+								'Extension code must not import privileged Keeta SDK helpers subpaths directly. Import from ~/lib/platform/keeta-anchor (or use @keetanetwork/wallet-core) instead.'
 						}
 					]
 				}
@@ -209,6 +229,87 @@ export default [
 					selector: 'Literal[value=/var\\(--/]',
 					message:
 						'Use Tailwind token utilities (text-text, bg-surface, etc.) instead of inline var(...) strings in JSX.'
+				}
+			]
+		}
+	},
+	{
+		files: [
+			'apps/extension/src/lib/platform/**/*.{ts,tsx}',
+			'apps/extension/src/background/**/*.{ts,tsx}'
+		],
+		rules: {
+			'no-restricted-imports': 'off'
+		}
+	},
+	{
+		files: [
+			'apps/extension/src/popup/**/*.{ts,tsx}',
+			'apps/extension/src/offscreen/**/*.{ts,tsx}',
+			'packages/extension-ui/**/*.{ts,tsx}'
+		],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					paths: [
+						{
+							name: '~/styles/ui-primitives.css',
+							message:
+								'Import UI primitives via @keythings/extension-ui/styles.css; do not pull ui-primitives.css directly from feature code.'
+						},
+						{
+							name: '../../styles/ui-primitives.css',
+							message:
+								'Import UI primitives via @keythings/extension-ui/styles.css; do not pull ui-primitives.css directly from feature code.'
+						},
+						{
+							name: '../styles/ui-primitives.css',
+							message:
+								'Import UI primitives via @keythings/extension-ui/styles.css; do not pull ui-primitives.css directly from feature code.'
+						},
+						{
+							name: '@keetanetwork/keetanet-client',
+							message:
+								'UI surfaces must not import the Keeta SDK directly. Import from ~/lib/platform/keetanet-client (or use @keetanetwork/wallet-core) instead.'
+						},
+						{
+							name: '@keetanetwork/anchor',
+							message:
+								'UI surfaces must not import privileged Keeta SDK helpers directly. Import from ~/lib/platform/keeta-anchor (or use @keetanetwork/wallet-core) instead.'
+						}
+					],
+					patterns: [
+						{
+							group: [
+								'react-bootstrap',
+								'bootstrap',
+								'@mui/*',
+								'@material-ui/*',
+								'antd',
+								'@chakra-ui/*',
+								'@nextui-org/*'
+							],
+							message:
+								'Use shared primitives from @keythings/extension-ui instead of third-party UI kits.'
+						},
+						{
+							group: ['~/components/shadcn/**'],
+							importNames: ['*'],
+							message:
+								'Import shared primitives from @keythings/extension-ui.'
+						},
+						{
+							group: ['@keetanetwork/keetanet-client/*', '@keetanetwork/keetanet-client/**'],
+							message:
+								'UI surfaces must not import Keeta SDK subpaths directly. Import from ~/lib/platform/keetanet-client (or use @keetanetwork/wallet-core) instead.'
+						},
+						{
+							group: ['@keetanetwork/anchor/*', '@keetanetwork/anchor/**'],
+							message:
+								'UI surfaces must not import privileged Keeta SDK helper subpaths directly. Import from ~/lib/platform/keeta-anchor (or use @keetanetwork/wallet-core) instead.'
+						}
+					]
 				}
 			]
 		}

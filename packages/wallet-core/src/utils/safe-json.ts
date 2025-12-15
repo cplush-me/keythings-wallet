@@ -3,7 +3,11 @@
  * Secure JSON parsing with validation
  */
 
-import type { ZodType } from 'zod';
+export type SafeParseSchema<T> = {
+	safeParse: (value: unknown) =>
+		| { success: true; data: T }
+		| { success: false; error: unknown };
+};
 
 export type SafeJsonParseSuccess<T> = {
 	success: true;
@@ -27,25 +31,25 @@ export type SafeJsonParseResult<T> = SafeJsonParseSuccess<T> | SafeJsonParseFail
  */
 export function safeParseJson<T>(
 	raw: string,
-	schema: ZodType<T>,
+	schema: SafeParseSchema<T>,
 	context: string
 ): SafeJsonParseResult<T> {
 	let parsed: unknown;
 	try {
 		parsed = JSON.parse(raw);
 	} catch (error) {
-		const parseError = error as Error;
-		console.warn(`${context}: failed to parse JSON`, parseError);
-		return ({ success: false, error: parseError });
+		const message = error instanceof Error ? error.message : 'Invalid JSON payload';
+		return ({ success: false, error: new Error(`${context}: failed to parse JSON: ${message}`) });
 	}
 
 	const validation = schema.safeParse(parsed);
 	if (!validation.success) {
-		const validationError = new Error(validation.error.message);
-		console.warn(`${context}: failed to validate parsed JSON`, {
-			issues: validation.error.issues
-		});
-		return ({ success: false, error: validationError });
+		const candidate = validation as { error?: unknown };
+		const validationMessage =
+			candidate.error instanceof Error
+				? candidate.error.message
+				: 'failed to validate parsed JSON';
+		return ({ success: false, error: new Error(`${context}: ${validationMessage}`) });
 	}
 
 	return ({ success: true, data: validation.data });

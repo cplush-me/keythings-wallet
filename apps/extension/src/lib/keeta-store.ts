@@ -1,6 +1,6 @@
 import { createStore } from 'zustand/vanilla';
 import type { StoreApi } from 'zustand/vanilla';
-import type { UserClient } from '@keetanetwork/keetanet-client';
+import type { UserClient } from '~/lib/platform/keetanet-client';
 import type { WalletMeta } from './wallet-store';
 import type { NonIdentifierAccount } from '@keetanetwork/wallet-core';
 

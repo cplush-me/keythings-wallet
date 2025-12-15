@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { UserClient } from '@keetanetwork/keetanet-client';
+import type { UserClient } from '~/lib/platform/keetanet-client';
 import type { GenericAccount } from '@keetanetwork/wallet-core';
 import { useKeeta } from './keeta-provider';
 import { normalizeAccountPublicKey } from './public-key-utils';
