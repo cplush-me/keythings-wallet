@@ -587,16 +587,11 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 							: null
 					},
 					() => {
-						const runtimeError = chrome.runtime.lastError;
-						if (runtimeError && import.meta.env.DEV) {
-							secureLogger.warn('BuyOnRamp: ANCHOR_TRACK_INBOUND_TRANSFER message failed', runtimeError);
-						}
+						void chrome.runtime.lastError;
 					}
 				);
 			} catch (error) {
-				if (import.meta.env.DEV) {
-					secureLogger.warn('BuyOnRamp: failed to trigger ANCHOR_TRACK_INBOUND_TRANSFER', error);
-				}
+				void error;
 			}
 		}
 

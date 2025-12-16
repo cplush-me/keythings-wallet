@@ -466,6 +466,15 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted,
 	const handleUnlockedSeedPersistenceToggle = (next: boolean) => {
 		(async () => {
 			try {
+				if (next) {
+					const confirmed = window.confirm(
+						'Enabling this will keep your wallet unlocked after a browser restart on this device. Anyone who can access this browser profile may be able to transact without re-authenticating.\n\nDo you want to enable this?' 
+					);
+					if (!confirmed) {
+						return;
+					}
+				}
+
 				const updated = await saveWalletSettings({
 					allowUnlockedSeedPersistence: next
 				});
@@ -1071,7 +1080,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted,
 						<div className="settings-toggle">
 							<div className="settings-toggle-text">
 								<span>Stay unlocked after restart</span>
-								<p>Keep unlocked (less secure).</p>
+								<p>Warning: This option reduces security. If enabled, your wallet will remain unlocked after a browser restart on this device.</p>
 							</div>
 							<Toggle
 								aria-label="Stay unlocked after restart"

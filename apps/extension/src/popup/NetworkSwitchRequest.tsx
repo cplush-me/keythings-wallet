@@ -3,7 +3,6 @@ import type { FC } from 'react';
 import type { ApprovalDecision } from '~/types/approvals';
 import type { PendingSwitchNetworkRequest } from '~/types/dapp-requests';
 import ActionButton from './components/ActionButton';
-import { secureLogger } from '~/lib/secure-logger';
 
 const NETWORK_LABELS: Record<'test' | 'main', string> = {
 	test: 'Keeta Test Network',
@@ -47,12 +46,6 @@ const NetworkSwitchRequest: FC<NetworkSwitchRequestProps> = ({
 
 	const approvePending = isProcessing && processingDecision === 'approve';
 	const rejectPending = isProcessing && processingDecision === 'reject';
-
-	secureLogger.debug('[NetworkSwitchRequest] Rendering network switch prompt', {
-		origin: request.origin,
-		targetNetwork: request.network,
-		chainId: request.chainId
-	});
 
 	return(
 		<div className="journey card card--full connection-approval">

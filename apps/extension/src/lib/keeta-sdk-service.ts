@@ -65,10 +65,6 @@ export async function fetchHistoryPage(
 	client: UserClient,
 	options: WalletCore.HistoryPageOptions = {}
 ): Promise<WalletCore.HistoryPageResult> {
-	secureLogger.debug('[PAGINATION] fetchHistoryPage request (via Core)', {
-		depth: options.depth,
-		cursor: options.cursor
-	});
 	return(await WalletCore.fetchHistoryPage(client, options));
 }
 

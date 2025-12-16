@@ -86,7 +86,7 @@ import {
 	type NormalisedStoredSecret,
 	type StoredSecret
 } from '../lib/secure-store';
-import { applyBuilderPlanAsync, buildTokenSupplyDeltaBundle, quoteBuilderFee, type PermissionFlagNames } from '@keetanetwork/wallet-core';
+import { applyBuilderPlan, applyBuilderPlanAsync, buildSendBundle, buildTokenSupplyDeltaBundle, quoteBuilderFee, type PermissionFlagNames } from '@keetanetwork/wallet-core';
 import { getCachedNetworkFee, setCachedNetworkFee, invalidateCachedNetworkFee } from '../lib/network-fee-cache';
 import {
 	DEV_ORIGINS,
@@ -230,7 +230,7 @@ type KtaPriceSnapshot = {
 	lastUpdated: number;
 };
 
-const isDevelopmentBuild = import.meta.env.DEV;
+const isDevelopmentBuild = false;
 
 const TOKEN_DEBUG_PREFIX = '[TOKEN_DEBUG]';
 const TOKEN_DEBUG_SENSITIVE_KEYS = ['seed', 'mnemonic', 'privatekey', 'secret', 'token', 'unlocked'];
@@ -284,6 +284,7 @@ const sanitizeTokenDebugValue = (value: unknown, depth = 0): unknown => {
 };
 
 const interceptTokenDebugLogging = (): void => {
+	return;
 	const originalLog = globalThis.console.log;
 	const originalWarn = globalThis.console.warn;
 	const originalError = globalThis.console.error;
@@ -299,7 +300,7 @@ const interceptTokenDebugLogging = (): void => {
 						} else if (level === 'warn') {
 							secureLogger.warn(args[0], ...sanitized);
 						} else {
-							secureLogger.debug(args[0], ...sanitized);
+							void sanitized;
 						}
 					}
 					return;
@@ -443,7 +444,6 @@ const toAccountInstance = (value: AccountReferenceData | AccountInstance | strin
 			return (account);
 		} catch (error) {
 			tokenDebug('[TOKEN_DEBUG] toAccountInstance: Failed to convert string to Account:', value, error);
-			secureLogger.debug('[toAccountInstance] Failed to convert string to Account:', error);
 			return (null);
 		}
 	}
@@ -462,7 +462,6 @@ const toAccountInstance = (value: AccountReferenceData | AccountInstance | strin
 				value,
 				error
 			});
-			secureLogger.debug('[toAccountInstance] Failed to convert account reference to Account:', error);
 			return (null);
 		}
 	}
@@ -1091,7 +1090,10 @@ type RequestCompletion = {
 type RequestDecisionRecord = {
 	decision: ApprovalDecision;
 	result?: unknown;
+	error?: SerializedKeetaError;
 };
+
+type UnknownKeyedObject = { [key: string]: unknown };
 
 type ConnectedOriginInfo = {
 	origin: string;
@@ -2041,25 +2043,19 @@ class WalletProviderHandler {
 		try {
 			const area = this.getEphemeralStorageArea();
 			const result = await area.get([PENDING_APPROVALS_STORAGE_KEY]);
-			secureLogger.debug('[KeetaWallet] Raw storage result:', result);
 			const payload = (result as { [key: string]: unknown })[PENDING_APPROVALS_STORAGE_KEY];
-			secureLogger.debug('[KeetaWallet] Payload from storage:', payload);
 
 			if (isObject(payload)) {
 				const entries = Object.entries(payload)
 					.map(([key, value]) => {
 						const parsed = parsePendingApproval(value);
-						secureLogger.debug('[KeetaWallet] Parsed entry:', key, parsed);
 						return (parsed ? ([key, parsed] as const) : null);
 					})
 					.filter((entry): entry is readonly [string, PendingOriginApproval] => entry !== null);
 
-				const finalMap = Object.fromEntries(entries);
-				secureLogger.debug('[KeetaWallet] Final approvals map:', finalMap);
-				return (finalMap);
+				return (Object.fromEntries(entries));
 			}
 		} catch (error) {
-			secureLogger.debug('[KeetaWallet] Error reading pending origin approvals:', error);
 			secureLogger.warn('[KeetaWallet] Failed to read pending origin approvals:', error);
 		}
 
@@ -2099,7 +2095,6 @@ class WalletProviderHandler {
 		requestedCapabilities: KeetaCapability[],
 		reason: PendingOriginApprovalReason
 	): Promise<PendingOriginApproval> {
-		secureLogger.debug('[KeetaWallet] addPendingOriginApproval called with:', { origin, requestedCapabilities, reason });
 		const approvals = await this.getPendingOriginApprovalsMap();
 		const uniqueCapabilities: KeetaCapability[] = Array.from(new Set(requestedCapabilities.length > 0 ? requestedCapabilities : (['read', 'transact'] as KeetaCapability[])));
 		const approval: PendingOriginApproval = {
@@ -2110,36 +2105,26 @@ class WalletProviderHandler {
 			requestedCapabilities: uniqueCapabilities,
 			reason
 		};
-		secureLogger.debug('[KeetaWallet] Created approval object:', approval);
 		approvals[approval.id] = approval;
-		secureLogger.debug('[KeetaWallet] Storing approval in map, total approvals now:', Object.keys(approvals).length);
 		await this.savePendingOriginApprovals(approvals);
 		await this.notifyPendingApprovalsUpdated();
-		secureLogger.debug('[KeetaWallet] Approval stored and notifications sent');
 		return (approval);
 	}
 
 	private async removePendingOriginApproval(approvalId: string): Promise<void> {
-		secureLogger.debug('[KeetaWallet] removePendingOriginApproval called for ID:', approvalId);
 		const approvals = await this.getPendingOriginApprovalsMap();
 		if (!approvals[approvalId]) {
-			secureLogger.debug('[KeetaWallet] Approval not found, nothing to remove');
 			return;
 		}
 
-		secureLogger.debug('[KeetaWallet] Removing approval:', approvals[approvalId]);
 		Reflect.deleteProperty(approvals, approvalId);
 		await this.savePendingOriginApprovals(approvals);
 		await this.notifyPendingApprovalsUpdated();
-		secureLogger.debug('[KeetaWallet] Approval removed and notifications sent');
 	}
 
 	private async listPendingOriginApprovals(): Promise<PendingOriginApproval[]> {
-		secureLogger.debug('[KeetaWallet] listPendingOriginApprovals called');
 		const approvals = await this.getPendingOriginApprovalsMap();
-		secureLogger.debug('[KeetaWallet] Raw approvals map:', approvals);
 		const sortedApprovals = Object.values(approvals).sort((a, b) => a.createdAt - b.createdAt);
-		secureLogger.debug('[KeetaWallet] Sorted approvals:', sortedApprovals);
 		return (sortedApprovals);
 	}
 
@@ -2152,8 +2137,8 @@ class WalletProviderHandler {
 		try {
 			const requests = await dappRequestStore.getAllRequests();
 			return (Object.fromEntries(requests.map(r => [r.id, r])));
-		} catch (error) {
-			secureLogger.warn('Failed to read pending dapp requests:', error);
+		} catch {
+			secureLogger.warn('Failed to read pending dapp requests');
 			return ({});
 		}
 	}
@@ -2284,7 +2269,6 @@ class WalletProviderHandler {
 		}
 
 		await dappRequestStore.addRequest(created);
-		secureLogger.debug('[ADD_PENDING_REQUEST] ✅ Request saved to IndexedDB with ID:', created.id);
 		await this.notifyPendingRequestsUpdated();
 		return (created);
 	}
@@ -2295,12 +2279,8 @@ class WalletProviderHandler {
 	}
 
 	private async listPendingDappRequests(): Promise<PendingDappRequest[]> {
-		secureLogger.debug('[LIST_PENDING] Fetching pending dapp requests from storage...');
 		const requests = await this.getPendingDappRequestsMap();
-		secureLogger.debug('[LIST_PENDING] Requests map:', requests);
-		secureLogger.debug('[LIST_PENDING] Request count:', Object.keys(requests).length);
 		const sorted = Object.values(requests).sort((a, b) => a.createdAt - b.createdAt);
-		secureLogger.debug('[LIST_PENDING] Sorted requests:', sorted);
 		return (sorted);
 	}
 
@@ -2310,17 +2290,13 @@ class WalletProviderHandler {
 	}
 
 	private async waitForApprovalDecision(approvalId: string): Promise<void> {
-		secureLogger.debug('[KeetaWallet] waitForApprovalDecision called for approval ID:', approvalId);
 		const earlyDecision = this.pendingApprovalDecisions.get(approvalId);
-		secureLogger.debug('[KeetaWallet] Early decision found:', earlyDecision);
 
 		if (earlyDecision) {
 			this.pendingApprovalDecisions.delete(approvalId);
 			if (earlyDecision === 'approve') {
-				secureLogger.debug('[KeetaWallet] Early approval decision, returning');
 				return;
 			}
-			secureLogger.debug('[KeetaWallet] Early rejection decision, throwing error');
 			throw (makeSerializedError(KETA_ERROR_CODES.USER_REJECTED_REQUEST, 'User rejected the request'));
 		}
 
@@ -2360,6 +2336,9 @@ class WalletProviderHandler {
 		if (earlyDecision) {
 			this.pendingRequestDecisions.delete(requestId);
 			if (earlyDecision.decision === 'approve') {
+				if (earlyDecision.error) {
+					throw (earlyDecision.error);
+				}
 				const result = typeof earlyDecision.result === 'string' ? earlyDecision.result : null;
 				if (result) {
 					return (result);
@@ -2602,9 +2581,7 @@ class WalletProviderHandler {
 				void sendRuntimeMessage({
 					type: 'NETWORK_FEE_UPDATED',
 					payload: { network }
-				}).catch((error: unknown) => {
-					secureLogger.debug('NETWORK_FEE_UPDATED broadcast failed', error);
-				});
+				}).catch(() => { });
 				return (summary);
 			} catch (error) {
 				addBuilderWarning(warnings, {
@@ -2616,18 +2593,14 @@ class WalletProviderHandler {
 				void sendRuntimeMessage({
 					type: 'NETWORK_FEE_INVALIDATED',
 					payload: { network }
-				}).catch((err: unknown) => {
-					secureLogger.debug('NETWORK_FEE_INVALIDATED broadcast failed', err);
-				});
+				}).catch(() => { });
 				return (null);
 			}
 		};
 
 		const cached = await getCachedNetworkFee(network);
 		if (cached) {
-			void computeAndCache().catch((error: unknown) => {
-				secureLogger.debug('[NetworkFeeCache] Failed to refresh cached fee', error);
-			});
+			void computeAndCache().catch(() => { });
 			return (cached);
 		}
 
@@ -3042,7 +3015,6 @@ class WalletProviderHandler {
 									accountsMatch: accountCandidate === userAccountStr,
 									blocksComputed: finalShouldComputeAfterGenerate
 								});
-								secureLogger.debug('[BUILDER_PUBLISH] Token account generated:', accountCandidate);
 							} else {
 								// If we didn't compute blocks, we can't extract the account yet
 								// Store a placeholder - account will be extracted after computeBuilderBlocks
@@ -3056,7 +3028,6 @@ class WalletProviderHandler {
 									userAccount: userAccountStr,
 									blocksComputed: finalShouldComputeAfterGenerate
 								});
-								secureLogger.debug('[BUILDER_PUBLISH] Token account generation initiated');
 							}
 						} catch (error) {
 							tokenDebug('[TOKEN_DEBUG] generateIdentifier: TOKEN generation failed', {
@@ -3109,7 +3080,6 @@ class WalletProviderHandler {
 								tokenDebug('[TOKEN_DEBUG] setInfo: ✅ Using generated token account (priority)', {
 									targetAccount: targetAccountStr
 								});
-								secureLogger.debug('[BUILDER_PUBLISH] Using generated token account for setInfo');
 							} else {
 								tokenDebug('[TOKEN_DEBUG] setInfo: Failed to convert generatedAccount to AccountInstance', {
 									generatedAccount
@@ -3485,6 +3455,181 @@ class WalletProviderHandler {
 		));
 	}
 
+	private decodeMessageInput(message: string): Uint8Array {
+		if (message.startsWith('0x') || message.startsWith('0X')) {
+			const hex = message.slice(2);
+			if (hex.length % 2 !== 0) {
+				throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Message hex payload must have an even length'));
+			}
+
+			const bytes = new Uint8Array(hex.length / 2);
+			for (let index = 0; index < hex.length; index += 2) {
+				const slice = hex.slice(index, index + 2);
+				const parsed = Number.parseInt(slice, 16);
+				if (Number.isNaN(parsed)) {
+					throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Message contains invalid hex characters'));
+				}
+				bytes[index / 2] = parsed;
+			}
+			return (bytes);
+		}
+
+		return (new TextEncoder().encode(message));
+	}
+
+	private toHexString(input: ArrayBuffer | Uint8Array): string {
+		const view = input instanceof Uint8Array ? input : new Uint8Array(input);
+		return (Array.from(view)
+			.map((byte) => byte.toString(16).padStart(2, '0'))
+			.join(''));
+	}
+
+	private extractHexString(value: unknown): string | null {
+		if (!value) {
+			return (null);
+		}
+
+		if (typeof value === 'string') {
+			const trimmed = value.trim();
+			return (trimmed.length > 0 ? trimmed : null);
+		}
+
+		if (value instanceof ArrayBuffer || value instanceof Uint8Array) {
+			return (this.toHexString(value));
+		}
+
+		if (isObject(value)) {
+			const maybeToString = (value as { toString?: unknown }).toString;
+			if (typeof maybeToString === 'function') {
+				try {
+					const toStringWithEncoding = maybeToString as (this: unknown, encoding?: string) => unknown;
+					const hex = toStringWithEncoding.call(value, 'hex');
+					if (typeof hex === 'string' && hex.trim().length > 0) {
+						return (hex.trim());
+					}
+				} catch {
+					try {
+						const fallback: unknown = (maybeToString as (this: unknown) => unknown).call(value);
+						if (typeof fallback === 'string' && fallback.trim().length > 0) {
+							return (fallback.trim());
+						}
+					} catch {
+						// ignore
+					}
+				}
+			}
+
+			const maybeGet = (value as { get?: unknown }).get;
+			if (typeof maybeGet === 'function') {
+				try {
+					const buffer = maybeGet.call(value) as ArrayBuffer;
+					return (this.toHexString(buffer));
+				} catch {
+					// ignore
+				}
+			}
+		}
+
+		return (null);
+	}
+
+	private extractPublishIdentifierFromResult(result: unknown): string {
+		if (isObject(result) && isObject((result as { voteStaple?: unknown }).voteStaple)) {
+			const voteStaple = (result as { voteStaple: UnknownKeyedObject }).voteStaple;
+			const hash = voteStaple.blocksHash;
+			if (hash && typeof (hash as { toString?: unknown }).toString === 'function') {
+				try {
+					return ((hash as { toString: () => string }).toString());
+				} catch {
+					// ignore
+				}
+			}
+		}
+
+		if (isObject(result) && Array.isArray((result as { blocks?: unknown }).blocks)) {
+			const blocks = (result as { blocks: unknown[] }).blocks;
+			const first = blocks[0];
+			if (isObject(first)) {
+				const hash = (first as { hash?: unknown }).hash;
+				if (hash && typeof (hash as { toString?: unknown }).toString === 'function') {
+					try {
+						return ((hash as { toString: () => string }).toString());
+					} catch {
+						// ignore
+					}
+				}
+			}
+		}
+
+		return ('pending');
+	}
+
+	private async executeApprovedSignMessage(origin: string, message: string): Promise<string> {
+		const phishingWarning = validateSignMessage(message, true);
+		if (phishingWarning) {
+			secureLogger.warn(`[Security] Phishing warning detected for ${origin}`);
+		}
+
+		const { account } = await this.getUserClient();
+		const bytes = this.decodeMessageInput(message);
+		const buffer = new ArrayBuffer(bytes.byteLength);
+		new Uint8Array(buffer).set(bytes);
+		const signFn = (account as unknown as { sign?: unknown }).sign;
+		if (typeof signFn !== 'function') {
+			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Signer does not support signing'));
+		}
+
+		const signatureValue = await (signFn as (payload: ArrayBuffer) => Promise<unknown>)(buffer);
+		const signatureHex = this.extractHexString(signatureValue);
+		if (!signatureHex) {
+			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Unable to generate signature'));
+		}
+		return (signatureHex);
+	}
+
+	private async executeApprovedTransfer(params: {
+		to: string;
+		amount: string;
+		token?: string;
+		external?: string;
+	}): Promise<string> {
+		validateKeetaAddress(params.to);
+		if (typeof params.token === 'string' && params.token.trim().length > 0) {
+			validateKeetaAddress(params.token);
+		}
+
+		const amountValue = parseAndValidateAmount(params.amount, 9);
+		const { client, account } = await this.getUserClient();
+		const builder = client.initBuilder();
+		builder.updateAccounts({
+			account: client.account,
+			signer: account
+		});
+
+		const tokenAddress =
+			typeof params.token === 'string' && params.token.trim().length > 0
+				? params.token
+				: toTokenAddressString(client.baseToken);
+		if (!tokenAddress) {
+			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Unable to determine token for transfer'));
+		}
+
+		const bundle = buildSendBundle({
+			toAddress: params.to,
+			tokenAddress,
+			amount: amountValue,
+			external: typeof params.external === 'string' ? params.external : undefined
+		});
+
+		applyBuilderPlan(builder, bundle.plan, {
+			account: client.account,
+			signer: account
+		});
+
+		const publishResult = await client.publishBuilder(builder);
+		return (this.extractPublishIdentifierFromResult(publishResult));
+	}
+
 	private async handleRequestDecision(
 		requestId: string,
 		decision: ApprovalDecision,
@@ -3543,12 +3688,42 @@ class WalletProviderHandler {
 			return;
 		}
 
+		let approvedSuccessfully = false;
 		if (decision === 'approve') {
-			const result = this.extractRequestResultValue(request, payload);
-			if (resolver) {
-				resolver.resolve(result);
-			} else {
-				this.pendingRequestDecisions.set(requestId, { decision, result });
+			try {
+				let result: string;
+				if (request.requestType === 'signMessage') {
+					result = await this.executeApprovedSignMessage(request.origin, request.message);
+				} else if (request.requestType === 'transaction') {
+					result = await this.executeApprovedTransfer({
+						to: request.transaction.to,
+						amount: request.transaction.amount,
+						token: request.transaction.token,
+						external: request.transaction.data
+					});
+				} else if (request.requestType === 'sendTokens') {
+					result = await this.executeApprovedTransfer({
+						to: request.recipient,
+						amount: request.amount,
+						token: request.token
+					});
+				} else {
+					result = this.extractRequestResultValue(request, payload);
+				}
+
+				approvedSuccessfully = true;
+				if (resolver) {
+					resolver.resolve(result);
+				} else {
+					this.pendingRequestDecisions.set(requestId, { decision, result });
+				}
+			} catch (error) {
+				const serialized = this.normalizeError(error);
+				if (resolver) {
+					resolver.reject(serialized);
+				} else {
+					this.pendingRequestDecisions.set(requestId, { decision, error: serialized });
+				}
 			}
 		} else {
 			if (resolver) {
@@ -3559,7 +3734,7 @@ class WalletProviderHandler {
 		}
 
 		await this.removePendingDappRequest(requestId);
-		if (decision === 'approve') {
+		if (approvedSuccessfully) {
 			await this.broadcastStateToOrigin(request.origin);
 		}
 	}
@@ -3601,17 +3776,11 @@ class WalletProviderHandler {
 	}
 
 	private async handleApprovalDecision(approvalId: string, decision: ApprovalDecision): Promise<void> {
-		secureLogger.debug('[KeetaWallet] handleApprovalDecision called for approvalId:', approvalId, 'decision:', decision);
-		secureLogger.debug('[KeetaWallet] Current pending decisions before processing:', Array.from(this.pendingApprovalDecisions.entries()));
-		secureLogger.debug('[KeetaWallet] Current approval result resolvers:', Array.from(this.approvalResultResolvers.keys()));
-
 		if (!approvalId) {
-			secureLogger.debug('[KeetaWallet] No approvalId provided, returning early');
 			return;
 		}
 
 		const resolver = this.approvalResultResolvers.get(approvalId);
-		secureLogger.debug('[KeetaWallet] Resolver found for approvalId:', approvalId, 'resolver exists:', !!resolver);
 		if (resolver) {
 			if (decision === 'approve') {
 				// Get the origin from the pending approval and mark it as approved
@@ -3619,9 +3788,6 @@ class WalletProviderHandler {
 				if (pendingApproval) {
 					if (pendingApproval.reason === 'connect') {
 						await this.setOriginApproved(pendingApproval.origin, true);
-						// Verify the approval was persisted before proceeding
-						const isApproved = await this.isOriginApproved(pendingApproval.origin);
-						secureLogger.debug('[KeetaWallet] Origin approval persisted:', pendingApproval.origin, 'approved:', isApproved);
 					}
 					if (pendingApproval.requestedCapabilities?.length) {
 						await this.grantCapabilities(pendingApproval.origin, pendingApproval.requestedCapabilities);
@@ -3635,16 +3801,11 @@ class WalletProviderHandler {
 				);
 			}
 		} else {
-			secureLogger.debug('[KeetaWallet] Setting early decision for approvalId:', approvalId, 'decision:', decision);
-			secureLogger.debug('[KeetaWallet] Current pending decisions before set:', Array.from(this.pendingApprovalDecisions.entries()));
 			if (decision === 'approve') {
 				const pendingApproval = await this.getPendingOriginApproval(approvalId);
 				if (pendingApproval) {
 					if (pendingApproval.reason === 'connect') {
 						await this.setOriginApproved(pendingApproval.origin, true);
-						// Verify the approval was persisted before proceeding
-						const isApproved = await this.isOriginApproved(pendingApproval.origin);
-						secureLogger.debug('[KeetaWallet] Origin approval persisted (early decision):', pendingApproval.origin, 'approved:', isApproved);
 					}
 					if (pendingApproval.requestedCapabilities?.length) {
 						await this.grantCapabilities(pendingApproval.origin, pendingApproval.requestedCapabilities);
@@ -3653,7 +3814,6 @@ class WalletProviderHandler {
 				}
 			}
 			this.pendingApprovalDecisions.set(approvalId, decision);
-			secureLogger.debug('[KeetaWallet] Current pending decisions after set:', Array.from(this.pendingApprovalDecisions.entries()));
 		}
 
 		await this.removePendingOriginApproval(approvalId);
@@ -3688,9 +3848,6 @@ class WalletProviderHandler {
 	private async handleRpcRequest(message: RpcRequestMessage, origin: string, pageUrl: string | null): Promise<BackgroundResponse> {
 		const method = message.method;
 		const params = Array.isArray(message.params) ? message.params : [];
-
-		// Log dApp request for network detection
-		secureLogger.debug('[KeetaWallet] dApp request:', { method, origin, pageUrl });
 
 		try {
 			switch (method) {
@@ -3743,10 +3900,8 @@ class WalletProviderHandler {
 				}
 
 				case 'keeta_requestCapabilities': {
-					secureLogger.debug('[KeetaWallet] keeta_requestCapabilities called with params:', params);
 					await this.assertOriginApproved(origin);
 					const requested = this.parseRequestedCapabilities(params[0]);
-					secureLogger.debug('[KeetaWallet] Parsed requested capabilities:', requested);
 					await this.ensureCapabilities(origin, pageUrl, requested);
 					const tokens = await this.getCapabilityTokensForOrigin(origin, requested);
 					return ({ id: message.id, result: tokens });
@@ -3768,9 +3923,6 @@ class WalletProviderHandler {
 					await this.requireCapabilityToken(origin, 'read', capabilityToken);
 					await this.touchOrigin(origin);
 					const network = await this.getNetwork();
-
-					// Log network request for debugging
-					secureLogger.debug('[KeetaWallet] Network requested by dApp:', { method, origin, network: network.name });
 
 					return ({ id: message.id, result: network });
 				}
@@ -3853,8 +4005,6 @@ class WalletProviderHandler {
 
 					// Just verify the client exists and return success
 					await this.getUserClient();
-
-					secureLogger.debug('getUserClient verified, returning success');
 
 					// Return only plain JSON
 					const safeResponse = { success: true };
@@ -4243,30 +4393,8 @@ class WalletProviderHandler {
 								lastTransaction: { kind: 'transaction-submitted', transactionHash: txHash, timestamp },
 								lastActivityEvent: { kind: 'builder-published', transactionHash: txHash, timestamp }
 							});
-
-							try {
-								const tabs = await chrome.tabs.query({});
-								for (const tab of tabs) {
-									if (typeof tab.id === 'number') {
-										try {
-											await chrome.tabs.sendMessage(tab.id, {
-												type: 'DEBUG_LOG',
-												data: {
-													source: 'WALLET_PROVIDER',
-													message: 'Builder published; activity event stored',
-													debugData: { txHash, timestamp }
-												}
-											});
-										} catch (error) {
-											secureLogger.debug('wallet-provider debug broadcast failed', error);
-										}
-									}
-								}
-							} catch (error) {
-								secureLogger.debug('wallet-provider tabs query failed', error);
-							}
-						} catch (error) {
-							secureLogger.debug('wallet-provider store activity event failed', error);
+						} catch {
+							void 0;
 						}
 
 						return ({
@@ -4488,27 +4616,21 @@ class WalletProviderHandler {
 		requestedCapabilities: KeetaCapability[] = ['read', 'transact']
 	): Promise<void> {
 		this.ensureOriginIsAllowlisted(origin);
-		secureLogger.debug('[KeetaWallet] ensureOriginApproval called for origin:', origin, 'pageUrl:', pageUrl);
 		const normalizedCapabilities: KeetaCapability[] = Array.from(new Set(['read' as KeetaCapability, ...requestedCapabilities]));
 
 		// Check if origin is already approved with a small retry mechanism to handle race conditions
 		let isApproved = await this.isOriginApproved(origin);
-		secureLogger.debug('[KeetaWallet] Initial approval check for origin:', origin, 'approved:', isApproved);
 
 		if (!isApproved) {
 			// Small delay to allow for any pending approval operations to complete
 			await new Promise(resolve => setTimeout(resolve, 100));
 			isApproved = await this.isOriginApproved(origin);
-			secureLogger.debug('[KeetaWallet] Retry approval check for origin:', origin, 'approved:', isApproved);
 		}
 
 		if (isApproved) {
-			secureLogger.debug('[KeetaWallet] Origin already approved, skipping approval flow:', origin);
-
 			// If wallet is locked, open unlock screen first before proceeding
 			const lockedState = await this.getWalletLockedState();
 			if (lockedState === true) {
-				secureLogger.debug('[KeetaWallet] Wallet is locked, opening unlock screen for approved origin:', origin);
 				await this.openWalletWindow(true);
 				await this.waitForWalletUnlock();
 			}
@@ -4518,7 +4640,6 @@ class WalletProviderHandler {
 			return;
 		}
 
-		secureLogger.debug('[KeetaWallet] Origin not approved, starting approval flow:', origin);
 		// Wait for the approval flow to complete before proceeding
 		await this.promptForApproval(origin, pageUrl, {
 			requestedCapabilities: normalizedCapabilities,
@@ -4527,11 +4648,9 @@ class WalletProviderHandler {
 
 		// Only proceed if the origin is actually approved after the flow
 		if (await this.isOriginApproved(origin)) {
-			secureLogger.debug('[KeetaWallet] Origin approved after flow, touching origin:', origin);
 			await this.touchOrigin(origin);
 			await this.broadcastStateToOrigin(origin);
 		} else {
-			secureLogger.debug('[KeetaWallet] Origin not approved after flow, rejecting request');
 			throw (makeSerializedError(KETA_ERROR_CODES.USER_REJECTED_REQUEST, 'User rejected the request'));
 		}
 	}
@@ -4549,31 +4668,24 @@ class WalletProviderHandler {
 		pageUrl: string | null,
 		options?: { requestedCapabilities?: KeetaCapability[]; reason?: PendingOriginApprovalReason }
 	): Promise<void> {
-		secureLogger.debug('[KeetaWallet] promptForApproval invoked for origin:', origin, 'pageUrl:', pageUrl, 'options:', options);
-
 		// Double-check if origin is already approved before starting approval flow
 		// BUT only skip for connection approvals, not capability approvals
 		const isAlreadyApproved = await this.isOriginApproved(origin);
-		secureLogger.debug('[KeetaWallet] Origin already approved check in promptForApproval:', isAlreadyApproved);
 		if (isAlreadyApproved && options?.reason !== 'capability') {
-			secureLogger.debug('[KeetaWallet] Origin already approved during promptForApproval, skipping flow:', origin);
 			return;
 		}
 
 		const existingFlow = this.approvalsInFlight.get(origin);
 		if (existingFlow) {
-			secureLogger.debug('[KeetaWallet] Existing approval flow in progress for origin:', origin, 'waiting for completion');
 			await existingFlow;
 			return;
 		}
 
-		secureLogger.debug('[KeetaWallet] Starting new approval flow for origin:', origin);
 		const flow = this.runApprovalFlow(origin, pageUrl, options);
 		this.approvalsInFlight.set(origin, flow);
 
 		try {
 			await flow;
-			secureLogger.debug('[KeetaWallet] Approval flow completed for origin:', origin);
 		} finally {
 			this.approvalsInFlight.delete(origin);
 		}
@@ -4584,29 +4696,16 @@ class WalletProviderHandler {
 		pageUrl: string | null,
 		options?: { requestedCapabilities?: KeetaCapability[]; reason?: PendingOriginApprovalReason }
 	): Promise<void> {
-		secureLogger.debug('[KeetaWallet] Starting approval flow', { origin, pageUrl });
 		const lockedState = await this.getWalletLockedState();
-		secureLogger.debug('[KeetaWallet] Current wallet lock state for origin', origin, ':', lockedState);
 
 		const requestedCapabilities: KeetaCapability[] = Array.from(
 			new Set(options?.requestedCapabilities ?? (['read', 'transact'] as KeetaCapability[]))
 		);
 		const reason: PendingOriginApprovalReason = options?.reason ?? 'connect';
-
-		secureLogger.debug('[KeetaWallet] About to create approval with capabilities:', requestedCapabilities, 'reason:', reason);
 		const approval = await this.addPendingOriginApproval(origin, pageUrl, requestedCapabilities, reason);
-		secureLogger.debug('[KeetaWallet] Created approval with ID:', approval.id);
-		secureLogger.debug('[KeetaWallet] Current pending decisions at start of flow:', Array.from(this.pendingApprovalDecisions.entries()));
 
 		try {
 			await this.openWalletWindow(lockedState === true);
-
-			if (lockedState === true) {
-				secureLogger.debug('[KeetaWallet] Wallet is locked; waiting for unlock before approving origin', origin);
-			} else {
-				secureLogger.debug('[KeetaWallet] Wallet is unlocked or lock state unknown; verifying state before approval for origin', origin);
-			}
-
 			await this.waitForWalletUnlock();
 			await this.waitForApprovalDecision(approval.id);
 		} finally {
@@ -4622,8 +4721,8 @@ class WalletProviderHandler {
 			if (isObject(raw) && typeof raw.isLocked === 'boolean') {
 				return (raw.isLocked);
 			}
-		} catch (error) {
-			secureLogger.warn('[KeetaWallet] Failed to read wallet session state:', error);
+		} catch {
+			secureLogger.warn('[KeetaWallet] Failed to read wallet session state');
 		}
 		return (null);
 	}
@@ -4633,7 +4732,6 @@ class WalletProviderHandler {
 		while (Date.now() < deadline) {
 			const locked = await this.getWalletLockedState();
 			if (locked === false || locked === null) {
-				secureLogger.debug('[KeetaWallet] Detected unlocked wallet state; continuing approval flow.');
 				return;
 			}
 			await this.delay(UNLOCK_CHECK_INTERVAL_MS);
@@ -4645,11 +4743,9 @@ class WalletProviderHandler {
 
 	private async openWalletWindow(forUnlock: boolean): Promise<void> {
 		const reason = forUnlock ? 'unlock prompt' : 'connection approval';
-		secureLogger.debug('[KeetaWallet] Opening wallet window for', reason);
 
 		// Check if side panel is already open - no need to open anything else
 		if (await this.hasActiveSidePanel()) {
-			secureLogger.debug('[KeetaWallet] Side panel already active, skipping for', reason);
 			return;
 		}
 
@@ -4658,8 +4754,8 @@ class WalletProviderHandler {
 		try {
 			const settings = await getWalletSettings();
 			prefersSidePanel = settings.defaultLayout === 'sidepanel';
-		} catch (error) {
-			secureLogger.warn('[KeetaWallet] Failed to read wallet settings when choosing layout for', reason, error);
+		} catch {
+			secureLogger.warn('[KeetaWallet] Failed to read wallet settings');
 		}
 
 		// If side panel mode, try to open side panel first
@@ -4668,11 +4764,10 @@ class WalletProviderHandler {
 				const browserWindow = await chrome.windows.getLastFocused({ windowTypes: ['normal'] });
 				if (browserWindow.id !== undefined) {
 					await chrome.sidePanel.open({ windowId: browserWindow.id });
-					secureLogger.debug('[KeetaWallet] Opened side panel for', reason);
 					return;
 				}
-			} catch (error) {
-				secureLogger.warn('[KeetaWallet] Failed to open side panel for', reason, error);
+			} catch {
+				secureLogger.warn('[KeetaWallet] Failed to open side panel');
 				// Fall through to popup as a safe fallback when side panel API fails
 			}
 		}
@@ -4682,7 +4777,6 @@ class WalletProviderHandler {
 
 		const popupAlreadyOpen = await this.hasActiveWalletPopup();
 		if (popupAlreadyOpen) {
-			secureLogger.debug('[KeetaWallet] Wallet popup already open; attempting to focus existing popup for', reason);
 			const focusedStandalone = await this.focusStandaloneWalletPopup(reason);
 			if (focusedStandalone) {
 				return;
@@ -4696,32 +4790,20 @@ class WalletProviderHandler {
 		if (chrome.action?.openPopup) {
 			try {
 				await chrome.action.openPopup();
-				secureLogger.debug('[WALLET_WINDOW] ✅ chrome.action.openPopup succeeded');
-				secureLogger.debug('[KeetaWallet] chrome.action.openPopup succeeded.');
 				return;
-			} catch (error) {
-				secureLogger.warn('[WALLET_WINDOW] ❌ chrome.action.openPopup failed:', error);
-				secureLogger.warn('[KeetaWallet] chrome.action.openPopup failed; checking for existing popup:', error);
+			} catch {
+				secureLogger.warn('[KeetaWallet] chrome.action.openPopup failed');
 
 				const hasPopup = await this.hasActiveWalletPopup();
-				secureLogger.debug('[WALLET_WINDOW] Has active popup check result:', hasPopup);
-
 				if (hasPopup) {
-					secureLogger.debug('[WALLET_WINDOW] Existing wallet popup detected; skipping fallback');
-					secureLogger.debug('[KeetaWallet] Existing wallet popup detected; skipping fallback.');
 					return;
 				}
-
-				secureLogger.debug('[WALLET_WINDOW] No existing popup, continuing to fallback...');
 			}
 		} else {
-			secureLogger.warn('[WALLET_WINDOW] chrome.action.openPopup not available');
 			secureLogger.warn('[KeetaWallet] chrome.action.openPopup not available; attempting fallback strategies.');
 		}
 
-		secureLogger.debug('[WALLET_WINDOW] Attempting to focus existing wallet tab...');
 		if (await this.focusExistingWalletTab(popupUrl, reason)) {
-			secureLogger.debug('[WALLET_WINDOW] ✅ Focused existing wallet tab');
 			return;
 		}
 
@@ -4740,11 +4822,9 @@ class WalletProviderHandler {
 			try {
 				const windowInfo = await chrome.windows.get(this.walletPopupWindowId);
 				if (windowInfo) {
-					secureLogger.debug('[KeetaWallet] Found active wallet popup via stored window ID');
 					return (true);
 				}
-			} catch (error) {
-				secureLogger.debug('[KeetaWallet] Stored wallet popup window reference is stale:', error);
+			} catch {
 				this.walletPopupWindowId = null;
 				this.walletPopupTabId = null;
 			}
@@ -4756,11 +4836,10 @@ class WalletProviderHandler {
 			try {
 				const contexts = await runtimeWithContexts.getContexts({ contextTypes: ['POPUP'] });
 				if (contexts.some((context) => context.documentUrl?.startsWith(popupUrl))) {
-					secureLogger.debug('[KeetaWallet] Found active wallet popup via runtime contexts');
 					return (true);
 				}
-			} catch (error) {
-				secureLogger.debug('[KeetaWallet] chrome.runtime.getContexts check failed:', error);
+			} catch {
+				void 0;
 			}
 		}
 
@@ -4769,11 +4848,10 @@ class WalletProviderHandler {
 			try {
 				const views = chrome.extension.getViews({ type: 'popup' });
 				if (views.some((view) => view?.location?.href?.startsWith(popupUrl))) {
-					secureLogger.debug('[KeetaWallet] Found active wallet popup via extension views');
 					return (true);
 				}
-			} catch (error) {
-				secureLogger.debug('[KeetaWallet] chrome.extension.getViews check failed:', error);
+			} catch {
+				void 0;
 			}
 		}
 
@@ -4784,14 +4862,11 @@ class WalletProviderHandler {
 				window.tabs?.some(tab => tab.url?.startsWith(popupUrl))
 			);
 			if (popupWindows.length > 0) {
-				secureLogger.debug('[KeetaWallet] Found active wallet popup via window search');
 				return (true);
 			}
-		} catch (error) {
-			secureLogger.debug('[KeetaWallet] Window search check failed:', error);
+		} catch {
+			void 0;
 		}
-
-		secureLogger.debug('[KeetaWallet] No active wallet popup found');
 		return (false);
 	}
 
@@ -4807,19 +4882,16 @@ class WalletProviderHandler {
 				const contexts = await runtimeWithContexts.getContexts({ contextTypes: ['SIDE_PANEL'] });
 				// If any side panel context exists, it's our extension's side panel
 				if (contexts.length > 0) {
-					secureLogger.debug('[KeetaWallet] Found active side panel via runtime contexts:', contexts.length);
 					return (true);
 				}
-			} catch (error) {
-				secureLogger.debug('[KeetaWallet] chrome.runtime.getContexts SIDE_PANEL check failed:', error);
+			} catch {
+				void 0;
 			}
 		}
-
-		secureLogger.debug('[KeetaWallet] No active side panel found');
 		return (false);
 	}
 
-	private async focusExistingWalletTab(popupUrl: string, reason: string): Promise<boolean> {
+	private async focusExistingWalletTab(popupUrl: string, _ignoreReason: string): Promise<boolean> {
 		try {
 			const tabs = await chrome.tabs.query({ url: `${popupUrl}*` });
 			const targetTab = tabs[0];
@@ -4832,17 +4904,16 @@ class WalletProviderHandler {
 					await chrome.tabs.update(targetTab.id, { active: true });
 					this.walletPopupTabId = targetTab.id;
 				}
-				secureLogger.debug('[KeetaWallet] Focused existing wallet tab for', reason);
 				return (true);
 			}
-		} catch (error) {
-			secureLogger.warn('[KeetaWallet] Unable to query existing wallet tabs:', error);
+		} catch {
+			secureLogger.warn('[KeetaWallet] Unable to query existing wallet tabs');
 		}
 
 		return (false);
 	}
 
-	private async openStandalonePopupWindow(popupUrl: string, reason: string): Promise<void> {
+	private async openStandalonePopupWindow(popupUrl: string, _ignoreReason: string): Promise<void> {
 		try {
 			const createdWindow = await chrome.windows.create({
 				url: popupUrl,
@@ -4854,14 +4925,13 @@ class WalletProviderHandler {
 			this.walletPopupWindowId = typeof createdWindow?.id === 'number' ? createdWindow.id : null;
 			const createdTab = createdWindow?.tabs?.[0];
 			this.walletPopupTabId = typeof createdTab?.id === 'number' ? createdTab.id : null;
-			secureLogger.debug('[KeetaWallet] Created standalone wallet popup window for', reason);
-		} catch (error) {
-			secureLogger.error('[KeetaWallet] Failed to create wallet popup window:', error);
+		} catch {
+			secureLogger.error('[KeetaWallet] Failed to create wallet popup window');
 			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Unable to present wallet window'));
 		}
 	}
 
-	private async focusStandaloneWalletPopup(reason: string): Promise<boolean> {
+	private async focusStandaloneWalletPopup(_ignoreReason: string): Promise<boolean> {
 		if (this.walletPopupWindowId === null) {
 			return (false);
 		}
@@ -4871,15 +4941,12 @@ class WalletProviderHandler {
 			if (this.walletPopupTabId !== null) {
 				try {
 					await chrome.tabs.update(this.walletPopupTabId, { active: true });
-				} catch (tabError) {
-					secureLogger.debug('[KeetaWallet] Unable to focus stored popup tab:', tabError);
+				} catch {
 					this.walletPopupTabId = null;
 				}
 			}
-			secureLogger.debug('[KeetaWallet] Focused stored wallet popup window for', reason);
 			return (true);
-		} catch (error) {
-			secureLogger.debug('[KeetaWallet] Stored wallet popup window could not be focused:', error);
+		} catch {
 			this.walletPopupWindowId = null;
 			this.walletPopupTabId = null;
 			return (false);
@@ -5122,12 +5189,7 @@ class WalletProviderHandler {
 			}
 		}
 
-		const network = this.buildNetworkInfo(networkName);
-
-		// Log network detection for debugging
-		secureLogger.debug('[KeetaWallet] Current network:', networkName, 'ChainId:', network.chainId);
-
-		return (network);
+		return (this.buildNetworkInfo(networkName));
 	}
 
 	private buildNetworkInfo(network: KeetaNetworkName): KeetaNetwork {
@@ -5166,17 +5228,12 @@ class WalletProviderHandler {
 	}
 
 	private async switchNetwork(network: KeetaNetworkName): Promise<void> {
-		secureLogger.debug('[KeetaWallet] Switching network to:', network);
-
 		// Validate network before switching
 		if (network !== 'test' && network !== 'main') {
 			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Unsupported network'));
 		}
 
 		await chrome.storage.local.set({ network });
-
-		// Log network switch for debugging
-		secureLogger.debug('[KeetaWallet] Network switched to:', network);
 	}
 
 	private async getAccounts(): Promise<string[]> {
@@ -5240,30 +5297,8 @@ class WalletProviderHandler {
 					lastTransaction: { kind: 'transaction-submitted', transactionHash: txHash, timestamp },
 					lastActivityEvent: { kind: 'transaction-submitted', transactionHash: txHash, timestamp }
 				});
-
-				try {
-					const tabs = await chrome.tabs.query({});
-					for (const tab of tabs) {
-						if (typeof tab.id === 'number') {
-							try {
-								await chrome.tabs.sendMessage(tab.id, {
-									type: 'DEBUG_LOG',
-									data: {
-										source: 'WALLET_PROVIDER',
-										message: 'Transaction submitted; activity event stored',
-										debugData: { txHash, timestamp }
-									}
-								});
-							} catch (error) {
-								secureLogger.debug('wallet-provider debug broadcast failed', error);
-							}
-						}
-					}
-				} catch (error) {
-					secureLogger.debug('wallet-provider tabs query failed', error);
-				}
-			} catch (error) {
-				secureLogger.debug('wallet-provider store activity event failed', error);
+			} catch {
+				void 0;
 			}
 			return (result);
 		} catch (error) {
@@ -5618,8 +5653,7 @@ class WalletProviderHandler {
 					try {
 						const tokenState = await client.state({ account: entry.token });
 						metadata = tokenState?.info?.metadata;
-					} catch (e) {
-						secureLogger.debug('getNormalizedTokenBalances: metadata fetch failed', e);
+					} catch {
 						metadata = undefined;
 					}
 
@@ -5744,7 +5778,6 @@ class WalletProviderHandler {
 				(client.baseToken?.publicKeyString?.toString?.() as string | undefined) ??
 				(client.baseToken?.publicKeyString?.get?.() as string | undefined);
 
-			secureLogger.debug('🔐 [TOKEN_METADATA] Fetching token state for address:', tokenAddress);
 			const tokenAccount = KeetaNet.lib.Account.fromPublicKeyString(tokenAddress);
 			const tokenState = await client.state({ account: tokenAccount });
 
@@ -5868,30 +5901,8 @@ class WalletProviderHandler {
 					lastTransaction: { kind: 'transaction-submitted', transactionHash: txHash, timestamp },
 					lastActivityEvent: { kind: 'transaction-submitted', transactionHash: txHash, timestamp }
 				});
-
-				try {
-					const tabs = await chrome.tabs.query({});
-					for (const tab of tabs) {
-						if (typeof tab.id === 'number') {
-							try {
-								await chrome.tabs.sendMessage(tab.id, {
-									type: 'DEBUG_LOG',
-									data: {
-										source: 'WALLET_PROVIDER',
-										message: 'Send operation completed; activity event stored',
-										debugData: { txHash, timestamp }
-									}
-								});
-							} catch (error) {
-								secureLogger.debug('wallet-provider debug broadcast failed', error);
-							}
-						}
-					}
-				} catch (error) {
-					secureLogger.debug('wallet-provider tabs query failed', error);
-				}
-			} catch (error) {
-				secureLogger.debug('wallet-provider store activity event failed', error);
+			} catch {
+				void 0;
 			}
 			return (result);
 		} catch (error) {
@@ -5927,30 +5938,8 @@ class WalletProviderHandler {
 					lastTransaction: { kind: 'transaction-submitted', transactionHash: txHash, timestamp },
 					lastActivityEvent: { kind: 'transaction-submitted', transactionHash: txHash, timestamp }
 				});
-
-				try {
-					const tabs = await chrome.tabs.query({});
-					for (const tab of tabs) {
-						if (typeof tab.id === 'number') {
-							try {
-								await chrome.tabs.sendMessage(tab.id, {
-									type: 'DEBUG_LOG',
-									data: {
-										source: 'WALLET_PROVIDER',
-										message: 'Receive operation completed; activity event stored',
-										debugData: { txHash, timestamp }
-									}
-								});
-							} catch (error) {
-								secureLogger.debug('wallet-provider debug broadcast failed', error);
-							}
-						}
-					}
-				} catch (error) {
-					secureLogger.debug('wallet-provider tabs query failed', error);
-				}
-			} catch (error) {
-				secureLogger.debug('wallet-provider store activity event failed', error);
+			} catch {
+				void 0;
 			}
 			return (result);
 		} catch (error) {
@@ -6141,8 +6130,8 @@ class WalletProviderHandler {
 							.map((acl) => toTokenAddressString(acl.principal))
 							.filter((v): v is string => typeof v === 'string');
 					}
-				} catch (aclErr) {
-					secureLogger.debug('getKeetaAccountInfo: ACL probe failed', aclErr);
+				} catch {
+					void 0;
 				}
 			} catch {
 				// ignore type detection errors
@@ -6378,9 +6367,7 @@ class WalletProviderHandler {
 
 	private async isOriginApproved(origin: string): Promise<boolean> {
 		const permissions = await this.getOriginPermissions();
-		const isApproved = Boolean(permissions[origin]?.approved);
-		secureLogger.debug('[KeetaWallet] isOriginApproved check:', { origin, isApproved, hasPermission: !!permissions[origin] });
-		return (isApproved);
+		return (Boolean(permissions[origin]?.approved));
 	}
 
 	private async setOriginApproved(origin: string, approved: boolean): Promise<void> {
@@ -6564,51 +6551,35 @@ class WalletProviderHandler {
 		pageUrl: string | null,
 		capabilities: KeetaCapability[]
 	): Promise<void> {
-		secureLogger.debug('[KeetaWallet] ensureCapabilities called:', { origin, capabilities });
 		const required = Array.from(new Set(capabilities));
 		if (required.length === 0) {
-			secureLogger.debug('[KeetaWallet] No capabilities required, returning');
 			return;
 		}
 
 		const missing = await this.getMissingCapabilities(origin, required);
-		secureLogger.debug('[KeetaWallet] Missing capabilities:', missing);
 		if (missing.length === 0) {
-			secureLogger.debug('[KeetaWallet] No missing capabilities, returning');
 			return;
 		}
 
 		const isApproved = await this.isOriginApproved(origin);
-		secureLogger.debug('[KeetaWallet] Origin approved status:', isApproved);
 		let capabilitiesNeedingApproval = missing;
 
 		if (isApproved) {
 			const autoGranted = missing.filter((capability) => capability === 'read' || capability === 'transact');
 			capabilitiesNeedingApproval = missing.filter((capability) => capability !== 'read' && capability !== 'transact');
-			secureLogger.debug('[KeetaWallet] Auto-granted capabilities:', autoGranted);
-			secureLogger.debug('[KeetaWallet] Capabilities needing approval:', capabilitiesNeedingApproval);
-
 			if (autoGranted.length > 0) {
-				secureLogger.debug(
-					'[KeetaWallet] Origin already approved, auto-granting read and transact capabilities:',
-					autoGranted
-				);
 				await this.grantCapabilities(origin, autoGranted);
 			}
 		}
 
 		if (capabilitiesNeedingApproval.length > 0) {
-			secureLogger.debug('[KeetaWallet] Prompting for approval for capabilities:', capabilitiesNeedingApproval);
 			await this.promptForApproval(origin, pageUrl, {
 				requestedCapabilities: capabilitiesNeedingApproval,
 				reason: 'capability'
 			});
-		} else {
-			secureLogger.debug('[KeetaWallet] No capabilities need approval, skipping prompt');
 		}
 
 		const remaining = await this.getMissingCapabilities(origin, required);
-		secureLogger.debug('[KeetaWallet] Remaining missing capabilities after approval:', remaining);
 		if (remaining.length > 0) {
 			throw (makeSerializedError(
 				KETA_ERROR_CODES.USER_REJECTED_REQUEST,

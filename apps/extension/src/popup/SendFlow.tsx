@@ -1607,16 +1607,11 @@ const SendFlow: React.FC<SendFlowProps> = ({
 					optimisticRecord: optimisticRecord
 				},
 				() => {
-					const runtimeError = chrome.runtime.lastError;
-					if (runtimeError && import.meta.env.DEV) {
-						secureLogger.warn('SendFlow: activity refresh message failed', runtimeError);
-					}
+					void chrome.runtime.lastError;
 				}
 			);
 		} catch (error) {
-			if (import.meta.env.DEV) {
-				secureLogger.warn('SendFlow: failed to notify activity refresh', error);
-			}
+			void error;
 		}
 	}, []);
 
@@ -1804,16 +1799,11 @@ const SendFlow: React.FC<SendFlowProps> = ({
 									recipient: sanitizedSnapshot.to.trim()
 								},
 								() => {
-									const runtimeError = chrome.runtime.lastError;
-									if (runtimeError && import.meta.env.DEV) {
-										secureLogger.warn('SendFlow: ANCHOR_TRACK_OUTBOUND_TRANSFER message failed', runtimeError);
-									}
+									void chrome.runtime.lastError;
 								}
 							);
 						} catch (error) {
-							if (import.meta.env.DEV) {
-								secureLogger.warn('SendFlow: failed to trigger ANCHOR_TRACK_OUTBOUND_TRANSFER', error);
-							}
+							void error;
 						}
 					}
 
@@ -1993,16 +1983,11 @@ const SendFlow: React.FC<SendFlowProps> = ({
 									recipient: recipientLabel
 								},
 								() => {
-									const runtimeError = chrome.runtime.lastError;
-									if (runtimeError && import.meta.env.DEV) {
-										secureLogger.warn('SendFlow: ANCHOR_TRACK_OUTBOUND_TRANSFER message failed', runtimeError);
-									}
+									void chrome.runtime.lastError;
 								}
 							);
 						} catch (error) {
-							if (import.meta.env.DEV) {
-								secureLogger.warn('SendFlow: failed to trigger ANCHOR_TRACK_OUTBOUND_TRANSFER', error);
-							}
+							void error;
 						}
 					}
 
