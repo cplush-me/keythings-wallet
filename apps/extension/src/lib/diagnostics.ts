@@ -7,6 +7,14 @@ export type DiagnosticEvent = {
 	readonly stack?: string;
 };
 
+type DiagnosticsGlobal = typeof globalThis & {
+	__KEETA_DIAGNOSTICS_DEV__?: boolean;
+	__KEETA_DIAGNOSTICS__?: {
+		peek: () => readonly { message: string }[];
+		drain: () => readonly { message: string }[];
+	};
+};
+
 const MAX_EVENTS = 20;
 const diagnosticsBuffer: DiagnosticEvent[] = [];
 
@@ -53,4 +61,13 @@ export function drainDiagnosticEvents(): readonly DiagnosticEvent[] {
 	const snapshot = diagnosticsBuffer.slice();
 	diagnosticsBuffer.length = 0;
 	return(snapshot);
+}
+
+
+const diagnosticsGlobal: DiagnosticsGlobal = globalThis;
+if (diagnosticsGlobal.__KEETA_DIAGNOSTICS_DEV__ === true) {
+	diagnosticsGlobal.__KEETA_DIAGNOSTICS__ = {
+		peek: () => getDiagnosticEventsSnapshot(),
+		drain: () => drainDiagnosticEvents()
+	};
 }
