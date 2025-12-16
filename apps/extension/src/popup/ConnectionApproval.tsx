@@ -85,8 +85,8 @@ const ConnectionApproval: FC<ConnectionApprovalProps> = ({
 				if (mounted) {
 					setWalletName(name);
 				}
-			} catch (error) {
-				secureLogger.warn('Failed to load wallet name:', error);
+			} catch {
+				secureLogger.warn('Failed to load wallet name');
 			}
 		};
 
@@ -105,14 +105,6 @@ const ConnectionApproval: FC<ConnectionApprovalProps> = ({
 	const requestedCapabilities = new Set(approval.requestedCapabilities ?? []);
 	const includesTransact = requestedCapabilities.has('transact');
 	const includesNetwork = requestedCapabilities.has('network');
-
-	// Debug logging
-	secureLogger.debug('[ConnectionApproval] Debug info:', {
-		requestedCapabilities: approval.requestedCapabilities,
-		includesTransact,
-		includesNetwork,
-		approvalReason: approval.reason
-	});
 
 	const approvalSummary = (() => {
 		if (includesTransact && includesNetwork) {

@@ -54,39 +54,13 @@ type AnchorTransferToDetails = {
 	};
 } | undefined;
 
-const isDevelopmentBuild = import.meta.env.DEV;
-
-const broadcastDebugLogToAllTabs = async (
-	source: string,
-	message: string,
-	debugData?: unknown
-): Promise<void> => {
-	if (!isDevelopmentBuild) {
-		return;
-	}
-	try {
-		const tabs = await chrome.tabs.query({});
-		for (const tab of tabs) {
-			if (typeof tab.id === 'number') {
-				try {
-					await chrome.tabs.sendMessage(tab.id, { type: 'DEBUG_LOG', data: { source, message, debugData }});
-				} catch (error) {
-					secureLogger.debug('broadcastDebugLogToAllTabs sendMessage failed', error);
-				}
-			}
-		}
-	} catch (error) {
-		secureLogger.debug('broadcastDebugLogToAllTabs tabs query failed', error);
-	}
-};
-
 const extensionOrigin = (() => {
 	try {
 		const runtimeUrl = chrome.runtime.getURL('/');
 		const parsed = new URL(runtimeUrl);
 		return (parsed.origin);
-	} catch (error) {
-		secureLogger.debug('Unable to derive extension origin', error);
+	} catch {
+		secureLogger.warn('Unable to derive extension origin');
 		return (null);
 	}
 })();
@@ -230,11 +204,6 @@ const ACTIVITY_REFRESHED_RESPONSE: RuntimeResponse = { type: 'ACTIVITY_REFRESHED
 const parseRuntimeMessage = (value: unknown): RuntimeMessage | null => {
 	const result = RuntimeMessageSchema.safeParse(value);
 	if (!result.success) {
-		if (isDevelopmentBuild) {
-			secureLogger.debug('Rejected invalid runtime message payload', {
-				issues: result.error.issues
-			});
-		}
 		return (null);
 	}
 	return (result.data);
@@ -403,27 +372,13 @@ const runHistorySyncTransaction = async (
 
 		const currentSyncState = syncStates[0];
 
-		secureLogger.debug('[PAGINATION] Current sync state:', {
-			exists: !!currentSyncState,
-			lastCursor: currentSyncState?.lastCursor,
-			hasMore: currentSyncState?.hasMore,
-			lastSync: currentSyncState?.lastSyncTimestamp
-		});
-
 		// If loadMore is true but there's no more data, return early
 		if (loadMore && currentSyncState && !currentSyncState.hasMore) {
-			secureLogger.debug('[PAGINATION] No more history to load - hasMore is false');
 			return;
 		}
 
 		// Determine cursor for pagination
 		const cursor = loadMore && currentSyncState?.lastCursor ? currentSyncState.lastCursor : null;
-
-		secureLogger.debug('[PAGINATION] Fetching with params:', {
-			depth: 50,
-			cursor,
-			isLoadMore: loadMore
-		});
 
 		// Fetch history page with cursor. Wrap in Dexie.waitFor so the transaction
 		// stays open until the external async work completes, preventing
@@ -435,15 +390,8 @@ const runHistorySyncTransaction = async (
 			})
 		);
 
-		secureLogger.debug('[PAGINATION] Fetch result:', {
-			recordCount: historyPage.records?.length || 0,
-			newCursor: historyPage.cursor,
-			hasMore: historyPage.hasMore
-		});
-
 		if (!historyPage.records || historyPage.records.length === 0) {
 			// No records returned, update sync state to mark hasMore as false
-			secureLogger.debug('[PAGINATION] No records returned, updating hasMore to false');
 			if (currentSyncState?.id !== undefined) {
 				await db.syncState.update(currentSyncState.id, {
 					hasMore: false,
@@ -478,11 +426,6 @@ const runHistorySyncTransaction = async (
 			});
 		});
 
-		secureLogger.debug('[PAGINATION] Created entries:', {
-			totalEntries: entries.length,
-			sampleFingerprints: entries.slice(0, 3).map((e) => e.fingerprint)
-		});
-
 		// Check for duplicates
 		const fingerprints = entries.map((e) => e.fingerprint);
 		const existing = await db.history.where('fingerprint').anyOf(fingerprints).toArray();
@@ -490,23 +433,12 @@ const runHistorySyncTransaction = async (
 		const existingFingerprints = new Set(existing.map((e) => e.fingerprint));
 		const newEntries = entries.filter((e) => !existingFingerprints.has(e.fingerprint));
 
-		secureLogger.debug('[PAGINATION] Deduplication results:', {
-			totalFetched: entries.length,
-			alreadyExist: existing.length,
-			newToAdd: newEntries.length,
-			existingFingerprints: Array.from(existingFingerprints).slice(0, 5)
-		});
-
 		if (newEntries.length > 0) {
 			for (const entry of newEntries) {
 				newEntryTimestamps.push(entry.timestamp);
 			}
 
-			const addedKeys = await db.history.bulkAdd(newEntries, { allKeys: true });
-			secureLogger.debug('[PAGINATION] Added to IndexedDB:', {
-				count: newEntries.length,
-				addedKeys: addedKeys?.slice(0, 5)
-			});
+			await db.history.bulkAdd(newEntries, { allKeys: true });
 		} else {
 			secureLogger.warn('[PAGINATION] No new entries to add - all duplicates!');
 		}
@@ -520,15 +452,11 @@ const runHistorySyncTransaction = async (
 			hasMore: historyPage.hasMore
 		};
 
-		secureLogger.debug('[PAGINATION] Updating sync state:', syncStateUpdate);
-
 		if (currentSyncState?.id !== undefined) {
 			await db.syncState.update(currentSyncState.id, syncStateUpdate);
 		} else {
 			await db.syncState.add(syncStateUpdate);
 		}
-
-		secureLogger.debug('[PAGINATION] Sync complete');
 	});
 
 	await updateHistoryUnseenAfterSync(network, normalizedAccount, newEntryTimestamps, loadMore);
@@ -538,7 +466,6 @@ const createAssetMovementClientForSession = async () => {
 	try {
 		const state = await sessionController.getState();
 		if (!state.session || state.session.isLocked) {
-			secureLogger.debug('Anchor tracking: skipping client creation because session is locked or missing');
 			return (null);
 		}
 
@@ -558,7 +485,6 @@ const createAssetMovementClientForSession = async () => {
 
 		const network = state.session.network;
 		if (network !== 'main' && network !== 'test') {
-			secureLogger.debug('Anchor tracking: unsupported network for AssetMovement client', { network });
 			return (null);
 		}
 
@@ -770,16 +696,9 @@ const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTra
 						lastAnchorOutboundStatus: eventPayload,
 						lastActivityEvent: eventPayload
 					});
-
-					secureLogger.debug('SERVICE_WORKER anchor outbound status stored', eventPayload);
-					void broadcastDebugLogToAllTabs('SERVICE_WORKER', 'ANCHOR_OUTBOUND_STATUS', eventPayload);
 				}
 
 				if (isAnchorTransferFinal(transaction)) {
-					secureLogger.debug('Anchor tracking: transfer reached final status, stopping polling', {
-						transferId: payload.transferId,
-						status: transaction.status
-					});
 					break;
 				}
 			} catch (error) {
@@ -808,7 +727,6 @@ const syncHistory = async (loadMore: boolean = false): Promise<void> => {
 	try {
 		const state = await sessionController.getState();
 		if (!state.session || state.session.isLocked) {
-			secureLogger.debug('Skipping history sync: session locked or missing');
 			return;
 		}
 
@@ -847,16 +765,9 @@ type GetCertificatesRequest = Parameters<InstanceType<typeof KYC.Client>['getCer
 const pollCertificateVerification = async (
 	payload: z.infer<typeof RuntimeCertificateStartPollingSchema>
 ): Promise<void> => {
-	secureLogger.debug('[CertificatePolling] Starting background certificate verification polling', {
-		providerId: payload.providerId,
-		regionCode: payload.regionCode,
-		requestId: payload.requestId
-	});
-
 	try {
 		const state = await sessionController.getState();
 		if (!state.session || state.session.isLocked) {
-			secureLogger.debug('[CertificatePolling] Session locked, skipping');
 			return;
 		}
 
@@ -879,11 +790,15 @@ const pollCertificateVerification = async (
 		const kycClient = new KYC.Client(client);
 
 		// Create signed request for certificate retrieval
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
-		const signed = await generateSignedData(account as any);
-		const keetaAccount = account as { publicKeyString: { get: () => string }};
+		const signed = await generateSignedData(account as Parameters<typeof generateSignedData>[0]);
+		const keetaAccount = account as unknown as { publicKeyString?: { get?: () => string }};
+		const accountAddress = keetaAccount.publicKeyString?.get?.();
+		if (typeof accountAddress !== 'string' || accountAddress.length === 0) {
+			secureLogger.warn('[CertificatePolling] Missing account address');
+			return;
+		}
 		const request = {
-			account: keetaAccount.publicKeyString.get(),
+			account: accountAddress,
 			countryCodes: [payload.regionCode],
 			signed,
 			id: payload.requestId
@@ -897,7 +812,6 @@ const pollCertificateVerification = async (
 			// Check if session is still valid
 			const currentState = await sessionController.getState();
 			if (!currentState.session || currentState.session.isLocked) {
-				secureLogger.debug('[CertificatePolling] Session locked during polling, stopping');
 				return;
 			}
 
@@ -909,8 +823,6 @@ const pollCertificateVerification = async (
 
 				if ((response as { ok?: boolean }).ok) {
 					const results = (response as { results?: unknown[] }).results ?? [];
-					secureLogger.debug('[CertificatePolling] Received certificates', { count: results.length });
-
 					if (results.length > 0) {
 						// Apply certificates to the account
 						let savedCount = 0;
@@ -951,7 +863,6 @@ const pollCertificateVerification = async (
 						});
 						void chrome.storage.local.remove([PENDING_CERTIFICATE_VERIFICATION_KEY]);
 
-						secureLogger.debug('[CertificatePolling] Certificates saved successfully', { count: savedCount });
 						return;
 					}
 
@@ -1033,9 +944,6 @@ chrome.runtime.onMessage.addListener(
 				lastActivityEvent: eventPayload
 			});
 
-			secureLogger.debug('SERVICE_WORKER token created event stored', eventPayload);
-			void broadcastDebugLogToAllTabs('SERVICE_WORKER', 'TOKEN_CREATED event stored', eventPayload);
-
 			sendResponse(ACTIVITY_REFRESHED_RESPONSE);
 			return (true); // Indicate we handled the message
 		} else if (runtimeMessage.type === 'TRANSACTION_SUBMITTED') {
@@ -1055,17 +963,10 @@ chrome.runtime.onMessage.addListener(
 				lastActivityEvent: eventPayload
 			});
 
-			secureLogger.debug('SERVICE_WORKER transaction submitted event stored', eventPayload);
-			void broadcastDebugLogToAllTabs('SERVICE_WORKER', 'TRANSACTION_SUBMITTED event stored', eventPayload);
-
 			// Insert optimistic record if provided
 			const optimisticRecord = runtimeMessage.optimisticRecord;
 			if (optimisticRecord) {
 				void db.history.add(optimisticRecord).then(() => {
-					secureLogger.debug('SERVICE_WORKER optimistic history record inserted', {
-						fingerprint: optimisticRecord.fingerprint
-					});
-
 					void incrementHistoryUnseenForScope({
 						network: optimisticRecord.network,
 						accountAddress: optimisticRecord.accountAddress,
@@ -1173,18 +1074,9 @@ chrome.runtime.onMessage.addListener(
 				lastActivityEvent: eventPayload
 			});
 
-			secureLogger.debug('SERVICE_WORKER anchor FX swap status stored', eventPayload);
-			void broadcastDebugLogToAllTabs('SERVICE_WORKER', 'ANCHOR_FX_SWAP_STATUS', eventPayload);
-
 			sendResponse({ ok: true });
 			return (true);
 		} else if (runtimeMessage.type === 'CERTIFICATE_START_POLLING') {
-
-			secureLogger.debug('[CertificatePolling] Received CERTIFICATE_START_POLLING message', {
-				providerId: runtimeMessage.providerId,
-				regionCode: runtimeMessage.regionCode,
-				requestId: runtimeMessage.requestId
-			});
 			sendResponse({ ok: true });
 
 			void pollCertificateVerification(runtimeMessage);

@@ -8,8 +8,6 @@ import { shallow } from 'zustand/vanilla/shallow';
 import { useUserClient } from '~/lib/use-user-client';
 import { createStorageAccount } from '~/lib/storage-creation';
 import { createTokenWithMetadata } from '~/lib/token-creation';
-import { parseDecimalStringToBigInt } from '~/lib/keeta-amount-utils';
-import { useBaseTokenInfo } from '~/lib/token-service';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { extractPublishIdentifier } from '~/lib/token-access-control';
 import { sessionManager } from '~/lib/session-manager';
@@ -44,7 +42,6 @@ const AppContent: React.FC = () => {
 		unlockSession,
 		disconnect,
 		network,
-		sendTokens,
 		isSessionInitialized
 	} = useKeeta(
 		state => ({
@@ -53,7 +50,6 @@ const AppContent: React.FC = () => {
 			unlockSession: state.unlockSession,
 			disconnect: state.disconnect,
 			network: state.network,
-			sendTokens: state.sendTokens,
 			isSessionInitialized: state.isSessionInitialized
 		}),
 		shallow
@@ -61,7 +57,6 @@ const AppContent: React.FC = () => {
 	const { approvals, respond } = usePendingApprovals();
 	const { requests, respond: respondRequest } = usePendingRequests();
 	const { client: userClient } = useUserClient();
-	const baseTokenInfo = useBaseTokenInfo();
 	const [unlockPassword, setUnlockPassword] = useState('');
 	const [unlockError, setUnlockError] = useState('');
 	const [remainingAttempts, setRemainingAttempts] = useState<number | null>(null);
@@ -125,127 +120,6 @@ const AppContent: React.FC = () => {
 		};
 	}, []);
 
-	const isRecord = useCallback(
-		(value: unknown): value is Record<string, unknown> =>
-			typeof value === 'object' && value !== null,
-		[]
-	);
-
-	const deriveTransactionHash = useCallback((value: unknown): string => {
-		if (typeof value === 'string' && value.trim().length > 0) {
-			return value;
-		}
-
-		if (isRecord(value)) {
-			const record = value as Record<string, unknown>;
-			const candidateKeys = ['hash', 'txHash', 'transactionHash', 'id'];
-			for (const key of candidateKeys) {
-				const candidate = record[key];
-				if (typeof candidate === 'string' && candidate.trim().length > 0) {
-					return candidate;
-				}
-			}
-
-			const voteStaple = record.voteStaple;
-			if (isRecord(voteStaple)) {
-				const hashValue = voteStaple.hash;
-				if (hashValue && typeof (hashValue as { toString?: (encoding?: string) => string }).toString === 'function') {
-					try {
-						const hashed = (hashValue as { toString: (encoding?: string) => string }).toString('hex');
-						if (typeof hashed === 'string' && hashed.trim().length > 0) {
-							return hashed;
-						}
-					} catch {
-						const fallback = (hashValue as { toString: () => string }).toString();
-						if (typeof fallback === 'string' && fallback.trim().length > 0) {
-							return fallback;
-						}
-					}
-				}
-			}
-		}
-
-		try {
-			const serialized = JSON.stringify(value ?? '');
-			return serialized === '""' ? 'pending' : serialized;
-		} catch {
-			const fallback = String(value ?? '');
-			return fallback.trim().length > 0 ? fallback : 'pending';
-		}
-	}, [isRecord]);
-
-	const toHexString = useCallback((input: ArrayBuffer | Uint8Array): string => {
-		const view = input instanceof Uint8Array ? input : new Uint8Array(input);
-		return Array.from(view)
-			.map((byte) => byte.toString(16).padStart(2, '0'))
-			.join('');
-	}, []);
-
-	const extractSignatureHex = useCallback((value: unknown): string | null => {
-		if (!value) {
-			return null;
-		}
-
-		if (typeof value === 'string' && value.trim().length > 0) {
-			return value;
-		}
-
-		if (value instanceof ArrayBuffer || value instanceof Uint8Array) {
-			return toHexString(value);
-		}
-
-		if (isRecord(value)) {
-			const maybeToString = value.toString;
-			if (typeof maybeToString === 'function') {
-				try {
-					const toStringWithEncoding = maybeToString as (this: unknown, encoding?: string) => unknown;
-					const hex = toStringWithEncoding.call(value, 'hex');
-					if (typeof hex === 'string' && hex.trim().length > 0) {
-						return hex;
-					}
-				} catch {
-					const fallback = maybeToString.call(value);
-					if (typeof fallback === 'string' && fallback.trim().length > 0) {
-						return fallback;
-					}
-				}
-			}
-
-			const maybeGet = value.get;
-			if (typeof maybeGet === 'function') {
-				try {
-					const buffer = maybeGet.call(value) as ArrayBuffer;
-					return toHexString(buffer);
-				} catch {
-					// Ignore extraction errors and fall through
-				}
-			}
-		}
-
-		return null;
-	}, [isRecord, toHexString]);
-
-	const decodeMessageInput = useCallback((message: string): Uint8Array => {
-		if (message.startsWith('0x') || message.startsWith('0X')) {
-			const hex = message.slice(2);
-			if (hex.length % 2 !== 0) {
-				throw new Error('Message hex payload must have an even length');
-			}
-
-			const bytes = new Uint8Array(hex.length / 2);
-			for (let index = 0; index < hex.length; index += 2) {
-				const slice = hex.slice(index, index + 2);
-				const parsed = Number.parseInt(slice, 16);
-				if (Number.isNaN(parsed)) {
-					throw new Error('Message contains invalid hex characters');
-				}
-				bytes[index / 2] = parsed;
-			}
-			return bytes;
-		}
-
-		return new TextEncoder().encode(message);
-	}, []);
 
 	const handleApprovalDecision = useCallback(
 		async (decision: ApprovalDecision) => {
@@ -280,96 +154,41 @@ const AppContent: React.FC = () => {
 				return;
 			}
 
-			if (decision === 'reject') {
-				setRequestError(null);
-				setRequestProcessingDecision('reject');
-				setIsProcessingRequest(true);
-				try {
-					await respondRequest(pendingRequest.id, 'reject');
-				} catch (error) {
-					const message =
-						error instanceof Error && error.message ? error.message : 'Failed to reject request';
-					setRequestError(message);
-				} finally {
-					setRequestProcessingDecision(null);
-					setIsProcessingRequest(false);
-				}
-				return;
-			}
-
-			if (!sendTokens) {
-				setRequestError('Transactions are not available in the current session.');
-				return;
-			}
-
-			const transactionData = pendingRequest.requestType === 'transaction'
-				? pendingRequest.transaction
-				: {
-					to: pendingRequest.recipient,
-					amount: pendingRequest.amount,
-					token: pendingRequest.token
-				};
-
-			let amount: bigint;
-			try {
-				// Handle hex amounts (already in raw format)
-				if (transactionData.amount.startsWith('0x') || transactionData.amount.startsWith('0X')) {
-					amount = BigInt(transactionData.amount);
-				} else {
-					// For decimal amounts, prefer actual base token metadata when available.
-					// Fall back to a sensible default if metadata cannot be resolved.
-					const tokenDecimals = baseTokenInfo?.decimalPlaces ?? 9;
-					const fieldType = baseTokenInfo?.fieldType ?? 'decimalPlaces';
-
-					amount = parseDecimalStringToBigInt(transactionData.amount, tokenDecimals);
-				}
-			} catch (error) {
-				secureLogger.error('Amount parsing error:', error);
-				setRequestError('Invalid transaction amount format');
-				return;
-			}
-
-			// Start processing flow
 			setRequestError(null);
-			setRequestProcessingDecision('approve');
+			setRequestProcessingDecision(decision);
 			setIsProcessingRequest(true);
 			setTransactionProcessingState('processing');
 			setTransactionResult(null);
-
 			try {
-				const result = await sendTokens(
-					transactionData.to,
-					amount,
-					transactionData.token,
-					undefined,
-					transactionData.data
-				);
-				const hash = deriveTransactionHash(result);
-				await respondRequest(pendingRequest.id, 'approve', hash);
-
-				// Transaction completed successfully
-				setTransactionResult('Transaction submitted successfully.');
-				setTransactionProcessingState('complete');
-
-				// Auto-close after showing result for a few seconds
-				setTimeout(() => {
-					setTransactionProcessingState('idle');
-					setRequestProcessingDecision(null);
-					setIsProcessingRequest(false);
-				}, 3000);
-
+				await respondRequest(pendingRequest.id, decision);
+				if (decision === 'approve') {
+					setTransactionResult('Transaction submitted successfully.');
+					setTransactionProcessingState('complete');
+					setTimeout(() => {
+						setTransactionProcessingState('idle');
+						setRequestProcessingDecision(null);
+						setIsProcessingRequest(false);
+					}, 3000);
+				}
 			} catch (error) {
 				const message =
 					error instanceof Error && error.message
 						? error.message
-						: 'Failed to process transaction';
+						: decision === 'approve'
+							? 'Failed to approve transaction'
+							: 'Failed to reject request';
 				setRequestError(message);
 				setTransactionProcessingState('idle');
 				setRequestProcessingDecision(null);
 				setIsProcessingRequest(false);
+			} finally {
+				if (decision !== 'approve') {
+					setRequestProcessingDecision(null);
+					setIsProcessingRequest(false);
+				}
 			}
 		},
-		[pendingRequest, isProcessingRequest, sendTokens, deriveTransactionHash, respondRequest, baseTokenInfo]
+		[pendingRequest, isProcessingRequest, respondRequest]
 	);
 
 	const handleNetworkSwitchDecision = useCallback(
@@ -402,53 +221,25 @@ const AppContent: React.FC = () => {
 				return;
 			}
 
-			if (decision === 'reject') {
-				setRequestError(null);
-				setRequestProcessingDecision('reject');
-				setIsProcessingRequest(true);
-				try {
-					await respondRequest(pendingRequest.id, 'reject');
-				} catch (error) {
-					const message =
-						error instanceof Error && error.message ? error.message : 'Failed to reject request';
-					setRequestError(message);
-				} finally {
-					setRequestProcessingDecision(null);
-					setIsProcessingRequest(false);
-				}
-				return;
-			}
-
-			if (!account) {
-				setRequestError('Unlock your wallet to sign messages.');
-				return;
-			}
-
 			setRequestError(null);
-			setRequestProcessingDecision('approve');
+			setRequestProcessingDecision(decision);
 			setIsProcessingRequest(true);
-
 			try {
-				const messageBytes = decodeMessageInput(pendingRequest.message);
-				const normalizedBytes =
-					messageBytes instanceof Uint8Array ? messageBytes.slice() : new Uint8Array(messageBytes);
-				const buffer = normalizedBytes.buffer.slice(0);
-				const signatureValue = await account.sign(buffer);
-				const signatureHex = extractSignatureHex(signatureValue);
-				if (!signatureHex) {
-					throw new Error('Unable to generate signature');
-				}
-				await respondRequest(pendingRequest.id, 'approve', signatureHex);
+				await respondRequest(pendingRequest.id, decision);
 			} catch (error) {
 				const message =
-					error instanceof Error && error.message ? error.message : 'Failed to sign message';
+					error instanceof Error && error.message
+						? error.message
+						: decision === 'approve'
+							? 'Failed to approve signature request'
+							: 'Failed to reject request';
 				setRequestError(message);
 			} finally {
 				setRequestProcessingDecision(null);
 				setIsProcessingRequest(false);
 			}
 		},
-		[pendingRequest, isProcessingRequest, account, decodeMessageInput, extractSignatureHex, respondRequest]
+		[pendingRequest, isProcessingRequest, respondRequest]
 	);
 
 	const handleCreateTokenDecision = useCallback(

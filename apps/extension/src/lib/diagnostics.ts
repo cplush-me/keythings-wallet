@@ -54,23 +54,3 @@ export function drainDiagnosticEvents(): readonly DiagnosticEvent[] {
 	diagnosticsBuffer.length = 0;
 	return(snapshot);
 }
-
-const devOverride: unknown = Reflect.get(globalThis, '__KEETA_DIAGNOSTICS_DEV__');
-const isDevelopmentEnv = import.meta.env.DEV || devOverride === true;
-
-type DiagnosticsGlobal = typeof globalThis & {
-	__KEETA_DIAGNOSTICS__?: {
-		peek: () => readonly DiagnosticEvent[];
-		drain: () => readonly DiagnosticEvent[];
-	};
-};
-
-if (isDevelopmentEnv) {
-	const globalObject: DiagnosticsGlobal = globalThis;
-	globalObject.__KEETA_DIAGNOSTICS__ = {
-		peek: getDiagnosticEventsSnapshot,
-		drain: drainDiagnosticEvents
-	};
-}
-
-

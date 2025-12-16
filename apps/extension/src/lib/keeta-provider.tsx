@@ -650,20 +650,6 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 				const finalName = metadataName || infoDescription || '';
 				const finalTicker = metadataTicker || infoName || '';
 
-				if (import.meta.env.DEV) {
-					secureLogger.warn('Token metadata parsed:', {
-						address: tokenAddress,
-						decimalPlaces: metadataResult.decimalPlaces,
-						fieldType: metadataResult.fieldType,
-						name: finalName,
-						ticker: finalTicker,
-						infoName,
-						infoDescription,
-						metadataName,
-						metadataTicker
-					});
-				}
-
 				return {
 					decimalPlaces: metadataResult.decimalPlaces,
 					fieldType: metadataResult.fieldType,

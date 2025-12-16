@@ -3124,9 +3124,7 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 					tokenAddress: result.tokenAddress,
 					transactionHash: result.transactionHash
 				}).catch((error) => {
-					if (import.meta.env.DEV) {
-						secureLogger.warn('Developer: failed to broadcast token creation event', error);
-					}
+					void error;
 				});
 
 				navigateTo('token-creation-result');

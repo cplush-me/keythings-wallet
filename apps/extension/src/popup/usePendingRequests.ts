@@ -665,7 +665,7 @@ const PendingRequestBaseSchema = z.object({
 const parsePendingRequest = (value: unknown): PendingDappRequest | null => {
 	const baseResult = PendingRequestBaseSchema.safeParse(value);
 	if (!baseResult.success) {
-		secureLogger.warn('[PENDING_REQUESTS] Invalid pending request payload', baseResult.error);
+		secureLogger.warn('[PENDING_REQUESTS] Invalid pending request payload');
 		return (null);
 	}
 
@@ -748,22 +748,10 @@ const parsePendingRequest = (value: unknown): PendingDappRequest | null => {
 	}
 
 	if (type === 'builderPublish') {
-		secureLogger.debug('[PARSE_REQUEST] Parsing builderPublish request:', base);
-		secureLogger.debug('[PARSE_REQUEST] Raw summary from storage:', (base as { summary?: unknown })?.summary);
-		const summaryRaw = (base as { summary?: unknown })?.summary;
-		secureLogger.debug('[PARSE_REQUEST] Raw sendOperations from storage:', summaryRaw && typeof summaryRaw === 'object' && 'sendOperations' in summaryRaw ? summaryRaw.sendOperations : null);
-		secureLogger.debug('[PARSE_REQUEST] Raw receiveOperations from storage:', summaryRaw && typeof summaryRaw === 'object' && 'receiveOperations' in summaryRaw ? summaryRaw.receiveOperations : null);
-		secureLogger.debug('[PARSE_REQUEST] Raw otherOperations from storage:', summaryRaw && typeof summaryRaw === 'object' && 'otherOperations' in summaryRaw ? summaryRaw.otherOperations : null);
 		const result = parseBuilderPublishRequest(baseRecord, common);
-		secureLogger.debug('[PARSE_REQUEST] builderPublish parse result:', result);
-		secureLogger.debug('[PARSE_REQUEST] Parsed summary:', result?.summary);
-		secureLogger.debug('[PARSE_REQUEST] Parsed sendOperations:', result?.summary?.sendOperations);
-		secureLogger.debug('[PARSE_REQUEST] Parsed receiveOperations:', result?.summary?.receiveOperations);
-		secureLogger.debug('[PARSE_REQUEST] Parsed otherOperations:', result?.summary?.otherOperations);
 		return (result);
 	}
 
-	secureLogger.debug('[PARSE_REQUEST] Unknown request type:', type);
 	return (null);
 };
 
@@ -778,26 +766,20 @@ export const usePendingRequests = () => {
 	const [isLoading, setIsLoading] = useState(false);
 
 	const refresh = useCallback(async () => {
-		secureLogger.debug('[PENDING_REQUESTS] Refreshing pending requests...');
 		setIsLoading(true);
 		try {
 			const response = await sendRuntimeMessage<
 				PendingRequestsResponse | ExtensionErrorResponse | undefined
 			>({ type: 'keeta:getPendingRequests' });
 
-			secureLogger.debug('[PENDING_REQUESTS] Received response:', response);
-
 			if (isErrorResponse(response)) {
-				secureLogger.error('[PENDING_REQUESTS] Error response:', response.error);
-				secureLogger.warn('Failed to fetch pending dapp requests:', response.error);
+				secureLogger.warn('Failed to fetch pending dapp requests');
 				setRequests([]);
 				return;
 			}
 
 			if (isPendingRequestsResponse(response)) {
-				secureLogger.debug('[PENDING_REQUESTS] Valid response with', response.requests.length, 'raw requests');
 				const normalized = normaliseRequests(response.requests);
-				secureLogger.debug('[PENDING_REQUESTS] Normalized to', normalized.length, 'requests');
 				setRequests(normalized);
 				return;
 			}
@@ -806,12 +788,10 @@ export const usePendingRequests = () => {
 			setRequests([]);
 		} catch (error) {
 			if (error instanceof RuntimeMessagingUnavailableError) {
-				secureLogger.error('[PENDING_REQUESTS] Runtime messaging unavailable');
 				setRequests([]);
 				return;
 			}
-			secureLogger.error('[PENDING_REQUESTS] Error fetching requests:', error);
-			secureLogger.warn('Unable to fetch pending dapp requests:', error);
+			secureLogger.warn('Unable to fetch pending dapp requests');
 			setRequests([]);
 		} finally {
 			setIsLoading(false);
@@ -839,7 +819,7 @@ export const usePendingRequests = () => {
 				}
 
 				if (response !== undefined && !isRequestProcessedResponse(response)) {
-					secureLogger.warn('Unexpected request response payload:', response);
+					secureLogger.warn('Unexpected request response payload');
 				}
 			} catch (error) {
 				if (error instanceof RuntimeMessagingUnavailableError) {

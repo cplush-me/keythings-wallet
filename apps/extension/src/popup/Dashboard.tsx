@@ -417,9 +417,7 @@ export default function Dashboard() {
 				setHistoryUnseenCount(typeof scope?.count === 'number' ? scope.count : 0);
 			});
 		} catch (error) {
-			if (import.meta.env.DEV) {
-				secureLogger.warn('Dashboard: failed to read unseen history state', error);
-			}
+			void error;
 			setHistoryUnseenCount(0);
 		}
 	}, [address, normalizedNetwork]);
@@ -487,16 +485,11 @@ export default function Dashboard() {
 			chrome.runtime.sendMessage(
 				{ type: 'MARK_HISTORY_SEEN', network: normalizedNetwork, accountAddress: address },
 				() => {
-					const runtimeError = chrome.runtime.lastError;
-					if (runtimeError && import.meta.env.DEV) {
-						secureLogger.warn('Dashboard: MARK_HISTORY_SEEN message failed', runtimeError);
-					}
+					void chrome.runtime.lastError;
 				}
 			);
 		} catch (error) {
-			if (import.meta.env.DEV) {
-				secureLogger.warn('Dashboard: failed to send MARK_HISTORY_SEEN', error);
-			}
+			void error;
 		}
 	}, [activeView, address, normalizedNetwork]);
 
@@ -877,16 +870,11 @@ export default function Dashboard() {
 					chrome.runtime.sendMessage(
 						{ type: 'SYNC_HISTORY', force: true },
 						() => {
-							const runtimeError = chrome.runtime.lastError;
-							if (runtimeError && import.meta.env.DEV) {
-								secureLogger.warn('Dashboard: SYNC_HISTORY message failed', runtimeError);
-							}
+							void chrome.runtime.lastError;
 						}
 					);
 				} catch (error) {
-					if (import.meta.env.DEV) {
-						secureLogger.warn('Dashboard: failed to trigger SYNC_HISTORY', error);
-					}
+					void error;
 				}
 			}
 		};

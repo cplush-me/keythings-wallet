@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { z } from 'zod';
 import {
 	User,
 	Settings as SettingsIcon,
@@ -19,7 +20,29 @@ import { createPortal } from 'react-dom';
 import { getWalletSettings, DEFAULT_WALLET_SETTINGS, type WalletTheme } from '~/lib/settings';
 import { getProfileInfo, type ProfileInfo } from '~/lib/profile-update';
 import { fetchCertificatesForAccount } from '~/lib/certificate-service';
+import { safeParseJson } from '~/lib/safe-json';
 import { secureLogger } from '~/lib/secure-logger';
+
+const PROFILE_CACHE_VERSION = 1;
+const PROFILE_CACHE_TTL_MS = 1000 * 60 * 5;
+
+const ProfileInfoSchema = z.object({
+	displayName: z.string(),
+	bio: z.string(),
+	avatar: z
+		.object({
+			format: z.enum(['svg', 'webp']),
+			data: z.string()
+		})
+		.optional(),
+	rawMetadata: z.string().optional()
+});
+
+const CachedProfileSchema = z.object({
+	v: z.literal(PROFILE_CACHE_VERSION),
+	cachedAt: z.number().int().nonnegative(),
+	info: ProfileInfoSchema
+});
 
 type ProfileProps = {
 	onSelectContacts?: () => void;
@@ -57,8 +80,24 @@ export default function Profile({
 	// Profile cache helpers
 	const getProfileCache = (address: string): ProfileInfo | null => {
 		try {
-			const cached = localStorage.getItem(`keeta_profile_cache_${address}`);
-			return cached ? JSON.parse(cached) : null;
+			const cacheKey = `keeta_profile_cache_${address}`;
+			const cached = localStorage.getItem(cacheKey);
+			if (!cached) {
+				return (null);
+			}
+
+			const parsed = safeParseJson(cached, CachedProfileSchema, 'Profile cache');
+			if (!parsed.success) {
+				localStorage.removeItem(cacheKey);
+				return (null);
+			}
+
+			if (Date.now() - parsed.data.cachedAt > PROFILE_CACHE_TTL_MS) {
+				localStorage.removeItem(cacheKey);
+				return (null);
+			}
+
+			return (parsed.data.info);
 		} catch {
 			return null;
 		}
@@ -66,7 +105,15 @@ export default function Profile({
 
 	const setProfileCache = (address: string, info: ProfileInfo) => {
 		try {
-			localStorage.setItem(`keeta_profile_cache_${address}`, JSON.stringify(info));
+			const cacheKey = `keeta_profile_cache_${address}`;
+			localStorage.setItem(
+				cacheKey,
+				JSON.stringify({
+					v: PROFILE_CACHE_VERSION,
+					cachedAt: Date.now(),
+					info
+				})
+			);
 		} catch (error) {
 			secureLogger.warn('Failed to cache profile info', error);
 		}

@@ -52,9 +52,6 @@ const normaliseSessionArea = (): StorageArea | null => {
 	return(storage.session ?? null);
 };
 
-
-const getFallbackStorageArea = (): StorageArea => chrome.storage.local;
-
 const createStoredSecretFromPayload = (payload: unknown): StoredSecret => {
 	const salt = crypto.getRandomValues(new Uint8Array(16));
 	const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -103,8 +100,8 @@ const getWrapKey = async (): Promise<CryptoKey | null> => {
 	const keyBytes = fromBase64(payload.keyB64);
 	try {
 		return(await crypto.subtle.importKey('raw', toCryptoBuffer(keyBytes), 'AES-GCM', false, ['encrypt', 'decrypt']));
-	} catch (error) {
-		secureLogger.warn('[KeetaWallet] Failed to import session wrap key:', error);
+	} catch {
+		secureLogger.warn('[KeetaWallet] Failed to import session wrap key');
 		await secureStoreRemove(SESSION_WRAP_KEY_ID);
 		return(null);
 	} finally {
@@ -118,61 +115,54 @@ const clearWrapKey = async (): Promise<void> => {
 
 export const clearUnlockedSeedCache = async (): Promise<void> => {
 	const sessionArea = normaliseSessionArea();
-	const fallbackArea = getFallbackStorageArea();
 
 	try {
 		await sessionArea?.remove?.([UNLOCKED_SEED_SESSION_KEY]);
-	} catch (error) {
-		secureLogger.warn('[KeetaWallet] Failed to clear unlocked seed envelope from session storage:', error);
+	} catch {
+		secureLogger.warn('[KeetaWallet] Failed to clear unlocked seed envelope from session storage');
 	}
 
 	try {
-		await fallbackArea.remove([UNLOCKED_SEED_SESSION_KEY]);
-	} catch (error) {
-		secureLogger.warn('[KeetaWallet] Failed to clear unlocked seed envelope from local storage:', error);
+		await chrome.storage.local.remove([UNLOCKED_SEED_SESSION_KEY]);
+	} catch {
+		secureLogger.warn('[KeetaWallet] Failed to clear unlocked seed envelope from local storage');
 	}
 
 	try {
 		await clearWrapKey();
-	} catch (error) {
-		secureLogger.warn('[KeetaWallet] Failed to clear session wrap key:', error);
+	} catch {
+		secureLogger.warn('[KeetaWallet] Failed to clear session wrap key');
 	}
 };
 
 const writeEnvelopeToStorage = async (envelope: SeedEnvelope): Promise<void> => {
 	const sessionArea = normaliseSessionArea();
-
-	if (sessionArea) {
-		try {
-			await sessionArea.set({ [UNLOCKED_SEED_SESSION_KEY]: envelope });
-			return;
-		} catch (error) {
-			secureLogger.warn('[KeetaWallet] Failed to persist unlocked seed envelope in session storage:', error);
-		}
+	if (!sessionArea) {
+		throw(new Error('Session storage unavailable'));
 	}
 
 	try {
-		await getFallbackStorageArea().set({ [UNLOCKED_SEED_SESSION_KEY]: envelope });
+		await sessionArea.set({ [UNLOCKED_SEED_SESSION_KEY]: envelope });
 	} catch (error) {
-		secureLogger.warn('[KeetaWallet] Failed to persist unlocked seed envelope in local storage:', error);
+		secureLogger.warn('[KeetaWallet] Failed to persist unlocked seed envelope in session storage');
 		throw(error instanceof Error ? error : new Error('Failed to persist unlocked seed envelope'));
 	}
 };
 
 const clearInvalidEnvelope = async (
 	area: StorageArea,
-	label: 'session' | 'local'
+	label: 'session'
 ): Promise<void> => {
 	try {
 		await area.remove([UNLOCKED_SEED_SESSION_KEY]);
-	} catch (error) {
-		secureLogger.warn(`[KeetaWallet] Failed to clear invalid unlocked seed envelope from ${label} storage:`, error);
+	} catch {
+		secureLogger.warn(`[KeetaWallet] Failed to clear invalid unlocked seed envelope from ${label} storage`);
 	}
 };
 
 const readEnvelopeFromArea = async (
 	area: StorageArea,
-	label: 'session' | 'local'
+	label: 'session'
 ): Promise<SeedEnvelope | null> => {
 	try {
 		const result = await area.get<{ [UNLOCKED_SEED_SESSION_KEY]?: unknown }>([UNLOCKED_SEED_SESSION_KEY]);
@@ -197,22 +187,19 @@ const readEnvelopeFromArea = async (
 		}
 
 		return(parsed.data);
-	} catch (error) {
-		secureLogger.warn(`[KeetaWallet] Failed to read unlocked seed envelope from ${label} storage:`, error);
+	} catch {
+		secureLogger.warn(`[KeetaWallet] Failed to read unlocked seed envelope from ${label} storage`);
 		return(null);
 	}
 };
 
 const readEnvelopeFromStorage = async (): Promise<SeedEnvelope | null> => {
 	const sessionArea = normaliseSessionArea();
-	if (sessionArea) {
-		const sessionEnvelope = await readEnvelopeFromArea(sessionArea, 'session');
-		if (sessionEnvelope) {
-			return(sessionEnvelope);
-		}
+	if (!sessionArea) {
+		return(null);
 	}
 
-	return(await readEnvelopeFromArea(getFallbackStorageArea(), 'local'));
+	return(await readEnvelopeFromArea(sessionArea, 'session'));
 };
 
 export const persistUnlockedSeedCache = async (
@@ -223,7 +210,6 @@ export const persistUnlockedSeedCache = async (
 	await clearUnlockedSeedCache();
 
 	if (!allowPersistence) {
-		secureLogger.debug('[KeetaWallet] Skipped persisting unlocked seed - persistence disabled');
 		return;
 	}
 
@@ -280,8 +266,8 @@ export const restoreUnlockedSeedCache = async (
 		const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, wrapKey, ciphertext);
 		const seed = new Uint8Array(plaintext);
 		return({ seed, expiresAt: envelope.expiresAt });
-	} catch (error) {
-		secureLogger.warn('[KeetaWallet] Failed to decrypt unlocked seed envelope:', error);
+	} catch {
+		secureLogger.warn('[KeetaWallet] Failed to decrypt unlocked seed envelope');
 		return(null);
 	}
 };
