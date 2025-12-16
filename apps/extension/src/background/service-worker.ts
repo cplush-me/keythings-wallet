@@ -790,7 +790,7 @@ const pollCertificateVerification = async (
 		const kycClient = new KYC.Client(client);
 
 		// Create signed request for certificate retrieval
-		const signed = await generateSignedData(account as Parameters<typeof generateSignedData>[0]);
+		const signed = await generateSignedData(account);
 		const keetaAccount = account as unknown as { publicKeyString?: { get?: () => string }};
 		const accountAddress = keetaAccount.publicKeyString?.get?.();
 		if (typeof accountAddress !== 'string' || accountAddress.length === 0) {
