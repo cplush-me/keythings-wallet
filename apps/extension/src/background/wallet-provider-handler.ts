@@ -4807,11 +4807,9 @@ class WalletProviderHandler {
 			return;
 		}
 
-		// DISABLED: Prevent dual window creation by not creating desktop fallback
-		// This ensures only one wallet window (popup) is created
-		secureLogger.warn('[WALLET_WINDOW] ⚠️ No wallet popup available and desktop fallback disabled to prevent dual windows');
-		secureLogger.warn('[KeetaWallet] No wallet popup available and desktop fallback disabled to prevent dual windows');
-		throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Unable to present wallet window - popup not available'));
+		// Fallback to standalone popup window if all else fails
+		secureLogger.info('[WALLET_WINDOW] Creating standalone popup window as fallback');
+		await this.openStandalonePopupWindow(popupUrl, reason);
 	}
 
 	private async hasActiveWalletPopup(): Promise<boolean> {
