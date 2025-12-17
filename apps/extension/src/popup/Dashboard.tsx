@@ -467,33 +467,6 @@ export default function Dashboard() {
 		};
 	}, [address, normalizedNetwork]);
 
-	useEffect(() => {
-		if (activeView !== 'history') {
-			return;
-		}
-
-		if (!normalizedNetwork || !address) {
-			return;
-		}
-
-		setHistoryUnseenCount(0);
-
-		if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
-			return;
-		}
-
-		try {
-			chrome.runtime.sendMessage(
-				{ type: 'MARK_HISTORY_SEEN', network: normalizedNetwork, accountAddress: address },
-				() => {
-					void chrome.runtime.lastError;
-				}
-			);
-		} catch (error) {
-			void error;
-		}
-	}, [activeView, address, normalizedNetwork]);
-
 	// Fetch KTA price data from CoinGecko
 	const fetchKtaPrice = useCallback(async () => {
 		try {

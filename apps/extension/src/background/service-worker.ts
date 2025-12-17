@@ -35,6 +35,7 @@ import {
 	buildHistoryUnseenScopeKey,
 	defaultHistoryUnseenState
 } from '../lib/history-unseen';
+import { resolveOperationType } from '../lib/history-normalization';
 import type {
 	MovableAsset,
 	AssetLocationLike,
@@ -432,7 +433,10 @@ const runHistorySyncTransaction = async (
 
 		if (newEntries.length > 0) {
 			for (const entry of newEntries) {
-				newEntryTimestamps.push(entry.timestamp);
+				const opType = resolveOperationType(entry.data as { [key: string]: unknown });
+				if (!opType.includes('FEE')) {
+					newEntryTimestamps.push(entry.timestamp);
+				}
 			}
 
 			await db.history.bulkAdd(newEntries, { allKeys: true });

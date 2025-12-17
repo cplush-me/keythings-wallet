@@ -19,7 +19,7 @@ import { useTokenService, useBaseTokenInfo, processTokenMetadata, hydrateTokenIn
 import { useTokenBalance } from '~/lib/use-token-balance';
 import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
 import { secureLogger } from '~/lib/secure-logger';
-import { Button } from '@keythings/extension-ui';
+import { Button, Badge } from '@keythings/extension-ui';
 import {
 	getTokenIconFromMetadata,
 	getTokenIconDataUrl,
@@ -48,6 +48,12 @@ import {
 	resolveTokenAddressFromRecord,
 	normalizeHistoryRows
 } from '~/lib/history-normalization';
+import {
+	HISTORY_UNSEEN_STORAGE_KEY,
+	HistoryUnseenStateSchema,
+	buildHistoryUnseenScopeKey,
+	defaultHistoryUnseenState
+} from '~/lib/history-unseen';
 
 const shorten = (value: string): string =>
 	value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
@@ -120,6 +126,38 @@ const History: React.FC = () => {
 		() => (anchorFxStatus ? normaliseAnchorStatus(anchorFxStatus.status) : null),
 		[anchorFxStatus]
 	);
+
+	const [lastSeenTimestamp, setLastSeenTimestamp] = useState<number | null>(null);
+	const [hoveredIds, setHoveredIds] = useState<Set<string>>(new Set());
+
+	useEffect(() => {
+		if (!normalizedNetwork || !accountAddress) return;
+
+		const scopeKey = buildHistoryUnseenScopeKey({
+			network: normalizedNetwork,
+			accountAddress
+		});
+
+		chrome.storage.local.get([HISTORY_UNSEEN_STORAGE_KEY], (result) => {
+			const raw = (result as Record<string, unknown>)[HISTORY_UNSEEN_STORAGE_KEY];
+			const parsed = HistoryUnseenStateSchema.safeParse(raw);
+			const state = parsed.success ? parsed.data : defaultHistoryUnseenState();
+			const scope = state.stateByScope[scopeKey];
+
+			if (scope) {
+				setLastSeenTimestamp(scope.lastSeenTimestamp);
+			} else {
+				setLastSeenTimestamp(Date.now());
+			}
+
+			// Mark as seen immediately after fetching the previous state
+			chrome.runtime.sendMessage({
+				type: 'MARK_HISTORY_SEEN',
+				network: normalizedNetwork,
+				accountAddress
+			});
+		});
+	}, [normalizedNetwork, accountAddress]);
 
 	useEffect(() => {
 		let mounted = true;
@@ -578,11 +616,18 @@ const History: React.FC = () => {
 			}
 		}
 
+		const isNew = lastSeenTimestamp !== null && row.timestamp > lastSeenTimestamp && !hoveredIds.has(row.id);
+
 		return (
 			<div
 				className="activity-card activity-card--clickable"
 				key={row.id || `history-${index}`}
 				data-activity-id={row.id}
+				onMouseEnter={() => {
+					if (isNew) {
+						setHoveredIds((prev) => new Set(prev).add(row.id));
+					}
+				}}
 			>
 				<div className="activity-card-icon" aria-hidden="true">
 					{iconSrc ? <img src={iconSrc} alt={`${tickerForIcon} icon`} /> : null}
@@ -595,6 +640,11 @@ const History: React.FC = () => {
 							</div>
 							<span className="activity-card-operation">{row.label}</span>
 							<span className="activity-card-age">{row.age}</span>
+							{isNew && (
+								<Badge variant="accent" className="ml-2 h-5 rounded-full px-2 text-[10px] uppercase leading-none">
+									New
+								</Badge>
+							)}
 						</div>
 						{explorerHref && (
 							<a
