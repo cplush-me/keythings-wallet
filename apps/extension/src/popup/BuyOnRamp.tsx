@@ -81,6 +81,7 @@ type OnRampStep = 'method' | 'amount' | 'instructions' | 'processing' | 'complet
 type BuyOnRampProps = {
 	onNavigateToReceive?: () => void;
 	onFooterChange?: (footer: React.ReactNode) => void;
+	onNavigateToCertificates?: () => void;
 };
 
 // Quote response schema
@@ -125,7 +126,7 @@ const bankLocationKey = (location: AssetLocationLike): string => String(location
  * BuyOnRamp content component - functionality to buy crypto using Anchor SDK providers.
  * Supports bank transfers (ACH, Wire, SEPA) and bridging from Base chain.
  */
-export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOnRampProps) {
+export default function BuyOnRamp({ onNavigateToReceive, onFooterChange, onNavigateToCertificates }: BuyOnRampProps) {
 	const { client, account, network } = useKeeta(
 		(state) => ({
 			client: state.client,
@@ -421,7 +422,7 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 		// Check KYC
 		const hasKyc = await ensureKycVerified();
 		if (!hasKyc) {
-			setAmountError('Identity verification is required for bank deposits.');
+			setAmountError('Identity verification is required for bank deposits. Click "Get Verified" below to start verification.');
 			return;
 		}
 
@@ -826,12 +827,33 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange }: BuyOn
 						</div>
 
 						{kycStatus === 'unverified' && normalizedNetwork === 'main' && (
-							<div className="settings-toggle-text" style={{ marginTop: 12 }}>
-								<p className="text-warning">
-									<ShieldCheck size={14} className="inline mr-1" />
-									Identity verification required for bank deposits.
-								</p>
-							</div>
+							onNavigateToCertificates ? (
+								<button
+									type="button"
+									className="token-card token-card--clickable buy-onramp-method-card mt-3 w-full text-left border-warning-border bg-warning-bg"
+									onClick={onNavigateToCertificates}
+								>
+									<div className="token-card-icon text-warning" aria-hidden="true">
+										<ShieldCheck size={20} />
+									</div>
+									<div className="token-card-meta">
+										<span className="token-card-name text-text">
+											Identity Verification Required
+										</span>
+										<span className="token-card-symbol">Tap to get verified</span>
+									</div>
+									<div className="token-card-amount" aria-hidden="true">
+										<ChevronDown size={16} className="rotate-[-90deg] text-muted" />
+									</div>
+								</button>
+							) : (
+								<div className="settings-toggle-text" style={{ marginTop: 12 }}>
+									<p className="text-warning">
+										<ShieldCheck size={14} className="inline mr-1" />
+										Identity verification required for bank deposits.
+									</p>
+								</div>
+							)
 						)}
 					</div>
 				</div>

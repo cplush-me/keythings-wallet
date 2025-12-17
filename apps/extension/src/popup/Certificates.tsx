@@ -886,10 +886,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 									Connect an identity certificate so dapps and services can trust that this Keeta account really
 									belongs to you.
 								</p>
-								<Button type="button" variant="primary" onClick={handleStartAddCertificate}>
-									<Plus size={16} />
-									<span>Get verified</span>
-								</Button>
+
 							</div>
 						)}
 

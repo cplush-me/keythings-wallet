@@ -310,7 +310,18 @@ export default function Profile({
 				</div>
 
 				<div className="profile-groups">
-					{/* Group 1: Assets & Data */}
+					{/* Group 1: Lock Wallet */}
+					<div className="profile-group">
+						<button
+							className="profile-item"
+							onClick={() => handleSelect(onSelectLock)}
+						>
+							<Lock size={18} />
+							<span>Lock Wallet</span>
+						</button>
+					</div>
+
+					{/* Group 2: Assets & Data */}
 					<div className="profile-group">
 						<button
 							className="profile-item"
@@ -340,11 +351,8 @@ export default function Profile({
 							<ShieldCheck size={18} />
 							<span>Certificates</span>
 						</button>
-					</div>
-
-					{/* Recovery Action - Only show if callback provided */}
-					{onRecoverFromVotingConflict && (
-						<div className="profile-group">
+						{/* Recovery Action - Only show if callback provided */}
+						{onRecoverFromVotingConflict && (
 							<button
 								className="profile-item"
 								onClick={() => handleSelect(onRecoverFromVotingConflict)}
@@ -363,10 +371,10 @@ export default function Profile({
 											: 'Recover Consensus'}
 								</span>
 							</button>
-						</div>
-					)}
+						)}
+					</div>
 
-					{/* Group 3: Wallet Settings, Log out */}
+					{/* Group 4: Settings & Logout */}
 					<div className="profile-group">
 						<button
 							className="profile-item"
@@ -374,13 +382,6 @@ export default function Profile({
 						>
 							<SettingsIcon size={18} />
 							<span>Wallet Settings</span>
-						</button>
-						<button
-							className="profile-item"
-							onClick={() => handleSelect(onSelectLock)}
-						>
-							<Lock size={18} />
-							<span>Lock Wallet</span>
 						</button>
 						<button
 							className="profile-item profile-item--danger"

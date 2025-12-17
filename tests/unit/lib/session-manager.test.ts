@@ -310,15 +310,6 @@ describe('session-manager', () => {
 				expect.any(Function)
 			);
 		});
-
-		it('sets persistence preference', async () => {
-			sessionManager.setUnlockedSeedPersistence(true);
-			await new Promise<void>((resolve) => setTimeout(resolve, 20));
-			expect(mockSendMessage).toHaveBeenCalledWith(
-				expect.objectContaining({ type: 'keeta:session:set-unlocked-persistence', enabled: true }),
-				expect.any(Function)
-			);
-		});
 	});
 
 	describe('Secrets & Helpers', () => {
@@ -419,15 +410,6 @@ describe('session-manager', () => {
 
 			const seed = await sessionManager.getUnlockedSeedBytes();
 			expect(seed).toBeNull();
-		});
-
-		it('logs warning on setUnlockedSeedPersistence failure', async () => {
-			mockSendMessage.mockImplementation((_msg: SessionControlRequest, cb: (resp: SessionControlResponse | null | undefined) => void) => {
-				cb({ ok: false, error: 'Fail' });
-			});
-			sessionManager.setUnlockedSeedPersistence(true);
-			await new Promise<void>((resolve) => setTimeout(resolve, 20));
-			// warning logged, verify no crash
 		});
 
 		it('logs warning on lockSession failure', async () => {

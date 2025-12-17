@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import Dexie from 'dexie';
 import {
 
 	SquareArrowOutUpRight,
@@ -41,26 +42,18 @@ import {
 	timeAgo
 } from '~/lib/history-types';
 import {
-	serializeForLog,
-	toBigIntMaybe,
-	resolveAddressLike,
-	deriveTokenAdminDeltaFromEffects,
 	resolveIdentifierAddressFromRecord,
-	resolveCounterpartyAddress,
-	resolvePermissionsTargetFromRecord,
 	normaliseAnchorStatus,
 	resolveOperationType,
 	resolveTokenAddressFromRecord,
-	normaliseAmount,
 	normalizeHistoryRows
 } from '~/lib/history-normalization';
 
 const shorten = (value: string): string =>
 	value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
 
-const logHistoryRow = (payload: Record<string, unknown>): void => {
-	secureLogger.debug('[HistoryTab.rowSource]', serializeForLog(payload));
-};
+const INITIAL_HISTORY_LIMIT = 25;
+const HISTORY_LIMIT_STEP = 25;
 
 const getOperationIcon = (operationType: string, incoming: boolean) => {
 	switch (operationType) {
@@ -116,6 +109,7 @@ const History: React.FC = () => {
 	const previousRowCountRef = React.useRef<number>(0);
 	const loadMoreTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
 	const [isInitialLoad, setIsInitialLoad] = useState(true);
+	const [visibleLimit, setVisibleLimit] = useState(INITIAL_HISTORY_LIMIT);
 	const [anchorStatus, setAnchorStatus] = useState<AnchorOutboundStatus | null>(null);
 	const anchorStatusMeta = React.useMemo(
 		() => (anchorStatus ? normaliseAnchorStatus(anchorStatus.status) : null),
@@ -213,6 +207,16 @@ const History: React.FC = () => {
 		}
 	}, [accountKeyLower]);
 
+	useEffect(() => {
+		setVisibleLimit(INITIAL_HISTORY_LIMIT);
+		setIsLoadingMore(false);
+		previousRowCountRef.current = 0;
+		if (loadMoreTimeoutRef.current) {
+			clearTimeout(loadMoreTimeoutRef.current);
+			loadMoreTimeoutRef.current = null;
+		}
+	}, [accountKeyLower, normalizedNetwork]);
+
 	// Cleanup timeout on unmount
 	useEffect(() => {
 		return () => {
@@ -225,35 +229,52 @@ const History: React.FC = () => {
 	const rawData = useLiveQuery(
 		async () => {
 			if (!normalizedNetwork || !accountAddress) {
-				return { history: [] as HistoryEntryDB[], syncState: undefined };
+				return { history: [] as HistoryEntryDB[], totalCount: 0, syncState: undefined };
 			}
 
-			const [history, syncStates] = await Promise.all([
+			const [history, totalCount, syncState] = await Promise.all([
+				db.history
+					.where('[network+accountAddress+timestamp]')
+					.between(
+						[normalizedNetwork, accountAddress, Dexie.minKey],
+						[normalizedNetwork, accountAddress, Dexie.maxKey],
+						true,
+						true
+					)
+					.reverse()
+					.limit(visibleLimit)
+					.toArray(),
 				db.history
 					.where('[network+accountAddress]')
 					.equals([normalizedNetwork, accountAddress])
-					.reverse()
-					.sortBy('timestamp'),
+					.count(),
 				db.syncState
 					.where('[network+accountAddress]')
 					.equals([normalizedNetwork, accountAddress])
-					.toArray()
+					.first()
 			]);
 
 			secureLogger.debug('[History] useLiveQuery fetched', {
-				historyCount: history.length,
+				visibleCount: history.length,
+				totalCount,
 				firstTimestamp: history[0]?.timestamp,
-				lastTimestamp: history[history.length - 1]?.timestamp,
-				syncState: syncStates[0]
+				lastTimestamp: history[history.length - 1]?.timestamp
 			});
 
-			return { history, syncState: syncStates[0] };
+			return { history, totalCount, syncState };
 		},
-		[normalizedNetwork, accountAddress]
+		[normalizedNetwork, accountAddress, visibleLimit]
 	);
 
 	const rawHistory = rawData?.history;
 	const hasMore = rawData?.syncState?.hasMore ?? false;
+	const totalCount = rawData?.totalCount ?? 0;
+	const hasMoreLocal = totalCount > visibleLimit;
+	const canRequestNetworkMore = !hasMoreLocal && hasMore;
+
+	const handleShowMoreLocal = useCallback(() => {
+		setVisibleLimit((current) => Math.min(current + HISTORY_LIMIT_STEP, totalCount));
+	}, [totalCount]);
 
 	const handleLoadMore = useCallback(async () => {
 		secureLogger.debug('[History] Load More clicked', { isLoadingMore, hasMore });
@@ -264,7 +285,7 @@ const History: React.FC = () => {
 			return;
 		}
 
-		if (!hasMore) {
+		if (!canRequestNetworkMore) {
 			secureLogger.warn('[History] No more history to load (hasMore is false), ignoring click');
 			return;
 		}
@@ -276,6 +297,7 @@ const History: React.FC = () => {
 		}
 
 		setIsLoadingMore(true);
+		setVisibleLimit((current) => current + HISTORY_LIMIT_STEP);
 
 		// Set a timeout to reset loading state if no new rows arrive within 10 seconds
 		loadMoreTimeoutRef.current = setTimeout(() => {
@@ -299,7 +321,7 @@ const History: React.FC = () => {
 			setIsLoadingMore(false);
 			previousRowCountRef.current = 0;
 		}
-	}, [isLoadingMore, hasMore]);
+	}, [isLoadingMore, hasMore, canRequestNetworkMore]);
 
 	const validatedEntries: ValidatedHistoryEntry[] = useMemo(() => {
 		if (!rawHistory || !rawHistory.length) {
@@ -432,8 +454,7 @@ const History: React.FC = () => {
 				baseTokenAddress,
 				baseTokenInfo,
 				tokenInfoMap,
-				formatBalance,
-				logRow: logHistoryRow
+				formatBalance
 			}),
 		[validatedEntries, accountAddress, baseTokenAddress, baseTokenInfo, tokenInfoMap, formatBalance]
 	);
@@ -463,17 +484,7 @@ const History: React.FC = () => {
 	// Set isInitialLoad to false once we've received first data (either with data or empty)
 	React.useEffect(() => {
 		if (isInitialLoad && rawHistory !== undefined) {
-			// If we have history data, we are definitely loaded
-			if (rawHistory.length > 0) {
-				setIsInitialLoad(false);
-				return;
-			}
-
-			// If history is empty, we only consider it loaded if we have a sync state
-			// (meaning the background worker has confirmed there is no history or finished syncing)
-			if (hasSyncState) {
-				setIsInitialLoad(false);
-			}
+			setIsInitialLoad(false);
 		}
 	}, [isInitialLoad, rawHistory, hasSyncState]);
 
@@ -852,7 +863,18 @@ const History: React.FC = () => {
 							)}
 							{!loading && rows.length > 0 && (
 								<>
-									{hasMore ? (
+									{hasMoreLocal ? (
+										<div className="virtualized-list-end">
+											<Button
+												type="button"
+												className="virtualized-load-more"
+												onClick={handleShowMoreLocal}
+												variant="surface"
+											>
+												Show More
+											</Button>
+										</div>
+									) : canRequestNetworkMore ? (
 										<div className="virtualized-list-end">
 											<Button
 												type="button"
@@ -870,7 +892,7 @@ const History: React.FC = () => {
 											<div className="flex flex-col items-center gap-1">
 												<span className="text-[13px] font-semibold text-text">You've reached the beginning</span>
 												<span className="text-[11px] text-muted">
-													{rows.length} {rows.length === 1 ? 'transaction' : 'transactions'} in total
+													{totalCount} {totalCount === 1 ? 'transaction' : 'transactions'} in total
 												</span>
 											</div>
 										</div>

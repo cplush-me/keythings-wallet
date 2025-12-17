@@ -113,6 +113,9 @@ export class KeetaDatabase extends Dexie {
 		this.version(6).stores({
 			storageAccountsCache: '&cacheKey'
 		});
+		this.version(7).stores({
+			history: '++id, [network+accountAddress], [network+accountAddress+timestamp], timestamp, fingerprint'
+		});
 	}
 }
 

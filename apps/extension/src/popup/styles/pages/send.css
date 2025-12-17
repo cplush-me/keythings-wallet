@@ -2169,3 +2169,58 @@
   color: inherit;
   opacity: 0.7;
 }
+/* Selected Contact Card */
+.send-selected-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius);
+  min-height: var(--control-height);
+  padding: 8px 12px;
+  box-sizing: border-box;
+}
+
+.send-selected-card-content {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  /* Override right alignment from send-review-address-row */
+}
+
+/* Override direction for the card context */
+.send-selected-card-content .send-review-address-row {
+  justify-content: flex-start;
+  flex-direction: row-reverse;
+  /* Avatar on left */
+}
+
+.send-selected-card-content .send-review-info {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.send-selected-card-clear {
+  color: var(--muted);
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  transition: background var(--anim-short) ease, color var(--anim-short) ease;
+  margin-left: var(--spacing-sm);
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.send-selected-card-clear:hover {
+  background: var(--surface-veil-dim);
+  color: var(--text);
+}
+

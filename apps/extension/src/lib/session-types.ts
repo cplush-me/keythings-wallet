@@ -52,7 +52,6 @@ export type SessionControlRequest =
   | { type: 'keeta:session:clear' }
   | { type: 'keeta:session:touch' }
   | { type: 'keeta:session:set-lock-timeout'; minutes: number }
-  | { type: 'keeta:session:set-unlocked-persistence'; enabled: boolean }
   | { type: 'keeta:session:record-mismatch'; reason: SessionMismatchReason }
   | { type: 'keeta:session:record-event'; event: string; details?: { [key: string]: unknown }};
 

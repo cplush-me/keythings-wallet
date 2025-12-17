@@ -110,13 +110,29 @@ const AppContent: React.FC = () => {
 			}
 		};
 
+		// Throttle user activity updates to once every 5 seconds
+		let lastUpdate = 0;
+		const handleUserActivity = () => {
+			const now = Date.now();
+			if (now - lastUpdate > 5000) {
+				lastUpdate = now;
+				refreshActivity();
+			}
+		};
+
 		refreshActivity();
 		window.addEventListener('focus', refreshActivity);
 		document.addEventListener('visibilitychange', handleVisibilityChange);
+		window.addEventListener('click', handleUserActivity);
+		window.addEventListener('keydown', handleUserActivity);
+		window.addEventListener('mousemove', handleUserActivity);
 
 		return () => {
 			window.removeEventListener('focus', refreshActivity);
 			document.removeEventListener('visibilitychange', handleVisibilityChange);
+			window.removeEventListener('click', handleUserActivity);
+			window.removeEventListener('keydown', handleUserActivity);
+			window.removeEventListener('mousemove', handleUserActivity);
 		};
 	}, []);
 
