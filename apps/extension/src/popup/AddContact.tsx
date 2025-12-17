@@ -16,7 +16,7 @@ import {
 
 
 type AddContactProps = {
-	onComplete: () => void;
+	onComplete: (address?: string, name?: string) => void;
 	initialAddress?: string | null;
 	onBack: () => void;
 };
@@ -184,7 +184,7 @@ const AddContact: React.FC<AddContactProps> = ({ onComplete, initialAddress, onB
 			};
 
 			await addContact(contact);
-			onComplete();
+			onComplete(contact.address, contact.name);
 		} catch (error) {
 			secureLogger.error('Failed to add contact:', error);
 			setErrors({ form: 'Failed to add contact. Please try again.' });

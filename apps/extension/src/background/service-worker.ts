@@ -25,7 +25,6 @@ import { UserClient } from '@keetanetwork/keetanet-client';
 import { accountFromSeed, type HistoryRecord, fetchHistoryPage } from '../lib/keeta-sdk-service';
 import { mapNetworkToSDK } from '../lib/network-utils';
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
-import Dexie from 'dexie';
 import { z } from 'zod';
 import { getWalletSettings, SETTINGS_STORAGE_KEY, type WalletSettings } from '../lib/settings';
 import { AssetMovement, KYC } from '@keetanetwork/anchor';
@@ -86,6 +85,8 @@ const isTrustedRuntimeSender = (sender?: chrome.runtime.MessageSender): boolean 
 
 	return (false);
 };
+
+const historySyncInFlightByAccount = new Map<string, Promise<void>>();
 
 chrome.runtime.onInstalled.addListener(() => {
 	secureLogger.warn('Keeta extension installed');
@@ -363,38 +364,34 @@ const runHistorySyncTransaction = async (
 
 	const newEntryTimestamps: number[] = [];
 
+	const existingSyncState = await db.syncState
+		.where('[network+accountAddress]')
+		.equals([network, normalizedAccount])
+		.first();
+
+	if (loadMore && existingSyncState && !existingSyncState.hasMore) {
+		return;
+	}
+
+	const cursor = loadMore ? (existingSyncState?.lastCursor ?? null) : null;
+	const depth = loadMore ? 50 : 25;
+
+	const historyPage = await fetchHistoryPage(client, {
+		depth,
+		cursor
+	});
+
 	await db.transaction('rw', [db.history, db.syncState], async () => {
-		// Get current sync state
-		const syncStates = await db.syncState
+		const currentSyncState = await db.syncState
 			.where('[network+accountAddress]')
 			.equals([network, normalizedAccount])
-			.toArray();
-
-		const currentSyncState = syncStates[0];
-
-		// If loadMore is true but there's no more data, return early
-		if (loadMore && currentSyncState && !currentSyncState.hasMore) {
-			return;
-		}
-
-		// Determine cursor for pagination
-		const cursor = loadMore && currentSyncState?.lastCursor ? currentSyncState.lastCursor : null;
-
-		// Fetch history page with cursor. Wrap in Dexie.waitFor so the transaction
-		// stays open until the external async work completes, preventing
-		// PrematureCommitError.
-		const historyPage = await Dexie.waitFor(
-			fetchHistoryPage(client, {
-				depth: 50,
-				cursor
-			})
-		);
+			.first();
 
 		if (!historyPage.records || historyPage.records.length === 0) {
-			// No records returned, update sync state to mark hasMore as false
 			if (currentSyncState?.id !== undefined) {
 				await db.syncState.update(currentSyncState.id, {
 					hasMore: false,
+					lastCursor: currentSyncState.lastCursor ?? null,
 					lastSyncTimestamp: Date.now()
 				});
 			} else {
@@ -443,13 +440,13 @@ const runHistorySyncTransaction = async (
 			secureLogger.warn('[PAGINATION] No new entries to add - all duplicates!');
 		}
 
-		// Update sync state with new cursor and hasMore flag
+		const wasFullySynced = currentSyncState?.hasMore === false;
 		const syncStateUpdate = {
 			network,
 			accountAddress: normalizedAccount,
 			lastSyncTimestamp: Date.now(),
-			lastCursor: historyPage.cursor,
-			hasMore: historyPage.hasMore
+			lastCursor: loadMore ? historyPage.cursor : (wasFullySynced ? (currentSyncState?.lastCursor ?? null) : historyPage.cursor),
+			hasMore: loadMore ? historyPage.hasMore : (wasFullySynced ? false : historyPage.hasMore)
 		};
 
 		if (currentSyncState?.id !== undefined) {
@@ -750,7 +747,50 @@ const syncHistory = async (loadMore: boolean = false): Promise<void> => {
 
 		if (!accountAddress) { return; }
 
-		await runHistorySyncTransaction(client, network, accountAddress, loadMore);
+		const syncKey = `${network}:${accountAddress}`;
+		if (historySyncInFlightByAccount.has(syncKey)) {
+			return;
+		}
+
+		if (loadMore) {
+			const task = (async () => {
+				await runHistorySyncTransaction(client, network, accountAddress, true);
+			})();
+			historySyncInFlightByAccount.set(syncKey, task);
+			await task.finally(() => {
+				historySyncInFlightByAccount.delete(syncKey);
+			});
+			return;
+		}
+
+		const task = (async () => {
+			await runHistorySyncTransaction(client, network, accountAddress, false);
+
+			const maxPages = 200;
+			let previousCursor: string | null = null;
+			for (let page = 0; page < maxPages; page += 1) {
+				const syncState = await db.syncState
+					.where('[network+accountAddress]')
+					.equals([network, accountAddress])
+					.first();
+
+				if (!syncState?.hasMore || !syncState.lastCursor) {
+					break;
+				}
+
+				if (syncState.lastCursor === previousCursor) {
+					break;
+				}
+				previousCursor = syncState.lastCursor;
+
+				await runHistorySyncTransaction(client, network, accountAddress, true);
+			}
+		})();
+
+		historySyncInFlightByAccount.set(syncKey, task);
+		await task.finally(() => {
+			historySyncInFlightByAccount.delete(syncKey);
+		});
 	} catch (error) {
 		secureLogger.error('History sync failed:', error);
 	}

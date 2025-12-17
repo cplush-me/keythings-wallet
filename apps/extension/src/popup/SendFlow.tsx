@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
 	ArrowLeft,
+	Building2,
 	CheckCircle2,
 	ChevronDown,
 	Clock,
@@ -16,10 +17,17 @@ import {
 	Settings,
 	ShieldAlert,
 	UserRoundPlus,
-	Wallet
+	Wallet,
+	X
 } from 'lucide-react';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
-import { AssetMovement, AssetMovementErrors, KeetaAnchorUserValidationError } from '~/lib/platform/keeta-anchor';
+import {
+	AssetMovement,
+	AssetMovementErrors,
+	KeetaAnchorUserValidationError,
+	lib as AnchorLib,
+	getDefaultResolverConfig
+} from '~/lib/platform/keeta-anchor';
 import { z } from 'zod';
 import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
@@ -55,6 +63,7 @@ import { FromSelector } from './components/FromSelector';
 
 import { PayoutMethodStep } from './components/PayoutMethodStep';
 import { PopupShellAction } from './components/PopupShellAction';
+import { SlideUpPanel } from './components/SlideUpPanel';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/useSlidingPanels';
 import { secureLogger } from '~/lib/secure-logger';
 import { getProfileInfo, type ProfileInfo } from '~/lib/profile-update';
@@ -216,7 +225,10 @@ type SendFlowProps = {
 	onInitialDataApplied?: () => void;
 	onClose: () => void;
 	onComplete: () => Promise<void>;
-	onNavigateToAddContact: (prefillAddress?: string) => void;
+	onNavigateToAddContact: (
+		prefillAddress?: string,
+		currentState?: { to?: string; amount?: string; tokenAddress?: string | null }
+	) => void;
 	onNavigateToSettings: () => void;
 	onFooterChange?: (footer: React.ReactNode) => void;
 };
@@ -552,6 +564,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 	const [contacts, setContacts] = useState<ContactRecord[]>([]);
 	const [isContactMenuOpen, setContactMenuOpen] = useState(false);
 	const [isTokenMenuOpen, setTokenMenuOpen] = useState(false);
+	const [isAccountTypeOpen, setIsAccountTypeOpen] = useState(false);
 	const [isLoadingContacts, setIsLoadingContacts] = useState(false);
 	const [sending, setSending] = useState(false);
 	const [resultMessage, setResultMessage] = useState<string | null>(null);
@@ -844,6 +857,66 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 	const isBankPayout = selectedPayoutMethod.type === 'bank';
 	const bankConfig = selectedPayoutMethod.type === 'bank' ? selectedPayoutMethod.bankConfig ?? null : null;
+	const [supportedAnchorTokens, setSupportedAnchorTokens] = useState<Set<string>>(new Set());
+
+	// Fetch supported tokens from the default anchor resolver
+	useEffect(() => {
+		if (!client || !isBankPayout) {
+			return;
+		}
+
+		let cancelled = false;
+
+		const fetchSupportedTokens = async () => {
+			try {
+				const config = getDefaultResolverConfig(client);
+				const resolver = new AnchorLib.Resolver(config);
+				const tokens = await resolver.listTokens();
+				
+				if (!cancelled && tokens && tokens.length > 0) {
+					const addresses = new Set(tokens.map(t => t.token));
+					setSupportedAnchorTokens(addresses);
+				}
+			} catch (error) {
+				secureLogger.warn('[SendFlow] Failed to fetch supported anchor tokens:', error);
+			}
+		};
+
+		void fetchSupportedTokens();
+
+		return () => {
+			cancelled = true;
+		};
+	}, [client, isBankPayout]);
+
+	const visibleTokens = useMemo(() => {
+		if (!isBankPayout || !bankConfig) {
+			return combinedTokens;
+		}
+		
+		// If we haven't loaded supported tokens yet, fall back to ticker check temporarily
+		// to avoid showing an empty list or blocking the user.
+		const hasLoadedSupportedTokens = supportedAnchorTokens.size > 0;
+
+		return combinedTokens.filter((token) => {
+			// Always show base token (KTA)
+			if (token.token === baseTokenAddress) {
+				return true;
+			}
+			
+			// If we have the authoritative list from the resolver, use it
+			if (hasLoadedSupportedTokens) {
+				return supportedAnchorTokens.has(token.token);
+			}
+
+			// Fallback: Show supported stablecoin by ticker (legacy behavior until list loads)
+			if (token.ticker === bankConfig.stableTicker) {
+				return true;
+			}
+			return false;
+		});
+	}, [combinedTokens, isBankPayout, bankConfig, baseTokenAddress, supportedAnchorTokens]);
+
 	const [kycStatus, setKycStatus] = useState<'unknown' | 'checking' | 'verified' | 'unverified'>('unknown');
 
 	// Bank payout quote auto-refresh state
@@ -1142,6 +1215,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 	const closeMenus = useCallback(() => {
 		setContactMenuOpen(false);
 		setTokenMenuOpen(false);
+		setIsAccountTypeOpen(false);
 	}, []);
 
 	useEffect(() => {
@@ -1154,14 +1228,14 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			}
 		};
 
-		if (isContactMenuOpen || isTokenMenuOpen) {
+		if (isContactMenuOpen || isTokenMenuOpen || isAccountTypeOpen) {
 			document.addEventListener('mousedown', handleClickOutside);
 		}
 
 		return () => {
 			document.removeEventListener('mousedown', handleClickOutside);
 		};
-	}, [isContactMenuOpen, isTokenMenuOpen, closeMenus]);
+	}, [isContactMenuOpen, isTokenMenuOpen, isAccountTypeOpen, closeMenus]);
 
 	const loadContacts = useCallback(async () => {
 		setIsLoadingContacts(true);
@@ -1341,6 +1415,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			const next = !open;
 			if (next) {
 				setTokenMenuOpen(false);
+				setIsAccountTypeOpen(false);
 				void loadContacts();
 			}
 			return next;
@@ -1352,6 +1427,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			const next = !open;
 			if (next) {
 				setContactMenuOpen(false);
+				setIsAccountTypeOpen(false);
 			}
 			return next;
 		});
@@ -1433,9 +1509,17 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			} else if (kycStatus !== 'verified') {
 				nextErrors.form = 'Identity verification is required to cash out to a bank account.';
 			} else {
-				const selectedTicker = selectedToken?.ticker;
-				if (typeof selectedTicker !== 'string' || selectedTicker !== config.stableTicker) {
-					nextErrors.form = `Select ${config.stableTicker} to cash out ${config.currency}.`;
+				const hasLoadedSupportedTokens = supportedAnchorTokens.size > 0;
+				if (hasLoadedSupportedTokens && selectedToken && selectedToken.token !== baseTokenAddress) {
+					if (!supportedAnchorTokens.has(selectedToken.token)) {
+						nextErrors.form = `This token is not supported for ${config.currency} cash out.`;
+					}
+				} else {
+					// Fallback validation if list hasn't loaded or isn't available
+					const selectedTicker = selectedToken?.ticker;
+					if (typeof selectedTicker !== 'string' || selectedTicker !== config.stableTicker) {
+						nextErrors.form = `Select ${config.stableTicker} to cash out ${config.currency}.`;
+					}
 				}
 			}
 
@@ -1505,7 +1589,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 
 		return { parsedAmount, token: token ?? null, errors: nextErrors };
-	}, [decimals, fieldType, kycStatus, selectedToken]);
+	}, [decimals, fieldType, kycStatus, selectedToken, supportedAnchorTokens]);
 
 	const handleReview = async (event: React.FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
@@ -2313,7 +2397,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 
 
-	const renderStep = (stepToRender: 'payout' | 'form' | 'review' | 'password' | 'processing' | 'result') => {
+	const renderStep = (stepToRender: SendStep) => {
 		if (stepToRender === 'payout') {
 			// Filter methods based on network (same logic as PayoutMethodSelector)
 			// Note: payoutMethodsForNetwork also applies themed bank icons (flags) and mainnet-only disabling.
@@ -2385,123 +2469,157 @@ const SendFlow: React.FC<SendFlowProps> = ({
 									/>
 								) : null}
 								{kycStatus === 'unverified' ? (
-									<Banner
-										variant="warning"
-										title="Identity verification required"
-										description="Complete verification in Certificates to cash out to a bank account."
-									/>
+									<>
+										{/* eslint-disable-next-line no-restricted-syntax */}
+										<div className="bg-[var(--surface-veil)] border border-[var(--warning)] rounded-[12px] p-[12px] flex gap-[12px] items-start mb-[16px] text-[13px] text-[var(--text)]">
+											{/* eslint-disable-next-line no-restricted-syntax */}
+											<ShieldAlert size={18} className="text-[var(--warning)] shrink-0 mt-[2px]" />
+											<div className="flex flex-col gap-[4px]">
+												{/* eslint-disable-next-line no-restricted-syntax */}
+												<span className="font-semibold text-[var(--warning)]">Identity verification required</span>
+												<span className="opacity-90 leading-snug">
+													Complete verification in Certificates to cash out to a bank account.
+												</span>
+											</div>
+										</div>
+									</>
 								) : null}
-								<div className="send-input-wrapper">
-									<Input
-										type="text"
-										className="send-input"
-										placeholder="Beneficiary name"
-										value={form.bankDestination.beneficiaryName}
-										onChange={handleBankInputChange('beneficiaryName')}
-									/>
-									{errors.bankBeneficiaryName ? (
-										<span className="send-field-error" role="alert">
-											{errors.bankBeneficiaryName}
-										</span>
-									) : null}
-								</div>
-								<div className="send-input-wrapper">
-									<Input
-										type="text"
-										className="send-input"
-										placeholder="Bank name"
-										value={form.bankDestination.bankName}
-										onChange={handleBankInputChange('bankName')}
-									/>
-									{errors.bankName ? (
-										<span className="send-field-error" role="alert">
-											{errors.bankName}
-										</span>
-									) : null}
-								</div>
 
-								{bankConfig?.bankAccountType === 'us' ? (
-									<>
-										<div className="send-input-wrapper">
-											<select
-												className="flex h-9 w-full rounded-md border border-border bg-transparent px-3 py-1 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
-												value={form.bankDestination.accountTypeDetail}
-												onChange={handleBankAccountTypeDetailChange}
-											>
-												<option value="checking">Checking</option>
-												<option value="savings">Savings</option>
-											</select>
-											{errors.bankAccountTypeDetail ? (
-												<span className="send-field-error" role="alert">
-													{errors.bankAccountTypeDetail}
-												</span>
-											) : null}
-										</div>
-										<div className="send-input-wrapper">
-											<Input
-												type="text"
-												className="send-input"
-												placeholder="Routing number"
-												value={form.bankDestination.routingNumber}
-												disabled={normalizedNetwork !== 'main'}
-												onChange={handleBankInputChange('routingNumber', { mode: 'numeric' })}
-											/>
-											{errors.bankRoutingNumber ? (
-												<span className="send-field-error" role="alert">
-													{errors.bankRoutingNumber}
-												</span>
-											) : null}
-										</div>
-										<div className="send-input-wrapper">
-											<Input
-												type="text"
-												className="send-input"
-												placeholder="Account number"
-												value={form.bankDestination.accountNumber}
-												disabled={normalizedNetwork !== 'main'}
-												onChange={handleBankInputChange('accountNumber', { mode: 'numeric' })}
-											/>
-											{errors.bankAccountNumber ? (
-												<span className="send-field-error" role="alert">
-													{errors.bankAccountNumber}
-												</span>
-											) : null}
-										</div>
-									</>
-								) : (
-									<>
-										<div className="send-input-wrapper">
-											<Input
-												type="text"
-												className="send-input"
-												placeholder="IBAN"
-												value={form.bankDestination.iban}
-												disabled={normalizedNetwork !== 'main'}
-												onChange={handleBankInputChange('iban')}
-											/>
-											{errors.bankIban ? (
-												<span className="send-field-error" role="alert">
-													{errors.bankIban}
-												</span>
-											) : null}
-										</div>
-										<div className="send-input-wrapper">
-											<Input
-												type="text"
-												className="send-input"
-												placeholder="BIC (optional)"
-												value={form.bankDestination.bic}
-												disabled={normalizedNetwork !== 'main'}
-												onChange={handleBankInputChange('bic')}
-											/>
-											{errors.bankBic ? (
-												<span className="send-field-error" role="alert">
-													{errors.bankBic}
-												</span>
-											) : null}
-										</div>
-									</>
-								)}
+								<div className="flex flex-col gap-4">
+									<div className="send-input-wrapper">
+										<label className="text-xs font-medium text-muted mb-1 block">
+											Beneficiary Name
+										</label>
+										<Input
+											type="text"
+											className="send-input"
+											placeholder="e.g. John Doe"
+											value={form.bankDestination.beneficiaryName}
+											onChange={handleBankInputChange('beneficiaryName')}
+										/>
+										{errors.bankBeneficiaryName ? (
+											<span className="send-field-error" role="alert">
+												{errors.bankBeneficiaryName}
+											</span>
+										) : null}
+									</div>
+									<div className="send-input-wrapper">
+										<label className="text-xs font-medium text-muted mb-1 block">
+											Bank Name
+										</label>
+										<Input
+											type="text"
+											className="send-input"
+											placeholder="e.g. Chase Bank"
+											value={form.bankDestination.bankName}
+											onChange={handleBankInputChange('bankName')}
+										/>
+										{errors.bankName ? (
+											<span className="send-field-error" role="alert">
+												{errors.bankName}
+											</span>
+										) : null}
+									</div>
+
+									{bankConfig?.bankAccountType === 'us' ? (
+										<>
+											<div className="send-input-wrapper">
+												<label className="text-xs font-medium text-muted mb-1 block">
+													Account Type
+												</label>
+												<button
+													type="button"
+													className="send-input flex items-center justify-between cursor-pointer"
+													onClick={() => setIsAccountTypeOpen(true)}
+												>
+													<div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+														<Building2 size={16} className="text-muted" />
+														<span className="text-text">
+															{form.bankDestination.accountTypeDetail === 'checking' ? 'Checking' : 'Savings'}
+														</span>
+													</div>
+													<ChevronDown size={16} className="text-muted" />
+												</button>
+											</div>
+
+											<div className="send-input-wrapper">
+												<label className="text-xs font-medium text-muted mb-1 block">
+													Routing Number
+												</label>
+												<Input
+													type="text"
+													className="send-input"
+													placeholder="9 digits"
+													value={form.bankDestination.routingNumber}
+													disabled={normalizedNetwork !== 'main'}
+													onChange={handleBankInputChange('routingNumber', { mode: 'numeric' })}
+												/>
+												{errors.bankRoutingNumber ? (
+													<span className="send-field-error" role="alert">
+														{errors.bankRoutingNumber}
+													</span>
+												) : null}
+											</div>
+											<div className="send-input-wrapper">
+												<label className="text-xs font-medium text-muted mb-1 block">
+													Account Number
+												</label>
+												<Input
+													type="text"
+													className="send-input"
+													placeholder="Account / Member #"
+													value={form.bankDestination.accountNumber}
+													disabled={normalizedNetwork !== 'main'}
+													onChange={handleBankInputChange('accountNumber', { mode: 'numeric' })}
+												/>
+												{errors.bankAccountNumber ? (
+													<span className="send-field-error" role="alert">
+														{errors.bankAccountNumber}
+													</span>
+												) : null}
+											</div>
+										</>
+									) : (
+										<>
+											<div className="send-input-wrapper">
+												<label className="text-xs font-medium text-muted mb-1 block">
+													IBAN
+												</label>
+												<Input
+													type="text"
+													className="send-input"
+													placeholder="IBAN"
+													value={form.bankDestination.iban}
+													disabled={normalizedNetwork !== 'main'}
+													onChange={handleBankInputChange('iban')}
+												/>
+												{errors.bankIban ? (
+													<span className="send-field-error" role="alert">
+														{errors.bankIban}
+													</span>
+												) : null}
+											</div>
+											<div className="send-input-wrapper">
+												<label className="text-xs font-medium text-muted mb-1 block">
+													BIC / SWIFT
+												</label>
+												<Input
+													type="text"
+													className="send-input"
+													placeholder="Optional"
+													value={form.bankDestination.bic}
+													disabled={normalizedNetwork !== 'main'}
+													onChange={handleBankInputChange('bic')}
+												/>
+												{errors.bankBic ? (
+													<span className="send-field-error" role="alert">
+														{errors.bankBic}
+													</span>
+												) : null}
+											</div>
+										</>
+									)}
+								</div>
 							</div>
 						) : (
 							<div className="token-field-section">
@@ -2514,13 +2632,39 @@ const SendFlow: React.FC<SendFlowProps> = ({
 									</Button>
 								</div>
 								<div className="send-input-wrapper">
-									<Input
-										type="text"
-										className="send-input"
-										placeholder="Enter a valid Keeta address"
-										value={form.to}
-										onChange={handleInputChange('to')}
-									/>
+									{form.toName ? (
+										<div className="send-selected-card">
+											<div className="send-selected-card-content">
+												<ReviewAddressDisplay
+													client={client}
+													address={form.to}
+													fallbackName={form.toName}
+													network="keeta"
+												/>
+											</div>
+											<Button
+												type="button"
+												className="send-selected-card-clear"
+												onClick={() => {
+													setForm((prev) =>
+														sanitizeFormState({ ...prev, to: '', toName: undefined })
+													);
+												}}
+												variant="ghost"
+												aria-label="Clear recipient"
+											>
+												<X size={16} />
+											</Button>
+										</div>
+									) : (
+										<Input
+											type="text"
+											className="send-input"
+											placeholder="Enter a valid Keeta address"
+											value={form.to}
+											onChange={handleInputChange('to')}
+										/>
+									)}
 									{errors.to ? (
 										<span className="send-field-error" role="alert">
 											{errors.to}
@@ -2528,7 +2672,8 @@ const SendFlow: React.FC<SendFlowProps> = ({
 									) : null}
 								</div>
 							</div>
-						)}
+						)
+						}
 
 						<div className="token-field-section">
 							<div className="send-section-header">
@@ -2923,7 +3068,13 @@ const SendFlow: React.FC<SendFlowProps> = ({
 											<Button
 												type="button"
 												className="send-contacts-menu-item send-contacts-menu-item--add"
-												onClick={() => onNavigateToAddContact()}
+												onClick={() =>
+													onNavigateToAddContact(undefined, {
+														to: form.to,
+														amount: form.amount,
+														tokenAddress: form.tokenAddress
+													})
+												}
 												variant="surface"
 											>
 												<div className="send-contacts-menu-avatar" aria-hidden="true">
@@ -2977,7 +3128,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 							<div className="send-token-menu-content">
 								<div className="send-token-menu-list">
 									<ul role="listbox" aria-label="Available tokens">
-										{combinedTokens.map((token) => (
+										{visibleTokens.map((token) => (
 											<li
 												key={token.token}
 												role="option"
@@ -3006,10 +3157,52 @@ const SendFlow: React.FC<SendFlowProps> = ({
 						</div>
 					</div>
 				)}
+
+				<SlideUpPanel
+					isOpen={isAccountTypeOpen}
+					onClose={() => setIsAccountTypeOpen(false)}
+					title="Account Type"
+				>
+					<div className="send-payout-list">
+						{[
+							{ id: 'checking', label: 'Checking', type: 'checking' },
+							{ id: 'savings', label: 'Savings', type: 'savings' }
+						].map((opt) => (
+							<button
+								key={opt.id}
+								type="button"
+								className="token-card token-card--clickable send-payout-card"
+								onClick={() => {
+									setIsAccountTypeOpen(false);
+									setForm((prev) =>
+										sanitizeFormState({
+											...prev,
+											bankDestination: {
+												...prev.bankDestination,
+												accountTypeDetail: opt.type as BankAccountTypeDetail
+											}
+										})
+									);
+								}}
+							>
+								<div className="token-card-icon text-muted" aria-hidden="true">
+									<Building2 size={18} />
+								</div>
+								<div className="token-card-meta">
+									<span className="token-card-name">{opt.label}</span>
+								</div>
+								{form.bankDestination.accountTypeDetail === opt.type && (
+									<div className="token-card-amount text-accent" aria-hidden="true">
+										<CheckCircle2 size={18} />
+									</div>
+								)}
+							</button>
+						))}
+					</div>
+				</SlideUpPanel>
 			</div>
 		</PopupShellAction>
 	);
 };
 
 export default SendFlow;
-

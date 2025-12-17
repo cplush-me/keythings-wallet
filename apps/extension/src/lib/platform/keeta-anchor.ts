@@ -18,3 +18,5 @@ export { Errors as AssetMovementErrors } from '@keetanetwork/anchor/services/ass
 export { KeetaAnchorUserValidationError } from '@keetanetwork/anchor/lib/error.js';
 
 export { generateSignedData } from '@keetanetwork/anchor/services/kyc/common.js';
+
+export { getDefaultResolverConfig } from '@keetanetwork/anchor/config.js';

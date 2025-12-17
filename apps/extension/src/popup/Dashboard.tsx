@@ -36,7 +36,8 @@ import {
 	Coins,
 	Database,
 	History as HistoryIcon,
-	Sparkles
+	Sparkles,
+	RefreshCw
 } from 'lucide-react';
 
 import {
@@ -1014,9 +1015,26 @@ export default function Dashboard() {
 	}, [goToView]);
 
 	const handleNavigateToAddContact = useCallback(
-		(prefillAddress?: string) => {
+		(prefillAddress?: string, currentState?: { to?: string; amount?: string; tokenAddress?: string | null }) => {
 			setContactPrefillAddress(prefillAddress && typeof prefillAddress === 'string' ? prefillAddress.trim() : null);
 			setAddContactSource(activeView);
+
+			if (activeView === 'send') {
+				setSendPrefill((prev) => ({
+					...prev,
+					initialStep: 'form',
+					...(currentState
+						? {
+							to: currentState.to,
+							amount: currentState.amount
+						}
+						: {})
+				}));
+				if (currentState?.tokenAddress) {
+					setSelectedTokenForSend(currentState.tokenAddress);
+				}
+			}
+
 			goToView('add-contact');
 		},
 		[goToView, activeView]
@@ -1036,13 +1054,22 @@ export default function Dashboard() {
 		}, ADD_CONTACT_SOURCE_RESET_DELAY);
 	}, [addContactSource, goToView]);
 
-	const handleAddContactComplete = useCallback(() => {
+	const handleAddContactComplete = useCallback((address?: string, name?: string) => {
 		const source = addContactSource || 'contacts';
 		if (clearAddContactSourceTimeoutRef.current) {
 			clearTimeout(clearAddContactSourceTimeoutRef.current);
 			clearAddContactSourceTimeoutRef.current = null;
 		}
 		setAddContactSource(null);
+
+		if (source === 'send' && address) {
+			setSendPrefill((prev) => ({
+				...prev,
+				to: address,
+				name,
+				initialStep: 'form'
+			}));
+		}
 
 		goToView(source, { direction: 'backward' });
 	}, [addContactSource, goToView]);
@@ -1390,7 +1417,7 @@ export default function Dashboard() {
 					titleIcon={<CreditCard size={16} />}
 					onBack={handleBuyFiatBack}
 				>
-					<BuyOnRamp />
+					<BuyOnRamp onNavigateToCertificates={() => goToView('certificates')} />
 				</PopupShellAction>
 			);
 		}
@@ -1641,6 +1668,17 @@ export default function Dashboard() {
 							recoveryCompleted={recoveryCompleted}
 						/>
 						<div className="dashboard-navbar-right">
+							<div
+								className={`side-panel-trigger ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
+								onClick={(e) => {
+									if (loading) return;
+									e.stopPropagation();
+									void loadTokenData({ force: true });
+								}}
+								title="Refresh Balances"
+							>
+								<RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
+							</div>
 							<div className="side-panel-trigger" onClick={handleToggleViewMode} title={isSidePanel ? "Switch to Popup" : "Open Side Panel"}>
 								{isSidePanel ? <Minimize2 size={20} /> : <PanelRight size={20} />}
 							</div>

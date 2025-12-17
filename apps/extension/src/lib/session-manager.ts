@@ -42,7 +42,6 @@ export interface SessionManager {
 	getMnemonic: () => Promise<string | null>;
 	getSessionSecrets: () => Promise<{ mnemonic: string | null; unlockedSeed: Uint8Array | null }>;
 	setLockTimeoutMinutes: (minutes: number) => void;
-	setUnlockedSeedPersistence: (enabled: boolean) => void;
 	waitForInitialLoad: () => Promise<void>;
 	subscribe: (listener: () => void) => () => void;
 }
@@ -424,12 +423,6 @@ class SessionManagerProxy implements SessionManager {
 				secureLogger.warn('Failed to update lock timeout via background controller:', error);
 			}
 		);
-	}
-
-	setUnlockedSeedPersistence(enabled: boolean): void {
-		void this.runCommand({ type: 'keeta:session:set-unlocked-persistence', enabled }).catch((error: unknown) => {
-			secureLogger.warn('Failed to update unlocked seed persistence setting:', error);
-		});
 	}
 }
 

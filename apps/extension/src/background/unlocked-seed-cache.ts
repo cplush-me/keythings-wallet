@@ -204,14 +204,9 @@ const readEnvelopeFromStorage = async (): Promise<SeedEnvelope | null> => {
 
 export const persistUnlockedSeedCache = async (
 	seed: Uint8Array,
-	expiresAt: number | null,
-	allowPersistence: boolean
+	expiresAt: number | null
 ): Promise<void> => {
 	await clearUnlockedSeedCache();
-
-	if (!allowPersistence) {
-		return;
-	}
 
 	const wrapKeyBytes = crypto.getRandomValues(new Uint8Array(32));
 	try {
@@ -241,14 +236,7 @@ export const persistUnlockedSeedCache = async (
 	}
 };
 
-export const restoreUnlockedSeedCache = async (
-	allowPersistence: boolean
-): Promise<{ seed: Uint8Array; expiresAt: number | null } | null> => {
-	if (!allowPersistence) {
-		await clearUnlockedSeedCache();
-		return(null);
-	}
-
+export const restoreUnlockedSeedCache = async (): Promise<{ seed: Uint8Array; expiresAt: number | null } | null> => {
 	const envelope = await readEnvelopeFromStorage();
 	if (!envelope) {
 		return(null);

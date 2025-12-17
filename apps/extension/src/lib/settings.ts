@@ -5,7 +5,6 @@ export const SETTINGS_STORAGE_KEY = 'keeta.settings';
 export type WalletSettings = {
 	autoLockMinutes: number;
 	requirePasswordPerTransaction: boolean;
-	allowUnlockedSeedPersistence: boolean;
 	theme: WalletTheme;
 	language: WalletLanguage;
 	fontFamily: WalletFontFamily;
@@ -20,7 +19,6 @@ export type WalletDefaultLayout = 'popup' | 'sidepanel';
 export const DEFAULT_WALLET_SETTINGS: WalletSettings = {
 	autoLockMinutes: 5,
 	requirePasswordPerTransaction: false,
-	allowUnlockedSeedPersistence: false,
 	theme: 'dawn',
 	language: 'en',
 	fontFamily: 'roboto',
@@ -34,7 +32,6 @@ type SettingsStoragePayload = {
 const WalletSettingsSchema = z.object({
 	autoLockMinutes: z.coerce.number().int().positive(),
 	requirePasswordPerTransaction: z.coerce.boolean(),
-	allowUnlockedSeedPersistence: z.coerce.boolean(),
 	theme: z.enum(['dark', 'dawn']).default('dawn'),
 	language: z.enum(['en', 'es', 'fr', 'de']).default('en'),
 	fontFamily: z.enum(['roboto', 'rounded', 'mono']).default('roboto'),
