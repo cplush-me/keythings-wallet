@@ -74,6 +74,11 @@ export function useSlidingPanels<T>(options: UseSlidingPanelsOptions<T>): UseSli
 	const [animating, setAnimating] = useState(false);
 	const [isInstant, setIsInstant] = useState(false);
 
+	const activeRef = useRef(active);
+	useEffect(() => {
+		activeRef.current = active;
+	}, [active]);
+
 	const transitionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const postTransitionTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -115,52 +120,49 @@ export function useSlidingPanels<T>(options: UseSlidingPanelsOptions<T>): UseSli
 
 	const goTo = useCallback(
 		(next: T, goToOptions?: GoToOptions<T>) => {
-			let changed = false;
+			const current = activeRef.current;
 
-			setActive((current) => {
-				if (current === next) {
-					return(current);
-				}
+			if (current === next) {
+				return(false);
+			}
 
-				changed = true;
+			const context: TransitionContext<T> = {
+				current,
+				next,
+				defaultDirection: getDefaultDirection(current, next)
+			};
 
-				const context: TransitionContext<T> = {
-					current,
-					next,
-					defaultDirection: getDefaultDirection(current, next)
-				};
+			const resolvedDirection = resolveDirection(context, goToOptions);
 
-				const resolvedDirection = resolveDirection(context, goToOptions);
+			goToOptions?.onTransitionStart?.({ ...context, direction: resolvedDirection });
 
-				goToOptions?.onTransitionStart?.({ ...context, direction: resolvedDirection });
+			setDirection(resolvedDirection);
 
-				setDirection(resolvedDirection);
+			const transitionDuration = goToOptions?.duration ?? duration;
 
-				const transitionDuration = goToOptions?.duration ?? duration;
-
-				// Special case: duration 0 means instant transition with no animation
-				if (transitionDuration === 0) {
+			// Special case: duration 0 means instant transition with no animation
+			if (transitionDuration === 0) {
+				setPrevious(null);
+				setAnimating(false);
+				setIsInstant(true);
+				clearTransitionTimeout();
+			} else {
+				setPrevious(current);
+				setAnimating(true);
+				setIsInstant(false);
+				clearTransitionTimeout();
+				transitionTimeoutRef.current = setTimeout(() => {
 					setPrevious(null);
 					setAnimating(false);
-					setIsInstant(true);
-					clearTransitionTimeout();
-				} else {
-					setPrevious(current);
-					setAnimating(true);
 					setIsInstant(false);
-					clearTransitionTimeout();
-					transitionTimeoutRef.current = setTimeout(() => {
-						setPrevious(null);
-						setAnimating(false);
-						setIsInstant(false);
-						transitionTimeoutRef.current = null;
-					}, transitionDuration);
-				}
+					transitionTimeoutRef.current = null;
+				}, transitionDuration);
+			}
 
-				return(next);
-			});
+			setActive(next);
+			activeRef.current = next; // Optimistic update for rapid transitions
 
-			return(changed);
+			return(true);
 		},
 		[clearTransitionTimeout, duration, getDefaultDirection]
 	);
