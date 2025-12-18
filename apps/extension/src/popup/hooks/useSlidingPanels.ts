@@ -26,7 +26,7 @@ type GoToOptions<T> = {
 	| ((context: TransitionContext<T>) => SlideDirection);
 	/**
    * Callback invoked right before the transition state updates. Useful for
-   * synchronising additional state like breadcrumbs or analytics.
+   * synchronising additional state like breadcrumbs.
    */
 	onTransitionStart?: (context: TransitionContext<T> & { direction: SlideDirection }) => void;
 	/** Override the duration for this specific transition */
@@ -203,4 +203,5 @@ export function useSlidingPanels<T>(options: UseSlidingPanelsOptions<T>): UseSli
 		isInstant
 	});
 }
+
 
