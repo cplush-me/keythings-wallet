@@ -130,7 +130,7 @@ export function buildTokenCreateBundle(input: BuildTokenCreateInput): {
 		throw(new Error('Token ticker is required'));
 	}
 
-	const decimalPlaces = DecimalPlacesSchema.safeParse(input.decimalPlaces ?? 8);
+	const decimalPlaces = DecimalPlacesSchema.safeParse(input.decimalPlaces ?? 9);
 	if (!decimalPlaces.success) {
 		throw(new Error('Invalid decimal places'));
 	}
@@ -173,11 +173,15 @@ export function buildTokenCreateBundle(input: BuildTokenCreateInput): {
 		: (toPermissionFlagNames(['ACCESS']) ?? (['ACCESS'] as PermissionFlagNames));
 
 	const adminPermissions = toPermissionFlagNames([
-		'OWNER',
 		'ADMIN',
 		'UPDATE_INFO',
 		'TOKEN_ADMIN_MODIFY_BALANCE',
 		'TOKEN_ADMIN_SUPPLY'
+	]) ?? (['ADMIN'] as PermissionFlagNames);
+
+	const signerOwnerPermissions = toPermissionFlagNames([
+		'OWNER',
+		...adminPermissions
 	]) ?? (['OWNER'] as PermissionFlagNames);
 
 	const intent: TokenCreateIntent = {
@@ -201,13 +205,15 @@ export function buildTokenCreateBundle(input: BuildTokenCreateInput): {
 			op: 'updatePermissions',
 			principalAddress: intent.adminAddress,
 			permissions: Array.from(intent.adminPermissions),
+			method: 'SET',
 			accountRef: 'target',
 			includeTarget: false
 		}
 		: {
 			op: 'updatePermissions',
 			principalRef: 'signer',
-			permissions: Array.from(intent.adminPermissions),
+			permissions: Array.from(signerOwnerPermissions),
+			method: 'SET',
 			accountRef: 'target',
 			includeTarget: false
 		};

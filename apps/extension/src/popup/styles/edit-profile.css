@@ -156,11 +156,19 @@
     min-height: 0;
 }
 
+.popup-shell-action-content--no-padding .profile-page-container {
+    padding: 0 var(--page-padding-inline);
+}
+
 .profile-search {
     display: flex;
     flex-direction: column;
     gap: 6px;
     margin-bottom: var(--spacing-md);
+}
+
+.profile-search .messenger-search-input {
+    padding-right: 44px;
 }
 
 .profile-search-field {

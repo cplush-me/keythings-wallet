@@ -15,11 +15,8 @@
  * @module SecureLogger
  */
 
-import type { Console } from 'console';
-
 type LogLevel = 'debug' | 'info' | 'warn' | 'error';
-
-type ConsoleMethod = Console['log'];
+type LogSink = (level: LogLevel, message: string, metadata: unknown[]) => void;
 
 /** Pattern matching for common cryptographic encoding formats */
 const HEX_REGEX = /^[0-9a-fA-F]+$/;
@@ -45,9 +42,51 @@ const getEncodingType = (value: string): string => {
  * Allow debug logs in development mode for debugging
  */
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+const IS_TEST = process.env.NODE_ENV === 'test';
 const IS_DEVELOPMENT = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'dev';
 
 // Environment detection handled internally
+
+const resolveLogSink = (): LogSink | null => {
+	const candidate = (globalThis as { __KEETA_LOG_SINK__?: unknown }).__KEETA_LOG_SINK__;
+	if (typeof candidate === 'function') {
+		return (candidate as LogSink);
+	}
+
+	if (IS_PRODUCTION) {
+		return (null);
+	}
+
+	const consoleSink: LogSink = (level, message, metadata) => {
+		if (level === 'warn') {
+			console.warn(message, ...metadata);
+			return;
+		}
+		if (level === 'error') {
+			console.error(message, ...metadata);
+			return;
+		}
+		if (level === 'debug') {
+			console.debug(message, ...metadata);
+			return;
+		}
+		console.log(message, ...metadata);
+	};
+
+	// In test/dev, default to console so logs are observable (e.g., in unit tests).
+	// The secureLogger still sanitizes/redacts before emitting.
+	return (IS_TEST || IS_DEVELOPMENT ? consoleSink : consoleSink);
+};
+
+const emitRawLog = (level: LogLevel, message: string, metadata: unknown[]): void => {
+	const sink = resolveLogSink();
+	if (!sink) {
+		return;
+	}
+	const timestamp = new Date().toISOString();
+	const prefix = `[${timestamp}] [Keeta:${level.toUpperCase()}] ${message}`;
+	sink(level, prefix, metadata);
+};
 
 /** Sensitive field names that should always be redacted */
 const SENSITIVE_KEYS = new Set([
@@ -274,30 +313,16 @@ const log = (level: LogLevel, message: string, ...metadata: unknown[]) => {
 	if (IS_PRODUCTION && (level === 'debug' || level === 'info')) {
 		return;
 	}
-
-	// Map log level to appropriate console method
-	let method: ConsoleMethod;
-	switch (level) {
-		case 'error':
-			method = console.error;
-			break;
-		case 'warn':
-			method = console.warn;
-			break;
-		case 'debug':
-			method = console.debug;
-			break;
-		case 'info':
-		default:
-			method = console.debug;
-			break;
+	const sink = resolveLogSink();
+	if (!sink) {
+		return;
 	}
 
 	const timestamp = new Date().toISOString();
 	const prefix = `[${timestamp}] [Keeta:${level.toUpperCase()}] ${redactString(message)}`;
 
 	if (metadata.length === 0) {
-		method(prefix);
+		sink(level, prefix, []);
 		return;
 	}
 
@@ -328,13 +353,13 @@ const log = (level: LogLevel, message: string, ...metadata: unknown[]) => {
 	// In development, pretty-print objects for better debugging
 	if (!IS_PRODUCTION && metadata.length === 1 && typeof metadata[0] === 'object' && metadata[0] !== null) {
 		try {
-			method(prefix, JSON.stringify(sanitized[0], null, 2));
+			sink(level, prefix, [JSON.stringify(sanitized[0], null, 2)]);
 		} catch {
 			// Fallback if JSON.stringify fails
-			method(prefix, ...sanitized);
+			sink(level, prefix, sanitized);
 		}
 	} else {
-		method(prefix, ...sanitized);
+		sink(level, prefix, sanitized);
 	}
 };
 
@@ -386,25 +411,25 @@ export const secureLogger = Object.freeze({
 // Development logger only logs in development mode
 export const devLogger = IS_DEVELOPMENT ? {
 	debug: (message: string, ...metadata: unknown[]) => {
-		if (IS_DEVELOPMENT) {console.debug(`[DEBUG] ${message}`, ...metadata);}
+		if (IS_DEVELOPMENT) {
+			emitRawLog('debug', message, metadata);
+		}
 	},
 	info: (message: string, ...metadata: unknown[]) => {
-		if (IS_DEVELOPMENT) {console.debug(`[INFO] ${message}`, ...metadata);}
+		if (IS_DEVELOPMENT) {
+			emitRawLog('info', message, metadata);
+		}
 	},
 	warn: (message: string, ...metadata: unknown[]) => {
-		console.warn(`[WARN] ${message}`, ...metadata);
+		emitRawLog('warn', message, metadata);
 	},
 	error: (message: string, ...metadata: unknown[]) => {
-		console.error(`[ERROR] ${message}`, ...metadata);
+		emitRawLog('error', message, metadata);
 	}
 } : {
 	// Production logger is no-op for debug/info
 	debug: () => {},
 	info: () => {},
-	warn: (message: string, ...metadata: unknown[]) => {
-		console.warn(`[WARN] ${message}`, ...metadata);
-	},
-	error: (message: string, ...metadata: unknown[]) => {
-		console.error(`[ERROR] ${message}`, ...metadata);
-	}
+	warn: () => {},
+	error: () => {}
 };

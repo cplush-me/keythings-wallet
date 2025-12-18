@@ -1147,48 +1147,130 @@ export default function Dashboard() {
 		return new URLSearchParams(window.location.search).get('view') === 'sidepanel';
 	}, []);
 
-	const handleToggleViewMode = useCallback(async () => {
+	const handleToggleViewMode = useCallback(() => {
 		if (typeof chrome === 'undefined') return;
 
 		const targetLayout: WalletDefaultLayout = isSidePanel ? 'popup' : 'sidepanel';
-		try {
-			await saveWalletSettings({ defaultLayout: targetLayout });
-		} catch (error) {
-			secureLogger.warn('Failed to update layout preference from navbar toggle:', error);
-		}
 
 		if (isSidePanel) {
 			// Switch to popup mode
-			try {
-				// Attempt to open the popup - this requires a user gesture (which we have)
-				// and a recent version of Chrome (127+)
-				type ChromeActionWithOpenPopup = {
-					openPopup?: () => Promise<void>;
-				};
-				const actionWithOpenPopup = chrome.action as ChromeActionWithOpenPopup | undefined;
+			// Note: keep popup opening within the click handler's user-gesture stack.
+			type ChromeActionWithOpenPopup = {
+				openPopup?: () => Promise<void>;
+			};
+			const actionWithOpenPopup = chrome.action as ChromeActionWithOpenPopup | undefined;
 
-				if (actionWithOpenPopup?.openPopup) {
-					await actionWithOpenPopup.openPopup();
+			const popupWidth = 360;
+			const popupHeight = 600;
+			const left =
+				typeof window !== 'undefined' && window.screen?.availWidth
+					? Math.max(0, Math.round((window.screen.availWidth - popupWidth) / 2))
+					: undefined;
+			const top =
+				typeof window !== 'undefined' && window.screen?.availHeight
+					? Math.max(0, Math.round((window.screen.availHeight - popupHeight) / 2))
+					: undefined;
+
+			const openViaActionPopup = (onFailure?: () => void) => {
+				if (!actionWithOpenPopup?.openPopup) {
+					return;
 				}
-				// Close the side panel
-				window.close();
-			} catch (error) {
-				secureLogger.error('Failed to open popup', error);
+				void actionWithOpenPopup
+					.openPopup()
+					.then(() => {
+						window.close();
+					})
+					.catch((error) => {
+						secureLogger.warn('Failed to open popup via chrome.action.openPopup', error);
+						onFailure?.();
+					});
+			};
+
+			if (actionWithOpenPopup?.openPopup) {
+				// Preferred: open the fixed action popup.
+				// Fallback to a standalone popup window only if action popup fails.
+				openViaActionPopup(() => {
+					const chromeApi = (globalThis as unknown as { chrome?: { windows?: { create?: unknown }; runtime?: { getURL?: unknown } } })
+						.chrome;
+					if (
+						typeof chromeApi?.windows?.create === 'function' &&
+						typeof chromeApi?.runtime?.getURL === 'function'
+					) {
+						openCandidateAtIndex(0);
+					}
+				});
+				return;
 			}
+
+			if (typeof chrome.windows?.create !== 'function' || typeof chrome.runtime?.getURL !== 'function') {
+				return;
+			}
+
+			const currentUrl = new URL(window.location.href);
+			const popupPath = currentUrl.pathname.replace(/^\/+/, '');
+			const popupCandidates = [
+				'apps/extension/src/popup/index.html',
+				'src/popup/index.html',
+				popupPath
+			];
+
+			const openCandidateAtIndex = (index: number) => {
+				if (index >= popupCandidates.length) {
+					openViaActionPopup();
+					return;
+				}
+
+				try {
+					const popupUrl = new URL(chrome.runtime.getURL(popupCandidates[index]));
+					popupUrl.searchParams.delete('view');
+
+					chrome.windows.create(
+						{
+							url: popupUrl.toString(),
+							focused: true,
+							type: 'popup',
+							width: popupWidth,
+							height: popupHeight,
+							...(typeof left === 'number' ? { left } : {}),
+							...(typeof top === 'number' ? { top } : {})
+						},
+						() => {
+							const err = chrome.runtime?.lastError;
+							if (err) {
+								secureLogger.warn('Failed to open popup window via chrome.windows.create', err.message);
+								openCandidateAtIndex(index + 1);
+								return;
+							}
+							window.close();
+						}
+					);
+				} catch (error) {
+					secureLogger.warn('Failed to open popup window via chrome.windows.create', error);
+					openCandidateAtIndex(index + 1);
+				}
+			};
+
+			openCandidateAtIndex(0);
 		} else {
 			// Switch to side panel mode
-			if (chrome.sidePanel && chrome.windows) {
-				try {
-					const browserWindow = await chrome.windows.getLastFocused({ windowTypes: ['normal'] });
-					if (browserWindow.id) {
-						await chrome.sidePanel.open({ windowId: browserWindow.id });
-						window.close();
+			void (async () => {
+				if (chrome.sidePanel && chrome.windows) {
+					try {
+						const browserWindow = await chrome.windows.getLastFocused({ windowTypes: ['normal'] });
+						if (browserWindow.id) {
+							await chrome.sidePanel.open({ windowId: browserWindow.id });
+							window.close();
+						}
+					} catch (error) {
+						secureLogger.error('Failed to open side panel', error);
 					}
-				} catch (error) {
-					secureLogger.error('Failed to open side panel', error);
 				}
-			}
+			})();
 		}
+
+		void saveWalletSettings({ defaultLayout: targetLayout }).catch((error) => {
+			secureLogger.warn('Failed to update layout preference from navbar toggle:', error);
+		});
 	}, [isSidePanel]);
 
 	const handleNetworkChange = useCallback(async (newNetwork: 'test' | 'main') => {
@@ -1626,13 +1708,16 @@ export default function Dashboard() {
 		if (view === 'conversation') {
 			if (!selectedConversation) return null;
 			return (
-				<PopupShellAction noPadding={true}>
+				<PopupShellAction
+					title="Conversation"
+					onBack={() => {
+						setSelectedConversation(null);
+						goToView('inbox', { direction: 'backward' });
+					}}
+					noPadding={true}
+				>
 					<Conversation
 						address={selectedConversation}
-						onBack={() => {
-							setSelectedConversation(null);
-							goToView('inbox', { direction: 'backward' });
-						}}
 					/>
 				</PopupShellAction>
 			);

@@ -99,9 +99,7 @@ import {
 declare const process: { env?: { [key: string]: string | undefined }};
 declare const chrome: typeof globalThis extends { chrome: infer Chrome } ? Chrome : never;
 
-// Token operation debug logging - disabled in production builds
-const TOKEN_DEBUG_ENABLED = false;
-const tokenDebug: (...args: unknown[]) => void = TOKEN_DEBUG_ENABLED ? (...args) => globalThis.console.log(...args) : () => { };
+const tokenDebug = (..._ignoreArgs: unknown[]): void => {};
 
 type BlockInstance = InstanceType<typeof KeetaNet.lib.Block>;
 
@@ -230,95 +228,11 @@ type KtaPriceSnapshot = {
 	lastUpdated: number;
 };
 
-const isDevelopmentBuild = false;
-
-const TOKEN_DEBUG_PREFIX = '[TOKEN_DEBUG]';
-const TOKEN_DEBUG_SENSITIVE_KEYS = ['seed', 'mnemonic', 'privatekey', 'secret', 'token', 'unlocked'];
-
-const sanitizeTokenDebugValue = (value: unknown, depth = 0): unknown => {
-	if (depth > 3) {
-		return ('[truncated]');
-	}
-
-	if (typeof value === 'string') {
-		if (value.length > 120) {
-			return (`${value.slice(0, 60)}…[truncated]`);
-		}
-		return (value);
-	}
-
-	if (!value || typeof value !== 'object') {
-		return (value);
-	}
-
-	const serialized = safeSerialize(value, 'TokenDebug.sanitize');
-	if (!serialized || typeof serialized !== 'object') {
-		return (serialized ?? null);
-	}
-
-	const scrubObject = (input: { [key: string]: unknown }, nextDepth: number): void => {
-		for (const [key, val] of Object.entries(input)) {
-			const lowered = key.toLowerCase();
-			if (TOKEN_DEBUG_SENSITIVE_KEYS.some((candidate) => lowered.includes(candidate))) {
-				input[key] = '[REDACTED]';
-				continue;
-			}
-
-			if (typeof val === 'string') {
-				input[key] = val.length > 120 ? `${val.slice(0, 60)}…[truncated]` : val;
-				continue;
-			}
-
-			if (val && typeof val === 'object') {
-				if (nextDepth >= 3) {
-					input[key] = '[truncated]';
-				} else {
-					scrubObject(val as { [key: string]: unknown }, nextDepth + 1);
-				}
-			}
-		}
-	};
-
-	scrubObject(serialized as { [key: string]: unknown }, depth);
-	return (serialized);
-};
-
-const interceptTokenDebugLogging = (): void => {
-	return;
-	const originalLog = globalThis.console.log;
-	const originalWarn = globalThis.console.warn;
-	const originalError = globalThis.console.error;
-
-	const buildHandler =
-		(level: 'debug' | 'warn' | 'error', original: (...args: unknown[]) => void) =>
-			(...args: unknown[]) => {
-				if (typeof args[0] === 'string' && args[0].startsWith(TOKEN_DEBUG_PREFIX)) {
-					if (isDevelopmentBuild) {
-						const sanitized = args.slice(1).map((entry) => sanitizeTokenDebugValue(entry));
-						if (level === 'error') {
-							secureLogger.error(args[0], ...sanitized);
-						} else if (level === 'warn') {
-							secureLogger.warn(args[0], ...sanitized);
-						} else {
-							void sanitized;
-						}
-					}
-					return;
-				}
-
-				original(...args);
-			};
-
-	globalThis.console.log = buildHandler('debug', originalLog);
-	globalThis.console.warn = buildHandler('warn', originalWarn);
-	globalThis.console.error = buildHandler('error', originalError);
-};
-
-interceptTokenDebugLogging();
 
 let ktaPriceCache: KtaPriceSnapshot | null = null;
 let ktaPriceCacheTimestamp = 0;
 const BUILDER_MAX_OPERATION_COUNT = 500;
+const DEFAULT_DECIMAL_PLACES = 9;
 
 const BUILDER_OPERATION_TYPES = ['send', 'receive', 'setInfo', 'updatePermissions', 'generateIdentifier', 'modifyTokenSupply'] as const;
 type SupportedBuilderOperationType = (typeof BUILDER_OPERATION_TYPES)[number];
@@ -345,6 +259,24 @@ type BuilderReceiveParams = Parameters<BuilderInstance['receive']>;
 type BuilderPermissionsParam = BuilderUpdatePermissionsParams[1];
 type BuilderOptionsParam = BuilderUpdatePermissionsParams[4];
 type AccountInstance = ReturnType<typeof KeetaNet.lib.Account.fromPublicKeyString>;
+
+const DecimalPlacesSchema = z
+	.union([z.number(), z.string()])
+	.transform((value) => {
+		if (typeof value !== 'string') {
+			return (value);
+		}
+
+		const trimmed = value.trim();
+		if (!trimmed) {
+			return (Number.NaN);
+		}
+
+		return (Number(trimmed));
+	})
+	.pipe(z.number().int().min(0));
+
+const AmountStringSchema = z.string().trim().regex(/^\d+$/);
 
 const isPermissionFlagArray = (value: unknown): value is PermissionFlagNames =>
 	Array.isArray(value) && value.every((flag) => typeof flag === 'string');
@@ -1233,20 +1165,13 @@ function ensureString(value: unknown, errorMessage: string): string {
 	return (value);
 }
 
-function ensureInteger(value: unknown, errorMessage: string): number {
-	if (typeof value === 'number' && Number.isInteger(value)) {
-		return (value);
-	}
+const parseDecimalPlaces = (value: unknown): number | null => {
+	const parsed = DecimalPlacesSchema.safeParse(value);
+	return (parsed.success ? parsed.data : null);
+};
 
-	if (typeof value === 'string' && value.trim() !== '') {
-		const parsed = Number(value);
-		if (Number.isInteger(parsed)) {
-			return (parsed);
-		}
-	}
-
-	throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, errorMessage));
-}
+const isAmountString = (value: unknown): value is string =>
+	AmountStringSchema.safeParse(value).success;
 
 function ensureStringArray(value: unknown, errorMessage: string): string[] {
 	if (!Array.isArray(value)) {
@@ -1495,16 +1420,9 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
 			const name = typeof value.name === 'string' && value.name.trim().length > 0 ? value.name : null;
 			const ticker = typeof value.ticker === 'string' ? value.ticker : '';
 			const decimalsRaw = (value as { decimalPlaces?: unknown }).decimalPlaces;
-			let decimalPlaces: number | null = null;
-
-			if (typeof decimalsRaw === 'number' && Number.isFinite(decimalsRaw)) {
-				decimalPlaces = Math.trunc(decimalsRaw);
-			} else if (typeof decimalsRaw === 'string' && decimalsRaw.trim().length > 0) {
-				const parsed = Number(decimalsRaw);
-				if (Number.isFinite(parsed)) {
-					decimalPlaces = Math.trunc(parsed);
-				}
-			}
+			const decimalPlacesParsed = parseDecimalPlaces(decimalsRaw);
+			const hasDecimalPlaces = Object.prototype.hasOwnProperty.call(value, 'decimalPlaces');
+			const decimalPlaces = decimalPlacesParsed ?? DEFAULT_DECIMAL_PLACES;
 
 			const initialSupplyValue = (value as { initialSupply?: unknown }).initialSupply;
 			const initialSupply = typeof initialSupplyValue === 'string'
@@ -1515,7 +1433,7 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
 
 			const accessMode = typeof value.accessMode === 'string' ? value.accessMode : 'public';
 
-			if (!name || decimalPlaces === null || !initialSupply) {
+			if (!name || !initialSupply || (decimalPlacesParsed === null && hasDecimalPlaces)) {
 				return (null);
 			}
 
@@ -4443,13 +4361,28 @@ class WalletProviderHandler {
 					await this.assertOriginApproved(origin);
 					const name = ensureString(params[0], 'Token name is required');
 					const ticker = ensureString(params[1], 'Token ticker is required');
-					const decimals = ensureInteger(params[2], 'Token decimals must be an integer');
-					const initialSupply = ensureString(params[3], 'Initial supply parameter is required');
-					const accessMode = ensureString(params[4], 'Access mode parameter is required');
+					const decimalPlacesCandidate = parseDecimalPlaces(params[2]);
+					const hasInitialSupplyAtIndex3 = isAmountString(params[3]);
+					let decimalPlaces = DEFAULT_DECIMAL_PLACES;
+					let initialSupplyIndex = 2;
+					let accessModeIndex = 3;
+					let capabilityIndex = 4;
+
+					if (decimalPlacesCandidate !== null && hasInitialSupplyAtIndex3) {
+						decimalPlaces = decimalPlacesCandidate;
+						initialSupplyIndex = 3;
+						accessModeIndex = 4;
+						capabilityIndex = 5;
+					} else if (!isAmountString(params[2])) {
+						throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Token decimals must be an integer'));
+					}
+
+					const initialSupply = ensureString(params[initialSupplyIndex], 'Initial supply parameter is required');
+					const accessMode = ensureString(params[accessModeIndex], 'Access mode parameter is required');
 					await this.ensureCapabilities(origin, pageUrl, ['transact']);
-					const capabilityToken = this.extractCapabilityToken(params[5]);
+					const capabilityToken = this.extractCapabilityToken(params[capabilityIndex]);
 					await this.requireCapabilityToken(origin, 'transact', capabilityToken);
-					return ({ id: message.id, result: await this.createKeetaToken(name, ticker, decimals, initialSupply, accessMode, origin, pageUrl) });
+					return ({ id: message.id, result: await this.createKeetaToken(name, ticker, decimalPlaces, initialSupply, accessMode, origin, pageUrl) });
 				}
 
 				case 'keeta_modifyTokenSupply': {

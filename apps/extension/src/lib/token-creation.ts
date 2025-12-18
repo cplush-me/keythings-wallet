@@ -45,7 +45,7 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
 		name,
 		initialSupply,
 		ticker,
-		decimalPlaces = 8,
+		decimalPlaces = 9,
 		accessMode = 'public',
 		icon
 	} = params;

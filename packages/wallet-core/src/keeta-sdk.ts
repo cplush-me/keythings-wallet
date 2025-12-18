@@ -1355,7 +1355,7 @@ const getSignerAccountForFee = (client: UserClient): GenericAccount => {
 const encodePlaceholderMetadataForCreateToken = (accessMode: 'public' | 'private' | undefined): string => {
 	const payload = {
 		ticker: 'TKN',
-		decimalPlaces: 8,
+		decimalPlaces: 9,
 		accessMode: accessMode ?? 'public',
 		v: '2'
 	};
@@ -1520,7 +1520,7 @@ export async function quoteOperationFee(options: QuoteOperationFeeOptions): Prom
 				ownerAccount,
 				new Permissions(['OWNER', 'ADMIN', 'UPDATE_INFO', 'TOKEN_ADMIN_MODIFY_BALANCE', 'TOKEN_ADMIN_SUPPLY']),
 				undefined,
-				undefined,
+				KeetaNet.lib.Block.AdjustMethod.SET,
 				{ account: pendingToken.account, signer: ownerAccount }
 			);
 			break;

@@ -118,7 +118,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 	const [tokenName, setTokenName] = React.useState("");
 	const [tokenTicker, setTokenTicker] = React.useState("");
 	const [tokenSupply, setTokenSupply] = React.useState("");
-	const [tokenDecimals, setTokenDecimals] = React.useState("8");
+	const [tokenDecimals, setTokenDecimals] = React.useState("9");
 	const [tokenAccess, setTokenAccess] = React.useState<"private" | "public">(
 		"public"
 	);
@@ -638,7 +638,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 				setTokenName("");
 				setTokenTicker("");
 				setTokenSupply("");
-				setTokenDecimals("8");
+				setTokenDecimals("9");
 				setTokenAccess("public");
 				setUploadedImage(null);
 				setUploadedIconPayload(null);
@@ -652,7 +652,11 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 				goToStep("success");
 			} catch (error) {
 				secureLogger.error("Error creating token", error);
-				setErrors({ form: "Failed to create token. Please try again." });
+				const message =
+					error instanceof Error && error.message
+						? error.message
+						: "Failed to create token. Please try again.";
+				setErrors({ form: message });
 				goToStep("review");
 			} finally {
 				if (mountedRef.current) {
@@ -1109,6 +1113,11 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 								</div>
 							</div>
 						</section>
+						{errors.form ? (
+							<p className="field-error" role="alert" aria-live="polite">
+								{errors.form}
+							</p>
+						) : null}
 					</div>
 				</div>
 			);

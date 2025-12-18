@@ -8,7 +8,22 @@
 }
 
 .messenger-search-container {
-    padding: 0 12px 12px 12px;
+    padding: 12px 12px 12px 12px;
+}
+
+.messenger-search-field {
+    position: relative;
+}
+
+.messenger-search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    color: var(--muted);
+    pointer-events: none;
 }
 
 .messenger-tabs {
@@ -19,41 +34,46 @@
 
 .messenger-tab {
     padding: 6px 16px;
-    border-radius: 20px;
+    border-radius: var(--radius-pill);
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    background: var(--surface-raised);
-    color: var(--text-muted);
-    transition: all 0.2s;
-    border: none;
+    background: var(--surface-veil-weak);
+    color: var(--muted);
+    transition: background var(--anim-short) ease, color var(--anim-short) ease, border-color var(--anim-short) ease;
+    border: 1px solid var(--pill-border);
     display: inline-flex;
     align-items: center;
     justify-content: center;
 }
 
 .messenger-tab:hover {
-    background: var(--surface-overlay);
+    background: var(--pill-bg);
 }
 
 .messenger-tab.active {
-    background: var(--primary);
-    color: white;
+    background: var(--pill-bg-hover);
+    color: var(--text);
+    border-color: var(--tab-underline);
 }
 
 .messenger-search-input {
-    background: var(--surface-raised);
-    border: none;
-    border-radius: 20px;
-    padding: 6px 14px;
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: var(--radius-pill);
+    padding: 0 14px 0 36px;
     font-size: 13px;
     width: 100%;
-    transition: background 0.2s;
+    height: 40px;
+    color: var(--text);
+    transition: background var(--anim-short) ease, border-color var(--anim-short) ease;
 }
 
 .messenger-search-input:focus {
     background: var(--surface-overlay);
     outline: none;
+    border-color: var(--input-border-focus);
+    box-shadow: var(--focus-ring);
 }
 
 .messenger-chat-item {
@@ -156,12 +176,12 @@
     min-width: 18px;
     height: 18px;
     padding: 0 5px;
-    background-color: var(--primary);
+    background-color: var(--accent);
     border-radius: 9px;
     flex-shrink: 0;
     font-size: 10px;
     font-weight: 700;
-    color: white;
+    color: var(--text);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -170,7 +190,7 @@
 .messenger-unread-dot {
     width: 10px;
     height: 10px;
-    background-color: var(--primary);
+    background-color: var(--accent);
     border-radius: 50%;
     flex-shrink: 0;
 }
@@ -181,6 +201,79 @@
     flex-direction: column;
     height: 100%;
     background: var(--surface);
+}
+
+.messenger-receiver-bar {
+    padding: 12px;
+    border-bottom: 1px solid var(--glass-border);
+    background: transparent;
+    flex-shrink: 0;
+}
+
+.messenger-receiver-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--glass-border);
+    background: var(--glass-overlay);
+}
+
+.messenger-receiver-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--surface-veil);
+    border: 1px solid var(--icon-border-surface);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.messenger-receiver-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.messenger-receiver-avatar-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.messenger-receiver-meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.messenger-receiver-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.messenger-receiver-address {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .messenger-conversation-header {
@@ -289,7 +382,7 @@
 
 /* Own messages (Me) */
 .messenger-bubble-me {
-    background-color: #0084ff;
+    background-color: var(--tab-underline);
     color: white;
     border-radius: 18px;
 }
@@ -354,7 +447,7 @@
 .messenger-input-actions {
     display: flex;
     gap: 4px;
-    color: var(--primary);
+    color: var(--tab-underline);
 }
 
 .messenger-input-field-container {
@@ -383,16 +476,16 @@
     width: 40px;
     height: 40px;
     border-radius: 999px;
-    background: var(--primary);
-    border: 1px solid var(--primary);
+    background: var(--tab-underline);
+    border: 1px solid var(--tab-underline);
     color: white;
     cursor: pointer;
     transition: transform 0.1s, background var(--anim-short) ease, border-color var(--anim-short) ease;
 }
 
 .messenger-send-btn:hover:not(:disabled) {
-    background: var(--primary-hover);
-    border-color: var(--primary-hover);
+    background: var(--tab-underline);
+    border-color: var(--tab-underline);
 }
 
 .messenger-send-btn:active {

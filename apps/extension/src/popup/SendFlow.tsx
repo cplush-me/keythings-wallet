@@ -2470,13 +2470,10 @@ const SendFlow: React.FC<SendFlowProps> = ({
 								) : null}
 								{kycStatus === 'unverified' ? (
 									<>
-										{/* eslint-disable-next-line no-restricted-syntax */}
-										<div className="bg-[var(--surface-veil)] border border-[var(--warning)] rounded-[12px] p-[12px] flex gap-[12px] items-start mb-[16px] text-[13px] text-[var(--text)]">
-											{/* eslint-disable-next-line no-restricted-syntax */}
-											<ShieldAlert size={18} className="text-[var(--warning)] shrink-0 mt-[2px]" />
+										<div className="bg-warning-bg border border-warning-border rounded-[12px] p-[12px] flex gap-[12px] items-start mb-[16px] text-[13px] text-text">
+											<ShieldAlert size={18} className="text-warning shrink-0 mt-[2px]" />
 											<div className="flex flex-col gap-[4px]">
-												{/* eslint-disable-next-line no-restricted-syntax */}
-												<span className="font-semibold text-[var(--warning)]">Identity verification required</span>
+												<span className="font-semibold text-warning">Identity verification required</span>
 												<span className="opacity-90 leading-snug">
 													Complete verification in Certificates to cash out to a bank account.
 												</span>
