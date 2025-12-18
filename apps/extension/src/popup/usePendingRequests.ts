@@ -28,6 +28,23 @@ import type { ApprovalDecision } from '~/types/approvals';
 import { secureLogger } from '~/lib/secure-logger';
 
 const PENDING_REQUESTS_UPDATE_MESSAGE = 'keeta:pending-requests-updated';
+const DEFAULT_DECIMAL_PLACES = 9;
+
+const DecimalPlacesSchema = z
+	.union([z.number(), z.string()])
+	.transform((value) => {
+		if (typeof value !== 'string') {
+			return (value);
+		}
+
+		const trimmed = value.trim();
+		if (!trimmed) {
+			return (Number.NaN);
+		}
+
+		return (Number(trimmed));
+	})
+	.pipe(z.number().int().min(0));
 
 type PendingRequestsResponse = {
 	type: 'keeta:pending-requests';
@@ -300,11 +317,9 @@ const parseCreateTokenRequest = (
 	const name = typeof value.name === 'string' && value.name.trim().length > 0 ? value.name : null;
 	const ticker = typeof value.ticker === 'string' ? value.ticker : '';
 	const decimalsValue = value.decimalPlaces;
-	const decimalPlaces = typeof decimalsValue === 'number' && Number.isFinite(decimalsValue)
-		? Math.trunc(decimalsValue)
-		: Number.isFinite(Number(decimalsValue))
-			? Math.trunc(Number(decimalsValue))
-			: null;
+	const decimalPlacesResult = DecimalPlacesSchema.safeParse(decimalsValue);
+	const hasDecimalPlaces = Object.prototype.hasOwnProperty.call(value, 'decimalPlaces');
+	const decimalPlaces = decimalPlacesResult.success ? decimalPlacesResult.data : DEFAULT_DECIMAL_PLACES;
 
 	const initialSupply = typeof value.initialSupply === 'string'
 		? value.initialSupply
@@ -314,7 +329,7 @@ const parseCreateTokenRequest = (
 
 	const accessMode = typeof value.accessMode === 'string' ? value.accessMode : 'public';
 
-	if (!name || decimalPlaces === null || !initialSupply) {
+	if (!name || !initialSupply || (!decimalPlacesResult.success && hasDecimalPlaces)) {
 		return (null);
 	}
 

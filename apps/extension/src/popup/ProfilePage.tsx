@@ -6,7 +6,6 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { User, Edit2, Copy, Check, Search, UserPlus, X, BadgeCheck } from 'lucide-react';
-import { Input } from '@keythings/extension-ui';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import ActionButton from './components/ActionButton';
 import { useUserClient } from '~/lib/use-user-client';
@@ -255,9 +254,9 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange, onCo
 
 			{/* Search Bar */}
 			<div className="profile-search">
-				<div className="profile-search-field">
-					<Search size={16} className="profile-search-icon" aria-hidden="true" />
-					<Input
+				<div className="messenger-search-field">
+					<Search size={16} className="messenger-search-icon" aria-hidden="true" />
+					<input
 						placeholder="Search a profile using a valid Keeta address"
 						value={searchQuery}
 						onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
@@ -270,7 +269,7 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange, onCo
 								handleSearch();
 							}
 						}}
-						className="profile-input profile-search-input"
+						className="messenger-search-input"
 					/>
 					{searchQuery ? (
 						<button

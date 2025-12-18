@@ -18,10 +18,20 @@ type ParseFailure = {
 
 export type SafeJsonParseResult<T> = ParseSuccess<T> | ParseFailure;
 
-export function safeParseJson<T>(raw: string, schema: SafeParseSchema<T>, context: string): SafeJsonParseResult<T> {
+export function safeParseJson<T>(
+	raw: string,
+	schema: SafeParseSchema<T>,
+	context: string,
+	options: { suppressLog?: boolean } = {}
+): SafeJsonParseResult<T> {
 	const parsed = safeParseJsonCore(raw, schema, context);
 	if (!parsed.success) {
-		secureLogger.warn(`${context}: failed to parse JSON`, parsed.error);
+		if (!options.suppressLog) {
+			secureLogger.warn(
+				`${context}: failed to parse JSON`,
+				parsed.error instanceof Error ? parsed.error.message : String(parsed.error)
+			);
+		}
 		return ({ success: false, error: parsed.error });
 	}
 	return ({ success: true, data: parsed.data });

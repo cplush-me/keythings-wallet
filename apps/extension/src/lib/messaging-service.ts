@@ -126,7 +126,8 @@ const parseMessagePayload = (memoRaw: string): OnChainMessagePayloadParsed | nul
 	const parsedPayload = safeParseJson<OnChainMessagePayloadParsed>(
 		memoJson,
 		OnChainMessagePayloadSchema,
-		'[MessagingSync] invalid message memo'
+		'[MessagingSync] invalid message memo',
+		{ suppressLog: true }
 	);
 	if (!parsedPayload.success) {
 		return (null);
@@ -253,6 +254,39 @@ export class MessagingService {
 						let status: 'sent' | 'delivered' = 'delivered';
 
 						if (isOwn) {
+							const candidateTimestamp = payload.ts ?? recordTimestamp;
+							const pendingCandidates = await this.db.messageCache
+								.where('participantAddress')
+								.equals(otherParty)
+								.toArray();
+
+							const pendingMatch = pendingCandidates
+								.filter((msg) =>
+									msg.isOwn &&
+									msg.senderAddress === recordFrom &&
+									msg.txHash.startsWith('pending_') &&
+									msg.content !== 'Sent Encrypted Message' &&
+									Math.abs(msg.timestamp - candidateTimestamp) < 5 * 60 * 1000
+								)
+								.sort(
+									(a, b) =>
+										Math.abs(a.timestamp - candidateTimestamp) - Math.abs(b.timestamp - candidateTimestamp)
+								)[0];
+
+							if (pendingMatch) {
+								const upgraded: MessageCacheDB = {
+									...pendingMatch,
+									txHash: recordId,
+									timestamp: candidateTimestamp,
+									status: 'sent'
+								};
+
+								await this.db.messageCache.delete(pendingMatch.txHash);
+								await this.db.messageCache.put(upgraded);
+								await this.updateConversation(otherParty, upgraded);
+								continue;
+							}
+
 							decryptedContent = 'Sent Encrypted Message';
 							status = 'sent';
 						} else {
@@ -261,11 +295,8 @@ export class MessagingService {
 									decryptedContent = 'Encrypted message';
 								} else if (payload.ct) {
 									const encryptedBytes = base64ToBytes(payload.ct);
-									const encryptedBuffer = encryptedBytes.buffer.slice(
-										encryptedBytes.byteOffset,
-										encryptedBytes.byteOffset + encryptedBytes.byteLength
-									);
-									const decryptedBuffer = await this.client.account.decrypt(encryptedBuffer);
+									const encryptedCopy = encryptedBytes.slice();
+									const decryptedBuffer = await this.client.account.decrypt(encryptedCopy.buffer);
 									decryptedContent = new TextDecoder().decode(new Uint8Array(decryptedBuffer));
 								}
 								if (!decryptedContent) {

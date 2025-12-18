@@ -3058,8 +3058,8 @@ const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-deta
 			}
 
 			const supply = BigInt(pendingTokenCreation.tokenInfo.supply || '0');
-			const decimals = metadata.decimalPlaces ?? 8; // Default to 8 if not specified
-			const validDecimals = Number.isNaN(decimals) ? 8 : decimals; // Ensure we have a valid number
+			const decimals = metadata.decimalPlaces ?? 9; // Default to 9 if not specified
+			const validDecimals = Number.isNaN(decimals) ? 9 : decimals; // Ensure we have a valid number
 
 			// V2: Extract icon data - SVG preferred, raster fallback
 			let iconData: TokenIconData | undefined;

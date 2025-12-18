@@ -1,8 +1,7 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import type { UserClient } from '~/lib/platform/keetanet-client';
 import { db, ConversationCacheDB } from '../lib/db';
-import { PopupPageHeader } from './components/PopupPageHeader';
-import { Plus, Search, MessageSquare, Users, Loader2 } from 'lucide-react';
+import { Search, MessageSquare, Users, Loader2 } from 'lucide-react';
 import { Button } from '@keythings/extension-ui';
 import { timeAgo } from '~/lib/history-types';
 import { useUserClient } from '~/lib/use-user-client';
@@ -233,28 +232,15 @@ export const Messages: React.FC<MessagesProps> = ({ onSelectConversation, onNewM
 
 	return (
 		<div className="messenger-inbox bg-surface h-full flex flex-col">
-			<PopupPageHeader title="Inbox">
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon"
-					onClick={onNewMessage}
-					aria-label="New Message"
-					className="rounded-full bg-surface-raised hover:bg-surface-overlay transition-colors"
-				>
-					<Plus size={20} />
-				</Button>
-			</PopupPageHeader>
-
 			<div className="messenger-search-container">
-				<div className="relative">
-					<Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted h-4 w-4" />
+				<div className="messenger-search-field">
+					<Search className="messenger-search-icon" />
 					<input
 						type="text"
 						placeholder={`Search ${activeTab === 'chats' ? 'chats' : 'contacts'}...`}
 						value={searchQuery}
 						onChange={(e) => setSearchQuery(e.target.value)}
-						className="messenger-search-input pl-10"
+						className="messenger-search-input"
 					/>
 				</div>
 			</div>

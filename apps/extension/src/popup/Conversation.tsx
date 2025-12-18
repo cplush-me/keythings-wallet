@@ -3,7 +3,7 @@ import { db, MessageCacheDB } from '../lib/db';
 import { useKeeta } from '../lib/keeta-provider';
 import { useUserClient } from '../lib/use-user-client';
 import { Button } from '@keythings/extension-ui';
-import { Send, ArrowLeft, Check, CheckCheck } from 'lucide-react';
+import { Send, Check, CheckCheck } from 'lucide-react';
 import {
 	OnChainMessagePayload,
 	bytesToBase64,
@@ -16,12 +16,51 @@ import { secureLogger } from '../lib/secure-logger';
 import { KeetaNet } from '../lib/platform/keetanet-client';
 import { KeetaAddressSchema } from '../lib/input-validation';
 
+
+const extractPublishIdentifier = (result: unknown): string => {
+	if (!result || typeof result !== 'object') {
+		return ('pending');
+	}
+
+	if ('voteStaple' in result) {
+		const voteStaple = (result as { voteStaple?: unknown }).voteStaple;
+		if (voteStaple && typeof voteStaple === 'object' && 'blocksHash' in voteStaple) {
+			const hash = (voteStaple as { blocksHash?: unknown }).blocksHash;
+			if (hash && typeof (hash as { toString?: unknown }).toString === 'function') {
+				try {
+					return ((hash as { toString: () => string }).toString());
+				} catch {
+					return ('pending');
+				}
+			}
+		}
+	}
+
+	if ('blocks' in result) {
+		const blocks = (result as { blocks?: unknown }).blocks;
+		if (Array.isArray(blocks)) {
+			const first = blocks[0];
+			if (first && typeof first === 'object' && 'hash' in first) {
+				const hash = (first as { hash?: unknown }).hash;
+				if (hash && typeof (hash as { toString?: unknown }).toString === 'function') {
+					try {
+						return ((hash as { toString: () => string }).toString());
+					} catch {
+						return ('pending');
+					}
+				}
+			}
+		}
+	}
+
+	return ('pending');
+};
+
 interface ConversationProps {
 	address: string;
-	onBack: () => void;
 }
 
-export const Conversation: React.FC<ConversationProps> = ({ address, onBack }) => {
+export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 	const { account } = useKeeta();
 	const { client } = useUserClient();
 	const [messages, setMessages] = useState<MessageCacheDB[]>([]);
@@ -29,7 +68,51 @@ export const Conversation: React.FC<ConversationProps> = ({ address, onBack }) =
 	const [sending, setSending] = useState(false);
 	const bottomRef = useRef<HTMLDivElement>(null);
 
-	const profile = useContactProfile(client, address, 'keeta');
+	const receiverProfile = useContactProfile(client, address, 'keeta');
+	const receiverName = (receiverProfile?.displayName && receiverProfile.displayName.trim().length > 0)
+		? receiverProfile.displayName
+		: `${address.slice(0, 8)}...${address.slice(-4)}`;
+	const receiverAddressShort = address.length > 14
+		? `${address.slice(0, 6)}...${address.slice(-4)}`
+		: address;
+	const receiverAvatarUrl = receiverProfile?.avatar
+		? (receiverProfile.avatar.format === 'svg'
+			? `data:image/svg+xml;utf8,${encodeURIComponent(receiverProfile.avatar.data)}`
+			: `data:image/webp;base64,${receiverProfile.avatar.data}`)
+		: null;
+
+	const updateExtensionUnreadBadge = async () => {
+		try {
+			const anyUnread = (await db.conversationCache.toArray()).some((conv) => conv.unreadCount > 0);
+			if (typeof chrome !== 'undefined' && chrome.action) {
+				await chrome.action.setBadgeText({ text: anyUnread ? '!' : '' });
+				if (anyUnread) {
+					await chrome.action.setBadgeBackgroundColor({ color: '#FF0000' });
+				}
+			}
+		} catch {
+			// Ignore badge update failures
+		}
+	};
+
+	const markConversationRead = async () => {
+		if (!client) return;
+		const network = String(client.network) === 'mainnet' ? 'main' : 'test';
+		const existing = await db.conversationCache.get([network, address]);
+		if (!existing && normalizedAddress !== address) {
+			const fallback = await db.conversationCache.get([network, normalizedAddress]);
+			if (fallback?.unreadCount && fallback.unreadCount > 0) {
+				await db.conversationCache.update([network, normalizedAddress], { unreadCount: 0 });
+				await updateExtensionUnreadBadge();
+			}
+			return;
+		}
+
+		if (existing?.unreadCount && existing.unreadCount > 0) {
+			await db.conversationCache.update([network, address], { unreadCount: 0 });
+			await updateExtensionUnreadBadge();
+		}
+	};
 
 	// Normalize address for DB queries and consistency
 	const normalizedAddress = React.useMemo(() => {
@@ -37,13 +120,6 @@ export const Conversation: React.FC<ConversationProps> = ({ address, onBack }) =
 		if (clean.startsWith('0x')) clean = clean.slice(2);
 		return clean;
 	}, [address]);
-
-	const displayName = profile?.displayName || `${address.slice(0, 8)}...${address.slice(-4)}`;
-	const avatarUrl = profile?.avatar
-		? (profile.avatar.format === 'svg'
-			? `data:image/svg+xml;utf8,${encodeURIComponent(profile.avatar.data)}`
-			: `data:image/webp;base64,${profile.avatar.data}`)
-		: null;
 
 	useEffect(() => {
 		// The address from conversationCache is already normalized, so we use it directly
@@ -72,6 +148,7 @@ export const Conversation: React.FC<ConversationProps> = ({ address, onBack }) =
 			}
 
 			setMessages(msgs);
+			await markConversationRead();
 			// Scroll to bottom
 			setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
 		};
@@ -79,7 +156,12 @@ export const Conversation: React.FC<ConversationProps> = ({ address, onBack }) =
 
 		const interval = setInterval(load, 5000);
 		return () => clearInterval(interval);
-	}, [address, normalizedAddress]);
+	}, [address, client, normalizedAddress]);
+
+	useEffect(() => {
+		if (!address) return;
+		void markConversationRead();
+	}, [address, client, normalizedAddress]);
 
 	const handleSend = async () => {
 		if (!inputText.trim() || !normalizedAddress || !client || !account) return;
@@ -136,12 +218,22 @@ export const Conversation: React.FC<ConversationProps> = ({ address, onBack }) =
 				signer: signerAccount
 			});
 
-			await client.publishBuilder(builder);
+			const publishResult = await client.publishBuilder(builder);
+			const txHash = extractPublishIdentifier(publishResult);
 
-			optimisticMsg.status = 'sent';
-			await db.messageCache.put(optimisticMsg);
+			const sentMsg: MessageCacheDB = {
+				...optimisticMsg,
+				txHash,
+				status: 'sent'
+			};
+
+			await db.transaction('rw', db.messageCache, async () => {
+				await db.messageCache.delete(optimisticMsg.txHash);
+				await db.messageCache.put(sentMsg);
+			});
+
 			setMessages(prev => prev.map(m =>
-				m.txHash === optimisticMsg.txHash ? { ...m, status: 'sent' } : m
+				m.txHash === optimisticMsg.txHash ? sentMsg : m
 			));
 
 		} catch (e) {
@@ -173,36 +265,22 @@ export const Conversation: React.FC<ConversationProps> = ({ address, onBack }) =
 
 	return (
 		<div className="messenger-thread">
-			<div className="messenger-conversation-header">
-				<Button
-					variant="ghost"
-					size="icon"
-					className="messenger-conversation-back"
-					onClick={onBack}
-					aria-label="Back"
-				>
-					<ArrowLeft size={20} />
-				</Button>
-
-				<div className="messenger-conversation-title">
-					<div className="keeta-avatar messenger-avatar messenger-avatar--sm" aria-hidden="true">
-						{avatarUrl ? (
-							<img src={avatarUrl} alt="" />
+			<div className="messenger-receiver-bar">
+				<div className="messenger-receiver-card">
+					<div className="messenger-receiver-avatar" aria-hidden="true">
+						{receiverAvatarUrl ? (
+							<img src={receiverAvatarUrl} alt="" />
 						) : (
-							<div className="avatar-placeholder">{displayName.slice(0, 1).toUpperCase()}</div>
-						)}
-					</div>
-					<div className="messenger-conversation-title-text">
-						<div className="messenger-conversation-name">{displayName}</div>
-						{profile?.displayName && (
-							<div className="messenger-conversation-subtitle">
-								{address.slice(0, 6)}...{address.slice(-4)}
+							<div className="messenger-receiver-avatar-placeholder">
+								{receiverName.slice(0, 1).toUpperCase()}
 							</div>
 						)}
 					</div>
+					<div className="messenger-receiver-meta">
+						<div className="messenger-receiver-name">{receiverName}</div>
+						<div className="messenger-receiver-address" title={address}>{receiverAddressShort}</div>
+					</div>
 				</div>
-
-				<div className="messenger-conversation-header-spacer" aria-hidden="true" />
 			</div>
 
 			<div className="messenger-bubbles-container scrollbar-hide">
