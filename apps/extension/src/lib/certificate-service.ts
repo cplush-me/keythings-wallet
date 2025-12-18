@@ -4,8 +4,7 @@
  * Provides functionality for fetching and managing Keeta identity certificates
  * using the KeetaNet SDK and Anchor KYC services.
  */
-import * as KeetaNet from '~/lib/platform/keetanet-client';
-import type { UserClient } from '~/lib/platform/keetanet-client';
+import { KeetaNet, UserClient } from '~/lib/platform/keetanet-client';
 import { z } from 'zod';
 import { secureLogger } from './secure-logger';
 
@@ -85,7 +84,7 @@ export async function fetchCertificatesForAccount(
 		const account = KeetaNet.lib.Account.fromPublicKeyString(publicKeyString);
 
 		// Create read-only client with null signer
-		client = KeetaNet.UserClient.fromNetwork(network, null, { account });
+		client = UserClient.fromNetwork(network, null, { account });
 
 		const certificates = await fetchAccountCertificates(client);
 		return(certificates);
