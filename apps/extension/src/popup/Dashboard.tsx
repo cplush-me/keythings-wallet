@@ -357,6 +357,8 @@ export default function Dashboard() {
 	const [profileFooter, setProfileFooter] = useState<React.ReactNode>(null);
 	const [initialCreatedTokenAddress, setInitialCreatedTokenAddress] = useState<string | null>(null);
 	const [selectedConversation, setSelectedConversation] = useState<string | null>(null);
+	const [viewModeFeedback, setViewModeFeedback] = useState<{ type: 'info' | 'error'; message: string } | null>(null);
+	const viewModeFeedbackTimeoutRef = useRef<number | null>(null);
 
 	const activeAccountKey = React.useMemo(() => {
 		const accountKey = account?.publicKeyString?.toString?.() ?? 'anonymous';
@@ -888,6 +890,10 @@ export default function Dashboard() {
 				clearTimeout(anchorCopyTimeoutRef.current);
 				anchorCopyTimeoutRef.current = null;
 			}
+			if (viewModeFeedbackTimeoutRef.current) {
+				clearTimeout(viewModeFeedbackTimeoutRef.current);
+				viewModeFeedbackTimeoutRef.current = null;
+			}
 		},
 		[]
 	);
@@ -1150,107 +1156,48 @@ export default function Dashboard() {
 	const handleToggleViewMode = useCallback(() => {
 		if (typeof chrome === 'undefined') return;
 
-		const targetLayout: WalletDefaultLayout = isSidePanel ? 'popup' : 'sidepanel';
+		if (viewModeFeedbackTimeoutRef.current) {
+			clearTimeout(viewModeFeedbackTimeoutRef.current);
+			viewModeFeedbackTimeoutRef.current = null;
+		}
+		setViewModeFeedback(null);
 
 		if (isSidePanel) {
 			// Switch to popup mode
 			// Note: keep popup opening within the click handler's user-gesture stack.
-			type ChromeActionWithOpenPopup = {
-				openPopup?: () => Promise<void>;
-			};
-			const actionWithOpenPopup = chrome.action as ChromeActionWithOpenPopup | undefined;
-
-			const popupWidth = 360;
-			const popupHeight = 600;
-			const left =
-				typeof window !== 'undefined' && window.screen?.availWidth
-					? Math.max(0, Math.round((window.screen.availWidth - popupWidth) / 2))
-					: undefined;
-			const top =
-				typeof window !== 'undefined' && window.screen?.availHeight
-					? Math.max(0, Math.round((window.screen.availHeight - popupHeight) / 2))
-					: undefined;
-
-			const openViaActionPopup = (onFailure?: () => void) => {
-				if (!actionWithOpenPopup?.openPopup) {
-					return;
-				}
-				void actionWithOpenPopup
-					.openPopup()
-					.then(() => {
-						window.close();
-					})
-					.catch((error) => {
-						secureLogger.warn('Failed to open popup via chrome.action.openPopup', error);
-						onFailure?.();
-					});
-			};
-
-			if (actionWithOpenPopup?.openPopup) {
-				// Preferred: open the fixed action popup.
-				// Fallback to a standalone popup window only if action popup fails.
-				openViaActionPopup(() => {
-					const chromeApi = (globalThis as unknown as { chrome?: { windows?: { create?: unknown }; runtime?: { getURL?: unknown } } })
-						.chrome;
-					if (
-						typeof chromeApi?.windows?.create === 'function' &&
-						typeof chromeApi?.runtime?.getURL === 'function'
-					) {
-						openCandidateAtIndex(0);
-					}
+			if (typeof chrome.action?.openPopup !== 'function') {
+				setViewModeFeedback({
+					type: 'info',
+					message: 'Edge does not support opening the fixed popup automatically. Click the extension icon to open it.'
 				});
+				viewModeFeedbackTimeoutRef.current = window.setTimeout(() => {
+					setViewModeFeedback(null);
+					viewModeFeedbackTimeoutRef.current = null;
+				}, 5000);
 				return;
 			}
 
-			if (typeof chrome.windows?.create !== 'function' || typeof chrome.runtime?.getURL !== 'function') {
-				return;
-			}
-
-			const currentUrl = new URL(window.location.href);
-			const popupPath = currentUrl.pathname.replace(/^\/+/, '');
-			const popupCandidates = [
-				'apps/extension/src/popup/index.html',
-				'src/popup/index.html',
-				popupPath
-			];
-
-			const openCandidateAtIndex = (index: number) => {
-				if (index >= popupCandidates.length) {
-					openViaActionPopup();
-					return;
-				}
-
-				try {
-					const popupUrl = new URL(chrome.runtime.getURL(popupCandidates[index]));
-					popupUrl.searchParams.delete('view');
-
-					chrome.windows.create(
-						{
-							url: popupUrl.toString(),
-							focused: true,
-							type: 'popup',
-							width: popupWidth,
-							height: popupHeight,
-							...(typeof left === 'number' ? { left } : {}),
-							...(typeof top === 'number' ? { top } : {})
-						},
-						() => {
-							const err = chrome.runtime?.lastError;
-							if (err) {
-								secureLogger.warn('Failed to open popup window via chrome.windows.create', err.message);
-								openCandidateAtIndex(index + 1);
-								return;
-							}
-							window.close();
-						}
-					);
-				} catch (error) {
-					secureLogger.warn('Failed to open popup window via chrome.windows.create', error);
-					openCandidateAtIndex(index + 1);
-				}
-			};
-
-			openCandidateAtIndex(0);
+			void chrome.action
+				.openPopup()
+				.then(async () => {
+					try {
+						await saveWalletSettings({ defaultLayout: 'popup' });
+					} catch (error) {
+						secureLogger.warn('Failed to update layout preference from navbar toggle:', error);
+					}
+					window.close();
+				})
+				.catch((error) => {
+					secureLogger.warn('Failed to open popup via chrome.action.openPopup', error);
+					setViewModeFeedback({
+						type: 'info',
+						message: 'Click the extension icon to open the popup.'
+					});
+					viewModeFeedbackTimeoutRef.current = window.setTimeout(() => {
+						setViewModeFeedback(null);
+						viewModeFeedbackTimeoutRef.current = null;
+					}, 5000);
+				});
 		} else {
 			// Switch to side panel mode
 			void (async () => {
@@ -1259,6 +1206,11 @@ export default function Dashboard() {
 						const browserWindow = await chrome.windows.getLastFocused({ windowTypes: ['normal'] });
 						if (browserWindow.id) {
 							await chrome.sidePanel.open({ windowId: browserWindow.id });
+							try {
+								await saveWalletSettings({ defaultLayout: 'sidepanel' });
+							} catch (error) {
+								secureLogger.warn('Failed to update layout preference from navbar toggle:', error);
+							}
 							window.close();
 						}
 					} catch (error) {
@@ -1267,10 +1219,6 @@ export default function Dashboard() {
 				}
 			})();
 		}
-
-		void saveWalletSettings({ defaultLayout: targetLayout }).catch((error) => {
-			secureLogger.warn('Failed to update layout preference from navbar toggle:', error);
-		});
 	}, [isSidePanel]);
 
 	const handleNetworkChange = useCallback(async (newNetwork: 'test' | 'main') => {
@@ -1790,6 +1738,15 @@ export default function Dashboard() {
 							</div>
 						</div>
 					</div>
+					{viewModeFeedback ? (
+						<div
+							className={`feedback-banner feedback-banner--${viewModeFeedback.type}`}
+							role="status"
+							aria-live="polite"
+						>
+							<span>{viewModeFeedback.message}</span>
+						</div>
+					) : null}
 					<div className="dashboard-overview-scroll">
 						<div className="balance-container flex-shrink-0 dashboard-section">
 							<div className="balance-row">
