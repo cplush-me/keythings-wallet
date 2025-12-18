@@ -310,13 +310,14 @@ export function applyBuilderPlan<TAccount, TSigner = TAccount>(
 					amount: operation.amount
 				});
 
-				builder.send(recipient, amount, token, operation.external);
+				const maybeSetMemo = (builder as { setMemo?: (value: string) => void }).setMemo;
+				const hasSetMemo = typeof maybeSetMemo === 'function';
 
-				if (operation.memo) {
-					const maybeSetMemo = (builder as { setMemo?: (value: string) => void }).setMemo;
-					if (typeof maybeSetMemo === 'function') {
-						maybeSetMemo.call(builder, operation.memo);
-					}
+				const fourthArg = (!hasSetMemo && operation.memo) ? operation.memo : operation.external;
+				builder.send(recipient, amount, token, fourthArg);
+
+				if (operation.memo && hasSetMemo) {
+					maybeSetMemo.call(builder, operation.memo);
 				}
 				break;
 			}
@@ -520,13 +521,14 @@ export async function applyBuilderPlanAsync<TSigner = GenericAccount>(
 					amount: operation.amount
 				});
 
-				builder.send(recipient, amount, token, operation.external);
+				const maybeSetMemo = (builder as { setMemo?: (value: string) => void }).setMemo;
+				const hasSetMemo = typeof maybeSetMemo === 'function';
 
-				if (operation.memo) {
-					const maybeSetMemo = (builder as { setMemo?: (value: string) => void }).setMemo;
-					if (typeof maybeSetMemo === 'function') {
-						maybeSetMemo.call(builder, operation.memo);
-					}
+				const fourthArg = (!hasSetMemo && operation.memo) ? operation.memo : operation.external;
+				builder.send(recipient, amount, token, fourthArg);
+
+				if (operation.memo && hasSetMemo) {
+					maybeSetMemo.call(builder, operation.memo);
 				}
 				break;
 			}

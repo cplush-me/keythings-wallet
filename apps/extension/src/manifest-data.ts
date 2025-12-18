@@ -83,9 +83,16 @@ export const manifestJson = ManifestSchema.parse({
 		{
 			resources: [
 				'inpage-provider.js',
+				'wallet-provider.js',
+				'safe-json.js',
 				'assets/*.js',
 				'vendor/*.js',
-				'lru-cache.js'
+				'lru-cache.js',
+				'origin-policy.js',
+				'validation.js',
+				'keeta-sdk.js',
+				'vendor.js',
+				'indexeddb.js'
 			],
 			matches: [
 				'https://*.keeta.com/*',

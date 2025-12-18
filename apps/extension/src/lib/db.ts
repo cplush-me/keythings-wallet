@@ -68,6 +68,29 @@ export interface StorageAccountsCacheEntryDB {
 	updatedAt: number;
 }
 
+// Messaging DB types
+export interface MessageCacheDB {
+	txHash: string;
+	network: 'test' | 'main';
+	participantAddress: string;   // Other party (not self)
+	senderAddress: string;
+	content: string;              // Decrypted plaintext
+	timestamp: number;
+	replyTo?: string;
+	isOwn: boolean;
+	status: 'sending' | 'sent' | 'delivered';
+}
+
+export interface ConversationCacheDB {
+	network: 'test' | 'main';
+	participantAddress: string;
+	participantName?: string;
+	lastMessage: string;
+	lastTimestamp: number;
+	unreadCount: number;
+	updatedAt: number;
+}
+
 export class KeetaDatabase extends Dexie {
 	history!: Table<HistoryEntryDB>;
 	tokens!: Table<TokenInfoDB>;
@@ -79,6 +102,8 @@ export class KeetaDatabase extends Dexie {
 	tokenInfoCache!: Table<TokenInfoCacheEntryDB>;
 	createdTokensCache!: Table<CreatedTokensCacheEntryDB>;
 	storageAccountsCache!: Table<StorageAccountsCacheEntryDB>;
+	messageCache!: Table<MessageCacheDB>;
+	conversationCache!: Table<ConversationCacheDB>;
 
 	constructor() {
 		super('keeta-wallet-db');
@@ -115,6 +140,15 @@ export class KeetaDatabase extends Dexie {
 		});
 		this.version(7).stores({
 			history: '++id, [network+accountAddress], [network+accountAddress+timestamp], timestamp, fingerprint'
+		});
+		this.version(8).stores({
+			messageCache: 'txHash, [network+participantAddress], timestamp',
+			conversationCache: '[network+participantAddress], updatedAt'
+		});
+		// v9: Add standalone participantAddress index (required for .where('participantAddress') queries)
+		this.version(9).stores({
+			messageCache: 'txHash, participantAddress, [network+participantAddress], timestamp',
+			conversationCache: '[network+participantAddress], updatedAt'
 		});
 	}
 }

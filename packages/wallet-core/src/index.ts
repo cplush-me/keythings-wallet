@@ -517,5 +517,9 @@ export * from './intents';
 export * from './token';
 export * from './profile';
 
+// Messaging
+export * from './messaging/types';
+export * from './messaging/crypto';
+
 // General utilities
 export * from './utils';

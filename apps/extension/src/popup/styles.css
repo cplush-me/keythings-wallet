@@ -61,6 +61,7 @@
 @import './styles/pages/storage-acl.css';
 @import './styles/edit-profile.css';
 @import './styles/pages/certificates.css';
+@import './styles/pages/messaging.css';
 
 /* ==========================================================================
    TAILWIND - Utility classes (must be last)

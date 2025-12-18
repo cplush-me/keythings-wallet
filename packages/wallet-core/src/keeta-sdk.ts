@@ -70,23 +70,23 @@ const KNOWN_PERMISSION_FLAG_SET = new Set<string>(KNOWN_PERMISSION_FLAGS);
 
 export const toPermissionFlagNames = (flags?: readonly string[] | null): PermissionFlagNames | undefined => {
 	if (!flags?.length) {
-		return(undefined);
+		return (undefined);
 	}
 
 	const filtered = flags.filter(
 		(flag): flag is string => typeof flag === 'string' && KNOWN_PERMISSION_FLAG_SET.has(flag)
 	);
 
-	return(filtered.length ? (filtered as PermissionFlagNames) : undefined);
+	return (filtered.length ? (filtered as PermissionFlagNames) : undefined);
 };
 
 /** All accepted inputs for permissions helper functions. */
 export type PermissionsInput =
-  | PermissionsInstance
-  | PermissionsAcceptedInput
-  | PermissionFlagNames
-  | null
-  | undefined;
+	| PermissionsInstance
+	| PermissionsAcceptedInput
+	| PermissionFlagNames
+	| null
+	| undefined;
 
 /**
  * Runtime schema describing the tuple shape accepted by Permissions.FromAcceptedTypes.
@@ -113,21 +113,21 @@ const isRecord = (value: unknown): value is { [key: string]: unknown } =>
 const normalisePermissionsInput = (
 	value?: PermissionsInput
 ): PermissionsInstance | PermissionsAcceptedInput | undefined => {
-	if (!value) {return(undefined);}
+	if (!value) { return (undefined); }
 
 	if (value instanceof Permissions) {
-		return(value);
+		return (value);
 	}
 
 	if (Array.isArray(value) && value.every((flag) => typeof flag === 'string')) {
 		try {
-			return(new Permissions(value as PermissionFlagNames));
+			return (new Permissions(value as PermissionFlagNames));
 		} catch {
-			return(undefined);
+			return (undefined);
 		}
 	}
 
-	return(value);
+	return (value);
 };
 
 /**
@@ -138,16 +138,16 @@ export const permissionsFromAcceptedTypes = (
 	value?: PermissionsInput
 ): PermissionsInstance | undefined => {
 	const normalised = normalisePermissionsInput(value);
-	if (!normalised) {return(undefined);}
+	if (!normalised) { return (undefined); }
 
 	if (normalised instanceof Permissions) {
-		return(normalised);
+		return (normalised);
 	}
 
 	try {
-		return(Permissions.FromAcceptedTypes(normalised));
+		return (Permissions.FromAcceptedTypes(normalised));
 	} catch {
-		return(undefined);
+		return (undefined);
 	}
 };
 
@@ -161,16 +161,16 @@ export const ensurePermissions = (
 	fallback: PermissionsAcceptedInput = DEFAULT_ACCESS_PERMISSION_INPUT
 ): PermissionsInstance => {
 	const resolved = permissionsFromAcceptedTypes(value);
-	if (resolved) {return(resolved);}
+	if (resolved) { return (resolved); }
 
 	const normalisedFallback =
-    fallback instanceof Permissions ? fallback : normalisePermissionsInput(fallback) ?? DEFAULT_ACCESS_PERMISSION_INPUT;
+		fallback instanceof Permissions ? fallback : normalisePermissionsInput(fallback) ?? DEFAULT_ACCESS_PERMISSION_INPUT;
 
 	if (normalisedFallback instanceof Permissions) {
-		return(normalisedFallback);
+		return (normalisedFallback);
 	}
 
-	return(Permissions.FromAcceptedTypes(normalisedFallback));
+	return (Permissions.FromAcceptedTypes(normalisedFallback));
 };
 
 /**
@@ -185,11 +185,11 @@ export async function fetchAccountDefaultPermissions(
 ): Promise<PermissionsInstance> {
 	try {
 		const accountInstance =
-      typeof account === 'string' ? (Account.fromPublicKeyString(account) as GenericAccount) : account;
+			typeof account === 'string' ? (Account.fromPublicKeyString(account) as GenericAccount) : account;
 		const state = await client.state({ account: accountInstance });
-		return(ensurePermissions(state.info?.defaultPermission ?? undefined));
+		return (ensurePermissions(state.info?.defaultPermission ?? undefined));
 	} catch {
-		return(ensurePermissions(DEFAULT_ACCESS_PERMISSION_INPUT));
+		return (ensurePermissions(DEFAULT_ACCESS_PERMISSION_INPUT));
 	}
 }
 
@@ -216,6 +216,8 @@ export interface HistoryRecord extends Record<string, unknown> {
 	voteStaple?: unknown;
 	effects?: unknown;
 	blockPurpose?: string;
+	memo?: string;
+	external?: string;
 }
 
 /**
@@ -240,7 +242,9 @@ const HistoryRecordSchema: z.ZodType<HistoryRecord> = z
 		type: z.unknown().optional(),
 		voteStaple: z.unknown().optional(),
 		effects: z.unknown().optional(),
-		blockPurpose: z.string().optional()
+		blockPurpose: z.string().optional(),
+		memo: z.string().optional(),
+		external: z.string().optional()
 	})
 	.strip();
 
@@ -248,6 +252,7 @@ const HistoryRecordSchema: z.ZodType<HistoryRecord> = z
 export interface HistoryPageOptions {
 	cursor?: string | null;
 	depth?: number;
+	account?: GenericAccount | string;
 }
 
 /** Result of a paginated history query. */
@@ -321,20 +326,20 @@ export function mergeTokenMetadata(options: MergeTokenMetadataOptions): TokenMet
 	let metadata = '';
 
 	// Baseline from balance metadata, if present
-	if (balance.decimalPlaces !== undefined) {decimalPlaces = balance.decimalPlaces;}
-	if (balance.fieldType) {fieldType = balance.fieldType;}
-	if (balance.name) {name = balance.name;}
-	if (balance.ticker) {ticker = balance.ticker;}
-	if (balance.currencyCode) {currencyCode = balance.currencyCode;}
-	if (balance.metadata) {metadata = balance.metadata;}
+	if (balance.decimalPlaces !== undefined) { decimalPlaces = balance.decimalPlaces; }
+	if (balance.fieldType) { fieldType = balance.fieldType; }
+	if (balance.name) { name = balance.name; }
+	if (balance.ticker) { ticker = balance.ticker; }
+	if (balance.currencyCode) { currencyCode = balance.currencyCode; }
+	if (balance.metadata) { metadata = balance.metadata; }
 
 	// Fetched metadata overrides balance metadata when present
-	if (fetched.decimalPlaces !== undefined) {decimalPlaces = fetched.decimalPlaces;}
-	if (fetched.fieldType) {fieldType = fetched.fieldType;}
-	if (fetched.name) {name = fetched.name;}
-	if (fetched.ticker) {ticker = fetched.ticker;}
-	if (fetched.currencyCode) {currencyCode = fetched.currencyCode;}
-	if (fetched.metadata) {metadata = fetched.metadata;}
+	if (fetched.decimalPlaces !== undefined) { decimalPlaces = fetched.decimalPlaces; }
+	if (fetched.fieldType) { fieldType = fetched.fieldType; }
+	if (fetched.name) { name = fetched.name; }
+	if (fetched.ticker) { ticker = fetched.ticker; }
+	if (fetched.currencyCode) { currencyCode = fetched.currencyCode; }
+	if (fetched.metadata) { metadata = fetched.metadata; }
 
 	const hasProperMetadata = Boolean(name && ticker);
 
@@ -359,7 +364,7 @@ export function mergeTokenMetadata(options: MergeTokenMetadataOptions): TokenMet
 		}
 	}
 
-	return({
+	return ({
 		ticker: finalTicker,
 		currencyCode,
 		decimalPlaces,
@@ -372,32 +377,22 @@ export function mergeTokenMetadata(options: MergeTokenMetadataOptions): TokenMet
 }
 
 const toBigIntSafe = (value: unknown): bigint | null => {
-	if (typeof value === 'bigint') {return(value);}
-	if (typeof value === 'number' && Number.isInteger(value)) {return(BigInt(value));}
+	if (typeof value === 'bigint') { return (value); }
+	if (typeof value === 'number' && Number.isInteger(value)) { return (BigInt(value)); }
 	if (typeof value === 'string' && value.trim().length > 0) {
 		try {
-			return(BigInt(value));
+			return (BigInt(value));
 		} catch {
-			return(null);
+			return (null);
 		}
 	}
-	return(null);
-};
-
-const assignOperationField = (
-	record: HistoryRecord,
-	operation: { [key: string]: unknown },
-	key: Extract<keyof HistoryRecord, string>
-): void => {
-	if (key in operation) {
-		(record as { [key: string]: unknown })[key] = operation[key];
-	}
+	return (null);
 };
 
 const normalisePublicKeyValue = (value: unknown): string | null => {
 	if (typeof value === 'string') {
 		const trimmed = value.trim();
-		return(trimmed && trimmed !== '[object Object]' ? trimmed : null);
+		return (trimmed && trimmed !== '[object Object]' ? trimmed : null);
 	}
 
 	if (value && typeof (value as { toString?: () => string }).toString === 'function') {
@@ -406,25 +401,25 @@ const normalisePublicKeyValue = (value: unknown): string | null => {
 			if (typeof str === 'string') {
 				const trimmed = str.trim();
 				if (trimmed && trimmed !== '[object Object]') {
-					return(trimmed);
+					return (trimmed);
 				}
 			}
 		} catch {
-			return(null);
+			return (null);
 		}
 	}
 
-	return(null);
+	return (null);
 };
 
 const extractPublicKeyString = (
 	candidate: unknown
 ): { token: string; account?: GenericAccount } | null => {
-	if (!candidate) {return(null);}
+	if (!candidate) { return (null); }
 
 	if (typeof candidate === 'string') {
 		const normalised = normalisePublicKeyValue(candidate);
-		return(normalised ? { token: normalised } : null);
+		return (normalised ? { token: normalised } : null);
 	}
 
 	if (KeetaNet.lib.Account.isInstance?.(candidate)) {
@@ -433,26 +428,62 @@ const extractPublicKeyString = (
 			(account.publicKeyString as { get?: () => unknown })?.get?.() ?? account.publicKeyString
 		);
 		if (direct) {
-			return({ token: direct, account });
+			return ({ token: direct, account });
 		}
 
 		const fallback = normalisePublicKeyValue(candidate);
-		return(fallback ? { token: fallback, account } : null);
+		return (fallback ? { token: fallback, account } : null);
 	}
 
 	if (typeof candidate === 'object') {
 		const candidateWithPk = candidate as { publicKeyString?: unknown };
 		const fromField = normalisePublicKeyValue(candidateWithPk.publicKeyString);
 		if (fromField) {
-			return({ token: fromField });
+			return ({ token: fromField });
 		}
 
 		const fallback = normalisePublicKeyValue(candidate);
-		return(fallback ? { token: fallback } : null);
+		return (fallback ? { token: fallback } : null);
 	}
 
 	const fallback = normalisePublicKeyValue(candidate);
-	return(fallback ? { token: fallback } : null);
+	return (fallback ? { token: fallback } : null);
+};
+
+const assignOperationField = (
+	record: HistoryRecord,
+	operation: { [key: string]: unknown },
+	key: Extract<keyof HistoryRecord, string>
+): void => {
+	if (key in operation) {
+		const value = operation[key];
+		// Only attempt to extract public keys for address-related fields
+		// 'memo', 'method', 'amount' etc should be assigned directly
+		const addressKeys = ['from', 'to', 'token', 'tokenAddress', 'target', 'account', 'identifier'];
+
+		if (addressKeys.includes(key)) {
+			const extracted = extractPublicKeyString(value);
+			(record as { [key: string]: unknown })[key] = extracted ? extracted.token : value;
+		} else {
+			(record as { [key: string]: unknown })[key] = value;
+		}
+	} else {
+		// Fallback: check for PascalCase key (e.g. Memo instead of memo)
+		const pascalKey = key.charAt(0).toUpperCase() + key.slice(1);
+		if (pascalKey in operation) {
+			const value = operation[pascalKey];
+			// We only expect simple fields like Memo/Method to be PascalCase, usually not addresses
+			// But for safety apply same logic if it's an address key
+			const addressKeys = ['from', 'to', 'token', 'tokenAddress', 'target', 'account', 'identifier'];
+
+			if (addressKeys.includes(key)) {
+				const extracted = extractPublicKeyString(value);
+				(record as { [key: string]: unknown })[key] = extracted ? extracted.token : value;
+			} else {
+				(record as { [key: string]: unknown })[key] = value;
+			}
+		}
+	}
 };
 
 const normaliseBalanceEntry = (
@@ -460,12 +491,12 @@ const normaliseBalanceEntry = (
 	keyHint?: string
 ): HistoryRecord | null => {
 	const tokenInfo = extractPublicKeyString(entry.token ?? keyHint) ?? (keyHint ? { token: keyHint } : null);
-	if (!tokenInfo) {return(null);}
+	if (!tokenInfo) { return (null); }
 
 	const balanceValue = toBigIntSafe(entry.balance ?? entry.amount) ?? 0n;
 	const metadata = typeof entry.metadata === 'string' ? entry.metadata : undefined;
 
-	return({
+	return ({
 		token: tokenInfo.token,
 		balance: balanceValue,
 		tokenAccount: tokenInfo.account,
@@ -477,57 +508,57 @@ const normaliseBalanceEntry = (
 const normaliseOperationAmount = (amount: unknown): string | undefined => {
 	const bigIntValue = toBigIntSafe(amount);
 	if (bigIntValue !== null) {
-		return(bigIntValue.toString());
+		return (bigIntValue.toString());
 	}
 
 	if (typeof amount === 'string') {
 		const trimmed = amount.trim();
 		if (trimmed.length === 0) {
-			return(undefined);
+			return (undefined);
 		}
 
 		const parsed = toBigIntSafe(trimmed);
-		return(parsed !== null ? parsed.toString() : trimmed);
+		return (parsed !== null ? parsed.toString() : trimmed);
 	}
 
 	if (amount && typeof amount === 'object') {
 		if ('value' in amount) {
-			return(normaliseOperationAmount((amount as { value?: unknown }).value));
+			return (normaliseOperationAmount((amount as { value?: unknown }).value));
 		}
 
 		if ('amount' in amount) {
-			return(normaliseOperationAmount((amount as { amount?: unknown }).amount));
+			return (normaliseOperationAmount((amount as { amount?: unknown }).amount));
 		}
 
 		if (typeof (amount as { toString?: () => string }).toString === 'function') {
 			const str = (amount as { toString: () => string }).toString();
 			if (typeof str === 'string') {
-				return(normaliseOperationAmount(str));
+				return (normaliseOperationAmount(str));
 			}
 		}
 	}
 
-	return(undefined);
+	return (undefined);
 };
 
 const normaliseBalancesPayload = (payload: unknown): HistoryRecord[] => {
 	if (Array.isArray(payload)) {
-		return(payload
+		return (payload
 			.map((item) => (isRecord(item) ? normaliseBalanceEntry(item) : null))
 			.filter((item): item is HistoryRecord => item !== null));
 	}
 
 	if (isRecord(payload)) {
 		if ('balances' in payload) {
-			return(normaliseBalancesPayload((payload as { balances?: unknown }).balances));
+			return (normaliseBalancesPayload((payload as { balances?: unknown }).balances));
 		}
 
-		return(Object.entries(payload)
+		return (Object.entries(payload)
 			.map(([key, value]) => (isRecord(value) ? normaliseBalanceEntry(value, key) : null))
 			.filter((item): item is HistoryRecord => item !== null));
 	}
 
-	return([]);
+	return ([]);
 };
 
 /**
@@ -565,12 +596,12 @@ export const mapHistoryToNormalizedBalances = (records: HistoryRecord[]): Normal
 		});
 	}
 
-	return(normalized);
+	return (normalized);
 };
 
 export async function getNormalizedBalances(client: UserClient): Promise<NormalizedBalance[]> {
 	if (!client.baseToken) {
-		return([]);
+		return ([]);
 	}
 
 	const candidate = client as unknown as { allBalances?: () => unknown };
@@ -579,7 +610,7 @@ export async function getNormalizedBalances(client: UserClient): Promise<Normali
 		const response = await candidate.allBalances();
 		const records = normaliseBalances(response);
 		if (records.length > 0) {
-			return(mapHistoryToNormalizedBalances(records));
+			return (mapHistoryToNormalizedBalances(records));
 		}
 	}
 
@@ -589,7 +620,7 @@ export async function getNormalizedBalances(client: UserClient): Promise<Normali
 		token: client.baseToken
 	};
 	const records = normaliseBalances([fallback]);
-	return(mapHistoryToNormalizedBalances(records));
+	return (mapHistoryToNormalizedBalances(records));
 }
 
 /**
@@ -600,35 +631,35 @@ export const numericToCanonicalOperationType = (
 	numericType: unknown
 ): string => {
 	if (numericType === undefined || numericType === null) {
-		return('UNKNOWN');
+		return ('UNKNOWN');
 	}
 
 	const num = typeof numericType === 'string' ? Number.parseInt(numericType, 10) : numericType;
 	if (typeof num !== 'number' || Number.isNaN(num)) {
-		return('UNKNOWN');
+		return ('UNKNOWN');
 	}
 
 	switch (num) {
 		case 0:
-			return('SEND');
+			return ('SEND');
 		case 1:
-			return('SET_REP');
+			return ('SET_REP');
 		case 2:
-			return('SET_INFO');
+			return ('SET_INFO');
 		case 3:
-			return('MODIFY_PERMISSIONS');
+			return ('MODIFY_PERMISSIONS');
 		case 4:
-			return('CREATE_IDENTIFIER');
+			return ('CREATE_IDENTIFIER');
 		case 5:
-			return('TOKEN_ADMIN_SUPPLY');
+			return ('TOKEN_ADMIN_SUPPLY');
 		case 6:
-			return('TOKEN_ADMIN_MODIFY_BALANCE');
+			return ('TOKEN_ADMIN_MODIFY_BALANCE');
 		case 7:
-			return('RECEIVE');
+			return ('RECEIVE');
 		case 8:
-			return('MANAGE_CERTIFICATE');
+			return ('MANAGE_CERTIFICATE');
 		default:
-			return('UNKNOWN');
+			return ('UNKNOWN');
 	}
 };
 
@@ -658,8 +689,8 @@ const getBlockPurpose = (block: unknown): string | number | undefined => {
 			alternativePurpose = blockWithGetter.getPurpose();
 		}
 		const purposeDesc =
-      Object.getOwnPropertyDescriptor(block as object, 'Purpose') ??
-      Object.getOwnPropertyDescriptor(block as object, 'purpose');
+			Object.getOwnPropertyDescriptor(block as object, 'Purpose') ??
+			Object.getOwnPropertyDescriptor(block as object, 'purpose');
 		if (purposeDesc?.value !== undefined) {
 			alternativePurpose = purposeDesc.value;
 		}
@@ -670,10 +701,10 @@ const getBlockPurpose = (block: unknown): string | number | undefined => {
 	const candidate = blockPurposeRaw ?? alternativePurpose;
 
 	if (typeof candidate === 'string' || typeof candidate === 'number') {
-		return(candidate);
+		return (candidate);
 	}
 
-	return(undefined);
+	return (undefined);
 };
 
 type TokenExtractionExtras = {
@@ -687,18 +718,18 @@ const extractTokenForTokenAdminModifyBalance = (
 	extras?: TokenExtractionExtras
 ): string | null => {
 	const opToken =
-    'token' in operationDetails
-    	? (operationDetails as { token?: unknown }).token
-    	: undefined;
+		'token' in operationDetails
+			? (operationDetails as { token?: unknown }).token
+			: undefined;
 	const tokenFromOp = opToken;
 	const tokenFromDetails =
-    (operationDetails as { token?: unknown }).token ??
-    (operationDetails as { tokenAddress?: unknown }).tokenAddress;
+		(operationDetails as { token?: unknown }).token ??
+		(operationDetails as { tokenAddress?: unknown }).tokenAddress;
 
 	const blockRecord = block as { [key: string]: unknown } | undefined;
 	const tokenFromBlock =
-    (blockRecord?.token) ??
-    (blockRecord?.tokenAddress);
+		(blockRecord?.token) ??
+		(blockRecord?.tokenAddress);
 
 	let tokenFromStaple: unknown = undefined;
 	if (extras?.voteStaple?.blocks) {
@@ -713,21 +744,21 @@ const extractTokenForTokenAdminModifyBalance = (
 					const stapleOpType = (stapleOp as { type?: unknown })?.type;
 					if (stapleOpType === 4 || stapleOpType === 5 || stapleOpType === 6) {
 						const stapleOpToken =
-              (stapleOp as {
-              	token?: unknown;
-              	tokenAddress?: unknown;
-              	identifier?: unknown;
-              }).token ??
-              (stapleOp as {
-              	token?: unknown;
-              	tokenAddress?: unknown;
-              	identifier?: unknown;
-              }).tokenAddress ??
-              (stapleOp as {
-              	token?: unknown;
-              	tokenAddress?: unknown;
-              	identifier?: unknown;
-              }).identifier;
+							(stapleOp as {
+								token?: unknown;
+								tokenAddress?: unknown;
+								identifier?: unknown;
+							}).token ??
+							(stapleOp as {
+								token?: unknown;
+								tokenAddress?: unknown;
+								identifier?: unknown;
+							}).tokenAddress ??
+							(stapleOp as {
+								token?: unknown;
+								tokenAddress?: unknown;
+								identifier?: unknown;
+							}).identifier;
 						if (stapleOpToken) {
 							tokenFromStaple = stapleOpToken;
 							break;
@@ -738,8 +769,8 @@ const extractTokenForTokenAdminModifyBalance = (
 
 			if (!tokenFromStaple) {
 				const blockToken =
-          (stapleBlock.token) ??
-          (stapleBlock.tokenAddress);
+					(stapleBlock.token) ??
+					(stapleBlock.tokenAddress);
 				if (blockToken) {
 					tokenFromStaple = blockToken;
 				}
@@ -754,7 +785,7 @@ const extractTokenForTokenAdminModifyBalance = (
 	const tokenInfo = extractPublicKeyString(
 		tokenFromOp ?? tokenFromDetails ?? tokenFromBlock ?? tokenFromStaple
 	);
-	return(tokenInfo?.token ?? null);
+	return (tokenInfo?.token ?? null);
 };
 
 const attachCommonOperationFields = (
@@ -769,13 +800,15 @@ const attachCommonOperationFields = (
 	assignOperationField(record, operationDetails, 'account');
 	assignOperationField(record, operationDetails, 'identifier');
 	assignOperationField(record, operationDetails, 'method');
+	assignOperationField(record, operationDetails, 'memo');
+	assignOperationField(record, operationDetails, 'external');
 };
 
 const attachExtrasToRecord = (
 	record: HistoryRecord,
 	extras?: { voteStaple: VoteStaple; effects: ComputedEffectOfBlocks }
 ): void => {
-	if (!extras) {return;}
+	if (!extras) { return; }
 	record.voteStaple = extras.voteStaple;
 	record.effects = extras.effects;
 };
@@ -795,15 +828,20 @@ export async function fetchHistoryPage(
 	options: HistoryPageOptions = {}
 ): Promise<HistoryPageResult> {
 	const depth = Math.max(1, Math.min(options.depth ?? 15, 100));
-	const query: Parameters<UserClient['history']>[0] = { depth };
+	const query: { [key: string]: unknown } = { depth };
 
 	if (options.cursor) {
 		query.startBlocksHash = options.cursor;
 	}
 
-	const response = await client.history(query);
+	if (options.account) {
+		query.account = options.account;
+	}
+
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
+	const response = await client.history(query as any);
 	if (!Array.isArray(response) || response.length === 0) {
-		return({ records: [], cursor: null, hasMore: false });
+		return ({ records: [], cursor: null, hasMore: false });
 	}
 
 	const staplesWithEffects = response.filter(
@@ -812,7 +850,7 @@ export async function fetchHistoryPage(
 	);
 
 	if (!staplesWithEffects.length) {
-		return({ records: [], cursor: null, hasMore: false });
+		return ({ records: [], cursor: null, hasMore: false });
 	}
 
 	const voteStaples = staplesWithEffects.map((entry) => entry.voteStaple);
@@ -820,9 +858,18 @@ export async function fetchHistoryPage(
 	// Use Keeta SDK's built-in filterStapleOperations to filter operations relevant to the account
 	// This automatically excludes fee operations and other "uninteresting" operations
 	// CRITICAL: Must pass account context so SDK knows which account to filter for
-	const accountContext = client.account;
+	let accountContext = client.account;
+
+	if (options.account) {
+		if (typeof options.account === 'string') {
+			accountContext = Account.fromPublicKeyString(options.account) as GenericAccount;
+		} else {
+			accountContext = options.account;
+		}
+	}
+
 	if (!accountContext) {
-		return({ records: [], cursor: null, hasMore: false });
+		return ({ records: [], cursor: null, hasMore: false });
 	}
 
 	const filtered = client.filterStapleOperations(voteStaples, { account: accountContext });
@@ -874,10 +921,10 @@ export async function fetchHistoryPage(
 				// 3. Operation details Purpose
 				const opRecord = op as unknown as { [key: string]: unknown };
 				const operationPurpose =
-          opRecord?.Purpose ??
-          opRecord?.purpose ??
-          operationDetails?.Purpose ??
-          operationDetails?.purpose;
+					opRecord?.Purpose ??
+					opRecord?.purpose ??
+					operationDetails?.Purpose ??
+					operationDetails?.purpose;
 
 				// Combine block Purpose and operation Purpose
 				const combinedPurpose = finalBlockPurpose ?? operationPurpose;
@@ -924,13 +971,13 @@ export async function fetchHistoryPage(
 					opIdFromOp = undefined;
 				}
 				const stableId =
-          opIdFromOp && opIdFromOp.length > 0
-          	? opIdFromOp
-          	: typeof stapleHash === 'string' && stapleHash.length > 0
-          		? `${stapleHash}:${bIndex}:${oIndex}`
-          		: blockHash
-          			? `${blockHash}:${oIndex}`
-          			: `b${bIndex}:o${oIndex}`;
+					opIdFromOp && opIdFromOp.length > 0
+						? opIdFromOp
+						: typeof stapleHash === 'string' && stapleHash.length > 0
+							? `${stapleHash}:${bIndex}:${oIndex}`
+							: blockHash
+								? `${blockHash}:${oIndex}`
+								: `b${bIndex}:o${oIndex}`;
 
 				// Convert numeric operation type to canonical string - preserve actual operation type
 				const canonicalOperationType = numericToCanonicalOperationType(operationTypeValue);
@@ -968,8 +1015,23 @@ export async function fetchHistoryPage(
 					}
 				}
 
+
+
 				attachCommonOperationFields(record, operationDetails);
 				attachExtrasToRecord(record, extras);
+
+				const blockAccount = extractPublicKeyString(block.account)?.token;
+				if (blockAccount) {
+					if (typeof record.account === 'undefined') {
+						record.account = blockAccount;
+					}
+					if (canonicalOperationType === 'SEND' && typeof record.from === 'undefined') {
+						record.from = blockAccount;
+					}
+					if (canonicalOperationType === 'RECEIVE' && typeof record.to === 'undefined') {
+						record.to = blockAccount;
+					}
+				}
 
 				const parsedRecord = HistoryRecordSchema.safeParse(record);
 				if (parsedRecord.success) {
@@ -993,7 +1055,7 @@ export async function fetchHistoryPage(
 	const receivedFullPage = response.length >= depth;
 	const hasMore = receivedFullPage;
 
-	return({
+	return ({
 		records: historyRecords,
 		cursor: hasMore ? cursor : null,
 		hasMore
@@ -1009,7 +1071,7 @@ const fromHexString = (hex: string): Uint8Array => {
 		const position = index * 2;
 		output[index] = parseInt(hex.slice(position, position + 2), 16);
 	}
-	return(output);
+	return (output);
 };
 
 /** Serialise seed bytes into an uppercase hex string. */
@@ -1018,23 +1080,23 @@ export const seedBytesToString = (arr: Uint8Array): string => toUpperHexString(a
 const normaliseSeedInput = (input: string): string => {
 	const trimmed = input.trim();
 	if (!trimmed) {
-		throw(new Error('Seed string is empty'));
+		throw (new Error('Seed string is empty'));
 	}
 
 	const withoutPrefix = trimmed.replace(/^0x/i, '');
 	const collapsed = withoutPrefix.replace(/\s+/g, '');
 
 	if (!collapsed || collapsed.length % 2 !== 0 || !HEX_PATTERN.test(collapsed)) {
-		throw(new Error('Invalid seed string'));
+		throw (new Error('Invalid seed string'));
 	}
 
-	return(collapsed.toUpperCase());
+	return (collapsed.toUpperCase());
 };
 
 /** Convert a seed-like hex string into a byte array, with validation. */
 export const hexStringToBytes = (hex: string): Uint8Array => {
 	const clean = normaliseSeedInput(hex);
-	return(fromHexString(clean));
+	return (fromHexString(clean));
 };
 
 const asSeedBuffer = async (
@@ -1043,31 +1105,31 @@ const asSeedBuffer = async (
 	if (typeof seed === 'string') {
 		try {
 			const normalised = normaliseSeedInput(seed);
-			return(normalised);
+			return (normalised);
 		} catch {
 			try {
 				const derived = await Account.seedFromPassphrase(seed.trim(), { asString: false });
 				if (derived instanceof ArrayBuffer) {
-					return(derived);
+					return (derived);
 				}
 				const bytes = new Uint8Array(derived as ArrayBuffer);
-				return(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+				return (bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
 			} catch (error) {
 				const message = error instanceof Error ? error.message : String(error);
-				throw(new Error(message.includes('INVALID_MNEMONIC') ? message : `INVALID_MNEMONIC: ${message}`));
+				throw (new Error(message.includes('INVALID_MNEMONIC') ? message : `INVALID_MNEMONIC: ${message}`));
 			}
 		}
 	}
 
 	if (seed instanceof Uint8Array) {
-		return(seed.slice().buffer);
+		return (seed.slice().buffer);
 	}
 
 	if (seed instanceof ArrayBuffer) {
-		return(seed);
+		return (seed);
 	}
 
-	throw(new Error('Unsupported seed type'));
+	throw (new Error('Unsupported seed type'));
 };
 
 /**
@@ -1086,20 +1148,20 @@ export async function accountFromSeed(
 		const seedBuffer = await asSeedBuffer(seed);
 		const account = Account.fromSeed(seedBuffer, index) as GenericAccount;
 		if (account.isIdentifier()) {
-			throw(new Error('Unsupported account type for signing operations'));
+			throw (new Error('Unsupported account type for signing operations'));
 		}
-		return(account.assertAccount());
+		return (account.assertAccount());
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);
 
 		if (typeof seed === 'string') {
 			if (message.includes('INVALID_MNEMONIC')) {
-				throw(error instanceof Error ? error : new Error(message));
+				throw (error instanceof Error ? error : new Error(message));
 			}
-			throw(new Error(`INVALID_MNEMONIC: ${message}`));
+			throw (new Error(`INVALID_MNEMONIC: ${message}`));
 		}
 
-		throw(error instanceof Error ? error : new Error(message));
+		throw (error instanceof Error ? error : new Error(message));
 	}
 }
 
@@ -1110,9 +1172,9 @@ export async function accountFromSeed(
 export async function seedToBytes(seed: string): Promise<Uint8Array> {
 	const buffer = await asSeedBuffer(seed);
 	if (typeof buffer === 'string') {
-		return(fromHexString(buffer));
+		return (fromHexString(buffer));
 	}
-	return(new Uint8Array(buffer.slice(0)));
+	return (new Uint8Array(buffer.slice(0)));
 }
 
 /**
@@ -1132,7 +1194,7 @@ export const deriveAccountPublicKeys = (
 		const acct = Account.fromSeed(seedHex, index);
 		addresses.push(Account.toPublicKeyString(acct));
 	}
-	return(addresses);
+	return (addresses);
 };
 
 /**
@@ -1182,7 +1244,7 @@ export async function createUserClientForSeed(
 				const accountAddress = testAddress;
 				const client = KeetaNet.UserClient.fromNetwork(network, account);
 
-				return({
+				return ({
 					client,
 					account,
 					accountAddress,
@@ -1196,7 +1258,7 @@ export async function createUserClientForSeed(
 	const accountAddress = Account.toPublicKeyString(account);
 	const client = KeetaNet.UserClient.fromNetwork(network, account);
 
-	return({
+	return ({
 		client,
 		account,
 		accountAddress,
@@ -1209,7 +1271,7 @@ export async function createUserClientForSeed(
  * been destroyed. Safe to call multiple times.
  */
 export async function destroyUserClient(client: UserClient | null | undefined): Promise<void> {
-	if (!client || client.destroyed) {return;}
+	if (!client || client.destroyed) { return; }
 
 	try {
 		await client.destroy();
@@ -1228,7 +1290,7 @@ export async function recoverFromVotingConflict(client: UserClient): Promise<voi
 		await client.recover();
 	} catch (error) {
 		const message = error instanceof Error ? error.message : 'Unknown error';
-		throw(new Error(`Failed to recover from voting conflict: ${message}`));
+		throw (new Error(`Failed to recover from voting conflict: ${message}`));
 	}
 }
 
@@ -1243,26 +1305,26 @@ export async function quoteBuilderFee(
 	await builder.computeBlocks();
 
 	const quotes = await client.getQuotes(builder.blocks);
-  type VoteQuote = Awaited<ReturnType<UserClient['getQuotes']>>[number];
-  const amounts = quotes
-  	.map((quote: VoteQuote) => toBigIntSafe((quote as unknown as { fee?: { amount?: unknown }}).fee?.amount))
-  	.filter((amount): amount is bigint => amount !== null);
+	type VoteQuote = Awaited<ReturnType<UserClient['getQuotes']>>[number];
+	const amounts = quotes
+		.map((quote: VoteQuote) => toBigIntSafe((quote as unknown as { fee?: { amount?: unknown }}).fee?.amount))
+		.filter((amount): amount is bigint => amount !== null);
 
-  if (!amounts.length) {
-  	throw(new Error('No fee quotes returned'));
-  }
+	if (!amounts.length) {
+		throw (new Error('No fee quotes returned'));
+	}
 
-  return(amounts.reduce((lowest: bigint, current: bigint) => (current < lowest ? current : lowest)));
+	return (amounts.reduce((lowest: bigint, current: bigint) => (current < lowest ? current : lowest)));
 }
 
 export type OperationFeeOperation =
-  | 'mint'
-  | 'burn'
-  | 'distribute'
-  | 'send'
-  | 'setInfo'
-  | 'updatePermissions'
-  | 'createToken';
+	| 'mint'
+	| 'burn'
+	| 'distribute'
+	| 'send'
+	| 'setInfo'
+	| 'updatePermissions'
+	| 'createToken';
 
 export interface QuoteOperationFeeOptions {
 	client: UserClient;
@@ -1280,14 +1342,14 @@ const getSignerAccountForFee = (client: UserClient): GenericAccount => {
 	const candidate = client as unknown as { signer?: GenericAccount | null | undefined; account?: GenericAccount | null | undefined };
 
 	if (candidate.signer) {
-		return(candidate.signer);
+		return (candidate.signer);
 	}
 
 	if (candidate.account && typeof (candidate.account as { assertAccount?: () => GenericAccount }).assertAccount === 'function') {
-		return((candidate.account as { assertAccount: () => GenericAccount }).assertAccount());
+		return ((candidate.account as { assertAccount: () => GenericAccount }).assertAccount());
 	}
 
-	throw(new Error('Client signer or account is required for fee quoting'));
+	throw (new Error('Client signer or account is required for fee quoting'));
 };
 
 const encodePlaceholderMetadataForCreateToken = (accessMode: 'public' | 'private' | undefined): string => {
@@ -1298,7 +1360,7 @@ const encodePlaceholderMetadataForCreateToken = (accessMode: 'public' | 'private
 		v: '2'
 	};
 
-	return(encodeBase64(JSON.stringify(payload)));
+	return (encodeBase64(JSON.stringify(payload)));
 };
 
 export async function quoteOperationFee(options: QuoteOperationFeeOptions): Promise<bigint> {
@@ -1325,10 +1387,10 @@ export async function quoteOperationFee(options: QuoteOperationFeeOptions): Prom
 	switch (operation) {
 		case 'mint': {
 			if (amount === undefined) {
-				throw(new Error('Amount is required for mint operation'));
+				throw (new Error('Amount is required for mint operation'));
 			}
 			if (!token) {
-				throw(new Error('Token is required for mint operation'));
+				throw (new Error('Token is required for mint operation'));
 			}
 
 			builderAccounts.updateAccounts({ account: token, signer: signerAccount });
@@ -1337,10 +1399,10 @@ export async function quoteOperationFee(options: QuoteOperationFeeOptions): Prom
 		}
 		case 'burn': {
 			if (amount === undefined) {
-				throw(new Error('Amount is required for burn operation'));
+				throw (new Error('Amount is required for burn operation'));
 			}
 			if (!token) {
-				throw(new Error('Token is required for burn operation'));
+				throw (new Error('Token is required for burn operation'));
 			}
 
 			builderAccounts.updateAccounts({ account: token, signer: signerAccount });
@@ -1349,7 +1411,7 @@ export async function quoteOperationFee(options: QuoteOperationFeeOptions): Prom
 		}
 		case 'setInfo': {
 			if (!token) {
-				throw(new Error('Token is required for setInfo operation'));
+				throw (new Error('Token is required for setInfo operation'));
 			}
 
 			builderAccounts.updateAccounts({ account: token, signer: signerAccount });
@@ -1376,10 +1438,10 @@ export async function quoteOperationFee(options: QuoteOperationFeeOptions): Prom
 		}
 		case 'updatePermissions': {
 			if (!token) {
-				throw(new Error('Token is required for updatePermissions operation'));
+				throw (new Error('Token is required for updatePermissions operation'));
 			}
 			if (!targetAccount) {
-				throw(new Error('Target account is required for updatePermissions operation'));
+				throw (new Error('Target account is required for updatePermissions operation'));
 			}
 
 			builderAccounts.updateAccounts({ account: token, signer: signerAccount });
@@ -1391,21 +1453,21 @@ export async function quoteOperationFee(options: QuoteOperationFeeOptions): Prom
 			const sdkPermissions = permissionsList.map(
 				(p) =>
 					p as
-            | 'ACCESS'
-            | 'OWNER'
-            | 'ADMIN'
-            | 'UPDATE_INFO'
-            | 'SEND_ON_BEHALF'
-            | 'TOKEN_ADMIN_CREATE'
-            | 'TOKEN_ADMIN_SUPPLY'
-            | 'TOKEN_ADMIN_MODIFY_BALANCE'
-            | 'STORAGE_CREATE'
-            | 'STORAGE_CAN_HOLD'
-            | 'STORAGE_DEPOSIT'
-            | 'PERMISSION_DELEGATE_ADD'
-            | 'PERMISSION_DELEGATE_REMOVE'
-            | 'MANAGE_CERTIFICATE'
-            | 'MULTISIG_SIGNER'
+					| 'ACCESS'
+					| 'OWNER'
+					| 'ADMIN'
+					| 'UPDATE_INFO'
+					| 'SEND_ON_BEHALF'
+					| 'TOKEN_ADMIN_CREATE'
+					| 'TOKEN_ADMIN_SUPPLY'
+					| 'TOKEN_ADMIN_MODIFY_BALANCE'
+					| 'STORAGE_CREATE'
+					| 'STORAGE_CAN_HOLD'
+					| 'STORAGE_DEPOSIT'
+					| 'PERMISSION_DELEGATE_ADD'
+					| 'PERMISSION_DELEGATE_REMOVE'
+					| 'MANAGE_CERTIFICATE'
+					| 'MULTISIG_SIGNER'
 			);
 
 			builderOps.updatePermissions(
@@ -1420,7 +1482,7 @@ export async function quoteOperationFee(options: QuoteOperationFeeOptions): Prom
 		case 'createToken': {
 			const accountContext = (client as unknown as { account?: GenericAccount | null | undefined }).account;
 			if (!accountContext) {
-				throw(new Error('Client account is required for createToken operation'));
+				throw (new Error('Client account is required for createToken operation'));
 			}
 
 			const ownerAccount = signerAccount;
@@ -1466,15 +1528,15 @@ export async function quoteOperationFee(options: QuoteOperationFeeOptions): Prom
 		case 'send':
 		case 'distribute': {
 			if (amount === undefined) {
-				throw(new Error('Amount is required for send/distribute operation'));
+				throw (new Error('Amount is required for send/distribute operation'));
 			}
 			if (!recipient) {
-				throw(new Error('Recipient is required for send/distribute operation'));
+				throw (new Error('Recipient is required for send/distribute operation'));
 			}
 
 			const accountContext = (client as unknown as { account?: GenericAccount | null | undefined }).account;
 			if (!accountContext) {
-				throw(new Error('Client account is required for send/distribute operation'));
+				throw (new Error('Client account is required for send/distribute operation'));
 			}
 
 			builderAccounts.updateAccounts({ account: accountContext, signer: signerAccount });
@@ -1484,15 +1546,15 @@ export async function quoteOperationFee(options: QuoteOperationFeeOptions): Prom
 			const tokenForSend = operation === 'send' ? (token ?? baseToken) : token;
 
 			if (!tokenForSend) {
-				throw(new Error('Token is required for send/distribute operation'));
+				throw (new Error('Token is required for send/distribute operation'));
 			}
 
 			builderOps.send(toAccount, amount, tokenForSend);
 			break;
 		}
 		default:
-			throw(new Error(`Unsupported operation: ${operation}`));
+			throw (new Error(`Unsupported operation: ${operation}`));
 	}
 
-	return(await quoteBuilderFee(client, builder));
+	return (await quoteBuilderFee(client, builder));
 }

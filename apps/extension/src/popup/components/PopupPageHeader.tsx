@@ -2,7 +2,7 @@ import React from 'react';
 
 
 interface PopupPageHeaderProps {
-	title: string;
+	title: React.ReactNode;
 	subtitle?: React.ReactNode;
 	children?: React.ReactNode;
 	className?: string;
@@ -17,7 +17,7 @@ export const PopupPageHeader: React.FC<PopupPageHeaderProps> = ({
 	return (
 		<div className={`popup-page-header ${className}`}>
 			<div className="popup-page-header-text">
-				<h1>{title}</h1>
+				{typeof title === 'string' ? <h1>{title}</h1> : title}
 				{subtitle && <div className="popup-page-header-subtitle">{subtitle}</div>}
 			</div>
 			{children && <div className="popup-page-header-actions">{children}</div>}

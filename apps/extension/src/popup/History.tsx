@@ -145,7 +145,7 @@ const History: React.FC = () => {
 			const scope = state.stateByScope[scopeKey];
 
 			if (scope) {
-				setLastSeenTimestamp(scope.lastSeenTimestamp);
+				setLastSeenTimestamp(scope.lastSeenTimestamp ?? null);
 			} else {
 				setLastSeenTimestamp(Date.now());
 			}
@@ -641,7 +641,7 @@ const History: React.FC = () => {
 							<span className="activity-card-operation">{row.label}</span>
 							<span className="activity-card-age">{row.age}</span>
 							{isNew && (
-								<Badge variant="accent" className="ml-2 h-5 rounded-full px-2 text-[10px] uppercase leading-none">
+								<Badge variant="success" className="ml-2 uppercase leading-none">
 									New
 								</Badge>
 							)}
