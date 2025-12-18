@@ -1,0 +1,41 @@
+// Shims for @noble packages to bypass TS resolution issues in this monorepo
+// These packages are ESM and installed, but tsc config is struggling to resolve their exports.
+
+declare module '@noble/curves/ed25519.js' {
+	export const x25519: {
+		getPublicKeyFromEd25519: (publicKey: Uint8Array) => Uint8Array;
+		getSharedSecret: (privateKey: Uint8Array, publicKey: Uint8Array) => Uint8Array;
+	};
+	export const ed25519: {
+		getPublicKey: (privateKey: Uint8Array) => Uint8Array;
+	};
+}
+
+declare module '@noble/ciphers/chacha.js' {
+	export const xchacha20poly1305: (key: Uint8Array, nonce: Uint8Array) => {
+		encrypt: (data: Uint8Array) => Uint8Array;
+		decrypt: (data: Uint8Array) => Uint8Array;
+	};
+}
+
+declare module '@noble/hashes/hkdf.js' {
+	export const hkdf: (
+		hash: (msg: Uint8Array) => Uint8Array,
+		ikm: Uint8Array,
+		salt: Uint8Array,
+		info: Uint8Array,
+		length: number
+	) => Uint8Array;
+}
+
+declare module '@noble/hashes/sha2.js' {
+	export const sha256: (msg: Uint8Array) => Uint8Array;
+	export const sha512: (msg: Uint8Array) => Uint8Array;
+}
+
+declare module '@scure/base' {
+	export const base64: {
+		encode: (data: Uint8Array) => string;
+		decode: (str: string) => Uint8Array;
+	};
+}

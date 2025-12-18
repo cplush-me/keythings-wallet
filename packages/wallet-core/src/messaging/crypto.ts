@@ -8,12 +8,37 @@
 import { x25519 } from '@noble/curves/ed25519.js';
 import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
-import { sha256 } from '@noble/hashes/sha2.js';
-import * as _sha2 from '@noble/hashes/sha2.js';
-// Force cast to avoid TS issues with sha512 export detection
-// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access
-const sha512 = (_sha2 as any).sha512 as (msg: Uint8Array) => Uint8Array;
+import { sha256, sha512 } from '@noble/hashes/sha2.js';
 import { base64 } from '@scure/base';
+
+type X25519Api = {
+	getSharedSecret: (privateKey: Uint8Array, publicKey: Uint8Array) => Uint8Array;
+};
+
+type XChaCha20Poly1305Api = {
+	encrypt: (plaintext: Uint8Array) => Uint8Array;
+	decrypt: (ciphertext: Uint8Array) => Uint8Array;
+};
+
+type XChaCha20Poly1305Factory = (key: Uint8Array, nonce: Uint8Array) => XChaCha20Poly1305Api;
+
+type Sha512Fn = (message: Uint8Array) => Uint8Array;
+
+type HashFn = (message: Uint8Array) => Uint8Array;
+
+type HkdfFn = (
+	hash: HashFn,
+	ikm: Uint8Array,
+	salt: Uint8Array,
+	info: Uint8Array,
+	length: number
+) => Uint8Array;
+
+const x25519Api: X25519Api = x25519 as unknown as X25519Api;
+const xchacha20poly1305Factory: XChaCha20Poly1305Factory = xchacha20poly1305 as unknown as XChaCha20Poly1305Factory;
+const sha256Fn: HashFn = sha256 as unknown as HashFn;
+const sha512Fn: Sha512Fn = sha512 as unknown as Sha512Fn;
+const hkdfFn: HkdfFn = hkdf as unknown as HkdfFn;
 
 // Polyfill randomBytes using Web Crypto API
 function randomBytes(length: number): Uint8Array {
@@ -35,7 +60,7 @@ const KDF_INFO = new TextEncoder().encode('keythings-messaging-v1');
  * @param ed25519PrivateKey - 32-byte Ed25519 private key
  */
 export function convertEd25519PrivateKeyToX25519(ed25519PrivateKey: Uint8Array): Uint8Array {
-	const digest = sha512(ed25519PrivateKey);
+	const digest = sha512Fn(ed25519PrivateKey);
 	const p = digest.slice(0, 32);
 	p[0] &= 248;
 	p[31] &= 127;
@@ -106,7 +131,6 @@ export function convertEd25519PublicKeyToX25519(ed25519PublicKey: Uint8Array): U
 	return (result);
 }
 
-
 /**
  * Derive the shared symmetric key between sender and recipient
  */
@@ -119,10 +143,10 @@ function deriveSharedKey(myPrivateKey: Uint8Array, theirPublicKey: Uint8Array): 
 	const theirX25519Public = convertEd25519PublicKeyToX25519(theirPublicKey);
 
 	// 3. Perform ECDH
-	const sharedSecret = x25519.getSharedSecret(myX25519Private, theirX25519Public);
+	const sharedSecret = x25519Api.getSharedSecret(myX25519Private, theirX25519Public);
 
 	// 4. KDF to get the final symmetric key
-	return (hkdf(sha256 as unknown as (msg: Uint8Array) => Uint8Array, sharedSecret, KDF_SALT, KDF_INFO, 32));
+	return (hkdfFn(sha256Fn, sharedSecret, KDF_SALT, KDF_INFO, 32));
 }
 
 /**
@@ -142,7 +166,7 @@ export function encryptMessage(
 	const nonce = randomBytes(24); // XChaCha20 needs 24-byte nonce
 	const contentBytes = new TextEncoder().encode(plaintext);
 
-	const ciphertext = xchacha20poly1305(symmetricKey, nonce).encrypt(contentBytes);
+	const ciphertext = xchacha20poly1305Factory(symmetricKey, nonce).encrypt(contentBytes);
 
 	return ({
 		nonce: base64.encode(nonce),
@@ -164,7 +188,7 @@ export function decryptMessage(
 		const nonce = base64.decode(nonceBase64);
 		const ciphertext = base64.decode(ciphertextBase64);
 
-		const plaintextBytes = xchacha20poly1305(symmetricKey, nonce).decrypt(ciphertext);
+		const plaintextBytes = xchacha20poly1305Factory(symmetricKey, nonce).decrypt(ciphertext);
 		return (new TextDecoder().decode(plaintextBytes));
 	} catch {
 		// Decryption failed (wrong key, tampered message, etc.)

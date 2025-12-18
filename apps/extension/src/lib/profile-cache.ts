@@ -14,6 +14,68 @@ const subscribers = new Map<string, Set<(data: ProfileInfo) => void>>();
 
 // Cache configuration
 const CACHE_TTL_MS = 1000 * 60 * 5; // 5 minutes
+const PROFILE_REQUEST_CONCURRENCY = 4;
+const PROFILE_CACHE_MAX_ENTRIES = 500;
+let activeProfileRequests = 0;
+const profileRequestQueue: { client: UserClient; address: string }[] = [];
+
+const pruneProfileCache = (): void => {
+	const now = Date.now();
+	for (const [key, entry] of profileCache.entries()) {
+		if (now - entry.timestamp > CACHE_TTL_MS * 2) {
+			profileCache.delete(key);
+		}
+	}
+
+	if (profileCache.size <= PROFILE_CACHE_MAX_ENTRIES) {
+		return;
+	}
+
+	const sorted = Array.from(profileCache.entries()).sort((a, b) => a[1].timestamp - b[1].timestamp);
+	const excess = sorted.length - PROFILE_CACHE_MAX_ENTRIES;
+	for (let i = 0; i < excess; i++) {
+		const entry = sorted[i];
+		if (entry) {
+			profileCache.delete(entry[0]);
+		}
+	}
+};
+
+const pumpProfileQueue = (): void => {
+	while (activeProfileRequests < PROFILE_REQUEST_CONCURRENCY && profileRequestQueue.length > 0) {
+		const next = profileRequestQueue.shift();
+		if (!next) {
+			return;
+		}
+		activeProfileRequests += 1;
+
+		void getProfileInfoForAddress(next.client, next.address)
+			.then((info) => {
+				profileCache.set(next.address, { data: info, timestamp: Date.now() });
+				pruneProfileCache();
+				subscribers.get(next.address)?.forEach((cb) => cb(info));
+			})
+			.catch((_ignore: unknown) => {
+				const cached = profileCache.get(next.address);
+				const fallback = cached?.data ?? ({ displayName: '', bio: '' } as ProfileInfo);
+				subscribers.get(next.address)?.forEach((cb) => cb(fallback));
+			})
+			.finally(() => {
+				pendingRequests.delete(next.address);
+				activeProfileRequests = Math.max(0, activeProfileRequests - 1);
+				pumpProfileQueue();
+			});
+	}
+};
+
+const queueProfileRequest = (client: UserClient, address: string): void => {
+	if (pendingRequests.has(address)) {
+		return;
+	}
+	pendingRequests.set(address, Promise.resolve({ displayName: '', bio: '' } as ProfileInfo));
+	profileRequestQueue.push({ client, address });
+	pumpProfileQueue();
+};
 
 /**
  * Hook to fetch and cache profile information for a Keeta address.
@@ -25,16 +87,17 @@ export function useContactProfile(
 	network?: string
 ): ProfileInfo | null {
 	const isKeeta = network === 'keeta';
+	const addressKey = isKeeta ? address.trim().toLowerCase() : '';
 
 	// 1. Initialize state synchronously from cache if available (Instant Render)
 	const [profile, setProfile] = useState<ProfileInfo | null>(() => {
-		if (!isKeeta || !address) { return (null); }
-		const cached = profileCache.get(address);
+		if (!isKeeta || !addressKey) { return (null); }
+		const cached = profileCache.get(addressKey);
 		return (cached ? cached.data : null);
 	});
 
 	useEffect(() => {
-		if (!client || !address || !isKeeta) { return; }
+		if (!client || !addressKey || !isKeeta) { return; }
 
 		// Handler for subscription updates
 		const handleUpdate = (newData: ProfileInfo) => {
@@ -42,54 +105,31 @@ export function useContactProfile(
 		};
 
 		// Registry subscription
-		if (!subscribers.has(address)) {
-			subscribers.set(address, new Set());
+		if (!subscribers.has(addressKey)) {
+			subscribers.set(addressKey, new Set());
 		}
-		subscribers.get(address)?.add(handleUpdate);
+		subscribers.get(addressKey)?.add(handleUpdate);
 
 		// Hydration Logic
-		const cached = profileCache.get(address);
+		const cached = profileCache.get(addressKey);
 		const now = Date.now();
 		const isStale = !cached || (now - cached.timestamp > CACHE_TTL_MS);
 
 		if (isStale) {
-			// Deduplicate inflight requests
-			if (!pendingRequests.has(address)) {
-				const request = getProfileInfoForAddress(client, address)
-					.then((info) => {
-						// Update cache
-						profileCache.set(address, {
-							data: info,
-							timestamp: Date.now()
-						});
-						// Notify subscribers
-						subscribers.get(address)?.forEach((cb) => cb(info));
-						return (info);
-					})
-					.catch((_ignore: unknown) => {
-						// On error, we rely on existing cache or default fallback
-						// getProfileInfoForAddress typically swallows errors and returns defaults, checks logic there
-						return (cached?.data ?? ({ displayName: '', bio: '' } as ProfileInfo));
-					})
-					.finally(() => {
-						pendingRequests.delete(address);
-					});
-
-				pendingRequests.set(address, request);
-			}
+			queueProfileRequest(client, addressKey);
 		}
 
 		// Cleanup
 		return (() => {
-			const subs = subscribers.get(address);
+			const subs = subscribers.get(addressKey);
 			if (subs) {
 				subs.delete(handleUpdate);
 				if (subs.size === 0) {
-					subscribers.delete(address);
+					subscribers.delete(addressKey);
 				}
 			}
 		});
-	}, [client, address, isKeeta]);
+	}, [client, addressKey, isKeeta]);
 
 	return (profile);
 }

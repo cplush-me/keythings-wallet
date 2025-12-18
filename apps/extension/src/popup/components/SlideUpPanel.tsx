@@ -9,6 +9,7 @@ interface SlideUpPanelProps {
 	children: React.ReactNode;
 	className?: string;
 	showCloseButton?: boolean;
+	closeIcon?: React.ReactNode;
 }
 
 export const SlideUpPanel: React.FC<SlideUpPanelProps> = ({
@@ -17,7 +18,8 @@ export const SlideUpPanel: React.FC<SlideUpPanelProps> = ({
 	title,
 	children,
 	className = '',
-	showCloseButton = true
+	showCloseButton = true,
+	closeIcon
 }) => {
 	React.useEffect(() => {
 		if (!isOpen) {
@@ -63,7 +65,7 @@ export const SlideUpPanel: React.FC<SlideUpPanelProps> = ({
 								aria-label="Close panel"
 								onClick={onClose}
 							>
-								<X size={20} />
+								{closeIcon || <X size={20} />}
 							</Button>
 						)}
 					</div>

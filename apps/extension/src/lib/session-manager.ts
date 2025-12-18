@@ -164,13 +164,15 @@ class SessionManagerProxy implements SessionManager {
 			const nextAttempt = attempt + 1;
 
 			if (nextAttempt < MAX_INITIAL_REFRESH_ATTEMPTS) {
-				secureLogger.warn(`Failed to refresh session state (attempt ${nextAttempt}):`, error);
+				const errorMessage = error instanceof Error ? error.message : String(error);
+				secureLogger.warn(`Failed to refresh session state (attempt ${nextAttempt}): ${errorMessage}`);
 				await delay(200 * nextAttempt);
 				await this.refreshState(nextAttempt);
 				return;
 			}
 
-			secureLogger.warn('Failed to refresh session state:', error);
+			const errorMessage = error instanceof Error ? error.message : String(error);
+			secureLogger.warn(`Failed to refresh session state: ${errorMessage}`);
 			this.applySnapshot(null);
 			return;
 		}

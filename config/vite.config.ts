@@ -105,8 +105,8 @@ export default defineConfig(({ mode }) => {
 				'~': '/apps/extension/src',
 				// Force use of browser build for keetanet-client
 				'@keetanetwork/keetanet-client': resolve(__dirname, '../node_modules/@keetanetwork/keetanet-client/client/index-browser.js'),
-				// Use local workspace build for wallet-core
-				'@keetanetwork/wallet-core': resolve(__dirname, '../packages/wallet-core/dist/index.js'),
+				// Use local workspace source for wallet-core
+				'@keetanetwork/wallet-core': resolve(__dirname, '../packages/wallet-core/src/index.ts'),
 				// Force use of local workspace source for extension-ui to avoid caching issues
 				'@keythings/extension-ui': resolve(__dirname, '../packages/extension-ui/src'),
 				// Polyfills for Node.js built-in modules

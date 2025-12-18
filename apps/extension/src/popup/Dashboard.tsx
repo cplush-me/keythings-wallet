@@ -12,6 +12,9 @@ const NETWORK_LABELS: Record<'test' | 'main', string> = {
 	test: 'Keeta Testnet',
 	main: 'Keeta Mainnet'
 };
+import { Messages } from './Messages';
+import { Conversation } from './Conversation';
+import { ComposeMessage } from './ComposeMessage';
 import {
 	Inbox,
 	Send,
@@ -128,7 +131,9 @@ type DashboardView =
 	| 'buy-fiat'
 	| 'profile'
 	| 'edit-profile'
-	| 'supported-tokens';
+	| 'supported-tokens'
+	| 'conversation'
+	| 'compose-message';
 
 const TOKEN_SKELETON_COUNT = 6;
 const DASHBOARD_VIEW_STORAGE_KEY = 'keythings:popup:last-view';
@@ -157,7 +162,9 @@ const StoredDashboardViewSchema = z.object({
 		'buy-fiat',
 		'profile',
 		'edit-profile',
-		'supported-tokens'
+		'supported-tokens',
+		'conversation',
+		'compose-message'
 	]),
 	timestamp: z.number().optional()
 });
@@ -190,7 +197,9 @@ const VIEW_HIERARCHY: readonly DashboardView[] = [
 	'history',
 	'profile',
 	'edit-profile',
-	'supported-tokens'
+	'supported-tokens',
+	'conversation',
+	'compose-message'
 ];
 const ADD_CONTACT_SOURCE_RESET_DELAY = VIEW_TRANSITION_DURATION + 50;
 
@@ -347,6 +356,7 @@ export default function Dashboard() {
 	const [receiveFooter, setReceiveFooter] = useState<React.ReactNode>(null);
 	const [profileFooter, setProfileFooter] = useState<React.ReactNode>(null);
 	const [initialCreatedTokenAddress, setInitialCreatedTokenAddress] = useState<string | null>(null);
+	const [selectedConversation, setSelectedConversation] = useState<string | null>(null);
 
 	const activeAccountKey = React.useMemo(() => {
 		const accountKey = account?.publicKeyString?.toString?.() ?? 'anonymous';
@@ -1596,13 +1606,51 @@ export default function Dashboard() {
 		if (view === 'inbox') {
 			return (
 				<PopupShellAction
+					title="Inbox"
 					onBack={() => goToView('overview')}
+					noPadding={true}
 				>
-					<PopupPageHeader title="Inbox" />
-					<div className="px-6 text-center text-muted mt-[20vh]">
-						<Inbox size={48} style={{ margin: '0 auto 16px', opacity: 0.5 }} />
-						<div className="text-muted">No new messages</div>
-					</div>
+					<Messages
+						onSelectConversation={(address) => {
+							setSelectedConversation(address);
+							goToView('conversation');
+						}}
+						onNewMessage={() => {
+							goToView('compose-message');
+						}}
+					/>
+				</PopupShellAction>
+			);
+		}
+
+		if (view === 'conversation') {
+			if (!selectedConversation) return null;
+			return (
+				<PopupShellAction noPadding={true}>
+					<Conversation
+						address={selectedConversation}
+						onBack={() => {
+							setSelectedConversation(null);
+							goToView('inbox', { direction: 'backward' });
+						}}
+					/>
+				</PopupShellAction>
+			);
+		}
+
+		if (view === 'compose-message') {
+			return (
+				<PopupShellAction
+					onBack={() => goToView('inbox', { direction: 'backward' })}
+					noPadding={true}
+				>
+					<ComposeMessage
+						onBack={() => goToView('inbox', { direction: 'backward' })}
+						onStartConversation={(address) => {
+							setSelectedConversation(address);
+							goToView('conversation');
+						}}
+					/>
 				</PopupShellAction>
 			);
 		}

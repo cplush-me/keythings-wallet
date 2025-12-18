@@ -872,7 +872,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 				const config = getDefaultResolverConfig(client);
 				const resolver = new AnchorLib.Resolver(config);
 				const tokens = await resolver.listTokens();
-				
+
 				if (!cancelled && tokens && tokens.length > 0) {
 					const addresses = new Set(tokens.map(t => t.token));
 					setSupportedAnchorTokens(addresses);
@@ -893,7 +893,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		if (!isBankPayout || !bankConfig) {
 			return combinedTokens;
 		}
-		
+
 		// If we haven't loaded supported tokens yet, fall back to ticker check temporarily
 		// to avoid showing an empty list or blocking the user.
 		const hasLoadedSupportedTokens = supportedAnchorTokens.size > 0;
@@ -903,7 +903,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			if (token.token === baseTokenAddress) {
 				return true;
 			}
-			
+
 			// If we have the authoritative list from the resolver, use it
 			if (hasLoadedSupportedTokens) {
 				return supportedAnchorTokens.has(token.token);
@@ -3162,6 +3162,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 					isOpen={isAccountTypeOpen}
 					onClose={() => setIsAccountTypeOpen(false)}
 					title="Account Type"
+					closeIcon={<ArrowLeft size={20} />}
 				>
 					<div className="send-payout-list">
 						{[
@@ -3192,7 +3193,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 									<span className="token-card-name">{opt.label}</span>
 								</div>
 								{form.bankDestination.accountTypeDetail === opt.type && (
-									<div className="token-card-amount text-accent" aria-hidden="true">
+									<div className="token-card-amount text-success" aria-hidden="true">
 										<CheckCircle2 size={18} />
 									</div>
 								)}

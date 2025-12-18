@@ -1,16 +1,15 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { useKeeta } from '~/lib/keeta-provider';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import type { UserClient } from '~/lib/platform/keetanet-client';
 import { db, ConversationCacheDB } from '../lib/db';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import { Plus, Search, MessageSquare, Users, Loader2 } from 'lucide-react';
-import { Button, Avatar, AvatarImage, AvatarFallback } from '@keythings/extension-ui';
+import { Button } from '@keythings/extension-ui';
 import { timeAgo } from '~/lib/history-types';
 import { useUserClient } from '~/lib/use-user-client';
 import { useContactProfile } from '~/lib/profile-cache';
 import { getContacts, type ContactRecord } from '~/lib/contacts';
 import { getNetworkIconUrl, NETWORK_ICONS } from './lib/assets';
 import { MessagingService } from '../lib/messaging-service';
-import { sessionManager } from '../lib/session-manager';
 
 interface MessagesProps {
 	onSelectConversation: (address: string) => void;
@@ -32,10 +31,10 @@ const formatAddress = (address: string): string => {
 };
 
 const ChatListItem: React.FC<{
+	client: UserClient | null;
 	conv: ConversationCacheDB;
 	onClick: (address: string) => void;
-}> = ({ conv, onClick }) => {
-	const { client } = useUserClient();
+}> = React.memo(({ client, conv, onClick }) => {
 	const profile = useContactProfile(client, conv.participantAddress, 'keeta');
 
 	const hasDisplayName = profile?.displayName && profile.displayName !== 'Anonymous';
@@ -58,12 +57,13 @@ const ChatListItem: React.FC<{
 			onClick={() => onClick(conv.participantAddress)}
 			className="messenger-chat-item"
 		>
-			<Avatar className="h-10 w-10 flex-shrink-0 border-none ring-1 ring-glass-border">
-				{avatarUrl && <AvatarImage src={avatarUrl} />}
-				<AvatarFallback className="bg-primary/10 text-primary font-bold text-sm">
-					{initials}
-				</AvatarFallback>
-			</Avatar>
+			<div className="keeta-avatar messenger-avatar" aria-hidden="true">
+				{avatarUrl ? (
+					<img src={avatarUrl} alt="" />
+				) : (
+					<div className="avatar-placeholder">{initials}</div>
+				)}
+			</div>
 
 			<div className="messenger-chat-content">
 				<div className="messenger-chat-header">
@@ -87,13 +87,13 @@ const ChatListItem: React.FC<{
 			</div>
 		</div>
 	);
-};
+});
 
 const ContactListItem: React.FC<{
+	client: UserClient | null;
 	contact: ContactRecord;
 	onClick: (address: string) => void;
-}> = ({ contact, onClick }) => {
-	const { client } = useUserClient();
+}> = React.memo(({ client, contact, onClick }) => {
 	const profile = useContactProfile(client, contact.address, contact.network);
 
 	const hasDisplayName = profile?.displayName && profile.displayName !== 'Anonymous';
@@ -116,19 +116,16 @@ const ContactListItem: React.FC<{
 			onClick={() => onClick(contact.address)}
 			className="messenger-chat-item"
 		>
-			<div className="relative flex-shrink-0">
-				<Avatar className="h-10 w-10 border-none ring-1 ring-glass-border">
-					{avatarUrl && <AvatarImage src={avatarUrl} />}
-					<AvatarFallback className="bg-primary/10 text-primary font-bold text-sm">
-						{initials}
-					</AvatarFallback>
-				</Avatar>
-				<div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border-2 border-surface bg-surface flex items-center justify-center overflow-hidden shadow-sm">
-					<img
-						src={getContactNetworkIconUrl(contact.network)}
-						alt=""
-						className="w-full h-full object-cover"
-					/>
+			<div className="messenger-avatar-wrap" aria-hidden="true">
+				<div className="keeta-avatar messenger-avatar">
+					{avatarUrl ? (
+						<img src={avatarUrl} alt="" />
+					) : (
+						<div className="avatar-placeholder">{initials}</div>
+					)}
+				</div>
+				<div className="messenger-avatar-indicator">
+					<img src={getContactNetworkIconUrl(contact.network)} alt="" />
 				</div>
 			</div>
 
@@ -139,18 +136,17 @@ const ContactListItem: React.FC<{
 					</h3>
 				</div>
 				<div className="messenger-chat-preview">
-					<p className="messenger-chat-last-msg text-xs text-muted">
+					<p className="messenger-chat-last-msg">
 						{formatAddress(contact.address)}
 					</p>
 				</div>
 			</div>
 		</div>
 	);
-};
+});
 
 export const Messages: React.FC<MessagesProps> = ({ onSelectConversation, onNewMessage }) => {
-	const { account } = useKeeta();
-	const { client } = useUserClient();
+	const { client, accountAddress } = useUserClient();
 	const [activeTab, setActiveTab] = useState<'chats' | 'contacts'>('chats');
 	const [conversations, setConversations] = useState<ConversationCacheDB[]>([]);
 	const [contacts, setContacts] = useState<ContactRecord[]>([]);
@@ -158,9 +154,10 @@ export const Messages: React.FC<MessagesProps> = ({ onSelectConversation, onNewM
 	const [loading, setLoading] = useState(true);
 	const [syncing, setSyncing] = useState(false);
 	const syncingRef = React.useRef(false);
+	const lastSyncAtRef = React.useRef(0);
 
 	const loadData = useCallback(async () => {
-		if (!account) return;
+		if (!accountAddress) return;
 		setLoading(true);
 		try {
 			if (activeTab === 'chats') {
@@ -174,10 +171,15 @@ export const Messages: React.FC<MessagesProps> = ({ onSelectConversation, onNewM
 		} finally {
 			setLoading(false);
 		}
-	}, [account, activeTab]);
+	}, [accountAddress, activeTab]);
 
 	const syncMessages = useCallback(async () => {
-		if (!client || !account) return;
+		if (!client || !accountAddress) return;
+
+		const now = Date.now();
+		if (now - lastSyncAtRef.current < 15000) {
+			return;
+		}
 
 		// Use a ref to prevent concurrent syncs without triggering re-renders
 		if (syncingRef.current) return;
@@ -185,19 +187,12 @@ export const Messages: React.FC<MessagesProps> = ({ onSelectConversation, onNewM
 		try {
 			syncingRef.current = true;
 			setSyncing(true);
-			const secrets = await sessionManager.getSessionSecrets();
-
-			if (!secrets.unlockedSeed) {
-				syncingRef.current = false;
-				setSyncing(false);
-				return;
-			}
+			lastSyncAtRef.current = now;
 
 			const service = new MessagingService(
 				client,
 				db,
-				secrets.unlockedSeed,
-				account.publicKeyString?.toString() || ''
+				accountAddress
 			);
 
 			await service.syncMessages(50);
@@ -210,7 +205,7 @@ export const Messages: React.FC<MessagesProps> = ({ onSelectConversation, onNewM
 			syncingRef.current = false;
 			setSyncing(false);
 		}
-	}, [client, account]);
+	}, [accountAddress, client]);
 
 	useEffect(() => {
 		loadData();
@@ -219,17 +214,22 @@ export const Messages: React.FC<MessagesProps> = ({ onSelectConversation, onNewM
 		}
 	}, [loadData, activeTab, syncMessages]);
 
-	const filteredConversations = conversations.filter(conv => {
-		const addr = (conv.participantAddress || '').toLowerCase();
-		const msg = (conv.lastMessage || '').toLowerCase();
-		return addr.includes(searchQuery.toLowerCase()) || msg.includes(searchQuery.toLowerCase());
-	});
+	const searchLower = useMemo(() => searchQuery.toLowerCase(), [searchQuery]);
 
-	const filteredContacts = contacts.filter(contact => {
+	const filteredConversations = useMemo(() => conversations.filter(conv => {
+		const addr = (conv.participantAddress || '').toLowerCase();
+		// Skip invalid conversations with no address
+		if (!addr || addr.trim() === '') return false;
+
+		const msg = (conv.lastMessage || '').toLowerCase();
+		return addr.includes(searchLower) || msg.includes(searchLower);
+	}), [conversations, searchLower]);
+
+	const filteredContacts = useMemo(() => contacts.filter(contact => {
 		const name = (contact.name || '').toLowerCase();
 		const addr = (contact.address || '').toLowerCase();
-		return name.includes(searchQuery.toLowerCase()) || addr.includes(searchQuery.toLowerCase());
-	});
+		return name.includes(searchLower) || addr.includes(searchLower);
+	}), [contacts, searchLower]);
 
 	return (
 		<div className="messenger-inbox bg-surface h-full flex flex-col">
@@ -314,6 +314,7 @@ export const Messages: React.FC<MessagesProps> = ({ onSelectConversation, onNewM
 							{filteredConversations.map((conv) => (
 								<ChatListItem
 									key={conv.participantAddress}
+									client={client}
 									conv={conv}
 									onClick={onSelectConversation}
 								/>
@@ -345,6 +346,7 @@ export const Messages: React.FC<MessagesProps> = ({ onSelectConversation, onNewM
 							{filteredContacts.map((contact) => (
 								<ContactListItem
 									key={contact.id}
+									client={client}
 									contact={contact}
 									onClick={onSelectConversation}
 								/>

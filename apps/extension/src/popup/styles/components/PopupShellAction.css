@@ -123,6 +123,11 @@
     /* -ms-overflow-style: none; removed */
 }
 
+.popup-shell-action-content--no-padding {
+    padding: 0;
+    overflow: hidden;
+}
+
 .popup-shell-action-content h1 {
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-bold);
