@@ -1,10 +1,10 @@
-import type { SafeParseSchema } from '@keetanetwork/wallet-core';
-import {
-	safeParseJson as safeParseJsonCore,
-	safeParseJsonSimple as safeParseJsonSimpleCore,
-	safeSerialize as safeSerializeCore
-} from '@keetanetwork/wallet-core';
 import { secureLogger } from './secure-logger';
+
+export type SafeParseSchema<T> = {
+	safeParse: (value: unknown) =>
+		| { success: true; data: T }
+		| { success: false; error: unknown };
+};
 
 type ParseSuccess<T> = {
 	success: true;
@@ -17,6 +17,48 @@ type ParseFailure = {
 };
 
 export type SafeJsonParseResult<T> = ParseSuccess<T> | ParseFailure;
+
+const safeParseJsonCore = <T>(
+	raw: string,
+	schema: SafeParseSchema<T>,
+	context: string
+): SafeJsonParseResult<T> => {
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(raw);
+	} catch (error) {
+		const message = error instanceof Error ? error.message : 'Invalid JSON payload';
+		return ({ success: false, error: new Error(`${context}: failed to parse JSON: ${message}`) });
+	}
+
+	const validation = schema.safeParse(parsed);
+	if (!validation.success) {
+		const candidate = validation as { error?: unknown };
+		const validationMessage =
+			candidate.error instanceof Error
+				? candidate.error.message
+				: 'failed to validate parsed JSON';
+		return ({ success: false, error: new Error(`${context}: ${validationMessage}`) });
+	}
+
+	return ({ success: true, data: validation.data });
+};
+
+const safeParseJsonSimpleCore = (raw: string): unknown => {
+	try {
+		return (JSON.parse(raw));
+	} catch {
+		return (null);
+	}
+};
+
+const safeSerializeCore = (obj: unknown): unknown => {
+	try {
+		return (JSON.parse(JSON.stringify(obj)));
+	} catch {
+		return (null);
+	}
+};
 
 export function safeParseJson<T>(
 	raw: string,
