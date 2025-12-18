@@ -17,6 +17,13 @@ import { KeetaNet } from '../lib/platform/keetanet-client';
 import { KeetaAddressSchema } from '../lib/input-validation';
 
 
+const normaliseAddress = (value: string): string => {
+	let clean = value.trim().toLowerCase();
+	if (clean.startsWith('0x')) clean = clean.slice(2);
+	return (clean);
+};
+
+
 const extractPublishIdentifier = (result: unknown): string => {
 	if (!result || typeof result !== 'object') {
 		return ('pending');
@@ -169,12 +176,13 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 		setSending(true);
 		const messageText = inputText.trim();
 		const timestamp = Date.now();
+		const senderAddress = normaliseAddress(account.publicKeyString?.toString() || '');
 
 		const optimisticMsg: MessageCacheDB = {
 			txHash: 'pending_' + timestamp,
 			network: String(client.network) === 'mainnet' ? 'main' : 'test',
 			participantAddress: normalizedAddress,
-			senderAddress: account.publicKeyString?.toString() || '',
+			senderAddress,
 			content: messageText,
 			timestamp,
 			isOwn: true,
@@ -196,6 +204,8 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 			const plaintextBytes = new TextEncoder().encode(messageText);
 			const encryptedBuffer = await recipientAccount.encrypt(plaintextBytes.buffer);
 			const encryptedBase64 = bytesToBase64(new Uint8Array(encryptedBuffer));
+
+			await db.messageCache.update(optimisticMsg.txHash, { ciphertext: encryptedBase64 });
 
 			const payload: OnChainMessagePayload = {
 				v: 2,
@@ -224,6 +234,7 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 			const sentMsg: MessageCacheDB = {
 				...optimisticMsg,
 				txHash,
+				ciphertext: encryptedBase64,
 				status: 'sent'
 			};
 
