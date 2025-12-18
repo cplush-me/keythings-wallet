@@ -1,5 +1,5 @@
 
-import type { UserClient } from './platform/keetanet-client';
+import type { UserClient } from '~/lib/platform/keetanet-client';
 import type { KeetaDatabase, MessageCacheDB } from './db';
 import { COMPACT_DM_PREFIX, base64ToBytes, fetchHistoryPage, type HistoryRecord } from '@keetanetwork/wallet-core';
 import { z } from 'zod';
@@ -72,7 +72,7 @@ const OnChainMessagePayloadSchema = z
 		re: z.string().optional()
 	})
 	.strip()
-	.superRefine((value, ctx) => {
+	.superRefine((value: z.infer<typeof OnChainMessagePayloadSchema>, ctx: z.core.$RefinementCtx) => {
 		if (value.t === 'dm' && !value.ct) {
 			ctx.addIssue({ code: 'custom', message: 'Encrypted payload missing' });
 		}
@@ -135,6 +135,8 @@ const parseMessagePayload = (memoRaw: string): OnChainMessagePayloadParsed | nul
 	return (parsedPayload.data);
 };
 
+const LEGACY_SENT_ENCRYPTED_MESSAGE = 'Sent Encrypted Message';
+
 export class MessagingService {
 	constructor(
 		private client: UserClient,
@@ -153,6 +155,7 @@ export class MessagingService {
 
 	private async processHistory(limit: number, accountAddress: string, isPublicLobby: boolean) {
 		let history: HistoryRecord[] = [];
+		const network: 'test' | 'main' = String(this.client.network) === 'mainnet' ? 'main' : 'test';
 		try {
 			const { records } = await fetchHistoryPage(this.client, {
 				depth: limit,
@@ -212,8 +215,8 @@ export class MessagingService {
 					if (payload.t === 'pub' || isPublicLobby) {
 						const participant = LOBBY_ADDRESS;
 
-						const exists = await this.db.messageCache.get(recordId);
-						if (exists) {
+						const existing = await this.db.messageCache.get(recordId);
+						if (existing) {
 							continue;
 						}
 
@@ -221,7 +224,7 @@ export class MessagingService {
 
 						const msgEntry: MessageCacheDB = {
 							txHash: recordId,
-							network: String(this.client.network) === 'mainnet' ? 'main' : 'test',
+							network,
 							participantAddress: participant,
 							senderAddress: recordFrom,
 							content: content,
@@ -245,8 +248,83 @@ export class MessagingService {
 							continue;
 						}
 
-						const exists = await this.db.messageCache.get(recordId);
-						if (exists) {
+						const existing = await this.db.messageCache.get(recordId);
+						if (existing) {
+							if (!isOwn) {
+								continue;
+							}
+
+							if (existing.content !== LEGACY_SENT_ENCRYPTED_MESSAGE && existing.content !== 'Encrypted message') {
+								continue;
+							}
+
+							const candidateTimestamp = payload.ts ?? recordTimestamp;
+							const ciphertext = payload.ct;
+							let pendingMatch: MessageCacheDB | undefined;
+
+							if (ciphertext) {
+								const matches = await this.db.messageCache
+									.where('ciphertext')
+									.equals(ciphertext)
+									.toArray();
+
+								pendingMatch = matches
+									.filter((msg) =>
+										msg.network === network &&
+										msg.txHash !== recordId &&
+										msg.isOwn &&
+										msg.senderAddress === recordFrom &&
+										msg.participantAddress === otherParty
+									)
+									.sort(
+										(a, b) =>
+											Math.abs(a.timestamp - candidateTimestamp) - Math.abs(b.timestamp - candidateTimestamp)
+									)[0];
+							}
+
+							if (!pendingMatch) {
+								const pendingCandidates = await this.db.messageCache
+									.where('[network+participantAddress]')
+									.equals([network, otherParty])
+									.toArray();
+
+								pendingMatch = pendingCandidates
+									.filter((msg) =>
+										msg.txHash !== recordId &&
+										msg.isOwn &&
+										msg.senderAddress === recordFrom &&
+										Math.abs(msg.timestamp - candidateTimestamp) < 5 * 60 * 1000
+									)
+									.sort(
+										(a, b) =>
+											Math.abs(a.timestamp - candidateTimestamp) - Math.abs(b.timestamp - candidateTimestamp)
+									)[0];
+							}
+
+							if (pendingMatch) {
+								await this.db.messageCache.update(recordId, {
+									content: pendingMatch.content,
+									ciphertext: ciphertext ?? pendingMatch.ciphertext,
+									timestamp: candidateTimestamp,
+									status: 'sent',
+									replyTo: payload.re ?? pendingMatch.replyTo
+								});
+
+								await this.db.messageCache.delete(pendingMatch.txHash);
+								const updated = await this.db.messageCache.get(recordId);
+								if (updated) {
+									await this.updateConversation(otherParty, updated);
+								}
+								continue;
+							}
+
+							if (existing.content === LEGACY_SENT_ENCRYPTED_MESSAGE) {
+								await this.db.messageCache.update(recordId, {
+									content: 'Encrypted message',
+									ciphertext
+								});
+							}
+
 							continue;
 						}
 
@@ -255,30 +333,55 @@ export class MessagingService {
 
 						if (isOwn) {
 							const candidateTimestamp = payload.ts ?? recordTimestamp;
-							const pendingCandidates = await this.db.messageCache
-								.where('participantAddress')
-								.equals(otherParty)
-								.toArray();
+							const ciphertext = payload.ct;
 
-							const pendingMatch = pendingCandidates
-								.filter((msg) =>
-									msg.isOwn &&
-									msg.senderAddress === recordFrom &&
-									msg.txHash.startsWith('pending_') &&
-									msg.content !== 'Sent Encrypted Message' &&
-									Math.abs(msg.timestamp - candidateTimestamp) < 5 * 60 * 1000
-								)
-								.sort(
-									(a, b) =>
-										Math.abs(a.timestamp - candidateTimestamp) - Math.abs(b.timestamp - candidateTimestamp)
-								)[0];
+							let pendingMatch: MessageCacheDB | undefined;
+
+							if (ciphertext) {
+								const matches = await this.db.messageCache
+									.where('ciphertext')
+									.equals(ciphertext)
+									.toArray();
+
+								pendingMatch = matches
+									.filter((msg) =>
+										msg.network === network &&
+										msg.isOwn &&
+										msg.senderAddress === recordFrom &&
+										msg.participantAddress === otherParty
+									)
+									.sort(
+										(a, b) =>
+											Math.abs(a.timestamp - candidateTimestamp) - Math.abs(b.timestamp - candidateTimestamp)
+									)[0];
+							}
+
+							if (!pendingMatch) {
+								const pendingCandidates = await this.db.messageCache
+									.where('[network+participantAddress]')
+									.equals([network, otherParty])
+									.toArray();
+
+								pendingMatch = pendingCandidates
+									.filter((msg) =>
+										msg.isOwn &&
+										msg.senderAddress === recordFrom &&
+										Math.abs(msg.timestamp - candidateTimestamp) < 5 * 60 * 1000
+									)
+									.sort(
+										(a, b) =>
+											Math.abs(a.timestamp - candidateTimestamp) - Math.abs(b.timestamp - candidateTimestamp)
+									)[0];
+							}
 
 							if (pendingMatch) {
 								const upgraded: MessageCacheDB = {
 									...pendingMatch,
 									txHash: recordId,
 									timestamp: candidateTimestamp,
-									status: 'sent'
+									status: 'sent',
+									ciphertext: ciphertext ?? pendingMatch.ciphertext,
+									replyTo: payload.re ?? pendingMatch.replyTo
 								};
 
 								await this.db.messageCache.delete(pendingMatch.txHash);
@@ -287,7 +390,7 @@ export class MessagingService {
 								continue;
 							}
 
-							decryptedContent = 'Sent Encrypted Message';
+							decryptedContent = 'Encrypted message';
 							status = 'sent';
 						} else {
 							try {
@@ -310,9 +413,10 @@ export class MessagingService {
 
 						const msgEntry: MessageCacheDB = {
 							txHash: recordId,
-							network: String(this.client.network) === 'mainnet' ? 'main' : 'test',
+							network,
 							participantAddress: otherParty,
 							senderAddress: recordFrom,
+							ciphertext: payload.ct,
 							content: decryptedContent,
 							timestamp: payload.ts ?? recordTimestamp,
 							isOwn,

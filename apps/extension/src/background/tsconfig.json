@@ -6,7 +6,7 @@
     "jsx": "react-jsx",
     "strict": true,
     "forceConsistentCasingInFileNames": true,
-    "types": ["chrome", "vite/client"]
+    "types": ["chrome"]
   },
   "include": [
     "service-worker.ts",

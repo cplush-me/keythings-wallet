@@ -1,34 +1,10 @@
 import React, { useState } from 'react';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import { Button, Input } from '@keythings/extension-ui';
-import { CheckCircle2, AlertCircle } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { sanitizeAndReportInput } from '~/lib/ui-security';
-import { validateKeetaAddress } from '~/lib/input-validation';
-
-// Local Base32 Decoder (RFC 4648)
-const ALPHABET = 'abcdefghijklmnopqrstuvwxyz234567';
-const DECODE_MAP: Record<string, number> = {};
-for (let i = 0; i < ALPHABET.length; i++) DECODE_MAP[ALPHABET[i]] = i;
-
-function decodeBase32ToHex(input: string): string {
-	let bits = 0;
-	let value = 0;
-	let output = '';
-
-	for (let i = 0; i < input.length; i++) {
-		const char = input[i].toLowerCase();
-		if (DECODE_MAP[char] === undefined) throw new Error('Invalid Base32 character');
-		value = (value << 5) | DECODE_MAP[char];
-		bits += 5;
-
-		while (bits >= 8) {
-			const byte = (value >>> (bits - 8)) & 0xFF;
-			output += byte.toString(16).padStart(2, '0');
-			bits -= 8;
-		}
-	}
-	return output;
-}
+import { KeetaAddressSchema } from '~/lib/input-validation';
+import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
 
 interface ComposeMessageProps {
 	onBack: () => void;
@@ -41,16 +17,26 @@ export const ComposeMessage: React.FC<ComposeMessageProps> = ({ onBack, onStartC
 
 	const handleSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
-		const addr = recipient.trim();
+		const raw = recipient.trim();
 
-		if (!addr) {
+		if (!raw) {
 			setError('Please enter an address');
 			return;
 		}
 
-		// Sanitize before proceeding
-		sanitizeAndReportInput(addr, 'compose_recipient');
-		onStartConversation(addr);
+		const sanitized = sanitizeAndReportInput(raw, 'compose_recipient', {
+			mode: 'address',
+			maxLength: 160
+		});
+		const normalized =
+			normalizeAccountPublicKey(sanitized)?.trim().toLowerCase() ??
+			sanitized.trim().toLowerCase();
+		const parsed = KeetaAddressSchema.safeParse(normalized);
+		if (!parsed.success) {
+			setError(parsed.error.issues[0]?.message ?? 'Invalid address');
+			return;
+		}
+		onStartConversation(parsed.data);
 	};
 
 	return (
@@ -71,7 +57,7 @@ export const ComposeMessage: React.FC<ComposeMessageProps> = ({ onBack, onStartC
 								setRecipient(e.target.value);
 								setError('');
 							}}
-							placeholder="Paste 64-character public key"
+							placeholder="Paste keeta_ address"
 							className="pr-10 font-mono text-sm"
 							autoFocus
 						/>
@@ -84,7 +70,7 @@ export const ComposeMessage: React.FC<ComposeMessageProps> = ({ onBack, onStartC
 						</div>
 					)}
 					<p className="text-xs text-muted leading-relaxed">
-						Enter the 64-character hex public key of the recipient.
+						Enter the keeta_ address of the recipient.
 					</p>
 				</div>
 

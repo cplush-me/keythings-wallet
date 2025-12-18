@@ -4,12 +4,11 @@ const { spawn } = require('node:child_process');
 const { join } = require('node:path');
 const { existsSync } = require('node:fs');
 
-const tscPath = (() => {
+const resolvedTscPath = (() => {
 	try {
 		return require.resolve('typescript/bin/tsc');
-	} catch (error) {
-		console.error('[typecheck] Unable to resolve local TypeScript binary.', error);
-		process.exit(1);
+	} catch {
+		return null;
 	}
 })();
 
@@ -23,17 +22,24 @@ if (!existsSync(tsconfigPath)) {
 
 const cliArgs = process.argv.slice(2);
 
-const child = spawn(
-	process.execPath,
-	[tscPath, '-b', tsconfigPath, '--noEmit', '--pretty', '--incremental', ...cliArgs],
-	{
-		stdio: 'inherit',
-		env: {
-			...process.env,
-			FORCE_COLOR: process.env.FORCE_COLOR ?? '1'
-		}
+const tscArgs = ['-b', tsconfigPath, '--noEmit', '--pretty', '--incremental', ...cliArgs];
+
+const command = resolvedTscPath
+	? process.execPath
+	: process.platform === 'win32'
+		? 'tsc.cmd'
+		: 'tsc';
+
+const args = resolvedTscPath ? [resolvedTscPath, ...tscArgs] : tscArgs;
+
+const child = spawn(command, args, {
+	stdio: 'inherit',
+	shell: !resolvedTscPath && process.platform === 'win32',
+	env: {
+		...process.env,
+		FORCE_COLOR: process.env.FORCE_COLOR ?? '1'
 	}
-);
+});
 
 child.on('error', (error) => {
 	console.error('[typecheck] Failed to run TypeScript compiler:', error);

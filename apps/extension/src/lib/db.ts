@@ -74,6 +74,7 @@ export interface MessageCacheDB {
 	network: 'test' | 'main';
 	participantAddress: string;   // Other party (not self)
 	senderAddress: string;
+	ciphertext?: string;
 	content: string;              // Decrypted plaintext
 	timestamp: number;
 	replyTo?: string;
@@ -148,6 +149,10 @@ export class KeetaDatabase extends Dexie {
 		// v9: Add standalone participantAddress index (required for .where('participantAddress') queries)
 		this.version(9).stores({
 			messageCache: 'txHash, participantAddress, [network+participantAddress], timestamp',
+			conversationCache: '[network+participantAddress], updatedAt'
+		});
+		this.version(10).stores({
+			messageCache: 'txHash, participantAddress, ciphertext, [network+participantAddress], timestamp',
 			conversationCache: '[network+participantAddress], updatedAt'
 		});
 	}

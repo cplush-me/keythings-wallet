@@ -39,6 +39,32 @@ test.describe('Send Flow', () => {
 		});
 	};
 
+	const selectKtaToken = async (extensionPage: ExtensionPage) => {
+		await extensionPage.page.locator('button.send-token-selector').click();
+		const tokenMenu = extensionPage.page.getByRole('dialog', { name: 'Select Token' });
+		await expect(tokenMenu).toBeVisible({ timeout: TEST_TIMEOUTS.ANIMATION });
+		await tokenMenu.getByRole('option', { name: /KTA/i }).click();
+		await expect(extensionPage.page.locator('button.send-token-selector')).toContainText('KTA');
+
+		await extensionPage.page.waitForFunction(
+			() => {
+				const button = document.querySelector('button.send-max-button');
+				if (!button) {
+					return (false);
+				}
+				const text = button.textContent ?? '';
+				const match = text.match(/Available:\s*([0-9,]+(?:\.[0-9]+)?)/);
+				if (!match) {
+					return (false);
+				}
+				const value = Number(match[1].replace(/,/g, ''));
+				return (Number.isFinite(value) && value > 0);
+			},
+			null,
+			{ timeout: TEST_TIMEOUTS.NETWORK_REQUEST }
+		);
+	};
+
 	test('opens send form from dashboard and validates required fields', async ({ extensionPage }) => {
 		await extensionPage.expectDashboardVisible(TEST_TIMEOUTS.WALLET_IMPORT);
 
@@ -55,9 +81,11 @@ test.describe('Send Flow', () => {
 		await extensionPage.expectDashboardVisible(TEST_TIMEOUTS.WALLET_IMPORT);
 		await openSendForm(extensionPage);
 
+		await selectKtaToken(extensionPage);
+
 		// Enter an obviously invalid address and a small amount
 		await extensionPage.page.fill('.send-input', 'not-a-keeta-address');
-		await extensionPage.page.fill('.send-amount-input', '1');
+		await extensionPage.page.fill('.send-amount-input', '0.000000001');
 
 		await extensionPage.page.click('button:has-text("Review Transaction")');
 
@@ -84,12 +112,28 @@ test.describe('Send Flow', () => {
 
 		// Fill minimal valid form values
 		await extensionPage.page.fill('.send-input', DESTINATION);
-		await extensionPage.page.fill('.send-amount-input', '1');
 
-		await extensionPage.page.click('button:has-text("Review Transaction")');
+		// Token selection + a valid amount are required for the review step.
+		// Use a tiny amount to avoid flaky balance/decimal differences in CI.
+
+		await selectKtaToken(extensionPage);
+
+		await extensionPage.page.fill('.send-amount-input', '0.000000001');
+		await expect(extensionPage.page.locator('.send-amount-input')).toHaveValue('0.000000001');
+		await expect(
+			extensionPage.page.locator('.send-field-error:has-text("Amount exceeds available balance.")')
+		).toHaveCount(0);
 
 		// With valid form values, the Review button should become enabled
-		const reviewButton = extensionPage.page.locator('button:has-text("Review Transaction")');
+		const reviewButton = extensionPage.page.getByRole('button', { name: 'Review Transaction' });
 		await expect(reviewButton).toBeEnabled();
+
+		await reviewButton.click();
+
+		// After clicking, we should be on the review step
+		await expect(extensionPage.page.getByRole('heading', { name: 'Review Transaction' })).toBeVisible({
+			timeout: TEST_TIMEOUTS.NETWORK_REQUEST
+		});
+		await expect(extensionPage.page.getByRole('button', { name: 'Sign & Send' })).toBeVisible();
 	});
 });
