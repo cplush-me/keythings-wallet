@@ -1,6 +1,17 @@
 import Dexie, { type Table } from 'dexie';
 import type { BuilderNetworkFeeSummary } from '~/types/dapp-requests';
 
+type DexieAddon = (db: Dexie) => void;
+
+const getDexieAddons = (): DexieAddon[] => {
+	const addons = Dexie.addons;
+	if (!Array.isArray(addons)) {
+		return ([]);
+	}
+
+	return (addons.filter((addon): addon is DexieAddon => typeof addon === 'function'));
+};
+
 export interface HistoryEntryDB {
 	id?: number;
 	network: 'test' | 'main';
@@ -107,7 +118,7 @@ export class KeetaDatabase extends Dexie {
 	conversationCache!: Table<ConversationCacheDB>;
 
 	constructor() {
-		super('keeta-wallet-db');
+		super('keeta-wallet-db', { addons: getDexieAddons() });
 		this.version(1).stores({
 			history: '++id, [network+accountAddress], timestamp, fingerprint',
 			tokens: 'address, [network+address]'
