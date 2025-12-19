@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import type { UserClient } from '~/lib/platform/keetanet-client';
 import { db, ConversationCacheDB } from '../lib/db';
+import { safeParseConversationCacheEntries } from '../lib/messaging-cache';
 import { Search, MessageSquare, Users, Loader2 } from 'lucide-react';
 import { Button } from '@keythings/extension-ui';
 import { timeAgo } from '~/lib/history-types';
@@ -161,7 +162,7 @@ export const Messages: React.FC<MessagesProps> = ({ onSelectConversation, onNewM
 		try {
 			if (activeTab === 'chats') {
 				const recs = await db.conversationCache.orderBy('updatedAt').reverse().toArray();
-				setConversations(recs);
+				setConversations(safeParseConversationCacheEntries(recs));
 			} else {
 				const list = await getContacts();
 				list.sort((a, b) => a.name.localeCompare(b.name));
@@ -197,7 +198,7 @@ export const Messages: React.FC<MessagesProps> = ({ onSelectConversation, onNewM
 			await service.syncMessages(50);
 			// Reload conversations after sync
 			const recs = await db.conversationCache.orderBy('updatedAt').reverse().toArray();
-			setConversations(recs);
+			setConversations(safeParseConversationCacheEntries(recs));
 		} catch (error) {
 			// Failed to sync messages
 		} finally {

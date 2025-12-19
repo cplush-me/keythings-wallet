@@ -202,10 +202,19 @@ export class MessagingService {
 					// Deletion Handler
 					if (payload.t === 'del') {
 						const ref = payload.ref;
-						if (ref) {
+						const existing = ref ? await this.db.messageCache.get(ref) : undefined;
+						const existingSender = existing ? normaliseAddress(existing.senderAddress) : '';
+						const canDelete = Boolean(
+							ref &&
+							recordFrom &&
+							existing &&
+							existingSender &&
+							existingSender === recordFrom
+						);
+						if (ref && canDelete) {
 							await this.db.messageCache.update(ref, {
 								content: '🚫 message deleted',
-								status: 'sent'
+								status: existing?.status ?? 'sent'
 							});
 						}
 						continue;

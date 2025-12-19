@@ -89,6 +89,9 @@ export interface MessageCacheDB {
 	content: string;              // Decrypted plaintext
 	timestamp: number;
 	replyTo?: string;
+	reaction?: string | null;
+	isHidden?: boolean;
+	pinnedAt?: number | null;
 	isOwn: boolean;
 	status: 'sending' | 'sent' | 'delivered';
 }
