@@ -1,8 +1,14 @@
 import { validateMnemonic } from '@scure/bip39';
 import { wordlist as english } from '@scure/bip39/wordlists/english.js';
+import { hexStringToBytes, seedBytesToString } from '@keetanetwork/wallet-core';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 
-import { hexStringToBytes, normaliseMnemonic, normaliseSeedString, seedBytesToString } from './keeta-utils';
+const normaliseMnemonic = (input: string): string => input.trim().toLowerCase().replace(/\s+/g, ' ');
+
+const normaliseSeedString = (input: string): string => {
+	const bytes = hexStringToBytes(input);
+	return(seedBytesToString(bytes));
+};
 
 export type ParsedSecretInput = { bytes: Uint8Array; mnemonic?: string; seedHex: string };
 

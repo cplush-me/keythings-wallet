@@ -31,6 +31,7 @@ import { secureLogger } from './secure-logger';
 import { invalidateCachedNetworkFee } from './network-fee-cache';
 import { createKeetaStore, type KeetaStore } from './keeta-store';
 import type { KeetaStoreState } from './keeta-store';
+import { clearMessagingCache } from './messaging-cache';
 
 export type TokenMetadata = {
 	decimalPlaces: number;
@@ -92,6 +93,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 	const [seedBytes, setSeedBytesState] = useState<Uint8Array | null>(null);
 	const networkRef = useRef<'test' | 'main'>(store.getState().network);
 	const tokenInfoCache = useRef<Record<string, TokenMetadata>>({});
+	const lastCacheLockStateRef = useRef<boolean | null>(null);
 
 	const setClient = useCallback(
 		(value: UserClient | null) => {
@@ -100,6 +102,16 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 		},
 		[store]
 	);
+
+	const handleMessagingCacheLockState = useCallback((isLocked: boolean) => {
+		if (lastCacheLockStateRef.current === isLocked) {
+			return;
+		}
+		lastCacheLockStateRef.current = isLocked;
+		if (isLocked) {
+			void clearMessagingCache();
+		}
+	}, []);
 
 	const setAccount = useCallback(
 		(value: AccountInstance | null) => {
@@ -218,6 +230,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 					replaceSeedBytes(null);
 					setIsSessionLocked(false);
 					setIsConnected(false);
+					handleMessagingCacheLockState(true);
 					await refreshActiveWalletMeta();
 					return;
 				}
@@ -273,6 +286,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 						await refreshActiveWalletMeta();
 						setIsSessionLocked(false);
 						setIsConnected(true);
+						handleMessagingCacheLockState(false);
 						sessionManager.updateActivity();
 					} finally {
 						if (unlockedSeed) {
@@ -288,6 +302,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 					replaceSeedBytes(null);
 					setIsSessionLocked(true);
 					setIsConnected(false);
+					handleMessagingCacheLockState(true);
 					await refreshActiveWalletMeta();
 				}
 			} catch (error) {
@@ -312,6 +327,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 				const shouldShowLocked = Boolean(snapshot?.isLocked) || hasStoredWallets || Boolean(activeWallet);
 				setIsSessionLocked(shouldShowLocked);
 				setIsConnected(false);
+				handleMessagingCacheLockState(true);
 			} finally {
 				if (!cancelled) {
 					setIsSessionInitialized(true);
@@ -332,6 +348,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 			unsubscribe();
 		};
 	}, [
+		handleMessagingCacheLockState,
 		refreshActiveWalletMeta,
 		replaceSeedBytes,
 		setAccount,
@@ -392,6 +409,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 				await refreshActiveWalletMeta();
 				setIsSessionLocked(false);
 				setIsConnected(true);
+				handleMessagingCacheLockState(false);
 
 				// Only save session for imported wallets (with seed), not for new wallets
 				if (normalisedSeed) {
@@ -415,6 +433,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
 		},
 		[
+			handleMessagingCacheLockState,
 			refreshActiveWalletMeta,
 			replaceSeedBytes,
 			setAccount,
@@ -431,8 +450,9 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 		setIsSessionLocked(false);
 		setIsConnected(false);
 		setActiveWallet(null);
+		handleMessagingCacheLockState(true);
 		sessionManager.clearSession();
-	}, [replaceSeedBytes, setAccount, setActiveWallet, setClient, setIsConnected, setIsSessionLocked]);
+	}, [handleMessagingCacheLockState, replaceSeedBytes, setAccount, setActiveWallet, setClient, setIsConnected, setIsSessionLocked]);
 
 	const setNetwork = useCallback(async (net: 'test' | 'main') => {
 		const previousNetwork = networkRef.current;
@@ -682,7 +702,8 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 		replaceSeedBytes(null);
 		setIsConnected(false);
 		setIsSessionLocked(true);
-	}, [replaceSeedBytes, setAccount, setClient, setIsConnected, setIsSessionLocked]);
+		handleMessagingCacheLockState(true);
+	}, [handleMessagingCacheLockState, replaceSeedBytes, setAccount, setClient, setIsConnected, setIsSessionLocked]);
 
 	const handleUnlockSession = useCallback(
 		async (
@@ -719,6 +740,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 						await refreshActiveWalletMeta();
 						setIsSessionLocked(false);
 						setIsConnected(true);
+						handleMessagingCacheLockState(false);
 						sessionManager.updateActivity();
 					} catch (error) {
 						secureLogger.error('Failed to restore session after unlock:', error);
@@ -736,7 +758,7 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 				}
 			}
 			return result;
-		}, [refreshActiveWalletMeta, replaceSeedBytes, setAccount, setClient, setIsConnected, setIsSessionLocked, setNetworkState]);
+		}, [handleMessagingCacheLockState, refreshActiveWalletMeta, replaceSeedBytes, setAccount, setClient, setIsConnected, setIsSessionLocked, setNetworkState]);
 
 	// Check connection status
 	const checkConnectionStatus = useCallback(async () => {

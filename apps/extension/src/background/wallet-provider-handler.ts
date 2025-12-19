@@ -1704,6 +1704,8 @@ function normalisePermissionsFlags(value: unknown): string[] | undefined {
 }
 
 const ORIGIN_APPROVAL_MAX_INACTIVITY_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+const ORIGIN_PERMISSIONS_FLUSH_INTERVAL_MS = 60_000; // throttle origin permission writes to reduce storage thrash
+const ORIGIN_PERMISSIONS_VALIDATION_INTERVAL_MS = 5 * 60_000; // periodically revalidate cached permissions
 
 // Get origin allowlist from environment or use default
 const getEnvCandidates = (keys: string[]): (string | undefined)[] => {
@@ -1747,6 +1749,12 @@ class WalletProviderHandler {
 	private readonly balanceCache = new Map<string, Map<string, string>>();
 	private readonly allBalancesCache = new Map<string, unknown[]>();
 	private readonly capabilitySecretKeyCache = new Map<string, string>();
+	private originPermissionsCache: { [key: string]: OriginPermission } | null = null;
+	private originPermissionsLoadPromise: Promise<{ [key: string]: OriginPermission }> | null = null;
+	private originPermissionsDirty = new Set<string>();
+	private originPermissionsFlushTimer: ReturnType<typeof setTimeout> | null = null;
+	private originPermissionsFlushPromise: Promise<void> | null = null;
+	private lastOriginPermissionsValidation = 0;
 
 	constructor() {
 		// Initialize IndexedDB store for dapp requests
@@ -3684,7 +3692,8 @@ class WalletProviderHandler {
 		if (existing) {
 			const capabilitiesToRemove = extractCapabilityKeys(existing.capabilities);
 			Reflect.deleteProperty(permissions, origin);
-			await chrome.storage.local.set({ [ORIGIN_PERMISSIONS_KEY]: permissions });
+			this.markOriginPermissionsDirty(origin);
+			await this.flushOriginPermissions(true);
 			if (capabilitiesToRemove.length > 0) {
 				await this.removeCapabilitySecrets(origin, capabilitiesToRemove);
 			}
@@ -6313,7 +6322,8 @@ class WalletProviderHandler {
 			lastUsed: now,
 			capabilities: approved ? existing?.capabilities ?? {} : {}
 		};
-		await chrome.storage.local.set({ [ORIGIN_PERMISSIONS_KEY]: permissions });
+		this.markOriginPermissionsDirty(origin);
+		await this.flushOriginPermissions(true);
 
 		if (capabilitiesToRemove.length > 0) {
 			await this.removeCapabilitySecrets(origin, capabilitiesToRemove);
@@ -6447,7 +6457,8 @@ class WalletProviderHandler {
 			tokens.push({ capability, token, grantedAt: now, expiresAt });
 		}
 
-		await chrome.storage.local.set({ [ORIGIN_PERMISSIONS_KEY]: permissions });
+		this.markOriginPermissionsDirty(origin);
+		await this.flushOriginPermissions(true);
 		return (tokens);
 	}
 
@@ -6612,7 +6623,8 @@ class WalletProviderHandler {
 			});
 		}
 		if (mutated) {
-			await chrome.storage.local.set({ [ORIGIN_PERMISSIONS_KEY]: permissions });
+			this.markOriginPermissionsDirty(origin);
+			await this.flushOriginPermissions(true);
 		}
 
 		if (missingSecrets.size > 0) {
@@ -6734,7 +6746,8 @@ class WalletProviderHandler {
 				const tokenHash = await this.hashCapabilityToken(providedToken);
 				grant.tokenHash = tokenHash;
 				delete grant.token;
-				await chrome.storage.local.set({ [ORIGIN_PERMISSIONS_KEY]: permissions });
+				this.markOriginPermissionsDirty(origin);
+				await this.flushOriginPermissions(true);
 			} catch (error) {
 				secureLogger.warn('Failed to migrate capability token after validation', { origin, capability, error });
 			}
@@ -6766,27 +6779,94 @@ class WalletProviderHandler {
 			return;
 		}
 		existing.lastUsed = Date.now();
-		await chrome.storage.local.set({ [ORIGIN_PERMISSIONS_KEY]: permissions });
+		this.markOriginPermissionsDirty(origin);
 	}
 
-	private async getOriginPermissions(): Promise<{ [key: string]: OriginPermission }> {
-		const result = await chrome.storage.local.get([ORIGIN_PERMISSIONS_KEY]);
-		const permissions = result[ORIGIN_PERMISSIONS_KEY];
-		const now = Date.now();
+	private markOriginPermissionsDirty(origin?: string): void {
+		if (origin) {
+			this.originPermissionsDirty.add(origin);
+		}
+		this.scheduleOriginPermissionsFlush();
+	}
+
+	private scheduleOriginPermissionsFlush(): void {
+		if (this.originPermissionsFlushTimer) {
+			return;
+		}
+
+		this.originPermissionsFlushTimer = setTimeout(() => {
+			this.originPermissionsFlushTimer = null;
+			void this.flushOriginPermissions();
+		}, ORIGIN_PERMISSIONS_FLUSH_INTERVAL_MS);
+	}
+
+	private async flushOriginPermissions(force: boolean = false): Promise<void> {
+		if (!this.originPermissionsCache) {
+			this.originPermissionsDirty.clear();
+			return;
+		}
+
+		if (!force && this.originPermissionsDirty.size === 0) {
+			return;
+		}
+
+		if (this.originPermissionsFlushPromise) {
+			if (!force) {
+				return;
+			}
+			await this.originPermissionsFlushPromise;
+		}
+
+		if (!force && this.originPermissionsDirty.size === 0) {
+			return;
+		}
+
+		if (this.originPermissionsFlushTimer) {
+			clearTimeout(this.originPermissionsFlushTimer);
+			this.originPermissionsFlushTimer = null;
+		}
+
+		const payload = this.originPermissionsCache;
+		const dirtySnapshot = new Set(this.originPermissionsDirty);
+		this.originPermissionsFlushPromise = (async () => {
+			try {
+				await chrome.storage.local.set({ [ORIGIN_PERMISSIONS_KEY]: payload });
+			} catch (error) {
+				secureLogger.warn('Failed to flush origin permissions', { error });
+			} finally {
+				for (const originKey of dirtySnapshot) {
+					this.originPermissionsDirty.delete(originKey);
+				}
+			}
+		})();
+
+		await this.originPermissionsFlushPromise;
+		this.originPermissionsFlushPromise = null;
+	}
+
+	private normalizeOriginPermissions(
+		value: unknown,
+		now: number
+	): {
+			map: { [key: string]: OriginPermission };
+			mutated: boolean;
+			capabilityRevocations: { origin: string; capabilities: KeetaCapability[] }[];
+			disallowedOrigins: { origin: string; capabilities: KeetaCapability[] }[];
+		} {
 		let mutated = false;
 		const map: { [key: string]: OriginPermission } = {};
 		const capabilityRevocations: { origin: string; capabilities: KeetaCapability[] }[] = [];
 		const disallowedOrigins: { origin: string; capabilities: KeetaCapability[] }[] = [];
 
-		if (!isObject(permissions)) {
-			return (map);
+		if (!isObject(value)) {
+			return ({ map, mutated, capabilityRevocations, disallowedOrigins });
 		}
 
-		for (const [origin, value] of Object.entries(permissions)) {
+		for (const [origin, record] of Object.entries(value)) {
 			if (!this.isOriginAllowlisted(origin)) {
 				mutated = true;
-				if (isObject(value)) {
-					const disallowedCapabilities = extractCapabilityKeys((value as { capabilities?: unknown }).capabilities);
+				if (isObject(record)) {
+					const disallowedCapabilities = extractCapabilityKeys((record as { capabilities?: unknown }).capabilities);
 					if (disallowedCapabilities.length > 0) {
 						disallowedOrigins.push({ origin, capabilities: disallowedCapabilities });
 					}
@@ -6794,15 +6874,14 @@ class WalletProviderHandler {
 				continue;
 			}
 
-			if (!isObject(value)) {
+			if (!isObject(record)) {
 				mutated = true;
 				continue;
 			}
 
-			const record = value;
-			const approvedAtRaw = record.approvedAt;
-			const lastUsedRaw = record.lastUsed;
-			const approvedRaw = record.approved;
+			const approvedAtRaw = (record as { approvedAt?: unknown }).approvedAt;
+			const lastUsedRaw = (record as { lastUsed?: unknown }).lastUsed;
+			const approvedRaw = (record as { approved?: unknown }).approved;
 
 			const approvedAt =
 				typeof approvedAtRaw === 'number' && Number.isFinite(approvedAtRaw) ? approvedAtRaw : now;
@@ -6851,23 +6930,82 @@ class WalletProviderHandler {
 			};
 		}
 
-		if (mutated) {
-			await chrome.storage.local.set({ [ORIGIN_PERMISSIONS_KEY]: map });
-		}
+		return ({ map, mutated, capabilityRevocations, disallowedOrigins });
+	}
 
-		if (capabilityRevocations.length > 0) {
+	private async loadOriginPermissions(now: number): Promise<{ [key: string]: OriginPermission }> {
+		try {
+			const result = await chrome.storage.local.get([ORIGIN_PERMISSIONS_KEY]);
+			const permissions = result[ORIGIN_PERMISSIONS_KEY];
+			const { map, mutated, capabilityRevocations, disallowedOrigins } = this.normalizeOriginPermissions(
+				permissions,
+				now
+			);
+
+			this.originPermissionsCache = map;
+			this.lastOriginPermissionsValidation = now;
+
 			for (const { origin, capabilities } of capabilityRevocations) {
 				await this.removeCapabilitySecrets(origin, capabilities);
 			}
-		}
 
-		if (disallowedOrigins.length > 0) {
 			for (const { origin, capabilities } of disallowedOrigins) {
 				await this.removeCapabilitySecrets(origin, capabilities);
 			}
+
+			if (mutated) {
+				this.markOriginPermissionsDirty();
+				await this.flushOriginPermissions(true);
+			}
+
+			return (map);
+		} finally {
+			this.originPermissionsLoadPromise = null;
+		}
+	}
+
+	private async revalidateCachedOriginPermissions(now: number): Promise<void> {
+		if (!this.originPermissionsCache) {
+			return;
 		}
 
-		return (map);
+		const { map, mutated, capabilityRevocations, disallowedOrigins } = this.normalizeOriginPermissions(
+			this.originPermissionsCache,
+			now
+		);
+
+		this.originPermissionsCache = map;
+		this.lastOriginPermissionsValidation = now;
+
+		for (const { origin, capabilities } of capabilityRevocations) {
+			await this.removeCapabilitySecrets(origin, capabilities);
+		}
+
+		for (const { origin, capabilities } of disallowedOrigins) {
+			await this.removeCapabilitySecrets(origin, capabilities);
+		}
+
+		if (mutated) {
+			this.markOriginPermissionsDirty();
+			await this.flushOriginPermissions(true);
+		}
+	}
+
+	private async getOriginPermissions(): Promise<{ [key: string]: OriginPermission }> {
+		const now = Date.now();
+
+		if (!this.originPermissionsCache) {
+			if (!this.originPermissionsLoadPromise) {
+				this.originPermissionsLoadPromise = this.loadOriginPermissions(now);
+			}
+			return (await this.originPermissionsLoadPromise);
+		}
+
+		if (now - this.lastOriginPermissionsValidation >= ORIGIN_PERMISSIONS_VALIDATION_INTERVAL_MS) {
+			await this.revalidateCachedOriginPermissions(now);
+		}
+
+		return (this.originPermissionsCache);
 	}
 
 	private sanitizeCapabilityGrants(

@@ -23,7 +23,7 @@ import { entropyToMnemonic, mnemonicToEntropy } from '@scure/bip39';
 import { wordlist as english } from '@scure/bip39/wordlists/english.js';
 import { BIP39_ENTROPY_BYTE_LENGTHS } from '../../../apps/extension/src/lib/bip39-entropy';
 
-import { parseSecretInput } from '../../../apps/extension/src/lib/secret-parsing';
+import type { ParsedSecretInput } from '../../../apps/extension/src/lib/secret-parsing';
 import {
 	MAX_SAFE_AMOUNT,
 	parseAndValidateAmount,
@@ -31,6 +31,20 @@ import {
 	validateKeetaAddress
 } from '../../../apps/extension/src/lib/input-validation';
 import { RateLimiter } from '../../../apps/extension/src/lib/rate-limiter';
+
+type ParseSecretInputFn = (input: string) => Promise<ParsedSecretInput>;
+
+let parseSecretInputCached: ParseSecretInputFn | null = null;
+
+const loadParseSecretInput = async (): Promise<ParseSecretInputFn> => {
+	if (parseSecretInputCached) {
+		return(parseSecretInputCached);
+	}
+
+	const mod = await import('../../../apps/extension/src/lib/secret-parsing');
+	parseSecretInputCached = mod.parseSecretInput;
+	return(parseSecretInputCached);
+};
 
 interface SecurityFinding {
 	testType: 'differential' | 'mutation' | 'chaos' | 'adversarial' | 'timing' | 'memory' | 'side-channel' | 'crypto-diff';
@@ -77,6 +91,8 @@ const sleep = (ms: number) => new Promise<void>((resolve) => {
 async function differentialFuzzing() {
 	console.log('[SECURITY] Running Differential Fuzzing...');
 
+	const parseSecretInput = await loadParseSecretInput();
+
 	// Test mnemonic parsing consistency
 	const entropyArb = fc.constantFrom(...BIP39_ENTROPY_BYTE_LENGTHS).chain(length =>
 		fc.uint8Array({ minLength: length, maxLength: length })
@@ -87,9 +103,9 @@ async function differentialFuzzing() {
 
 		// Test multiple parsing approaches - some mnemonics may be rejected by the KeetaNet SDK
 		try {
-			const parsed1 = await parseSecretInput(mnemonic);
-			const parsed2 = await parseSecretInput(mnemonic.toLowerCase());
-			const parsed3 = await parseSecretInput(mnemonic.toUpperCase());
+			const parsed1: ParsedSecretInput = await parseSecretInput(mnemonic);
+			const parsed2: ParsedSecretInput = await parseSecretInput(mnemonic.toLowerCase());
+			const parsed3: ParsedSecretInput = await parseSecretInput(mnemonic.toUpperCase());
 
 			// All should produce identical results
 			assert.deepEqual(parsed1.bytes, parsed2.bytes, 'Case-insensitive parsing should be consistent');
@@ -521,8 +537,17 @@ function adversarialTesting() {
 /**
  * Measure execution time variations to detect potential timing attacks
  */
-function timingAttackDetection() {
+async function timingAttackDetection() {
 	console.log('[SECURITY] Running Timing Attack Detection...');
+
+	const parseSecretInput = await loadParseSecretInput();
+
+	const measureAsyncOperation = async (operation: () => Promise<void>): Promise<number> => {
+		const start = performance.now();
+		await operation();
+		const end = performance.now();
+		return(end - start);
+	};
 
 	const measureOperation = (operation: () => void, _ignoreInput: unknown): number => {
 		const start = performance.now();
@@ -584,13 +609,13 @@ function timingAttackDetection() {
 	const mnemonicTimings: number[] = [];
 
 	for (const mnemonic of testMnemonics) {
-		const timing = measureOperation(() => {
+		const timing = await measureAsyncOperation(async () => {
 			try {
-				void parseSecretInput(mnemonic);
+				await parseSecretInput(mnemonic);
 			} catch {
 				// Expected for some inputs
 			}
-		}, mnemonic);
+		});
 
 		mnemonicTimings.push(timing);
 		timingMeasurements.push({
@@ -796,6 +821,8 @@ function sideChannelAnalysis() {
 async function cryptographicDifferentialTesting() {
 	console.log('[SECURITY] Running Cryptographic Differential Testing...');
 
+	const parseSecretInput = await loadParseSecretInput();
+
 	// Test mnemonic generation consistency
 	const testEntropies = [
 		new Uint8Array(16), // 128 bits
@@ -887,7 +914,7 @@ async function main() {
 		mutationTesting();
 		await chaosEngineering();
 		adversarialTesting();
-		timingAttackDetection();
+		await timingAttackDetection();
 		memorySafetyTesting();
 		sideChannelAnalysis();
 		try {

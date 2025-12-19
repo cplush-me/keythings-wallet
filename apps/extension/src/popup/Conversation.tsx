@@ -1,13 +1,31 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { db, MessageCacheDB } from '../lib/db';
+import { safeParseMessageCacheEntries } from '../lib/messaging-cache';
 import { useKeeta } from '../lib/keeta-provider';
 import { useUserClient } from '../lib/use-user-client';
-import { Button } from '@keythings/extension-ui';
-import { Send, Check, CheckCheck } from 'lucide-react';
+import {
+	Button,
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuSeparator,
+	DropdownMenuSub,
+	DropdownMenuSubContent,
+	DropdownMenuSubTrigger,
+	DropdownMenuTrigger
+} from '@keythings/extension-ui';
+import { Send, Check, CheckCheck, X } from 'lucide-react';
 import {
 	OnChainMessagePayload,
 	bytesToBase64,
 	buildSendMessageBundle,
+	buildDeleteMessageBundle,
 	applyBuilderPlanAsync
 } from '@keetanetwork/wallet-core';
 import { assertSignerAccount } from '../lib/keeta-account-types';
@@ -15,6 +33,7 @@ import { useContactProfile } from '../lib/profile-cache';
 import { secureLogger } from '../lib/secure-logger';
 import { KeetaNet } from '../lib/platform/keetanet-client';
 import { KeetaAddressSchema } from '../lib/input-validation';
+import { useI18n } from '../lib/i18n';
 
 
 const normaliseAddress = (value: string): string => {
@@ -22,6 +41,15 @@ const normaliseAddress = (value: string): string => {
 	if (clean.startsWith('0x')) clean = clean.slice(2);
 	return (clean);
 };
+
+const EMOJI_OPTIONS = [
+	{ value: '\u{1F44D}', labelKey: 'messaging.emoji.thumbsUp' },
+	{ value: '\u2764\uFE0F', labelKey: 'messaging.emoji.heart' },
+	{ value: '\u{1F602}', labelKey: 'messaging.emoji.laugh' },
+	{ value: '\u{1F389}', labelKey: 'messaging.emoji.party' }
+] as const;
+
+const isPendingTxHash = (txHash: string): boolean => txHash.startsWith('pending_');
 
 
 const extractPublishIdentifier = (result: unknown): string => {
@@ -70,9 +98,13 @@ interface ConversationProps {
 export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 	const { account } = useKeeta();
 	const { client } = useUserClient();
+	const { t } = useI18n();
 	const [messages, setMessages] = useState<MessageCacheDB[]>([]);
 	const [inputText, setInputText] = useState('');
 	const [sending, setSending] = useState(false);
+	const [contextMenuId, setContextMenuId] = useState<string | null>(null);
+	const [deleteTarget, setDeleteTarget] = useState<MessageCacheDB | null>(null);
+	const [replyTargetId, setReplyTargetId] = useState<string | null>(null);
 	const bottomRef = useRef<HTMLDivElement>(null);
 
 	const receiverProfile = useContactProfile(client, address, 'keeta');
@@ -128,6 +160,122 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 		return clean;
 	}, [address]);
 
+	const messageById = useMemo(() => {
+		const map = new Map<string, MessageCacheDB>();
+		for (const msg of messages) {
+			map.set(msg.txHash, msg);
+		}
+		return map;
+	}, [messages]);
+
+	const replyTarget = replyTargetId ? messageById.get(replyTargetId) ?? null : null;
+
+	const pinnedMessage = useMemo(() => {
+		let pinned: MessageCacheDB | null = null;
+		for (const msg of messages) {
+			if (typeof msg.pinnedAt !== 'number') {
+				continue;
+			}
+			if (!pinned || (msg.pinnedAt ?? 0) > (pinned.pinnedAt ?? 0)) {
+				pinned = msg;
+			}
+		}
+		return pinned;
+	}, [messages]);
+
+	const resolveReplySnippet = useCallback((replyTo?: string): string | null => {
+		if (!replyTo) {
+			return null;
+		}
+		const target = messageById.get(replyTo);
+		if (!target) {
+			return t('messaging.replying.unavailable');
+		}
+		if (target.isHidden) {
+			return t('messaging.replying.hidden');
+		}
+		return target.content;
+	}, [messageById, t]);
+
+	const getDisplayContent = useCallback((message: MessageCacheDB): string => {
+		return message.isHidden ? t('messaging.hidden.placeholder') : message.content;
+	}, [t]);
+
+	const updateMessageState = useCallback((txHash: string, update: Partial<MessageCacheDB>) => {
+		setMessages((prev) =>
+			prev.map((message) => (message.txHash === txHash ? { ...message, ...update } : message))
+		);
+	}, []);
+
+	const handleCopyText = useCallback(async (message: MessageCacheDB) => {
+		if (message.isHidden) {
+			return;
+		}
+		try {
+			await navigator.clipboard.writeText(message.content);
+		} catch {
+			alert(t('messaging.copy.error'));
+		}
+	}, [t]);
+
+	const handleToggleHidden = useCallback(async (message: MessageCacheDB) => {
+		if (message.isOwn) {
+			return;
+		}
+		const nextHidden = !message.isHidden;
+		try {
+			await db.messageCache.update(message.txHash, { isHidden: nextHidden });
+			updateMessageState(message.txHash, { isHidden: nextHidden });
+		} catch {
+			// Ignore hide failures to keep UI responsive.
+		}
+	}, [updateMessageState]);
+
+	const handleSetReaction = useCallback(async (message: MessageCacheDB, reaction: string | null) => {
+		if (message.isOwn) {
+			return;
+		}
+		const nextReaction = reaction && message.reaction === reaction ? null : reaction;
+		try {
+			await db.messageCache.update(message.txHash, { reaction: nextReaction });
+			updateMessageState(message.txHash, { reaction: nextReaction });
+		} catch {
+			// Ignore reaction failures to keep UI responsive.
+		}
+	}, [updateMessageState]);
+
+	const handleTogglePinned = useCallback(async (message: MessageCacheDB) => {
+		const shouldPin = !message.pinnedAt;
+		const pinnedAt = shouldPin ? Date.now() : null;
+		try {
+			await db.transaction('rw', db.messageCache, async () => {
+				if (shouldPin) {
+					const pinnedMessages = messages.filter(
+						(candidate) => candidate.pinnedAt && candidate.txHash !== message.txHash
+					);
+					for (const pinned of pinnedMessages) {
+						await db.messageCache.update(pinned.txHash, { pinnedAt: null });
+					}
+				}
+				await db.messageCache.update(message.txHash, { pinnedAt });
+			});
+
+			setMessages((prev) =>
+				prev.map((candidate) => {
+					if (candidate.txHash === message.txHash) {
+						return { ...candidate, pinnedAt };
+					}
+					if (shouldPin && candidate.pinnedAt) {
+						return { ...candidate, pinnedAt: null };
+					}
+					return candidate;
+				})
+			);
+		} catch {
+			// Ignore pin failures to keep UI responsive.
+		}
+	}, [messages]);
+
 	useEffect(() => {
 		// The address from conversationCache is already normalized, so we use it directly
 		// But also try the normalized version as a fallback in case of any inconsistencies
@@ -138,19 +286,19 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 			secureLogger.debug('[Conversation] Normalized address:', normalizedAddress);
 
 			// First try with the original address (already from DB)
-			let msgs = await db.messageCache
+			let msgs = safeParseMessageCacheEntries(await db.messageCache
 				.where('participantAddress')
 				.equals(address)
-				.sortBy('timestamp');
+				.sortBy('timestamp'));
 
 			secureLogger.debug('[Conversation] Messages found with original address:', msgs.length);
 
 			// If no messages found, try with the normalized address as fallback
 			if (msgs.length === 0 && normalizedAddress !== address) {
-				msgs = await db.messageCache
+				msgs = safeParseMessageCacheEntries(await db.messageCache
 					.where('participantAddress')
 					.equals(normalizedAddress)
-					.sortBy('timestamp');
+					.sortBy('timestamp'));
 				secureLogger.debug('[Conversation] Messages found with normalized address:', msgs.length);
 			}
 
@@ -170,6 +318,12 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 		void markConversationRead();
 	}, [address, client, normalizedAddress]);
 
+	useEffect(() => {
+		setContextMenuId(null);
+		setDeleteTarget(null);
+		setReplyTargetId(null);
+	}, [address]);
+
 	const handleSend = async () => {
 		if (!inputText.trim() || !normalizedAddress || !client || !account) return;
 
@@ -177,6 +331,7 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 		const messageText = inputText.trim();
 		const timestamp = Date.now();
 		const senderAddress = normaliseAddress(account.publicKeyString?.toString() || '');
+		const replyToHash = replyTargetId && !isPendingTxHash(replyTargetId) ? replyTargetId : undefined;
 
 		const optimisticMsg: MessageCacheDB = {
 			txHash: 'pending_' + timestamp,
@@ -185,6 +340,7 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 			senderAddress,
 			content: messageText,
 			timestamp,
+			replyTo: replyToHash,
 			isOwn: true,
 			status: 'sending'
 		};
@@ -210,10 +366,17 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 			const payload: OnChainMessagePayload = {
 				v: 2,
 				t: 'dm',
-				ct: encryptedBase64
+				ct: encryptedBase64,
+				re: replyToHash
 			};
 
-			const baseTokenAddress = client.baseToken?.publicKeyString?.get() ?? '';
+			const baseTokenAddress =
+				(client.baseToken?.publicKeyString?.toString?.() as string | undefined) ??
+				(client.baseToken?.publicKeyString?.get?.() as string | undefined) ??
+				'';
+			if (!baseTokenAddress.trim()) {
+				throw new Error('Base token is unavailable. Please reconnect your wallet and try again.');
+			}
 
 			const bundle = buildSendMessageBundle({
 				recipientAddress: recipientAddress,
@@ -246,6 +409,7 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 			setMessages(prev => prev.map(m =>
 				m.txHash === optimisticMsg.txHash ? sentMsg : m
 			));
+			setReplyTargetId(null);
 
 		} catch (e) {
 			await db.messageCache.delete(optimisticMsg.txHash);
@@ -257,6 +421,85 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 			setSending(false);
 		}
 	};
+
+	const handleContextMenuOpen = useCallback((event: React.MouseEvent, message: MessageCacheDB) => {
+		event.preventDefault();
+		setContextMenuId(message.txHash);
+	}, []);
+
+	const handleQuoteReply = useCallback((message: MessageCacheDB) => {
+		if (message.isOwn) {
+			return;
+		}
+		if (isPendingTxHash(message.txHash)) {
+			return;
+		}
+		setReplyTargetId(message.txHash);
+		setContextMenuId(null);
+	}, []);
+
+	const handleRequestDelete = useCallback((message: MessageCacheDB) => {
+		if (!message.isOwn) {
+			return;
+		}
+		if (isPendingTxHash(message.txHash)) {
+			return;
+		}
+		setDeleteTarget(message);
+		setContextMenuId(null);
+	}, []);
+
+	const handleConfirmDelete = useCallback(async () => {
+		if (!deleteTarget || !client || !account) {
+			setDeleteTarget(null);
+			return;
+		}
+
+		if (!deleteTarget.isOwn) {
+			setDeleteTarget(null);
+			return;
+		}
+
+		if (isPendingTxHash(deleteTarget.txHash)) {
+			setDeleteTarget(null);
+			return;
+		}
+
+		try {
+			const recipientValidation = KeetaAddressSchema.safeParse(normalizedAddress);
+			if (!recipientValidation.success) {
+				throw new Error(recipientValidation.error.issues[0]?.message ?? t('messaging.dialog.delete.error'));
+			}
+
+			const baseTokenAddress =
+				(client.baseToken?.publicKeyString?.toString?.() as string | undefined) ??
+				(client.baseToken?.publicKeyString?.get?.() as string | undefined) ??
+				'';
+			if (!baseTokenAddress.trim()) {
+				throw new Error(t('messaging.dialog.delete.baseTokenMissing'));
+			}
+
+			const bundle = buildDeleteMessageBundle({
+				messageTransactionHash: deleteTarget.txHash,
+				recipientAddress: recipientValidation.data,
+				baseTokenAddress
+			});
+
+			const signerAccount = assertSignerAccount(client.account);
+			const builder = client.initBuilder();
+			await applyBuilderPlanAsync(builder, bundle.plan, {
+				account: client.account,
+				signer: signerAccount
+			});
+
+			await client.publishBuilder(builder);
+		} catch (e) {
+			const errorMessage = e instanceof Error ? e.message : t('messaging.dialog.delete.error');
+			alert(errorMessage);
+		} finally {
+			setDeleteTarget(null);
+		}
+	}, [account, client, deleteTarget, normalizedAddress, t]);
 
 	// Helper to determine bubble rounding classes based on neighbors
 	const getBubbleRounding = (index: number): string => {
@@ -295,29 +538,201 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 			</div>
 
 			<div className="messenger-bubbles-container scrollbar-hide">
-				{messages.map((msg, idx) => (
-					<div
-						key={msg.txHash || msg.timestamp}
-						className={`messenger-bubble-row ${msg.isOwn ? 'is-own' : 'is-them'}`}
-					>
-						<div
-							className={`messenger-bubble ${msg.isOwn ? 'messenger-bubble-me' : 'messenger-bubble-them'} ${getBubbleRounding(idx)}`}
-							title={new Date(msg.timestamp).toLocaleString()}
-						>
-							<div>{msg.content}</div>
-							{msg.isOwn && idx === messages.length - 1 && (
-								<div className="messenger-bubble-status">
-									{msg.status === 'sent' && <Check size={10} />}
-									{msg.status === 'delivered' && <CheckCheck size={10} />}
-								</div>
-							)}
+				{pinnedMessage ? (
+					<div className="messenger-pinned-bar">
+						<div className="messenger-pinned-body">
+							<span className="messenger-pinned-label">{t('messaging.pinned.label')}</span>
+							<span className="messenger-pinned-content">{getDisplayContent(pinnedMessage)}</span>
 						</div>
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon"
+							className="messenger-pinned-action"
+							aria-label={t('messaging.pinned.unpin')}
+							onClick={() => { void handleTogglePinned(pinnedMessage); }}
+						>
+							<X size={14} />
+						</Button>
 					</div>
-				))}
+				) : null}
+				{messages.map((msg, idx) => {
+					const replySnippet = resolveReplySnippet(msg.replyTo);
+					const displayContent = getDisplayContent(msg);
+					const isPinned = Boolean(msg.pinnedAt);
+					const isPending = isPendingTxHash(msg.txHash);
+					const canDelete = msg.isOwn && !isPending;
+					const canQuote = !msg.isOwn && !isPending;
+					const canCopy = !msg.isHidden;
+
+					return (
+						<DropdownMenu
+							key={msg.txHash || msg.timestamp}
+							open={contextMenuId === msg.txHash}
+							onOpenChange={(open) => {
+								if (!open) {
+									setContextMenuId(null);
+								}
+							}}
+						>
+							<DropdownMenuTrigger asChild>
+								<div
+									className={`messenger-bubble-row ${msg.isOwn ? 'is-own' : 'is-them'}`}
+									onContextMenu={(event) => handleContextMenuOpen(event, msg)}
+								>
+									<div
+										className={`messenger-bubble ${msg.isOwn ? 'messenger-bubble-me' : 'messenger-bubble-them'} ${getBubbleRounding(idx)}`}
+										title={new Date(msg.timestamp).toLocaleString()}
+									>
+										{replySnippet ? (
+											<div className="messenger-reply-snippet">
+												<span className="messenger-reply-label">{t('messaging.replying.label')}</span>
+												<span className="messenger-reply-text">{replySnippet}</span>
+											</div>
+										) : null}
+										<div className={msg.isHidden ? 'messenger-bubble-hidden' : undefined}>{displayContent}</div>
+										{msg.reaction ? (
+											<div
+												className="messenger-bubble-reaction"
+												aria-label={t('messaging.reaction.label')}
+											>
+												{msg.reaction}
+											</div>
+										) : null}
+										{msg.isOwn && idx === messages.length - 1 && (
+											<div className="messenger-bubble-status">
+												{msg.status === 'sent' && <Check size={10} />}
+												{msg.status === 'delivered' && <CheckCheck size={10} />}
+											</div>
+										)}
+									</div>
+								</div>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent sideOffset={6}>
+								{msg.isOwn ? (
+									<>
+										<DropdownMenuItem
+											disabled={!canDelete}
+											onSelect={() => {
+												handleRequestDelete(msg);
+											}}
+										>
+											{t('messaging.context.delete')}
+										</DropdownMenuItem>
+										<DropdownMenuSeparator />
+										<DropdownMenuItem
+											disabled={!canCopy}
+											onSelect={() => {
+												setContextMenuId(null);
+												void handleCopyText(msg);
+											}}
+										>
+											{t('messaging.context.copy')}
+										</DropdownMenuItem>
+										<DropdownMenuItem
+											onSelect={() => {
+												setContextMenuId(null);
+												void handleTogglePinned(msg);
+											}}
+										>
+											{isPinned ? t('messaging.context.unpin') : t('messaging.context.pin')}
+										</DropdownMenuItem>
+									</>
+								) : (
+									<>
+										<DropdownMenuSub>
+											<DropdownMenuSubTrigger>{t('messaging.context.react')}</DropdownMenuSubTrigger>
+											<DropdownMenuSubContent>
+												{EMOJI_OPTIONS.map((option) => (
+													<DropdownMenuItem
+														key={option.value}
+														onSelect={() => {
+															setContextMenuId(null);
+															void handleSetReaction(msg, option.value);
+														}}
+														aria-label={t(option.labelKey)}
+													>
+														<span aria-hidden="true">{option.value}</span>
+													</DropdownMenuItem>
+												))}
+												{msg.reaction ? (
+													<>
+														<DropdownMenuSeparator />
+														<DropdownMenuItem
+															onSelect={() => {
+																setContextMenuId(null);
+																void handleSetReaction(msg, null);
+															}}
+														>
+															{t('messaging.context.clearReaction')}
+														</DropdownMenuItem>
+													</>
+												) : null}
+											</DropdownMenuSubContent>
+										</DropdownMenuSub>
+										<DropdownMenuItem
+											onSelect={() => {
+												setContextMenuId(null);
+												void handleToggleHidden(msg);
+											}}
+										>
+											{msg.isHidden ? t('messaging.context.unhide') : t('messaging.context.hide')}
+										</DropdownMenuItem>
+										<DropdownMenuItem
+											disabled={!canQuote}
+											onSelect={() => {
+												handleQuoteReply(msg);
+											}}
+										>
+											{t('messaging.context.quote')}
+										</DropdownMenuItem>
+										<DropdownMenuItem
+											disabled={!canCopy}
+											onSelect={() => {
+												setContextMenuId(null);
+												void handleCopyText(msg);
+											}}
+										>
+											{t('messaging.context.copy')}
+										</DropdownMenuItem>
+										<DropdownMenuItem
+											onSelect={() => {
+												setContextMenuId(null);
+												void handleTogglePinned(msg);
+											}}
+										>
+											{isPinned ? t('messaging.context.unpin') : t('messaging.context.pin')}
+										</DropdownMenuItem>
+									</>
+								)}
+							</DropdownMenuContent>
+						</DropdownMenu>
+					);
+				})}
 				<div ref={bottomRef} />
 			</div>
 
 			<div className="messenger-input-bar">
+				{replyTargetId ? (
+					<div className="messenger-reply-bar">
+						<div className="messenger-reply-body">
+							<span className="messenger-reply-label">{t('messaging.replying.label')}</span>
+							<span className="messenger-reply-preview">
+								{replyTarget ? getDisplayContent(replyTarget) : t('messaging.replying.unavailable')}
+							</span>
+						</div>
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon"
+							className="messenger-reply-action"
+							aria-label={t('messaging.replying.clear')}
+							onClick={() => setReplyTargetId(null)}
+						>
+							<X size={14} />
+						</Button>
+					</div>
+				) : null}
 				<form
 					className="messenger-composer"
 					onSubmit={(e) => {
@@ -347,6 +762,38 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 					</Button>
 				</form>
 			</div>
+			<Dialog
+				open={Boolean(deleteTarget)}
+				onOpenChange={(open) => {
+					if (!open) {
+						setDeleteTarget(null);
+					}
+				}}
+			>
+				<DialogContent>
+					<DialogHeader>
+						<DialogTitle>{t('messaging.dialog.delete.title')}</DialogTitle>
+						<DialogDescription>{t('messaging.dialog.delete.body')}</DialogDescription>
+					</DialogHeader>
+					<DialogFooter>
+						<Button
+							type="button"
+							variant="ghost"
+							onClick={() => setDeleteTarget(null)}
+						>
+							{t('messaging.dialog.delete.cancel')}
+						</Button>
+						<Button
+							type="button"
+							variant="primary"
+							onClick={() => { void handleConfirmDelete(); }}
+						>
+							{t('messaging.dialog.delete.confirm')}
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 		</div>
 	);
 };
+

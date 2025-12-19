@@ -29,10 +29,13 @@ import {
 	getDefaultResolverConfig
 } from '~/lib/platform/keeta-anchor';
 import { z } from 'zod';
+import { keccak_256 } from '@noble/hashes/sha3.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
 import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
 import { getWalletSettings } from '~/lib/settings';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
+
 // Use provider unlock to ensure client/account are restored correctly
 // Duplicate import removed
 import {
@@ -194,9 +197,57 @@ const DEFAULT_PAYOUT_METHOD_ID: PayoutMethodId = 'keeta-internal';
 
 type PayoutFilter = 'all' | 'network' | 'bank';
 
+const EVM_ADDRESS_REGEX = /^0x[0-9a-fA-F]{40}$/;
+
+const getEip55ChecksumAddress = (address: string): string => {
+	const stripped = address.replace(/^0x/, '');
+	const lower = stripped.toLowerCase();
+	const hash = bytesToHex(keccak_256(new TextEncoder().encode(lower)));
+	let out = '0x';
+
+	for (let idx = 0; idx < lower.length; idx += 1) {
+		const char = lower[idx] ?? '';
+		if (char >= '0' && char <= '9') {
+			out += char;
+			continue;
+		}
+		const nibble = Number.parseInt(hash[idx] ?? '0', 16);
+		out += nibble >= 8 ? char.toUpperCase() : char;
+	}
+
+	return out;
+};
+
+const isValidEvmAddress = (value: string): boolean => {
+	if (!EVM_ADDRESS_REGEX.test(value)) {
+		return false;
+	}
+
+	const stripped = value.slice(2);
+	if (/^0{40}$/.test(stripped)) {
+		return false;
+	}
+
+	const lower = `0x${stripped.toLowerCase()}`;
+	const upper = `0x${stripped.toUpperCase()}`;
+	if (value === lower || value === upper) {
+		return true;
+	}
+
+	return value === getEip55ChecksumAddress(value);
+};
+
 const EvmAddressSchema = z
 	.string()
-	.regex(/^0x[0-9a-fA-F]{40}$/, 'Enter a valid EVM address.');
+	.trim()
+	.superRefine((value, ctx) => {
+		if (!isValidEvmAddress(value)) {
+			ctx.addIssue({
+				code: z.ZodIssueCode.custom,
+				message: 'Enter a valid Base address.'
+			});
+		}
+	});
 
 const BeneficiaryNameSchema = z.string().trim().min(1, 'Beneficiary name is required.');
 const BankNameSchema = z.string().trim().min(1, 'Bank name is required.');
@@ -209,7 +260,6 @@ const BicSchema = z.string().trim().min(8, 'BIC is required.');
 export type SendStep = 'payout' | 'form' | 'review' | 'password' | 'processing' | 'result';
 
 const SEND_STEP_FLOW: readonly SendStep[] = ['payout', 'form', 'review', 'password', 'processing', 'result'];
-
 
 type SendFlowProps = {
 	accountAddress: string;
@@ -364,7 +414,6 @@ const isTokenRow = (token: TokenRow | null | undefined): token is TokenRow =>
 	Boolean(token && typeof token.token === 'string');
 
 // Utility function to prepare review data for tip transactions
-
 
 const ReviewAddressDisplay: React.FC<{
 	client: KeetaNet.UserClient | null;
@@ -594,10 +643,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 	useFocusTrap(contactMenuRef, isContactMenuOpen, 'send-flow.contact-menu');
 	useFocusTrap(tokenMenuRef, isTokenMenuOpen, 'send-flow.token-menu');
-
-	useEffect(() => () => {
-		isMountedRef.current = false;
-	}, []);
 
 	useEffect(() => {
 		const hasInitialData =
@@ -1055,7 +1100,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 			try {
 				const decimals = selectedToken.decimalPlaces ?? 0;
-				const fieldType = selectedToken.fieldType ?? 'decimalPlaces';
+				const fieldType: TokenFieldType = selectedToken.fieldType ?? 'decimalPlaces';
 				const parsedAmount = parseDecimalStringToBigInt(form.amount.trim(), decimals);
 
 				if (parsedAmount <= 0n) {
@@ -1129,9 +1174,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		return Boolean(form.bankDestination.iban.trim());
 	}, [bankConfig, form.amount, form.bankDestination, form.to, form.tokenAddress, isBankPayout, kycStatus]);
 
-
-
-	// Calculate operation fee for send operation
 	const amountBigInt = useMemo(() => {
 		if (!form.amount.trim() || !selectedToken) {
 			return undefined;
@@ -1433,8 +1475,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		});
 	};
 
-
-
 	const handleSelectToken = (token: TokenRow) => {
 		invalidateReviewIntegrity();
 		setForm((prev) => ({ ...prev, tokenAddress: token.token }));
@@ -1499,7 +1539,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 				const result = EvmAddressSchema.safeParse(recipient);
 				if (!result.success) {
 					const issue = result.error.issues[0];
-					nextErrors.to = issue?.message ?? 'Enter a valid EVM address.';
+					nextErrors.to = issue?.message ?? 'Enter a valid Base address.';
 				}
 			}
 		} else {
@@ -2109,7 +2149,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 					}
 				}
 
-
 				let optimisticRecord: Record<string, unknown> | undefined;
 
 				if (transactionHash && normalizedNetwork) {
@@ -2355,7 +2394,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		handleClose
 	]);
 
-
 	useEffect(() => {
 		if (onFooterChange) {
 			onFooterChange(footerContent);
@@ -2376,6 +2414,12 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 	};
 
+	const visibleContacts = useMemo(() => {
+		if (selectedPayoutMethod.id === 'base-anchor') {
+			return contacts.filter((contact) => contact.network === 'base');
+		}
+		return contacts;
+	}, [contacts, selectedPayoutMethod.id]);
 
 	const renderTokenIcon = (token: TokenRow) => {
 		const tokenIcon = token.metadata ? getTokenIconFromMetadata(token.metadata) : null;
@@ -2394,8 +2438,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			</div>
 		);
 	};
-
-
 
 	const renderStep = (stepToRender: SendStep) => {
 		if (stepToRender === 'payout') {
@@ -2430,7 +2472,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 
 		if (stepToRender === 'form') {
-
 			return (
 				<form id="send-form" className="page-form send-form token-form" onSubmit={handleReview} noValidate>
 					<PopupPageHeader
@@ -2438,8 +2479,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 						subtitle="Send tokens from your wallet"
 					/>
 					<div className="token-form-fields">
-
-
 						<div className="token-field-section">
 							<h3 className="send-section-title">From</h3>
 							<FromSelector
@@ -2636,7 +2675,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 													client={client}
 													address={form.to}
 													fallbackName={form.toName}
-													network="keeta"
+													network={selectedPayoutMethod.id === 'base-anchor' ? 'base' : 'keeta'}
 												/>
 											</div>
 											<Button
@@ -2657,7 +2696,9 @@ const SendFlow: React.FC<SendFlowProps> = ({
 										<Input
 											type="text"
 											className="send-input"
-											placeholder="Enter a valid Keeta address"
+											placeholder={selectedPayoutMethod.id === 'base-anchor'
+												? 'Enter a valid Base address'
+												: 'Enter a valid Keeta address'}
 											value={form.to}
 											onChange={handleInputChange('to')}
 										/>
@@ -2669,8 +2710,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 									) : null}
 								</div>
 							</div>
-						)
-						}
+						)}
 
 						<div className="token-field-section">
 							<div className="send-section-header">
@@ -2716,8 +2756,8 @@ const SendFlow: React.FC<SendFlowProps> = ({
 						>
 							{errors.form ?? ''}
 						</div>
-					</div >
-				</form >
+					</div>
+				</form>
 			);
 		}
 
@@ -2752,7 +2792,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 											client={client}
 											address={reviewData.to}
 											fallbackName={reviewData.toName || (reviewData.to === accountAddress ? 'Self' : undefined)}
-											network="keeta" // Default assumption for simple sends
+											network={reviewData.payoutMethodId === 'base-anchor' ? 'base' : 'keeta'}
 										/>
 									</div>
 								</div>
@@ -2822,7 +2862,8 @@ const SendFlow: React.FC<SendFlowProps> = ({
 										)}
 									</div>
 								</div>
-							)}						</section>
+							)}
+						</section>
 					</div>
 
 				</div>
@@ -3016,7 +3057,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		return Math.round(((currentIndex + 1) / progressSteps.length) * 100);
 	}, [requirePasswordPerTransaction, step]);
 
-
 	return (
 		<PopupShellAction
 			title={getStepTitle(step)}
@@ -3027,7 +3067,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			className="send-flow-shell"
 		>
 			<div className="send-flow token-form-page" ref={containerRef}>
-
 
 				<div className={stageClasses.join(' ')} data-direction={stepDirection}>
 					<div className="send-flow-panel send-flow-panel--current sliding-panel sliding-panel--current">
@@ -3083,7 +3122,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 											</Button>
 										</li>
 										{/* Existing Contacts */}
-										{contacts.map((contact) => (
+										{visibleContacts.map((contact) => (
 											<li key={contact.address}>
 												<CachedContactItem
 													contact={contact}

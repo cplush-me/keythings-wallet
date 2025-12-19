@@ -1,6 +1,6 @@
-
 import { z } from 'zod';
 import type { BuilderPlan } from './builder-plan';
+import { Account } from '../keeta-sdk';
 
 /**
  * Schema for message deletion request
@@ -16,6 +16,7 @@ export type DeleteMessageIntent = z.infer<typeof DeleteMessageIntentSchema>;
 interface BuildDeleteMessageInput {
 	messageTransactionHash: string;
 	recipientAddress: string; // Required to notify the other party
+	baseTokenAddress: string;
 	reason?: string;
 }
 
@@ -28,6 +29,29 @@ export function buildDeleteMessageBundle(input: BuildDeleteMessageInput): {
 	intent: DeleteMessageIntent;
 	plan: BuilderPlan;
 } {
+	const recipientAddress = input.recipientAddress.trim();
+	if (!recipientAddress) {
+		throw (new Error('Recipient address is required'));
+	}
+	try {
+		Account.fromPublicKeyString(recipientAddress);
+	} catch {
+		throw (new Error('Recipient address is invalid'));
+	}
+
+	const baseTokenAddress = input.baseTokenAddress.trim();
+	if (!baseTokenAddress) {
+		throw (new Error('Token address is required'));
+	}
+	try {
+		const tokenAccount = Account.fromPublicKeyString(baseTokenAddress);
+		if (tokenAccount.keyType !== Account.AccountKeyAlgorithm.TOKEN) {
+			throw (new Error('Provided token identifier is not a token account'));
+		}
+	} catch {
+		throw (new Error('Token address is invalid'));
+	}
+
 	const intent: DeleteMessageIntent = {
 		kind: 'deleteMessage',
 		messageTransactionHash: input.messageTransactionHash,
@@ -51,9 +75,8 @@ export function buildDeleteMessageBundle(input: BuildDeleteMessageInput): {
 			{ op: 'updateAccounts', accountRef: 'account', signerRef: 'signer' },
 			{
 				op: 'send',
-				toAddress: input.recipientAddress,
-				// Token address is empty string to signal "use base token" or resolve at runtime
-				tokenAddress: '',
+				toAddress: recipientAddress,
+				tokenAddress: baseTokenAddress,
 				amount: '1', // Min amount carrier
 				memo: memo
 			}

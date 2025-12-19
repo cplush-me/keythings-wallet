@@ -63,10 +63,28 @@ export function buildSendMessageBundle(input: BuildSendMessageInput): {
 		throw (new Error('Recipient address is invalid'));
 	}
 
+	const baseTokenAddress = input.baseTokenAddress.trim();
+	const tokenAddressOverride = input.tokenAddress?.trim();
+	const resolvedTokenAddress = tokenAddressOverride && tokenAddressOverride.length > 0
+		? tokenAddressOverride
+		: baseTokenAddress;
+	if (!resolvedTokenAddress) {
+		throw (new Error('Token address is required'));
+	}
+
+	try {
+		const tokenAccount = Account.fromPublicKeyString(resolvedTokenAddress);
+		if (tokenAccount.keyType !== Account.AccountKeyAlgorithm.TOKEN) {
+			throw (new Error('Provided token identifier is not a token account'));
+		}
+	} catch {
+		throw (new Error('Token address is invalid'));
+	}
+
 	const intent: SendMessageIntent = {
 		kind: 'sendMessage',
 		recipientAddress,
-		tokenAddress: input.tokenAddress,
+		tokenAddress: tokenAddressOverride && tokenAddressOverride.length > 0 ? tokenAddressOverride : undefined,
 		encryptedPayload: input.encryptedPayload
 	};
 
@@ -78,7 +96,6 @@ export function buildSendMessageBundle(input: BuildSendMessageInput): {
 	if (!externalValidated.success) {
 		throw (new Error('Message payload has invalid characters'));
 	}
-	const tokenAddress = input.tokenAddress ?? input.baseTokenAddress;
 
 	const plan: BuilderPlan = {
 		v: 1,
@@ -87,7 +104,7 @@ export function buildSendMessageBundle(input: BuildSendMessageInput): {
 			{
 				op: 'send',
 				toAddress: recipientAddress,
-				tokenAddress: tokenAddress,
+				tokenAddress: resolvedTokenAddress,
 				amount: '1', // 1 atomic unit carrier
 				memo: memo
 			}

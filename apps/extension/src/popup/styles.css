@@ -66,6 +66,4 @@
 /* ==========================================================================
    TAILWIND - Utility classes (must be last)
    ========================================================================== */
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss/utilities";
