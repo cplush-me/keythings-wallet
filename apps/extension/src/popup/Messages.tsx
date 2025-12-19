@@ -1,15 +1,17 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import type { ReactNode } from 'react';
+
 import type { UserClient } from '~/lib/platform/keetanet-client';
 import { db, ConversationCacheDB } from '../lib/db';
 import { safeParseConversationCacheEntries } from '../lib/messaging-cache';
 import { Search, MessageSquare, Users, Loader2 } from 'lucide-react';
 import { Button } from '@keythings/extension-ui';
-import { timeAgo } from '~/lib/history-types';
-import { useUserClient } from '~/lib/use-user-client';
-import { useContactProfile } from '~/lib/profile-cache';
 import { getContacts, type ContactRecord } from '~/lib/contacts';
-import { getNetworkIconUrl, NETWORK_ICONS } from './lib/assets';
+import { useContactProfile } from '~/lib/profile-cache';
+import { useUserClient } from '~/lib/use-user-client';
+import { timeAgo } from '~/lib/history-types';
 import { MessagingService } from '../lib/messaging-service';
+import { getNetworkIconUrl, NETWORK_ICONS } from './lib/assets';
 
 interface MessagesProps {
 	onSelectConversation: (address: string) => void;
@@ -145,8 +147,32 @@ const ContactListItem: React.FC<{
 	);
 });
 
+const InboxEmptyState: React.FC<{
+	icon: ReactNode;
+	title: string;
+	description: string;
+	actionLabel?: string;
+	onAction?: () => void;
+}> = ({ icon, title, description, actionLabel, onAction }) => (
+	<div className="empty-state messenger-empty-state">
+		<div className="empty-state-icon messenger-empty-icon" aria-hidden="true">
+			{icon}
+		</div>
+		<div className="messenger-empty-copy">
+			<h3 className="empty-state-title">{title}</h3>
+			<p className="empty-state-description">{description}</p>
+		</div>
+		{actionLabel && onAction ? (
+			<Button variant="primary" onClick={onAction} className="empty-state-cta" size="sm">
+				{actionLabel}
+			</Button>
+		) : null}
+	</div>
+);
+
 export const Messages: React.FC<MessagesProps> = ({ onSelectConversation, onNewMessage }) => {
 	const { client, accountAddress } = useUserClient();
+
 	const [activeTab, setActiveTab] = useState<'chats' | 'contacts'>('chats');
 	const [conversations, setConversations] = useState<ConversationCacheDB[]>([]);
 	const [contacts, setContacts] = useState<ContactRecord[]>([]);
@@ -274,28 +300,19 @@ export const Messages: React.FC<MessagesProps> = ({ onSelectConversation, onNewM
 					</div>
 				) : activeTab === 'chats' ? (
 					conversations.length === 0 ? (
-						<div className="flex flex-col items-center justify-center h-[40vh] text-muted space-y-4 px-6">
-							<div className="w-16 h-16 rounded-full bg-surface-raised flex items-center justify-center border border-glass-border shadow-sm text-muted/40">
-								<MessageSquare size={32} />
-							</div>
-							<div className="text-center">
-								<h3 className="font-semibold text-lg text-text mb-1">No chats yet</h3>
-								<p className="text-xs opacity-70 leading-relaxed">
-									Your messages will appear here after someone contacts you or you start a new conversation.
-								</p>
-							</div>
-							<Button
-								variant="primary"
-								onClick={onNewMessage}
-								className="px-6 rounded-full h-9 text-sm mt-2"
-							>
-								Start a Chat
-							</Button>
-						</div>
+						<InboxEmptyState
+							icon={<MessageSquare size={28} />}
+							title="No chats yet"
+							description="Your messages will appear here after someone contacts you or you start a new conversation."
+							actionLabel="Start a Chat"
+							onAction={onNewMessage}
+						/>
 					) : filteredConversations.length === 0 ? (
-						<div className="flex flex-col items-center justify-center h-[20vh] text-muted">
-							<p className="text-sm">No matching chats</p>
-						</div>
+						<InboxEmptyState
+							icon={<Search size={24} />}
+							title="No matching chats"
+							description="Try a different name or address."
+						/>
 					) : (
 						<div className="messenger-list">
 							{filteredConversations.map((conv) => (
@@ -310,24 +327,19 @@ export const Messages: React.FC<MessagesProps> = ({ onSelectConversation, onNewM
 					)
 				) : (
 					contacts.length === 0 ? (
-						<div className="flex flex-col items-center justify-center h-[40vh] text-muted space-y-4 px-6">
-							<div className="w-16 h-16 rounded-full bg-surface-raised flex items-center justify-center border border-glass-border shadow-sm text-muted/40">
-								<Users size={32} />
-							</div>
-							<div className="text-center">
-								<h3 className="font-semibold text-lg text-text mb-1">No contacts</h3>
-								<p className="text-xs opacity-70 leading-relaxed">
-									Add contacts to find them easily here.
-								</p>
-							</div>
-							<Button variant="primary" onClick={onNewMessage} className="px-6 rounded-full h-9 text-sm mt-2">
-								Add Contact
-							</Button>
-						</div>
+						<InboxEmptyState
+							icon={<Users size={28} />}
+							title="No contacts"
+							description="Add contacts so you can start conversations faster."
+							actionLabel="Add Contact"
+							onAction={onNewMessage}
+						/>
 					) : filteredContacts.length === 0 ? (
-						<div className="flex flex-col items-center justify-center h-[20vh] text-muted">
-							<p className="text-sm">No matching contacts</p>
-						</div>
+						<InboxEmptyState
+							icon={<Search size={24} />}
+							title="No matching contacts"
+							description="No contacts matched your search."
+						/>
 					) : (
 						<div className="messenger-list">
 							{filteredContacts.map((contact) => (
