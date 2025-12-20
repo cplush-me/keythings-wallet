@@ -2,12 +2,13 @@
 import '~/lib/zod-config';
 
 import {
-	decryptSeed,
-	encryptSeed,
-	migrateStoredSecret,
-	secureStoreGet,
-	secureStoreRemove,
-	secureStoreSet,
+	decryptSeedEffect,
+	encryptSeedEffect,
+	migrateStoredSecretEffect,
+	runSecureStoreEffect,
+	secureStoreGetEffect,
+	secureStoreRemoveEffect,
+	secureStoreSetEffect,
 	type DecryptedSecret,
 	type NormalisedStoredSecret,
 	type StoredSecret
@@ -212,29 +213,29 @@ const handleRequest = async (
 		case 'secureStoreGet': {
 			const p = payload as StructuredPayloadMap['secureStoreGet'];
 			const { key } = p;
-			return (await secureStoreGet(key));
+			return (await runSecureStoreEffect(secureStoreGetEffect(key)));
 		}
 		case 'secureStoreSet': {
 			const p = payload as StructuredPayloadMap['secureStoreSet'];
 			const { key, secret } = p;
-			await secureStoreSet(key, secret);
+			await runSecureStoreEffect(secureStoreSetEffect(key, secret));
 			return (undefined);
 		}
 		case 'secureStoreRemove': {
 			const p = payload as StructuredPayloadMap['secureStoreRemove'];
 			const { key } = p;
-			await secureStoreRemove(key);
+			await runSecureStoreEffect(secureStoreRemoveEffect(key));
 			return (undefined);
 		}
 		case 'encryptSeed': {
 			const p = payload as StructuredPayloadMap['encryptSeed'];
 			const { seed, password, mnemonic } = p;
-			return (await encryptSeed(new Uint8Array(seed), password, mnemonic));
+			return (await runSecureStoreEffect(encryptSeedEffect(new Uint8Array(seed), password, mnemonic)));
 		}
 		case 'decryptSeed': {
 			const p = payload as StructuredPayloadMap['decryptSeed'];
 			const { secret, password } = p;
-			return (await decryptSeed(secret, password));
+			return (await runSecureStoreEffect(decryptSeedEffect(secret, password)));
 		}
 		case 'migrateStoredSecret': {
 			const p = payload as StructuredPayloadMap['migrateStoredSecret'];
@@ -249,7 +250,7 @@ const handleRequest = async (
 			if (!secretParse.success) {
 				throw (new Error('Invalid decrypted secret format'));
 			}
-			await migrateStoredSecret(key, password, secretParse.data);
+			await runSecureStoreEffect(migrateStoredSecretEffect(key, password, secretParse.data));
 			return (undefined);
 		}
 		default: {

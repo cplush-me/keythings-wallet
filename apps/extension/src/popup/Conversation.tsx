@@ -25,7 +25,6 @@ import {
 	OnChainMessagePayload,
 	bytesToBase64,
 	buildSendMessageBundle,
-	buildDeleteMessageBundle,
 	applyBuilderPlanAsync
 } from '@keetanetwork/wallet-core';
 import { assertSignerAccount } from '../lib/keeta-account-types';
@@ -450,7 +449,7 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 	}, []);
 
 	const handleConfirmDelete = useCallback(async () => {
-		if (!deleteTarget || !client || !account) {
+		if (!deleteTarget) {
 			setDeleteTarget(null);
 			return;
 		}
@@ -465,41 +464,35 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 			return;
 		}
 
+		const placeholder = t('messaging.hidden.placeholder');
+
 		try {
-			const recipientValidation = KeetaAddressSchema.safeParse(normalizedAddress);
-			if (!recipientValidation.success) {
-				throw new Error(recipientValidation.error.issues[0]?.message ?? t('messaging.dialog.delete.error'));
-			}
+			await db.transaction('rw', db.messageCache, db.conversationCache, async () => {
+				await db.messageCache.update(deleteTarget.txHash, {
+					content: placeholder,
+					isHidden: true
+				});
 
-			const baseTokenAddress =
-				(client.baseToken?.publicKeyString?.toString?.() as string | undefined) ??
-				(client.baseToken?.publicKeyString?.get?.() as string | undefined) ??
-				'';
-			if (!baseTokenAddress.trim()) {
-				throw new Error(t('messaging.dialog.delete.baseTokenMissing'));
-			}
-
-			const bundle = buildDeleteMessageBundle({
-				messageTransactionHash: deleteTarget.txHash,
-				recipientAddress: recipientValidation.data,
-				baseTokenAddress
+				const conversationKey: [MessageCacheDB['network'], string] = [
+					deleteTarget.network,
+					normalizedAddress
+				];
+				const conversation = await db.conversationCache.get(conversationKey);
+				if (conversation && conversation.lastTimestamp === deleteTarget.timestamp) {
+					await db.conversationCache.update(conversationKey, { lastMessage: placeholder });
+				}
 			});
 
-			const signerAccount = assertSignerAccount(client.account);
-			const builder = client.initBuilder();
-			await applyBuilderPlanAsync(builder, bundle.plan, {
-				account: client.account,
-				signer: signerAccount
+			updateMessageState(deleteTarget.txHash, {
+				content: placeholder,
+				isHidden: true
 			});
-
-			await client.publishBuilder(builder);
-		} catch (e) {
-			const errorMessage = e instanceof Error ? e.message : t('messaging.dialog.delete.error');
-			alert(errorMessage);
+		} catch {
+			alert(t('messaging.dialog.delete.error'));
 		} finally {
 			setDeleteTarget(null);
 		}
-	}, [account, client, deleteTarget, normalizedAddress, t]);
+	}, [deleteTarget, normalizedAddress, t, updateMessageState]);
 
 	// Helper to determine bubble rounding classes based on neighbors
 	const getBubbleRounding = (index: number): string => {

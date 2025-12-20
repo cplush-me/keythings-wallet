@@ -7,6 +7,7 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { Effect } from 'effect';
 import {
 	recordSecurityEvent,
 	loadSecurityEventLog,
@@ -34,9 +35,16 @@ let mockSet = vi.fn();
 let mockRemove = vi.fn();
 
 vi.mock('~/lib/secure-store', () => ({
-	get secureStoreGet() { return (mockGet); },
-	get secureStoreSet() { return (mockSet); },
-	get secureStoreRemove() { return (mockRemove); }
+	runSecureStoreEffect: <A>(effect: Effect.Effect<A, never, never>): Promise<A> => Effect.runPromise(effect),
+	secureStoreGetEffect: (key: string) => Effect.tryPromise(async () => mockGet(key)),
+	secureStoreSetEffect: (key: string, secret: unknown) =>
+		Effect.tryPromise(async () => {
+			await mockSet(key, secret);
+		}),
+	secureStoreRemoveEffect: (key: string) =>
+		Effect.tryPromise(async () => {
+			await mockRemove(key);
+		})
 }));
 
 // Mock chrome API
@@ -53,6 +61,7 @@ beforeEach(() => {
 	mockRemove = vi.fn();
 
 	vi.clearAllMocks();
+	mockChromeStorage.local.remove.mockClear();
 	global.chrome = { storage: mockChromeStorage } as any;
 
 	// Mock crypto.subtle and crypto.getRandomValues

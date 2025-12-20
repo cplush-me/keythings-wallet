@@ -1,4 +1,5 @@
 import { argon2idAsync } from '@noble/hashes/argon2.js';
+import { Context, Data, Effect } from 'effect';
 import { hexStringToBytes, normaliseMnemonic, normaliseSeedString, seedBytesToString } from './keeta-utils';
 import { secureLogger } from './secure-logger';
 import { safeParseJson } from './safe-json';
@@ -25,6 +26,16 @@ type SecretPayloadV2 = {
 	createdAt?: number;
 };
 
+type SecureStoreErrorKind = 'db' | 'crypto';
+
+export class SecureStoreOperationError extends Data.TaggedError('SecureStoreOperationError')<{
+	operation: string;
+	kind: SecureStoreErrorKind;
+	cause?: unknown;
+}> {}
+
+export type SecureStoreEffectError = SecureStoreOperationError;
+
 export type DecryptedSecret = {
 	seed: Uint8Array;
 	seedHex: string;
@@ -32,6 +43,19 @@ export type DecryptedSecret = {
 	/** Indicates whether the stored record needs to be rewritten without legacy fields. */
 	needsMigration: boolean;
 };
+
+export const SECURE_STORE_SECRET_MISSING = 'secure-store:secret-missing';
+
+export interface SecureStoreService {
+	get: (key: string) => Effect.Effect<NormalisedStoredSecret | null, SecureStoreEffectError>;
+	set: (key: string, secret: StoredSecret) => Effect.Effect<void, SecureStoreEffectError>;
+	remove: (key: string) => Effect.Effect<void, SecureStoreEffectError>;
+	encrypt: (seed: Uint8Array, password: string, mnemonic?: string) => Effect.Effect<StoredSecret, SecureStoreEffectError>;
+	decrypt: (secret: NormalisedStoredSecret, password: string) => Effect.Effect<DecryptedSecret, SecureStoreEffectError>;
+	migrate: (key: string, password: string, decrypted: DecryptedSecret) => Effect.Effect<void, SecureStoreEffectError>;
+}
+
+export const SecureStoreServiceTag = Context.GenericTag<SecureStoreService>('SecureStoreService');
 
 // Type guard for checking if a value is a plain object (used for metadata parsing)
 const isRecord = (value: unknown): value is { [key: string]: unknown } =>
@@ -350,7 +374,7 @@ async function deriveKey(password: string, salt: Uint8Array) {
 	}
 }
 
-export async function secureStoreSet(key: string, secret: StoredSecret) {
+async function secureStoreSetInternal(key: string, secret: StoredSecret) {
 	const masterKey = await getMasterKey();
 	const iv = crypto.getRandomValues(new Uint8Array(12));
 	const payload = serializeSecret(secret);
@@ -369,7 +393,7 @@ export async function secureStoreSet(key: string, secret: StoredSecret) {
 	await removeLegacySecret(`${STORAGE_KEY_PREFIX}${key}`);
 }
 
-export async function encryptSeed(seed: Uint8Array, password: string, mnemonic?: string): Promise<StoredSecret> {
+async function encryptSeedInternal(seed: Uint8Array, password: string, mnemonic?: string): Promise<StoredSecret> {
 	const salt = crypto.getRandomValues(new Uint8Array(16));
 	const iv = crypto.getRandomValues(new Uint8Array(12));
 	const key = await deriveKey(password, salt);
@@ -390,7 +414,7 @@ export async function encryptSeed(seed: Uint8Array, password: string, mnemonic?:
 	});
 }
 
-export async function decryptSeed(
+async function decryptSeedInternal(
 	stored: NormalisedStoredSecret,
 	password: string
 ): Promise<DecryptedSecret> {
@@ -427,7 +451,7 @@ export async function decryptSeed(
 	});
 }
 
-export async function migrateStoredSecret(
+async function migrateStoredSecretInternal(
 	key: string,
 	password: string,
 	decrypted: DecryptedSecret
@@ -438,17 +462,14 @@ export async function migrateStoredSecret(
 
 	const seedCopy = new Uint8Array(decrypted.seed);
 	try {
-		const updatedSecret = await encryptSeed(seedCopy, password, decrypted.mnemonic);
-		await secureStoreSet(key, updatedSecret);
-	} catch (error) {
-		secureLogger.warn('Failed to migrate wallet secret to latest format:', error);
+		const updatedSecret = await encryptSeedInternal(seedCopy, password, decrypted.mnemonic);
+		await secureStoreSetInternal(key, updatedSecret);
 	} finally {
 		seedCopy.fill(0);
 	}
 }
 
-
-export async function secureStoreGet(key: string): Promise<NormalisedStoredSecret | null> {
+async function secureStoreGetInternal(key: string): Promise<NormalisedStoredSecret | null> {
 	const record = await getSecretRecord(`${STORAGE_KEY_PREFIX}${key}`);
 	if (!record) {
 		const legacy = await getLegacySecret(`${STORAGE_KEY_PREFIX}${key}`);
@@ -456,7 +477,7 @@ export async function secureStoreGet(key: string): Promise<NormalisedStoredSecre
 			return (null);
 		}
 
-		await secureStoreSet(key, legacy);
+		await secureStoreSetInternal(key, legacy);
 		return (normaliseStoredSecret(legacy));
 	}
 
@@ -481,6 +502,69 @@ export async function secureStoreGet(key: string): Promise<NormalisedStoredSecre
 	}
 }
 
-export async function secureStoreRemove(key: string) {
+async function secureStoreRemoveInternal(key: string) {
 	await deleteSecretRecord(`${STORAGE_KEY_PREFIX}${key}`);
 }
+
+const effectify = <A>(
+	operation: string,
+	kind: SecureStoreErrorKind,
+	action: () => Promise<A>
+): Effect.Effect<A, SecureStoreEffectError> =>
+	Effect.tryPromise({
+		try: action,
+		catch: (cause) => new SecureStoreOperationError({ operation, kind, cause })
+	});
+
+const secureStoreServiceLive: SecureStoreService = {
+	get: (key) => effectify('secureStoreGet', 'db', () => secureStoreGetInternal(key)),
+	set: (key, secret) => effectify('secureStoreSet', 'db', () => secureStoreSetInternal(key, secret)),
+	remove: (key) => effectify('secureStoreRemove', 'db', () => secureStoreRemoveInternal(key)),
+	encrypt: (seed, password, mnemonic) => effectify('encryptSeed', 'crypto', () => encryptSeedInternal(seed, password, mnemonic)),
+	decrypt: (secret, password) => effectify('decryptSeed', 'crypto', () => decryptSeedInternal(secret, password)),
+	migrate: (key, password, decrypted) => effectify('migrateStoredSecret', 'db', () => migrateStoredSecretInternal(key, password, decrypted))
+};
+
+export const provideSecureStore = <A>(
+	effect: Effect.Effect<A, SecureStoreEffectError, SecureStoreService>
+): Effect.Effect<A, SecureStoreEffectError> => Effect.provideService(effect, SecureStoreServiceTag, secureStoreServiceLive);
+
+export const runSecureStoreEffect = <A>(
+	effect: Effect.Effect<A, SecureStoreEffectError, SecureStoreService>
+): Promise<A> => Effect.runPromise(provideSecureStore(effect));
+
+export const secureStoreSetEffect = (key: string, secret: StoredSecret) =>
+	SecureStoreServiceTag.pipe(Effect.flatMap((service) => service.set(key, secret)));
+
+export const secureStoreSet = (key: string, secret: StoredSecret) =>
+	runSecureStoreEffect(secureStoreSetEffect(key, secret));
+
+export const encryptSeedEffect = (seed: Uint8Array, password: string, mnemonic?: string) =>
+	SecureStoreServiceTag.pipe(Effect.flatMap((service) => service.encrypt(seed, password, mnemonic)));
+
+export const encryptSeed = (seed: Uint8Array, password: string, mnemonic?: string): Promise<StoredSecret> =>
+	runSecureStoreEffect(encryptSeedEffect(seed, password, mnemonic));
+
+export const decryptSeedEffect = (stored: NormalisedStoredSecret, password: string) =>
+	SecureStoreServiceTag.pipe(Effect.flatMap((service) => service.decrypt(stored, password)));
+
+export const decryptSeed = (stored: NormalisedStoredSecret, password: string): Promise<DecryptedSecret> =>
+	runSecureStoreEffect(decryptSeedEffect(stored, password));
+
+export const migrateStoredSecretEffect = (key: string, password: string, decrypted: DecryptedSecret) =>
+	SecureStoreServiceTag.pipe(Effect.flatMap((service) => service.migrate(key, password, decrypted)));
+
+export const migrateStoredSecret = (key: string, password: string, decrypted: DecryptedSecret): Promise<void> =>
+	runSecureStoreEffect(migrateStoredSecretEffect(key, password, decrypted));
+
+export const secureStoreGetEffect = (key: string) =>
+	SecureStoreServiceTag.pipe(Effect.flatMap((service) => service.get(key)));
+
+export const secureStoreGet = (key: string): Promise<NormalisedStoredSecret | null> =>
+	runSecureStoreEffect(secureStoreGetEffect(key));
+
+export const secureStoreRemoveEffect = (key: string) =>
+	SecureStoreServiceTag.pipe(Effect.flatMap((service) => service.remove(key)));
+
+export const secureStoreRemove = (key: string): Promise<void> =>
+	runSecureStoreEffect(secureStoreRemoveEffect(key));

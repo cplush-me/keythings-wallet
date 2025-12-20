@@ -1,21 +1,29 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Effect } from 'effect';
 import type { sessionController as SessionControllerValue } from '~/background/session-controller';
 
 import { SESSION_STORAGE_KEY } from '~/lib/session-keys';
 
-vi.mock('~/lib/secure-store', () => ({
-	decryptSeed: vi.fn(async () => {
-		throw(new Error('INVALID_PASSWORD'));
-	}),
-	migrateStoredSecret: vi.fn(async () => undefined),
-	secureStoreGet: vi.fn(async () => ({
+const mockDecryptSeedEffect = vi.fn(() =>
+	Effect.fail(new Error('INVALID_PASSWORD'))
+);
+const mockMigrateStoredSecretEffect = vi.fn(() => Effect.succeed(undefined));
+const mockSecureStoreGetEffect = vi.fn(() =>
+	Effect.succeed({
 		version: 1,
 		saltB64: '',
 		ivB64: '',
 		dataB64: ''
-	})),
-	secureStoreSet: vi.fn(async () => undefined),
-	secureStoreRemove: vi.fn(async () => undefined)
+	})
+);
+
+vi.mock('~/lib/secure-store', () => ({
+	runSecureStoreEffect: <A>(effect: Effect.Effect<A, never, never>): Promise<A> => Effect.runPromise(effect),
+	decryptSeedEffect: mockDecryptSeedEffect,
+	migrateStoredSecretEffect: mockMigrateStoredSecretEffect,
+	secureStoreGetEffect: mockSecureStoreGetEffect,
+	secureStoreSetEffect: vi.fn(() => Effect.succeed(undefined)),
+	secureStoreRemoveEffect: vi.fn(() => Effect.succeed(undefined))
 }));
 
 const LOCK_EXPIRY_STORAGE_KEY = 'keeta.session.lock-expiry';

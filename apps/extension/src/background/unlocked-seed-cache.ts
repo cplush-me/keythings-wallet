@@ -1,5 +1,11 @@
-import { secureStoreGet, secureStoreRemove, secureStoreSet } from '../lib/secure-store';
-import type { NormalisedStoredSecret, StoredSecret } from '../lib/secure-store';
+import {
+	runSecureStoreEffect,
+	secureStoreGetEffect,
+	secureStoreRemoveEffect,
+	secureStoreSetEffect,
+	type NormalisedStoredSecret,
+	type StoredSecret
+} from '../lib/secure-store';
 import { UNLOCKED_SEED_SESSION_KEY } from '../lib/session-keys';
 import { safeParseJson } from '../lib/safe-json';
 import { secureLogger } from '../lib/secure-logger';
@@ -82,18 +88,18 @@ const storeWrapKey = async (keyBytes: Uint8Array): Promise<void> => {
 		createdAt: Date.now()
 	};
 
-	await secureStoreSet(SESSION_WRAP_KEY_ID, createStoredSecretFromPayload(payload));
+	await runSecureStoreEffect(secureStoreSetEffect(SESSION_WRAP_KEY_ID, createStoredSecretFromPayload(payload)));
 };
 
 const getWrapKey = async (): Promise<CryptoKey | null> => {
-	const stored = await secureStoreGet(SESSION_WRAP_KEY_ID);
+	const stored = await runSecureStoreEffect(secureStoreGetEffect(SESSION_WRAP_KEY_ID));
 	if (!stored) {
 		return(null);
 	}
 
 	const payload = decodeStoredSecretPayload(stored, WrapKeySchema, 'UnlockedSeedCache.getWrapKey');
 	if (!payload) {
-		await secureStoreRemove(SESSION_WRAP_KEY_ID);
+		await runSecureStoreEffect(secureStoreRemoveEffect(SESSION_WRAP_KEY_ID));
 		return(null);
 	}
 
@@ -102,7 +108,7 @@ const getWrapKey = async (): Promise<CryptoKey | null> => {
 		return(await crypto.subtle.importKey('raw', toCryptoBuffer(keyBytes), 'AES-GCM', false, ['encrypt', 'decrypt']));
 	} catch {
 		secureLogger.warn('[KeetaWallet] Failed to import session wrap key');
-		await secureStoreRemove(SESSION_WRAP_KEY_ID);
+		await runSecureStoreEffect(secureStoreRemoveEffect(SESSION_WRAP_KEY_ID));
 		return(null);
 	} finally {
 		keyBytes.fill(0);
@@ -110,7 +116,7 @@ const getWrapKey = async (): Promise<CryptoKey | null> => {
 };
 
 const clearWrapKey = async (): Promise<void> => {
-	await secureStoreRemove(SESSION_WRAP_KEY_ID);
+	await runSecureStoreEffect(secureStoreRemoveEffect(SESSION_WRAP_KEY_ID));
 };
 
 export const clearUnlockedSeedCache = async (): Promise<void> => {

@@ -3,7 +3,6 @@ export * from './profile-update';
 export * from './token-update-info';
 export * from './send';
 export * from './send-message';
-export * from './delete-message';
 export * from './update-permissions';
 export * from './storage-create';
 export * from './token-create';
