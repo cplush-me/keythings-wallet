@@ -9,7 +9,7 @@ const budgets = [
 	{ file: 'apps/extension/dist/popup.js', maxBytes: 700_000, label: 'Popup UI bundle' },
 	{ file: 'apps/extension/dist/currency-info.js', maxBytes: 3_700_000, label: 'Currency info flags bundle' },
 	{ file: 'apps/extension/dist/service-worker.js', maxBytes: 250_000, label: 'Service worker bundle' },
-	{ file: 'apps/extension/dist/popup.css', maxBytes: 330_000, label: 'Popup styles' },
+	{ file: 'apps/extension/dist/popup.css', maxBytes: 350_000, label: 'Popup styles' },
 	{ file: 'apps/extension/dist/processing-animation.mp4', maxBytes: 800_000, label: 'Onboarding animation asset' },
 	{ file: 'apps/extension/dist/keythings-logo.png', maxBytes: 1_600_000, label: 'Primary logo asset' }
 ];

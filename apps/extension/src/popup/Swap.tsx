@@ -44,7 +44,7 @@ const RECOMMENDED_RESOLVERS = [
 	}
 ];
 
-import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL } from './lib/assets';
+import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL, getCryptoIconUrl } from './lib/assets';
 
 const sanitizeAmount = (value: string): string => {
 	const trimmed = value.trim();
@@ -1247,8 +1247,11 @@ export default function Swap({
 	const renderTokenIcon = (token: TokenRow) => {
 		const tokenIcon = token.metadata ? getTokenIconFromMetadata(token.metadata) : null;
 		const icon = tokenIcon || (token.ticker === 'KTA' ? getBaseTokenIcon() : null);
+		const cryptoIconUrl = token.ticker ? getCryptoIconUrl(token.ticker) : undefined;
 		const fallbackIcon = !icon ? createFallbackTokenIcon(token.ticker || 'T') : null;
-		const src = icon ? getTokenIconDataUrl(icon) : fallbackIcon ? getTokenIconDataUrl(fallbackIcon) : null;
+		const src = icon
+			? getTokenIconDataUrl(icon)
+			: cryptoIconUrl ?? (fallbackIcon ? getTokenIconDataUrl(fallbackIcon) : null);
 		const fallbackLabel = token.ticker?.slice(0, 2).toUpperCase() || 'T';
 
 		if (src) {

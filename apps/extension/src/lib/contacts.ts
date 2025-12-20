@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { NETWORK_ICONS } from './network-icons';
 import { secureLogger } from './secure-logger';
 import { generateSecureIdentifier } from './secure-random';
 export type ContactNetwork = 'keeta' | 'base' | 'ethereum';
@@ -13,14 +14,10 @@ export type ContactRecord = {
 	updatedAt?: string;
 };
 
-const KEETA_NETWORK_ICON_URL = new URL('../../../../icons/keeta-logo.jpg', import.meta.url).href;
-const BASE_NETWORK_ICON_URL = new URL('../../../../icons/base-network-logo.png', import.meta.url).href;
-const ETHEREUM_NETWORK_ICON_URL = new URL('../../../../icons/ethereum-logo.png', import.meta.url).href;
-
 export const getContactNetworkIconUrl = (network?: ContactRecord['network']): string => {
-	if (network === 'base') {return (BASE_NETWORK_ICON_URL);}
-	if (network === 'ethereum') {return (ETHEREUM_NETWORK_ICON_URL);}
-	return (KEETA_NETWORK_ICON_URL);
+	if (network === 'base') {return (NETWORK_ICONS.base);}
+	if (network === 'ethereum') {return (NETWORK_ICONS.ethereum);}
+	return (NETWORK_ICONS.keeta);
 };
 
 const CONTACTS_KEY = 'keeta.contacts.v1';
