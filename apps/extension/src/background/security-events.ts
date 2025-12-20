@@ -1,11 +1,13 @@
 import { secureLogger } from '../lib/secure-logger';
 import { safeParseJson } from '../lib/safe-json';
 import {
-	secureStoreGet,
-	secureStoreRemove,
-	secureStoreSet
+	runSecureStoreEffect,
+	secureStoreGetEffect,
+	secureStoreRemoveEffect,
+	secureStoreSetEffect,
+	type NormalisedStoredSecret,
+	type StoredSecret
 } from '../lib/secure-store';
-import type { NormalisedStoredSecret, StoredSecret } from '../lib/secure-store';
 import { z } from 'zod';
 
 const SECURITY_EVENTS_KEY = 'keeta.security.events';
@@ -159,14 +161,14 @@ export const sanitizeEventDetails = async (
 };
 
 export const loadSecurityEventLog = async (): Promise<SecurityEventLog> => {
-	const stored = await secureStoreGet(SECURITY_EVENTS_KEY);
+	const stored = await runSecureStoreEffect(secureStoreGetEffect(SECURITY_EVENTS_KEY));
 	if (!stored) {
 		return ({ version: SECURITY_EVENT_LOG_VERSION, events: [] } satisfies SecurityEventLog);
 	}
 
 	const payload = parseSecurityEventSecret(stored);
 	if (!payload) {
-		await secureStoreRemove(SECURITY_EVENTS_KEY);
+		await runSecureStoreEffect(secureStoreRemoveEffect(SECURITY_EVENTS_KEY));
 		return ({ version: SECURITY_EVENT_LOG_VERSION, events: [] } satisfies SecurityEventLog);
 	}
 
@@ -181,7 +183,7 @@ export const saveSecurityEventLog = async (
 		version: SECURITY_EVENT_LOG_VERSION,
 		events: boundedEvents
 	};
-	await secureStoreSet(SECURITY_EVENTS_KEY, createSecurityEventSecret(payload));
+	await runSecureStoreEffect(secureStoreSetEffect(SECURITY_EVENTS_KEY, createSecurityEventSecret(payload)));
 };
 
 export const removePlainSecurityEventLog = async (): Promise<void> => {

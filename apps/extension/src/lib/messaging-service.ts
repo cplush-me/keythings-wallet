@@ -213,7 +213,8 @@ export class MessagingService {
 						);
 						if (ref && canDelete) {
 							await this.db.messageCache.update(ref, {
-								content: '🚫 message deleted',
+								content: 'Message hidden',
+								isHidden: true,
 								status: existing?.status ?? 'sent'
 							});
 						}

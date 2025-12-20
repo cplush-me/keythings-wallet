@@ -80,9 +80,10 @@ import {
 import { processTokenMetadata } from '../lib/token-service';
 import type { TokenMetadata } from '../lib/keeta-provider';
 import {
-	secureStoreGet,
-	secureStoreRemove,
-	secureStoreSet,
+	runSecureStoreEffect,
+	secureStoreGetEffect,
+	secureStoreRemoveEffect,
+	secureStoreSetEffect,
 	type NormalisedStoredSecret,
 	type StoredSecret
 } from '../lib/secure-store';
@@ -6381,18 +6382,18 @@ class WalletProviderHandler {
 
 	private async storeCapabilityTokenSecret(secretKey: string, token: string): Promise<void> {
 		const secret = this.createCapabilityTokenSecret(token);
-		await secureStoreSet(secretKey, secret);
+		await runSecureStoreEffect(secureStoreSetEffect(secretKey, secret));
 	}
 
 	private async readCapabilityTokenSecret(secretKey: string): Promise<string | null> {
-		const stored = await secureStoreGet(secretKey);
+		const stored = await runSecureStoreEffect(secureStoreGetEffect(secretKey));
 		if (!stored) {
 			return (null);
 		}
 
 		const token = this.parseCapabilityTokenSecret(stored);
 		if (!token) {
-			await secureStoreRemove(secretKey).catch((error: unknown) => {
+			await runSecureStoreEffect(secureStoreRemoveEffect(secretKey)).catch((error: unknown) => {
 				secureLogger.warn('Failed to remove corrupt capability token secret', { error, secretKey });
 			});
 			return (null);
@@ -6404,7 +6405,7 @@ class WalletProviderHandler {
 	private async deleteCapabilityTokenSecret(origin: string, capability: KeetaCapability): Promise<void> {
 		try {
 			const secretKey = await this.getCapabilitySecretKey(origin, capability);
-			await secureStoreRemove(secretKey);
+			await runSecureStoreEffect(secureStoreRemoveEffect(secretKey));
 		} catch (error) {
 			secureLogger.warn('Failed to delete capability token secret', { origin, capability, error });
 		}

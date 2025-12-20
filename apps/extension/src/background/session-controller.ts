@@ -1,8 +1,9 @@
 import { hexStringToBytes, normaliseMnemonic } from '../lib/keeta-utils';
 import {
-	decryptSeed,
-	migrateStoredSecret,
-	secureStoreGet
+	decryptSeedEffect,
+	migrateStoredSecretEffect,
+	runSecureStoreEffect,
+	secureStoreGetEffect
 } from '../lib/secure-store';
 import { SESSION_STORAGE_KEY } from '../lib/session-keys';
 import type { WalletMeta } from '../lib/wallet-store';
@@ -705,7 +706,7 @@ class SessionController {
 			});
 		}
 
-		const encryptedSeed = await secureStoreGet(wallet.id);
+		const encryptedSeed = await runSecureStoreEffect(secureStoreGetEffect(wallet.id));
 
 		if (!encryptedSeed) {
 			return({
@@ -719,8 +720,8 @@ class SessionController {
 		let previousUnlockedSeed: Uint8Array | null = this.unlockedSeed ? new Uint8Array(this.unlockedSeed) : null;
 
 		try {
-			const decrypted = await decryptSeed(encryptedSeed, password);
-			await migrateStoredSecret(wallet.id, password, decrypted);
+			const decrypted = await runSecureStoreEffect(decryptSeedEffect(encryptedSeed, password));
+			await runSecureStoreEffect(migrateStoredSecretEffect(wallet.id, password, decrypted));
 
 			try {
 				await this.applyUnlockSuccess({ seed: decrypted.seed, mnemonic: decrypted.mnemonic ?? null }, wallet.id);

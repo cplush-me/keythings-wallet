@@ -60,6 +60,7 @@ import { safeParseJson } from '~/lib/safe-json';
 import { convertImageSmart, getIconUrlFromResult } from '~/lib/image-to-svg';
 import { METADATA_CHAR_LIMIT, calculateMetadataSize, buildMetadataWithIcon, calculateIconBudget } from '~/lib/metadata-budget';
 import ActionButton from './components/ActionButton';
+import { useTokenStyles } from './hooks/useTokenStyles';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import SkeletonCard from './components/SkeletonCard';
 import BlockedAccounts from './BlockedAccounts';
@@ -214,7 +215,14 @@ const DEVELOPER_VIEW_ORDER: readonly DeveloperView[] = [
 	'past-distribution'
 ];
 
-const Developer: React.FC<DeveloperProps> = ({ onBack, initialView = 'token-detail', selectedToken: propselectedToken, onNavigateToAddContact }) => {
+const Developer: React.FC<DeveloperProps> = ({
+	onBack,
+	initialView = 'token-detail',
+	selectedToken: propselectedToken,
+	onNavigateToAddContact
+}) => {
+	useTokenStyles(true);
+
 	const { account, client, network } = useUserClient();
 	const { unlockSession } = useKeeta(state => ({ unlockSession: state.unlockSession }), shallow);
 	const mountedRef = useMountedRef();

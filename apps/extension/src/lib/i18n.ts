@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { getWalletSettings, type WalletLanguage } from './settings';
 
 const EN_MESSAGES = {
-	'messaging.context.delete': 'Delete message',
+	'messaging.context.delete': 'Delete for me',
 	'messaging.context.copy': 'Copy text',
 	'messaging.context.react': 'React',
 	'messaging.context.hide': 'Hide message',
@@ -11,12 +11,11 @@ const EN_MESSAGES = {
 	'messaging.context.pin': 'Pin message',
 	'messaging.context.unpin': 'Unpin message',
 	'messaging.context.clearReaction': 'Clear reaction',
-	'messaging.dialog.delete.title': 'Delete message?',
-	'messaging.dialog.delete.body': 'This sends a deletion request for this message.',
-	'messaging.dialog.delete.confirm': 'Delete',
+	'messaging.dialog.delete.title': 'Delete for me?',
+	'messaging.dialog.delete.body': 'This hides the message for you. The original stays on-chain.',
+	'messaging.dialog.delete.confirm': 'Delete for me',
 	'messaging.dialog.delete.cancel': 'Cancel',
-	'messaging.dialog.delete.baseTokenMissing': 'Base token is unavailable. Please reconnect your wallet and try again.',
-	'messaging.dialog.delete.error': 'Failed to delete message.',
+	'messaging.dialog.delete.error': 'Failed to hide message.',
 	'messaging.copy.error': 'Failed to copy text.',
 	'messaging.hidden.placeholder': 'Message hidden',
 	'messaging.replying.label': 'Replying to',
