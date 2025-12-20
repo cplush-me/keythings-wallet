@@ -5,26 +5,55 @@
  * duplicated across multiple popup files.
  */
 
+import btcIconUrl from 'cryptocurrency-icons/svg/color/btc.svg?url';
+import daiIconUrl from 'cryptocurrency-icons/svg/color/dai.svg?url';
+import ethIconUrl from 'cryptocurrency-icons/svg/color/eth.svg?url';
+import eurIconUrl from 'cryptocurrency-icons/svg/color/eur.svg?url';
+import maticIconUrl from 'cryptocurrency-icons/svg/color/matic.svg?url';
+import solIconUrl from 'cryptocurrency-icons/svg/color/sol.svg?url';
+import trxIconUrl from 'cryptocurrency-icons/svg/color/trx.svg?url';
+import usdcIconUrl from 'cryptocurrency-icons/svg/color/usdc.svg?url';
+import usdtIconUrl from 'cryptocurrency-icons/svg/color/usdt.svg?url';
+import avaxIconUrl from 'cryptocurrency-icons/svg/color/avax.svg?url';
+
+export { NETWORK_ICONS, getNetworkIconUrl } from '~/lib/network-icons';
+export type { NetworkIconKey } from '~/lib/network-icons';
+
 // Processing animation used across many screens
 export const PROCESSING_ANIMATION_URL = new URL(
 	'../../../../../icons/processing-animation.mp4',
 	import.meta.url
 ).href;
 
-// Network icons
-export const NETWORK_ICONS = {
-	keeta: new URL('../../../../../icons/keeta-logo.jpg', import.meta.url).href,
-	base: new URL('../../../../../icons/base-network-logo.png', import.meta.url).href,
-	ethereum: new URL('../../../../../icons/ethereum-logo.png', import.meta.url).href
-} as const;
+const CRYPTO_ICON_MAP: { [key: string]: string } = {
+	BTC: btcIconUrl,
+	WBTC: btcIconUrl,
+	ETH: ethIconUrl,
+	WETH: ethIconUrl,
+	USDC: usdcIconUrl,
+	USDT: usdtIconUrl,
+	DAI: daiIconUrl,
+	SOL: solIconUrl,
+	TRX: trxIconUrl,
+	MATIC: maticIconUrl,
+	POL: maticIconUrl,
+	AVAX: avaxIconUrl,
+	EUR: eurIconUrl,
+	EURC: eurIconUrl
+};
 
-// Type for network keys
-export type NetworkIconKey = keyof typeof NETWORK_ICONS;
+const normalizeCryptoSymbol = (symbol: string): string => {
+	const trimmed = symbol.trim().toUpperCase();
+	if (!trimmed) {
+		return ('');
+	}
+	return (trimmed.replace(/[^A-Z0-9]/g, ''));
+};
 
-/**
- * Get network icon URL by network type
- */
-export function getNetworkIconUrl(network: string): string | undefined {
-	const key = network.toLowerCase() as NetworkIconKey;
-	return (NETWORK_ICONS[key]);
+export function getCryptoIconUrl(symbol: string): string | undefined {
+	const normalized = normalizeCryptoSymbol(symbol);
+	if (!normalized) {
+		return (undefined);
+	}
+	return (CRYPTO_ICON_MAP[normalized]);
 }

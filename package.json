@@ -149,6 +149,7 @@
     "@radix-ui/react-tooltip": "^1.2.8",
     "@scure/bip39": "2.0.1",
     "cmdk": "^1.1.1",
+    "cryptocurrency-icons": "^0.18.1",
     "dexie": "4.2.1",
     "dexie-react-hooks": "4.2.0",
     "effect": "^3.19.13",

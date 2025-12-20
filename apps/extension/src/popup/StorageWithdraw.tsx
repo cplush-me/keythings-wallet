@@ -13,7 +13,7 @@ import { sanitizeAndReportInput } from '../lib/ui-security';
 import { formatTokenAmountWithCommas, getTokenIconFromMetadata, getTokenIconDataUrl, createFallbackTokenIcon, getTokenTicker, getTokenDisplayName, extractDecimalsAndFieldTypeFromMetadata, getBaseTokenIcon, parseDecimalStringToBigInt } from '../lib/keeta-amount-utils';
 import { getContacts, type ContactRecord } from '../lib/contacts';
 
-import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL } from './lib/assets';
+import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL, getCryptoIconUrl } from './lib/assets';
 const SHORT_WAIT_TIME = 1500; // Time in ms to show processing state for better UX
 
 
@@ -497,8 +497,13 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 													if (iconData) iconSrc = getTokenIconDataUrl(iconData);
 												} catch { }
 												if (!iconSrc) {
-													const fb = createFallbackTokenIcon(selectedAsset.ticker);
-													iconSrc = getTokenIconDataUrl(fb);
+													const cryptoIconUrl = selectedAsset.ticker ? getCryptoIconUrl(selectedAsset.ticker) : undefined;
+													if (cryptoIconUrl) {
+														iconSrc = cryptoIconUrl;
+													} else {
+														const fb = createFallbackTokenIcon(selectedAsset.ticker);
+														iconSrc = getTokenIconDataUrl(fb);
+													}
 												}
 												return <img src={iconSrc} alt={`${selectedAsset.ticker} icon`} />;
 											})()}
@@ -603,8 +608,13 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 												} catch { }
 
 												if (!iconSrc) {
-													const fb = createFallbackTokenIcon(asset.ticker);
-													iconSrc = getTokenIconDataUrl(fb);
+													const cryptoIconUrl = asset.ticker ? getCryptoIconUrl(asset.ticker) : undefined;
+													if (cryptoIconUrl) {
+														iconSrc = cryptoIconUrl;
+													} else {
+														const fb = createFallbackTokenIcon(asset.ticker);
+														iconSrc = getTokenIconDataUrl(fb);
+													}
 												}
 
 												const fallbackLabel = asset.ticker?.substring(0, 2).toUpperCase() || 'T';
@@ -774,8 +784,13 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 															if (iconData) iconSrc = getTokenIconDataUrl(iconData);
 														} catch { }
 														if (!iconSrc) {
-															const fb = createFallbackTokenIcon(selectedAsset.ticker);
-															iconSrc = getTokenIconDataUrl(fb);
+															const cryptoIconUrl = selectedAsset.ticker ? getCryptoIconUrl(selectedAsset.ticker) : undefined;
+															if (cryptoIconUrl) {
+																iconSrc = cryptoIconUrl;
+															} else {
+																const fb = createFallbackTokenIcon(selectedAsset.ticker);
+																iconSrc = getTokenIconDataUrl(fb);
+															}
 														}
 														return <img src={iconSrc} alt="" />;
 													})()}

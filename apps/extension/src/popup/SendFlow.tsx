@@ -88,7 +88,8 @@ const shortAddress = (value: string): string =>
 
 import {
 	PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL,
-	NETWORK_ICONS
+	NETWORK_ICONS,
+	getCryptoIconUrl
 } from './lib/assets';
 const KEETA_NETWORK_ICON_URL = NETWORK_ICONS.keeta;
 const BASE_NETWORK_ICON_URL = NETWORK_ICONS.base;
@@ -2424,8 +2425,11 @@ const SendFlow: React.FC<SendFlowProps> = ({
 	const renderTokenIcon = (token: TokenRow) => {
 		const tokenIcon = token.metadata ? getTokenIconFromMetadata(token.metadata) : null;
 		const icon = tokenIcon || (token.ticker === 'KTA' ? getBaseTokenIcon() : null);
+		const cryptoIconUrl = token.ticker ? getCryptoIconUrl(token.ticker) : undefined;
 		const fallbackIcon = !icon ? createFallbackTokenIcon(token.ticker || 'T') : null;
-		const src = icon ? getTokenIconDataUrl(icon) : fallbackIcon ? getTokenIconDataUrl(fallbackIcon) : null;
+		const src = icon
+			? getTokenIconDataUrl(icon)
+			: cryptoIconUrl ?? (fallbackIcon ? getTokenIconDataUrl(fallbackIcon) : null);
 		const fallbackLabel = token.ticker?.slice(0, 2).toUpperCase() || 'T';
 
 		if (src) {

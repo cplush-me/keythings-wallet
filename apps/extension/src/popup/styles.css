@@ -1,16 +1,12 @@
 /**
  * Keythings Wallet - Popup Styles
- *
+ * 
  * Modular CSS architecture - this file orchestrates all style imports.
  * All CSS is consolidated in the styles/ directory:
  *   - styles/base/     : Foundation styles (tokens, typography, forms)
  *   - styles/components/: Reusable component styles
  *   - styles/pages/    : Page-specific styles
  */
-
-@config "../../../../tailwind.config.cjs";
-@source "../**/*.{ts,tsx,css}";
-@source "../../../packages/extension-ui/src/**/*.{ts,tsx,css}";
 
 /* ==========================================================================
    BASE - Foundation styles, tokens, typography
@@ -70,4 +66,4 @@
 /* ==========================================================================
    TAILWIND - Utility classes (must be last)
    ========================================================================== */
-@import 'tailwindcss';
+@import './tailwind.generated.css';
