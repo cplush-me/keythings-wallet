@@ -147,7 +147,7 @@ const recordMessagingDebug = (
 
 function base64ToBytes(base64: string): Uint8Array {
 	const binString = atob(base64.replace(/-/g, '+').replace(/_/g, '/'));
-	return (Uint8Array.from(binString, (m) => m.codePointAt(0)!));
+	return (Uint8Array.from(binString, (m) => m.codePointAt(0) ?? 0));
 }
 
 
@@ -324,7 +324,6 @@ const handlePackV4Memo = async (
 
 		// 3. Resolve Keys
 		const recipientInfo = getAccountKeyInfo(payload.recipientAddress);
-		const senderInfo = getAccountKeyInfo(context.accountAddress);
 
 		// 4. Pack using QuickMessage (Compact V6)
 		// Derive private key directly from seed for 100% safety
@@ -333,8 +332,14 @@ const handlePackV4Memo = async (
 
 		let senderPrivateKeyBytes: Uint8Array;
 
+		interface InternalAccountWithKey {
+			privateKey?: { get: () => Uint8Array };
+			key?: { secretKey: Uint8Array };
+			secretKey?: Uint8Array;
+		}
+
 		// Attempt to access private key from sdkAccount safely
-		const rawAccountSender = derivedSender as any;
+		const rawAccountSender = derivedSender as unknown as InternalAccountWithKey;
 
 		if (rawAccountSender.privateKey?.get) {
 			senderPrivateKeyBytes = new Uint8Array(rawAccountSender.privateKey.get());
@@ -397,7 +402,8 @@ const handleUnpackV4Memo = async (
 		seedArray.set(seed);
 		const sdkAccount = KeetaNet.lib.Account.fromSeed(seedArray.buffer, accountIndex);
 
-		const chainId = normalizeChainId(context.chainId);
+		// chainId variable unused locally
+		// const chainId = normalizeChainId(context.chainId);
 
 		// 3. Unpack using QuickMessage (V6) ONLY
 		// Determine the "remote" party's public key.
@@ -417,9 +423,14 @@ const handleUnpackV4Memo = async (
 		}
 
 		if (rawBytes.length >= 3 && rawBytes[0] === 0x76 && rawBytes[1] === 0x36 && rawBytes[2] === 0x6d) { // v6m
+			interface InternalAccountWithKey {
+				privateKey?: { get: () => Uint8Array };
+				key?: { secretKey: Uint8Array };
+				secretKey?: Uint8Array;
+			}
 			// Extract private key for unpacking
 			let recipientPrivateKeyBytes: Uint8Array;
-			const rawAccountUnpacker = sdkAccount as any;
+			const rawAccountUnpacker = sdkAccount as unknown as InternalAccountWithKey;
 			if (rawAccountUnpacker.privateKey?.get) {
 				recipientPrivateKeyBytes = new Uint8Array(rawAccountUnpacker.privateKey.get());
 			} else if (rawAccountUnpacker.key?.secretKey) {
@@ -504,11 +515,11 @@ const MESSAGING_SYNC_ALARM = 'keeta.messaging.sync';
 
 chrome.runtime.onInstalled.addListener(() => {
 	secureLogger.warn('Keeta extension installed');
-	chrome.alarms.create(MESSAGING_SYNC_ALARM, { periodInMinutes: 0.5 });
+	void chrome.alarms.create(MESSAGING_SYNC_ALARM, { periodInMinutes: 0.5 });
 });
 
 chrome.runtime.onStartup.addListener(() => {
-	chrome.alarms.create(MESSAGING_SYNC_ALARM, { periodInMinutes: 0.5 });
+	void chrome.alarms.create(MESSAGING_SYNC_ALARM, { periodInMinutes: 0.5 });
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
@@ -1159,18 +1170,19 @@ const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTra
 const syncHistory = async (loadMore: boolean = false): Promise<void> => {
 	try {
 		const state = await sessionController.getState();
-		if (!state.session || state.session.isLocked) {
+		const session = state.session;
+		if (!session || (session.isLocked ?? true)) {
 			return;
 		}
 
-		const network = state.session.network;
-		const accountAddress = normalizeAccountPublicKey(state.session.account.publicKeyString);
+		const network = session.network;
+		const accountAddress = normalizeAccountPublicKey(session.account.publicKeyString);
 		if (!accountAddress) {
 			return;
 		}
 
 		const secrets = sessionController.getSecretsForInternalUse();
-		const seed = new Uint8Array(secrets.unlockedSeed || []);
+		const seed = new Uint8Array(secrets.unlockedSeed ?? []);
 
 		// Resolve account index to derive correct account
 		const accountIndex = resolveAccountIndex(seed, accountAddress);

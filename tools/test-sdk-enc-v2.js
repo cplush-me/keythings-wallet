@@ -1,3 +1,4 @@
+/* eslint-disable no-console */
 const KeetaNet = require('@keetanetwork/keetanet-client');
 const util = require('util');
 
