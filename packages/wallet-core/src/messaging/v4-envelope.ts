@@ -1,19 +1,10 @@
-import { x25519, ed25519 } from '@noble/curves/ed25519.js';
-import { secp256k1 } from '@noble/curves/secp256k1.js';
-import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
-import { sha256 } from '@noble/hashes/sha2.js';
-import { sha3_256 } from '@noble/hashes/sha3.js';
-import { hkdf } from '@noble/hashes/hkdf.js';
 import { base64 } from '@scure/base';
-import { convertEd25519PrivateKeyToX25519, convertEd25519PublicKeyToX25519 } from './crypto';
 
 // Constants
 const PREFIX_STR = 'v4d';
 const PREFIX_BYTES = new TextEncoder().encode(PREFIX_STR);
 const TIMESTAMP_LENGTH = 8;
-const SIGNATURE_LENGTH = 64;
-const NONCE_LENGTH = 24;
-const TAG_LENGTH = 16;
+
 // Format: Prefix (3) + Timestamp (8) + EphemeralPubKey (32/33) + Signature (64) + Nonce (24) + Ciphertext
 // Note: Ephemeral Key Length depends on curve, but usually 32 for X25519 interactions.
 // We should dynamically handle header length or enforce Ed25519 (X25519) usage for messaging encryption.
@@ -23,8 +14,7 @@ const TAG_LENGTH = 16;
 // But Sender Identity is separate from Encryption.
 // Let's stick to matching recipient's curve for encryption.
 
-const KDF_SALT = new Uint8Array(0);
-const KDF_INFO = new TextEncoder().encode('keythings-messaging-v4');
+
 
 type SupportedKeyAlgorithm = 'ed25519' | 'secp256k1';
 
@@ -83,34 +73,15 @@ function bytesToLong(bytes: Uint8Array): bigint {
 }
 
 export async function packEnvelopeV4(input: PackEnvelopeV4Input): Promise<string> {
-	const timestamp = BigInt(input.timestamp ?? Date.now());
-	const plaintextBytes = new TextEncoder().encode(input.plaintext);
 	const algorithm = resolveKeyAlgorithm(input.recipientPublicKey);
 
 	// 1. Generate Ephemeral Key & Derive Shared Key
-	let ephemeralPrivateKey: Uint8Array;
-	let ephemeralPublicKey: Uint8Array;
-	let symmetricKey: Uint8Array;
-
 	if (algorithm === 'ed25519') {
 		// Generate X25519 Ephemeral Keypair (Encryption Only)
-		// Use crypto.getRandomValues directly as node curves utils might be missing in this version
-		ephemeralPrivateKey = crypto.getRandomValues(new Uint8Array(32));
-		ephemeralPublicKey = (x25519 as unknown as { getPublicKey(priv: Uint8Array): Uint8Array }).getPublicKey(ephemeralPrivateKey);
-
-		// Recipient Public Key conversion (Ed25519 -> X25519)
-		const recipientX25519Pub = convertEd25519PublicKeyToX25519(input.recipientPublicKey);
-
-		const sharedSecret = x25519.getSharedSecret(ephemeralPrivateKey, recipientX25519Pub);
-		symmetricKey = hkdf(sha256, sharedSecret, KDF_SALT, KDF_INFO, 32);
+		// encryption handled by encryptor callback now
 	} else {
 		// Secp256k1
-		ephemeralPrivateKey = secp256k1.utils.randomSecretKey();
-		ephemeralPublicKey = secp256k1.getPublicKey(ephemeralPrivateKey, true); // Compressed
-
-		const sharedSecret = secp256k1.getSharedSecret(ephemeralPrivateKey, input.recipientPublicKey, true);
-		const normalized = sharedSecret.length === 32 ? sharedSecret : sharedSecret.slice(1);
-		symmetricKey = hkdf(sha256, normalized, KDF_SALT, KDF_INFO, 32);
+		// encryption handled by encryptor callback now
 	}
 
 	// 2. Generate Nonce
@@ -214,7 +185,7 @@ export async function unpackEnvelopeV4(input: UnpackEnvelopeV4Input): Promise<Un
 			plaintext,
 			timestamp
 		});
-	}).catch((err) => {
-		throw (new EnvelopeV4Error('Decryption failed: ' + (err as Error).message));
+	}).catch((err: unknown) => {
+		throw (new EnvelopeV4Error(`Decryption failed: ${err instanceof Error ? err.message : String(err)}`));
 	}));
 }

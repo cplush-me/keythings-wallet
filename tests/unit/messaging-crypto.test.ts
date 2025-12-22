@@ -16,9 +16,9 @@ function randomBytes(length: number): Uint8Array {
 
 describe('Messaging Crypto', () => {
 	// Mock Encryptor: Identity
-	const mockEncryptor = async (data: Uint8Array, pubKey: Uint8Array) => data;
+	const mockEncryptor = async (data: Uint8Array, _ignorePubKey: Uint8Array) => data;
 	// Mock Decryptor: Identity
-	const mockDecryptor = async (data: Uint8Array, pubKey: Uint8Array) => data;
+	const mockDecryptor = async (data: Uint8Array, _ignorePubKey: Uint8Array) => data;
 
 	it('should successfully round-trip a V4 message using mocks', async () => {
 		const aliceSeed = randomBytes(32);
@@ -28,7 +28,7 @@ describe('Messaging Crypto', () => {
 		const bobPub = ed25519Api.getPublicKey(bobSeed);
 
 		const message = "Hello Bob, this is Alice!";
-		const recipientAddress = 'keeta_test_bob';
+
 		const chainId = 'test';
 
 		// Alice encrypts for Bob

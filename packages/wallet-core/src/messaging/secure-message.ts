@@ -73,7 +73,7 @@ export async function packSecureMessage(input: PackSecureMessageInput): Promise<
 		const buf = new Uint8Array(input.recipientPublicKey).buffer;
 		recipientAccount = lib.Account.fromECDSASECP256K1PublicKey(buf);
 	} else {
-		throw (new Error('Unsupported recipient public key length: ' + input.recipientPublicKey.length));
+		throw (new Error(`Unsupported recipient public key length: ${input.recipientPublicKey.length}`));
 	}
 
 	const container = EncryptedContainer.fromPlaintext(innerBuffer.buffer, [recipientAccount]);

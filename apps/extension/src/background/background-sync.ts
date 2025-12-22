@@ -90,13 +90,9 @@ const resolveAccountIndex = (seed: Uint8Array, targetAddress: string): number | 
 
 	for (let i = 0; i < 20; i++) {
 		const tempBuf = new Uint8Array(seed);
-		// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call
 		const tempAccount = KeetaNet.lib.Account.fromSeed(tempBuf.buffer, i);
-		// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call
 		const tempPubBytes = new Uint8Array(tempAccount.publicKey.get());
-		// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call
 		const tempPubInfo = KeetaNet.lib.Account.fromPublicKeyString(targetAddress);
-		// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call
 		const expectedPubBytes = new Uint8Array(tempPubInfo.publicKey.get());
 
 		// Compare bytes manually
@@ -225,43 +221,42 @@ export const runBackgroundMessageSync = async (): Promise<void> => {
 				let integrityStatus: 'verified' | 'failed' = 'failed';
 
 				try {
-					                    if (parsedMemo.version === 'v6') {
-					                        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call
-					                        const otherPartyInfo = KeetaNet.lib.Account.fromPublicKeyString(otherParty);
-					
-					                        // Derive private key (assuming Ed25519 for now, based on service-worker logic)
-					                        let recipientPrivateKeyBytes: Uint8Array;
-					                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-					                        const rawAccount = account as any;
-					                        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call
-					                        if (rawAccount.privateKey?.get) {
-					                            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call
-					                            recipientPrivateKeyBytes = new Uint8Array(rawAccount.privateKey.get());
-					                        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-					                        } else if (rawAccount.key?.secretKey) {
-					                            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-					                            recipientPrivateKeyBytes = rawAccount.key.secretKey;
-					                        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-					                        } else if (rawAccount.secretKey) {
-					                            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-					                            recipientPrivateKeyBytes = rawAccount.secretKey;
-					                        } else {
-					                            // fallback
-					                            recipientPrivateKeyBytes = new Uint8Array(seed);
-					                        }
-					
-					                        if (recipientPrivateKeyBytes.length > 32) {
-					                            recipientPrivateKeyBytes = recipientPrivateKeyBytes.slice(0, 32);
-					                        }
-					
-					                        const unpacked = await unpackQuickMessage({
-					                            blob: parsedMemo.memo,
-					                            recipientPrivateKey: recipientPrivateKeyBytes,
-					                            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment
-					                            senderPublicKey: new Uint8Array(otherPartyInfo.publicKey.get())
-					                        });
-					
-					                        plaintext = unpacked.plaintext;						signature = parsedMemo.memo; // V6 uses ciphertext as auth tag/sig
+					if (parsedMemo.version === 'v6') {
+						const otherPartyInfo = KeetaNet.lib.Account.fromPublicKeyString(otherParty);
+
+						// Derive private key (assuming Ed25519 for now, based on service-worker logic)
+						let recipientPrivateKeyBytes: Uint8Array;
+
+						interface InternalAccountWithKey {
+							privateKey?: { get: () => Uint8Array };
+							key?: { secretKey: Uint8Array };
+							secretKey?: Uint8Array;
+						}
+
+						const rawAccount = account as unknown as InternalAccountWithKey;
+						if (rawAccount.privateKey?.get) {
+							recipientPrivateKeyBytes = new Uint8Array(rawAccount.privateKey.get());
+						} else if (rawAccount.key?.secretKey) {
+							recipientPrivateKeyBytes = rawAccount.key.secretKey;
+						} else if (rawAccount.secretKey) {
+							recipientPrivateKeyBytes = rawAccount.secretKey;
+						} else {
+							// fallback
+							recipientPrivateKeyBytes = new Uint8Array(seed);
+						}
+
+						if (recipientPrivateKeyBytes.length > 32) {
+							recipientPrivateKeyBytes = recipientPrivateKeyBytes.slice(0, 32);
+						}
+
+						const unpacked = await unpackQuickMessage({
+							blob: parsedMemo.memo,
+							recipientPrivateKey: recipientPrivateKeyBytes,
+							senderPublicKey: new Uint8Array(otherPartyInfo.publicKey.get())
+						});
+
+						plaintext = unpacked.plaintext;
+						signature = parsedMemo.memo; // V6 uses ciphertext as auth tag/sig
 						integrityStatus = 'verified';
 					} else {
 						// V4/V5 not fully implemented in this lightweight sync,

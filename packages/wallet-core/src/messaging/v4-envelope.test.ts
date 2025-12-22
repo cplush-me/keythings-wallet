@@ -14,12 +14,12 @@ describe('Authenticated Compact V4 Envelope', () => {
 	const chainId = 'testnet';
 
 	// Mock Encryptor: Identity (returns payload as is)
-	const mockEncryptor = async (data: Uint8Array, pubKey: Uint8Array) => {
+	const mockEncryptor = async (data: Uint8Array, _ignorePubKey: Uint8Array) => {
 		return (data);
 	};
 
 	// Mock Decryptor: Identity (returns ciphertext as decrypted payload)
-	const mockDecryptor = async (ciphertext: Uint8Array, pubKey: Uint8Array) => {
+	const mockDecryptor = async (ciphertext: Uint8Array, _ignorePubKey: Uint8Array) => {
 		return (ciphertext);
 	};
 
