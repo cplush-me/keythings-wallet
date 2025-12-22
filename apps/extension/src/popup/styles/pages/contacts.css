@@ -757,22 +757,22 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: none;
-  border: none;
-  color: var(--muted);
+  background: transparent !important;
+  border: none !important;
+  color: var(--muted) !important;
   font-size: var(--font-size-sm);
   cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 4px;
-  transition: color var(--anim-short) ease;
+  padding: 4px 8px !important;
+  border-radius: 4px !important;
+  transition: all var(--anim-short) ease;
   white-space: nowrap;
-  /* Prevent text wrapping */
   flex-shrink: 0;
-  /* Prevent button from shrinking */
+  box-shadow: none !important;
 }
 
 .contacts-add-text:hover {
-  color: var(--muted);
+  background: transparent !important;
+  color: var(--text) !important;
 }
 
 /* Ensure contacts add button stays muted even with keeta-button surface styles */

@@ -50,6 +50,24 @@
   }
 }
 
+@keyframes spin-reverse {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite !important;
+}
+
+.animate-spin-reverse {
+  animation: spin-reverse 1s linear infinite !important;
+}
+
 @keyframes journey-forward-enter {
   from {
     transform: translateX(100%);

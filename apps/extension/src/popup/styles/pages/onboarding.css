@@ -31,7 +31,7 @@
   width: 100%;
   max-width: 100%;
   min-height: 100%;
-  overflow: hidden;
+  overflow: visible;
   /* Prevent content overflow from causing page shifts */
   padding: 0 var(--page-padding-inline);
   /* 12px side padding for all journey sections */

@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowUpDown, CheckCircle2, ChevronDown, Clock, LockKeyhole, 
 import keetaLogo from '../../../../icons/keeta-logo.jpg';
 import alpacaLogo from '../../../../icons/alpaca-logo.png';
 import murphyLogo from '../../../../icons/murphy-logo.png';
-import { FX, lib as AnchorLib } from '~/lib/platform/keeta-anchor';
+import { FX, lib as AnchorLib, getDefaultResolverConfig } from '~/lib/platform/keeta-anchor';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { z } from 'zod';
 import { Button, Input, SwapCard, BackButton } from '@keythings/extension-ui';
@@ -134,6 +134,13 @@ const SwapExecutionSchema = z.object({
 	amount: z.string().min(1)
 });
 
+const ResolverTokensSchema = z.array(
+	z.object({
+		token: z.string().min(1),
+		currency: z.string().min(1)
+	})
+);
+
 type SwapExecutionInput = z.infer<typeof SwapExecutionSchema>;
 
 type SwapStep = 'form' | 'review' | 'password' | 'processing' | 'result';
@@ -175,10 +182,11 @@ function createFxClient(
 	if (resolverAddress && resolverAddress.trim()) {
 		try {
 			const resolverRootAccount = KeetaNet.lib.Account.fromPublicKeyString(resolverAddress.trim());
+			const defaultConfig = getDefaultResolverConfig(client);
+
 			const customResolver = new AnchorLib.Resolver({
-				client: client,
-				root: resolverRootAccount,
-				trustedCAs: []
+				...defaultConfig,
+				root: resolverRootAccount
 			});
 			return new FX.Client(client, { resolver: customResolver });
 		} catch (error) {
@@ -409,7 +417,7 @@ export default function Swap({
 	);
 
 	const fromTokenOptions = useMemo(
-		() => sortedTokens.filter((token) => (token.amount ?? 0n) > 0n),
+		() => sortedTokens,
 		[sortedTokens]
 	);
 
@@ -523,7 +531,7 @@ export default function Swap({
 		let cancelled = false;
 
 		const refreshAllTradeableToTokens = async () => {
-			if (!client || !fromTokenOptions.length) {
+			if (!client) {
 				setAllTradeableToTokens([]);
 				setValidSourceAddresses(new Set());
 				setIsTokensLoading(false);
@@ -546,27 +554,55 @@ export default function Swap({
 			const union = new Set<string>();
 			const validSources = new Set<string>();
 
-			for (const token of fromTokenOptions) {
-				try {
-					const result = await fxClientInstance.listPossibleConversions({ from: asFxToken(token.token) });
-					if (cancelled) {
-						return;
-					}
+			// 1. Fetch all tokens from the resolver's manifest for global discovery
+			try {
+				const defaultConfig = getDefaultResolverConfig(client);
+				const resolverRootAccount =
+					resolverAddress && resolverAddress.trim()
+						? KeetaNet.lib.Account.fromPublicKeyString(resolverAddress.trim())
+						: defaultConfig.root;
 
-					if (!result || !Array.isArray(result.conversions) || result.conversions.length === 0) {
-						continue;
-					}
+				const resolver = new AnchorLib.Resolver({
+					...defaultConfig,
+					root: resolverRootAccount
+				});
 
-					validSources.add(token.token);
-
-					for (const entry of result.conversions) {
-						union.add(entry);
+				const resolverTokens = await resolver.listTokens();
+				const parsed = ResolverTokensSchema.safeParse(resolverTokens);
+				if (parsed.success) {
+					for (const entry of parsed.data) {
+						union.add(entry.token);
 					}
-				} catch (error) {
-					secureLogger.warn('Swap: failed to load FX tradeable pairs for token', {
-						token: token.token,
-						error
-					});
+				}
+			} catch (error) {
+				secureLogger.warn('Swap: failed to list tokens from resolver', error);
+			}
+
+			// 2. Map valid source tokens from wallet and discover their specific pairs
+			if (fromTokenOptions.length > 0) {
+				for (const token of fromTokenOptions) {
+					try {
+						const result = await fxClientInstance.listPossibleConversions({ from: asFxToken(token.token) });
+
+						if (cancelled) {
+							return;
+						}
+
+						if (!result || !Array.isArray(result.conversions) || result.conversions.length === 0) {
+							continue;
+						}
+
+						validSources.add(token.token);
+
+						for (const entry of result.conversions) {
+							union.add(entry);
+						}
+					} catch (error) {
+						secureLogger.warn('Swap: failed to load FX tradeable pairs for token', {
+							token: token.token,
+							error
+						});
+					}
 				}
 			}
 

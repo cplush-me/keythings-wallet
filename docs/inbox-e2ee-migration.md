@@ -1,112 +1,117 @@
-# Inbox E2EE Migration Plan
+# Inbox E2EE Migration (Authenticated Compact V4)
 
 ## Purpose
-Describe the required changes to migrate the messaging inbox to the new encrypted-container-based architecture, replacing the legacy prototype entirely and ensuring forward-looking integrity and metadata guarantees. This includes an audit of the current inbox E2EE flow plus a phased migration plan.
+Replace the legacy, unauthenticated inbox E2EE pipeline with a security-first design that prevents replay attacks and impersonation while remaining entirely on-chain.
 
-## Scope & Constraints
-- Applies to the extension inbox (UI + background + wallet-core helpers).
-- Legacy pipeline (compact DM payloads, ad-hoc ciphertext storage, wallet-core `messaging/crypto.ts`, Dexie reconciliation heuristics) will be deleted. No backward compatibility required.
-- New flow must rely on the Anchor SDK Encrypted Container plus an app-level signature + metadata wrapper until Anchor adds native AEAD/integrity.
+## Decision Summary
+- **Architecture**: On-chain "Memo-only" payloads (No off-chain storage).
+- **Format**: Binary-packed `Compact V4` format encoded as Base64.
+- **Capacity**: ~77 bytes max PLAINTEXT length.
+- **Security**: Authenticated Encryption (Encrypt-then-Sign with recipient binding) using the sender account's key algorithm.
+- **Legacy**: Reject non-V4 payloads outright.
 
-## Audit Summary (Current Inbox E2EE)
-- **No origin proof or metadata integrity:** inbox DMs are encrypted via `Account.encrypt` but payload metadata (`ts`, `re`) is outside the ciphertext and unsigned, so it can be spoofed by any sender.
-- **No authenticated sender binding:** decrypted content is not bound to `record.from`; the UI trusts on-chain `from` but cannot cryptographically prove which key produced the ciphertext.
-- **Compact DM payloads optimize size at the cost of structure:** the `v2d` compact prefix stores only ciphertext, so any future metadata or integrity checks require a new format.
-- **Heuristic reconciliation risks collisions:** pending message matching relies on ciphertext or timestamp proximity; this can mis-associate messages if ciphertext duplicates or timestamps skew.
-- **Integrity checks depend on the cipher only:** current decryption relies on SDK routines without an explicit signature or metadata hash; there is no explicit tamper evidence for non-cipher fields.
+## Security Model
+1.  **Authenticated Origin**: Sender signs the payload hash with their account key. Verifier checks against sender address from transaction metadata (never from memo fields).
+2.  **Recipient Binding**: Signed data includes the recipient address/public key and chain ID from transaction metadata to prevent memo replay across recipients or chains.
+3.  **Replay Resistance**:
+    -   Payload includes an 8-byte Timestamp.
+    -   Receiver validates timestamp against transaction block time (or inclusion time), rejecting if timestamp is too far in the future (e.g., > 5 minutes skew).
+    -   Receiver deduplicates using `txHash` and optionally caches `msgId` (signature) to flag copied memos across transactions.
+4.  **Integrity**: ChaCha20-Poly1305 AEAD ensures ciphertext hasn't been tampered with.
 
-## Target Architecture
-1. **EncryptedMessageHelper (wallet-core)**
-   - Wraps Anchor `EncryptedContainer` creation & parsing (handles nonce + symmetric cipher).
-   - Produces `{ containerBase64, signatureBase64, metadata }` where metadata includes `from`, `to`, `timestamp`, `replyTo`, `purpose`, and schema `v`.
-   - Signs `sha256(container || metadataCanonicalJson)` with the sender's Ed25519 key; verification ensures authenticity and guards against tampering of both container and metadata.
-   - Uses Zod schemas + `safeParseJson` for all inputs/outputs.
-2. **Revised payload schema**
-   - `OnChainMessagePayload` (JSON only; compact prefix removed) fields:
-     ```json
-     {
-       "v": 3,
-       "t": "dm",
-       "container": "base64",
-       "sig": "base64",
-       "meta": {
-         "from": "keeta_pubkey",
-         "ts": 1734700000000,
-         "replyTo": "optional_tx_hash",
-         "purpose": "dm"
-       }
-     }
-     ```
-   - Zod validation must enforce presence of `container`, `sig`, and `meta.from` for `dm` payloads and reject unknown fields.
-3. **Send flow (Conversation UI)**
-   - Replace `recipientAccount.encrypt` call with the helper.
-   - Store helper output (container ID, metadata hash) in Dexie for optimistic messages; use that identifier instead of ciphertext matching when reconciling.
-   - Embed payload via `buildSendMessageBundle` (updated to expect new schema only).
-4. **Sync/decrypt flow (MessagingService)**
-   - Parse payload, call helper `openEncryptedMessage` to obtain plaintext + verified metadata.
-   - Reject/flag messages whose signature does not match `record.from`, whose metadata timestamp is skewed, or whose container fails to decrypt.
-   - Persist verification status (`verified`, `failed`, `unknown`) and verification error for UI badges.
-5. **Storage updates**
-   - Dexie `messageCache` schema drops `ciphertext` column; adds `containerId`, `metadata`, `integrityStatus`, `integrityError`.
-   - Migration should wipe existing tables (acceptable per requirements) and rebuild indexes optimized for `containerId`/`participantAddress`.
+## Data Specification: Compact V4
 
-## Feasibility Check
-- **Memo size budget (critical):** `buildSendMessageBundle` enforces a 256-char external payload limit. Base64-encoded container + signature + metadata is likely to exceed 256 bytes; measure actual size with realistic payloads using Anchor SDK. If it does not fit, we must introduce a storage-backed payload (e.g., on-chain storage account or off-chain blob + hash commitment) before migration.
-- **Anchor container limitations:** the container does not provide integrity or origin proofs; signature must bind metadata + container. Without canonical JSON serialization the signature is unstable; define a canonical metadata JSON format (sorted keys, fixed numeric types).
-- **Key compatibility:** confirm the Anchor Encrypted Container derives keys compatible with existing account keys; if it assumes a different key scheme, a key-derivation layer or adapter is required.
-- **Metadata authenticity:** `meta.from` must be validated against `record.from` and signature; a mismatch is a hard failure.
-- **Replay defenses:** include a timestamp and optional nonce in metadata and define acceptance windows to reduce replay risk.
+The memo field is a **Standard Base64** string.
+Decoded bytes layout (Total ~192 bytes max):
 
-## Migration Phases (Multi-Phase Plan)
-1. **Phase 0: Discovery & Feasibility (blocker checks)**
-   - Prototype container + signature payload size; decide storage strategy if memo limit is exceeded.
-   - Define canonical metadata format and Zod schema.
-   - Confirm key compatibility with Anchor container; document any required conversion.
-2. **Phase 1: Wallet-core foundations**
-   - Add `EncryptedMessageHelper` module + tests (round trip, tamper detection, metadata serialization).
-   - Update `intents/send-message.ts` to `v:3`, enforce new schema, and remove compact encoding logic.
-   - Delete `src/messaging/crypto.ts` (X25519 helper) and its unit tests after the new helper is validated.
-3. **Phase 2: Extension integration**
-   - Conversation UI: integrate helper, update optimistic record handling to use container identifiers/metadata hash.
-   - MessagingService: rewrite parser/decryptor, add signature verification, and store integrity status/error for UI.
-   - Dexie models: bump schema version, drop old stores, add indexes for `containerId` and verification status.
-4. **Phase 3: Cutover & cleanup**
-   - Remove compact payload parsing, ciphertext matching heuristics, and legacy utilities (`base64ToBytes`).
-   - Wipe existing message cache on upgrade and communicate the fresh start in UI copy.
-5. **Phase 4: Hardening & follow-ups**
-   - Add telemetry for integrity failures and replay detections.
-   - Track Anchor SDK AEAD/integrity upgrade and simplify helper when available.
+```text
+[Prefix (3b) ] [Timestamp (8b)] [Signature (64b)] [Nonce (24b)] [Ciphertext (N bytes)] [Tag (16b)]
+```
 
-## Implementation Steps
-1. **Wallet-core**
-   - Add `EncryptedMessageHelper` module + tests (round trip, tamper detection, metadata serialization).
-   - Delete `src/messaging/crypto.ts` (X25519 helper) and its unit tests.
-   - Update `intents/send-message.ts` to version payloads at `v:3`, enforce new schema, and remove compact encoding logic.
-2. **Extension app**
-   - Conversation UI: integrate helper, update optimistic record handling, display verification badges.
-   - MessagingService: rewrite parser/decryptor, remove legacy reconciliation heuristics, add structured logging for integrity failures.
-   - Dexie models: bump schema version, drop old stores, add new indexes. Trigger cache wipe on upgrade.
-   - Remove unused utilities (`base64ToBytes`, compact payload parsing) once new code lands.
-3. **Docs & telemetry**
-   - Document the helper usage for other surfaces (e.g., push notifications, mobile client).
-   - Emit metrics/security events on integrity failure or signature mismatch for monitoring.
+### Field Definitions
 
-## Testing Plan
-1. **Unit tests**
-   - Helper encrypt/decrypt with valid metadata and tamper cases.
-   - Zod schema: valid payload passes, missing `sig`/`meta` or extra fields fail.
-2. **Integration tests**
-   - Simulated sender/receiver clients exchanging messages through the builder pipeline, verifying storage + UI states.
-   - MessagingService handling of malicious payloads (bit-flipped container, forged `from`).
-3. **Manual QA**
-   - Send/receive across multiple accounts, confirm legacy threads are absent, and verify UX messaging about fresh start.
+| Field | Length | Description |
+| :--- | :--- | :--- |
+| **Prefix** | 3 bytes | Identification magic bytes. ASCII `v4d` (version 4 direct). |
+| **Timestamp** | 8 bytes | Int64 Big Endian. Unix milliseconds. Used for replay window. |
+| **Signature** | 64 bytes | Account-key signature of `SHA256(Prefix || Timestamp || Nonce || Ciphertext || Tag || Recipient || ChainId)`. <br/>Uses ECDSA secp256k1 for standard Keeta accounts, or Ed25519 for Ed25519 accounts. |
+| **Nonce** | 24 bytes | XChaCha20 nonce (random). |
+| **Ciphertext** | N bytes | `XChaCha20(Plaintext)` |
+| **Tag** | 16 bytes | Poly1305 Authentication Tag (appended by encryption lib). |
 
-## Rollout & Monitoring
-- Bundle the migration with a release note informing users that prior chats will no longer appear.
-- On first launch post-update, wipe local message cache and show an in-app banner explaining the fresh start + improved security.
-- Monitor `security-events.ts` logs for `MESSAGE_INTEGRITY_FAILED` or similar signals to catch issues early.
+### Capacity Calculation
+- **Max Memo (Base64)**: 256 chars
+- **Max Binary**: $256 * 3 / 4 = 192$ bytes.
+- **Fixed Overhead**: $3 + 8 + 64 + 24 + 16 = 115$ bytes.
+- **Max Plaintext**: $192 - 115 = 77$ bytes.
+> **Note on UTF-8**: The 77-byte limit applies to the *byte length* of the text. ASCII characters are 1 byte, but emojis and special characters can be up to 4 bytes each. The UI must enforce a UTF-8 byte count, not just a character count.
 
-## Open Questions
-1. UX copy for explaining disappearance of old threads.
-2. Whether to expose metadata details (e.g., verified origin) directly in the Conversation UI.
-3. Timeline for switching to Anchor SDK’s future AEAD support (will likely simplify helper signature logic).
+## cryptographic Specifications
+
+### 1. Key Derivation (ECDH-HKDF)
+Before encryption/decryption, the shared symmetric key is derived as follows:
+```
+If the sender/recipient keys are **secp256k1** (default Keeta accounts):
+```
+SharedSecret = secp256k1.getSharedSecret(SenderPrivateKey, RecipientPublicKey) // drop leading format byte
+Salt = "" (empty string)
+Info = "keythings-messaging-v4"
+Key = HKDF-SHA256(SharedSecret, Salt, Info, Length=32)
+```
+
+If the sender/recipient keys are **Ed25519**:
+```
+SharedSecret = X25519(SenderPrivateKey, RecipientPublicKey)
+Salt = "" (empty string)
+Info = "keythings-messaging-v4"
+Key = HKDF-SHA256(SharedSecret, Salt, Info, Length=32)
+```
+```
+
+### 2. ChainID Encoding
+for the `ChainIdBytes` signature input:
+- **Format**: UTF-8 String bytes.
+- **Values**: "main", "test".
+
+## Canonicalization & Signing
+
+### 1. Construction
+1.  Generate `Nonce` (24 bytes).
+2.  Derive Key (see above).
+3.  Encrypt: `[Ciphertext, Tag] = XChaCha20Poly1305_Encrypt(Key, Nonce, Plaintext)`.
+4.  Get `Timestamp` (current millis).
+5.  Construct `SignedData = SHA256(Prefix || Timestamp || Nonce || Ciphertext || Tag || RecipientAddressBytes || ChainIdBytes)`.
+6.  Sign: `Signature = Sign(SenderPrivateKey, SignedData)` using the sender account key algorithm.
+7.  Pack: `Bytes = Prefix || Timestamp || Signature || Nonce || Ciphertext || Tag`.
+8.  Encode: `Memo = Base64(Bytes)`.
+
+### 2. Verification
+1.  Decode Base64.
+2.  Check `Prefix` == `v4d`.
+3.  Parse `Timestamp`. **Reject** if `Timestamp > (TxBlockTime + 5 minutes)`; optionally enforce a max age window if needed for UI hygiene.
+4.  Extract `Signature`.
+5.  Derive Key (using Sender Public Key from Tx and Recipient Private Key).
+6.  Reconstruct `SignedData` using:
+    - Payload fields (Prefix, Timestamp, Nonce, Ciphertext, Tag)
+    - `RecipientAddressBytes` (from Transaction Metadata)
+    - `ChainIdBytes` (UTF-8 "mainnet" or "testnet")
+7.  **Verify**: `Verify(Signature, SignedData, SenderPublicKeyFromTx)` using the sender account key algorithm. **Reject** if invalid.
+8.  Check `txHash` against Dedup Cache; optionally check `Signature` to flag memo copies. **Reject** if found.
+9.  Decrypt: `Plaintext = XChaCha20Poly1305_Decrypt(Key, Nonce, Ciphertext, Tag)`.
+
+## Implementation Tasks
+
+### Phase 1: Wallet-Core (Crypto)
+- [x] Add `AuthenticatedEnvelopeV4` class to `wallet-core/src/messaging/`.
+- [x] Implement `pack()` and `unpack()` methods following the byte layout above.
+- [x] Unit tests for boundary conditions (max length, replay window).
+
+### Phase 2: Send Flow (Extension)
+- [x] Update `ComposeMessage.tsx` input validation to hard limit at 77 bytes (UTF-8 length).
+- [x] Switch `sendMessage` intent to use `AuthenticatedEnvelopeV4`.
+
+### Phase 3: Receive Flow (Extension)
+- [x] Update `MessagingService` sync logic.
+- [x] If `v4d` prefix detected -> Verify Signature & Timestamp.
+- [x] If verification fails -> Mark as `integrity-failure` (Red Warning in UI).
+- [x] Reject legacy payloads (non-V4).

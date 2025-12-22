@@ -165,7 +165,7 @@ const Contacts: React.FC<ContactsProps> = ({ onAddContact }) => {
 						type="button"
 						className="contacts-add-text"
 						onClick={onAddContact}
-						variant="surface"
+						variant="ghost"
 
 					>
 						<Plus size={14} />

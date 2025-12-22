@@ -108,11 +108,84 @@ const ASSET_MOVEMENT_KEETA_MAINNET_ID = 21378n;
 const ASSET_MOVEMENT_KEETA_TESTNET_ID = 1413829460n;
 const ASSET_MOVEMENT_BASE_CHAIN_ID = 8453n;
 
+const SupportedAssetsSchema = z.array(
+	z.object({
+		asset: z.union([z.string(), z.array(z.string())]).optional(),
+		paths: z.array(
+			z.object({
+				pair: z.array(
+					z.object({
+						id: z.string(),
+						location: z.string().optional(),
+						rails: z.object({
+							inbound: z.array(z.string()).optional(),
+							outbound: z.array(z.string()).optional(),
+							common: z.array(z.string()).optional()
+						}).optional()
+					})
+				).length(2)
+			})
+		).optional()
+	})
+);
+
+const EVM_CHAIN_LABELS: Record<string, { name: string; iconUrl?: string }> = {
+	'1': { name: 'Ethereum', iconUrl: NETWORK_ICONS.ethereum },
+	'11155111': { name: 'Ethereum Sepolia', iconUrl: NETWORK_ICONS.ethereum },
+	'137': { name: 'Polygon', iconUrl: NETWORK_ICONS.polygon },
+	'80002': { name: 'Polygon Amoy', iconUrl: NETWORK_ICONS.polygon },
+	'42161': { name: 'Arbitrum One', iconUrl: NETWORK_ICONS.arbitrum },
+	'421614': { name: 'Arbitrum Sepolia', iconUrl: NETWORK_ICONS.arbitrum },
+	'43114': { name: 'Avalanche C-Chain', iconUrl: NETWORK_ICONS.avalanche },
+	'43113': { name: 'Avalanche Fuji', iconUrl: NETWORK_ICONS.avalanche },
+	'8453': { name: 'Base', iconUrl: BASE_NETWORK_ICON_URL },
+	'84532': { name: 'Base Sepolia', iconUrl: BASE_NETWORK_ICON_URL }
+};
+
+const parseChainLocation = (location: string): { chainType: string; chainId: string } | null => {
+	if (!location.startsWith('chain:')) {
+		return null;
+	}
+	const [prefix, chainType, ...rest] = location.split(':');
+	if (prefix !== 'chain' || !chainType || rest.length === 0) {
+		return null;
+	}
+	return { chainType, chainId: rest.join(':') };
+};
+
+const getChainMeta = (location: string): { name: string; iconUrl?: string } => {
+	const parsed = parseChainLocation(location);
+	if (!parsed) {
+		return { name: location };
+	}
+
+	if (parsed.chainType === 'evm') {
+		const known = EVM_CHAIN_LABELS[parsed.chainId];
+		if (known) {
+			return known;
+		}
+		return { name: `EVM ${parsed.chainId}` };
+	}
+
+	if (parsed.chainType === 'solana') {
+		return { name: 'Solana', iconUrl: NETWORK_ICONS.solana };
+	}
+	if (parsed.chainType === 'bitcoin') {
+		return { name: 'Bitcoin', iconUrl: NETWORK_ICONS.bitcoin };
+	}
+	if (parsed.chainType === 'tron') {
+		const label = parsed.chainId === 'mainnet' ? 'Tron' : `Tron (${parsed.chainId})`;
+		return { name: label, iconUrl: NETWORK_ICONS.tron };
+	}
+
+	return { name: parsed.chainType.toUpperCase() };
+};
+
 const TOKEN_SELECTION_ERROR = 'Select a token to send.';
 
 type PayoutMethodType = 'internal-keeta' | 'anchor-network' | 'bank';
 
-type PayoutMethodId = 'keeta-internal' | 'base-anchor' | 'usd-bank-ach' | 'usd-bank-wire' | 'eur-bank-sepa';
+type PayoutMethodId = string;
 
 type BankPayoutRail = 'ACH' | 'WIRE' | 'SEPA_PUSH';
 
@@ -134,63 +207,13 @@ type PayoutMethod = {
 	disabled?: boolean;
 };
 
-const PAYOUT_METHODS: readonly PayoutMethod[] = [
+const DEFAULT_PAYOUT_METHODS: readonly PayoutMethod[] = [
 	{
 		id: 'keeta-internal',
 		type: 'internal-keeta',
 		label: 'Keeta Network',
 		group: 'network',
 		iconUrl: KEETA_NETWORK_ICON_URL
-	},
-	{
-		id: 'base-anchor',
-		type: 'anchor-network',
-		label: 'Base Network',
-		group: 'network',
-		subtitle: 'via Anchor',
-		iconUrl: BASE_NETWORK_ICON_URL
-	},
-	{
-		id: 'usd-bank-ach',
-		type: 'bank',
-		label: 'USD Bank',
-		group: 'bank',
-		subtitle: 'ACH',
-		iconUrl: KEETA_NETWORK_ICON_URL,
-		bankConfig: {
-			rail: 'ACH',
-			currency: 'USD',
-			stableTicker: 'USDC',
-			bankAccountType: 'us'
-		}
-	},
-	{
-		id: 'usd-bank-wire',
-		type: 'bank',
-		label: 'USD Bank',
-		group: 'bank',
-		subtitle: 'Wire',
-		iconUrl: KEETA_NETWORK_ICON_URL,
-		bankConfig: {
-			rail: 'WIRE',
-			currency: 'USD',
-			stableTicker: 'USDC',
-			bankAccountType: 'us'
-		}
-	},
-	{
-		id: 'eur-bank-sepa',
-		type: 'bank',
-		label: 'EUR Bank',
-		group: 'bank',
-		subtitle: 'SEPA',
-		iconUrl: KEETA_NETWORK_ICON_URL,
-		bankConfig: {
-			rail: 'SEPA_PUSH',
-			currency: 'EUR',
-			stableTicker: 'EURC',
-			bankAccountType: 'iban-swift'
-		}
 	}
 ];
 
@@ -535,6 +558,171 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}),
 		shallow
 	);
+	const [availablePayoutMethods, setAvailablePayoutMethods] = useState<PayoutMethod[]>([...DEFAULT_PAYOUT_METHODS]);
+
+	const assetMovementClient = useMemo(() => {
+		if (!client) return null;
+		try {
+			const config = getDefaultResolverConfig(client);
+			const resolver = new AnchorLib.Resolver(config);
+			return new AssetMovement.Client(client, { resolver });
+		} catch (error) {
+			secureLogger.warn('Failed to initialize asset movement client in SendFlow', error);
+			// Fallback to default client if resolver initialization fails
+			try {
+				return new AssetMovement.Client(client);
+			} catch {
+				return null;
+			}
+		}
+	}, [client]);
+
+	const keetaChainId = network === 'main'
+		? ASSET_MOVEMENT_KEETA_MAINNET_ID
+		: network === 'test'
+			? ASSET_MOVEMENT_KEETA_TESTNET_ID
+			: null;
+
+	useEffect(() => {
+		if (!assetMovementClient || !keetaChainId) {
+			setAvailablePayoutMethods([...DEFAULT_PAYOUT_METHODS]);
+			return;
+		}
+
+		let cancelled = false;
+		const keetaLocation: AssetLocationLike = `chain:keeta:${keetaChainId}` as AssetLocationLike;
+
+		const fetchMethods = async () => {
+			try {
+				const providers = await assetMovementClient.getProvidersForTransfer({
+					from: keetaLocation
+				});
+
+				if (cancelled) return;
+
+				const nextMethods = new Map<string, PayoutMethod>();
+				// Always add internal
+				nextMethods.set('keeta-internal', DEFAULT_PAYOUT_METHODS[0]);
+
+				for (const provider of providers ?? []) {
+					const parsed = SupportedAssetsSchema.safeParse(provider.serviceInfo.supportedAssets ?? []);
+					if (!parsed.success) continue;
+
+					for (const supported of parsed.data) {
+						for (const path of supported.paths ?? []) {
+							for (const asset of path.pair ?? []) {
+								const location = asset.location;
+								if (!location) continue;
+
+								// Skip if location is Keeta (duplicate of internal)
+								if (location.startsWith('chain:keeta:')) continue;
+
+								if (location.startsWith('chain:')) {
+									// Network destination
+									const meta = getChainMeta(location);
+									const id = `anchor:${location}`;
+									if (!nextMethods.has(id)) {
+										nextMethods.set(id, {
+											id: id as PayoutMethodId,
+											type: 'anchor-network',
+											label: meta.name,
+											group: 'network',
+											subtitle: 'via Anchor',
+											iconUrl: meta.iconUrl
+										});
+									}
+								} else if (location.startsWith('bank-account:')) {
+									// Bank destination
+									let config: BankPayoutConfig | undefined;
+									const railsMeta = asset.rails;
+									const outboundRails = railsMeta?.outbound ?? railsMeta?.common ?? [];
+
+									// USD Bank (US)
+									if (location.endsWith(':us') && (outboundRails.includes('ACH') || outboundRails.includes('WIRE'))) {
+										// Add ACH
+										if (outboundRails.includes('ACH')) {
+											const achId = 'usd-bank-ach' as PayoutMethodId;
+											nextMethods.set(achId, {
+												id: achId,
+												type: 'bank',
+												label: 'USD Bank',
+												group: 'bank',
+												subtitle: 'ACH',
+												iconUrl: KEETA_NETWORK_ICON_URL,
+												bankConfig: {
+													rail: 'ACH',
+													currency: 'USD',
+													stableTicker: 'USDC',
+													bankAccountType: 'us'
+												}
+											});
+										}
+										// Add Wire
+										if (outboundRails.includes('WIRE')) {
+											const wireId = 'usd-bank-wire' as PayoutMethodId;
+											nextMethods.set(wireId, {
+												id: wireId,
+												type: 'bank',
+												label: 'USD Bank',
+												group: 'bank',
+												subtitle: 'Wire',
+												iconUrl: KEETA_NETWORK_ICON_URL,
+												bankConfig: {
+													rail: 'WIRE',
+													currency: 'USD',
+													stableTicker: 'USDC',
+													bankAccountType: 'us'
+												}
+											});
+										}
+									}
+									// EUR Bank (SEPA)
+									else if (location.includes('iban-swift') && outboundRails.includes('SEPA_PUSH')) {
+										const sepaId = 'eur-bank-sepa' as PayoutMethodId;
+										nextMethods.set(sepaId, {
+											id: sepaId,
+											type: 'bank',
+											label: 'EUR Bank',
+											group: 'bank',
+											subtitle: 'SEPA',
+											iconUrl: KEETA_NETWORK_ICON_URL,
+											bankConfig: {
+												rail: 'SEPA_PUSH',
+												currency: 'EUR',
+												stableTicker: 'EURC',
+												bankAccountType: 'iban-swift'
+											}
+										});
+									}
+								}
+							}
+						}
+					}
+				}
+
+				const sortedMethods = Array.from(nextMethods.values()).sort((a, b) => {
+					// Keep Keeta first
+					if (a.id === 'keeta-internal') return -1;
+					if (b.id === 'keeta-internal') return 1;
+					// Group networks then banks
+					if (a.group !== b.group) return a.group === 'network' ? -1 : 1;
+					// Alphabetical
+					return a.label.localeCompare(b.label);
+				});
+
+				setAvailablePayoutMethods(sortedMethods);
+			} catch (error) {
+				secureLogger.warn('Failed to fetch send payout methods', error);
+			}
+		};
+
+		void fetchMethods();
+
+		return () => {
+			cancelled = true;
+		};
+	}, [assetMovementClient, keetaChainId]);
+
 	const [walletName, setWalletName] = useState('Account 1');
 	const [profile, setProfile] = useState<ProfileInfo | null>(null);
 
@@ -820,18 +1008,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		return token;
 	}, [combinedTokens, form.tokenAddress]);
 
-	const assetMovementClient = useMemo(() => {
-		if (!client) {
-			return null;
-		}
 
-		try {
-			return new AssetMovement.Client(client);
-		} catch (error) {
-			secureLogger.warn('Failed to initialize asset movement client in SendFlow', error);
-			return null;
-		}
-	}, [client]);
 
 	const normalizedNetwork: 'test' | 'main' | null =
 		network === 'test' || network === 'main' ? network : null;
@@ -861,7 +1038,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 	}, []);
 
 	const payoutMethodsForNetwork = useMemo(() => {
-		return PAYOUT_METHODS.map((method) => {
+		return availablePayoutMethods.map((method) => {
 			if (method.group === 'bank') {
 				const currency = method.bankConfig?.currency;
 				const iconUrl = currency === 'USD'
@@ -887,7 +1064,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 			return { ...method, subtitle: undefined } as PayoutMethod;
 		});
-	}, [bankFlagIcons.eur, bankFlagIcons.usd, normalizedNetwork]);
+	}, [availablePayoutMethods, bankFlagIcons.eur, bankFlagIcons.usd, normalizedNetwork]);
 
 	const selectedPayoutMethod = useMemo(
 		() => {
@@ -895,11 +1072,18 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			if (byId) {
 				return byId;
 			}
-			const fallback = payoutMethodsForNetwork[0] ?? PAYOUT_METHODS[0];
+			const fallback = payoutMethodsForNetwork[0] ?? availablePayoutMethods[0];
 			return fallback;
 		},
 		[form.payoutMethodId, payoutMethodsForNetwork]
 	);
+
+	const toAddressPlaceholder = useMemo(() => {
+		const label = selectedPayoutMethod.label;
+		// Normalize labels for the placeholder: "Keeta Network" -> "Keeta", "Arbitrum One" -> "Arbitrum", etc.
+		const cleanName = label.replace(/ (Network|One|C-Chain)$/i, '');
+		return `Enter a valid ${cleanName} address`;
+	}, [selectedPayoutMethod.label]);
 
 	const isBankPayout = selectedPayoutMethod.type === 'bank';
 	const bankConfig = selectedPayoutMethod.type === 'bank' ? selectedPayoutMethod.bankConfig ?? null : null;
@@ -1426,12 +1610,20 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		const sanitizedName = sanitizeUserInput(contact.name);
 
 		const contactNetwork = contact.network;
-		const nextPayoutMethodId: PayoutMethodId | undefined =
-			contactNetwork === 'keeta'
-				? 'keeta-internal'
-				: contactNetwork === 'base'
-					? 'base-anchor'
-					: undefined;
+		let nextPayoutMethodId: PayoutMethodId | undefined;
+
+		if (contactNetwork === 'keeta') {
+			nextPayoutMethodId = 'keeta-internal';
+		} else if (contactNetwork) {
+			// Find an anchor method that matches this network (e.g. "base" matches "Base", "polygon" matches "Polygon")
+			const anchorMethod = availablePayoutMethods.find((m) =>
+				m.type === 'anchor-network' &&
+				m.label.toLowerCase().includes(contactNetwork.toLowerCase())
+			);
+			if (anchorMethod) {
+				nextPayoutMethodId = anchorMethod.id;
+			}
+		}
 
 		invalidateReviewIntegrity();
 		setForm((prev) =>
@@ -1524,7 +1716,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 	} => {
 		const nextErrors: SendFormErrors = {};
 
-		const payoutMethod = PAYOUT_METHODS.find((method) => method.id === state.payoutMethodId) ?? PAYOUT_METHODS[0];
+		const payoutMethod = availablePayoutMethods.find((method) => method.id === state.payoutMethodId) ?? availablePayoutMethods[0];
 
 		if (payoutMethod.type !== 'bank') {
 			const recipient = state.to.trim();
@@ -1642,7 +1834,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}
 
 		lastValidatedFormRef.current = sanitized;
-		const payoutMethod = PAYOUT_METHODS.find((method) => method.id === sanitized.payoutMethodId) ?? PAYOUT_METHODS[0];
+		const payoutMethod = availablePayoutMethods.find((method) => method.id === sanitized.payoutMethodId) ?? availablePayoutMethods[0];
 
 		if (payoutMethod.type === 'bank') {
 			const hasKyc = await ensureKycVerified();
@@ -1788,7 +1980,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			}
 
 			const expectedSnapshot = reviewIntegrityRef.current;
-			const snapshotPayoutMethod = PAYOUT_METHODS.find((method) => method.id === sanitizedSnapshot.payoutMethodId) ?? PAYOUT_METHODS[0];
+			const snapshotPayoutMethod = availablePayoutMethods.find((method: PayoutMethod) => method.id === sanitizedSnapshot.payoutMethodId) ?? availablePayoutMethods[0];
 			const toSnapshot = snapshotPayoutMethod.type === 'bank'
 				? (() => {
 					const config = snapshotPayoutMethod.bankConfig;
@@ -1834,7 +2026,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			try {
 				let transactionHash: string | null = null;
 
-				const payoutMethod = PAYOUT_METHODS.find((method) => method.id === sanitizedSnapshot.payoutMethodId) ?? PAYOUT_METHODS[0];
+				const payoutMethod = availablePayoutMethods.find((method: PayoutMethod) => method.id === sanitizedSnapshot.payoutMethodId) ?? availablePayoutMethods[0];
 
 				if (payoutMethod.type === 'internal-keeta') {
 					const tokenAddress = reviewData.token.token;
@@ -2230,11 +2422,15 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			goToStep,
 			onComplete,
 			baseTokenAddress,
-			notifyActivityOfTransaction,
-			setForm,
+			availablePayoutMethods,
+			getTokenMetadata,
 			invalidateReviewIntegrity,
+			securityMonitor,
+			unlockSession,
 			assetMovementClient,
-			normalizedNetwork
+			normalizedNetwork,
+			notifyActivityOfTransaction,
+			setForm
 		]
 	);
 
@@ -2665,7 +2861,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 							<div className="token-field-section">
 								<div className="send-section-header">
 									<h3 className="send-section-title">To address</h3>
-									<Button type="button" className="send-contacts-button" onClick={toggleContactMenu} variant="surface">
+									<Button type="button" className="send-contacts-button" onClick={toggleContactMenu} variant="ghost">
 										<UserRoundPlus size={16} />
 										<span>Contacts</span>
 										<ChevronDown size={14} />
@@ -2700,9 +2896,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 										<Input
 											type="text"
 											className="send-input"
-											placeholder={selectedPayoutMethod.id === 'base-anchor'
-												? 'Enter a valid Base address'
-												: 'Enter a valid Keeta address'}
+											placeholder={toAddressPlaceholder}
 											value={form.to}
 											onChange={handleInputChange('to')}
 										/>
@@ -2719,7 +2913,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 						<div className="token-field-section">
 							<div className="send-section-header">
 								<h3 className="send-section-title">Amount (Token)</h3>
-								<Button type="button" className="send-max-button" onClick={handleUseMaxAmount} variant="surface">
+								<Button type="button" className="send-max-button" onClick={handleUseMaxAmount} variant="ghost">
 									Available: {formattedAvailableBalance}
 								</Button>
 							</div>
@@ -2733,7 +2927,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 									inputMode="decimal"
 									autoComplete="off"
 								/>
-								<Button type="button" className="send-token-selector" onClick={toggleTokenMenu} variant="surface">
+								<Button type="button" className="send-token-selector" onClick={toggleTokenMenu} variant="ghost">
 									{selectedToken ? (
 										<>
 											<div className="send-token-icon">{renderTokenIcon(selectedToken)}</div>
@@ -3115,7 +3309,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 														tokenAddress: form.tokenAddress
 													})
 												}
-												variant="surface"
+												variant="ghost"
 											>
 												<div className="send-contacts-menu-avatar" aria-hidden="true">
 													<Plus size={16} />

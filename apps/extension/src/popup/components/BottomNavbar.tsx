@@ -35,7 +35,7 @@ const BottomNavbar: React.FC<BottomNavbarProps> = ({ activeView, onNavigate, his
 						key={item.id}
 						className={`bottom-nav-item ${isActive ? 'active' : ''}`}
 						type="button"
-						variant="surface"
+						variant="ghost"
 						onClick={() => onNavigate(item.id as BottomNavView)}
 						aria-label={isHistoryItem ? unseenAriaLabel : item.label}
 					>

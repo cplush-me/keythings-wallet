@@ -474,6 +474,25 @@
   white-space: nowrap;
 }
 
+.history-new-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background-color: #2A9D8F;
+  /* Teal backfill to match token-chain-pill */
+  color: #ffffff;
+  /* White font */
+  border: none;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  margin-left: 8px;
+}
+
 .activity-card-addresses {
   display: flex;
   flex-direction: column;

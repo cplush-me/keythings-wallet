@@ -36,6 +36,7 @@
 @import './styles/components/navigation.css';
 @import './styles/components/sections.css';
 @import './styles/components/tables.css';
+@import './styles/components/token-badges.css';
 @import './styles/components/utilities.css';
 @import './styles/components/PopupShellAction.css';
 @import './styles/components/PopupPageHeader.css';

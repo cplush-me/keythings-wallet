@@ -134,7 +134,7 @@ export function convertEd25519PublicKeyToX25519(ed25519PublicKey: Uint8Array): U
 /**
  * Derive the shared symmetric key between sender and recipient
  */
-function deriveSharedKey(myPrivateKey: Uint8Array, theirPublicKey: Uint8Array): Uint8Array {
+export function deriveSharedKey(myPrivateKey: Uint8Array, theirPublicKey: Uint8Array): Uint8Array {
 	// 1. Convert my private key (which might be Ed25519 seed) to a dedicated X25519 private scalar
 	const myX25519Private = convertEd25519PrivateKeyToX25519(myPrivateKey);
 
@@ -157,6 +157,9 @@ export interface EncryptionResult {
 	ciphertext: string; // Base64
 }
 
+/**
+ * @deprecated Legacy unauthenticated encryption. Use packEnvelopeV4 for authenticated messaging.
+ */
 export function encryptMessage(
 	senderPrivateKey: Uint8Array,
 	recipientPublicKey: Uint8Array,
@@ -176,6 +179,9 @@ export function encryptMessage(
 
 /**
  * Decrypt a message from a sender
+ */
+/**
+ * @deprecated Legacy unauthenticated decryption. Use unpackEnvelopeV4 for authenticated messaging.
  */
 export function decryptMessage(
 	recipientPrivateKey: Uint8Array,

@@ -15,7 +15,7 @@ import {
 import { Button, Input } from '@keythings/extension-ui';
 import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
-import { AssetMovement } from '~/lib/platform/keeta-anchor';
+import { AssetMovement, lib as AnchorLib, getDefaultResolverConfig } from '~/lib/platform/keeta-anchor';
 import { secureLogger } from '~/lib/secure-logger';
 import { fetchAccountCertificates } from '~/lib/certificate-service';
 import { processTokenMetadata, useTokenService } from '~/lib/token-service';
@@ -205,10 +205,17 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange, onNavig
 	const assetMovementClient = useMemo(() => {
 		if (!client) return null;
 		try {
-			return new AssetMovement.Client(client);
+			const config = getDefaultResolverConfig(client);
+			const resolver = new AnchorLib.Resolver(config);
+			return new AssetMovement.Client(client, { resolver });
 		} catch (error) {
 			secureLogger.warn('Failed to initialize asset movement client in BuyOnRamp', error);
-			return null;
+			// Fallback to default client if resolver initialization fails
+			try {
+				return new AssetMovement.Client(client);
+			} catch {
+				return null;
+			}
 		}
 	}, [client]);
 

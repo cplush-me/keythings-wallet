@@ -51,7 +51,7 @@ export const manifestJson = ManifestSchema.parse({
 		service_worker: 'apps/extension/service-worker-loader.js',
 		type: 'module'
 	},
-	permissions: ['storage', 'tabs', 'sidePanel'],
+	permissions: ['storage', 'tabs', 'sidePanel', 'alarms'],
 	side_panel: {
 		default_path: 'apps/extension/src/popup/index.html?view=sidepanel'
 	},

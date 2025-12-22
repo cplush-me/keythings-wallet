@@ -8,6 +8,36 @@ declare module '@noble/curves/ed25519.js' {
 	};
 	export const ed25519: {
 		getPublicKey: (privateKey: Uint8Array) => Uint8Array;
+		sign: (message: Uint8Array, privateKey: Uint8Array) => Uint8Array;
+		verify: (signature: Uint8Array, message: Uint8Array, publicKey: Uint8Array) => boolean;
+		utils: {
+			randomPrivateKey: () => Uint8Array;
+		};
+	};
+}
+
+declare module '@noble/curves/secp256k1.js' {
+	export const secp256k1: {
+		getSharedSecret: (
+			privateKey: Uint8Array,
+			publicKey: Uint8Array,
+			isCompressed?: boolean
+		) => Uint8Array;
+		getPublicKey: (privateKey: Uint8Array, isCompressed?: boolean) => Uint8Array;
+		sign: (
+			message: Uint8Array,
+			privateKey: Uint8Array,
+			options?: { prehash?: boolean }
+		) => { toCompactRawBytes: () => Uint8Array };
+		verify: (
+			signature: Uint8Array,
+			message: Uint8Array,
+			publicKey: Uint8Array,
+			options?: { prehash?: boolean }
+		) => boolean;
+		utils: {
+			randomSecretKey: () => Uint8Array;
+		};
 	};
 }
 

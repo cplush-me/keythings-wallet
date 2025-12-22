@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { db, MessageCacheDB } from '../lib/db';
 import { safeParseMessageCacheEntries } from '../lib/messaging-cache';
+import { normalizeAccountPublicKey } from '../lib/public-key-utils';
 import { useKeeta } from '../lib/keeta-provider';
 import { useUserClient } from '../lib/use-user-client';
 import {
@@ -22,17 +23,16 @@ import {
 } from '@keythings/extension-ui';
 import { Send, Check, CheckCheck, X } from 'lucide-react';
 import {
-	OnChainMessagePayload,
-	bytesToBase64,
 	buildSendMessageBundle,
 	applyBuilderPlanAsync
 } from '@keetanetwork/wallet-core';
 import { assertSignerAccount } from '../lib/keeta-account-types';
 import { useContactProfile } from '../lib/profile-cache';
 import { secureLogger } from '../lib/secure-logger';
-import { KeetaNet } from '../lib/platform/keetanet-client';
 import { KeetaAddressSchema } from '../lib/input-validation';
 import { useI18n } from '../lib/i18n';
+import { sendRuntimeMessage } from '../lib/runtime-messaging';
+import { z } from 'zod';
 
 
 const normaliseAddress = (value: string): string => {
@@ -47,6 +47,12 @@ const EMOJI_OPTIONS = [
 	{ value: '\u{1F602}', labelKey: 'messaging.emoji.laugh' },
 	{ value: '\u{1F389}', labelKey: 'messaging.emoji.party' }
 ] as const;
+
+const PackV4ResponseSchema = z.object({
+	ok: z.boolean(),
+	memo: z.string().optional(),
+	error: z.string().optional()
+});
 
 const isPendingTxHash = (txHash: string): boolean => txHash.startsWith('pending_');
 
@@ -154,9 +160,8 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 
 	// Normalize address for DB queries and consistency
 	const normalizedAddress = React.useMemo(() => {
-		let clean = address.trim().toLowerCase();
-		if (clean.startsWith('0x')) clean = clean.slice(2);
-		return clean;
+		const normalised = normalizeAccountPublicKey(address);
+		return normalised ?? address.trim();
 	}, [address]);
 
 	const messageById = useMemo(() => {
@@ -190,6 +195,9 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 		if (!target) {
 			return t('messaging.replying.unavailable');
 		}
+		if (target.integrityStatus === 'failed') {
+			return t('messaging.integrity.failed');
+		}
 		if (target.isHidden) {
 			return t('messaging.replying.hidden');
 		}
@@ -197,6 +205,9 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 	}, [messageById, t]);
 
 	const getDisplayContent = useCallback((message: MessageCacheDB): string => {
+		if (message.integrityStatus === 'failed') {
+			return t('messaging.integrity.failed');
+		}
 		return message.isHidden ? t('messaging.hidden.placeholder') : message.content;
 	}, [t]);
 
@@ -207,7 +218,7 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 	}, []);
 
 	const handleCopyText = useCallback(async (message: MessageCacheDB) => {
-		if (message.isHidden) {
+		if (message.isHidden || message.integrityStatus === 'failed') {
 			return;
 		}
 		try {
@@ -355,19 +366,39 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 				throw new Error(recipientValidation.error.issues[0]?.message ?? 'Recipient address is invalid.');
 			}
 			const recipientAddress = recipientValidation.data;
-			const recipientAccount = KeetaNet.lib.Account.fromPublicKeyString(recipientAddress);
-			const plaintextBytes = new TextEncoder().encode(messageText);
-			const encryptedBuffer = await recipientAccount.encrypt(plaintextBytes.buffer);
-			const encryptedBase64 = bytesToBase64(new Uint8Array(encryptedBuffer));
 
-			await db.messageCache.update(optimisticMsg.txHash, { ciphertext: encryptedBase64 });
+			// Secure Message Hard Limit Check (V4/V5/V6)
+			// V6 allows up to ~148 characters (256B memo limit).
+			if (new TextEncoder().encode(messageText).length > 148) {
+				throw new Error('Message is too long (max 148 bytes).');
+			}
 
-			const payload: OnChainMessagePayload = {
-				v: 2,
-				t: 'dm',
-				ct: encryptedBase64,
-				re: replyToHash
-			};
+			const signerAccount = assertSignerAccount(client.account);
+
+			const packResponse = await sendRuntimeMessage({
+				type: 'PACK_V4_MEMO',
+				payload: {
+					recipientAddress,
+					chainId: String(client.network),
+					plaintext: messageText
+				}
+			}, { timeoutMs: 5000 });
+
+			const parsedPack = PackV4ResponseSchema.safeParse(packResponse);
+			if (!parsedPack.success || !parsedPack.data.ok) {
+				const errorMessage = parsedPack.success
+					? parsedPack.data.error ?? 'Unable to pack message'
+					: 'Runtime response invalid';
+				throw new Error(errorMessage);
+			}
+
+			if (!parsedPack.data.memo) {
+				throw new Error('Missing memo payload');
+			}
+
+			const memoVerified = parsedPack.data.memo;
+
+			await db.messageCache.update(optimisticMsg.txHash, { ciphertext: memoVerified });
 
 			const baseTokenAddress =
 				(client.baseToken?.publicKeyString?.toString?.() as string | undefined) ??
@@ -379,11 +410,10 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 
 			const bundle = buildSendMessageBundle({
 				recipientAddress: recipientAddress,
-				encryptedPayload: payload,
-				baseTokenAddress
+				baseTokenAddress,
+				memoOverride: memoVerified
 			});
 
-			const signerAccount = assertSignerAccount(client.account);
 			const builder = client.initBuilder();
 			await applyBuilderPlanAsync(builder, bundle.plan, {
 				account: client.account,
@@ -396,7 +426,7 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 			const sentMsg: MessageCacheDB = {
 				...optimisticMsg,
 				txHash,
-				ciphertext: encryptedBase64,
+				ciphertext: memoVerified,
 				status: 'sent'
 			};
 
@@ -554,9 +584,10 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 					const displayContent = getDisplayContent(msg);
 					const isPinned = Boolean(msg.pinnedAt);
 					const isPending = isPendingTxHash(msg.txHash);
+					const isIntegrityFailure = msg.integrityStatus === 'failed';
 					const canDelete = msg.isOwn && !isPending;
 					const canQuote = !msg.isOwn && !isPending;
-					const canCopy = !msg.isHidden;
+					const canCopy = !msg.isHidden && !isIntegrityFailure;
 
 					return (
 						<DropdownMenu
@@ -574,7 +605,7 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 									onContextMenu={(event) => handleContextMenuOpen(event, msg)}
 								>
 									<div
-										className={`messenger-bubble ${msg.isOwn ? 'messenger-bubble-me' : 'messenger-bubble-them'} ${getBubbleRounding(idx)}`}
+										className={`messenger-bubble ${msg.isOwn ? 'messenger-bubble-me' : 'messenger-bubble-them'} ${getBubbleRounding(idx)}${isIntegrityFailure ? ' messenger-bubble-integrity' : ''}`}
 										title={new Date(msg.timestamp).toLocaleString()}
 									>
 										{replySnippet ? (
@@ -789,4 +820,3 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 		</div>
 	);
 };
-

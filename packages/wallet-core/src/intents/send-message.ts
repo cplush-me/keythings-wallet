@@ -2,14 +2,13 @@
 import { z } from 'zod';
 import { Account } from '../keeta-sdk';
 import type { BuilderPlan } from './builder-plan';
-import { base64 } from '@scure/base';
-import { COMPACT_DM_PREFIX, type OnChainMessagePayload } from '../messaging/types';
+import { base64ToBytes } from '../utils/base64';
 
 export const SendMessageIntentSchema = z.object({
 	kind: z.literal('sendMessage'),
 	recipientAddress: z.string(),
 	tokenAddress: z.string().optional(), // Defaults to base token
-	encryptedPayload: z.custom<OnChainMessagePayload>((val) => typeof val === 'object', 'Invalid payload')
+	memoOverride: z.string().min(1)
 });
 
 export type SendMessageIntent = z.infer<typeof SendMessageIntentSchema>;
@@ -17,35 +16,56 @@ export type SendMessageIntent = z.infer<typeof SendMessageIntentSchema>;
 interface BuildSendMessageInput {
 	recipientAddress: string;
 	tokenAddress?: string;
-	encryptedPayload: OnChainMessagePayload;
+	memoOverride: string;
 	baseTokenAddress: string;
 }
 
-const BASE64_PAYLOAD_SCHEMA = z.string().min(1).regex(/^[A-Za-z0-9+/=]+$/, 'Invalid base64 payload');
-const EXTERNAL_PAYLOAD_SCHEMA = z.string().min(1).regex(/^[-_A-Za-z0-9+/= ]+$/, 'External payload has invalid characters');
-const EXTERNAL_MAX_LENGTH = 256;
+const EXTERNAL_MAX_LENGTH = 1024; // Increased for V5 payload overhead (JSON + Keys + Sig)
+const V4_PREFIX_BYTES = new TextEncoder().encode('v4d');
+const V5_PREFIX_BYTES = new Uint8Array([0x76, 0x35, 0x6d]); // 'v5m'
+const V6_PREFIX_BYTES = new Uint8Array([0x76, 0x36, 0x6d]); // 'v6m'
+const VALID_PREFIXES = [V4_PREFIX_BYTES, V5_PREFIX_BYTES, V6_PREFIX_BYTES];
+const MEMO_SCHEMA = z
+	.string()
+	.min(1)
+	.max(EXTERNAL_MAX_LENGTH)
+	.regex(/^[A-Za-z0-9+/_=-]+$/, 'Message memo has invalid characters');
 
-const canUseCompactDm = (payload: OnChainMessagePayload): payload is OnChainMessagePayload & { t: 'dm'; ct: string } =>
-	payload.v === 2 &&
-	payload.t === 'dm' &&
-	typeof payload.ct === 'string' &&
-	payload.ct.length > 0 &&
-	payload.content === undefined &&
-	payload.ref === undefined &&
-	payload.re === undefined &&
-	payload.ts === undefined;
+const normaliseBase64Url = (value: string): string => {
+	const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
+	const padLength = (4 - (base64.length % 4)) % 4;
+	return (base64 + '='.repeat(padLength));
+};
 
-const encodeMessageExternal = (payload: OnChainMessagePayload): string => {
-	if (canUseCompactDm(payload)) {
-		const parsedCt = BASE64_PAYLOAD_SCHEMA.safeParse(payload.ct);
-		if (!parsedCt.success) {
-			throw (new Error('Encrypted payload is invalid'));
-		}
-		return (`${COMPACT_DM_PREFIX}${payload.ct}`);
+const ensureV4Memo = (memo: string): string => {
+	const trimmed = memo.trim();
+	const parsed = MEMO_SCHEMA.safeParse(trimmed);
+	if (!parsed.success) {
+		throw (new Error('Message memo must be Base64'));
 	}
+	const normalized = normaliseBase64Url(parsed.data);
+	if (normalized.length > EXTERNAL_MAX_LENGTH) {
+		throw (new Error(`Message memo is too long (max ${EXTERNAL_MAX_LENGTH} characters)`));
+	}
+	let decoded: Uint8Array;
+	try {
+		decoded = base64ToBytes(normalized);
+	} catch {
+		throw (new Error('Message memo must be Base64'));
+	}
+	// Check Prefix
+	const hasValidPrefix = VALID_PREFIXES.some(prefix => {
+		if (decoded.length < prefix.length) { return (false); }
+		for (let i = 0; i < prefix.length; i++) {
+			if (decoded[i] !== prefix[i]) { return (false); }
+		}
+		return (true);
+	});
 
-	const payloadJson = JSON.stringify(payload);
-	return (base64.encode(new TextEncoder().encode(payloadJson)));
+	if (!hasValidPrefix) {
+		throw (new Error('Message memo must be an authenticated Secure Message (V4/V5/V6)'));
+	}
+	return (normalized);
 };
 
 export function buildSendMessageBundle(input: BuildSendMessageInput): {
@@ -81,21 +101,17 @@ export function buildSendMessageBundle(input: BuildSendMessageInput): {
 		throw (new Error('Token address is invalid'));
 	}
 
+	if (!input.memoOverride) {
+		throw (new Error('Authenticated memo is required'));
+	}
+	const memo = ensureV4Memo(input.memoOverride);
+
 	const intent: SendMessageIntent = {
 		kind: 'sendMessage',
 		recipientAddress,
 		tokenAddress: tokenAddressOverride && tokenAddressOverride.length > 0 ? tokenAddressOverride : undefined,
-		encryptedPayload: input.encryptedPayload
+		memoOverride: memo
 	};
-
-	const memo = encodeMessageExternal(input.encryptedPayload);
-	if (memo.length > EXTERNAL_MAX_LENGTH) {
-		throw (new Error(`Message payload is too long (max ${EXTERNAL_MAX_LENGTH} characters after encryption)`));
-	}
-	const externalValidated = EXTERNAL_PAYLOAD_SCHEMA.safeParse(memo);
-	if (!externalValidated.success) {
-		throw (new Error('Message payload has invalid characters'));
-	}
 
 	const plan: BuilderPlan = {
 		v: 1,

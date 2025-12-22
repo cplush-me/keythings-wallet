@@ -38,7 +38,7 @@
   width: 100%;
   max-width: 100%;
   min-height: 100%;
-  overflow: hidden;
+  overflow: visible;
   padding: 0 var(--page-padding-inline);
   padding-top: calc(var(--journey-navbar-height) + var(--spacing-lg) + var(--journey-section-top-offset));
   padding-bottom: var(--spacing-lg);
@@ -458,6 +458,10 @@ video.keeta-avatar {
   height: 16px;
 }
 
+.journey-button--no-shadow {
+  box-shadow: none !important;
+}
+
 /* Journey input sections */
 .journey-inputs-section {
   width: 100%;
@@ -466,7 +470,7 @@ video.keeta-avatar {
   gap: 6px;
   margin: 0;
   padding: 0;
-  overflow: hidden;
+  overflow: visible;
   position: relative;
 }
 

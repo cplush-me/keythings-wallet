@@ -19,7 +19,7 @@ import { useTokenService, useBaseTokenInfo, processTokenMetadata, hydrateTokenIn
 import { useTokenBalance } from '~/lib/use-token-balance';
 import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
 import { secureLogger } from '~/lib/secure-logger';
-import { Button, Badge } from '@keythings/extension-ui';
+import { Button } from '@keythings/extension-ui';
 import {
 	getTokenIconFromMetadata,
 	getTokenIconDataUrl,
@@ -102,13 +102,12 @@ const History: React.FC = () => {
 	const { formatBalance } = useTokenBalance();
 
 	const accountAddress = normalizeAccountPublicKey(accountPublicKey) ?? '';
-	const accountKeyLower = accountAddress.toLowerCase();
 
 	const normalizedNetwork = network === 'test' || network === 'main' ? network : null;
 	const tokenCacheKey =
 		typeof buildTokenCacheKey === 'function'
-			? buildTokenCacheKey(accountKeyLower || 'anonymous')
-			: `keeta.tokenMetadata.${(accountKeyLower || 'anonymous').toLowerCase()}.${normalizedNetwork ?? 'unknown'}`;
+			? buildTokenCacheKey(accountAddress || 'anonymous')
+			: `keeta.tokenMetadata.${(accountAddress || 'anonymous').toLowerCase()}.${normalizedNetwork ?? 'unknown'}`;
 
 	const [tokenInfoMap, setTokenInfoMap] = useState<TokenInfoMap>({});
 	const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -238,12 +237,15 @@ const History: React.FC = () => {
 		};
 	}, []);
 
-	// Trigger background sync on mount
+	// Trigger background sync on mount and periodically
 	useEffect(() => {
-		if (accountKeyLower) {
-			chrome.runtime.sendMessage({ type: 'SYNC_HISTORY' });
+		if (accountAddress) {
+			const sync = () => chrome.runtime.sendMessage({ type: 'SYNC_HISTORY' });
+			sync();
+			const interval = setInterval(sync, 15000);
+			return () => clearInterval(interval);
 		}
-	}, [accountKeyLower]);
+	}, [accountAddress]);
 
 	useEffect(() => {
 		setVisibleLimit(INITIAL_HISTORY_LIMIT);
@@ -253,7 +255,7 @@ const History: React.FC = () => {
 			clearTimeout(loadMoreTimeoutRef.current);
 			loadMoreTimeoutRef.current = null;
 		}
-	}, [accountKeyLower, normalizedNetwork]);
+	}, [accountAddress, normalizedNetwork]);
 
 	// Cleanup timeout on unmount
 	useEffect(() => {
@@ -641,9 +643,9 @@ const History: React.FC = () => {
 							<span className="activity-card-operation">{row.label}</span>
 							<span className="activity-card-age">{row.age}</span>
 							{isNew && (
-								<Badge variant="success" className="ml-2 uppercase leading-none">
+								<span className="history-new-pill">
 									New
-								</Badge>
+								</span>
 							)}
 						</div>
 						{explorerHref && (
