@@ -12,10 +12,12 @@ import { useUserClient } from '~/lib/use-user-client';
 import { timeAgo } from '~/lib/history-types';
 import { MessagingService } from '../lib/messaging-service';
 import { getNetworkIconUrl, NETWORK_ICONS } from './lib/assets';
+import { useI18n } from '~/lib/i18n';
 
 interface MessagesProps {
 	onSelectConversation: (address: string) => void;
-	onNewMessage: () => void;
+	onNavigateToContacts: () => void;
+	onNavigateToAddContact: () => void;
 }
 
 const getContactNetworkIconUrl = (network?: string) => getNetworkIconUrl(network || '') ?? NETWORK_ICONS.keeta;
@@ -36,7 +38,8 @@ const ChatListItem: React.FC<{
 	client: UserClient | null;
 	conv: ConversationCacheDB;
 	onClick: (address: string) => void;
-}> = React.memo(({ client, conv, onClick }) => {
+	t: ReturnType<typeof useI18n>['t'];
+}> = React.memo(({ client, conv, onClick, t }) => {
 	const profile = useContactProfile(client, conv.participantAddress, 'keeta');
 
 	const hasDisplayName = profile?.displayName && profile.displayName !== 'Anonymous';
@@ -78,7 +81,9 @@ const ChatListItem: React.FC<{
 				</div>
 				<div className="messenger-chat-preview">
 					<p className="messenger-chat-last-msg">
-						{conv.lastMessage || 'No messages yet'}
+						{conv.lastIntegrityStatus === 'failed'
+							? t('messaging.integrity.failed')
+							: (conv.lastMessage || 'No messages yet')}
 					</p>
 					{conv.unreadCount > 0 && (
 						<div className="messenger-unread-badge">
@@ -170,8 +175,13 @@ const InboxEmptyState: React.FC<{
 	</div>
 );
 
-export const Messages: React.FC<MessagesProps> = ({ onSelectConversation, onNewMessage }) => {
+export const Messages: React.FC<MessagesProps> = ({
+	onSelectConversation,
+	onNavigateToContacts,
+	onNavigateToAddContact
+}) => {
 	const { client, accountAddress } = useUserClient();
+	const { t } = useI18n();
 
 	const [activeTab, setActiveTab] = useState<'chats' | 'contacts'>('chats');
 	const [conversations, setConversations] = useState<ConversationCacheDB[]>([]);
@@ -236,7 +246,11 @@ export const Messages: React.FC<MessagesProps> = ({ onSelectConversation, onNewM
 	useEffect(() => {
 		loadData();
 		if (activeTab === 'chats') {
-			syncMessages();
+			void syncMessages();
+			const interval = setInterval(() => {
+				void syncMessages();
+			}, 10000);
+			return () => clearInterval(interval);
 		}
 	}, [loadData, activeTab, syncMessages]);
 
@@ -304,8 +318,6 @@ export const Messages: React.FC<MessagesProps> = ({ onSelectConversation, onNewM
 							icon={<MessageSquare size={28} />}
 							title="No chats yet"
 							description="Your messages will appear here after someone contacts you or you start a new conversation."
-							actionLabel="Start a Chat"
-							onAction={onNewMessage}
 						/>
 					) : filteredConversations.length === 0 ? (
 						<InboxEmptyState
@@ -321,6 +333,7 @@ export const Messages: React.FC<MessagesProps> = ({ onSelectConversation, onNewM
 									client={client}
 									conv={conv}
 									onClick={onSelectConversation}
+									t={t}
 								/>
 							))}
 						</div>
@@ -332,7 +345,7 @@ export const Messages: React.FC<MessagesProps> = ({ onSelectConversation, onNewM
 							title="No contacts"
 							description="Add contacts so you can start conversations faster."
 							actionLabel="Add Contact"
-							onAction={onNewMessage}
+							onAction={onNavigateToAddContact}
 						/>
 					) : filteredContacts.length === 0 ? (
 						<InboxEmptyState

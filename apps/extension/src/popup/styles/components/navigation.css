@@ -620,6 +620,8 @@
   justify-content: center !important;
   background: none !important;
   border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
   color: var(--muted) !important;
   cursor: pointer !important;
   padding: 4px !important;

@@ -1782,6 +1782,9 @@ class WalletProviderHandler {
 					if (messageType.startsWith('keeta:session:')) {
 						return (false); // Let other handlers process session messages
 					}
+					if (messageType === 'PACK_V4_MEMO' || messageType === 'UNPACK_V4_MEMO') {
+						return (false); // Service worker handles V4 messaging helpers
+					}
 				}
 
 				this.handleRuntimeMessage(message, sender, sendResponse).catch((error: unknown) => {

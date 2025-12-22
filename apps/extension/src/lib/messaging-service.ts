@@ -1,15 +1,16 @@
 
 import type { UserClient } from '~/lib/platform/keetanet-client';
 import type { KeetaDatabase, MessageCacheDB } from './db';
-import { COMPACT_DM_PREFIX, base64ToBytes, fetchHistoryPage, type HistoryRecord } from '@keetanetwork/wallet-core';
+import {
+	base64ToBytes,
+	bytesToBase64,
+	fetchHistoryPage,
+	type HistoryRecord
+} from '@keetanetwork/wallet-core';
 import { z } from 'zod';
-import { safeParseJson } from './safe-json';
 import { normalizeAccountPublicKey } from './public-key-utils';
 import { secureLogger } from './secure-logger';
-
-// Hardcoded Lobby Address for "Public Global Chat"
-// In production this might be a well-known vanity address or configurable
-export const LOBBY_ADDRESS = 'KEYTHINGS_GLOBAL_LOBBY_CHAT_V1_7777777';
+import { sendRuntimeMessage } from './runtime-messaging';
 
 const normaliseBase64Url = (value: string): string => {
 	const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
@@ -17,28 +18,71 @@ const normaliseBase64Url = (value: string): string => {
 	return (base64 + '='.repeat(padLength));
 };
 
-const decodeBase64ToString = (value: string): string | null => {
+const V4_PREFIX_BYTES = new TextEncoder().encode('v4d');
+const V5_PREFIX_BYTES = new Uint8Array([0x76, 0x35, 0x6d]); // 'v5m'
+const V6_PREFIX_BYTES = new Uint8Array([0x76, 0x36, 0x6d]); // 'v6m'
+const MEMO_MAX_LENGTH = 1024; // Increased for V5
+const REPLAY_WINDOW_MS = 300_000; // 5 minutes – must match wallet-core enforcement
+const MEMO_SCHEMA = z
+	.string()
+	.min(1)
+	.max(MEMO_MAX_LENGTH)
+	.regex(/^[A-Za-z0-9+/_=-]+$/, 'Invalid memo payload');
+
+type ParsedSecureMemo = {
+	memo: string;
+	bytes: Uint8Array;
+	version: 'v4' | 'v5' | 'v6';
+};
+
+const UnpackResponseSchema = z.object({
+	ok: z.boolean(),
+	payload: z.object({
+		plaintext: z.string(),
+		signature: z.instanceof(Uint8Array).or(z.string()).transform(v => typeof v === 'string' ? v : bytesToBase64(v)),
+		timestamp: z.number()
+	}).optional(),
+	error: z.string().optional()
+});
+
+const hasPrefix = (bytes: Uint8Array, prefix: Uint8Array): boolean => {
+	if (bytes.length < prefix.length) { return (false); }
+	for (let i = 0; i < prefix.length; i++) {
+		if (bytes[i] !== prefix[i]) { return (false); }
+	}
+	return (true);
+};
+
+const parseSecureMemo = (memoRaw: string): ParsedSecureMemo | null => {
+	const trimmed = memoRaw.trim();
+	if (!trimmed) {
+		return (null);
+	}
+	const parsed = MEMO_SCHEMA.safeParse(trimmed);
+	if (!parsed.success) {
+		return (null);
+	}
+	const normalized = normaliseBase64Url(parsed.data);
 	try {
-		const binaryString = atob(value);
-		const bytes = new Uint8Array(binaryString.length);
-		for (let i = 0; i < binaryString.length; i++) {
-			bytes[i] = binaryString.charCodeAt(i);
+		const bytes = base64ToBytes(normalized);
+
+		// Check V6 first (Newest)
+		if (hasPrefix(bytes, V6_PREFIX_BYTES)) {
+			return ({ memo: normalized, bytes, version: 'v6' });
 		}
-		return (new TextDecoder().decode(bytes));
+
+		if (hasPrefix(bytes, V5_PREFIX_BYTES)) {
+			return ({ memo: normalized, bytes, version: 'v5' });
+		}
+
+		if (hasPrefix(bytes, V4_PREFIX_BYTES)) {
+			return ({ memo: normalized, bytes, version: 'v4' });
+		}
+
+		return (null);
 	} catch {
 		return (null);
 	}
-};
-
-// Helper to decode memo
-const decodeMemo = (memo: string): string => {
-	const raw = memo.trim();
-	if (raw.startsWith('{')) {
-		return (raw);
-	}
-
-	const decoded = decodeBase64ToString(raw) ?? decodeBase64ToString(normaliseBase64Url(raw));
-	return (decoded ?? '');
 };
 
 const normaliseAddress = (value: unknown): string => {
@@ -46,96 +90,8 @@ const normaliseAddress = (value: unknown): string => {
 	if (!normalised) {
 		return ('');
 	}
-	let clean = normalised.trim().toLowerCase();
-	if (clean.startsWith('0x')) {
-		clean = clean.slice(2);
-	}
-	return (clean);
+	return (normalised.trim());
 };
-
-const compactDmPrefix = typeof COMPACT_DM_PREFIX === 'string' ? COMPACT_DM_PREFIX : 'v2d';
-const MessageTypeSchema = z.enum(['dm', 'pub', 'del']);
-const Base64Schema = z.string().min(1).regex(/^[A-Za-z0-9+/=]+$/, 'Invalid base64 payload');
-const CompactDmSchema = z
-	.string()
-	.min(compactDmPrefix.length + 1)
-	.regex(new RegExp(`^${compactDmPrefix}[-_A-Za-z0-9+/=]+$`), 'Invalid compact message payload');
-
-const OnChainMessagePayloadSchema = z
-	.object({
-		v: z.literal(2),
-		t: MessageTypeSchema,
-		ref: z.string().optional(),
-		ct: Base64Schema.optional(),
-		content: z.string().optional(),
-		ts: z.number().optional(),
-		re: z.string().optional()
-	})
-	.strip()
-	.superRefine((value: z.infer<typeof OnChainMessagePayloadSchema>, ctx: z.core.$RefinementCtx) => {
-		if (value.t === 'dm' && !value.ct) {
-			ctx.addIssue({ code: 'custom', message: 'Encrypted payload missing' });
-		}
-		if (value.t === 'pub' && !value.content) {
-			ctx.addIssue({ code: 'custom', message: 'Public message content missing' });
-		}
-		if (value.t === 'del' && !value.ref) {
-			ctx.addIssue({ code: 'custom', message: 'Deletion reference missing' });
-		}
-	});
-
-type OnChainMessagePayloadParsed = z.infer<typeof OnChainMessagePayloadSchema>;
-
-const parseCompactDmPayload = (memoRaw: string): OnChainMessagePayloadParsed | null => {
-	const trimmed = memoRaw.trim();
-	if (!trimmed.startsWith(compactDmPrefix)) {
-		return (null);
-	}
-	const parsed = CompactDmSchema.safeParse(trimmed);
-	if (!parsed.success) {
-		return (null);
-	}
-	const ctRaw = trimmed.slice(compactDmPrefix.length);
-	const ctNormalized = normaliseBase64Url(ctRaw);
-	const ctParsed = Base64Schema.safeParse(ctNormalized);
-	if (!ctParsed.success) {
-		return (null);
-	}
-	return ({
-		v: 2,
-		t: 'dm',
-		ct: ctParsed.data
-	});
-};
-
-const parseMessagePayload = (memoRaw: string): OnChainMessagePayloadParsed | null => {
-	const trimmed = memoRaw.trim();
-	if (!trimmed) {
-		return (null);
-	}
-
-	const compactPayload = parseCompactDmPayload(trimmed);
-	if (compactPayload) {
-		return (compactPayload);
-	}
-
-	const memoJson = decodeMemo(trimmed);
-	if (!memoJson.trim().startsWith('{')) {
-		return (null);
-	}
-	const parsedPayload = safeParseJson<OnChainMessagePayloadParsed>(
-		memoJson,
-		OnChainMessagePayloadSchema,
-		'[MessagingSync] invalid message memo',
-		{ suppressLog: true }
-	);
-	if (!parsedPayload.success) {
-		return (null);
-	}
-	return (parsedPayload.data);
-};
-
-const LEGACY_SENT_ENCRYPTED_MESSAGE = 'Sent Encrypted Message';
 
 export class MessagingService {
 	constructor(
@@ -146,14 +102,13 @@ export class MessagingService {
 
 	/**
 	 * Main sync function.
-	 * Syncs BOTH the user's personal DMs and the Public Lobby.
+	 * Syncs the user's personal DMs.
 	 */
 	async syncMessages(limit = 50): Promise<void> {
-		// 1. Sync User's History (DMs)
-		await this.processHistory(limit, this.ownerAddress, false);
+		await this.processHistory(limit, this.ownerAddress);
 	}
 
-	private async processHistory(limit: number, accountAddress: string, isPublicLobby: boolean) {
+	private async processHistory(limit: number, accountAddress: string) {
 		let history: HistoryRecord[] = [];
 		const network: 'test' | 'main' = String(this.client.network) === 'mainnet' ? 'main' : 'test';
 		try {
@@ -173,272 +128,225 @@ export class MessagingService {
 		}
 
 		await this.db.transaction('rw', this.db.messageCache, this.db.conversationCache, async () => {
-
-
-
 			for (const record of history) {
-				const txRecord = record;
-				const memoRaw = txRecord.memo ?? txRecord.external;
-
+				const memoRaw = record.memo ?? record.external;
 				if (!memoRaw || typeof memoRaw !== 'string') {
-
 					continue;
 				}
 
-				// Safe field extraction with normalization
-				const recordFrom = normaliseAddress(txRecord.from);
-				const recordTo = normaliseAddress(txRecord.to);
+				const parsedMemo = parseSecureMemo(memoRaw);
+				if (!parsedMemo) {
+					continue;
+				}
+
+				const recordId = typeof record.id === 'string' && record.id.trim().length > 0 ? record.id : null;
+				if (!recordId) {
+					secureLogger.warn('[MessagingSync] Skipping secure memo without tx id');
+					continue;
+				}
+
+				const recordFrom = normaliseAddress(record.from);
+				const recordTo = normaliseAddress(record.to);
 				const normalizedOwner = normaliseAddress(this.ownerAddress);
 
-				const recordTimestamp = txRecord.timestamp ?? Date.now();
-				const recordId = txRecord.id ?? `unknown_${recordTimestamp}`;
+				if (!recordFrom || !recordTo || !normalizedOwner) {
+					continue;
+				}
+
+				const isOwn = recordFrom === normalizedOwner;
+				secureLogger.debug('[MessagingSync] Record found', {
+					id: recordId,
+					isOwn,
+					from: recordFrom,
+					to: recordTo,
+					owner: normalizedOwner,
+					memoLength: parsedMemo.memo.length
+				});
+
+				if (!isOwn && recordTo !== normalizedOwner) {
+					secureLogger.debug('[MessagingSync] Skipping: not for this owner');
+					continue;
+				}
+
+				const otherParty = isOwn ? recordTo : recordFrom;
+				if (!otherParty) {
+					continue;
+				}
+
+				const recordTimestamp =
+					typeof record.timestamp === 'number' && Number.isFinite(record.timestamp)
+						? record.timestamp
+						: null;
+
+				const existing = await this.db.messageCache.get(recordId);
+				if (existing) {
+					if (existing.status !== 'delivered') {
+						await this.db.messageCache.update(recordId, { status: 'delivered' });
+					}
+					continue;
+				}
+
+				const failureStatus: 'sent' | 'delivered' = isOwn ? 'sent' : 'delivered';
+				const successStatus: 'sent' | 'delivered' = 'delivered';
+
+				const resolvePendingMatch = async (): Promise<MessageCacheDB | undefined> => {
+					if (!isOwn) {
+						return (undefined);
+					}
+
+					const selectBestCandidate = (candidates: MessageCacheDB[]): MessageCacheDB | undefined => {
+						if (!candidates.length) {
+							return (undefined);
+						}
+						if (recordTimestamp) {
+							return (candidates
+								.slice()
+								.sort((a, b) =>
+									Math.abs(a.timestamp - recordTimestamp) - Math.abs(b.timestamp - recordTimestamp)
+								)[0]);
+						}
+						return (candidates
+							.slice()
+							.sort((a, b) => b.timestamp - a.timestamp)[0]);
+					};
+
+					const ciphertextMatches = await this.db.messageCache
+						.where('ciphertext')
+						.equals(parsedMemo.memo)
+						.toArray();
+
+					const filteredCipherMatches = ciphertextMatches.filter((msg) =>
+						msg.network === network &&
+						msg.isOwn &&
+						normaliseAddress(msg.senderAddress) === recordFrom &&
+						msg.participantAddress === otherParty
+					);
+
+					const ciphertextCandidate = selectBestCandidate(filteredCipherMatches);
+					if (ciphertextCandidate) {
+						return (ciphertextCandidate);
+					}
+
+					const participantMatches = await this.db.messageCache
+						.where('[network+participantAddress]')
+						.equals([network, otherParty])
+						.toArray();
+
+					const filteredParticipantMatches = participantMatches.filter((msg) => {
+						if (
+							!msg.isOwn ||
+							normaliseAddress(msg.senderAddress) !== recordFrom
+						) {
+							return (false);
+						}
+
+						if (!recordTimestamp) {
+							return (true);
+						}
+
+						return (Math.abs(msg.timestamp - recordTimestamp) <= REPLAY_WINDOW_MS);
+					});
+
+					return (selectBestCandidate(filteredParticipantMatches));
+				};
+
+				const pendingMatch = await resolvePendingMatch();
+
+				const storeIntegrityFailure = async (signature?: string) => {
+					const msgEntry: MessageCacheDB = {
+						txHash: recordId,
+						network,
+						participantAddress: otherParty,
+						senderAddress: recordFrom,
+						ciphertext: parsedMemo.memo,
+						content: '',
+						timestamp: recordTimestamp ?? Date.now(),
+						isOwn,
+						status: failureStatus,
+						replyTo: pendingMatch?.replyTo,
+						reaction: pendingMatch?.reaction,
+						pinnedAt: pendingMatch?.pinnedAt ?? null,
+						isHidden: pendingMatch?.isHidden,
+						signature,
+						integrityStatus: 'failed'
+					};
+
+					if (pendingMatch) {
+						await this.db.messageCache.delete(pendingMatch.txHash);
+					}
+
+					await this.db.messageCache.put(msgEntry);
+					await this.updateConversation(otherParty, msgEntry);
+				};
+
+				if (!recordTimestamp) {
+					secureLogger.warn('[MessagingSync] Record missing timestamp', { recordId });
+					await storeIntegrityFailure();
+					continue;
+				}
 
 				try {
-					const payload = parseMessagePayload(memoRaw);
-					if (!payload) {
-						continue;
-					}
-
-					// Deletion Handler
-					if (payload.t === 'del') {
-						const ref = payload.ref;
-						const existing = ref ? await this.db.messageCache.get(ref) : undefined;
-						const existingSender = existing ? normaliseAddress(existing.senderAddress) : '';
-						const canDelete = Boolean(
-							ref &&
-							recordFrom &&
-							existing &&
-							existingSender &&
-							existingSender === recordFrom
-						);
-						if (ref && canDelete) {
-							await this.db.messageCache.update(ref, {
-								content: 'Message hidden',
-								isHidden: true,
-								status: existing?.status ?? 'sent'
-							});
-						}
-						continue;
-					}
-
-					// Public Message Handler
-					if (payload.t === 'pub' || isPublicLobby) {
-						const participant = LOBBY_ADDRESS;
-
-						const existing = await this.db.messageCache.get(recordId);
-						if (existing) {
-							continue;
-						}
-
-						const content = payload.content ?? 'Start of public chat';
-
-						const msgEntry: MessageCacheDB = {
-							txHash: recordId,
-							network,
-							participantAddress: participant,
+					const response = await sendRuntimeMessage({
+						type: 'UNPACK_V4_MEMO', // Keeps legacy name for compatibility, handles V4/V5
+						payload: {
+							memo: parsedMemo.memo,
 							senderAddress: recordFrom,
-							content: content,
-							timestamp: payload.ts ?? recordTimestamp,
-							isOwn: recordFrom === normalizedOwner,
-							status: 'delivered',
-							replyTo: payload.re
-						};
+							recipientAddress: recordTo,
+							chainId: String(this.client.network),
+							txBlockTime: recordTimestamp
+						}
+					}, { timeoutMs: 5000 });
 
-						await this.db.messageCache.put(msgEntry);
-						await this.updateConversation(participant, msgEntry, 'Global Public Chat');
+					const parsedResponse = UnpackResponseSchema.safeParse(response);
+					if (!parsedResponse.success || !parsedResponse.data.ok) {
+						const errorMessage = parsedResponse.success
+							? parsedResponse.data.error ?? 'Unpack failed'
+							: 'Invalid runtime response';
+						throw (new Error(errorMessage));
+					}
+
+					const { plaintext, signature } = parsedResponse.data.payload ?? {};
+					if (plaintext === undefined || !signature) {
+						secureLogger.error('[MessagingSync] Malformed unpack response', { recordId, hasPlaintext: plaintext !== undefined, hasSig: !!signature });
+						throw (new Error('Malformed unpack response'));
+					}
+					const existingSignature = await this.db.messageCache
+						.where('signature')
+						.equals(signature)
+						.first();
+
+					if (existingSignature && existingSignature.txHash !== recordId && existingSignature.network === network) {
+						await storeIntegrityFailure(signature);
 						continue;
 					}
 
-					// DM Handler
-					if (payload.t === 'dm') {
-						const isOwn = recordFrom === normalizedOwner;
-						const otherParty = isOwn ? recordTo : recordFrom;
+					const msgEntry: MessageCacheDB = {
+						txHash: recordId,
+						network,
+						participantAddress: otherParty,
+						senderAddress: recordFrom,
+						ciphertext: parsedMemo.memo,
+						content: plaintext,
+						timestamp: recordTimestamp,
+						isOwn,
+						status: successStatus,
+						replyTo: pendingMatch?.replyTo,
+						reaction: pendingMatch?.reaction,
+						pinnedAt: pendingMatch?.pinnedAt ?? null,
+						isHidden: pendingMatch?.isHidden,
+						signature,
+						integrityStatus: 'verified'
+					};
 
-						if (!otherParty) {
-							continue;
-						}
-
-						const existing = await this.db.messageCache.get(recordId);
-						if (existing) {
-							if (!isOwn) {
-								continue;
-							}
-
-							if (existing.content !== LEGACY_SENT_ENCRYPTED_MESSAGE && existing.content !== 'Encrypted message') {
-								continue;
-							}
-
-							const candidateTimestamp = payload.ts ?? recordTimestamp;
-							const ciphertext = payload.ct;
-							let pendingMatch: MessageCacheDB | undefined;
-
-							if (ciphertext) {
-								const matches = await this.db.messageCache
-									.where('ciphertext')
-									.equals(ciphertext)
-									.toArray();
-
-								pendingMatch = matches
-									.filter((msg) =>
-										msg.network === network &&
-										msg.txHash !== recordId &&
-										msg.isOwn &&
-										msg.senderAddress === recordFrom &&
-										msg.participantAddress === otherParty
-									)
-									.sort(
-										(a, b) =>
-											Math.abs(a.timestamp - candidateTimestamp) - Math.abs(b.timestamp - candidateTimestamp)
-									)[0];
-							}
-
-							if (!pendingMatch) {
-								const pendingCandidates = await this.db.messageCache
-									.where('[network+participantAddress]')
-									.equals([network, otherParty])
-									.toArray();
-
-								pendingMatch = pendingCandidates
-									.filter((msg) =>
-										msg.txHash !== recordId &&
-										msg.isOwn &&
-										msg.senderAddress === recordFrom &&
-										Math.abs(msg.timestamp - candidateTimestamp) < 5 * 60 * 1000
-									)
-									.sort(
-										(a, b) =>
-											Math.abs(a.timestamp - candidateTimestamp) - Math.abs(b.timestamp - candidateTimestamp)
-									)[0];
-							}
-
-							if (pendingMatch) {
-								await this.db.messageCache.update(recordId, {
-									content: pendingMatch.content,
-									ciphertext: ciphertext ?? pendingMatch.ciphertext,
-									timestamp: candidateTimestamp,
-									status: 'sent',
-									replyTo: payload.re ?? pendingMatch.replyTo
-								});
-
-								await this.db.messageCache.delete(pendingMatch.txHash);
-								const updated = await this.db.messageCache.get(recordId);
-								if (updated) {
-									await this.updateConversation(otherParty, updated);
-								}
-								continue;
-							}
-
-							if (existing.content === LEGACY_SENT_ENCRYPTED_MESSAGE) {
-								await this.db.messageCache.update(recordId, {
-									content: 'Encrypted message',
-									ciphertext
-								});
-							}
-
-							continue;
-						}
-
-						let decryptedContent = '';
-						let status: 'sent' | 'delivered' = 'delivered';
-
-						if (isOwn) {
-							const candidateTimestamp = payload.ts ?? recordTimestamp;
-							const ciphertext = payload.ct;
-
-							let pendingMatch: MessageCacheDB | undefined;
-
-							if (ciphertext) {
-								const matches = await this.db.messageCache
-									.where('ciphertext')
-									.equals(ciphertext)
-									.toArray();
-
-								pendingMatch = matches
-									.filter((msg) =>
-										msg.network === network &&
-										msg.isOwn &&
-										msg.senderAddress === recordFrom &&
-										msg.participantAddress === otherParty
-									)
-									.sort(
-										(a, b) =>
-											Math.abs(a.timestamp - candidateTimestamp) - Math.abs(b.timestamp - candidateTimestamp)
-									)[0];
-							}
-
-							if (!pendingMatch) {
-								const pendingCandidates = await this.db.messageCache
-									.where('[network+participantAddress]')
-									.equals([network, otherParty])
-									.toArray();
-
-								pendingMatch = pendingCandidates
-									.filter((msg) =>
-										msg.isOwn &&
-										msg.senderAddress === recordFrom &&
-										Math.abs(msg.timestamp - candidateTimestamp) < 5 * 60 * 1000
-									)
-									.sort(
-										(a, b) =>
-											Math.abs(a.timestamp - candidateTimestamp) - Math.abs(b.timestamp - candidateTimestamp)
-									)[0];
-							}
-
-							if (pendingMatch) {
-								const upgraded: MessageCacheDB = {
-									...pendingMatch,
-									txHash: recordId,
-									timestamp: candidateTimestamp,
-									status: 'sent',
-									ciphertext: ciphertext ?? pendingMatch.ciphertext,
-									replyTo: payload.re ?? pendingMatch.replyTo
-								};
-
-								await this.db.messageCache.delete(pendingMatch.txHash);
-								await this.db.messageCache.put(upgraded);
-								await this.updateConversation(otherParty, upgraded);
-								continue;
-							}
-
-							decryptedContent = 'Encrypted message';
-							status = 'sent';
-						} else {
-							try {
-								if (!this.client.account?.hasPrivateKey || typeof this.client.account.decrypt !== 'function') {
-									decryptedContent = 'Encrypted message';
-								} else if (payload.ct) {
-									const encryptedBytes = base64ToBytes(payload.ct);
-									const encryptedCopy = encryptedBytes.slice();
-									const decryptedBuffer = await this.client.account.decrypt(encryptedCopy.buffer);
-									decryptedContent = new TextDecoder().decode(new Uint8Array(decryptedBuffer));
-								}
-								if (!decryptedContent) {
-									decryptedContent = 'Decryption failed';
-								}
-							} catch (e) {
-								decryptedContent = 'Decryption error';
-								secureLogger.error('[MessagingSync] Decryption error', e);
-							}
-						}
-
-						const msgEntry: MessageCacheDB = {
-							txHash: recordId,
-							network,
-							participantAddress: otherParty,
-							senderAddress: recordFrom,
-							ciphertext: payload.ct,
-							content: decryptedContent,
-							timestamp: payload.ts ?? recordTimestamp,
-							isOwn,
-							status,
-							replyTo: payload.re
-						};
-
-						await this.db.messageCache.put(msgEntry);
-						await this.updateConversation(otherParty, msgEntry);
+					if (pendingMatch) {
+						await this.db.messageCache.delete(pendingMatch.txHash);
 					}
-				} catch {
-					secureLogger.warn('[MessagingSync] Ignoring malformed message memo');
+
+					await this.db.messageCache.put(msgEntry);
+					await this.updateConversation(otherParty, msgEntry);
+				} catch (error) {
+					secureLogger.error('[MessagingSync] Verification failed', error);
+					await storeIntegrityFailure();
 				}
 			}
 		});
@@ -457,6 +365,7 @@ export class MessagingService {
 			participantName: nameOverride ?? existing?.participantName,
 			lastMessage: lastMsg.content.slice(0, 50),
 			lastTimestamp: lastMsg.timestamp,
+			lastIntegrityStatus: lastMsg.integrityStatus,
 			unreadCount: unreadCount,
 			updatedAt: Date.now()
 		});

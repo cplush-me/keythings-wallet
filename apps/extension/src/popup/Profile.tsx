@@ -12,7 +12,8 @@ import {
 	RotateCcw,
 	Loader2,
 	ChevronRight,
-	BadgeCheck
+	BadgeCheck,
+	Check
 } from 'lucide-react';
 import { useKeeta } from '~/lib/keeta-provider';
 import { useUserClient } from '~/lib/use-user-client';
@@ -246,8 +247,10 @@ export default function Profile({
 		return () => document.removeEventListener('mousedown', handleClickOutside);
 	}, [isOpen]);
 
-	const handleSelect = (callback?: () => void) => {
-		setIsOpen(false);
+	const handleSelect = (callback?: () => void, closeAfterSelection = true) => {
+		if (closeAfterSelection) {
+			setIsOpen(false);
+		}
 		if (callback) {
 			// Small delay to allow menu animation if needed, or immediate
 			callback();
@@ -310,7 +313,7 @@ export default function Profile({
 				</div>
 
 				<div className="profile-groups">
-					{/* Group 1: Lock Wallet */}
+					{/* Group 2: Assets & Data */}
 					<div className="profile-group">
 						<button
 							className="profile-item"
@@ -319,10 +322,6 @@ export default function Profile({
 							<Lock size={18} />
 							<span>Lock Wallet</span>
 						</button>
-					</div>
-
-					{/* Group 2: Assets & Data */}
-					<div className="profile-group">
 						<button
 							className="profile-item"
 							onClick={() => handleSelect(onSelectManageTokens)}
@@ -355,11 +354,13 @@ export default function Profile({
 						{onRecoverFromVotingConflict && (
 							<button
 								className="profile-item"
-								onClick={() => handleSelect(onRecoverFromVotingConflict)}
+								onClick={() => handleSelect(onRecoverFromVotingConflict, false)}
 								disabled={recoveryLoading}
 							>
-								{recoveryLoading ? (
-									<Loader2 size={18} className="animate-spin" />
+								{recoveryCompleted ? (
+									<Check size={18} className="text-success" />
+								) : recoveryLoading ? (
+									<Loader2 size={18} className="animate-spin-reverse" />
 								) : (
 									<RotateCcw size={18} />
 								)}

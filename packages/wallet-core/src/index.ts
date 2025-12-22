@@ -520,6 +520,9 @@ export * from './profile';
 // Messaging
 export * from './messaging/types';
 export * from './messaging/crypto';
+export * from './messaging/v4-envelope';
+export * from './messaging/secure-message';
+export * from './messaging/quick-message';
 
 // General utilities
 export * from './utils';

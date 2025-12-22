@@ -86,12 +86,14 @@ export interface MessageCacheDB {
 	participantAddress: string;   // Other party (not self)
 	senderAddress: string;
 	ciphertext?: string;
+	signature?: string;
 	content: string;              // Decrypted plaintext
 	timestamp: number;
 	replyTo?: string;
 	reaction?: string | null;
 	isHidden?: boolean;
 	pinnedAt?: number | null;
+	integrityStatus?: 'verified' | 'failed';
 	isOwn: boolean;
 	status: 'sending' | 'sent' | 'delivered';
 }
@@ -102,6 +104,7 @@ export interface ConversationCacheDB {
 	participantName?: string;
 	lastMessage: string;
 	lastTimestamp: number;
+	lastIntegrityStatus?: 'verified' | 'failed';
 	unreadCount: number;
 	updatedAt: number;
 }
@@ -167,6 +170,10 @@ export class KeetaDatabase extends Dexie {
 		});
 		this.version(10).stores({
 			messageCache: 'txHash, participantAddress, ciphertext, [network+participantAddress], timestamp',
+			conversationCache: '[network+participantAddress], updatedAt'
+		});
+		this.version(11).stores({
+			messageCache: 'txHash, participantAddress, ciphertext, signature, [network+participantAddress], timestamp',
 			conversationCache: '[network+participantAddress], updatedAt'
 		});
 	}

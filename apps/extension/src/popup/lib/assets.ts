@@ -15,6 +15,10 @@ import trxIconUrl from 'cryptocurrency-icons/svg/color/trx.svg?url';
 import usdcIconUrl from 'cryptocurrency-icons/svg/color/usdc.svg?url';
 import usdtIconUrl from 'cryptocurrency-icons/svg/color/usdt.svg?url';
 import avaxIconUrl from 'cryptocurrency-icons/svg/color/avax.svg?url';
+import { NETWORK_ICONS } from '~/lib/network-icons';
+
+// Custom icons
+const pyusdIconUrl = new URL('../../../../../icons/pyusd-logo.svg', import.meta.url).href;
 
 export { NETWORK_ICONS, getNetworkIconUrl } from '~/lib/network-icons';
 export type { NetworkIconKey } from '~/lib/network-icons';
@@ -26,8 +30,10 @@ export const PROCESSING_ANIMATION_URL = new URL(
 ).href;
 
 const CRYPTO_ICON_MAP: { [key: string]: string } = {
+	KTA: NETWORK_ICONS.keeta,
 	BTC: btcIconUrl,
 	WBTC: btcIconUrl,
+	CBBTC: btcIconUrl,
 	ETH: ethIconUrl,
 	WETH: ethIconUrl,
 	USDC: usdcIconUrl,
@@ -39,7 +45,8 @@ const CRYPTO_ICON_MAP: { [key: string]: string } = {
 	POL: maticIconUrl,
 	AVAX: avaxIconUrl,
 	EUR: eurIconUrl,
-	EURC: eurIconUrl
+	EURC: eurIconUrl,
+	PYUSD: pyusdIconUrl
 };
 
 const normalizeCryptoSymbol = (symbol: string): string => {

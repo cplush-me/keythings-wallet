@@ -653,7 +653,7 @@ const AppContent: React.FC = () => {
 										<h2 className="journey-title">Wallet locked</h2>
 										<p className="journey-subtitle">Enter your password to unlock your wallet.</p>
 									</div>
-									<form className="journey-inputs-section journey-inputs-section--compact" onSubmit={handleUnlockSubmit}>
+									<form className="journey-inputs-section journey-inputs-section--unlock journey-inputs-section--compact" onSubmit={handleUnlockSubmit}>
 										<div className="journey-input-group journey-input-group--unlock-password">
 											<div className="journey-input-label-row">
 												<label htmlFor="unlockPassword">Password</label>
@@ -712,7 +712,7 @@ const AppContent: React.FC = () => {
 										/>
 										<Button
 											type="button"
-											className="journey-inline-button"
+											className="journey-inline-button journey-button--no-shadow"
 											onClick={handleLogout}
 											variant="surface"
 

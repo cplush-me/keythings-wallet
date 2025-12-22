@@ -4,7 +4,7 @@
     padding: 0;
     overflow: hidden;
     background: transparent;
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-hairline);
     border-radius: 12px;
 }
 
@@ -13,14 +13,19 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+
     padding: 14px 16px;
     border: none;
     background: var(--surface-primary);
-    border-bottom: 1px solid var(--border-light);
+    border-bottom: 1px solid var(--border-hairline);
     border-radius: 0;
     cursor: pointer;
     transition: background 0.2s ease;
     text-align: left;
+}
+
+.certificates-region-button + .certificates-region-button {
+    border-top: 1px solid var(--border-hairline);
 }
 
 .certificates-region-button:last-child {
@@ -39,7 +44,7 @@
 
 .certificates-region-name {
     font-size: var(--font-size-sm);
-    color: var(--text-primary);
+    color: var(--text);
     font-weight: 500;
 }
 
@@ -48,9 +53,17 @@
 }
 
 /* Dark mode overrides */
+.keeta-theme[data-theme='dark'] .certificates-region-card {
+    border-color: var(--border-mid);
+}
+
 .keeta-theme[data-theme='dark'] .certificates-region-button {
     background: var(--surface-elevated);
     border-bottom-color: var(--border-mid);
+}
+
+.keeta-theme[data-theme='dark'] .certificates-region-button + .certificates-region-button {
+    border-top-color: var(--border-mid);
 }
 
 .keeta-theme[data-theme='dark'] .certificates-region-button:hover {

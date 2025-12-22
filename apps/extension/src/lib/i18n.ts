@@ -18,6 +18,7 @@ const EN_MESSAGES = {
 	'messaging.dialog.delete.error': 'Failed to hide message.',
 	'messaging.copy.error': 'Failed to copy text.',
 	'messaging.hidden.placeholder': 'Message hidden',
+	'messaging.integrity.failed': 'Integrity check failed',
 	'messaging.replying.label': 'Replying to',
 	'messaging.replying.hidden': 'Hidden message',
 	'messaging.replying.unavailable': 'Original message unavailable',

@@ -11,11 +11,12 @@ import { secureLogger } from '~/lib/secure-logger';
 import { safeParseJsonSimple } from '~/lib/safe-json';
 import { createFallbackTokenIcon, getTokenIconDataUrl, getTokenIconFromMetadata } from '~/lib/keeta-amount-utils';
 import { processTokenMetadata, useTokenService } from '~/lib/token-service';
-import { AssetMovement, getDefaultResolverConfig, lib as AnchorLib } from '~/lib/platform/keeta-anchor';
+import { AssetMovement, getDefaultResolverConfig, lib as AnchorLib, AssetMovementErrors } from '~/lib/platform/keeta-anchor';
 import type { AssetLocationLike, MovableAsset } from '~/lib/platform/keeta-anchor';
 import { z } from 'zod';
 
 import { NETWORK_ICONS, getCryptoIconUrl } from './lib/assets';
+import { resolveAnchorToken } from './lib/anchor-token-registry';
 const BASE_NETWORK_ICON_URL = NETWORK_ICONS.base;
 const KEETA_NETWORK_ICON_URL = NETWORK_ICONS.keeta;
 
@@ -45,10 +46,12 @@ type ReceiveFlowProps = {
 	onBack: () => void;
 	onFooterChange?: (footer: React.ReactNode) => void;
 	onViewSupportedTokens?: () => void;
+	onBackHandlerChange?: (handler: () => void) => void;
 };
 
 const SupportedAssetsSchema = z.array(
 	z.object({
+		asset: z.union([z.string(), z.array(z.string())]).optional(),
 		paths: z.array(
 			z.object({
 				pair: z.array(
@@ -58,7 +61,7 @@ const SupportedAssetsSchema = z.array(
 					})
 				).length(2)
 			})
-		)
+		).optional()
 	})
 );
 
@@ -76,13 +79,18 @@ const AnchorCacheEntrySchema = z.object({
 
 const EVM_CHAIN_LABELS: Record<string, { name: string; iconUrl?: string }> = {
 	'1': { name: 'Ethereum', iconUrl: NETWORK_ICONS.ethereum },
+	'11155111': { name: 'Ethereum Sepolia', iconUrl: NETWORK_ICONS.ethereum },
 	'137': { name: 'Polygon', iconUrl: NETWORK_ICONS.polygon },
+	'80002': { name: 'Polygon Amoy', iconUrl: NETWORK_ICONS.polygon },
 	'42161': { name: 'Arbitrum One', iconUrl: NETWORK_ICONS.arbitrum },
+	'421614': { name: 'Arbitrum Sepolia', iconUrl: NETWORK_ICONS.arbitrum },
 	'43114': { name: 'Avalanche C-Chain', iconUrl: NETWORK_ICONS.avalanche },
-	'8453': { name: 'Base', iconUrl: BASE_NETWORK_ICON_URL }
+	'43113': { name: 'Avalanche Fuji', iconUrl: NETWORK_ICONS.avalanche },
+	'8453': { name: 'Base', iconUrl: BASE_NETWORK_ICON_URL },
+	'84532': { name: 'Base Sepolia', iconUrl: BASE_NETWORK_ICON_URL }
 };
 
-const isCurrencyCode = (value: string): boolean => /^[A-Z]{3}$/.test(value);
+const isCurrencyCode = (value: string): boolean => /^\$?[A-Z]{3,5}$/.test(value);
 
 const isChainAssetId = (value: string): boolean =>
 	value.startsWith('evm:') ||
@@ -143,8 +151,9 @@ const normalizeResolverCurrency = (currency: string): string => {
 };
 
 const formatAssetLabel = (assetId: string): string => {
-	if (isCurrencyCode(assetId)) {
-		return assetId;
+	const normalized = normalizeResolverCurrency(assetId);
+	if (isCurrencyCode(normalized)) {
+		return normalized;
 	}
 	if (assetId.startsWith('evm:')) {
 		return `EVM ${shortenAddress(assetId.slice(4))}`;
@@ -174,7 +183,37 @@ const getFallbackIconUrl = (symbol: string): string => {
 	return getTokenIconDataUrl(fallback);
 };
 
-const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onViewSupportedTokens }) => {
+const resolveAnchorAddress = (value: unknown): string | null => {
+	if (!value) {
+		return null;
+	}
+	if (typeof value === 'string') {
+		return value.trim() || null;
+	}
+	if (typeof value === 'object') {
+		const record = value as { address?: unknown; accountAddress?: unknown };
+		if (typeof record.address === 'string' && record.address.trim()) {
+			return record.address;
+		}
+		if (record.address && typeof record.address === 'object') {
+			const nested = record.address as { accountAddress?: unknown };
+			if (typeof nested.accountAddress === 'string' && nested.accountAddress.trim()) {
+				return nested.accountAddress;
+			}
+		}
+		if (typeof record.accountAddress === 'string' && record.accountAddress.trim()) {
+			return record.accountAddress;
+		}
+	}
+	return null;
+};
+
+const ReceiveFlow: React.FC<ReceiveFlowProps> = ({
+	onBack,
+	onFooterChange,
+	onViewSupportedTokens,
+	onBackHandlerChange
+}) => {
 	const { client, account, network } = useKeeta(
 		(state) => ({
 			client: state.client,
@@ -188,6 +227,10 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 	const address = account?.publicKeyString?.toString?.() ?? '';
 
 	const [view, setView] = useState<ReceiveView>('chains');
+	const viewBackHandlerRef = React.useRef<() => void>(() => { });
+	const stableBackHandler = React.useCallback(() => {
+		viewBackHandlerRef.current();
+	}, []);
 	const [selectedChainId, setSelectedChainId] = useState<string | null>(null);
 	const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
 	const [assetOptions, setAssetOptions] = useState<ReceiveAssetOption[]>([]);
@@ -203,6 +246,7 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 	const [anchorChains, setAnchorChains] = useState<ReceiveChainOption[]>([]);
 	const [assetsLoading, setAssetsLoading] = useState(false);
 	const [resolverTokenLabels, setResolverTokenLabels] = useState<Record<string, string>>({});
+	const [anchorAssetMap, setAnchorAssetMap] = useState<Record<string, string>>({}); // Maps "location:externalId" -> keetaAssetId
 	const latestAnchorRequestRef = React.useRef<string | null>(null);
 
 	const assetMovementClient = React.useMemo(() => {
@@ -211,10 +255,17 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 		}
 
 		try {
-			return new AssetMovement.Client(client);
+			const config = getDefaultResolverConfig(client);
+			const resolver = new AnchorLib.Resolver(config);
+			return new AssetMovement.Client(client, { resolver });
 		} catch (error) {
 			secureLogger.warn('Failed to initialize asset movement client', error);
-			return null;
+			// Fallback to default client if resolver initialization fails
+			try {
+				return new AssetMovement.Client(client);
+			} catch {
+				return null;
+			}
 		}
 	}, [client]);
 
@@ -234,8 +285,11 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 
 		const fetchResolverTokens = async () => {
 			try {
-				const resolver = new AnchorLib.Resolver(getDefaultResolverConfig(client));
+				const config = getDefaultResolverConfig(client);
+
+				const resolver = new AnchorLib.Resolver(config);
 				const tokens = await resolver.listTokens();
+
 				const parsed = ResolverTokensSchema.safeParse(tokens);
 				if (!parsed.success) {
 					if (!cancelled) {
@@ -325,6 +379,7 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 				}
 
 				const chainAssets = new Map<string, Set<string>>();
+				const assetMap: Record<string, string> = {};
 
 				for (const provider of providers ?? []) {
 					const parsed = SupportedAssetsSchema.safeParse(provider.serviceInfo.supportedAssets ?? []);
@@ -333,6 +388,24 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 					}
 
 					for (const supported of parsed.data) {
+						// Extract keeta asset ID - handle string or array (fiat/crypto pair)
+						let keetaAssetId: string | undefined;
+						if (typeof supported.asset === 'string') {
+							keetaAssetId = supported.asset;
+						} else if (Array.isArray(supported.asset)) {
+							// If it's a pair, try to find the one that isn't a currency code
+							const [left, right] = supported.asset;
+							if (typeof left === 'string' && !isCurrencyCode(left)) {
+								keetaAssetId = left;
+							} else if (typeof right === 'string' && !isCurrencyCode(right)) {
+								keetaAssetId = right;
+							}
+						}
+
+						if (!keetaAssetId) {
+							continue;
+						}
+
 						for (const path of supported.paths ?? []) {
 							for (const asset of path.pair ?? []) {
 								if (!asset.location || !asset.location.startsWith('chain:')) {
@@ -344,26 +417,32 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 								const existing = chainAssets.get(asset.location) ?? new Set<string>();
 								existing.add(asset.id);
 								chainAssets.set(asset.location, existing);
+
+								// Map external location:id back to the Keeta asset ID
+								assetMap[`${asset.location}:${asset.id}`] = keetaAssetId;
 							}
 						}
 					}
 				}
 
-				const nextChains: ReceiveChainOption[] = Array.from(chainAssets.entries()).map(([location, assets]) => {
-					const meta = getChainMeta(location);
-					return ({
-						id: location,
-						type: 'anchor',
-						name: meta.name,
-						iconUrl: meta.iconUrl,
-						location: location as AssetLocationLike,
-						assets: Array.from(assets)
+				if (!cancelled) {
+					setAnchorAssetMap(assetMap);
+					const nextChains: ReceiveChainOption[] = Array.from(chainAssets.entries()).map(([location, assets]) => {
+						const meta = getChainMeta(location);
+						return ({
+							id: location,
+							type: 'anchor',
+							name: meta.name,
+							iconUrl: meta.iconUrl,
+							location: location as AssetLocationLike,
+							assets: Array.from(assets)
+						});
 					});
-				});
 
-				nextChains.sort((a, b) => a.name.localeCompare(b.name));
-				setAnchorChains(nextChains);
-				setChainsLoading(false);
+					nextChains.sort((a, b) => a.name.localeCompare(b.name));
+					setAnchorChains(nextChains);
+					setChainsLoading(false);
+				}
 			} catch (error) {
 				if (cancelled) {
 					return;
@@ -404,44 +483,69 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 				return;
 			}
 
+
+
 			const options = await Promise.all(
 				selectedChain.assets.map(async (assetId) => {
-					const resolverLabel = resolverTokenLabels[assetId];
-					if (resolverLabel) {
-						const iconUrl = getCryptoIconUrl(resolverLabel) ?? getFallbackIconUrl(resolverLabel);
-						return { id: assetId, label: resolverLabel, iconUrl };
+					// 1. Try resolving using Anchor Registry (Manual overrides/fallbacks)
+					// We check this first so that explicit overrides can fix issues with provider-provided labels
+					const chainId = parseChainLocation(selectedChain.location as string)?.chainId;
+					if (chainId) {
+						const resolved = resolveAnchorToken(chainId, assetId);
+						if (resolved) {
+							const label = normalizeResolverCurrency(resolved.symbol);
+							const iconUrl = resolved.iconUrl ?? getCryptoIconUrl(label) ?? getFallbackIconUrl(label);
+							return { id: assetId, label, iconUrl };
+						}
 					}
 
+					// 2. Try resolving external ID to Internal Keeta ID using the anchor map
+					const locationId = `${selectedChain.location}:${assetId}`;
+					const internalId = anchorAssetMap[locationId];
+
+					// If we have an internal Keeta ID, use its metadata
+					if (internalId) {
+						// a. Try resolver labels (usually symbols like "$USDC")
+						const resolverLabel = resolverTokenLabels[internalId];
+						if (resolverLabel) {
+							const label = normalizeResolverCurrency(resolverLabel);
+							const iconUrl = getCryptoIconUrl(label) ?? getFallbackIconUrl(label);
+							return { id: assetId, label, iconUrl };
+						}
+
+						// b. Try Keeta metadata service
+						try {
+							const processed = await processTokenMetadata(
+								internalId,
+								undefined,
+								undefined,
+								baseTokenAddress,
+								getTokenMetadata
+							);
+							const label = processed.ticker || processed.name || assetId;
+							const metadataIcon = processed.metadata ? getTokenIconFromMetadata(processed.metadata) : null;
+							const metadataIconUrl = metadataIcon ? getTokenIconDataUrl(metadataIcon) : undefined;
+							const iconUrl = metadataIconUrl
+								?? (processed.ticker ? getCryptoIconUrl(processed.ticker) : undefined)
+								?? getFallbackIconUrl(label);
+							return { id: assetId, label, iconUrl };
+						} catch {
+							// continue to next resolution step
+						}
+					}
+
+					// 3. Fallback to basic labeling
 					if (isChainAssetId(assetId) || isCurrencyCode(assetId)) {
-						const label = formatAssetLabel(assetId);
+						const label = normalizeResolverCurrency(formatAssetLabel(assetId));
 						const iconUrl = isChainAssetId(assetId)
 							? getChainIcon(selectedChain)
 							: getCryptoIconUrl(label) ?? getFallbackIconUrl(label);
 						return { id: assetId, label, iconUrl };
 					}
 
-					try {
-						const processed = await processTokenMetadata(
-							assetId,
-							undefined,
-							undefined,
-							baseTokenAddress,
-							getTokenMetadata
-						);
-						const label = processed.ticker || processed.name || assetId;
-						const metadataIcon = processed.metadata
-							? getTokenIconFromMetadata(processed.metadata)
-							: null;
-						const metadataIconUrl = metadataIcon ? getTokenIconDataUrl(metadataIcon) : undefined;
-						const iconUrl = metadataIconUrl
-							?? (processed.ticker ? getCryptoIconUrl(processed.ticker) : undefined)
-							?? getFallbackIconUrl(label);
-						return { id: assetId, label, iconUrl };
-					} catch {
-						const label = formatAssetLabel(assetId);
-						const iconUrl = getCryptoIconUrl(label) ?? getFallbackIconUrl(label);
-						return { id: assetId, label, iconUrl };
-					}
+					const label = normalizeResolverCurrency(formatAssetLabel(assetId));
+					const iconUrl = getCryptoIconUrl(label) ?? getFallbackIconUrl(label);
+					return { id: assetId, label, iconUrl };
 				})
 			);
 
@@ -457,7 +561,7 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 		return () => {
 			cancelled = true;
 		};
-	}, [baseTokenAddress, getTokenMetadata, resolverTokenLabels, selectedChain]);
+	}, [baseTokenAddress, getTokenMetadata, resolverTokenLabels, anchorAssetMap, selectedChain]);
 
 	const handleCopyAddress = useCallback(async () => {
 		const addressToCopy = selectedChain?.type === 'anchor' ? anchorDepositAddress : address;
@@ -488,6 +592,12 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 		}
 
 		if (!keetaChainId) {
+			setAnchorError('Anchor receive is not available.');
+			setAnchorDepositAddress(null);
+			return;
+		}
+
+		if (!client) {
 			setAnchorError('Anchor receive is not available.');
 			setAnchorDepositAddress(null);
 			return;
@@ -537,14 +647,66 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 				return;
 			}
 
-			const provider = providers[0];
+			let response;
+			let lastError;
+			let kycError: string | null = null;
 
-			const response = await provider.createPersistentForwardingAddress({
-				asset: assetId as MovableAsset,
-				destinationLocation: keetaLocation,
-				destinationAddress: address,
-				sourceLocation: chain.location
-			});
+			for (const provider of providers) {
+				try {
+					const requestPayload = {
+						asset: assetId as MovableAsset,
+						destinationLocation: keetaLocation,
+						destinationAddress: address,
+						sourceLocation: chain.location,
+						account: client.account
+					} as Parameters<typeof provider.createPersistentForwardingAddress>[0];
+
+					response = await provider.createPersistentForwardingAddress(requestPayload);
+
+					if (response) {
+						break;
+					}
+				} catch (error) {
+					lastError = error;
+					const errorMessage = error instanceof Error ? error.message : String(error);
+
+					if (errorMessage.includes('User Not Onboarded') || errorMessage.includes('Internal Server Error')) {
+						try {
+							// Cast to any because shareKYCAttributes might not be in the strict type definition yet
+							if (typeof (provider as any).shareKYCAttributes === 'function') {
+								await (provider as any).shareKYCAttributes({
+									account: client.account,
+									signer: client.account
+								});
+								response = await provider.createPersistentForwardingAddress({
+									asset: assetId as MovableAsset,
+									destinationLocation: keetaLocation,
+									destinationAddress: address,
+									sourceLocation: chain.location,
+									account: client.account
+								} as Parameters<typeof provider.createPersistentForwardingAddress>[0]);
+								if (response) break;
+							}
+						} catch (retryError) {
+							if (errorMessage.includes('User Not Onboarded')) {
+								kycError = 'Identity Verification Required. Please go to Certificates settings to verify your identity, then try again.';
+							}
+							continue;
+						}
+					}
+
+					// Continue to next provider
+				}
+			}
+
+			if (!response) {
+				if (kycError) {
+					setAnchorError(kycError);
+					setAnchorDepositAddress(null);
+					return;
+				}
+				throw lastError || new Error('All providers failed');
+			}
 
 			if (latestAnchorRequestRef.current !== requestKey) {
 				return;
@@ -571,14 +733,17 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 			setAnchorDepositAddress(parsedResponse.data.address);
 		} catch (error) {
 			secureLogger.error('Failed to create anchor deposit address', error);
-			setAnchorError('Unable to contact anchor service.');
+			const errorMessage = error instanceof Error ? error.message : 'Unable to contact anchor service.';
+			setAnchorError(errorMessage);
 			setAnchorDepositAddress(null);
 		} finally {
 			if (latestAnchorRequestRef.current === requestKey) {
 				setAnchorLoading(false);
 			}
 		}
-	}, [address, assetMovementClient, keetaChainId, network]);
+	}, [address, assetMovementClient, client, keetaChainId, network]);
+
+	const [direction, setDirection] = useState<'forward' | 'backward' | 'none'>('none');
 
 	const handleChainSelect = useCallback((chainId: string) => {
 		setSelectedChainId(chainId);
@@ -586,6 +751,7 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 		setAnchorDepositAddress(null);
 		setAnchorError(null);
 		setCopied(false);
+		setDirection('forward');
 		setView('assets');
 	}, []);
 
@@ -597,6 +763,7 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 		setAnchorDepositAddress(null);
 		setAnchorError(null);
 		setCopied(false);
+		setDirection('forward');
 		setView('qr');
 
 		if (selectedChain.type === 'anchor') {
@@ -605,6 +772,7 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 	}, [handleCreateAnchorDepositAddress, selectedChain]);
 
 	const handleBackToChains = useCallback(() => {
+		setDirection('backward');
 		setView('chains');
 		setSelectedChainId(null);
 		setSelectedAssetId(null);
@@ -614,6 +782,7 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 	}, []);
 
 	const handleBackToAssets = useCallback(() => {
+		setDirection('backward');
 		setView('assets');
 		setSelectedAssetId(null);
 		setCopied(false);
@@ -629,6 +798,23 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 			}
 		};
 	}, []);
+
+	useEffect(() => {
+		viewBackHandlerRef.current =
+			view === 'chains' ? onBack : view === 'assets' ? handleBackToChains : handleBackToAssets;
+	}, [handleBackToAssets, handleBackToChains, onBack, view]);
+
+	useEffect(() => {
+		if (!onBackHandlerChange) {
+			return;
+		}
+
+		onBackHandlerChange(stableBackHandler);
+
+		return () => {
+			onBackHandlerChange(onBack);
+		};
+	}, [onBack, onBackHandlerChange, stableBackHandler]);
 
 	// Update footer with Close button
 	useEffect(() => {
@@ -668,10 +854,22 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 		return selectedChain.name;
 	};
 
+	const getAnimationStyle = (): React.CSSProperties => {
+		// Use standard journey animation timing (240ms)
+		const timing = '240ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards';
+		if (direction === 'forward') {
+			return { animation: `journey-forward-enter ${timing}` };
+		}
+		if (direction === 'backward') {
+			return { animation: `journey-backward-enter ${timing}` };
+		}
+		return {};
+	};
+
 	// Render chain selection list
 	if (view === 'chains') {
 		return (
-			<div className="receive-flow">
+			<div className="receive-flow" key="chains" style={getAnimationStyle()}>
 				<PopupPageHeader
 					title="Select Network"
 					subtitle="Choose a network to receive funds on"
@@ -726,10 +924,7 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 		}
 
 		return (
-			<div className="receive-flow">
-				<button type="button" className="receive-back-link" onClick={handleBackToChains}>
-					Back
-				</button>
+			<div className="receive-flow" key="assets" style={getAnimationStyle()}>
 				<PopupPageHeader
 					title="Select Token"
 					subtitle={`Choose a token to receive on ${selectedChain.name}`}
@@ -754,9 +949,21 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 							>
 								<div className="token-card-icon" aria-hidden="true">
 									<img src={iconUrl} alt={asset.label} />
+									{selectedChain.type !== 'keeta' && (
+										<img
+											src={getChainIcon(selectedChain)}
+											alt={selectedChain.name}
+											className="token-card-chain-badge"
+										/>
+									)}
 								</div>
 								<div className="token-card-meta">
-									<span className="token-card-name">{asset.label}</span>
+									<div className="token-name-row">
+										<span className="token-card-name">{asset.label}</span>
+										{selectedChain.type !== 'keeta' && (
+											<span className="token-chain-pill">{selectedChain.name}</span>
+										)}
+									</div>
 									<span className="token-card-symbol receive-chain-address">
 										{assetHint && asset.label !== assetHint ? assetHint : ''}
 									</span>
@@ -786,10 +993,7 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({ onBack, onFooterChange, onVie
 	const hasError = selectedChain?.type === 'anchor' && anchorError;
 
 	return (
-		<div className="receive-flow receive-qr-view">
-			<button type="button" className="receive-back-link" onClick={handleBackToAssets}>
-				Back
-			</button>
+		<div className="receive-flow receive-qr-view" key="qr" style={getAnimationStyle()}>
 			<PopupPageHeader title="Receive Address" subtitle={getChainTitle()} />
 
 			<div className="receive-qr-container">

@@ -1004,30 +1004,6 @@
   }
 }
 
-.animate-spin {
-  animation: spin 1s linear infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-
-  .hover-elevate,
-  .glass-btn,
-  .action-btn,
-  .nav-tab,
-  .network-selector,
-  .sliding-stage,
-  .sliding-panel {
-    transition: none !important;
-    transform: none !important;
-  }
-
-  .sliding-stage--animating .sliding-panel--current,
-  .sliding-stage--animating .sliding-panel--previous {
-    animation: none !important;
-    transform: none !important;
-  }
-}
-
 /* Always allow spinner animations regardless of reduced motion preference */
 .animate-spin,
 .action-btn .animate-spin,

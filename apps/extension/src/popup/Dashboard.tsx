@@ -1,8 +1,9 @@
-import React, { useCallback, useState, useEffect, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useRef, useMemo } from 'react';
 import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
 import type { TokenMetadata } from '~/lib/keeta-provider';
 import type { TokenInfo, TokenRow, TokenFieldType } from '~/types/token';
+
 import { useTokenBalance } from '~/lib/use-token-balance';
 import Storage from './Storage';
 import { Button } from '@keythings/extension-ui';
@@ -12,6 +13,14 @@ const NETWORK_LABELS: Record<'test' | 'main', string> = {
 	test: 'Keeta Testnet',
 	main: 'Keeta Mainnet'
 };
+const NETWORK_ICON_COLORS: Record<'test' | 'main', string> = {
+	test: '#FACC15',
+	main: '#14B8A6'
+};
+const NETWORK_OPTIONS: Array<{ id: 'test' | 'main'; label: string }> = [
+	{ id: 'test', label: NETWORK_LABELS.test },
+	{ id: 'main', label: NETWORK_LABELS.main }
+];
 import { Messages } from './Messages';
 import { Conversation } from './Conversation';
 import { ComposeMessage } from './ComposeMessage';
@@ -29,7 +38,7 @@ import {
 
 	Copy,
 	Download,
-	Globe2,
+	Network,
 	Server,
 	Share2,
 	Wallet,
@@ -299,6 +308,7 @@ export default function Dashboard() {
 	const recoveryResetTimeoutRef = useRef<number | null>(null);
 	const receiveCopyTimeoutRef = useRef<number | null>(null);
 	const anchorCopyTimeoutRef = useRef<number | null>(null);
+	const receiveBackHandlerRef = useRef<() => void>(() => {});
 	const baseTokenMetadataCacheRef = useRef<Map<string, { decimalPlaces: number; fieldType: TokenFieldType; ticker: string }>>(
 		new Map()
 	);
@@ -308,6 +318,32 @@ export default function Dashboard() {
 		lastUpdated: number;
 		balances: NormalizedBalance[] | null;
 	}>({ key: null, inFlight: false, lastUpdated: 0, balances: null });
+
+	useEffect(() => {
+		if (!showNetworkSelector) {
+			return;
+		}
+
+		const handleClickOutside = (event: MouseEvent) => {
+			if (networkSelectorRef.current && !networkSelectorRef.current.contains(event.target as Node)) {
+				setShowNetworkSelector(false);
+			}
+		};
+
+		const handleEscape = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') {
+				setShowNetworkSelector(false);
+			}
+		};
+
+		document.addEventListener('mousedown', handleClickOutside);
+		document.addEventListener('keydown', handleEscape);
+
+		return () => {
+			document.removeEventListener('mousedown', handleClickOutside);
+			document.removeEventListener('keydown', handleEscape);
+		};
+	}, [showNetworkSelector]);
 	const latestTokenRequestRef = useRef<string | null>(null);
 	const lastTokenSnapshotRef = useRef<{
 		key: string;
@@ -688,9 +724,21 @@ export default function Dashboard() {
 					return;
 				}
 
-				const nonZeroBalances = balances.filter((entry) => entry.balance > 0n);
-
-				if (nonZeroBalances.length === 0) {
+				// Include all balances, but also ensure base token is present
+				let workingBalances = balances;
+				const hasBaseToken = workingBalances.some((entry) => entry.token === baseTokenAddress);
+				if (!hasBaseToken && baseTokenAddress) {
+					workingBalances = [
+						...workingBalances,
+						{
+							token: baseTokenAddress,
+							balance: 0n,
+							raw: {}
+						}
+					];
+				}
+				
+				if (workingBalances.length === 0) {
 					const snapshot = {
 						key: requestKey,
 						balance: baseBalanceResult.formatted,
@@ -698,18 +746,18 @@ export default function Dashboard() {
 						tokens: [] as TokenRow[],
 						malformed: [] as TokenRow[]
 					};
-
+				
 					lastTokenSnapshotRef.current = snapshot;
-
+				
 					setTokens([]);
 					setMalformedTokens([]);
 					setBalance(snapshot.balance);
 					setBaseTokenBalanceInfo(snapshot.baseInfo);
 					return;
 				}
-
+				
 				const tokenMetadata = await Promise.all(
-					nonZeroBalances.map(async (balanceEntry) => {
+					workingBalances.map(async (balanceEntry) => {
 						try {
 							const processedData = await processTokenMetadata(
 								balanceEntry.token,
@@ -718,7 +766,7 @@ export default function Dashboard() {
 								baseTokenAddress,
 								fetchTokenMetadata
 							);
-
+				
 							const tokenRow: TokenRow = {
 								token: balanceEntry.token,
 								amount: balanceEntry.balance,
@@ -728,7 +776,7 @@ export default function Dashboard() {
 								fieldType: processedData.fieldType || 'decimalPlaces',
 								metadata: processedData.metadata
 							};
-
+				
 							return { tokenRow, malformed: false } as const;
 						} catch (error) {
 							secureLogger.warn('Failed to process token metadata', { token: balanceEntry.token, error });
@@ -744,11 +792,11 @@ export default function Dashboard() {
 						}
 					})
 				);
-
+				
 				if (latestTokenRequestRef.current !== requestId || activeAccountKey !== requestKey) {
 					return;
 				}
-
+				
 				const validTokens: TokenRow[] = [];
 				const malformed: TokenRow[] = [];
 				for (const entry of tokenMetadata) {
@@ -758,7 +806,7 @@ export default function Dashboard() {
 						validTokens.push(entry.tokenRow);
 					}
 				}
-
+				
 				const snapshot = {
 					key: requestKey,
 					balance: baseBalanceResult.formatted,
@@ -766,9 +814,8 @@ export default function Dashboard() {
 					tokens: [...validTokens],
 					malformed: [...malformed]
 				};
-
+				
 				lastTokenSnapshotRef.current = snapshot;
-
 				setBalance(snapshot.balance);
 				setBaseTokenBalanceInfo(snapshot.baseInfo);
 				setTokens(validTokens);
@@ -984,6 +1031,13 @@ export default function Dashboard() {
 		goToView('send');
 	}, [baseTokenAddress, goToView]);
 
+	const handleOpenReceive = useCallback(() => {
+		receiveBackHandlerRef.current = () => {
+			goToView('overview', { direction: 'backward' });
+		};
+		goToView('receive', { direction: 'forward' });
+	}, [goToView]);
+
 	const handleOpenSwap = useCallback(() => {
 		goToView('swap');
 	}, [goToView]);
@@ -995,11 +1049,15 @@ export default function Dashboard() {
 		setSendPrefill(null);
 		setSendFooter(null);
 		goToView('overview');
-	}, [goToView]);
+	}, [goToView, selectedToken]);
 
 	const handleSwapBack = useCallback(() => {
 		setSwapFooter(null);
 		setSwapProgress(null);
+		goToView('overview', { direction: 'backward' });
+	}, [goToView]);
+
+	const handleReceiveClose = useCallback(() => {
 		goToView('overview', { direction: 'backward' });
 	}, [goToView]);
 
@@ -1489,13 +1547,16 @@ export default function Dashboard() {
 				<PopupShellAction
 					title="Receive"
 					titleIcon={<QrCode size={16} />}
-					onBack={() => goToView('overview', { direction: 'backward' })}
+					onBack={() => receiveBackHandlerRef.current()}
 					footer={receiveFooter}
 				>
 					<ReceiveFlow
-						onBack={() => goToView('overview', { direction: 'backward' })}
+						onBack={handleReceiveClose}
 						onFooterChange={setReceiveFooter}
-						onViewSupportedTokens={() => goToView('supported-tokens')}
+						onViewSupportedTokens={() => goToView('supported-tokens', { direction: 'forward' })}
+						onBackHandlerChange={(handler) => {
+							receiveBackHandlerRef.current = handler ?? handleReceiveClose;
+						}}
 					/>
 				</PopupShellAction>
 			);
@@ -1645,9 +1706,8 @@ export default function Dashboard() {
 							setSelectedConversation(address);
 							goToView('conversation');
 						}}
-						onNewMessage={() => {
-							goToView('compose-message');
-						}}
+						onNavigateToContacts={() => goToView('contacts')}
+						onNavigateToAddContact={() => goToView('add-contact')}
 					/>
 				</PopupShellAction>
 			);
@@ -1722,6 +1782,47 @@ export default function Dashboard() {
 							recoveryCompleted={recoveryCompleted}
 						/>
 						<div className="dashboard-navbar-right">
+							<div className="network-selector-anchor" ref={networkSelectorRef}>
+								<button
+									type="button"
+									className={`network-selector-icon ${showNetworkSelector ? 'active' : ''}`}
+									onClick={() => setShowNetworkSelector((prev) => !prev)}
+									aria-haspopup="menu"
+									aria-expanded={showNetworkSelector}
+									aria-label="Select network"
+									style={{ color: NETWORK_ICON_COLORS[network] }}
+								>
+									<Network size={16} />
+								</button>
+								{showNetworkSelector ? (
+									<div className="network-dropdown network-dropdown--icon-only">
+										{NETWORK_OPTIONS.map((option) => (
+											<button
+												type="button"
+												className={`network-option ${option.id === network ? 'selected' : ''}`}
+												key={option.id}
+												onClick={() => {
+													setShowNetworkSelector(false);
+													void handleNetworkChange(option.id);
+												}}
+											>
+												<div className="network-option-content">
+													<div
+														className="network-option-dot"
+														style={{ backgroundColor: NETWORK_ICON_COLORS[option.id] }}
+													/>
+													<div className="network-option-label">{option.label}</div>
+													{option.id === network ? (
+														<Check size={14} className="network-option-check" />
+													) : (
+														<span className="network-option-check" aria-hidden="true" />
+													)}
+												</div>
+											</button>
+										))}
+									</div>
+								) : null}
+							</div>
 							<div
 								className={`side-panel-trigger ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
 								onClick={(e) => {
@@ -1787,7 +1888,7 @@ export default function Dashboard() {
 								fullWidth
 								layout="stacked"
 								variant="surface"
-								onClick={() => goToView('receive')}
+								onClick={handleOpenReceive}
 							/>
 							<ActionButton
 								label="Send"
@@ -1829,8 +1930,12 @@ export default function Dashboard() {
 										</div>
 									) : (
 										<>
-											{tokens.map(renderTokenCard)}
-											{malformedTokens.map(renderTokenCard)}
+											{tokens
+												.filter(t => (t.amount ?? 0n) > 0n || t.token === baseTokenAddress)
+												.map(renderTokenCard)}
+											{malformedTokens
+												.filter(t => (t.amount ?? 0n) > 0n)
+												.map(renderTokenCard)}
 										</>
 									)}
 								</div>

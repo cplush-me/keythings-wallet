@@ -1,0 +1,57 @@
+/* CSS snippet for token badges */
+.token-card-icon {
+  position: relative;
+  overflow: visible !important;
+}
+
+/* Ensure the main token icon remains circular even with overflow visible */
+.token-card-icon img:not(.token-card-chain-badge) {
+  border-radius: 50% !important;
+}
+
+.token-card-chain-badge {
+  position: absolute !important;
+  bottom: -4px !important;
+  right: -4px !important;
+  width: 16px !important;
+  height: 16px !important;
+  border-radius: 50% !important;
+  border: 1.5px solid var(--glass-bg) !important;
+  background: var(--surface) !important;
+  object-fit: cover !important;
+  z-index: 10 !important;
+}
+
+.token-name-row {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  /* Enable truncation for flex children if needed */
+}
+
+/* Override token-card-name to behave nicely in flex row */
+.token-name-row .token-card-name {
+  display: inline-block;
+  max-width: none;
+  flex-shrink: 0;
+  /* Keep raw name visible */
+}
+
+.token-chain-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background-color: #2A9D8F;
+  /* Teal backfill */
+  color: #ffffff;
+  /* White font */
+  border: none;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}

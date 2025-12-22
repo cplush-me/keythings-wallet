@@ -441,6 +441,12 @@
     font-style: italic;
 }
 
+.messenger-bubble.messenger-bubble-integrity {
+    border: 1px solid var(--danger-border-soft);
+    background: var(--danger-veil);
+    color: var(--danger);
+}
+
 .messenger-bubble-reaction {
     margin-top: 4px;
     font-size: 14px;

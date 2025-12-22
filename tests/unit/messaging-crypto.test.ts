@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { encryptMessage, decryptMessage } from '@keetanetwork/wallet-core';
+import { packEnvelopeV4, unpackEnvelopeV4 } from '@keetanetwork/wallet-core';
 import { ed25519 } from '@noble/curves/ed25519.js';
 
 type Ed25519Api = {
@@ -15,7 +15,12 @@ function randomBytes(length: number): Uint8Array {
 }
 
 describe('Messaging Crypto', () => {
-	it('should successfully encrypt and decrypt a message between two parties', () => {
+	// Mock Encryptor: Identity
+	const mockEncryptor = async (data: Uint8Array, pubKey: Uint8Array) => data;
+	// Mock Decryptor: Identity
+	const mockDecryptor = async (data: Uint8Array, pubKey: Uint8Array) => data;
+
+	it('should successfully round-trip a V4 message using mocks', async () => {
 		const aliceSeed = randomBytes(32);
 		const bobSeed = randomBytes(32);
 
@@ -23,13 +28,27 @@ describe('Messaging Crypto', () => {
 		const bobPub = ed25519Api.getPublicKey(bobSeed);
 
 		const message = "Hello Bob, this is Alice!";
+		const recipientAddress = 'keeta_test_bob';
+		const chainId = 'test';
 
 		// Alice encrypts for Bob
-		const encrypted = encryptMessage(aliceSeed, bobPub, message);
+		const memo = await packEnvelopeV4({
+			encryptor: mockEncryptor,
+			recipientPublicKey: bobPub,
+			chainId,
+			plaintext: message
+		});
 
 		// Bob decrypts from Alice
-		const decrypted = decryptMessage(bobSeed, alicePub, encrypted.nonce, encrypted.ciphertext);
+		const decrypted = await unpackEnvelopeV4({
+			memo,
+			senderPublicKey: alicePub,
+			// recipientAddress removed from interface
+			chainId,
+			txBlockTime: Date.now(),
+			decryptor: mockDecryptor
+		});
 
-		expect(decrypted).toBe(message);
+		expect(decrypted.plaintext).toBe(message);
 	});
 });
