@@ -10,12 +10,6 @@
       ],
       "~/*": [
         "apps/extension/src/*"
-      ],
-      "@keetanetwork/keetanet-client": [
-        "node_modules/@keetanetwork/keetanet-client/client/index.d.ts"
-      ],
-      "@keetanetwork/keetanet-client/config": [
-        "node_modules/@keetanetwork/keetanet-client/config/index.d.ts"
       ]
     }
   },
