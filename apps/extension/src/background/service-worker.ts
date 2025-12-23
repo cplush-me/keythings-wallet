@@ -45,6 +45,7 @@ import type {
 	KeetaAssetMovementTransaction
 } from '@keetanetwork/anchor/services/asset-movement/common.js';
 import { generateSignedData } from '@keetanetwork/anchor/services/kyc/common.js';
+import { SECURE_STORE_OPERATIONS } from '../lib/secure-store-bridge';
 
 type AnchorTransferToDetails = {
 	value?: string;
@@ -70,17 +71,36 @@ const extensionOrigin = (() => {
 
 const isTrustedRuntimeSender = (sender?: chrome.runtime.MessageSender): boolean => {
 	if (!sender) {
-		// Some chrome.runtime.sendMessage calls from extension pages omit sender metadata.
-		return (true);
+		return (false);
 	}
 
-	if (typeof sender.id === 'string') {
-		return (sender.id === chrome.runtime.id);
+	if (sender.id !== chrome.runtime.id) {
+		return (false);
 	}
 
+	// Tab contexts (content scripts / pages)
+	if (sender.tab && typeof sender.tab.id === 'number') {
+		// Only allow top-level frames
+		if (sender.frameId !== undefined && sender.frameId !== 0) {
+			return (false);
+		}
+
+		if (typeof sender.origin !== 'string' || typeof sender.tab.url !== 'string') {
+			return (false);
+		}
+
+		try {
+			const tabOrigin = new URL(sender.tab.url).origin;
+			return (tabOrigin === sender.origin);
+		} catch {
+			return (false);
+		}
+	}
+
+	// Extension pages (popup/sidepanel/options)
 	if (extensionOrigin) {
-		if (typeof sender.origin === 'string') {
-			return (sender.origin === extensionOrigin);
+		if (typeof sender.origin === 'string' && sender.origin === extensionOrigin) {
+			return (true);
 		}
 		if (typeof sender.url === 'string' && sender.url.startsWith(extensionOrigin)) {
 			return (true);
@@ -566,7 +586,7 @@ const RuntimeSecureStorePingSchema = z.object({
 const RuntimeSecureStoreDirectSchema = z.object({
 	type: z.literal('keeta:secure-store:direct'),
 	requestId: z.string().min(1),
-	operation: z.string().min(1),
+	operation: z.enum(SECURE_STORE_OPERATIONS),
 	payload: z.unknown()
 });
 
@@ -1502,6 +1522,37 @@ chrome.runtime.onMessage.addListener(
 		} else if (runtimeMessage.type === 'keeta:secure-store:ping') {
 			sendResponse({ ok: true });
 			return (true); // Indicate we handled the message
+		} else if (runtimeMessage.type === 'keeta:secure-store:direct') {
+			// Extra guard: only accept trusted content/popup contexts
+			if (!isTrustedRuntimeSender(sender)) {
+				sendResponse({ requestId: runtimeMessage.requestId, ok: false, error: 'untrusted-sender' });
+				return (true);
+			}
+
+			const { operation, payload, requestId } = runtimeMessage;
+
+			// Forward to offscreen document handler
+			chrome.runtime.sendMessage(
+				{
+					type: 'keeta:secure-store:request',
+					requestId,
+					operation,
+					payload
+				},
+				(response?: { ok?: boolean; error?: string; result?: unknown }) => {
+					if (!response) {
+						sendResponse({ requestId, ok: false, error: 'no-response' });
+						return;
+					}
+					if (response.ok) {
+						sendResponse({ requestId, ok: true, result: response.result });
+					} else {
+						sendResponse({ requestId, ok: false, error: response.error ?? 'secure-store-error' });
+					}
+				}
+			);
+
+			return (true);
 
 		} else if (runtimeMessage.type === 'SYNC_HISTORY') {
 			// Acknowledge receipt
