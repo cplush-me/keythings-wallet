@@ -71,19 +71,35 @@ const extensionOrigin = extensionBaseUrl.endsWith('/')
 
 const isTrustedSender = (sender: chrome.runtime.MessageSender | undefined): boolean => {
 	if (!sender) {
-		// Messages dispatched via chrome.runtime.sendMessage within the same extension context may
-		// present an undefined sender. Treat these as trusted to avoid rejecting legitimate requests.
-		return (true);
+		return (false);
 	}
 
-	if (sender.id === chrome.runtime.id) {
-		return (true);
+	if (sender.id !== chrome.runtime.id) {
+		return (false);
 	}
 
+	// Tab contexts (content scripts / pages)
+	if (sender.tab && typeof sender.tab.id === 'number') {
+		if (sender.frameId !== undefined && sender.frameId !== 0) {
+			return (false);
+		}
+
+		if (typeof sender.origin !== 'string' || typeof sender.tab.url !== 'string') {
+			return (false);
+		}
+
+		try {
+			const tabOrigin = new URL(sender.tab.url).origin;
+			return (tabOrigin === sender.origin);
+		} catch {
+			return (false);
+		}
+	}
+
+	// Extension pages (popup/sidepanel/offscreen)
 	if (typeof sender.origin === 'string' && sender.origin === extensionOrigin) {
 		return (true);
 	}
-
 	if (typeof sender.url === 'string' && sender.url.startsWith(extensionBaseUrl)) {
 		return (true);
 	}
