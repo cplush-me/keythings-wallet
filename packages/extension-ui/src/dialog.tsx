@@ -5,7 +5,16 @@ import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { X } from "lucide-react"
 import { cn } from "./lib/utils"
 
-const Dialog = DialogPrimitive.Root
+const DialogContext = React.createContext<{ modal: boolean }>({ modal: false })
+
+const Dialog = ({
+	modal = false,
+	...props
+}: DialogPrimitive.DialogProps) => (
+	<DialogContext.Provider value={{ modal }}>
+		<DialogPrimitive.Root modal={modal} {...props} />
+	</DialogContext.Provider>
+)
 
 const DialogTrigger = DialogPrimitive.Trigger
 
@@ -14,19 +23,36 @@ const DialogPortal = DialogPrimitive.Portal
 const DialogClose = DialogPrimitive.Close
 
 const DialogOverlay = React.forwardRef<
-	React.ElementRef<typeof DialogPrimitive.Overlay>,
+	HTMLDivElement,
 	React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-	<DialogPrimitive.Overlay
-		ref={ref}
-		className={cn(
-			"fixed inset-0 z-50 bg-[var(--overlay-scrim)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
-			className
-		)}
-		data-testid="dialog-overlay"
-		{...props}
-	/>
-))
+>(({ className, ...props }, ref) => {
+	const { modal } = React.useContext(DialogContext);
+	if (modal) {
+		return (
+			<DialogPrimitive.Overlay
+				ref={ref as React.Ref<HTMLDivElement>}
+				className={cn(
+					"fixed inset-0 z-50 bg-[var(--overlay-scrim)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+					className
+				)}
+				data-testid="dialog-overlay"
+				{...props}
+			/>
+		);
+	}
+
+	return (
+		<div
+			ref={ref}
+			className={cn(
+				"fixed inset-0 z-50 bg-[var(--overlay-scrim)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+				className
+			)}
+			data-testid="dialog-overlay"
+			{...props}
+		/>
+	);
+})
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
 const DialogContent = React.forwardRef<

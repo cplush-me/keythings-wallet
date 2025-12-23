@@ -23,6 +23,7 @@ import { db, type HistoryEntryDB } from '../lib/db';
 import { sessionController } from './session-controller';
 import { UserClient } from '@keetanetwork/keetanet-client';
 import { accountFromSeed, type HistoryRecord, fetchHistoryPage } from '../lib/keeta-sdk-service';
+import { runBackgroundMessageSync } from './background-sync';
 import { mapNetworkToSDK } from '../lib/network-utils';
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
 import { z } from 'zod';
@@ -67,8 +68,10 @@ const extensionOrigin = (() => {
 })();
 
 const HISTORY_SYNC_RATE_LIMIT_MS = 3_000;
+const MESSAGE_SYNC_RATE_LIMIT_MS = 3_000;
 const CERTIFICATE_POLL_RATE_LIMIT_MS = 5_000;
 const historySyncRateLimitBySender = new Map<string, number>();
+const messageSyncRateLimitBySender = new Map<string, number>();
 const certificatePollRateLimitBySender = new Map<string, number>();
 
 const isRateLimited = (bucket: Map<string, number>, key: string, windowMs: number): boolean => {
@@ -255,15 +258,18 @@ const RuntimeAnchorFxSwapStatusSchema = z.object({
 	sendTicker: z.string().min(1).optional(),
 	receiveAmount: z.string().min(1),
 	receiveTicker: z.string().min(1).optional(),
-	updatedAt: z.number().int()
+	updatedAt: z.number().int().optional()
 });
 
 const RuntimeCertificateStartPollingSchema = z.object({
 	type: z.literal('CERTIFICATE_START_POLLING'),
-	providerId: z.string().min(1),
-	regionCode: z.string().min(1),
-	requestId: z.string().min(1),
-	webURL: z.string().optional()
+	regionCode: z.string(),
+	requestId: z.string().optional(),
+	providerId: z.string().optional()
+});
+
+const RuntimeMessageSyncSchema = z.object({
+	type: z.literal('MESSAGE_SYNC')
 });
 
 const RuntimeMessageSchema = z.union([
@@ -277,7 +283,8 @@ const RuntimeMessageSchema = z.union([
 	RuntimeLoadMoreHistorySchema,
 	RuntimeAnchorTrackOutboundSchema,
 	RuntimeAnchorFxSwapStatusSchema,
-	RuntimeCertificateStartPollingSchema
+	RuntimeCertificateStartPollingSchema,
+	RuntimeMessageSyncSchema
 ]);
 
 type RuntimeMessage = z.infer<typeof RuntimeMessageSchema>;
@@ -1251,6 +1258,18 @@ chrome.runtime.onMessage.addListener(
 			});
 
 			sendResponse({ ok: true });
+			return (true);
+		} else if (runtimeMessage.type === 'MESSAGE_SYNC') {
+			const rateKey = getRateLimitKey(sender);
+			if (isRateLimited(messageSyncRateLimitBySender, rateKey, MESSAGE_SYNC_RATE_LIMIT_MS)) {
+				sendResponse({ ok: false, error: 'rate-limited' });
+				return (true);
+			}
+
+			sendResponse({ ok: true });
+			void runBackgroundMessageSync().catch((error: unknown) => {
+				secureLogger.warn('[ServiceWorker] MESSAGE_SYNC failed', error);
+			});
 			return (true);
 		} else if (runtimeMessage.type === 'CERTIFICATE_START_POLLING') {
 			const rateKey = getRateLimitKey(sender);

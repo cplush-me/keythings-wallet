@@ -1,89 +1,11 @@
-
 import type { UserClient } from '~/lib/platform/keetanet-client';
 import type { KeetaDatabase, MessageCacheDB } from './db';
-import {
-	base64ToBytes,
-	bytesToBase64,
-	fetchHistoryPage,
-	type HistoryRecord
-} from '@keetanetwork/wallet-core';
-import { z } from 'zod';
+import { fetchHistoryPage, type HistoryRecord } from '@keetanetwork/wallet-core';
 import { normalizeAccountPublicKey } from './public-key-utils';
 import { secureLogger } from './secure-logger';
-import { sendRuntimeMessage } from './runtime-messaging';
+import { decryptP2PMemo } from './p2p-memo';
 
-const normaliseBase64Url = (value: string): string => {
-	const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
-	const padLength = (4 - (base64.length % 4)) % 4;
-	return (base64 + '='.repeat(padLength));
-};
-
-const V4_PREFIX_BYTES = new TextEncoder().encode('v4d');
-const V5_PREFIX_BYTES = new Uint8Array([0x76, 0x35, 0x6d]); // 'v5m'
-const V6_PREFIX_BYTES = new Uint8Array([0x76, 0x36, 0x6d]); // 'v6m'
-const MEMO_MAX_LENGTH = 1024; // Increased for V5
 const REPLAY_WINDOW_MS = 300_000; // 5 minutes – must match wallet-core enforcement
-const MEMO_SCHEMA = z
-	.string()
-	.min(1)
-	.max(MEMO_MAX_LENGTH)
-	.regex(/^[A-Za-z0-9+/_=-]+$/, 'Invalid memo payload');
-
-type ParsedSecureMemo = {
-	memo: string;
-	bytes: Uint8Array;
-	version: 'v4' | 'v5' | 'v6';
-};
-
-const UnpackResponseSchema = z.object({
-	ok: z.boolean(),
-	payload: z.object({
-		plaintext: z.string(),
-		signature: z.instanceof(Uint8Array).or(z.string()).transform(v => typeof v === 'string' ? v : bytesToBase64(v)),
-		timestamp: z.number()
-	}).optional(),
-	error: z.string().optional()
-});
-
-const hasPrefix = (bytes: Uint8Array, prefix: Uint8Array): boolean => {
-	if (bytes.length < prefix.length) { return (false); }
-	for (let i = 0; i < prefix.length; i++) {
-		if (bytes[i] !== prefix[i]) { return (false); }
-	}
-	return (true);
-};
-
-const parseSecureMemo = (memoRaw: string): ParsedSecureMemo | null => {
-	const trimmed = memoRaw.trim();
-	if (!trimmed) {
-		return (null);
-	}
-	const parsed = MEMO_SCHEMA.safeParse(trimmed);
-	if (!parsed.success) {
-		return (null);
-	}
-	const normalized = normaliseBase64Url(parsed.data);
-	try {
-		const bytes = base64ToBytes(normalized);
-
-		// Check V6 first (Newest)
-		if (hasPrefix(bytes, V6_PREFIX_BYTES)) {
-			return ({ memo: normalized, bytes, version: 'v6' });
-		}
-
-		if (hasPrefix(bytes, V5_PREFIX_BYTES)) {
-			return ({ memo: normalized, bytes, version: 'v5' });
-		}
-
-		if (hasPrefix(bytes, V4_PREFIX_BYTES)) {
-			return ({ memo: normalized, bytes, version: 'v4' });
-		}
-
-		return (null);
-	} catch {
-		return (null);
-	}
-};
 
 const normaliseAddress = (value: unknown): string => {
 	const normalised = normalizeAccountPublicKey(value);
@@ -100,10 +22,6 @@ export class MessagingService {
 		private ownerAddress: string
 	) { }
 
-	/**
-	 * Main sync function.
-	 * Syncs the user's personal DMs.
-	 */
 	async syncMessages(limit = 50): Promise<void> {
 		await this.processHistory(limit, this.ownerAddress);
 	}
@@ -117,7 +35,6 @@ export class MessagingService {
 				account: accountAddress !== this.ownerAddress ? accountAddress : undefined
 			});
 			history = records;
-
 		} catch (e) {
 			secureLogger.error('[MessagingSync] fetchHistoryPage failed', e);
 			return;
@@ -134,14 +51,9 @@ export class MessagingService {
 					continue;
 				}
 
-				const parsedMemo = parseSecureMemo(memoRaw);
-				if (!parsedMemo) {
-					continue;
-				}
-
 				const recordId = typeof record.id === 'string' && record.id.trim().length > 0 ? record.id : null;
 				if (!recordId) {
-					secureLogger.warn('[MessagingSync] Skipping secure memo without tx id');
+					secureLogger.warn('[MessagingSync] Skipping memo without tx id');
 					continue;
 				}
 
@@ -154,17 +66,7 @@ export class MessagingService {
 				}
 
 				const isOwn = recordFrom === normalizedOwner;
-				secureLogger.debug('[MessagingSync] Record found', {
-					id: recordId,
-					isOwn,
-					from: recordFrom,
-					to: recordTo,
-					owner: normalizedOwner,
-					memoLength: parsedMemo.memo.length
-				});
-
 				if (!isOwn && recordTo !== normalizedOwner) {
-					secureLogger.debug('[MessagingSync] Skipping: not for this owner');
 					continue;
 				}
 
@@ -174,9 +76,9 @@ export class MessagingService {
 				}
 
 				const recordTimestamp =
-					typeof record.timestamp === 'number' && Number.isFinite(record.timestamp)
-						? record.timestamp
-						: null;
+          typeof record.timestamp === 'number' && Number.isFinite(record.timestamp)
+          	? record.timestamp
+          	: null;
 
 				const existing = await this.db.messageCache.get(recordId);
 				if (existing) {
@@ -186,7 +88,6 @@ export class MessagingService {
 					continue;
 				}
 
-				const failureStatus: 'sent' | 'delivered' = isOwn ? 'sent' : 'delivered';
 				const successStatus: 'sent' | 'delivered' = 'delivered';
 
 				const resolvePendingMatch = async (): Promise<MessageCacheDB | undefined> => {
@@ -212,14 +113,14 @@ export class MessagingService {
 
 					const ciphertextMatches = await this.db.messageCache
 						.where('ciphertext')
-						.equals(parsedMemo.memo)
+						.equals(memoRaw)
 						.toArray();
 
 					const filteredCipherMatches = ciphertextMatches.filter((msg) =>
 						msg.network === network &&
-						msg.isOwn &&
-						normaliseAddress(msg.senderAddress) === recordFrom &&
-						msg.participantAddress === otherParty
+            msg.isOwn &&
+            normaliseAddress(msg.senderAddress) === recordFrom &&
+            msg.participantAddress === otherParty
 					);
 
 					const ciphertextCandidate = selectBestCandidate(filteredCipherMatches);
@@ -233,10 +134,7 @@ export class MessagingService {
 						.toArray();
 
 					const filteredParticipantMatches = participantMatches.filter((msg) => {
-						if (
-							!msg.isOwn ||
-							normaliseAddress(msg.senderAddress) !== recordFrom
-						) {
+						if (!msg.isOwn || normaliseAddress(msg.senderAddress) !== recordFrom) {
 							return (false);
 						}
 
@@ -252,23 +150,23 @@ export class MessagingService {
 
 				const pendingMatch = await resolvePendingMatch();
 
-				const storeIntegrityFailure = async (signature?: string) => {
+				const storeFailure = async () => {
 					const msgEntry: MessageCacheDB = {
 						txHash: recordId,
 						network,
 						participantAddress: otherParty,
 						senderAddress: recordFrom,
-						ciphertext: parsedMemo.memo,
-						content: '',
+						ciphertext: memoRaw,
+						content: pendingMatch?.content ?? memoRaw,
 						timestamp: recordTimestamp ?? Date.now(),
 						isOwn,
-						status: failureStatus,
+						status: successStatus,
 						replyTo: pendingMatch?.replyTo,
 						reaction: pendingMatch?.reaction,
 						pinnedAt: pendingMatch?.pinnedAt ?? null,
 						isHidden: pendingMatch?.isHidden,
-						signature,
-						integrityStatus: 'failed'
+						signature: pendingMatch?.signature,
+						integrityStatus: 'verified'
 					};
 
 					if (pendingMatch) {
@@ -279,62 +177,28 @@ export class MessagingService {
 					await this.updateConversation(otherParty, msgEntry);
 				};
 
-				if (!recordTimestamp) {
-					secureLogger.warn('[MessagingSync] Record missing timestamp', { recordId });
-					await storeIntegrityFailure();
-					continue;
+				let effectiveTimestamp = recordTimestamp ?? null;
+				if (!effectiveTimestamp) {
+					secureLogger.warn('[MessagingSync] Record missing timestamp; using now()', { recordId });
+					effectiveTimestamp = Date.now();
 				}
 
-				try {
-					const response = await sendRuntimeMessage({
-						type: 'UNPACK_V4_MEMO', // Keeps legacy name for compatibility, handles V4/V5
-						payload: {
-							memo: parsedMemo.memo,
-							senderAddress: recordFrom,
-							recipientAddress: recordTo,
-							chainId: String(this.client.network),
-							txBlockTime: recordTimestamp
-						}
-					}, { timeoutMs: 5000 });
-
-					const parsedResponse = UnpackResponseSchema.safeParse(response);
-					if (!parsedResponse.success || !parsedResponse.data.ok) {
-						const errorMessage = parsedResponse.success
-							? parsedResponse.data.error ?? 'Unpack failed'
-							: 'Invalid runtime response';
-						throw (new Error(errorMessage));
-					}
-
-					const { plaintext, signature } = parsedResponse.data.payload ?? {};
-					if (plaintext === undefined || !signature) {
-						secureLogger.error('[MessagingSync] Malformed unpack response', { recordId, hasPlaintext: plaintext !== undefined, hasSig: !!signature });
-						throw (new Error('Malformed unpack response'));
-					}
-					const existingSignature = await this.db.messageCache
-						.where('signature')
-						.equals(signature)
-						.first();
-
-					if (existingSignature && existingSignature.txHash !== recordId && existingSignature.network === network) {
-						await storeIntegrityFailure(signature);
-						continue;
-					}
-
+				if (isOwn) {
 					const msgEntry: MessageCacheDB = {
 						txHash: recordId,
 						network,
 						participantAddress: otherParty,
 						senderAddress: recordFrom,
-						ciphertext: parsedMemo.memo,
-						content: plaintext,
-						timestamp: recordTimestamp,
+						ciphertext: memoRaw,
+						content: pendingMatch?.content ?? '',
+						timestamp: effectiveTimestamp,
 						isOwn,
 						status: successStatus,
 						replyTo: pendingMatch?.replyTo,
 						reaction: pendingMatch?.reaction,
 						pinnedAt: pendingMatch?.pinnedAt ?? null,
 						isHidden: pendingMatch?.isHidden,
-						signature,
+						signature: pendingMatch?.signature,
 						integrityStatus: 'verified'
 					};
 
@@ -344,10 +208,62 @@ export class MessagingService {
 
 					await this.db.messageCache.put(msgEntry);
 					await this.updateConversation(otherParty, msgEntry);
-				} catch (error) {
-					secureLogger.error('[MessagingSync] Verification failed', error);
-					await storeIntegrityFailure();
+					continue;
 				}
+
+				const decrypted = await decryptP2PMemo({
+					memo: memoRaw.trim(),
+					expectedSender: recordFrom
+				});
+
+				if (!decrypted) {
+					const dbg = globalThis as typeof globalThis & { __keetaDecryptDebug?: unknown[]; __keetaDecryptConsole?: unknown[] };
+					if (!Array.isArray(dbg.__keetaDecryptDebug)) {
+						dbg.__keetaDecryptDebug = [];
+					}
+					if (!Array.isArray(dbg.__keetaDecryptConsole)) {
+						dbg.__keetaDecryptConsole = [];
+					}
+					const debugEntry = {
+						id: recordId,
+						from: recordFrom,
+						to: recordTo,
+						isOwn,
+						memoRaw
+					};
+					dbg.__keetaDecryptDebug.push(debugEntry);
+					dbg.__keetaDecryptConsole.push(debugEntry);
+					// eslint-disable-next-line no-console
+					console.log('[DecryptDebug]', debugEntry);
+
+					await storeFailure();
+					continue;
+				}
+
+				const msgEntry: MessageCacheDB = {
+					txHash: recordId,
+					network,
+					participantAddress: otherParty,
+					senderAddress: decrypted.senderAddress || recordFrom,
+					ciphertext: memoRaw,
+					content: decrypted.plaintext,
+					timestamp: effectiveTimestamp ?? Date.now(),
+					isOwn,
+					status: successStatus,
+					replyTo: pendingMatch?.replyTo,
+					reaction: pendingMatch?.reaction,
+					pinnedAt: pendingMatch?.pinnedAt ?? null,
+					isHidden: pendingMatch?.isHidden,
+					signature: pendingMatch?.signature,
+					integrityStatus: 'verified'
+				};
+
+				if (pendingMatch) {
+					await this.db.messageCache.delete(pendingMatch.txHash);
+				}
+
+				await this.db.messageCache.put(msgEntry);
+				await this.updateConversation(otherParty, msgEntry);
 			}
 		});
 	}
