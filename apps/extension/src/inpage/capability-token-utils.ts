@@ -1,4 +1,4 @@
-import type { CapabilityToken, KeetaCapability } from '../lib/wallet-provider';
+import { CapabilityTokenSchema, type CapabilityToken, type KeetaCapability } from '../lib/wallet-provider';
 
 const isFiniteNumber = (value: unknown): value is number =>
 	typeof value === 'number' && Number.isFinite(value);
@@ -31,7 +31,7 @@ export const normaliseCapabilityTokens = (
 	const now = options.now ?? (() => Date.now());
 	const currentTime = now();
 
-	return(value
+	return (value
 		.map((entry) => {
 			if (!entry || typeof entry !== 'object') {
 				return(null);
@@ -48,12 +48,13 @@ export const normaliseCapabilityTokens = (
 			}
 
 			if (rawExpiresAt === null) {
-				return({
+				const candidate = {
 					capability,
 					token,
 					grantedAt,
 					expiresAt: null
-				} satisfies CapabilityToken);
+				};
+				return(CapabilityTokenSchema.safeParse(candidate).success ? candidate : null);
 			}
 
 			const expiresAt = toTimestamp(rawExpiresAt);
@@ -62,12 +63,13 @@ export const normaliseCapabilityTokens = (
 				return(null);
 			}
 
-			return({
+			const candidate = {
 				capability,
 				token,
 				grantedAt,
 				expiresAt
-			} satisfies CapabilityToken);
+			};
+			return(CapabilityTokenSchema.safeParse(candidate).success ? candidate : null);
 		})
 		.filter((entry): entry is CapabilityToken => entry !== null));
 };

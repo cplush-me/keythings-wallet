@@ -1,4 +1,6 @@
 import {
+	ContentToInpageMessageSchema,
+	InpageToContentMessageSchema,
 	KEYTHINGS_CONTENT_BRIDGE_TARGET,
 	KEYTHINGS_INPAGE_BRIDGE_TARGET,
 	KEYTHINGS_INPAGE_PROVIDER_ID,
@@ -55,6 +57,35 @@ const INJECTED_SCRIPT_FLAG = KEYTHINGS_INPAGE_PROVIDER_ID;
 
 const INPAGE_PROVIDER_BUNDLE_PATH = 'inpage-provider.js';
 const INPAGE_PROVIDER_FALLBACK_PATH = `assets/${INPAGE_PROVIDER_BUNDLE_PATH}`;
+
+const ALLOWED_RPC_METHODS = new Set<string>([
+	// Account/session
+	'keeta_getAccounts',
+	'keeta_requestAccounts',
+	'keeta_isLocked',
+	'keeta_getNetwork',
+	'keeta_switchNetwork',
+	// Balances
+	'keeta_getBalance',
+	'keeta_getAllBalances',
+	'keeta_getNormalizedBalances',
+	// Signing / capabilities
+	'keeta_signMessage',
+	'keeta_requestCapabilities',
+	'keeta_refreshCapabilities',
+	// State / info
+	'keeta_getAccountState',
+	'keeta_getAccountInfo',
+	'keeta_getBaseToken',
+	'keeta_listStorageAccountsByOwner',
+	// Builders
+	'keeta_builder_computeBlocks',
+	'keeta_builder_publish',
+	'keeta_getUserClient',
+	'keeta_createUserClient',
+	// Legacy/compat
+	'keeta_sendTransaction'
+]);
 
 const isSupportedExecutionContext = (): boolean => {
 	// Don't inject into extension pages or popup
@@ -340,10 +371,11 @@ function setupBridge(): void {
 			return;
 		}
 
-		const message = event.data;
-		if (!message || message.target !== KEYTHINGS_CONTENT_BRIDGE_TARGET) {
+		const parseResult = InpageToContentMessageSchema.safeParse(event.data);
+		if (!parseResult.success) {
 			return;
 		}
+		const message = parseResult.data;
 
 		if (message.type === 'init') {
 			sendRuntimeMessage<BackgroundResponse | undefined>({
@@ -373,6 +405,17 @@ function setupBridge(): void {
 
 		if (message.type === 'request') {
 			const { id, method, params } = message;
+
+			if (!ALLOWED_RPC_METHODS.has(method)) {
+				respondToInpage({
+					id,
+					error: makeSerializedError(
+						KETA_ERROR_CODES.UNSUPPORTED_METHOD,
+						`RPC method not allowed: ${method}`
+					)
+				});
+				return;
+			}
 
 			sendRuntimeMessage<BackgroundResponse | undefined>({
 				source: KEYTHINGS_CONTENT_BRIDGE_TARGET,
@@ -404,17 +447,36 @@ function setupBridge(): void {
 			return;
 		}
 
-		if (!message || message.target !== KEYTHINGS_CONTENT_BRIDGE_TARGET) {
+		const parsed = ContentToInpageMessageSchema.safeParse(message);
+		if (!parsed.success || parsed.data.target !== KEYTHINGS_INPAGE_BRIDGE_TARGET) {
 			return;
 		}
 
-		switch (message.type) {
-			case 'state':
-				forwardStateToInpage(message.state);
+		const trustedMessage = parsed.data;
+		switch (trustedMessage.type) {
+			case 'state': {
+				forwardStateToInpage(trustedMessage.state as KeetaProviderState);
 				break;
+			}
 			case 'event':
-				forwardEventToInpage(message.event, message.payload);
+				forwardEventToInpage(trustedMessage.event, trustedMessage.payload);
 				break;
+			case 'response': {
+				const normalizedError = trustedMessage.error
+					? {
+						name: trustedMessage.error.name ?? 'Error',
+						code: trustedMessage.error.code,
+						message: trustedMessage.error.message,
+						data: trustedMessage.error.data
+					}
+					: undefined;
+				respondToInpage({
+					id: trustedMessage.id,
+					result: trustedMessage.result,
+					error: normalizedError
+				});
+				break;
+			}
 			default:
 				break;
 		}
