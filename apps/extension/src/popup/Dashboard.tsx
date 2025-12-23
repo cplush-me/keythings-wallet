@@ -148,6 +148,11 @@ const TOKEN_SKELETON_COUNT = 6;
 const DASHBOARD_VIEW_STORAGE_KEY = 'keythings:popup:last-view';
 const VIEW_PERSISTENCE_TTL_MS = 30_000; // 30 seconds - view persistence expires after this
 const PENDING_VERIFICATION_STORAGE_KEY = 'keythings:certificates:pending-verification';
+const LAST_CONVERSATION_STORAGE_KEY = 'keythings:popup:last-conversation';
+const StoredConversationSchema = z.object({
+	address: z.string().min(1),
+	timestamp: z.number().optional()
+});
 const StoredDashboardViewSchema = z.object({
 	view: z.enum([
 		'overview',
@@ -252,6 +257,31 @@ export default function Dashboard() {
 	const { baseTokenAddress, getTokenMetadata } = useTokenService();
 	const { formatBalance } = useTokenBalance();
 	const [balance, setBalance] = React.useState<string>('\u2014');
+	const initialConversation = React.useMemo<string | null>(() => {
+		if (typeof window === 'undefined') {
+			return null;
+		}
+
+		const raw = window.localStorage.getItem(LAST_CONVERSATION_STORAGE_KEY);
+		if (!raw) {
+			return null;
+		}
+
+		const parsed = safeParseJsonSimple(raw);
+		const result = StoredConversationSchema.safeParse(parsed);
+		if (!result.success) {
+			window.localStorage.removeItem(LAST_CONVERSATION_STORAGE_KEY);
+			return null;
+		}
+
+		const ts = result.data.timestamp;
+		if (ts && Date.now() - ts > VIEW_PERSISTENCE_TTL_MS) {
+			window.localStorage.removeItem(LAST_CONVERSATION_STORAGE_KEY);
+			return null;
+		}
+
+		return result.data.address;
+	}, []);
 	const initialDashboardView = React.useMemo<DashboardView>(() => {
 		if (typeof window === 'undefined') {
 			return 'overview';
@@ -263,6 +293,11 @@ export default function Dashboard() {
 			if (pendingParsed.success) {
 				return 'certificates';
 			}
+		}
+
+		// If we have a recently persisted conversation, prefer resuming it.
+		if (initialConversation) {
+			return 'conversation';
 		}
 
 		const raw = window.localStorage.getItem(DASHBOARD_VIEW_STORAGE_KEY);
@@ -286,8 +321,13 @@ export default function Dashboard() {
 			return 'overview';
 		}
 
+		// Avoid landing on conversation without a selected thread
+		if (result.data.view === 'conversation') {
+			return initialConversation ? 'conversation' : 'inbox';
+		}
+
 		return result.data.view;
-	}, []);
+	}, [initialConversation]);
 
 	const {
 		active: activeView,
@@ -392,9 +432,10 @@ export default function Dashboard() {
 	const [receiveFooter, setReceiveFooter] = useState<React.ReactNode>(null);
 	const [profileFooter, setProfileFooter] = useState<React.ReactNode>(null);
 	const [initialCreatedTokenAddress, setInitialCreatedTokenAddress] = useState<string | null>(null);
-	const [selectedConversation, setSelectedConversation] = useState<string | null>(null);
+	const [selectedConversation, setSelectedConversation] = useState<string | null>(initialConversation);
 	const [viewModeFeedback, setViewModeFeedback] = useState<{ type: 'info' | 'error'; message: string } | null>(null);
 	const viewModeFeedbackTimeoutRef = useRef<number | null>(null);
+	const [conversationHeaderActions, setConversationHeaderActions] = useState<React.ReactNode>(null);
 
 	const activeAccountKey = React.useMemo(() => {
 		const accountKey = account?.publicKeyString?.toString?.() ?? 'anonymous';
@@ -1037,6 +1078,32 @@ export default function Dashboard() {
 		};
 		goToView('receive', { direction: 'forward' });
 	}, [goToView]);
+
+	const setConversationAndPersist = useCallback((address: string) => {
+		setSelectedConversation(address);
+		try {
+			window.localStorage.setItem(
+				LAST_CONVERSATION_STORAGE_KEY,
+				JSON.stringify({ address, timestamp: Date.now() })
+			);
+		} catch {
+			// ignore storage failures
+		}
+	}, []);
+
+	const clearConversationPersistence = useCallback(() => {
+		setSelectedConversation(null);
+		try {
+			window.localStorage.removeItem(LAST_CONVERSATION_STORAGE_KEY);
+		} catch {
+			// ignore
+		}
+	}, []);
+
+	const handleMinimizeConversation = useCallback(() => {
+		clearConversationPersistence();
+		goToView('inbox', { direction: 'backward' });
+	}, [clearConversationPersistence, goToView]);
 
 	const handleOpenSwap = useCallback(() => {
 		goToView('swap');
@@ -1717,15 +1784,19 @@ export default function Dashboard() {
 			if (!selectedConversation) return null;
 			return (
 				<PopupShellAction
-					title="Conversation"
 					onBack={() => {
 						setSelectedConversation(null);
 						goToView('inbox', { direction: 'backward' });
 					}}
+					rightActions={conversationHeaderActions}
 					noPadding={true}
 				>
 					<Conversation
 						address={selectedConversation}
+						onHeaderActionsChange={setConversationHeaderActions}
+						onToggleViewMode={handleToggleViewMode}
+						onMinimize={handleMinimizeConversation}
+						isSidePanel={isSidePanel}
 					/>
 				</PopupShellAction>
 			);

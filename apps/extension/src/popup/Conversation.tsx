@@ -19,9 +19,13 @@ import {
 	DropdownMenuSub,
 	DropdownMenuSubContent,
 	DropdownMenuSubTrigger,
-	DropdownMenuTrigger
+	DropdownMenuTrigger,
+	IconButton,
+	HoverCard,
+	HoverCardTrigger,
+	HoverCardContent
 } from '@keythings/extension-ui';
-import { Send, Check, CheckCheck, X } from 'lucide-react';
+import { Send, Check, CheckCheck, X, RefreshCw, Power, PanelRight, Minimize2 } from 'lucide-react';
 import { KeetaNet } from '../lib/platform/keetanet-client';
 import { useContactProfile } from '../lib/profile-cache';
 import { secureLogger } from '../lib/secure-logger';
@@ -29,6 +33,7 @@ import { KeetaAddressSchema } from '../lib/input-validation';
 import { useI18n } from '../lib/i18n';
 import { sendRuntimeMessage } from '../lib/runtime-messaging';
 import { createP2PMemo } from '../lib/p2p-memo';
+import { MessagingService } from '../lib/messaging-service';
 
 
 const normaliseAddress = (value: string): string => {
@@ -102,9 +107,19 @@ const extractPublishIdentifier = (result: unknown): string => {
 
 interface ConversationProps {
 	address: string;
+	onHeaderActionsChange?: (actions: React.ReactNode | null) => void;
+	onToggleViewMode?: () => void;
+	onMinimize?: () => void;
+	isSidePanel?: boolean;
 }
 
-export const Conversation: React.FC<ConversationProps> = ({ address }) => {
+export const Conversation: React.FC<ConversationProps> = ({
+	address,
+	onHeaderActionsChange,
+	onToggleViewMode,
+	onMinimize,
+	isSidePanel
+}) => {
 	const { account } = useKeeta();
 	const { client } = useUserClient();
 	const { t } = useI18n();
@@ -114,7 +129,11 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 	const [contextMenuId, setContextMenuId] = useState<string | null>(null);
 	const [deleteTarget, setDeleteTarget] = useState<MessageCacheDB | null>(null);
 	const [replyTargetId, setReplyTargetId] = useState<string | null>(null);
+	const [fastPolling, setFastPolling] = useState(false);
+	const [isRefreshing, setIsRefreshing] = useState(false);
+	const lastSyncRequestRef = useRef(0);
 	const bottomRef = useRef<HTMLDivElement>(null);
+	const sleep = useCallback((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)), []);
 
 	const receiverProfile = useContactProfile(client, address, 'keeta');
 	const receiverName = (receiverProfile?.displayName && receiverProfile.displayName.trim().length > 0)
@@ -129,7 +148,13 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 			: `data:image/webp;base64,${receiverProfile.avatar.data}`)
 		: null;
 
-	const updateExtensionUnreadBadge = async () => {
+	// Normalize address for DB queries and consistency
+	const normalizedAddress = React.useMemo(() => {
+		const normalised = normalizeAccountPublicKey(address);
+		return normalised ?? address.trim();
+	}, [address]);
+
+	const updateExtensionUnreadBadge = useCallback(async () => {
 		try {
 			const anyUnread = (await db.conversationCache.toArray()).some((conv) => conv.unreadCount > 0);
 			if (typeof chrome !== 'undefined' && chrome.action) {
@@ -141,9 +166,9 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 		} catch {
 			// Ignore badge update failures
 		}
-	};
+	}, []);
 
-	const markConversationRead = async () => {
+	const markConversationRead = useCallback(async () => {
 		if (!client) return;
 		const network = String(client.network) === 'mainnet' ? 'main' : 'test';
 		const existing = await db.conversationCache.get([network, address]);
@@ -160,13 +185,7 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 			await db.conversationCache.update([network, address], { unreadCount: 0 });
 			await updateExtensionUnreadBadge();
 		}
-	};
-
-	// Normalize address for DB queries and consistency
-	const normalizedAddress = React.useMemo(() => {
-		const normalised = normalizeAccountPublicKey(address);
-		return normalised ?? address.trim();
-	}, [address]);
+	}, [address, client, normalizedAddress, updateExtensionUnreadBadge]);
 
 	const messageById = useMemo(() => {
 		const map = new Map<string, MessageCacheDB>();
@@ -290,42 +309,96 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 		}
 	}, [messages]);
 
-	useEffect(() => {
-		// The address from conversationCache is already normalized, so we use it directly
-		// But also try the normalized version as a fallback in case of any inconsistencies
+	const loadMessages = useCallback(async () => {
 		if (!address) return;
+		secureLogger.debug('[Conversation] Loading messages for:', address);
+		secureLogger.debug('[Conversation] Normalized address:', normalizedAddress);
 
-		const load = async () => {
-			secureLogger.debug('[Conversation] Loading messages for:', address);
-			secureLogger.debug('[Conversation] Normalized address:', normalizedAddress);
+		let msgs = safeParseMessageCacheEntries(await db.messageCache
+			.where('participantAddress')
+			.equals(address)
+			.sortBy('timestamp'));
 
-			// First try with the original address (already from DB)
-			let msgs = safeParseMessageCacheEntries(await db.messageCache
+		secureLogger.debug('[Conversation] Messages found with original address:', msgs.length);
+
+		if (msgs.length === 0 && normalizedAddress !== address) {
+			msgs = safeParseMessageCacheEntries(await db.messageCache
 				.where('participantAddress')
-				.equals(address)
+				.equals(normalizedAddress)
 				.sortBy('timestamp'));
+			secureLogger.debug('[Conversation] Messages found with normalized address:', msgs.length);
+		}
 
-			secureLogger.debug('[Conversation] Messages found with original address:', msgs.length);
+		setMessages(msgs);
+		await markConversationRead();
+		setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+	}, [address, normalizedAddress, markConversationRead]);
 
-			// If no messages found, try with the normalized address as fallback
-			if (msgs.length === 0 && normalizedAddress !== address) {
-				msgs = safeParseMessageCacheEntries(await db.messageCache
-					.where('participantAddress')
-					.equals(normalizedAddress)
-					.sortBy('timestamp'));
-				secureLogger.debug('[Conversation] Messages found with normalized address:', msgs.length);
+	const requestBackgroundSync = useCallback(
+		async (options?: { force?: boolean }): Promise<'ok' | 'rate-limited' | 'error'> => {
+			const now = Date.now();
+			if (!options?.force && now - lastSyncRequestRef.current < 3000) {
+				return 'rate-limited';
+			}
+			lastSyncRequestRef.current = now;
+
+			let rateLimited = false;
+			try {
+				const resp = await sendRuntimeMessage<{ ok?: boolean; error?: string }>({ type: 'MESSAGE_SYNC' });
+				if (resp && resp.ok === false && resp.error === 'rate-limited') {
+					rateLimited = true;
+				}
+			} catch (error) {
+				secureLogger.warn('[Conversation] Background message sync request failed', error);
+				return 'error';
 			}
 
-			setMessages(msgs);
-			await markConversationRead();
-			// Scroll to bottom
-			setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
-		};
-		load();
+			// Run a local sync as a fallback to ensure latest memos are ingested
+			try {
+				if (client && account?.publicKeyString) {
+					const ownerAddress = normalizeAccountPublicKey(account.publicKeyString?.toString?.() || '') || '';
+					if (ownerAddress) {
+						const svc = new MessagingService(client, db, ownerAddress);
+						await svc.syncMessages(50);
+					}
+				}
+			} catch (error) {
+				secureLogger.warn('[Conversation] Local message sync failed', error);
+				return rateLimited ? 'rate-limited' : 'error';
+			}
 
-		const interval = setInterval(load, 5000);
+			if (rateLimited) {
+				return 'rate-limited';
+			}
+			return 'ok';
+		},
+		[account?.publicKeyString, client]
+	);
+
+	useEffect(() => {
+		if (!address) return;
+
+		void (async () => {
+			const syncResult = await requestBackgroundSync({ force: true });
+			if (syncResult !== 'rate-limited') {
+				await sleep(200);
+			}
+			await loadMessages();
+		})();
+
+		const intervalMs = fastPolling ? 500 : 5000;
+		const interval = setInterval(() => {
+			void (async () => {
+				const syncResult = await requestBackgroundSync();
+				if (syncResult !== 'rate-limited') {
+					await sleep(200);
+				}
+				await loadMessages();
+			})();
+		}, intervalMs);
+
 		return () => clearInterval(interval);
-	}, [address, client, normalizedAddress]);
+	}, [address, fastPolling, loadMessages, requestBackgroundSync, sleep]);
 
 	useEffect(() => {
 		if (!address) return;
@@ -337,6 +410,83 @@ export const Conversation: React.FC<ConversationProps> = ({ address }) => {
 		setDeleteTarget(null);
 		setReplyTargetId(null);
 	}, [address]);
+
+	const handleTogglePolling = useCallback(() => {
+		setFastPolling((prev) => !prev);
+	}, []);
+
+	const handleManualRefresh = useCallback(async () => {
+		setIsRefreshing(true);
+		try {
+			const syncResult = await requestBackgroundSync({ force: true });
+			if (syncResult !== 'rate-limited') {
+				await sleep(200);
+			}
+			await loadMessages();
+		} finally {
+			setIsRefreshing(false);
+		}
+	}, [loadMessages, requestBackgroundSync, sleep]);
+
+	useEffect(() => {
+		if (!onHeaderActionsChange) return;
+
+		const actions = (
+			<div
+				className="conversation-header-actions"
+				style={{ display: 'flex', alignItems: 'center', gap: 10 }}
+			>
+				<HoverCard openDelay={100} closeDelay={100}>
+					<HoverCardTrigger asChild>
+						<IconButton
+							size="sm"
+							variant="ghost"
+							className={`h-auto w-auto p-1 bg-transparent border-0 shadow-none hover:bg-transparent focus-visible:outline-none focus-visible:ring-0 transition-colors ${fastPolling ? 'text-green-500 hover:text-green-600' : 'text-red-500 hover:text-red-600'}`}
+							aria-pressed={fastPolling}
+							aria-label={fastPolling ? 'Live polling on' : 'Live polling off'}
+							onClick={handleTogglePolling}
+						>
+							<Power size={16} className={fastPolling ? 'animate-pulse' : ''} />
+						</IconButton>
+					</HoverCardTrigger>
+					<HoverCardContent side="bottom" align="end" className="w-[240px]">
+						<div className="text-sm font-medium">Live polling</div>
+						<p className="text-xs text-muted-foreground mt-1">
+							When enabled, checks for new memos every 0.5s. Turn off to reduce network and battery usage.
+						</p>
+					</HoverCardContent>
+				</HoverCard>
+
+				<IconButton
+					size="sm"
+					variant="ghost"
+					className="h-auto w-auto p-1 bg-transparent border-0 shadow-none text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:outline-none focus-visible:ring-0"
+					aria-label="Refresh messages"
+					onClick={() => { void handleManualRefresh(); }}
+					disabled={isRefreshing}
+				>
+					<RefreshCw size={16} className={isRefreshing ? 'animate-spin' : ''} />
+				</IconButton>
+
+				<IconButton
+					size="sm"
+					variant="ghost"
+					className="h-auto w-auto p-1 bg-transparent border-0 shadow-none text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:outline-none focus-visible:ring-0"
+					aria-label={isSidePanel ? 'Switch to popup' : 'Open side panel'}
+					onClick={onToggleViewMode}
+					disabled={!onToggleViewMode}
+				>
+					{isSidePanel ? <Minimize2 size={16} /> : <PanelRight size={16} />}
+				</IconButton>
+
+			</div>
+		);
+
+		onHeaderActionsChange(actions);
+		return () => {
+			onHeaderActionsChange(null);
+		};
+	}, [fastPolling, handleManualRefresh, handleTogglePolling, isRefreshing, isSidePanel, onHeaderActionsChange, onMinimize, onToggleViewMode]);
 
 	const handleSend = async () => {
 		if (!inputText.trim() || !normalizedAddress || !client || !account) {
