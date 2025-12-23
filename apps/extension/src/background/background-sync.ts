@@ -8,14 +8,6 @@ import { mapNetworkToSDK } from '../lib/network-utils';
 import { MessagingService } from '../lib/messaging-service';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 
-const normaliseAddress = (value: unknown): string => {
-	const normalised = normalizeAccountPublicKey(value);
-	if (!normalised) {
-		return ('');
-	}
-	return (normalised.trim());
-};
-
 // Account Index Cache (Shared with service-worker if possible, but duplicated here for simplicity)
 const accountIndexCache = new Map<string, number>();
 

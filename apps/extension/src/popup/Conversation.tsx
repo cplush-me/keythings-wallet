@@ -111,6 +111,7 @@ interface ConversationProps {
 	onToggleViewMode?: () => void;
 	onMinimize?: () => void;
 	isSidePanel?: boolean;
+	messagingEnabled?: boolean;
 }
 
 export const Conversation: React.FC<ConversationProps> = ({
@@ -118,7 +119,8 @@ export const Conversation: React.FC<ConversationProps> = ({
 	onHeaderActionsChange,
 	onToggleViewMode,
 	onMinimize,
-	isSidePanel
+	isSidePanel,
+	messagingEnabled = true
 }) => {
 	const { account } = useKeeta();
 	const { client } = useUserClient();
@@ -129,7 +131,6 @@ export const Conversation: React.FC<ConversationProps> = ({
 	const [contextMenuId, setContextMenuId] = useState<string | null>(null);
 	const [deleteTarget, setDeleteTarget] = useState<MessageCacheDB | null>(null);
 	const [replyTargetId, setReplyTargetId] = useState<string | null>(null);
-	const [fastPolling, setFastPolling] = useState(false);
 	const [isRefreshing, setIsRefreshing] = useState(false);
 	const lastSyncRequestRef = useRef(0);
 	const bottomRef = useRef<HTMLDivElement>(null);
@@ -336,6 +337,9 @@ export const Conversation: React.FC<ConversationProps> = ({
 
 	const requestBackgroundSync = useCallback(
 		async (options?: { force?: boolean }): Promise<'ok' | 'rate-limited' | 'error'> => {
+			if (!messagingEnabled) {
+				return 'error';
+			}
 			const now = Date.now();
 			if (!options?.force && now - lastSyncRequestRef.current < 3000) {
 				return 'rate-limited';
@@ -377,6 +381,10 @@ export const Conversation: React.FC<ConversationProps> = ({
 
 	useEffect(() => {
 		if (!address) return;
+		if (!messagingEnabled) {
+			setMessages([]);
+			return;
+		}
 
 		void (async () => {
 			const syncResult = await requestBackgroundSync({ force: true });
@@ -386,7 +394,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 			await loadMessages();
 		})();
 
-		const intervalMs = fastPolling ? 500 : 5000;
+		const intervalMs = 5000;
 		const interval = setInterval(() => {
 			void (async () => {
 				const syncResult = await requestBackgroundSync();
@@ -398,7 +406,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 		}, intervalMs);
 
 		return () => clearInterval(interval);
-	}, [address, fastPolling, loadMessages, requestBackgroundSync, sleep]);
+	}, [address, loadMessages, messagingEnabled, requestBackgroundSync, sleep]);
 
 	useEffect(() => {
 		if (!address) return;
@@ -410,10 +418,6 @@ export const Conversation: React.FC<ConversationProps> = ({
 		setDeleteTarget(null);
 		setReplyTargetId(null);
 	}, [address]);
-
-	const handleTogglePolling = useCallback(() => {
-		setFastPolling((prev) => !prev);
-	}, []);
 
 	const handleManualRefresh = useCallback(async () => {
 		setIsRefreshing(true);
@@ -436,27 +440,6 @@ export const Conversation: React.FC<ConversationProps> = ({
 				className="conversation-header-actions"
 				style={{ display: 'flex', alignItems: 'center', gap: 10 }}
 			>
-				<HoverCard openDelay={100} closeDelay={100}>
-					<HoverCardTrigger asChild>
-						<IconButton
-							size="sm"
-							variant="ghost"
-							className={`h-auto w-auto p-1 bg-transparent border-0 shadow-none hover:bg-transparent focus-visible:outline-none focus-visible:ring-0 transition-colors ${fastPolling ? 'text-green-500 hover:text-green-600' : 'text-red-500 hover:text-red-600'}`}
-							aria-pressed={fastPolling}
-							aria-label={fastPolling ? 'Live polling on' : 'Live polling off'}
-							onClick={handleTogglePolling}
-						>
-							<Power size={16} className={fastPolling ? 'animate-pulse' : ''} />
-						</IconButton>
-					</HoverCardTrigger>
-					<HoverCardContent side="bottom" align="end" className="w-[240px]">
-						<div className="text-sm font-medium">Live polling</div>
-						<p className="text-xs text-muted-foreground mt-1">
-							When enabled, checks for new memos every 0.5s. Turn off to reduce network and battery usage.
-						</p>
-					</HoverCardContent>
-				</HoverCard>
-
 				<IconButton
 					size="sm"
 					variant="ghost"
@@ -486,9 +469,12 @@ export const Conversation: React.FC<ConversationProps> = ({
 		return () => {
 			onHeaderActionsChange(null);
 		};
-	}, [fastPolling, handleManualRefresh, handleTogglePolling, isRefreshing, isSidePanel, onHeaderActionsChange, onMinimize, onToggleViewMode]);
+	}, [handleManualRefresh, isRefreshing, isSidePanel, onHeaderActionsChange, onMinimize, onToggleViewMode]);
 
 	const handleSend = async () => {
+		if (!messagingEnabled) {
+			return;
+		}
 		if (!inputText.trim() || !normalizedAddress || !client || !account) {
 			debugLog('send:precheck-failed', {
 				hasText: !!inputText.trim(),

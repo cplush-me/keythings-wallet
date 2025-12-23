@@ -35,7 +35,6 @@ import {
 	ArrowLeftRight,
 	ArrowUpDown,
 	CreditCard,
-
 	Copy,
 	Download,
 	Network,
@@ -49,7 +48,8 @@ import {
 	Database,
 	History as HistoryIcon,
 	Sparkles,
-	RefreshCw
+	RefreshCw,
+	Power
 } from 'lucide-react';
 
 import {
@@ -65,7 +65,8 @@ import { useTokenService, processTokenMetadata } from '~/lib/token-service';
 import type { NormalizedBalance } from '~/lib/keeta-provider';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import { secureLogger } from '~/lib/secure-logger';
-import { saveWalletSettings, type WalletDefaultLayout } from '~/lib/settings';
+import type { WalletDefaultLayout } from '~/lib/settings';
+import { saveWalletSettings } from '~/lib/settings';
 import { sanitizeAndReportInput } from '~/lib/ui-security';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION, type SlideDirection } from './hooks/useSlidingPanels';
 import ActionButton from './components/ActionButton';
@@ -436,6 +437,7 @@ export default function Dashboard() {
 	const [viewModeFeedback, setViewModeFeedback] = useState<{ type: 'info' | 'error'; message: string } | null>(null);
 	const viewModeFeedbackTimeoutRef = useRef<number | null>(null);
 	const [conversationHeaderActions, setConversationHeaderActions] = useState<React.ReactNode>(null);
+	const [messagingEnabled, setMessagingEnabled] = useState(false);
 
 	const activeAccountKey = React.useMemo(() => {
 		const accountKey = account?.publicKeyString?.toString?.() ?? 'anonymous';
@@ -1078,6 +1080,20 @@ export default function Dashboard() {
 		};
 		goToView('receive', { direction: 'forward' });
 	}, [goToView]);
+
+	useEffect(() => {
+		if (activeView !== 'inbox') {
+			setMessagingEnabled(false);
+		}
+	}, [activeView]);
+
+	useEffect(() => () => {
+		setMessagingEnabled(false);
+	}, []);
+
+	const handleToggleMessaging = useCallback(() => {
+		setMessagingEnabled((prev) => !prev);
+	}, []);
 
 	const setConversationAndPersist = useCallback((address: string) => {
 		setSelectedConversation(address);
@@ -1764,11 +1780,32 @@ export default function Dashboard() {
 		if (view === 'inbox') {
 			return (
 				<PopupShellAction
-					title="Inbox"
+					title={undefined}
 					onBack={() => goToView('overview')}
+					rightActions={(
+						<button
+							type="button"
+							onClick={handleToggleMessaging}
+							aria-pressed={messagingEnabled}
+							aria-label={messagingEnabled ? 'Disable messaging' : 'Enable messaging'}
+							style={{
+								background: 'transparent',
+								border: 'none',
+								padding: 6,
+								display: 'inline-flex',
+								alignItems: 'center',
+								justifyContent: 'center',
+								color: messagingEnabled ? '#16a34a' : '#ef4444'
+							}}
+							className="focus-visible:outline-none focus-visible:ring-0 hover:bg-transparent"
+						>
+							<Power size={18} className={messagingEnabled ? 'animate-pulse' : ''} />
+						</button>
+					)}
 					noPadding={true}
 				>
 					<Messages
+						messagingEnabled={messagingEnabled}
 						onSelectConversation={(address) => {
 							setSelectedConversation(address);
 							goToView('conversation');
@@ -1797,6 +1834,7 @@ export default function Dashboard() {
 						onToggleViewMode={handleToggleViewMode}
 						onMinimize={handleMinimizeConversation}
 						isSidePanel={isSidePanel}
+						messagingEnabled={messagingEnabled}
 					/>
 				</PopupShellAction>
 			);
