@@ -5,9 +5,18 @@
  * extension APIs.
  */
 
+import { z } from '~/lib/zod-config';
 import type { KeetaNetworkName as WalletCoreKeetaNetworkName } from '@keetanetwork/wallet-core';
 
 export type KeetaNetworkName = WalletCoreKeetaNetworkName;
+
+export const KEYTHINGS_INPAGE_BRIDGE_TARGET = 'keythings:inpage-provider';
+export const KEYTHINGS_CONTENT_BRIDGE_TARGET = 'keythings:content-script';
+export const KEYTHINGS_INPAGE_PROVIDER_ID = '__KEYTHINGS_INPAGE_PROVIDER__';
+
+export const BRIDGE_MESSAGE_ORIGIN = 'same-origin';
+
+export const BRIDGE_REQUEST_TIMEOUT_MS = 120_000;
 
 const isRecord = (value: unknown): value is { [key: string]: unknown } =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -52,6 +61,12 @@ export interface CapabilityToken {
 }
 
 export const CAPABILITY_TOKEN_REFRESH_WINDOW_MS = 3_600_000; // 1 hour
+export const CapabilityTokenSchema = z.object({
+	capability: z.enum(['read', 'sign', 'transact', 'network']),
+	token: z.string().min(1),
+	grantedAt: z.number().int(),
+	expiresAt: z.number().int().nullable()
+});
 
 /**
  * Request arguments for the provider.
@@ -179,15 +194,57 @@ export type ContentToInpageMessage =
 		payload?: unknown;
 	};
 
+export const InpageToContentMessageSchema = z.union([
+	z.object({
+		target: z.literal(KEYTHINGS_CONTENT_BRIDGE_TARGET),
+		type: z.literal('init'),
+		id: z.number().int().optional()
+	}),
+	z.object({
+		target: z.literal(KEYTHINGS_CONTENT_BRIDGE_TARGET),
+		type: z.literal('request'),
+		id: z.number().int(),
+		method: z.string().min(1),
+		params: z.array(z.unknown()).optional()
+	})
+]);
+
+export const ContentToInpageMessageSchema = z.union([
+	z.object({
+		target: z.literal(KEYTHINGS_INPAGE_BRIDGE_TARGET),
+		type: z.literal('state'),
+		state: z.object({
+			isConnected: z.boolean(),
+			isUnlocked: z.boolean(),
+			isLocked: z.boolean(),
+			chainId: z.string(),
+			selectedAddress: z.string().nullable(),
+			network: z.enum(['test', 'main'])
+		})
+	}),
+	z.object({
+		target: z.literal(KEYTHINGS_INPAGE_BRIDGE_TARGET),
+		type: z.literal('response'),
+		id: z.number().int(),
+		result: z.unknown().optional(),
+		error: z
+			.object({
+				name: z.string().default('Error'),
+				code: z.number(),
+				message: z.string(),
+				data: z.unknown().optional()
+			})
+			.optional()
+	}),
+	z.object({
+		target: z.literal(KEYTHINGS_INPAGE_BRIDGE_TARGET),
+		type: z.literal('event'),
+		event: z.enum(['accountsChanged', 'chainChanged', 'disconnect', 'lockChanged']),
+		payload: z.unknown().optional()
+	})
+]);
+
 export type BridgeMessage = InpageToContentMessage | ContentToInpageMessage;
-
-export const KEYTHINGS_INPAGE_BRIDGE_TARGET = 'keythings:inpage-provider';
-export const KEYTHINGS_CONTENT_BRIDGE_TARGET = 'keythings:content-script';
-export const KEYTHINGS_INPAGE_PROVIDER_ID = '__KEYTHINGS_INPAGE_PROVIDER__';
-
-export const BRIDGE_MESSAGE_ORIGIN = 'same-origin';
-
-export const BRIDGE_REQUEST_TIMEOUT_MS = 120_000;
 
 export function isSerializedError(value: unknown): value is SerializedKeetaError {
 	if (!isRecord(value)) { return(false); }
