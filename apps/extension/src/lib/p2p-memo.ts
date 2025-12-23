@@ -11,8 +11,6 @@ type CreateMemoParams = {
 const PlaintextMaxLength = 148;
 
 export const createP2PMemo = async ({
-	sender,
-	recipient,
 	plaintext
 }: CreateMemoParams): Promise<string> => {
 	const trimmed = plaintext.trim();

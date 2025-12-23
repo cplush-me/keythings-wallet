@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 
 import type { UserClient } from '~/lib/platform/keetanet-client';
-import { db, ConversationCacheDB } from '../lib/db';
+import { db, type ConversationCacheDB } from '../lib/db';
 import { safeParseConversationCacheEntries } from '../lib/messaging-cache';
 import { Search, MessageSquare, Users, Loader2 } from 'lucide-react';
 import { Button } from '@keythings/extension-ui';
@@ -18,6 +18,7 @@ interface MessagesProps {
 	onSelectConversation: (address: string) => void;
 	onNavigateToContacts: () => void;
 	onNavigateToAddContact: () => void;
+	messagingEnabled: boolean;
 }
 
 const getContactNetworkIconUrl = (network?: string) => getNetworkIconUrl(network || '') ?? NETWORK_ICONS.keeta;
@@ -178,7 +179,8 @@ const InboxEmptyState: React.FC<{
 export const Messages: React.FC<MessagesProps> = ({
 	onSelectConversation,
 	onNavigateToContacts,
-	onNavigateToAddContact
+	onNavigateToAddContact,
+	messagingEnabled
 }) => {
 	const { client, accountAddress } = useUserClient();
 	const { t } = useI18n();
@@ -210,7 +212,7 @@ export const Messages: React.FC<MessagesProps> = ({
 	}, [accountAddress, activeTab]);
 
 	const syncMessages = useCallback(async () => {
-		if (!client || !accountAddress) return;
+		if (!client || !accountAddress || !messagingEnabled) return;
 
 		const now = Date.now();
 		if (now - lastSyncAtRef.current < 15000) {
@@ -245,14 +247,14 @@ export const Messages: React.FC<MessagesProps> = ({
 
 	useEffect(() => {
 		loadData();
-		if (activeTab === 'chats') {
+		if (activeTab === 'chats' && messagingEnabled) {
 			void syncMessages();
 			const interval = setInterval(() => {
 				void syncMessages();
 			}, 10000);
 			return () => clearInterval(interval);
 		}
-	}, [loadData, activeTab, syncMessages]);
+	}, [loadData, activeTab, syncMessages, messagingEnabled]);
 
 	const searchLower = useMemo(() => searchQuery.toLowerCase(), [searchQuery]);
 
