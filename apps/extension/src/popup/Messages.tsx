@@ -19,6 +19,8 @@ interface MessagesProps {
 	onNavigateToContacts: () => void;
 	onNavigateToAddContact: () => void;
 	messagingEnabled: boolean;
+	messagingSessionId?: number;
+	onSyncingChange?: (syncing: boolean) => void;
 }
 
 const getContactNetworkIconUrl = (network?: string) => getNetworkIconUrl(network || '') ?? NETWORK_ICONS.keeta;
@@ -82,9 +84,7 @@ const ChatListItem: React.FC<{
 				</div>
 				<div className="messenger-chat-preview">
 					<p className="messenger-chat-last-msg">
-						{conv.lastIntegrityStatus === 'failed'
-							? t('messaging.integrity.failed')
-							: (conv.lastMessage || 'No messages yet')}
+						{conv.lastMessage || 'No messages yet'}
 					</p>
 					{conv.unreadCount > 0 && (
 						<div className="messenger-unread-badge">
@@ -180,7 +180,9 @@ export const Messages: React.FC<MessagesProps> = ({
 	onSelectConversation,
 	onNavigateToContacts,
 	onNavigateToAddContact,
-	messagingEnabled
+	messagingEnabled,
+	messagingSessionId = 0,
+	onSyncingChange
 }) => {
 	const { client, accountAddress } = useUserClient();
 	const { t } = useI18n();
@@ -243,18 +245,30 @@ export const Messages: React.FC<MessagesProps> = ({
 			syncingRef.current = false;
 			setSyncing(false);
 		}
-	}, [accountAddress, client]);
+	}, [accountAddress, client, messagingEnabled]);
+
+	useEffect(() => {
+		onSyncingChange?.(syncing);
+	}, [syncing, onSyncingChange]);
+
+	useEffect(() => {
+		if (!messagingEnabled) {
+			setSyncing(false);
+			onSyncingChange?.(false);
+		}
+	}, [messagingEnabled, onSyncingChange]);
 
 	useEffect(() => {
 		loadData();
 		if (activeTab === 'chats' && messagingEnabled) {
+			lastSyncAtRef.current = 0; // reset debounce when re-enabling
 			void syncMessages();
 			const interval = setInterval(() => {
 				void syncMessages();
 			}, 10000);
 			return () => clearInterval(interval);
 		}
-	}, [loadData, activeTab, syncMessages, messagingEnabled]);
+	}, [loadData, activeTab, syncMessages, messagingEnabled, messagingSessionId]);
 
 	const searchLower = useMemo(() => searchQuery.toLowerCase(), [searchQuery]);
 
@@ -295,9 +309,6 @@ export const Messages: React.FC<MessagesProps> = ({
 					onClick={() => setActiveTab('chats')}
 				>
 					Chats
-					{syncing && activeTab === 'chats' && (
-						<Loader2 size={12} className="ml-1.5 animate-spin" />
-					)}
 				</button>
 				<button
 					type="button"
