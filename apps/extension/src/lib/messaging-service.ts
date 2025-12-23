@@ -3,9 +3,10 @@ import type { KeetaDatabase, MessageCacheDB } from './db';
 import { fetchHistoryPage, type HistoryRecord } from '@keetanetwork/wallet-core';
 import { normalizeAccountPublicKey } from './public-key-utils';
 import { secureLogger } from './secure-logger';
-import { decryptP2PMemo } from './p2p-memo';
+// Messaging memos are plain text; no encryption/decryption is applied.
 
 const REPLAY_WINDOW_MS = 300_000; // 5 minutes – must match wallet-core enforcement
+const MEMO_MAX_LENGTH = 8192; // Defensive bound for memo payload size (allows larger memo envelopes)
 
 const normaliseAddress = (value: unknown): string => {
 	const normalised = normalizeAccountPublicKey(value);
@@ -32,6 +33,7 @@ export class MessagingService {
 		try {
 			const { records } = await fetchHistoryPage(this.client, {
 				depth: limit,
+				// For the owner, let wallet-core default to the client's account; for overrides, pass the target.
 				account: accountAddress !== this.ownerAddress ? accountAddress : undefined
 			});
 			history = records;
@@ -48,6 +50,15 @@ export class MessagingService {
 			for (const record of history) {
 				const memoRaw = record.memo ?? record.external;
 				if (!memoRaw || typeof memoRaw !== 'string') {
+					continue;
+				}
+
+				const memoContent = memoRaw.trim();
+				if (!memoContent || memoContent.length > MEMO_MAX_LENGTH) {
+					secureLogger.warn('[MessagingSync] Skipping memo with invalid length', {
+						id: record.id,
+						length: memoContent.length
+					});
 					continue;
 				}
 
@@ -150,33 +161,6 @@ export class MessagingService {
 
 				const pendingMatch = await resolvePendingMatch();
 
-				const storeFailure = async () => {
-					const msgEntry: MessageCacheDB = {
-						txHash: recordId,
-						network,
-						participantAddress: otherParty,
-						senderAddress: recordFrom,
-						ciphertext: memoRaw,
-						content: pendingMatch?.content ?? memoRaw,
-						timestamp: recordTimestamp ?? Date.now(),
-						isOwn,
-						status: successStatus,
-						replyTo: pendingMatch?.replyTo,
-						reaction: pendingMatch?.reaction,
-						pinnedAt: pendingMatch?.pinnedAt ?? null,
-						isHidden: pendingMatch?.isHidden,
-						signature: pendingMatch?.signature,
-						integrityStatus: 'verified'
-					};
-
-					if (pendingMatch) {
-						await this.db.messageCache.delete(pendingMatch.txHash);
-					}
-
-					await this.db.messageCache.put(msgEntry);
-					await this.updateConversation(otherParty, msgEntry);
-				};
-
 				let effectiveTimestamp = recordTimestamp ?? null;
 				if (!effectiveTimestamp) {
 					secureLogger.warn('[MessagingSync] Record missing timestamp; using now()', { recordId });
@@ -190,7 +174,7 @@ export class MessagingService {
 						participantAddress: otherParty,
 						senderAddress: recordFrom,
 						ciphertext: memoRaw,
-						content: pendingMatch?.content ?? '',
+						content: pendingMatch?.content ?? memoContent,
 						timestamp: effectiveTimestamp,
 						isOwn,
 						status: successStatus,
@@ -211,42 +195,13 @@ export class MessagingService {
 					continue;
 				}
 
-				const decrypted = await decryptP2PMemo({
-					memo: memoRaw.trim(),
-					expectedSender: recordFrom
-				});
-
-				if (!decrypted) {
-					const dbg = globalThis as typeof globalThis & { __keetaDecryptDebug?: unknown[]; __keetaDecryptConsole?: unknown[] };
-					if (!Array.isArray(dbg.__keetaDecryptDebug)) {
-						dbg.__keetaDecryptDebug = [];
-					}
-					if (!Array.isArray(dbg.__keetaDecryptConsole)) {
-						dbg.__keetaDecryptConsole = [];
-					}
-					const debugEntry = {
-						id: recordId,
-						from: recordFrom,
-						to: recordTo,
-						isOwn,
-						memoRaw
-					};
-					dbg.__keetaDecryptDebug.push(debugEntry);
-					dbg.__keetaDecryptConsole.push(debugEntry);
-					// eslint-disable-next-line no-console
-					console.log('[DecryptDebug]', debugEntry);
-
-					await storeFailure();
-					continue;
-				}
-
 				const msgEntry: MessageCacheDB = {
 					txHash: recordId,
 					network,
 					participantAddress: otherParty,
-					senderAddress: decrypted.senderAddress || recordFrom,
+					senderAddress: recordFrom,
 					ciphertext: memoRaw,
-					content: decrypted.plaintext,
+					content: memoContent,
 					timestamp: effectiveTimestamp ?? Date.now(),
 					isOwn,
 					status: successStatus,

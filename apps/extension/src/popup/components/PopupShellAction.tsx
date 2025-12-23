@@ -12,6 +12,7 @@ interface PopupShellActionProps {
 	children: React.ReactNode;
 	className?: string;
 	noPadding?: boolean;
+	rightActions?: React.ReactNode;
 }
 
 export const PopupShellAction: React.FC<PopupShellActionProps> = ({
@@ -22,7 +23,8 @@ export const PopupShellAction: React.FC<PopupShellActionProps> = ({
 	footer,
 	children,
 	className,
-	noPadding
+	noPadding,
+	rightActions
 }) => {
 	const isSidePanel = React.useMemo(() => {
 		if (typeof window === 'undefined') return false;
@@ -40,7 +42,7 @@ export const PopupShellAction: React.FC<PopupShellActionProps> = ({
 	return (
 		<div className={`popup-shell-action ${isSidePanel ? 'popup-shell-action--sidepanel' : ''} ${className || ''}`}>
 			{/* Universal Navbar */}
-			{(title || onBack) && (
+			{(title || onBack || rightActions) && (
 				<header
 					className="popup-shell-action-navbar"
 					data-has-progress={progressValue !== null}
@@ -53,7 +55,7 @@ export const PopupShellAction: React.FC<PopupShellActionProps> = ({
 						)}
 					</div>
 					<div className="popup-shell-action-navbar-right">
-						{title && (
+						{(title || titleIcon) && (
 							<div className="popup-page-title">
 								<div className="popup-page-title-main">
 									{titleIcon && <span className="popup-title-icon">{titleIcon}</span>}
@@ -61,6 +63,7 @@ export const PopupShellAction: React.FC<PopupShellActionProps> = ({
 								</div>
 							</div>
 						)}
+						{rightActions ? <div className="popup-title-actions">{rightActions}</div> : null}
 					</div>
 					{progressValue !== null ? (
 						<div
