@@ -21,7 +21,6 @@ import './wallet-provider-handler';
 import { secureLogger } from '../lib/secure-logger';
 import { db, type HistoryEntryDB } from '../lib/db';
 import { sessionController } from './session-controller';
-import { runBackgroundMessageSync } from './background-sync';
 import { UserClient } from '@keetanetwork/keetanet-client';
 import { accountFromSeed, type HistoryRecord, fetchHistoryPage } from '../lib/keeta-sdk-service';
 import { mapNetworkToSDK } from '../lib/network-utils';
@@ -30,8 +29,6 @@ import { z } from 'zod';
 import { getWalletSettings, SETTINGS_STORAGE_KEY, type WalletSettings } from '../lib/settings';
 import { AssetMovement, KYC, lib as AnchorLib, getDefaultResolverConfig } from '../lib/platform/keeta-anchor';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
-import { packQuickMessage, unpackQuickMessage } from '@keetanetwork/wallet-core';
-import { KeetaAddressSchema } from '../lib/input-validation';
 import {
 	HISTORY_UNSEEN_STORAGE_KEY,
 	HistoryUnseenStateSchema,
@@ -138,70 +135,6 @@ const isTrustedRuntimeSender = (sender?: chrome.runtime.MessageSender): boolean 
 	return (false);
 };
 
-type MessagingKeyAlgorithm = 'ed25519' | 'secp256k1';
-const { AccountKeyAlgorithm } = KeetaNet.lib.Account;
-type AccountKeyAlgorithmValue = (typeof AccountKeyAlgorithm)[keyof typeof AccountKeyAlgorithm];
-
-type MessagingDebugStage = 'start' | 'success' | 'error';
-type MessagingDebugSource = 'pack' | 'unpack';
-interface MessagingDebugEntry {
-	timestamp: number;
-	source: MessagingDebugSource;
-	stage: MessagingDebugStage;
-	metadata: { [key: string]: unknown };
-}
-
-interface MessagingDebugState {
-	logs: MessagingDebugEntry[];
-	push: (entry: MessagingDebugEntry) => void;
-}
-
-const messagingDebugState: MessagingDebugState = (() => {
-	const globalRef = globalThis as { __keetaMessagingDebug?: MessagingDebugState };
-	if (globalRef.__keetaMessagingDebug) {
-		return (globalRef.__keetaMessagingDebug);
-	}
-
-	const state: MessagingDebugState = {
-		logs: [],
-		push(entry) {
-			state.logs.push(entry);
-			if (state.logs.length > 100) {
-				state.logs.shift();
-			}
-		}
-	};
-
-	globalRef.__keetaMessagingDebug = state;
-	return (state);
-})();
-
-const recordMessagingDebug = (
-	source: MessagingDebugSource,
-	stage: MessagingDebugStage,
-	metadata: { [key: string]: unknown }
-): void => {
-	try {
-		messagingDebugState.push({
-			timestamp: Date.now(),
-			source,
-			stage,
-			metadata
-		});
-	} catch {
-		// Never throw from debug logging
-	}
-};
-
-function base64ToBytes(base64: string): Uint8Array {
-	const binString = atob(base64.replace(/-/g, '+').replace(/_/g, '/'));
-	return (Uint8Array.from(binString, (m) => m.codePointAt(0) ?? 0));
-}
-
-
-const MAX_V4_PLAINTEXT_BYTES = 148;
-const accountIndexCache = new Map<string, number>();
-
 const bytesEqual = (a: Uint8Array, b: Uint8Array): boolean => {
 	if (a.length !== b.length) { return (false); }
 	for (let i = 0; i < a.length; i++) {
@@ -210,128 +143,24 @@ const bytesEqual = (a: Uint8Array, b: Uint8Array): boolean => {
 	return (true);
 };
 
-
-
-const resolveMessagingAlgorithm = (keyType: AccountKeyAlgorithmValue): MessagingKeyAlgorithm => {
-	if (keyType === AccountKeyAlgorithm.ED25519) {
-		return ('ed25519');
-	}
-	if (keyType === AccountKeyAlgorithm.ECDSA_SECP256K1) {
-		return ('secp256k1');
-	}
-	throw (new Error('Unsupported account key algorithm for messaging'));
-};
-
-const getAccountKeyInfo = (address: string): { algorithm: MessagingKeyAlgorithm; publicKey: Uint8Array } => {
-	const account = KeetaNet.lib.Account.fromPublicKeyString(address);
-	const algorithm = resolveMessagingAlgorithm(account.keyType as AccountKeyAlgorithmValue);
-	const publicKey = new Uint8Array(account.publicKey.get());
-	return ({ algorithm, publicKey });
-};
-
-
-
-const resolveSessionMessagingContext = async (): Promise<{
-	accountAddress: string;
-	chainId: string;
-	seed: Uint8Array;
-}> => {
-	const state = await sessionController.getState();
-	if (!state.session || state.session.isLocked) {
-		throw (new Error('Wallet is locked'));
-	}
-	const accountAddress = normalizeAccountPublicKey(state.session.account.publicKeyString);
-	if (!accountAddress) {
-		throw (new Error('Active account is unavailable'));
-	}
-	const seed = sessionController.getUnlockedSeedSnapshot();
-	if (!seed || seed.length === 0) {
-		throw (new Error('Seed is unavailable'));
-	}
-	return ({
-		accountAddress,
-		chainId: state.session.network,
-		seed
-	});
-};
-
-const normalizeChainId = (value: string): 'main' | 'test' => {
-	const normalized = value.trim().toLowerCase();
-	if (normalized.startsWith('main')) {
-		return ('main');
-	}
-	if (normalized.startsWith('test')) {
-		return ('test');
-	}
-	return ('test');
-};
-
 const resolveAccountIndex = (seed: Uint8Array, targetAddress: string): number | undefined => {
-	const cached = accountIndexCache.get(targetAddress);
-	if (cached !== undefined) {
-		return (cached);
-	}
+	try {
+		const target = KeetaNet.lib.Account.fromPublicKeyString(targetAddress);
+		const targetPub = new Uint8Array(target.publicKey.get());
 
-	for (let i = 0; i < 20; i++) {
-		const tempBuf = new Uint8Array(seed);
-		const tempAccount = KeetaNet.lib.Account.fromSeed(tempBuf.buffer, i);
-		const tempPubBytes = new Uint8Array(tempAccount.publicKey.get());
-		const tempPubInfo = KeetaNet.lib.Account.fromPublicKeyString(targetAddress);
-		const expectedPubBytes = new Uint8Array(tempPubInfo.publicKey.get());
-
-		if (bytesEqual(tempPubBytes, expectedPubBytes)) {
-			accountIndexCache.set(targetAddress, i);
-			return (i);
+		for (let i = 0; i < 5; i++) {
+			const seedCopy = new Uint8Array(seed);
+			const derived = KeetaNet.lib.Account.fromSeed(seedCopy.buffer, i);
+			const derivedPub = new Uint8Array(derived.publicKey.get());
+			if (bytesEqual(derivedPub, targetPub)) {
+				return (i);
+			}
 		}
+	} catch {
+		return (undefined);
 	}
 	return (undefined);
 };
-
-const assertPlaintextSize = (plaintext: string): void => {
-	if (new TextEncoder().encode(plaintext).length > MAX_V4_PLAINTEXT_BYTES) {
-		throw (new Error('Message exceeds the 77 byte limit'));
-	}
-};
-
-const resolveChainId = (payloadChainId: string, sessionChainId: string): string => {
-	const payloadNormalized = normalizeChainId(payloadChainId);
-	const sessionNormalized = normalizeChainId(sessionChainId);
-	if (payloadNormalized !== sessionNormalized) {
-		throw (new Error('Chain ID mismatch'));
-	}
-	return (payloadNormalized);
-};
-
-const isTrustedExtensionViewSender = (sender?: chrome.runtime.MessageSender): boolean => {
-	if (!sender || !extensionOrigin) {
-		return (false);
-	}
-	return (sender.origin === extensionOrigin && sender.id === chrome.runtime.id);
-};
-
-const V4_MEMO_SCHEMA = z.string().min(1);
-
-const RuntimePackV4MemoSchema = z.object({
-	type: z.literal('PACK_V4_MEMO'),
-	payload: z.object({
-		recipientAddress: KeetaAddressSchema,
-		chainId: z.string().min(1),
-		plaintext: z.string().min(1),
-		timestamp: z.number().int().optional()
-	})
-});
-
-const RuntimeUnpackV4MemoSchema = z.object({
-	type: z.literal('UNPACK_V4_MEMO'),
-	payload: z.object({
-		memo: V4_MEMO_SCHEMA,
-		senderAddress: KeetaAddressSchema,
-		recipientAddress: KeetaAddressSchema,
-		senderPublicKey: z.instanceof(Uint8Array).optional(),
-		chainId: z.string().min(1),
-		txBlockTime: z.number().int().optional()
-	})
-});
 
 type RuntimeResponse =
 	| { type: 'PONG' }
@@ -343,238 +172,7 @@ type RuntimeResponse =
 	| { ok: false; error: string }
 	| { requestId: string; ok: boolean; result?: unknown; error?: string };
 
-const handlePackV4Memo = async (
-	payload: z.infer<typeof RuntimePackV4MemoSchema>['payload']
-): Promise<RuntimeResponse> => {
-	let seed: Uint8Array | null = null;
-	// Private key is no longer extracted directly.
-	// We use the SDK account instance to sign.
-
-	try {
-		const context = await resolveSessionMessagingContext();
-		seed = context.seed;
-
-		const chainId = resolveChainId(payload.chainId, context.chainId);
-		recordMessagingDebug('pack', 'start', {
-			recipientAddress: payload.recipientAddress,
-			requestChainId: payload.chainId,
-			normalizedChainId: chainId,
-			plaintextBytes: new TextEncoder().encode(payload.plaintext).length
-		});
-		assertPlaintextSize(payload.plaintext);
-
-		// 1. Resolve Account Index
-		const accountIndex = resolveAccountIndex(seed, context.accountAddress);
-		if (accountIndex === undefined) {
-			throw (new Error('Could not resolve account index.'));
-		}
-
-
-		// 3. Resolve Keys
-		const recipientInfo = getAccountKeyInfo(payload.recipientAddress);
-
-		// 4. Pack using QuickMessage (Compact V6)
-		// Derive private key directly from seed for 100% safety
-		// Assuming standard Ed25519 derivation: Seed -> Private Key
-		const derivedSender = KeetaNet.lib.Account.fromSeed(seed.buffer as ArrayBuffer, accountIndex);
-
-		let senderPrivateKeyBytes: Uint8Array;
-
-		interface InternalAccountWithKey {
-			privateKey?: { get: () => Uint8Array };
-			key?: { secretKey: Uint8Array };
-			secretKey?: Uint8Array;
-		}
-
-		// Attempt to access private key from sdkAccount safely
-		const rawAccountSender = derivedSender as unknown as InternalAccountWithKey;
-
-		if (rawAccountSender.privateKey?.get) {
-			senderPrivateKeyBytes = new Uint8Array(rawAccountSender.privateKey.get());
-		} else if (rawAccountSender.key?.secretKey) {
-			senderPrivateKeyBytes = rawAccountSender.key.secretKey;
-		} else if (rawAccountSender.secretKey) {
-			senderPrivateKeyBytes = rawAccountSender.secretKey;
-		} else {
-			// Fallback: Use seed directly if index 0 (common case)
-			senderPrivateKeyBytes = seed;
-		}
-
-		const memo = await packQuickMessage({
-			plaintext: payload.plaintext,
-			recipientPublicKey: recipientInfo.publicKey,
-			senderPrivateKey: senderPrivateKeyBytes
-		});
-
-		globalThis.console.log('[ServiceWorker] Packed V6 memo:', memo);
-
-		return ({ ok: true, memo });
-	} catch (error) {
-		const message = error instanceof Error ? error.message : 'Failed to pack message';
-		recordMessagingDebug('pack', 'error', {
-			error: message
-		});
-		return ({ ok: false, error: message });
-	} finally {
-		recordMessagingDebug('pack', 'success', {
-			result: seed ? 'completed' : 'no-context'
-		});
-		if (seed) {
-			seed.fill(0);
-		}
-	}
-};
-
-const handleUnpackV4Memo = async (
-	payload: z.infer<typeof RuntimeUnpackV4MemoSchema>['payload']
-): Promise<RuntimeResponse> => {
-	const context = await resolveSessionMessagingContext();
-	const seed = new Uint8Array(context.seed);
-
-	try {
-		secureLogger.debug('[ServiceWorker] Unpacking V4 memo', {
-			recipientAddress: context.accountAddress,
-			senderAddress: payload.senderAddress,
-			memoLength: (payload.memo || '').length,
-			txBlockTime: payload.txBlockTime
-		});
-		// 1. Resolve Account Index
-		const accountIndex = resolveAccountIndex(seed, context.accountAddress);
-		if (accountIndex === undefined) {
-			throw (new Error('Could not resolve account index.'));
-		}
-
-
-		// 2. Instantiate Account for Decryption
-		const seedArray = new Uint8Array(seed.length);
-		seedArray.set(seed);
-		const sdkAccount = KeetaNet.lib.Account.fromSeed(seedArray.buffer, accountIndex);
-
-		// chainId variable unused locally
-		// const chainId = normalizeChainId(context.chainId);
-
-		// 3. Unpack using QuickMessage (V6) ONLY
-		// Determine the "remote" party's public key.
-		// If we are the sender (unlocked account == senderAddress), we need recipient's public key.
-		// If we are the recipient, we need sender's public key.
-		const isSelfUnpack = normalizeAccountPublicKey(context.accountAddress) === normalizeAccountPublicKey(payload.senderAddress);
-		const otherPartyAddress = isSelfUnpack ? payload.recipientAddress : payload.senderAddress;
-		const otherPartyInfo = getAccountKeyInfo(otherPartyAddress);
-
-		let result;
-		// Decode Base64 to check bytes directly (Robust)
-		let rawBytes: Uint8Array;
-		try {
-			rawBytes = base64ToBytes(payload.memo);
-		} catch {
-			throw (new Error('Invalid Base64 message'));
-		}
-
-		if (rawBytes.length >= 3 && rawBytes[0] === 0x76 && rawBytes[1] === 0x36 && rawBytes[2] === 0x6d) { // v6m
-			interface InternalAccountWithKey {
-				privateKey?: { get: () => Uint8Array };
-				key?: { secretKey: Uint8Array };
-				secretKey?: Uint8Array;
-			}
-			// Extract private key for unpacking
-			let recipientPrivateKeyBytes: Uint8Array;
-			const rawAccountUnpacker = sdkAccount as unknown as InternalAccountWithKey;
-			if (rawAccountUnpacker.privateKey?.get) {
-				recipientPrivateKeyBytes = new Uint8Array(rawAccountUnpacker.privateKey.get());
-			} else if (rawAccountUnpacker.key?.secretKey) {
-				recipientPrivateKeyBytes = rawAccountUnpacker.key.secretKey;
-			} else if (rawAccountUnpacker.secretKey) {
-				recipientPrivateKeyBytes = rawAccountUnpacker.secretKey;
-			} else {
-				recipientPrivateKeyBytes = seedArray; // Fallback
-			}
-
-			// Ensure we only use the 32-byte seed/scalar, not the full 64-byte expansion.
-			if (recipientPrivateKeyBytes.length > 32) {
-				recipientPrivateKeyBytes = recipientPrivateKeyBytes.slice(0, 32);
-			}
-
-			const unpacked = await unpackQuickMessage({
-				blob: payload.memo,
-				recipientPrivateKey: recipientPrivateKeyBytes,
-				senderPublicKey: otherPartyInfo.publicKey
-			});
-
-			globalThis.console.log('[ServiceWorker] Successfully unpacked V6 message');
-
-			result = {
-				plaintext: unpacked.plaintext,
-				// V6 uses AEAD, so the ciphertext itself (payload.memo) serves as the unique integrity proof.
-				// We map it to 'signature' to satisfy the MessagingService schema.
-				signature: payload.memo,
-				timestamp: payload.txBlockTime ?? 0
-			};
-		} else if (rawBytes.length >= 3 && rawBytes[0] === 0x76 && rawBytes[1] === 0x35 && rawBytes[2] === 0x6d) { // v5m
-			// Gracefully handle legacy V5
-			globalThis.console.warn('[ServiceWorker] Skipped legacy V5 message');
-			result = {
-				plaintext: '[Legacy V5 Message - Not Supported]',
-				timestamp: payload.txBlockTime ?? 0
-			};
-		} else if (rawBytes.length >= 3 && rawBytes[0] === 0x76 && rawBytes[1] === 0x34 && rawBytes[2] === 0x64) { // v4d
-			// Gracefully handle legacy V4
-			globalThis.console.warn('[ServiceWorker] Skipped legacy V4 message');
-			result = {
-				plaintext: '[Legacy V4 Message - Not Supported]',
-				timestamp: payload.txBlockTime ?? 0
-			};
-		} else {
-			const prefix = rawBytes.length >= 3 ? Array.from(rawBytes.slice(0, 3)).map(b => b.toString(16)).join(' ') : 'too short';
-			globalThis.console.error('[ServiceWorker] Unpack rejected unknown memo.', {
-				prefixBytes: prefix,
-				memoSnippet: payload.memo.slice(0, 10),
-				length: rawBytes.length
-			});
-			// Unknown format
-			throw (new Error('Message format not supported (Only V6 allowed)'));
-		}
-
-		return ({
-			ok: true,
-			payload: {
-				plaintext: result.plaintext,
-				timestamp: result.timestamp,
-				// Signature is now validated internally and not returned as raw bytes?
-				// Or we return a placeholder or 'valid'.
-				// UnpackV4ResponseSchema might expect a signature string.
-				// We can return 'valid' or empty string if not needed by UI,
-				// or reconstruct/extract signature from logic if needed.
-				// But UI just needs to know it's valid.
-				signature: 'verified'
-			}
-		});
-	} catch (error) {
-		const errorMessage = error instanceof Error ? error.message : 'Decryption failed';
-		globalThis.console.error('[Messaging] Unpacking failed:', error);
-		return ({ ok: false, error: errorMessage });
-	} finally {
-		seed.fill(0);
-	}
-};
-
 const historySyncInFlightByAccount = new Map<string, Promise<void>>();
-
-const MESSAGING_SYNC_ALARM = 'keeta.messaging.sync';
-
-chrome.runtime.onInstalled.addListener(() => {
-	secureLogger.warn('Keeta extension installed');
-	void chrome.alarms.create(MESSAGING_SYNC_ALARM, { periodInMinutes: 0.5 });
-});
-
-chrome.runtime.onStartup.addListener(() => {
-	void chrome.alarms.create(MESSAGING_SYNC_ALARM, { periodInMinutes: 0.5 });
-});
-
-chrome.alarms.onAlarm.addListener((alarm) => {
-	if (alarm.name === MESSAGING_SYNC_ALARM) {
-		void runBackgroundMessageSync();
-	}
-});
 
 chrome.runtime.onSuspend.addListener(() => {
 	secureLogger.warn('Keeta extension suspended');
@@ -677,8 +275,6 @@ const RuntimeMessageSchema = z.union([
 	RuntimeSyncHistoryMessageSchema,
 	RuntimeMarkHistorySeenSchema,
 	RuntimeLoadMoreHistorySchema,
-	RuntimePackV4MemoSchema,
-	RuntimeUnpackV4MemoSchema,
 	RuntimeAnchorTrackOutboundSchema,
 	RuntimeAnchorFxSwapStatusSchema,
 	RuntimeCertificateStartPollingSchema
@@ -691,13 +287,10 @@ const ACTIVITY_REFRESHED_RESPONSE: RuntimeResponse = { type: 'ACTIVITY_REFRESHED
 
 const parseRuntimeMessage = (value: unknown): RuntimeMessage | null => {
 	const result = RuntimeMessageSchema.safeParse(value);
-	if (!result.success) {
-		return (null);
-	}
-	return (result.data);
+	return (result.success ? result.data : null);
 };
 
-const loadHistoryUnseenState = async () => {
+const loadHistoryUnseenState = async (): Promise<z.infer<typeof HistoryUnseenStateSchema>> => {
 	try {
 		const stored = await chrome.storage.local.get([HISTORY_UNSEEN_STORAGE_KEY]);
 		const raw = (stored as { [key: string]: unknown })[HISTORY_UNSEEN_STORAGE_KEY];
@@ -1632,43 +1225,6 @@ chrome.runtime.onMessage.addListener(
 			void syncHistory(true);
 
 			return (true);
-		} else if (runtimeMessage.type === 'PACK_V4_MEMO') {
-			if (!isTrustedExtensionViewSender(sender)) {
-				sendResponse({ ok: false, error: 'untrusted-sender' });
-				return (true);
-			}
-
-			void (async () => {
-				try {
-					const response = await handlePackV4Memo(runtimeMessage.payload);
-					sendResponse(response);
-				} catch (error) {
-					const message = error instanceof Error ? error.message : 'Failed to pack memo';
-					secureLogger.error('[Runtime] PACK_V4_MEMO failed', error);
-					sendResponse({ ok: false, error: message });
-				}
-			})();
-
-			return (true);
-		} else if (runtimeMessage.type === 'UNPACK_V4_MEMO') {
-			if (!isTrustedExtensionViewSender(sender)) {
-				sendResponse({ ok: false, error: 'untrusted-sender' });
-				return (true);
-			}
-
-			void (async () => {
-				try {
-					const response = await handleUnpackV4Memo(runtimeMessage.payload);
-					sendResponse(response);
-				} catch (error) {
-					const message = error instanceof Error ? error.message : 'Failed to unpack memo';
-					secureLogger.error('[Runtime] UNPACK_V4_MEMO failed', error);
-					sendResponse({ ok: false, error: message });
-				}
-			})();
-
-			return (true);
-
 		} else if (runtimeMessage.type === 'ANCHOR_TRACK_OUTBOUND_TRANSFER') {
 			sendResponse({ ok: true });
 
