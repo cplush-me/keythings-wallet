@@ -4,7 +4,6 @@ import { db } from './db';
 
 const NetworkSchema = z.enum(['test', 'main']);
 const MessageStatusSchema = z.enum(['sending', 'sent', 'delivered']);
-const IntegrityStatusSchema = z.enum(['verified', 'failed']);
 
 const MessageCacheSchema = z
 	.object({
@@ -12,15 +11,12 @@ const MessageCacheSchema = z
 		network: NetworkSchema,
 		participantAddress: z.string().min(1),
 		senderAddress: z.string().min(1),
-		ciphertext: z.string().min(1).optional(),
-		signature: z.string().min(1).optional(),
 		content: z.string(),
 		timestamp: z.number().nonnegative(),
 		replyTo: z.string().min(1).optional(),
 		reaction: z.string().min(1).nullable().optional(),
 		isHidden: z.boolean().optional(),
 		pinnedAt: z.number().nonnegative().nullable().optional(),
-		integrityStatus: IntegrityStatusSchema.optional(),
 		isOwn: z.boolean(),
 		status: MessageStatusSchema
 	})
@@ -33,7 +29,6 @@ const ConversationCacheSchema = z
 		participantName: z.string().min(1).optional(),
 		lastMessage: z.string(),
 		lastTimestamp: z.number().nonnegative(),
-		lastIntegrityStatus: IntegrityStatusSchema.optional(),
 		unreadCount: z.number().int().nonnegative(),
 		updatedAt: z.number().nonnegative()
 	})

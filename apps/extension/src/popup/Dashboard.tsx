@@ -49,7 +49,8 @@ import {
 	History as HistoryIcon,
 	Sparkles,
 	RefreshCw,
-	Power
+	Power,
+	Loader2
 } from 'lucide-react';
 
 import {
@@ -67,6 +68,7 @@ import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import { secureLogger } from '~/lib/secure-logger';
 import type { WalletDefaultLayout } from '~/lib/settings';
 import { saveWalletSettings } from '~/lib/settings';
+import { sendRuntimeMessage } from '~/lib/runtime-messaging';
 import { sanitizeAndReportInput } from '~/lib/ui-security';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION, type SlideDirection } from './hooks/useSlidingPanels';
 import ActionButton from './components/ActionButton';
@@ -438,6 +440,8 @@ export default function Dashboard() {
 	const viewModeFeedbackTimeoutRef = useRef<number | null>(null);
 	const [conversationHeaderActions, setConversationHeaderActions] = useState<React.ReactNode>(null);
 	const [messagingEnabled, setMessagingEnabled] = useState(false);
+	const [messagingSessionId, setMessagingSessionId] = useState(0);
+	const [inboxSyncing, setInboxSyncing] = useState(false);
 
 	const activeAccountKey = React.useMemo(() => {
 		const accountKey = account?.publicKeyString?.toString?.() ?? 'anonymous';
@@ -1081,18 +1085,20 @@ export default function Dashboard() {
 		goToView('receive', { direction: 'forward' });
 	}, [goToView]);
 
-	useEffect(() => {
-		if (activeView !== 'inbox') {
-			setMessagingEnabled(false);
-		}
-	}, [activeView]);
-
 	useEffect(() => () => {
 		setMessagingEnabled(false);
 	}, []);
 
 	const handleToggleMessaging = useCallback(() => {
-		setMessagingEnabled((prev) => !prev);
+		setMessagingEnabled((prev) => {
+			const next = !prev;
+			if (next) {
+				setMessagingSessionId((id) => id + 1);
+				// kick background sync to prime caches
+				void sendRuntimeMessage({ type: 'MESSAGE_SYNC' }).catch(() => {});
+			}
+			return next;
+		});
 	}, []);
 
 	const setConversationAndPersist = useCallback((address: string) => {
@@ -1783,29 +1789,36 @@ export default function Dashboard() {
 					title={undefined}
 					onBack={() => goToView('overview')}
 					rightActions={(
-						<button
-							type="button"
-							onClick={handleToggleMessaging}
-							aria-pressed={messagingEnabled}
-							aria-label={messagingEnabled ? 'Disable messaging' : 'Enable messaging'}
-							style={{
-								background: 'transparent',
-								border: 'none',
-								padding: 6,
-								display: 'inline-flex',
-								alignItems: 'center',
-								justifyContent: 'center',
-								color: messagingEnabled ? '#16a34a' : '#ef4444'
-							}}
-							className="focus-visible:outline-none focus-visible:ring-0 hover:bg-transparent"
-						>
-							<Power size={18} className={messagingEnabled ? 'animate-pulse' : ''} />
-						</button>
+						<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+							<button
+								type="button"
+								onClick={handleToggleMessaging}
+								aria-pressed={messagingEnabled}
+								aria-label={messagingEnabled ? 'Disable messaging' : 'Enable messaging'}
+								style={{
+									background: 'transparent',
+									border: 'none',
+									padding: 6,
+									display: 'inline-flex',
+									alignItems: 'center',
+									justifyContent: 'center',
+									color: messagingEnabled ? '#16a34a' : '#ef4444'
+								}}
+								className="focus-visible:outline-none focus-visible:ring-0 hover:bg-transparent"
+							>
+								<Power size={18} className={messagingEnabled ? 'animate-pulse' : ''} />
+							</button>
+							{messagingEnabled && inboxSyncing ? (
+								<Loader2 size={16} className="animate-spin text-muted-foreground" />
+							) : null}
+						</div>
 					)}
 					noPadding={true}
 				>
 					<Messages
 						messagingEnabled={messagingEnabled}
+						messagingSessionId={messagingSessionId}
+						onSyncingChange={setInboxSyncing}
 						onSelectConversation={(address) => {
 							setSelectedConversation(address);
 							goToView('conversation');
@@ -1835,6 +1848,7 @@ export default function Dashboard() {
 						onMinimize={handleMinimizeConversation}
 						isSidePanel={isSidePanel}
 						messagingEnabled={messagingEnabled}
+						messagingSessionId={messagingSessionId}
 					/>
 				</PopupShellAction>
 			);

@@ -25,7 +25,7 @@ import {
 	HoverCardTrigger,
 	HoverCardContent
 } from '@keythings/extension-ui';
-import { Send, Check, CheckCheck, X, RefreshCw, Power, PanelRight, Minimize2 } from 'lucide-react';
+import { Send, Check, CheckCheck, X, RefreshCw, Power, PanelRight, Minimize2, Loader2 } from 'lucide-react';
 import { KeetaNet } from '../lib/platform/keetanet-client';
 import { useContactProfile } from '../lib/profile-cache';
 import { secureLogger } from '../lib/secure-logger';
@@ -112,6 +112,7 @@ interface ConversationProps {
 	onMinimize?: () => void;
 	isSidePanel?: boolean;
 	messagingEnabled?: boolean;
+	messagingSessionId?: number;
 }
 
 export const Conversation: React.FC<ConversationProps> = ({
@@ -120,7 +121,8 @@ export const Conversation: React.FC<ConversationProps> = ({
 	onToggleViewMode,
 	onMinimize,
 	isSidePanel,
-	messagingEnabled = true
+	messagingEnabled = true,
+	messagingSessionId = 0
 }) => {
 	const { account } = useKeeta();
 	const { client } = useUserClient();
@@ -132,6 +134,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 	const [deleteTarget, setDeleteTarget] = useState<MessageCacheDB | null>(null);
 	const [replyTargetId, setReplyTargetId] = useState<string | null>(null);
 	const [isRefreshing, setIsRefreshing] = useState(false);
+	const [isLoadingMessages, setIsLoadingMessages] = useState(true);
 	const lastSyncRequestRef = useRef(0);
 	const bottomRef = useRef<HTMLDivElement>(null);
 	const sleep = useCallback((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)), []);
@@ -219,9 +222,6 @@ export const Conversation: React.FC<ConversationProps> = ({
 		if (!target) {
 			return t('messaging.replying.unavailable');
 		}
-		if (target.integrityStatus === 'failed') {
-			return t('messaging.integrity.failed');
-		}
 		if (target.isHidden) {
 			return t('messaging.replying.hidden');
 		}
@@ -229,9 +229,6 @@ export const Conversation: React.FC<ConversationProps> = ({
 	}, [messageById, t]);
 
 	const getDisplayContent = useCallback((message: MessageCacheDB): string => {
-		if (message.integrityStatus === 'failed') {
-			return t('messaging.integrity.failed');
-		}
 		return message.isHidden ? t('messaging.hidden.placeholder') : message.content;
 	}, [t]);
 
@@ -242,7 +239,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 	}, []);
 
 	const handleCopyText = useCallback(async (message: MessageCacheDB) => {
-		if (message.isHidden || message.integrityStatus === 'failed') {
+		if (message.isHidden) {
 			return;
 		}
 		try {
@@ -315,6 +312,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 		secureLogger.debug('[Conversation] Loading messages for:', address);
 		secureLogger.debug('[Conversation] Normalized address:', normalizedAddress);
 
+		setIsLoadingMessages(true);
 		let msgs = safeParseMessageCacheEntries(await db.messageCache
 			.where('participantAddress')
 			.equals(address)
@@ -333,6 +331,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 		setMessages(msgs);
 		await markConversationRead();
 		setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+		setIsLoadingMessages(false);
 	}, [address, normalizedAddress, markConversationRead]);
 
 	const requestBackgroundSync = useCallback(
@@ -383,8 +382,11 @@ export const Conversation: React.FC<ConversationProps> = ({
 		if (!address) return;
 		if (!messagingEnabled) {
 			setMessages([]);
+			setIsLoadingMessages(false);
 			return;
 		}
+		// reset rate-limit window on new enable session
+		lastSyncRequestRef.current = 0;
 
 		void (async () => {
 			const syncResult = await requestBackgroundSync({ force: true });
@@ -406,7 +408,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 		}, intervalMs);
 
 		return () => clearInterval(interval);
-	}, [address, loadMessages, messagingEnabled, requestBackgroundSync, sleep]);
+	}, [address, loadMessages, messagingEnabled, messagingSessionId, requestBackgroundSync, sleep]);
 
 	useEffect(() => {
 		if (!address) return;
@@ -527,7 +529,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 				recipient: recipientAccount,
 				plaintext: messageText
 			});
-			await db.messageCache.update(optimisticMsg.txHash, { ciphertext: memo });
+			await db.messageCache.update(optimisticMsg.txHash, {});
 
 			const builder = client.initBuilder();
 			if (!builder) {
@@ -558,10 +560,10 @@ export const Conversation: React.FC<ConversationProps> = ({
 		} catch (error) {
 			debugLog('send:error', { message: (error as Error)?.message, stack: (error as Error)?.stack });
 			secureLogger.error('[Conversation] Send failed', error);
-			await db.messageCache.update(optimisticMsg.txHash, { status: 'sending', integrityStatus: 'failed' });
+			await db.messageCache.update(optimisticMsg.txHash, { status: 'sending' });
 			setMessages((prev) =>
 				prev.map((msg) =>
-					msg.txHash === optimisticMsg.txHash ? { ...msg, status: 'sending', integrityStatus: 'failed' } : msg
+					msg.txHash === optimisticMsg.txHash ? { ...msg, status: 'sending' } : msg
 				)
 			);
 		} finally {
@@ -679,6 +681,12 @@ export const Conversation: React.FC<ConversationProps> = ({
 			</div>
 
 			<div className="messenger-bubbles-container scrollbar-hide">
+				{isLoadingMessages ? (
+					<div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
+						<Loader2 size={20} className="animate-spin mb-2" />
+						<span className="text-xs">Loading messages…</span>
+					</div>
+				) : null}
 				{pinnedMessage ? (
 					<div className="messenger-pinned-bar">
 						<div className="messenger-pinned-body">
@@ -702,10 +710,9 @@ export const Conversation: React.FC<ConversationProps> = ({
 					const displayContent = getDisplayContent(msg);
 					const isPinned = Boolean(msg.pinnedAt);
 					const isPending = isPendingTxHash(msg.txHash);
-					const isIntegrityFailure = msg.integrityStatus === 'failed';
 					const canDelete = msg.isOwn && !isPending;
 					const canQuote = !msg.isOwn && !isPending;
-					const canCopy = !msg.isHidden && !isIntegrityFailure;
+					const canCopy = !msg.isHidden;
 
 					return (
 						<DropdownMenu
@@ -723,7 +730,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 									onContextMenu={(event) => handleContextMenuOpen(event, msg)}
 								>
 									<div
-										className={`messenger-bubble ${msg.isOwn ? 'messenger-bubble-me' : 'messenger-bubble-them'} ${getBubbleRounding(idx)}${isIntegrityFailure ? ' messenger-bubble-integrity' : ''}`}
+										className={`messenger-bubble ${msg.isOwn ? 'messenger-bubble-me' : 'messenger-bubble-them'} ${getBubbleRounding(idx)}`}
 										title={new Date(msg.timestamp).toLocaleString()}
 									>
 										{replySnippet ? (

@@ -106,45 +106,12 @@ export class MessagingService {
 						return (undefined);
 					}
 
-					const selectBestCandidate = (candidates: MessageCacheDB[]): MessageCacheDB | undefined => {
-						if (!candidates.length) {
-							return (undefined);
-						}
-						if (recordTimestamp) {
-							return (candidates
-								.slice()
-								.sort((a, b) =>
-									Math.abs(a.timestamp - recordTimestamp) - Math.abs(b.timestamp - recordTimestamp)
-								)[0]);
-						}
-						return (candidates
-							.slice()
-							.sort((a, b) => b.timestamp - a.timestamp)[0]);
-					};
-
-					const ciphertextMatches = await this.db.messageCache
-						.where('ciphertext')
-						.equals(memoRaw)
-						.toArray();
-
-					const filteredCipherMatches = ciphertextMatches.filter((msg) =>
-						msg.network === network &&
-            msg.isOwn &&
-            normaliseAddress(msg.senderAddress) === recordFrom &&
-            msg.participantAddress === otherParty
-					);
-
-					const ciphertextCandidate = selectBestCandidate(filteredCipherMatches);
-					if (ciphertextCandidate) {
-						return (ciphertextCandidate);
-					}
-
 					const participantMatches = await this.db.messageCache
 						.where('[network+participantAddress]')
 						.equals([network, otherParty])
 						.toArray();
 
-					const filteredParticipantMatches = participantMatches.filter((msg) => {
+					const candidates = participantMatches.filter((msg) => {
 						if (!msg.isOwn || normaliseAddress(msg.senderAddress) !== recordFrom) {
 							return (false);
 						}
@@ -156,7 +123,21 @@ export class MessagingService {
 						return (Math.abs(msg.timestamp - recordTimestamp) <= REPLAY_WINDOW_MS);
 					});
 
-					return (selectBestCandidate(filteredParticipantMatches));
+					if (!candidates.length) {
+						return (undefined);
+					}
+
+					if (recordTimestamp) {
+						return (candidates
+							.slice()
+							.sort((a, b) =>
+								Math.abs(a.timestamp - recordTimestamp) - Math.abs(b.timestamp - recordTimestamp)
+							)[0]);
+					}
+
+					return (candidates
+						.slice()
+						.sort((a, b) => b.timestamp - a.timestamp)[0]);
 				};
 
 				const pendingMatch = await resolvePendingMatch();
@@ -173,7 +154,6 @@ export class MessagingService {
 						network,
 						participantAddress: otherParty,
 						senderAddress: recordFrom,
-						ciphertext: memoRaw,
 						content: pendingMatch?.content ?? memoContent,
 						timestamp: effectiveTimestamp,
 						isOwn,
@@ -181,9 +161,7 @@ export class MessagingService {
 						replyTo: pendingMatch?.replyTo,
 						reaction: pendingMatch?.reaction,
 						pinnedAt: pendingMatch?.pinnedAt ?? null,
-						isHidden: pendingMatch?.isHidden,
-						signature: pendingMatch?.signature,
-						integrityStatus: 'verified'
+						isHidden: pendingMatch?.isHidden
 					};
 
 					if (pendingMatch) {
@@ -200,7 +178,6 @@ export class MessagingService {
 					network,
 					participantAddress: otherParty,
 					senderAddress: recordFrom,
-					ciphertext: memoRaw,
 					content: memoContent,
 					timestamp: effectiveTimestamp ?? Date.now(),
 					isOwn,
@@ -208,9 +185,7 @@ export class MessagingService {
 					replyTo: pendingMatch?.replyTo,
 					reaction: pendingMatch?.reaction,
 					pinnedAt: pendingMatch?.pinnedAt ?? null,
-					isHidden: pendingMatch?.isHidden,
-					signature: pendingMatch?.signature,
-					integrityStatus: 'verified'
+					isHidden: pendingMatch?.isHidden
 				};
 
 				if (pendingMatch) {
@@ -236,7 +211,6 @@ export class MessagingService {
 			participantName: nameOverride ?? existing?.participantName,
 			lastMessage: lastMsg.content.slice(0, 50),
 			lastTimestamp: lastMsg.timestamp,
-			lastIntegrityStatus: lastMsg.integrityStatus,
 			unreadCount: unreadCount,
 			updatedAt: Date.now()
 		});
