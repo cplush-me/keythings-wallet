@@ -69,6 +69,34 @@ const extensionOrigin = (() => {
 	}
 })();
 
+const HISTORY_SYNC_RATE_LIMIT_MS = 3_000;
+const CERTIFICATE_POLL_RATE_LIMIT_MS = 5_000;
+const historySyncRateLimitBySender = new Map<string, number>();
+const certificatePollRateLimitBySender = new Map<string, number>();
+
+const isRateLimited = (bucket: Map<string, number>, key: string, windowMs: number): boolean => {
+	const now = Date.now();
+	const last = bucket.get(key);
+	if (last && now - last < windowMs) {
+		return (true);
+	}
+	bucket.set(key, now);
+	return (false);
+};
+
+const getRateLimitKey = (sender?: chrome.runtime.MessageSender): string => {
+	if (sender?.tab?.id !== undefined) {
+		return (`tab:${sender.tab.id}`);
+	}
+	if (sender?.origin) {
+		return (`origin:${sender.origin}`);
+	}
+	if (sender?.url) {
+		return (`url:${sender.url}`);
+	}
+	return ('unknown');
+};
+
 const isTrustedRuntimeSender = (sender?: chrome.runtime.MessageSender): boolean => {
 	if (!sender) {
 		return (false);
@@ -549,8 +577,10 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 });
 
 chrome.runtime.onSuspend.addListener(() => {
-	// serviceWorkerSessionManager.lockSession();
 	secureLogger.warn('Keeta extension suspended');
+	void sessionController.lockSession().catch((error: unknown) => {
+		secureLogger.warn('Failed to lock session on suspend', error);
+	});
 });
 
 // Runtime message and response typing helpers
@@ -1555,6 +1585,11 @@ chrome.runtime.onMessage.addListener(
 			return (true);
 
 		} else if (runtimeMessage.type === 'SYNC_HISTORY') {
+			const rateKey = getRateLimitKey(sender);
+			if (isRateLimited(historySyncRateLimitBySender, rateKey, HISTORY_SYNC_RATE_LIMIT_MS)) {
+				sendResponse({ ok: false, error: 'rate-limited' });
+				return (true);
+			}
 			// Acknowledge receipt
 			sendResponse({ ok: true });
 
@@ -1585,6 +1620,11 @@ chrome.runtime.onMessage.addListener(
 
 			return (true);
 		} else if (runtimeMessage.type === 'LOAD_MORE_HISTORY') {
+			const rateKey = getRateLimitKey(sender);
+			if (isRateLimited(historySyncRateLimitBySender, rateKey, HISTORY_SYNC_RATE_LIMIT_MS)) {
+				sendResponse({ ok: false, error: 'rate-limited' });
+				return (true);
+			}
 			// Acknowledge receipt
 			sendResponse({ ok: true });
 
@@ -1657,6 +1697,11 @@ chrome.runtime.onMessage.addListener(
 			sendResponse({ ok: true });
 			return (true);
 		} else if (runtimeMessage.type === 'CERTIFICATE_START_POLLING') {
+			const rateKey = getRateLimitKey(sender);
+			if (isRateLimited(certificatePollRateLimitBySender, rateKey, CERTIFICATE_POLL_RATE_LIMIT_MS)) {
+				sendResponse({ ok: false, error: 'rate-limited' });
+				return (true);
+			}
 			sendResponse({ ok: true });
 
 			void pollCertificateVerification(runtimeMessage);
