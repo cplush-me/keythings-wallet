@@ -438,7 +438,7 @@ export default [
 		}
 	},
 	{
-		files: ['tools/scripts/**/*.{js,cjs,ts}'],
+		files: ['tools/**/*.{js,cjs,mjs,ts}'],
 		rules: {
 			'no-console': 'off'
 		}

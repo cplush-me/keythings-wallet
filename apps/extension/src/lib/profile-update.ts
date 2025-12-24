@@ -37,6 +37,8 @@ export interface UpdateProfileParams {
 	displayName: string;
 	bio?: string;
 	avatar?: ProfileAvatarCore;
+	/** Base64-encoded X25519 public key for encrypted messaging */
+	encryptionKey?: string;
 }
 
 /**
@@ -112,7 +114,7 @@ function extractTransactionHash(result: unknown): string {
  * Update user profile information on-chain
  */
 export async function updateProfile(params: UpdateProfileParams): Promise<string> {
-	const { client, displayName, bio, avatar } = params;
+	const { client, displayName, bio, avatar, encryptionKey } = params;
 
 	if (!client) {
 		throw (new Error('A connected wallet is required to update profile.'));
@@ -127,6 +129,7 @@ export async function updateProfile(params: UpdateProfileParams): Promise<string
 			displayName,
 			bio,
 			avatar,
+			encryptionKey,
 			account: normalizeAccountPublicKey(client.account) ?? undefined
 		});
 
@@ -159,7 +162,7 @@ export async function updateProfile(params: UpdateProfileParams): Promise<string
 
 		// Check for voting conflict error
 		if (message.includes('we have an existing vote for a successor') ||
-            message.includes('cannot vote for this block')) {
+			message.includes('cannot vote for this block')) {
 			throw (new Error('Network is busy. Please try again in a few moments.'));
 		}
 

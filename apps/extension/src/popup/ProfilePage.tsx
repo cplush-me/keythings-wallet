@@ -338,6 +338,38 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange, onCo
 							<p className="profile-bio">{profile.bio}</p>
 						) : null}
 
+						{/* Encryption Key Section */}
+						{isOwnProfile && (
+							<div className="profile-encryption-section">
+								{profile?.encryptionKey ? (
+									<div className="profile-encryption-key">
+										<div className="profile-encryption-label">
+											<span className="text-muted text-xs">Encryption Key</span>
+										</div>
+										<div className="profile-encryption-value">
+											<code className="text-xs font-mono" style={{ wordBreak: 'break-all' }}>
+												{profile.encryptionKey}
+											</code>
+										</div>
+									</div>
+								) : (
+									<div className="profile-encryption-cta">
+										<p className="text-muted text-xs mb-2">
+											No encryption key set. Enable encrypted messaging by updating your profile.
+										</p>
+										<button
+											type="button"
+											className="profile-card-edit-button"
+											onClick={onEdit}
+										>
+											<Edit2 size={14} />
+											<span>Set Up Encryption</span>
+										</button>
+									</div>
+								)}
+							</div>
+						)}
+
 						{!isOwnProfile && (
 							<button
 								type="button"

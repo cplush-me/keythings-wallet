@@ -362,7 +362,17 @@ export const Conversation: React.FC<ConversationProps> = ({
 				if (client && account?.publicKeyString) {
 					const ownerAddress = normalizeAccountPublicKey(account.publicKeyString?.toString?.() || '') || '';
 					if (ownerAddress) {
-						const svc = new MessagingService(client, db, ownerAddress);
+						// Fetch seed for decryption
+						let ownerSeed: Uint8Array | undefined;
+						try {
+							const seedResponse = await sendRuntimeMessage<{ success: boolean; seed?: number[] }>({ type: 'GET_SEED' });
+							if (seedResponse?.success && seedResponse.seed) {
+								ownerSeed = new Uint8Array(seedResponse.seed);
+							}
+						} catch {
+							// Seed fetch failed, continue without decryption support
+						}
+						const svc = new MessagingService(client, db, ownerAddress, ownerSeed);
 						await svc.syncMessages(50);
 					}
 				}

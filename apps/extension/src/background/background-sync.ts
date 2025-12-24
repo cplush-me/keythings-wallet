@@ -79,7 +79,7 @@ export const runBackgroundMessageSync = async (): Promise<void> => {
 
 	// Sync logic: reuse MessagingService to ingest latest memos (plaintext)
 	try {
-		const service = new MessagingService(client, db, accountAddress);
+		const service = new MessagingService(client, db, accountAddress, seed);
 		await service.syncMessages(200);
 	} catch (error) {
 		secureLogger.warn('[BackgroundSync] message sync failed', error);

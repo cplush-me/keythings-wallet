@@ -100,7 +100,7 @@ import {
 declare const process: { env?: { [key: string]: string | undefined }};
 declare const chrome: typeof globalThis extends { chrome: infer Chrome } ? Chrome : never;
 
-const tokenDebug = (..._ignoreArgs: unknown[]): void => {};
+const tokenDebug = (..._ignoreArgs: unknown[]): void => { };
 
 type BlockInstance = InstanceType<typeof KeetaNet.lib.Block>;
 
@@ -1784,6 +1784,9 @@ class WalletProviderHandler {
 					}
 					if (messageType === 'PACK_V4_MEMO' || messageType === 'UNPACK_V4_MEMO') {
 						return (false); // Service worker handles V4 messaging helpers
+					}
+					if (messageType === 'GET_SEED') {
+						return (false); // Session controller handles GET_SEED
 					}
 				}
 
