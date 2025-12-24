@@ -1,4 +1,4 @@
-/* eslint-disable no-console */
+ 
 const KeetaNet = require('../node_modules/@keetanetwork/keetanet-client/client/index.js');
 const { sha3_256 } = require('@noble/hashes/sha3');
 const { sha256, sha512 } = require('@noble/hashes/sha2');

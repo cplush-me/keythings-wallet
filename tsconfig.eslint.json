@@ -17,6 +17,7 @@
     "apps/extension/src",
     "tests",
     "tools/scripts",
+    "tools/*.ts",
     "config/vite.config.ts",
     "config/vitest.config.ts",
     "config/playwright.config.ts",

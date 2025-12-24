@@ -15,6 +15,8 @@ export type ProfileMetadata = {
 	v: '1';
 	displayName: string;
 	avatar?: ProfileAvatar;
+	/** Base64-encoded X25519 public key for encrypted messaging */
+	encryptionKey?: string;
 };
 
 const ProfileMetadataSchema = z.object({
@@ -25,13 +27,16 @@ const ProfileMetadataSchema = z.object({
 			format: z.enum(['svg', 'webp']),
 			data: z.string()
 		})
-		.optional()
+		.optional(),
+	encryptionKey: z.string().optional()
 });
 
 export type ProfileInfo = {
 	displayName: string;
 	bio: string;
 	avatar?: ProfileAvatar;
+	/** Base64-encoded X25519 public key for encrypted messaging */
+	encryptionKey?: string;
 	rawMetadata?: string;
 };
 
@@ -39,6 +44,8 @@ export type BuildProfileUpdateInput = {
 	displayName: string;
 	bio?: string;
 	avatar?: ProfileAvatar;
+	/** Base64-encoded X25519 public key for encrypted messaging */
+	encryptionKey?: string;
 };
 
 export type ProfileSetInfoPayload = {
@@ -161,6 +168,7 @@ export async function getProfileInfo(client: UserClient): Promise<ProfileInfo> {
 			displayName: profileMeta?.displayName ?? '',
 			bio,
 			avatar: profileMeta?.avatar,
+			encryptionKey: profileMeta?.encryptionKey,
 			rawMetadata
 		});
 	} catch {
@@ -201,6 +209,7 @@ export async function getProfileInfoForAddress(client: UserClient, address: stri
 			displayName: profileMeta?.displayName ?? '',
 			bio,
 			avatar: profileMeta?.avatar,
+			encryptionKey: profileMeta?.encryptionKey,
 			rawMetadata
 		});
 	} catch {
@@ -219,6 +228,10 @@ export function buildProfileUpdateIntent(input: BuildProfileUpdateInput & { acco
 
 	if (input.avatar) {
 		metadata.avatar = input.avatar;
+	}
+
+	if (input.encryptionKey) {
+		metadata.encryptionKey = input.encryptionKey;
 	}
 
 	const metadataSize = calculateProfileSize(metadata);

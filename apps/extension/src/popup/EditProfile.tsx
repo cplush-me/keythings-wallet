@@ -17,6 +17,9 @@ import { secureLogger } from '~/lib/secure-logger';
 import { sanitizeAndReportInput } from '~/lib/ui-security';
 import { getProfileInfo, updateProfile, calculateAvatarBudget, type ProfileInfo } from '~/lib/profile-update';
 import { convertImageSmart, getIconUrlFromResult } from '~/lib/image-to-svg';
+import { sendRuntimeMessage } from '~/lib/runtime-messaging';
+import { ed25519SeedToX25519Public } from '~/lib/messaging-crypto';
+import { bytesToBase64 } from '@keetanetwork/wallet-core';
 
 type EditProfileProps = {
 	onBack: () => void;
@@ -55,6 +58,7 @@ export const EditProfile: React.FC<EditProfileProps> = ({ onBack, onSuccess }) =
 	const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 	const [avatarPayload, setAvatarPayload] = useState<AvatarPayload | null>(null);
 	const [avatarError, setAvatarError] = useState<string | null>(null);
+	const [encryptionKey, setEncryptionKey] = useState<string | null>(null);
 
 	// Initial values to detect changes
 	const [initialProfile, setInitialProfile] = useState<ProfileInfo | null>(null);
@@ -88,6 +92,11 @@ export const EditProfile: React.FC<EditProfileProps> = ({ onBack, onSuccess }) =
 					setBio(profile.bio);
 					setInitialProfile(profile);
 
+					// Set existing encryption key if available
+					if (profile.encryptionKey) {
+						setEncryptionKey(profile.encryptionKey);
+					}
+
 					// Set avatar preview if exists
 					if (profile.avatar) {
 						const previewUrl = profile.avatar.format === 'svg'
@@ -109,6 +118,28 @@ export const EditProfile: React.FC<EditProfileProps> = ({ onBack, onSuccess }) =
 		void loadProfile();
 		return () => { mounted = false; };
 	}, [client]);
+
+	// Generate encryption key if not present
+	useEffect(() => {
+		if (encryptionKey || loading) {
+			return;
+		}
+
+		const generateKey = async () => {
+			try {
+				const seedResponse = await sendRuntimeMessage<{ success: boolean; seed?: number[]; error?: string }>({ type: 'GET_SEED' });
+				if (seedResponse?.success && seedResponse.seed) {
+					const seedBytes = new Uint8Array(seedResponse.seed);
+					const x25519Pub = ed25519SeedToX25519Public(seedBytes);
+					setEncryptionKey(bytesToBase64(x25519Pub));
+				}
+			} catch (error) {
+				secureLogger.warn('EditProfile: failed to generate encryption key', error);
+			}
+		};
+
+		void generateKey();
+	}, [encryptionKey, loading]);
 
 	// Check if form has changes
 	const hasChanges = useMemo(() => {
@@ -286,7 +317,8 @@ export const EditProfile: React.FC<EditProfileProps> = ({ onBack, onSuccess }) =
 				client,
 				displayName: validation.data.displayName,
 				bio: validation.data.bio,
-				avatar: avatarPayload ?? undefined
+				avatar: avatarPayload ?? undefined,
+				encryptionKey: encryptionKey ?? undefined
 			});
 
 			if (mountedRef.current) {
@@ -410,6 +442,26 @@ export const EditProfile: React.FC<EditProfileProps> = ({ onBack, onSuccess }) =
 						className="profile-textarea"
 					/>
 					{errors.bio && <span className="profile-field-error">{errors.bio}</span>}
+				</div>
+
+				{/* Encryption Key Field (Read-Only) */}
+				<div className="profile-label">
+					<label className="flex justify-between items-baseline w-full">
+						<span>Encryption Key <span className="text-muted font-normal text-xs ml-1">(Auto-generated)</span></span>
+					</label>
+					<div className="flex items-center gap-2">
+						<Input
+							type="text"
+							value={encryptionKey ?? 'Generating...'}
+							readOnly
+							disabled
+							className="profile-input text-xs font-mono"
+							style={{ fontSize: '11px' }}
+						/>
+					</div>
+					<span className="text-muted text-xs mt-1 block">
+						Your X25519 public key for encrypted messaging
+					</span>
 				</div>
 			</form>
 		</>

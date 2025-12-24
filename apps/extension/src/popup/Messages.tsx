@@ -11,6 +11,7 @@ import { useContactProfile } from '~/lib/profile-cache';
 import { useUserClient } from '~/lib/use-user-client';
 import { timeAgo } from '~/lib/history-types';
 import { MessagingService } from '../lib/messaging-service';
+import { sendRuntimeMessage } from '../lib/runtime-messaging';
 import { getNetworkIconUrl, NETWORK_ICONS } from './lib/assets';
 import { useI18n } from '~/lib/i18n';
 
@@ -229,10 +230,22 @@ export const Messages: React.FC<MessagesProps> = ({
 			setSyncing(true);
 			lastSyncAtRef.current = now;
 
+			// Fetch seed for decryption support
+			let ownerSeed: Uint8Array | undefined;
+			try {
+				const seedResponse = await sendRuntimeMessage<{ success: boolean; seed?: number[] }>({ type: 'GET_SEED' });
+				if (seedResponse?.success && seedResponse.seed) {
+					ownerSeed = new Uint8Array(seedResponse.seed);
+				}
+			} catch {
+				// Seed fetch failed, continue without decryption
+			}
+
 			const service = new MessagingService(
 				client,
 				db,
-				accountAddress
+				accountAddress,
+				ownerSeed
 			);
 
 			await service.syncMessages(50);

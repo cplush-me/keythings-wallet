@@ -1,4 +1,4 @@
-/* eslint-disable no-console */
+ 
 const { lib } = require('@keetanetwork/keetanet-client');
 const crypto = require('crypto');
 

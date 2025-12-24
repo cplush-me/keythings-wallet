@@ -93,6 +93,7 @@ export interface MessageCacheDB {
 	pinnedAt?: number | null;
 	isOwn: boolean;
 	status: 'sending' | 'sent' | 'delivered';
+	isEncrypted?: boolean;        // Whether the message was encrypted
 }
 
 export interface ConversationCacheDB {
