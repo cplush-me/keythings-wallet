@@ -20,7 +20,7 @@ import './session-controller';
 import './wallet-provider-handler';
 import { secureLogger } from '../lib/secure-logger';
 import { db, type HistoryEntryDB } from '../lib/db';
-import { sessionController } from './session-controller';
+import { sessionController, getUnlockedSeedSnapshot } from './session-controller';
 import { UserClient } from '@keetanetwork/keetanet-client';
 import { accountFromSeed, type HistoryRecord, fetchHistoryPage } from '../lib/keeta-sdk-service';
 import { runBackgroundMessageSync } from './background-sync';
@@ -173,7 +173,9 @@ type RuntimeResponse =
 	| { ok: true; plaintext: string; signature: string }
 	| { ok: true; payload: unknown }
 	| { ok: false; error: string }
-	| { requestId: string; ok: boolean; result?: unknown; error?: string };
+	| { requestId: string; ok: boolean; result?: unknown; error?: string }
+	| { type: 'GET_SEED_RESPONSE'; success: true; seed: number[] }
+	| { type: 'GET_SEED_RESPONSE'; success: false; error: string };
 
 const historySyncInFlightByAccount = new Map<string, Promise<void>>();
 
@@ -272,6 +274,10 @@ const RuntimeMessageSyncSchema = z.object({
 	type: z.literal('MESSAGE_SYNC')
 });
 
+const RuntimeGetSeedSchema = z.object({
+	type: z.literal('GET_SEED')
+});
+
 const RuntimeMessageSchema = z.union([
 	RuntimePingMessageSchema,
 	RuntimeTokenCreatedMessageSchema,
@@ -284,7 +290,8 @@ const RuntimeMessageSchema = z.union([
 	RuntimeAnchorTrackOutboundSchema,
 	RuntimeAnchorFxSwapStatusSchema,
 	RuntimeCertificateStartPollingSchema,
-	RuntimeMessageSyncSchema
+	RuntimeMessageSyncSchema,
+	RuntimeGetSeedSchema
 ]);
 
 type RuntimeMessage = z.infer<typeof RuntimeMessageSchema>;
@@ -1270,6 +1277,18 @@ chrome.runtime.onMessage.addListener(
 			void runBackgroundMessageSync().catch((error: unknown) => {
 				secureLogger.warn('[ServiceWorker] MESSAGE_SYNC failed', error);
 			});
+			return (true);
+		} else if (runtimeMessage.type === 'GET_SEED') {
+			// Return the unlocked seed for X25519 key derivation (profile encryption key)
+			// Note: This handler is a fallback - session-controller handles GET_SEED first
+			const seed = getUnlockedSeedSnapshot();
+			if (!seed) {
+				sendResponse({ type: 'GET_SEED_RESPONSE', success: false, error: 'Wallet not unlocked' });
+				return (true);
+			}
+
+			// Return the seed as an array of numbers for safe serialization
+			sendResponse({ type: 'GET_SEED_RESPONSE', success: true, seed: Array.from(seed) });
 			return (true);
 		} else if (runtimeMessage.type === 'CERTIFICATE_START_POLLING') {
 			const rateKey = getRateLimitKey(sender);

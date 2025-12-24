@@ -51,23 +51,23 @@ const isRecord = (value: unknown): value is { [key: string]: unknown } =>
 
 const isWalletMeta = (value: unknown): value is WalletMeta =>
 	isRecord(value) &&
-  typeof value.id === 'string' &&
-  typeof value.name === 'string' &&
-  typeof value.address === 'string' &&
-  value.address.trim().length > 0;
+	typeof value.id === 'string' &&
+	typeof value.name === 'string' &&
+	typeof value.address === 'string' &&
+	value.address.trim().length > 0;
 
 const resolveNetwork = (value: unknown): SessionNetworkName =>
 	value === 'main' ? 'main' : 'test';
 
 const migrateSessionPayload = (raw: unknown): { session: SessionData | null; mutated: boolean } => {
 	if (!isRecord(raw)) {
-		return({ session: null, mutated: false });
+		return ({ session: null, mutated: false });
 	}
 
 	const accountRecord = isRecord(raw.account) ? raw.account : {};
 	const publicKeyString = normalizeAccountPublicKey(accountRecord.publicKeyString) ?? '';
 	if (publicKeyString.length === 0) {
-		return({ session: null, mutated: true });
+		return ({ session: null, mutated: true });
 	}
 
 	const network = resolveNetwork(raw.network);
@@ -91,7 +91,7 @@ const migrateSessionPayload = (raw: unknown): { session: SessionData | null; mut
 		walletId: walletIdRaw && walletIdRaw.length > 0 ? walletIdRaw : null
 	};
 
-	return({ session, mutated: false });
+	return ({ session, mutated: false });
 };
 
 const cloneSession = (session: SessionData | null): SessionData | null =>
@@ -99,21 +99,21 @@ const cloneSession = (session: SessionData | null): SessionData | null =>
 
 const isTrustedSender = (sender: chrome.runtime.MessageSender): boolean => {
 	if (!sender) {
-		return(false);
+		return (false);
 	}
 
 	if (!sender.id || sender.id !== chrome.runtime.id) {
-		return(false);
+		return (false);
 	}
 
 	if (sender.url) {
 		try {
 			const url = new URL(sender.url);
 			if (url.protocol !== 'chrome-extension:' || url.host !== chrome.runtime.id) {
-				return(false);
+				return (false);
 			}
 		} catch {
-			return(false);
+			return (false);
 		}
 	}
 
@@ -121,14 +121,14 @@ const isTrustedSender = (sender: chrome.runtime.MessageSender): boolean => {
 		try {
 			const origin = new URL(sender.origin);
 			if (origin.protocol !== 'chrome-extension:' || origin.host !== chrome.runtime.id) {
-				return(false);
+				return (false);
 			}
 		} catch {
-			return(false);
+			return (false);
 		}
 	}
 
-	return(true);
+	return (true);
 };
 
 class UnlockSessionPersistenceError extends Error {
@@ -159,7 +159,7 @@ class SessionController {
 
 	private getSessionStorageArea(): typeof chrome.storage.local | null {
 		const storage = chrome.storage as unknown as { session?: typeof chrome.storage.local };
-		return(storage.session ?? null);
+		return (storage.session ?? null);
 	}
 
 	private async purgeLegacySessionSeed(): Promise<void> {
@@ -211,7 +211,7 @@ class SessionController {
 			return (restored.seed);
 		} catch (error) {
 			secureLogger.warn('[KeetaWallet] Failed to restore unlocked seed from session storage:', error);
-			return(null);
+			return (null);
 		}
 	}
 
@@ -334,7 +334,7 @@ class SessionController {
 		const sessionCopy = cloneSession(this.sessionData);
 		const isUnlockedSession = Boolean(sessionCopy && !sessionCopy.isLocked);
 
-		return({
+		return ({
 			session: sessionCopy,
 			lockTimeoutMs: this.lockTimeoutMs,
 			hasMnemonic: isUnlockedSession && typeof this.sessionMnemonic === 'string' && this.sessionMnemonic.length > 0,
@@ -350,7 +350,7 @@ class SessionController {
 			? Array.from(this.unlockedSeed)
 			: null;
 
-		return({
+		return ({
 			mnemonic,
 			unlockedSeed
 		});
@@ -489,17 +489,17 @@ class SessionController {
 	private isLockedOut(): boolean {
 		const lockoutUntil = this.sessionData?.lockoutUntil;
 		if (!lockoutUntil) {
-			return(false);
+			return (false);
 		}
-		return(Date.now() < lockoutUntil);
+		return (Date.now() < lockoutUntil);
 	}
 
 	private getRemainingLockoutTime(): number {
 		const lockoutUntil = this.sessionData?.lockoutUntil;
 		if (!lockoutUntil) {
-			return(0);
+			return (0);
 		}
-		return(Math.max(0, lockoutUntil - Date.now()));
+		return (Math.max(0, lockoutUntil - Date.now()));
 	}
 
 	private async rollbackUnlockState(
@@ -544,7 +544,7 @@ class SessionController {
 	private async getWalletMetadataForSession(): Promise<WalletMeta | null> {
 		const sessionData = this.sessionData;
 		if (!sessionData) {
-			return(null);
+			return (null);
 		}
 
 		const result = await chrome.storage.local.get([WALLETS_KEY]);
@@ -553,7 +553,7 @@ class SessionController {
 
 		const sessionAddress = sessionData.account.publicKeyString.trim();
 		if (!sessionAddress) {
-			return(null);
+			return (null);
 		}
 
 		const normalisedSessionAddress = sessionAddress.toLowerCase();
@@ -562,19 +562,19 @@ class SessionController {
 		);
 
 		if (matchingWallets.length === 0) {
-			return(null);
+			return (null);
 		}
 
 		if (matchingWallets.length > 1) {
 			if (sessionData.walletId) {
 				const exactMatch = matchingWallets.find((wallet) => wallet.id === sessionData.walletId);
 				if (exactMatch) {
-					return(exactMatch);
+					return (exactMatch);
 				}
 			}
 		}
 
-		return(matchingWallets[0]);
+		return (matchingWallets[0]);
 	}
 
 	async ensureInitialised(): Promise<void> {
@@ -584,7 +584,7 @@ class SessionController {
 	async getState(): Promise<SessionStateSnapshot> {
 		await this.ensureInitialised();
 		await this.enforceLockExpiryIfNeeded();
-		return(this.getStateSnapshot());
+		return (this.getStateSnapshot());
 	}
 
 	async exportSecretsForSender(sender: chrome.runtime.MessageSender): Promise<{ state: SessionStateSnapshot; secrets: SessionSecretsSnapshot } | null> {
@@ -592,25 +592,25 @@ class SessionController {
 		await this.enforceLockExpiryIfNeeded();
 
 		if (!sender.url) {
-			return(null);
+			return (null);
 		}
 
 		try {
 			const parsed = new URL(sender.url);
 			if (parsed.protocol !== 'chrome-extension:' || parsed.host !== chrome.runtime.id) {
-				return(null);
+				return (null);
 			}
 		} catch {
-			return(null);
+			return (null);
 		}
 
 		const state = this.getStateSnapshot();
 		if (!state.hasMnemonic && !state.hasUnlockedSeed) {
-			return({ state, secrets: { mnemonic: null, unlockedSeed: null }});
+			return ({ state, secrets: { mnemonic: null, unlockedSeed: null }});
 		}
 
 		const secrets = this.getSecretsSnapshot();
-		return({ state, secrets });
+		return ({ state, secrets });
 	}
 
 	async saveSession(
@@ -623,7 +623,7 @@ class SessionController {
 		await this.ensureInitialised();
 		const trimmedKey = normalizeAccountPublicKey(publicKey);
 		if (!trimmedKey) {
-			throw(new Error('Invalid account public key'));
+			throw (new Error('Invalid account public key'));
 		}
 
 		this.sessionData = {
@@ -652,19 +652,19 @@ class SessionController {
 		this.sessionMnemonic = mnemonic ? normaliseMnemonic(mnemonic) : null;
 		await this.scheduleLockTimeout();
 		await this.saveSessionToStorage();
-		return(this.getStateSnapshot());
+		return (this.getStateSnapshot());
 	}
 
 	async lockSession(): Promise<SessionStateSnapshot> {
 		await this.ensureInitialised();
 		await this.applyLockSession();
-		return(this.getStateSnapshot());
+		return (this.getStateSnapshot());
 	}
 
 	async unlockSession(password: string): Promise<{ state: SessionStateSnapshot; result: SessionUnlockResult }> {
 		await this.ensureInitialised();
 		if (!this.sessionData) {
-			return({
+			return ({
 				state: this.getStateSnapshot(),
 				result: { success: false, error: 'No session found' }
 			});
@@ -674,7 +674,7 @@ class SessionController {
 		if (this.sessionData.nextAttemptAllowedAt && now < this.sessionData.nextAttemptAllowedAt) {
 			const delayRemaining = this.sessionData.nextAttemptAllowedAt - now;
 			const secondsRemaining = Math.ceil(delayRemaining / 1000);
-			return({
+			return ({
 				state: this.getStateSnapshot(),
 				result: {
 					success: false,
@@ -686,7 +686,7 @@ class SessionController {
 		if (this.isLockedOut()) {
 			const remainingTime = this.getRemainingLockoutTime();
 			const minutes = Math.ceil(remainingTime / (60 * 1000));
-			return({
+			return ({
 				state: this.getStateSnapshot(),
 				result: {
 					success: false,
@@ -697,7 +697,7 @@ class SessionController {
 
 		const wallet = await this.getWalletMetadataForSession();
 		if (!wallet) {
-			return({
+			return ({
 				state: this.getStateSnapshot(),
 				result: {
 					success: false,
@@ -709,7 +709,7 @@ class SessionController {
 		const encryptedSeed = await runSecureStoreEffect(secureStoreGetEffect(wallet.id));
 
 		if (!encryptedSeed) {
-			return({
+			return ({
 				state: this.getStateSnapshot(),
 				result: { success: false, error: 'Wallet data not found' }
 			});
@@ -734,7 +734,7 @@ class SessionController {
 			} catch (saveError) {
 				await this.rollbackUnlockState(previousSessionSnapshot, previousMnemonic, previousUnlockedSeed);
 				previousUnlockedSeed = null;
-				throw(new UnlockSessionPersistenceError(saveError));
+				throw (new UnlockSessionPersistenceError(saveError));
 			}
 
 			// Notify dApps that wallet is now unlocked
@@ -745,7 +745,7 @@ class SessionController {
 			} catch (error) {
 				secureLogger.warn('[KeetaWallet] Failed to update active wallet id during unlock:', error);
 			}
-			return({
+			return ({
 				state: this.getStateSnapshot(),
 				result: { success: true, error: '' }
 			});
@@ -755,7 +755,7 @@ class SessionController {
 					'[KeetaWallet] Failed to persist unlocked session state:',
 					error.cause ?? error
 				);
-				return({
+				return ({
 					state: this.getStateSnapshot(),
 					result: { success: false, error: 'Unable to unlock wallet. Please try again.' }
 				});
@@ -768,7 +768,7 @@ class SessionController {
 				this.sessionData.lockoutUntil = Date.now() + LOCKOUT_DURATION;
 				this.sessionData.nextAttemptAllowedAt = undefined;
 				await this.saveSessionToStorage();
-				return({
+				return ({
 					state: this.getStateSnapshot(),
 					result: { success: false, error: 'Too many failed attempts. Wallet locked for 1 hour.' }
 				});
@@ -786,11 +786,11 @@ class SessionController {
 			const remaining = MAX_FAILED_ATTEMPTS - currentAttempts;
 			const seconds = delay > 0 ? Math.ceil(delay / 1000) : 0;
 			const errorMessage =
-        delay > 0
-        	? `Incorrect password. Wait ${seconds}s before trying again.`
-        	: 'Incorrect password';
+				delay > 0
+					? `Incorrect password. Wait ${seconds}s before trying again.`
+					: 'Incorrect password';
 
-			return({
+			return ({
 				state: this.getStateSnapshot(),
 				result: { success: false, error: errorMessage, remainingAttempts: remaining }
 			});
@@ -812,18 +812,18 @@ class SessionController {
 		}
 		await chrome.storage.local.remove([SESSION_STORAGE_KEY]);
 		await this.setUnlockedSeed(null);
-		return(this.getStateSnapshot());
+		return (this.getStateSnapshot());
 	}
 
 	async touchSession(): Promise<SessionStateSnapshot> {
 		await this.ensureInitialised();
 		await this.enforceLockExpiryIfNeeded();
 		if (!this.sessionData || this.sessionData.isLocked) {
-			return(this.getStateSnapshot());
+			return (this.getStateSnapshot());
 		}
 
 		await this.scheduleLockTimeout();
-		return(this.getStateSnapshot());
+		return (this.getStateSnapshot());
 	}
 
 	setLockTimeoutMinutes(minutes: number, persist: boolean = true): void {
@@ -844,7 +844,7 @@ class SessionController {
 		await this.ensureInitialised();
 		await this.enforceLockExpiryIfNeeded();
 		this.setLockTimeoutMinutes(minutes);
-		return(this.getStateSnapshot());
+		return (this.getStateSnapshot());
 	}
 
 	async handleLockAlarm(alarm: chrome.alarms.Alarm): Promise<void> {
@@ -880,19 +880,19 @@ class SessionController {
 		} else if (reason === 'seed-mismatch') {
 			await recordSecurityEvent('session-seed-mismatch');
 		}
-		return(await this.lockSession());
+		return (await this.lockSession());
 	}
 
 	getUnlockedSeedSnapshot(): Uint8Array | null {
 		const secrets = this.getSecretsSnapshot();
 		if (!secrets.unlockedSeed) {
-			return(null);
+			return (null);
 		}
-		return(new Uint8Array(secrets.unlockedSeed));
+		return (new Uint8Array(secrets.unlockedSeed));
 	}
 
 	getSecretsForInternalUse(): SessionSecretsSnapshot {
-		return(this.getSecretsSnapshot());
+		return (this.getSecretsSnapshot());
 	}
 }
 
@@ -900,29 +900,44 @@ const sessionController = new SessionController();
 
 const isSessionControlRequest = (message: unknown): message is SessionControlRequest => {
 	if (!message || typeof message !== 'object') {
-		return(false);
+		return (false);
 	}
 	const candidate = message as { type?: unknown };
-	return(candidate.type === 'keeta:session:get-state' ||
-    candidate.type === 'keeta:session:get-secrets' ||
-    candidate.type === 'keeta:session:save' ||
-    candidate.type === 'keeta:session:lock' ||
-    candidate.type === 'keeta:session:unlock' ||
-    candidate.type === 'keeta:session:clear' ||
-    candidate.type === 'keeta:session:touch' ||
-    candidate.type === 'keeta:session:set-lock-timeout' ||
-    candidate.type === 'keeta:session:record-mismatch' ||
-    candidate.type === 'keeta:session:record-event');
+	return (candidate.type === 'keeta:session:get-state' ||
+		candidate.type === 'keeta:session:get-secrets' ||
+		candidate.type === 'keeta:session:save' ||
+		candidate.type === 'keeta:session:lock' ||
+		candidate.type === 'keeta:session:unlock' ||
+		candidate.type === 'keeta:session:clear' ||
+		candidate.type === 'keeta:session:touch' ||
+		candidate.type === 'keeta:session:set-lock-timeout' ||
+		candidate.type === 'keeta:session:record-mismatch' ||
+		candidate.type === 'keeta:session:record-event');
 };
 
 chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
+	// Handle GET_SEED separately to avoid type guard issues
+	if (message && typeof message === 'object' && (message as { type?: unknown }).type === 'GET_SEED') {
+		if (!isTrustedSender(sender)) {
+			sendResponse({ type: 'GET_SEED_RESPONSE', success: false, error: 'unauthorised-sender' });
+			return (true);
+		}
+		const seed = sessionController.getUnlockedSeedSnapshot();
+		if (!seed) {
+			sendResponse({ type: 'GET_SEED_RESPONSE', success: false, error: 'Wallet not unlocked' });
+			return (true);
+		}
+		sendResponse({ type: 'GET_SEED_RESPONSE', success: true, seed: Array.from(seed) });
+		return (true);
+	}
+
 	if (!isSessionControlRequest(message)) {
-		return(undefined);
+		return (undefined);
 	}
 
 	if (!isTrustedSender(sender)) {
 		sendResponse({ ok: false, error: 'unauthorised-sender' });
-		return(false);
+		return (false);
 	}
 
 	const handle = async (): Promise<void> => {
@@ -1043,7 +1058,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
 		sendResponse({ ok: false, error: 'session-command-failed' });
 	});
 
-	return(true);
+	return (true);
 });
 
 if (typeof chrome !== 'undefined' && chrome.alarms?.onAlarm) {

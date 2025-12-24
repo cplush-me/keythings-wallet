@@ -3,7 +3,7 @@ import type { KeetaDatabase, MessageCacheDB } from './db';
 import { fetchHistoryPage, type HistoryRecord } from '@keetanetwork/wallet-core';
 import { normalizeAccountPublicKey } from './public-key-utils';
 import { secureLogger } from './secure-logger';
-// Messaging memos are plain text; no encryption/decryption is applied.
+import { isEncryptedMemo, unpackEncryptedMemo, ed25519SeedToX25519Private } from './messaging-crypto';
 
 const REPLAY_WINDOW_MS = 300_000; // 5 minutes – must match wallet-core enforcement
 const MEMO_MAX_LENGTH = 8192; // Defensive bound for memo payload size (allows larger memo envelopes)
@@ -17,11 +17,39 @@ const normaliseAddress = (value: unknown): string => {
 };
 
 export class MessagingService {
+	private recipientX25519Priv: Uint8Array | null = null;
+
 	constructor(
 		private client: UserClient,
 		private db: KeetaDatabase,
-		private ownerAddress: string
-	) { }
+		private ownerAddress: string,
+		ownerSeed?: Uint8Array
+	) {
+		if (ownerSeed && ownerSeed.length === 32) {
+			this.recipientX25519Priv = ed25519SeedToX25519Private(ownerSeed);
+		}
+	}
+
+	/**
+	 * Attempt to decrypt an encrypted memo, or return the original content
+	 * Returns both the decrypted content and whether it was encrypted
+	 */
+	private decryptMemo(memoContent: string): { content: string; isEncrypted: boolean } {
+		if (!isEncryptedMemo(memoContent)) {
+			return ({ content: memoContent, isEncrypted: false });
+		}
+
+		if (!this.recipientX25519Priv) {
+			return ({ content: '[Encrypted message - unable to decrypt]', isEncrypted: true });
+		}
+
+		const decrypted = unpackEncryptedMemo(this.recipientX25519Priv, memoContent);
+		if (decrypted === null) {
+			return ({ content: '[Decryption failed]', isEncrypted: true });
+		}
+
+		return ({ content: decrypted, isEncrypted: true });
+	}
 
 	async syncMessages(limit = 50): Promise<void> {
 		await this.processHistory(limit, this.ownerAddress);
@@ -87,9 +115,9 @@ export class MessagingService {
 				}
 
 				const recordTimestamp =
-          typeof record.timestamp === 'number' && Number.isFinite(record.timestamp)
-          	? record.timestamp
-          	: null;
+					typeof record.timestamp === 'number' && Number.isFinite(record.timestamp)
+						? record.timestamp
+						: null;
 
 				const existing = await this.db.messageCache.get(recordId);
 				if (existing) {
@@ -173,19 +201,21 @@ export class MessagingService {
 					continue;
 				}
 
+				const decryptResult = this.decryptMemo(memoContent);
 				const msgEntry: MessageCacheDB = {
 					txHash: recordId,
 					network,
 					participantAddress: otherParty,
 					senderAddress: recordFrom,
-					content: memoContent,
+					content: decryptResult.content,
 					timestamp: effectiveTimestamp ?? Date.now(),
 					isOwn,
 					status: successStatus,
 					replyTo: pendingMatch?.replyTo,
 					reaction: pendingMatch?.reaction,
 					pinnedAt: pendingMatch?.pinnedAt ?? null,
-					isHidden: pendingMatch?.isHidden
+					isHidden: pendingMatch?.isHidden,
+					isEncrypted: decryptResult.isEncrypted
 				};
 
 				if (pendingMatch) {
