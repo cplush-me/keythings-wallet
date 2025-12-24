@@ -4,6 +4,7 @@ import { safeParseMessageCacheEntries } from '../lib/messaging-cache';
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
 import { useKeeta } from '../lib/keeta-provider';
 import { useUserClient } from '../lib/use-user-client';
+import { base64ToBytes } from '@keetanetwork/wallet-core';
 import {
 	Button,
 	Dialog,
@@ -25,14 +26,14 @@ import {
 	HoverCardTrigger,
 	HoverCardContent
 } from '@keythings/extension-ui';
-import { Send, Check, CheckCheck, X, RefreshCw, Power, PanelRight, Minimize2, Loader2 } from 'lucide-react';
+import { Send, Check, CheckCheck, X, RefreshCw, Power, PanelRight, Minimize2, Loader2, Lock } from 'lucide-react';
 import { KeetaNet } from '../lib/platform/keetanet-client';
 import { useContactProfile } from '../lib/profile-cache';
 import { secureLogger } from '../lib/secure-logger';
 import { KeetaAddressSchema } from '../lib/input-validation';
 import { useI18n } from '../lib/i18n';
 import { sendRuntimeMessage } from '../lib/runtime-messaging';
-import { createP2PMemo } from '../lib/p2p-memo';
+import { createP2PMemo, ENCRYPTED_MEMO_MAX_PLAINTEXT, PLAINTEXT_MEMO_MAX_LENGTH } from '../lib/p2p-memo';
 import { MessagingService } from '../lib/messaging-service';
 
 
@@ -475,8 +476,10 @@ export const Conversation: React.FC<ConversationProps> = ({
 
 	const handleSend = async () => {
 		if (!messagingEnabled) {
+			globalThis.console.log('[Conversation] Send blocked: messaging disabled');
 			return;
 		}
+		globalThis.console.log('[Conversation] handleSend initiated');
 		if (!inputText.trim() || !normalizedAddress || !client || !account) {
 			debugLog('send:precheck-failed', {
 				hasText: !!inputText.trim(),
@@ -487,11 +490,30 @@ export const Conversation: React.FC<ConversationProps> = ({
 			return;
 		}
 
-		setSending(true);
 		const messageText = inputText.trim();
 		const timestamp = Date.now();
 		const senderAddress = normaliseAddress(account.publicKeyString?.toString() || '');
 		const replyToHash = replyTargetId && !isPendingTxHash(replyTargetId) ? replyTargetId : undefined;
+
+		// 1. Validate Recipient Address
+		const recipientValidation = KeetaAddressSchema.safeParse(normalizedAddress);
+		if (!recipientValidation.success) {
+			globalThis.console.warn('[Conversation] Invalid recipient address');
+			secureLogger.warn('Invalid recipient address');
+			return;
+		}
+		const recipientAddress = recipientValidation.data;
+
+		// 2. Validate Message Length (based on encryption status)
+		const isEncrypted = !!(receiverProfile?.encryptionKey);
+		const maxBytes = isEncrypted ? ENCRYPTED_MEMO_MAX_PLAINTEXT : PLAINTEXT_MEMO_MAX_LENGTH;
+
+		if (new TextEncoder().encode(messageText).length > maxBytes) {
+			// TODO: Show UI error. For now, log and return.
+			globalThis.console.warn(`[Conversation] Message too long: ${new TextEncoder().encode(messageText).length} > ${maxBytes}`);
+			secureLogger.warn(`Message too long (max ${maxBytes} bytes)`);
+			return;
+		}
 
 		const optimisticMsg: MessageCacheDB = {
 			txHash: `pending_${timestamp}`,
@@ -502,33 +524,39 @@ export const Conversation: React.FC<ConversationProps> = ({
 			timestamp,
 			replyTo: replyToHash,
 			isOwn: true,
-			status: 'sending'
+			status: 'sending',
+			isEncrypted
 		};
 
-		try {
-			debugLog('send:start', { recipient: normalizedAddress, timestamp, length: messageText.length });
+		setSending(true);
 
+		try {
+			globalThis.console.log('[Conversation] Optimistic update applied, starting send...');
 			await db.messageCache.put(optimisticMsg);
 			setMessages((prev) => [...prev, optimisticMsg]);
 			setInputText('');
 			setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
 
-			const recipientValidation = KeetaAddressSchema.safeParse(normalizedAddress);
-			if (!recipientValidation.success) {
-				throw new Error(recipientValidation.error.issues[0]?.message ?? 'Recipient address is invalid.');
-			}
-			const recipientAddress = recipientValidation.data;
+			debugLog('send:start', { recipient: normalizedAddress, timestamp, length: messageText.length });
 
-			if (new TextEncoder().encode(messageText).length > 148) {
-				throw new Error('Message is too long (max 148 bytes).');
+			// Prepare recipient public key for encryption
+			let recipientX25519Pub: Uint8Array | undefined;
+			if (isEncrypted && receiverProfile?.encryptionKey) {
+				try {
+					recipientX25519Pub = base64ToBytes(receiverProfile.encryptionKey);
+				} catch (err) {
+					secureLogger.warn('Invalid encryption key for recipient', err);
+				}
 			}
 
 			const recipientAccount = KeetaNet.lib.Account.fromPublicKeyString(recipientAddress);
 			const memo = await createP2PMemo({
 				sender: account,
 				recipient: recipientAccount,
-				plaintext: messageText
+				plaintext: messageText,
+				recipientX25519Pub
 			});
+			globalThis.console.log('[Conversation] Memo created:', { length: memo.length });
 			await db.messageCache.update(optimisticMsg.txHash, {});
 
 			const builder = client.initBuilder();
@@ -547,6 +575,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 
 			const publishResult = await client.publishBuilder(builder);
 			const publishId = extractPublishIdentifier(publishResult);
+			globalThis.console.log('[Conversation] Builder published:', publishId);
 			debugLog('send:published', { publishId });
 
 			await db.messageCache.update(optimisticMsg.txHash, { status: 'sent', txHash: publishId });
@@ -558,6 +587,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 
 			void sendRuntimeMessage({ type: 'MESSAGE_SYNC' }).catch(() => { /* ignore sync failures */ });
 		} catch (error) {
+			globalThis.console.error('[Conversation] Send failed:', error);
 			debugLog('send:error', { message: (error as Error)?.message, stack: (error as Error)?.stack });
 			secureLogger.error('[Conversation] Send failed', error);
 			await db.messageCache.update(optimisticMsg.txHash, { status: 'sending' });
@@ -750,6 +780,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 										) : null}
 										{msg.isOwn && idx === messages.length - 1 && (
 											<div className="messenger-bubble-status">
+												{msg.isEncrypted && <Lock size={10} className="mr-1" />}
 												{msg.status === 'sent' && <Check size={10} />}
 												{msg.status === 'delivered' && <CheckCheck size={10} />}
 											</div>
