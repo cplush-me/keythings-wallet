@@ -26,7 +26,7 @@ import {
 	HoverCardTrigger,
 	HoverCardContent
 } from '@keythings/extension-ui';
-import { Send, Check, CheckCheck, X, RefreshCw, PanelRight, Minimize2, Loader2, Lock, LockOpen, MessageSquare, AlertCircle } from 'lucide-react';
+import { Send, Check, CheckCheck, X, RefreshCw, PanelRight, Minimize2, Loader2, Lock, LockOpen, MessageSquare, AlertCircle, ChevronDown } from 'lucide-react';
 import { KeetaNet } from '../lib/platform/keetanet-client';
 import { useContactProfile } from '../lib/profile-cache';
 import { secureLogger } from '../lib/secure-logger';
@@ -160,8 +160,11 @@ export const Conversation: React.FC<ConversationProps> = ({
 	const [replyTargetId, setReplyTargetId] = useState<string | null>(null);
 	const [isRefreshing, setIsRefreshing] = useState(false);
 	const [isLoadingMessages, setIsLoadingMessages] = useState(true);
+	const [showScrollButton, setShowScrollButton] = useState(false);
+	const [toastMessage, setToastMessage] = useState<string | null>(null);
 	const lastSyncRequestRef = useRef(0);
 	const bottomRef = useRef<HTMLDivElement>(null);
+	const bubblesContainerRef = useRef<HTMLDivElement>(null);
 	const sleep = useCallback((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)), []);
 
 	const receiverProfile = useContactProfile(client, address, 'keeta');
@@ -269,6 +272,8 @@ export const Conversation: React.FC<ConversationProps> = ({
 		}
 		try {
 			await navigator.clipboard.writeText(message.content);
+			setToastMessage(t('messaging.copy.success'));
+			setTimeout(() => setToastMessage(null), 2000);
 		} catch {
 			alert(t('messaging.copy.error'));
 		}
@@ -758,7 +763,18 @@ export const Conversation: React.FC<ConversationProps> = ({
 				</div>
 			</div>
 
-			<div className="messenger-bubbles-container scrollbar-hide">
+			<div
+				ref={bubblesContainerRef}
+				className="messenger-bubbles-container scrollbar-hide"
+				onScroll={(e) => {
+					const el = e.currentTarget;
+					const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 100;
+					setShowScrollButton(!isNearBottom);
+				}}
+				role="log"
+				aria-label="Conversation messages"
+				aria-live="polite"
+			>
 				{isLoadingMessages ? (
 					<div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
 						<Loader2 size={20} className="animate-spin mb-2" />
@@ -1077,6 +1093,26 @@ export const Conversation: React.FC<ConversationProps> = ({
 					</DialogFooter>
 				</DialogContent>
 			</Dialog>
+			{/* Scroll to bottom button */}
+			{showScrollButton && (
+				<button
+					type="button"
+					className="messenger-scroll-bottom-btn"
+					aria-label="Scroll to newest messages"
+					onClick={() => {
+						bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+						setShowScrollButton(false);
+					}}
+				>
+					<ChevronDown size={20} />
+				</button>
+			)}
+			{/* Toast notification */}
+			{toastMessage && (
+				<div className="messenger-toast" role="status" aria-live="polite">
+					{toastMessage}
+				</div>
+			)}
 		</div>
 	);
 };
