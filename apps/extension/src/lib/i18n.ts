@@ -29,7 +29,18 @@ const EN_MESSAGES = {
 	'messaging.emoji.heart': 'Heart',
 	'messaging.emoji.laugh': 'Laugh',
 	'messaging.emoji.party': 'Celebrate',
-	'messaging.reaction.label': 'Message reaction'
+	'messaging.reaction.label': 'Message reaction',
+	'messaging.empty.title': 'Start a conversation',
+	'messaging.empty.description': 'Send a message to begin chatting',
+	'messaging.status.sending': 'Sending...',
+	'messaging.status.sent': 'Sent',
+	'messaging.status.delivered': 'Delivered',
+	'messaging.status.failed': 'Failed to send',
+	'messaging.retry': 'Retry',
+	'messaging.encrypted': 'Encrypted',
+	'messaging.plaintext': 'Plaintext',
+	'messaging.dateSeparator.today': 'Today',
+	'messaging.dateSeparator.yesterday': 'Yesterday'
 } as const;
 
 type I18nMessages = typeof EN_MESSAGES;
