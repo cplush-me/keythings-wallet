@@ -40,7 +40,8 @@ const EN_MESSAGES = {
 	'messaging.encrypted': 'Encrypted',
 	'messaging.plaintext': 'Plaintext',
 	'messaging.dateSeparator.today': 'Today',
-	'messaging.dateSeparator.yesterday': 'Yesterday'
+	'messaging.dateSeparator.yesterday': 'Yesterday',
+	'messaging.copy.success': 'Copied to clipboard'
 } as const;
 
 type I18nMessages = typeof EN_MESSAGES;
