@@ -612,3 +612,138 @@
     color: var(--text-muted);
     cursor: not-allowed;
 }
+
+/* Date Separator */
+.messenger-date-separator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 0;
+    gap: 12px;
+}
+
+.messenger-date-separator::before,
+.messenger-date-separator::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--glass-border);
+}
+
+.messenger-date-separator-text {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+}
+
+/* Bubble Timestamp */
+.messenger-bubble-time {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    opacity: 0.7;
+}
+
+.messenger-bubble-me .messenger-bubble-time {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+/* Status Icons Row - visible on all own messages */
+.messenger-bubble-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-top: 2px;
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.messenger-bubble-them .messenger-bubble-status-row {
+    color: var(--text-muted);
+}
+
+.messenger-bubble-status-row svg {
+    width: 12px;
+    height: 12px;
+}
+
+/* Failed State */
+.messenger-bubble-failed {
+    background: var(--danger-veil) !important;
+    border: 1px solid var(--danger-border-soft) !important;
+}
+
+.messenger-bubble-failed-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    color: var(--danger);
+    font-size: 11px;
+}
+
+.messenger-retry-btn {
+    background: transparent;
+    border: 1px solid var(--danger);
+    border-radius: var(--radius-pill);
+    padding: 2px 8px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--danger);
+    cursor: pointer;
+    transition: background var(--anim-short) ease;
+}
+
+.messenger-retry-btn:hover {
+    background: var(--danger-veil);
+}
+
+/* Character Counter */
+.messenger-char-counter {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+}
+
+.messenger-char-counter.warning {
+    color: var(--warning);
+}
+
+.messenger-char-counter.danger {
+    color: var(--danger);
+}
+
+/* Empty State */
+.messenger-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 48px 24px;
+    text-align: center;
+    color: var(--text-muted);
+}
+
+.messenger-empty-state-icon {
+    width: 48px;
+    height: 48px;
+    opacity: 0.5;
+}
+
+.messenger-empty-state-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.messenger-empty-state-description {
+    font-size: 13px;
+    color: var(--text-muted);
+    max-width: 220px;
+}

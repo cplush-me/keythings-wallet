@@ -92,7 +92,7 @@ export interface MessageCacheDB {
 	isHidden?: boolean;
 	pinnedAt?: number | null;
 	isOwn: boolean;
-	status: 'sending' | 'sent' | 'delivered';
+	status: 'sending' | 'sent' | 'delivered' | 'failed';
 	isEncrypted?: boolean;        // Whether the message was encrypted
 }
 
