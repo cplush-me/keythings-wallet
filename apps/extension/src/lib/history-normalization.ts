@@ -560,6 +560,10 @@ export const resolveOperationType = (record: HistoryRecordData, _ignoreAccountAd
 		return(trimmed.toUpperCase());
 	}
 
+	if (typeof record.operationType === 'number') {
+		return(numericToCanonicalOperationType(record.operationType));
+	}
+
 	if (typeof record.type === 'number') {
 		return(numericToCanonicalOperationType(record.type));
 	}

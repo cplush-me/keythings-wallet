@@ -85,7 +85,7 @@ export interface MessageCacheDB {
 	network: 'test' | 'main';
 	participantAddress: string;   // Other party (not self)
 	senderAddress: string;
-	content: string;              // Decrypted plaintext
+	content: string;              // Encrypted cache payload (decrypted in background)
 	timestamp: number;
 	replyTo?: string;
 	reaction?: string | null;
@@ -100,7 +100,7 @@ export interface ConversationCacheDB {
 	network: 'test' | 'main';
 	participantAddress: string;
 	participantName?: string;
-	lastMessage: string;
+	lastMessage: string;          // Encrypted cache payload (decrypted in background)
 	lastTimestamp: number;
 	unreadCount: number;
 	updatedAt: number;

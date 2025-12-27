@@ -15,15 +15,13 @@ import {
 	DialogTitle,
 	DropdownMenu,
 	DropdownMenuContent,
+	DropdownMenuGroup,
 	DropdownMenuItem,
 	DropdownMenuSeparator,
-	DropdownMenuSub,
-	DropdownMenuSubContent,
-	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
 	IconButton
 } from '@keythings/extension-ui';
-import { Send, Check, CheckCheck, X, RefreshCw, PanelRight, Minimize2, Loader2, Lock, LockOpen, MessageSquare, AlertCircle, ChevronDown } from 'lucide-react';
+import { Send, Check, CheckCheck, X, RefreshCw, PanelRight, Minimize2, Loader2, Lock, LockOpen, MessageSquare, AlertCircle, ChevronDown, Trash2, Copy, Pin, PinOff, Eye, EyeOff, Quote } from 'lucide-react';
 import { KeetaNet } from '../lib/platform/keetanet-client';
 import { useContactProfile } from '../lib/profile-cache';
 import { secureLogger } from '../lib/secure-logger';
@@ -418,7 +416,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 		}
 	}, []);
 
-	const loadMessages = useCallback(async () => {
+	const loadMessages = useCallback(async (options?: { scrollToBottom?: boolean }) => {
 		if (!normalizedAddress) return;
 		setIsLoadingMessages(true);
 		try {
@@ -435,7 +433,10 @@ export const Conversation: React.FC<ConversationProps> = ({
 				setMessages([]);
 			}
 			await markConversationRead();
-			setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+			// Only scroll to bottom on initial load or when explicitly requested
+			if (options?.scrollToBottom) {
+				setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+			}
 		} catch {
 			setMessages([]);
 		} finally {
@@ -490,7 +491,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 			if (syncResult !== 'rate-limited') {
 				await sleep(200);
 			}
-			await loadMessages();
+			await loadMessages({ scrollToBottom: true });
 		})();
 
 		const intervalMs = 5000;
@@ -887,6 +888,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 					const canDelete = msg.isOwn && !isPending;
 					const canQuote = !msg.isOwn && !isPending;
 					const canCopy = !isHiddenMessage;
+					const canReact = !msg.isOwn && !isPending;
 					const prevMsg = mergedMessages[idx - 1];
 					const showDateSeparator = !prevMsg || !isSameDay(new Date(prevMsg.timestamp), new Date(msg.timestamp));
 					const isFailed = msg.status === 'failed';
@@ -901,6 +903,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 								</div>
 							) : null}
 							<DropdownMenu
+								modal={false}
 								open={contextMenuId === msg.txHash}
 								onOpenChange={(open) => {
 									if (!open) {
@@ -932,22 +935,23 @@ export const Conversation: React.FC<ConversationProps> = ({
 													{msg.reaction}
 												</div>
 											) : null}
-											{/* Timestamp */}
-											<span className="messenger-bubble-time">{formatTime(msg.timestamp)}</span>
-											{/* Status row for own messages */}
-											{msg.isOwn && (
-												<div className="messenger-bubble-status-row">
-													{msg.isEncrypted ? (
-														<Lock size={10} aria-label={t('messaging.encrypted')} />
-													) : (
-														<LockOpen size={10} aria-label={t('messaging.plaintext')} />
-													)}
-													{msg.status === 'sending' && <Loader2 size={10} className="animate-spin" />}
-													{msg.status === 'sent' && <Check size={10} />}
-													{msg.status === 'delivered' && <CheckCheck size={10} />}
-													{msg.status === 'failed' && <AlertCircle size={10} />}
-												</div>
-											)}
+											{/* Status row with timestamp, encryption, and delivery status */}
+											<div className="messenger-bubble-status-row">
+												<span className="messenger-bubble-time">{formatTime(msg.timestamp)}</span>
+												{msg.isOwn && (
+													<>
+														{msg.isEncrypted ? (
+															<Lock size={10} aria-label={t('messaging.encrypted')} />
+														) : (
+															<LockOpen size={10} aria-label={t('messaging.plaintext')} />
+														)}
+														{msg.status === 'sending' && <Loader2 size={10} className="animate-spin" />}
+														{msg.status === 'sent' && <Check size={10} />}
+														{msg.status === 'delivered' && <CheckCheck size={10} />}
+														{msg.status === 'failed' && <AlertCircle size={10} />}
+													</>
+												)}
+											</div>
 											{/* Failed indicator with retry */}
 											{isFailed && (
 												<div className="messenger-bubble-failed-indicator">
@@ -967,99 +971,117 @@ export const Conversation: React.FC<ConversationProps> = ({
 										</div>
 									</div>
 								</DropdownMenuTrigger>
-								<DropdownMenuContent sideOffset={6}>
+								<DropdownMenuContent sideOffset={6} className="messenger-context-menu">
 									{msg.isOwn ? (
 										<>
 											<DropdownMenuItem
+												className="messenger-context-item messenger-context-item--danger"
 												disabled={!canDelete}
 												onSelect={() => {
 													handleRequestDelete(msg);
 												}}
 											>
+												<Trash2 size={16} />
 												{t('messaging.context.delete')}
 											</DropdownMenuItem>
-											<DropdownMenuSeparator />
+											<DropdownMenuSeparator className="messenger-context-separator" />
 											<DropdownMenuItem
+												className="messenger-context-item"
 												disabled={!canCopy}
 												onSelect={() => {
 													setContextMenuId(null);
 													void handleCopyText(msg);
 												}}
 											>
+												<Copy size={16} />
 												{t('messaging.context.copy')}
 											</DropdownMenuItem>
 											<DropdownMenuItem
+												className="messenger-context-item"
 												onSelect={() => {
 													setContextMenuId(null);
 													void handleTogglePinned(msg);
 												}}
 											>
+												{isPinned ? <PinOff size={16} /> : <Pin size={16} />}
 												{isPinned ? t('messaging.context.unpin') : t('messaging.context.pin')}
 											</DropdownMenuItem>
 										</>
 									) : (
 										<>
-											<DropdownMenuSub>
-												<DropdownMenuSubTrigger>{t('messaging.context.react')}</DropdownMenuSubTrigger>
-												<DropdownMenuSubContent>
-													{EMOJI_OPTIONS.map((option) => (
-														<DropdownMenuItem
-															key={option.value}
-															onSelect={() => {
-																setContextMenuId(null);
-																void handleSetReaction(msg, option.value);
-															}}
-															aria-label={t(option.labelKey)}
-														>
-															<span aria-hidden="true">{option.value}</span>
-														</DropdownMenuItem>
-													))}
-													{msg.reaction ? (
-														<>
-															<DropdownMenuSeparator />
+											{canReact ? (
+												<>
+													<DropdownMenuGroup
+														className="messenger-context-reaction-row"
+														aria-label={t('messaging.context.react')}
+													>
+														{EMOJI_OPTIONS.map((option) => (
 															<DropdownMenuItem
+																key={option.value}
+																className="messenger-context-item messenger-context-item--emoji"
 																onSelect={() => {
 																	setContextMenuId(null);
-																	void handleSetReaction(msg, null);
+																	void handleSetReaction(msg, option.value);
 																}}
+																aria-label={t(option.labelKey)}
 															>
-																{t('messaging.context.clearReaction')}
+																<span aria-hidden="true">{option.value}</span>
 															</DropdownMenuItem>
-														</>
+														))}
+													</DropdownMenuGroup>
+													{msg.reaction ? (
+														<DropdownMenuItem
+															className="messenger-context-item"
+															onSelect={() => {
+																setContextMenuId(null);
+																void handleSetReaction(msg, null);
+															}}
+														>
+															{t('messaging.context.clearReaction')}
+														</DropdownMenuItem>
 													) : null}
-												</DropdownMenuSubContent>
-											</DropdownMenuSub>
+													<DropdownMenuSeparator className="messenger-context-separator" />
+												</>
+											) : null}
 											<DropdownMenuItem
+												className="messenger-context-item"
 												onSelect={() => {
 													setContextMenuId(null);
 													void handleToggleHidden(msg);
 												}}
 											>
+												{msg.isHidden ? <Eye size={16} /> : <EyeOff size={16} />}
 												{msg.isHidden ? t('messaging.context.unhide') : t('messaging.context.hide')}
 											</DropdownMenuItem>
 											<DropdownMenuItem
+												className="messenger-context-item"
 												disabled={!canQuote}
 												onSelect={() => {
 													handleQuoteReply(msg);
 												}}
 											>
+												<Quote size={16} />
 												{t('messaging.context.quote')}
 											</DropdownMenuItem>
 											<DropdownMenuItem
+												className="messenger-context-item"
 												disabled={!canCopy}
 												onSelect={() => {
 													setContextMenuId(null);
 													void handleCopyText(msg);
 												}}
 											>
+												<Copy size={16} />
 												{t('messaging.context.copy')}
 											</DropdownMenuItem>
 											<DropdownMenuItem
+												className="messenger-context-item"
 												onSelect={() => {
 													setContextMenuId(null);
 													void handleTogglePinned(msg);
 												}}
 											>
+												{isPinned ? <PinOff size={16} /> : <Pin size={16} />}
 												{isPinned ? t('messaging.context.unpin') : t('messaging.context.pin')}
 											</DropdownMenuItem>
 										</>

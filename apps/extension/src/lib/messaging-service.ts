@@ -1,9 +1,11 @@
 import type { UserClient } from '~/lib/platform/keetanet-client';
 import type { KeetaDatabase, MessageCacheDB } from './db';
-import { fetchHistoryPage, type HistoryRecord } from '@keetanetwork/wallet-core';
+import { fetchHistoryPage } from '@keetanetwork/wallet-core';
 import { normalizeAccountPublicKey } from './public-key-utils';
 import { secureLogger } from './secure-logger';
+import { encryptMessagingCachePayload, readMessagingCachePayload } from './messaging-cache-crypto';
 import { isEncryptedMemo, unpackEncryptedMemo, ed25519SeedToX25519Private } from './messaging-crypto';
+import { safeParseHistoryRecord, type HistoryRecordData } from './history-types';
 
 const REPLAY_WINDOW_MS = 300_000; // 5 minutes – must match wallet-core enforcement
 const MEMO_MAX_LENGTH = 8192; // Defensive bound for memo payload size (allows larger memo envelopes)
@@ -16,15 +18,36 @@ const normaliseAddress = (value: unknown): string => {
 	return (normalised.trim());
 };
 
-const normalizeMemoTimestamp = (value: number | null | undefined): number | null => {
-	if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+const normalizeMemoTimestamp = (value: unknown): number | null => {
+	let numeric: number | null = null;
+
+	if (typeof value === 'number' && Number.isFinite(value)) {
+		numeric = value;
+	} else if (typeof value === 'bigint') {
+		const asNumber = Number(value);
+		if (Number.isFinite(asNumber)) {
+			numeric = asNumber;
+		}
+	} else if (typeof value === 'string') {
+		const trimmed = value.trim();
+		if (trimmed) {
+			const parsed = Number(trimmed);
+			if (Number.isFinite(parsed)) {
+				numeric = parsed;
+			}
+		}
+	}
+
+	if (!numeric || numeric <= 0) {
 		return (null);
 	}
+
+	const truncated = Math.trunc(numeric);
 	// History timestamps can arrive in seconds; normalize to ms when needed.
-	if (value < 1_000_000_000_000) {
-		return (value * 1000);
+	if (truncated < 1_000_000_000_000) {
+		return (truncated * 1000);
 	}
-	return (value);
+	return (truncated);
 };
 
 export class MessagingService {
@@ -62,12 +85,34 @@ export class MessagingService {
 		return ({ content: decrypted, isEncrypted: true });
 	}
 
+	private async encryptCachePayload(plaintext: string, context: string): Promise<string | null> {
+		const encrypted = await encryptMessagingCachePayload(plaintext);
+		if (!encrypted) {
+			secureLogger.warn(`[MessagingSync] Failed to encrypt ${context} payload`);
+		}
+		return (encrypted);
+	}
+
+	private async resolveStoredCachePayload(
+		payload: string
+	): Promise<{ encrypted: string; plaintext: string; migrated: boolean } | null> {
+		const resolved = await readMessagingCachePayload(payload);
+		if (resolved.plaintext === null || resolved.encrypted === null) {
+			return (null);
+		}
+		return ({
+			encrypted: resolved.encrypted,
+			plaintext: resolved.plaintext,
+			migrated: resolved.status === 'legacy'
+		});
+	}
+
 	async syncMessages(limit = 50): Promise<void> {
 		await this.processHistory(limit, this.ownerAddress);
 	}
 
 	private async processHistory(limit: number, accountAddress: string) {
-		let history: HistoryRecord[] = [];
+		let history: HistoryRecordData[] = [];
 		const network: 'test' | 'main' = String(this.client.network) === 'mainnet' ? 'main' : 'test';
 		try {
 			const { records } = await fetchHistoryPage(this.client, {
@@ -75,7 +120,16 @@ export class MessagingService {
 				// For the owner, let wallet-core default to the client's account; for overrides, pass the target.
 				account: accountAddress !== this.ownerAddress ? accountAddress : undefined
 			});
-			history = records;
+			const normalized: typeof history = [];
+			for (const record of records ?? []) {
+				const parsed = safeParseHistoryRecord(record);
+				if (!parsed.ok) {
+					secureLogger.warn('[MessagingSync] Invalid history record', { issues: parsed.issues });
+					continue;
+				}
+				normalized.push(parsed.data);
+			}
+			history = normalized;
 		} catch (e) {
 			secureLogger.error('[MessagingSync] fetchHistoryPage failed', e);
 			return;
@@ -185,12 +239,38 @@ export class MessagingService {
 				}
 
 				if (isOwn) {
+					let encryptedContent: string | null = null;
+					let previewText: string | null = null;
+
+					if (pendingMatch) {
+						const resolved = await this.resolveStoredCachePayload(pendingMatch.content);
+						if (resolved) {
+							encryptedContent = resolved.encrypted;
+							previewText = resolved.plaintext;
+							if (resolved.migrated) {
+								await this.db.messageCache.update(pendingMatch.txHash, {
+									content: resolved.encrypted
+								});
+							}
+						}
+					}
+
+					if (!encryptedContent) {
+						const fallbackText = memoContent;
+						encryptedContent = await this.encryptCachePayload(fallbackText, 'message');
+						previewText = fallbackText;
+					}
+
+					if (!encryptedContent || previewText === null) {
+						continue;
+					}
+
 					const msgEntry: MessageCacheDB = {
 						txHash: recordId,
 						network,
 						participantAddress: otherParty,
 						senderAddress: recordFrom,
-						content: pendingMatch?.content ?? memoContent,
+						content: encryptedContent,
 						timestamp: effectiveTimestamp,
 						isOwn,
 						status: successStatus,
@@ -206,17 +286,21 @@ export class MessagingService {
 					}
 
 					await this.db.messageCache.put(msgEntry);
-					await this.updateConversation(otherParty, msgEntry);
+					await this.updateConversation(otherParty, msgEntry, previewText);
 					continue;
 				}
 
 				const decryptResult = this.decryptMemo(memoContent);
+				const encryptedContent = await this.encryptCachePayload(decryptResult.content, 'message');
+				if (!encryptedContent) {
+					continue;
+				}
 				const msgEntry: MessageCacheDB = {
 					txHash: recordId,
 					network,
 					participantAddress: otherParty,
 					senderAddress: recordFrom,
-					content: decryptResult.content,
+					content: encryptedContent,
 					timestamp: effectiveTimestamp ?? Date.now(),
 					isOwn,
 					status: successStatus,
@@ -232,12 +316,17 @@ export class MessagingService {
 				}
 
 				await this.db.messageCache.put(msgEntry);
-				await this.updateConversation(otherParty, msgEntry);
+				await this.updateConversation(otherParty, msgEntry, decryptResult.content);
 			}
 		});
 	}
 
-	private async updateConversation(participant: string, lastMsg: MessageCacheDB, nameOverride?: string) {
+	private async updateConversation(
+		participant: string,
+		lastMsg: MessageCacheDB,
+		previewText: string,
+		nameOverride?: string
+	) {
 		const network = String(this.client.network) === 'mainnet' ? 'main' : 'test';
 		const existing = await this.db.conversationCache.get([network, participant]);
 		const unreadInc = (!lastMsg.isOwn) ? 1 : 0;
@@ -246,9 +335,13 @@ export class MessagingService {
 		const nextLastTimestamp = existing
 			? Math.max(existing.lastTimestamp, lastMsg.timestamp)
 			: lastMsg.timestamp;
+		const encryptedPreview = await this.encryptCachePayload(previewText.slice(0, 50), 'conversation');
+		if (!encryptedPreview) {
+			return;
+		}
 		const nextLastMessage = existing && lastMsg.timestamp < existing.lastTimestamp
 			? existing.lastMessage
-			: lastMsg.content.slice(0, 50);
+			: encryptedPreview;
 
 		await this.db.conversationCache.put({
 			network: lastMsg.network,

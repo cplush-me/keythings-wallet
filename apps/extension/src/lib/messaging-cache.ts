@@ -65,3 +65,38 @@ export const clearMessagingCache = async (): Promise<void> => {
 		// Ignore cache wipe failures to avoid blocking lock flow.
 	}
 };
+
+const MESSAGE_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const MESSAGE_CACHE_PRUNE_INTERVAL_MS = 5 * 60 * 1000;
+let lastRetentionSweepAt = 0;
+
+export const enforceMessagingCacheRetention = async (): Promise<void> => {
+	const now = Date.now();
+	if (now - lastRetentionSweepAt < MESSAGE_CACHE_PRUNE_INTERVAL_MS) {
+		return;
+	}
+	lastRetentionSweepAt = now;
+
+	const cutoff = now - MESSAGE_CACHE_TTL_MS;
+	try {
+		await db.transaction('rw', db.messageCache, db.conversationCache, async () => {
+			const expiredMessageKeys = await db.messageCache
+				.where('timestamp')
+				.below(cutoff)
+				.primaryKeys();
+			if (expiredMessageKeys.length > 0) {
+				await db.messageCache.bulkDelete(expiredMessageKeys);
+			}
+
+			const expiredConversationKeys = await db.conversationCache
+				.where('updatedAt')
+				.below(cutoff)
+				.primaryKeys();
+			if (expiredConversationKeys.length > 0) {
+				await db.conversationCache.bulkDelete(expiredConversationKeys);
+			}
+		});
+	} catch {
+		// Ignore retention failures to keep messaging responsive.
+	}
+};

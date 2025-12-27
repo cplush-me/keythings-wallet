@@ -38,6 +38,9 @@ export default defineConfig(({ mode }) => {
 				}
 			},
 			cssMinify: 'lightningcss',
+			// Extract CSS to files instead of injecting inline styles at runtime
+			// This is required for Chrome extensions with strict CSP (style-src 'self')
+			cssCodeSplit: false,
 			// Reduce memory usage
 			rollupOptions: {
 				input: {
@@ -117,6 +120,10 @@ export default defineConfig(({ mode }) => {
 		optimizeDeps: {
 			exclude: ['@keythings/extension-ui']
 		},
+		css: {
+			// Enable source maps for development
+			devSourcemap: true
+		},
 		define: {
 			// Define global variables for browser compatibility
 			global: 'globalThis',
@@ -146,6 +153,11 @@ export default defineConfig(({ mode }) => {
 			transformMixedEsModules: true,
 			// Ensure proper module resolution
 			strictRequires: true
+		},
+		// Disable HMR for Chrome extension - React Refresh injects inline styles
+		// that violate CSP `style-src 'self'`
+		server: {
+			hmr: false
 		}
 	});
 });

@@ -16,13 +16,48 @@ export const HistoryRecordSchema = z
 		method: z.unknown().optional(),
 		memo: z.unknown().optional(),
 		external: z.unknown().optional(),
-		timestamp: z.number().optional(),
-		operationType: z.string().optional(),
-		type: z.unknown().optional(),
+		timestamp: z.union([z.number(), z.string(), z.bigint()]).optional(),
+		operationType: z.union([z.string(), z.number()]).optional(),
+		type: z.union([z.string(), z.number()]).optional(),
 		voteStaple: z.unknown().optional(),
 		effects: z.unknown().optional()
 	})
 	.strip();
+
+export const normalizeHistoryTimestamp = (value: unknown): number | null => {
+	if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+		return (Math.trunc(value));
+	}
+
+	if (typeof value === 'bigint' && value > 0n) {
+		const asNumber = Number(value);
+		return (Number.isFinite(asNumber) ? Math.trunc(asNumber) : null);
+	}
+
+	if (typeof value === 'string') {
+		const trimmed = value.trim();
+		if (!trimmed) {
+			return (null);
+		}
+		const parsed = Number(trimmed);
+		if (!Number.isFinite(parsed) || parsed <= 0) {
+			return (null);
+		}
+		return (Math.trunc(parsed));
+	}
+
+	return (null);
+};
+
+export const safeParseHistoryRecord = (
+	value: unknown
+): { ok: true; data: HistoryRecordData } | { ok: false; issues: z.ZodError['issues'] } => {
+	const parsed = HistoryRecordSchema.safeParse(value);
+	if (!parsed.success) {
+		return ({ ok: false, issues: parsed.error.issues });
+	}
+	return ({ ok: true, data: parsed.data });
+};
 
 export const HistoryEntryDbSchema: z.ZodType<HistoryEntryDB> = z
 	.object({
