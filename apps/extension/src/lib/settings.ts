@@ -9,6 +9,7 @@ export type WalletSettings = {
 	language: WalletLanguage;
 	fontFamily: WalletFontFamily;
 	defaultLayout: WalletDefaultLayout;
+	hideMessageTransactions: boolean;
 };
 
 export type WalletTheme = 'dark' | 'dawn';
@@ -22,7 +23,8 @@ export const DEFAULT_WALLET_SETTINGS: WalletSettings = {
 	theme: 'dawn',
 	language: 'en',
 	fontFamily: 'roboto',
-	defaultLayout: 'popup'
+	defaultLayout: 'popup',
+	hideMessageTransactions: true
 };
 
 type SettingsStoragePayload = {
@@ -35,7 +37,8 @@ const WalletSettingsSchema = z.object({
 	theme: z.enum(['dark', 'dawn']).default('dawn'),
 	language: z.enum(['en', 'es', 'fr', 'de']).default('en'),
 	fontFamily: z.enum(['roboto', 'rounded', 'mono']).default('roboto'),
-	defaultLayout: z.enum(['popup', 'sidepanel']).default('popup')
+	defaultLayout: z.enum(['popup', 'sidepanel']).default('popup'),
+	hideMessageTransactions: z.coerce.boolean().default(true)
 });
 
 const isRecord = (value: unknown): value is { [key: string]: unknown } =>

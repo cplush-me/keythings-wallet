@@ -55,6 +55,13 @@
     justify-content: flex-end;
 }
 
+.popup-title-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    margin-left: var(--spacing-sm);
+}
+
 .popup-back-button {
     display: flex;
     align-items: center;
@@ -80,6 +87,51 @@
     font-size: var(--font-size-sm) !important;
     font-weight: 500 !important;
     color: var(--muted) !important;
+}
+
+.history-filter {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.history-filter-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    min-width: 200px;
+    background: var(--surface);
+    border: 1px solid var(--border-stronger);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-card-xl);
+    padding: 4px;
+    z-index: 30;
+    animation: dropdown-slide-in 0.2s ease-out;
+}
+
+.history-filter-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+    width: 100%;
+    padding: var(--spacing-sm) var(--spacing-md);
+    border: none;
+    background: transparent;
+    font-size: var(--font-size-sm);
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    transition: background-color var(--anim-short) ease;
+    border-radius: var(--radius-sm);
+}
+
+.history-filter-option:hover {
+    background: var(--surface-veil-bold);
+}
+
+.history-filter-check {
+    color: var(--muted);
 }
 
 .popup-page-title-main {

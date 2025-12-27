@@ -353,6 +353,7 @@
   border-color: var(--toggle-track-off-bg);
 }
 
+
 .activity-card--clickable {
   cursor: pointer;
 }

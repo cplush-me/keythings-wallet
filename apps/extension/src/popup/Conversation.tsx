@@ -1,10 +1,10 @@
 ﻿import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { db, MessageCacheDB } from '../lib/db';
-import { safeParseMessageCacheEntries } from '../lib/messaging-cache';
+import type { MessageCacheDB } from '../lib/db';
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
 import { useKeeta } from '../lib/keeta-provider';
 import { useUserClient } from '../lib/use-user-client';
 import { base64ToBytes } from '@keetanetwork/wallet-core';
+import { z } from 'zod';
 import {
 	Button,
 	Dialog,
@@ -21,10 +21,7 @@ import {
 	DropdownMenuSubContent,
 	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
-	IconButton,
-	HoverCard,
-	HoverCardTrigger,
-	HoverCardContent
+	IconButton
 } from '@keythings/extension-ui';
 import { Send, Check, CheckCheck, X, RefreshCw, PanelRight, Minimize2, Loader2, Lock, LockOpen, MessageSquare, AlertCircle, ChevronDown } from 'lucide-react';
 import { KeetaNet } from '../lib/platform/keetanet-client';
@@ -33,8 +30,12 @@ import { secureLogger } from '../lib/secure-logger';
 import { KeetaAddressSchema } from '../lib/input-validation';
 import { useI18n, type I18nKey } from '../lib/i18n';
 import { sendRuntimeMessage } from '../lib/runtime-messaging';
+import {
+	MessageListResponseSchema,
+	MutationResponseSchema,
+	HIDDEN_MESSAGE_MARKER
+} from '../lib/messaging-runtime';
 import { createP2PMemo, ENCRYPTED_MEMO_MAX_PLAINTEXT, PLAINTEXT_MEMO_MAX_LENGTH } from '../lib/p2p-memo';
-import { MessagingService } from '../lib/messaging-service';
 
 
 const normaliseAddress = (value: string): string => {
@@ -50,7 +51,79 @@ const EMOJI_OPTIONS = [
 	{ value: '\u{1F389}', labelKey: 'messaging.emoji.party' }
 ] as const;
 
+const REPLAY_WINDOW_MS = 300_000;
+
+const RecipientEncryptionKeySchema = z.string().min(1);
+
+const X25519PublicKeySchema = z
+	.instanceof(Uint8Array)
+	.refine((value) => value.length === 32);
+
+type RecipientEncryptionResult =
+	| { status: 'ok'; key: Uint8Array }
+	| { status: 'missing' }
+	| { status: 'invalid' };
+
+const parseRecipientEncryptionKey = (raw: string | null | undefined): RecipientEncryptionResult => {
+	if (!raw) {
+		return ({ status: 'missing' });
+	}
+
+	const parsed = RecipientEncryptionKeySchema.safeParse(raw);
+	if (!parsed.success) {
+		return ({ status: 'invalid' });
+	}
+
+	try {
+		const bytes = base64ToBytes(parsed.data);
+		const keyParsed = X25519PublicKeySchema.safeParse(bytes);
+		if (!keyParsed.success) {
+			return ({ status: 'invalid' });
+		}
+		return ({ status: 'ok', key: keyParsed.data });
+	} catch {
+		return ({ status: 'invalid' });
+	}
+};
+
 const isPendingTxHash = (txHash: string): boolean => txHash.startsWith('pending_');
+
+const matchesRemoteMessage = (candidate: MessageCacheDB, remote: MessageCacheDB[]): boolean => {
+	for (const msg of remote) {
+		if (msg.txHash === candidate.txHash) {
+			return (true);
+		}
+		if (!candidate.isOwn || !msg.isOwn) {
+			continue;
+		}
+		if (msg.content !== candidate.content) {
+			continue;
+		}
+		if (Math.abs(msg.timestamp - candidate.timestamp) <= REPLAY_WINDOW_MS) {
+			return (true);
+		}
+	}
+	return (false);
+};
+
+const reconcileOptimisticMessages = (
+	optimistic: MessageCacheDB[],
+	remote: MessageCacheDB[]
+): MessageCacheDB[] => optimistic.filter((candidate) => !matchesRemoteMessage(candidate, remote));
+
+const mergeMessages = (remote: MessageCacheDB[], optimistic: MessageCacheDB[]): MessageCacheDB[] => {
+	const merged = [...remote];
+	for (const candidate of optimistic) {
+		if (matchesRemoteMessage(candidate, remote)) {
+			continue;
+		}
+		merged.push(candidate);
+	}
+	return (merged.sort((a, b) => a.timestamp - b.timestamp));
+};
+
+const isMessageHidden = (message: MessageCacheDB): boolean =>
+	Boolean(message.isHidden || message.content === HIDDEN_MESSAGE_MARKER);
 
 const isSameDay = (d1: Date, d2: Date): boolean =>
 	d1.getFullYear() === d2.getFullYear() &&
@@ -74,20 +147,6 @@ const formatDateSeparator = (timestamp: number, t: (key: I18nKey) => string): st
 
 const formatTime = (timestamp: number): string => {
 	return new Date(timestamp).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-};
-
-const debugSink = globalThis as typeof globalThis & { __keetaSendDebug?: Array<unknown> };
-const debugLog = (...args: unknown[]) => {
-	try {
-		if (!Array.isArray(debugSink.__keetaSendDebug)) {
-			debugSink.__keetaSendDebug = [];
-		}
-		debugSink.__keetaSendDebug.push({ ts: Date.now(), args });
-	} catch {
-		// ignore sink errors
-	}
-	// eslint-disable-next-line no-console
-	console.log('[SendDebug]', ...args);
 };
 
 
@@ -153,6 +212,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 	const { client } = useUserClient();
 	const { t } = useI18n();
 	const [messages, setMessages] = useState<MessageCacheDB[]>([]);
+	const [optimisticMessages, setOptimisticMessages] = useState<MessageCacheDB[]>([]);
 	const [inputText, setInputText] = useState('');
 	const [sending, setSending] = useState(false);
 	const [contextMenuId, setContextMenuId] = useState<string | null>(null);
@@ -166,6 +226,10 @@ export const Conversation: React.FC<ConversationProps> = ({
 	const bottomRef = useRef<HTMLDivElement>(null);
 	const bubblesContainerRef = useRef<HTMLDivElement>(null);
 	const sleep = useCallback((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)), []);
+	const mergedMessages = useMemo(
+		() => mergeMessages(messages, optimisticMessages),
+		[messages, optimisticMessages]
+	);
 
 	const receiverProfile = useContactProfile(client, address, 'keeta');
 	const receiverName = (receiverProfile?.displayName && receiverProfile.displayName.trim().length > 0)
@@ -180,58 +244,56 @@ export const Conversation: React.FC<ConversationProps> = ({
 			: `data:image/webp;base64,${receiverProfile.avatar.data}`)
 		: null;
 
+	const recipientEncryption = useMemo(
+		() => parseRecipientEncryptionKey(receiverProfile?.encryptionKey),
+		[receiverProfile?.encryptionKey]
+	);
+	const isEncryptionReady = recipientEncryption.status === 'ok';
+	const maxMemoBytes = isEncryptionReady ? ENCRYPTED_MEMO_MAX_PLAINTEXT : PLAINTEXT_MEMO_MAX_LENGTH;
+	const encryptionWarning =
+		recipientEncryption.status === 'missing'
+			? t('messaging.encryption.missingKey')
+			: recipientEncryption.status === 'invalid'
+				? t('messaging.encryption.invalidKey')
+				: null;
+
 	// Normalize address for DB queries and consistency
 	const normalizedAddress = React.useMemo(() => {
 		const normalised = normalizeAccountPublicKey(address);
 		return normalised ?? address.trim();
 	}, [address]);
 
-	const updateExtensionUnreadBadge = useCallback(async () => {
-		try {
-			const anyUnread = (await db.conversationCache.toArray()).some((conv) => conv.unreadCount > 0);
-			if (typeof chrome !== 'undefined' && chrome.action) {
-				await chrome.action.setBadgeText({ text: anyUnread ? '!' : '' });
-				if (anyUnread) {
-					await chrome.action.setBadgeBackgroundColor({ color: '#FF0000' });
-				}
-			}
-		} catch {
-			// Ignore badge update failures
-		}
-	}, []);
-
 	const markConversationRead = useCallback(async () => {
-		if (!client) return;
-		const network = String(client.network) === 'mainnet' ? 'main' : 'test';
-		const existing = await db.conversationCache.get([network, address]);
-		if (!existing && normalizedAddress !== address) {
-			const fallback = await db.conversationCache.get([network, normalizedAddress]);
-			if (fallback?.unreadCount && fallback.unreadCount > 0) {
-				await db.conversationCache.update([network, normalizedAddress], { unreadCount: 0 });
-				await updateExtensionUnreadBadge();
-			}
+		if (!messagingEnabled) {
 			return;
 		}
-
-		if (existing?.unreadCount && existing.unreadCount > 0) {
-			await db.conversationCache.update([network, address], { unreadCount: 0 });
-			await updateExtensionUnreadBadge();
+		try {
+			const response = await sendRuntimeMessage({
+				type: 'MESSAGE_MARK_READ',
+				participantAddress: normalizedAddress
+			});
+			const parsed = MutationResponseSchema.safeParse(response);
+			if (!parsed.success || !parsed.data.ok) {
+				return;
+			}
+		} catch {
+			// Ignore mark-read failures
 		}
-	}, [address, client, normalizedAddress, updateExtensionUnreadBadge]);
+	}, [messagingEnabled, normalizedAddress]);
 
 	const messageById = useMemo(() => {
 		const map = new Map<string, MessageCacheDB>();
-		for (const msg of messages) {
+		for (const msg of mergedMessages) {
 			map.set(msg.txHash, msg);
 		}
 		return map;
-	}, [messages]);
+	}, [mergedMessages]);
 
 	const replyTarget = replyTargetId ? messageById.get(replyTargetId) ?? null : null;
 
 	const pinnedMessage = useMemo(() => {
 		let pinned: MessageCacheDB | null = null;
-		for (const msg of messages) {
+		for (const msg of mergedMessages) {
 			if (typeof msg.pinnedAt !== 'number') {
 				continue;
 			}
@@ -240,7 +302,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 			}
 		}
 		return pinned;
-	}, [messages]);
+	}, [mergedMessages]);
 
 	const resolveReplySnippet = useCallback((replyTo?: string): string | null => {
 		if (!replyTo) {
@@ -250,24 +312,27 @@ export const Conversation: React.FC<ConversationProps> = ({
 		if (!target) {
 			return t('messaging.replying.unavailable');
 		}
-		if (target.isHidden) {
+		if (isMessageHidden(target)) {
 			return t('messaging.replying.hidden');
 		}
 		return target.content;
 	}, [messageById, t]);
 
 	const getDisplayContent = useCallback((message: MessageCacheDB): string => {
-		return message.isHidden ? t('messaging.hidden.placeholder') : message.content;
+		return isMessageHidden(message) ? t('messaging.hidden.placeholder') : message.content;
 	}, [t]);
 
 	const updateMessageState = useCallback((txHash: string, update: Partial<MessageCacheDB>) => {
 		setMessages((prev) =>
 			prev.map((message) => (message.txHash === txHash ? { ...message, ...update } : message))
 		);
+		setOptimisticMessages((prev) =>
+			prev.map((message) => (message.txHash === txHash ? { ...message, ...update } : message))
+		);
 	}, []);
 
 	const handleCopyText = useCallback(async (message: MessageCacheDB) => {
-		if (message.isHidden) {
+		if (isMessageHidden(message)) {
 			return;
 		}
 		try {
@@ -280,12 +345,19 @@ export const Conversation: React.FC<ConversationProps> = ({
 	}, [t]);
 
 	const handleToggleHidden = useCallback(async (message: MessageCacheDB) => {
-		if (message.isOwn) {
+		if (message.isOwn || isPendingTxHash(message.txHash)) {
 			return;
 		}
-		const nextHidden = !message.isHidden;
+		const nextHidden = !isMessageHidden(message);
 		try {
-			await db.messageCache.update(message.txHash, { isHidden: nextHidden });
+			const response = await sendRuntimeMessage({
+				type: 'MESSAGE_TOGGLE_HIDDEN',
+				txHash: message.txHash
+			});
+			const parsed = MutationResponseSchema.safeParse(response);
+			if (!parsed.success || !parsed.data.ok) {
+				return;
+			}
 			updateMessageState(message.txHash, { isHidden: nextHidden });
 		} catch {
 			// Ignore hide failures to keep UI responsive.
@@ -293,12 +365,20 @@ export const Conversation: React.FC<ConversationProps> = ({
 	}, [updateMessageState]);
 
 	const handleSetReaction = useCallback(async (message: MessageCacheDB, reaction: string | null) => {
-		if (message.isOwn) {
+		if (message.isOwn || isPendingTxHash(message.txHash)) {
 			return;
 		}
 		const nextReaction = reaction && message.reaction === reaction ? null : reaction;
 		try {
-			await db.messageCache.update(message.txHash, { reaction: nextReaction });
+			const response = await sendRuntimeMessage({
+				type: 'MESSAGE_SET_REACTION',
+				txHash: message.txHash,
+				reaction: nextReaction
+			});
+			const parsed = MutationResponseSchema.safeParse(response);
+			if (!parsed.success || !parsed.data.ok) {
+				return;
+			}
 			updateMessageState(message.txHash, { reaction: nextReaction });
 		} catch {
 			// Ignore reaction failures to keep UI responsive.
@@ -306,63 +386,62 @@ export const Conversation: React.FC<ConversationProps> = ({
 	}, [updateMessageState]);
 
 	const handleTogglePinned = useCallback(async (message: MessageCacheDB) => {
+		if (isPendingTxHash(message.txHash)) {
+			return;
+		}
 		const shouldPin = !message.pinnedAt;
 		const pinnedAt = shouldPin ? Date.now() : null;
 		try {
-			await db.transaction('rw', db.messageCache, async () => {
-				if (shouldPin) {
-					const pinnedMessages = messages.filter(
-						(candidate) => candidate.pinnedAt && candidate.txHash !== message.txHash
-					);
-					for (const pinned of pinnedMessages) {
-						await db.messageCache.update(pinned.txHash, { pinnedAt: null });
-					}
-				}
-				await db.messageCache.update(message.txHash, { pinnedAt });
+			const response = await sendRuntimeMessage({
+				type: 'MESSAGE_TOGGLE_PIN',
+				txHash: message.txHash
 			});
+			const parsed = MutationResponseSchema.safeParse(response);
+			if (!parsed.success || !parsed.data.ok) {
+				return;
+			}
 
-			setMessages((prev) =>
-				prev.map((candidate) => {
-					if (candidate.txHash === message.txHash) {
-						return { ...candidate, pinnedAt };
-					}
-					if (shouldPin && candidate.pinnedAt) {
-						return { ...candidate, pinnedAt: null };
-					}
-					return candidate;
-				})
-			);
+			const applyPinnedUpdate = (candidate: MessageCacheDB) => {
+				if (candidate.txHash === message.txHash) {
+					return { ...candidate, pinnedAt };
+				}
+				if (shouldPin && candidate.pinnedAt && candidate.participantAddress === message.participantAddress) {
+					return { ...candidate, pinnedAt: null };
+				}
+				return candidate;
+			};
+
+			setMessages((prev) => prev.map(applyPinnedUpdate));
+			setOptimisticMessages((prev) => prev.map(applyPinnedUpdate));
 		} catch {
 			// Ignore pin failures to keep UI responsive.
 		}
-	}, [messages]);
+	}, []);
 
 	const loadMessages = useCallback(async () => {
-		if (!address) return;
-		secureLogger.debug('[Conversation] Loading messages for:', address);
-		secureLogger.debug('[Conversation] Normalized address:', normalizedAddress);
-
+		if (!normalizedAddress) return;
 		setIsLoadingMessages(true);
-		let msgs = safeParseMessageCacheEntries(await db.messageCache
-			.where('participantAddress')
-			.equals(address)
-			.sortBy('timestamp'));
-
-		secureLogger.debug('[Conversation] Messages found with original address:', msgs.length);
-
-		if (msgs.length === 0 && normalizedAddress !== address) {
-			msgs = safeParseMessageCacheEntries(await db.messageCache
-				.where('participantAddress')
-				.equals(normalizedAddress)
-				.sortBy('timestamp'));
-			secureLogger.debug('[Conversation] Messages found with normalized address:', msgs.length);
+		try {
+			const response = await sendRuntimeMessage({
+				type: 'MESSAGE_LIST',
+				participantAddress: normalizedAddress
+			});
+			const parsed = MessageListResponseSchema.safeParse(response);
+			if (parsed.success && parsed.data.ok) {
+				const nextMessages = parsed.data.messages;
+				setMessages(nextMessages);
+				setOptimisticMessages((prev) => reconcileOptimisticMessages(prev, nextMessages));
+			} else {
+				setMessages([]);
+			}
+			await markConversationRead();
+			setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+		} catch {
+			setMessages([]);
+		} finally {
+			setIsLoadingMessages(false);
 		}
-
-		setMessages(msgs);
-		await markConversationRead();
-		setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
-		setIsLoadingMessages(false);
-	}, [address, normalizedAddress, markConversationRead]);
+	}, [markConversationRead, normalizedAddress]);
 
 	const requestBackgroundSync = useCallback(
 		async (options?: { force?: boolean }): Promise<'ok' | 'rate-limited' | 'error'> => {
@@ -375,53 +454,31 @@ export const Conversation: React.FC<ConversationProps> = ({
 			}
 			lastSyncRequestRef.current = now;
 
-			let rateLimited = false;
 			try {
-				const resp = await sendRuntimeMessage<{ ok?: boolean; error?: string }>({ type: 'MESSAGE_SYNC' });
-				if (resp && resp.ok === false && resp.error === 'rate-limited') {
-					rateLimited = true;
+				const resp = await sendRuntimeMessage({ type: 'MESSAGE_SYNC' });
+				const parsed = MutationResponseSchema.safeParse(resp);
+				if (parsed.success) {
+					if (parsed.data.ok) {
+						return 'ok';
+					}
+					if (parsed.data.error === 'rate-limited') {
+						return 'rate-limited';
+					}
 				}
 			} catch (error) {
 				secureLogger.warn('[Conversation] Background message sync request failed', error);
 				return 'error';
 			}
-
-			// Run a local sync as a fallback to ensure latest memos are ingested
-			try {
-				if (client && account?.publicKeyString) {
-					const ownerAddress = normalizeAccountPublicKey(account.publicKeyString?.toString?.() || '') || '';
-					if (ownerAddress) {
-						// Fetch seed for decryption
-						let ownerSeed: Uint8Array | undefined;
-						try {
-							const seedResponse = await sendRuntimeMessage<{ success: boolean; seed?: number[] }>({ type: 'GET_SEED' });
-							if (seedResponse?.success && seedResponse.seed) {
-								ownerSeed = new Uint8Array(seedResponse.seed);
-							}
-						} catch {
-							// Seed fetch failed, continue without decryption support
-						}
-						const svc = new MessagingService(client, db, ownerAddress, ownerSeed);
-						await svc.syncMessages(50);
-					}
-				}
-			} catch (error) {
-				secureLogger.warn('[Conversation] Local message sync failed', error);
-				return rateLimited ? 'rate-limited' : 'error';
-			}
-
-			if (rateLimited) {
-				return 'rate-limited';
-			}
-			return 'ok';
+			return 'error';
 		},
-		[account?.publicKeyString, client]
+		[messagingEnabled]
 	);
 
 	useEffect(() => {
 		if (!address) return;
 		if (!messagingEnabled) {
 			setMessages([]);
+			setOptimisticMessages([]);
 			setIsLoadingMessages(false);
 			return;
 		}
@@ -453,12 +510,13 @@ export const Conversation: React.FC<ConversationProps> = ({
 	useEffect(() => {
 		if (!address) return;
 		void markConversationRead();
-	}, [address, client, normalizedAddress]);
+	}, [address, markConversationRead]);
 
 	useEffect(() => {
 		setContextMenuId(null);
 		setDeleteTarget(null);
 		setReplyTargetId(null);
+		setOptimisticMessages([]);
 	}, [address]);
 
 	const handleManualRefresh = useCallback(async () => {
@@ -515,17 +573,9 @@ export const Conversation: React.FC<ConversationProps> = ({
 
 	const handleSend = async () => {
 		if (!messagingEnabled) {
-			globalThis.console.log('[Conversation] Send blocked: messaging disabled');
 			return;
 		}
-		globalThis.console.log('[Conversation] handleSend initiated');
 		if (!inputText.trim() || !normalizedAddress || !client || !account) {
-			debugLog('send:precheck-failed', {
-				hasText: !!inputText.trim(),
-				hasAddress: !!normalizedAddress,
-				hasClient: !!client,
-				hasAccount: !!account
-			});
 			return;
 		}
 
@@ -537,19 +587,26 @@ export const Conversation: React.FC<ConversationProps> = ({
 		// 1. Validate Recipient Address
 		const recipientValidation = KeetaAddressSchema.safeParse(normalizedAddress);
 		if (!recipientValidation.success) {
-			globalThis.console.warn('[Conversation] Invalid recipient address');
 			secureLogger.warn('Invalid recipient address');
 			return;
 		}
 		const recipientAddress = recipientValidation.data;
 
+		if (recipientEncryption.status !== 'ok') {
+			const warning = recipientEncryption.status === 'invalid'
+				? t('messaging.encryption.invalidKey')
+				: t('messaging.encryption.missingKey');
+			setToastMessage(warning);
+			setTimeout(() => setToastMessage(null), 2000);
+			return;
+		}
+
 		// 2. Validate Message Length (based on encryption status)
-		const isEncrypted = !!(receiverProfile?.encryptionKey);
-		const maxBytes = isEncrypted ? ENCRYPTED_MEMO_MAX_PLAINTEXT : PLAINTEXT_MEMO_MAX_LENGTH;
+		const isEncrypted = isEncryptionReady;
+		const maxBytes = maxMemoBytes;
 
 		if (new TextEncoder().encode(messageText).length > maxBytes) {
 			// TODO: Show UI error. For now, log and return.
-			globalThis.console.warn(`[Conversation] Message too long: ${new TextEncoder().encode(messageText).length} > ${maxBytes}`);
 			secureLogger.warn(`Message too long (max ${maxBytes} bytes)`);
 			return;
 		}
@@ -567,26 +624,37 @@ export const Conversation: React.FC<ConversationProps> = ({
 			isEncrypted
 		};
 
+		const persistOutgoingStatus = async (status: 'sending' | 'sent' | 'failed') => {
+			try {
+				const response = await sendRuntimeMessage({
+					type: 'MESSAGE_STORE_OUTGOING',
+					txHash: optimisticMsg.txHash,
+					participantAddress: normalizedAddress,
+					content: messageText,
+					timestamp,
+					replyTo: replyToHash,
+					status,
+					isEncrypted
+				});
+				const parsed = MutationResponseSchema.safeParse(response);
+				if (!parsed.success || !parsed.data.ok) {
+					return;
+				}
+			} catch {
+				// Ignore persistence failures to avoid blocking sends.
+			}
+		};
+
+		void persistOutgoingStatus('sending');
+
 		setSending(true);
 
 		try {
-			globalThis.console.log('[Conversation] Optimistic update applied, starting send...');
-			await db.messageCache.put(optimisticMsg);
-			setMessages((prev) => [...prev, optimisticMsg]);
+			setOptimisticMessages((prev) => [...prev, optimisticMsg]);
 			setInputText('');
 			setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
 
-			debugLog('send:start', { recipient: normalizedAddress, timestamp, length: messageText.length });
-
-			// Prepare recipient public key for encryption
-			let recipientX25519Pub: Uint8Array | undefined;
-			if (isEncrypted && receiverProfile?.encryptionKey) {
-				try {
-					recipientX25519Pub = base64ToBytes(receiverProfile.encryptionKey);
-				} catch (err) {
-					secureLogger.warn('Invalid encryption key for recipient', err);
-				}
-			}
+			const recipientX25519Pub = recipientEncryption.key;
 
 			const recipientAccount = KeetaNet.lib.Account.fromPublicKeyString(recipientAddress);
 			const memo = await createP2PMemo({
@@ -595,8 +663,6 @@ export const Conversation: React.FC<ConversationProps> = ({
 				plaintext: messageText,
 				recipientX25519Pub
 			});
-			globalThis.console.log('[Conversation] Memo created:', { length: memo.length });
-			await db.messageCache.update(optimisticMsg.txHash, {});
 
 			const builder = client.initBuilder();
 			if (!builder) {
@@ -614,27 +680,30 @@ export const Conversation: React.FC<ConversationProps> = ({
 
 			const publishResult = await client.publishBuilder(builder);
 			const publishId = extractPublishIdentifier(publishResult);
-			globalThis.console.log('[Conversation] Builder published:', publishId);
-			debugLog('send:published', { publishId });
 
-			await db.messageCache.update(optimisticMsg.txHash, { status: 'sent', txHash: publishId });
-			setMessages((prev) =>
+			const resolvedTxHash = publishId !== 'pending' ? publishId : optimisticMsg.txHash;
+			setOptimisticMessages((prev) =>
 				prev.map((msg) =>
-					msg.txHash === optimisticMsg.txHash ? { ...msg, status: 'sent', txHash: publishId } : msg
+					msg.txHash === optimisticMsg.txHash ? { ...msg, status: 'sent', txHash: resolvedTxHash } : msg
 				)
 			);
+			void persistOutgoingStatus('sent');
 
-			void sendRuntimeMessage({ type: 'MESSAGE_SYNC' }).catch(() => { /* ignore sync failures */ });
+			void (async () => {
+				const syncResult = await requestBackgroundSync({ force: true });
+				if (syncResult !== 'rate-limited') {
+					await sleep(200);
+				}
+				await loadMessages();
+			})().catch(() => { /* ignore sync failures */ });
 		} catch (error) {
-			globalThis.console.error('[Conversation] Send failed:', error);
-			debugLog('send:error', { message: (error as Error)?.message, stack: (error as Error)?.stack });
 			secureLogger.error('[Conversation] Send failed', error);
-			await db.messageCache.update(optimisticMsg.txHash, { status: 'failed' });
-			setMessages((prev) =>
+			setOptimisticMessages((prev) =>
 				prev.map((msg) =>
 					msg.txHash === optimisticMsg.txHash ? { ...msg, status: 'failed' } : msg
 				)
 			);
+			void persistOutgoingStatus('failed');
 		} finally {
 			setSending(false);
 		}
@@ -660,10 +729,17 @@ export const Conversation: React.FC<ConversationProps> = ({
 		if (!message.isOwn || message.status !== 'failed') {
 			return;
 		}
-		// Delete failed message and resubmit by setting input text
 		try {
-			await db.messageCache.delete(message.txHash);
+			const response = await sendRuntimeMessage({
+				type: 'MESSAGE_DELETE',
+				txHash: message.txHash
+			});
+			const parsed = MutationResponseSchema.safeParse(response);
+			if (!parsed.success || !parsed.data.ok) {
+				return;
+			}
 			setMessages((prev) => prev.filter((m) => m.txHash !== message.txHash));
+			setOptimisticMessages((prev) => prev.filter((m) => m.txHash !== message.txHash));
 			setInputText(message.content);
 		} catch {
 			// Ignore deletion errors
@@ -697,41 +773,37 @@ export const Conversation: React.FC<ConversationProps> = ({
 			return;
 		}
 
-		const placeholder = t('messaging.hidden.placeholder');
-
 		try {
-			await db.transaction('rw', db.messageCache, db.conversationCache, async () => {
-				await db.messageCache.update(deleteTarget.txHash, {
-					content: placeholder,
+			const response = await sendRuntimeMessage({
+				type: 'MESSAGE_DELETE',
+				txHash: deleteTarget.txHash
+			});
+			const parsed = MutationResponseSchema.safeParse(response);
+			if (!parsed.success || !parsed.data.ok) {
+				return;
+			}
+
+			if (deleteTarget.status === 'failed') {
+				setMessages((prev) => prev.filter((message) => message.txHash !== deleteTarget.txHash));
+				setOptimisticMessages((prev) => prev.filter((message) => message.txHash !== deleteTarget.txHash));
+			} else {
+				updateMessageState(deleteTarget.txHash, {
+					content: HIDDEN_MESSAGE_MARKER,
 					isHidden: true
 				});
-
-				const conversationKey: [MessageCacheDB['network'], string] = [
-					deleteTarget.network,
-					normalizedAddress
-				];
-				const conversation = await db.conversationCache.get(conversationKey);
-				if (conversation && conversation.lastTimestamp === deleteTarget.timestamp) {
-					await db.conversationCache.update(conversationKey, { lastMessage: placeholder });
-				}
-			});
-
-			updateMessageState(deleteTarget.txHash, {
-				content: placeholder,
-				isHidden: true
-			});
+			}
 		} catch {
 			alert(t('messaging.dialog.delete.error'));
 		} finally {
 			setDeleteTarget(null);
 		}
-	}, [deleteTarget, normalizedAddress, t, updateMessageState]);
+	}, [deleteTarget, t, updateMessageState]);
 
 	// Helper to determine bubble rounding classes based on neighbors
 	const getBubbleRounding = (index: number): string => {
-		const msg = messages[index];
-		const prev = messages[index - 1];
-		const next = messages[index + 1];
+		const msg = mergedMessages[index];
+		const prev = mergedMessages[index - 1];
+		const next = mergedMessages[index + 1];
 
 		const isSameAsPrev = prev && prev.isOwn === msg.isOwn;
 		const isSameAsNext = next && next.isOwn === msg.isOwn;
@@ -799,22 +871,23 @@ export const Conversation: React.FC<ConversationProps> = ({
 						</Button>
 					</div>
 				) : null}
-				{!isLoadingMessages && messages.length === 0 ? (
+				{!isLoadingMessages && mergedMessages.length === 0 ? (
 					<div className="messenger-empty-state">
 						<MessageSquare className="messenger-empty-state-icon" />
 						<div className="messenger-empty-state-title">{t('messaging.empty.title')}</div>
 						<div className="messenger-empty-state-description">{t('messaging.empty.description')}</div>
 					</div>
 				) : null}
-				{messages.map((msg, idx) => {
+				{mergedMessages.map((msg, idx) => {
 					const replySnippet = resolveReplySnippet(msg.replyTo);
 					const displayContent = getDisplayContent(msg);
 					const isPinned = Boolean(msg.pinnedAt);
 					const isPending = isPendingTxHash(msg.txHash);
+					const isHiddenMessage = isMessageHidden(msg);
 					const canDelete = msg.isOwn && !isPending;
 					const canQuote = !msg.isOwn && !isPending;
-					const canCopy = !msg.isHidden;
-					const prevMsg = messages[idx - 1];
+					const canCopy = !isHiddenMessage;
+					const prevMsg = mergedMessages[idx - 1];
 					const showDateSeparator = !prevMsg || !isSameDay(new Date(prevMsg.timestamp), new Date(msg.timestamp));
 					const isFailed = msg.status === 'failed';
 
@@ -850,7 +923,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 													<span className="messenger-reply-text">{replySnippet}</span>
 												</div>
 											) : null}
-											<div className={msg.isHidden ? 'messenger-bubble-hidden' : undefined}>{displayContent}</div>
+											<div className={isHiddenMessage ? 'messenger-bubble-hidden' : undefined}>{displayContent}</div>
 											{msg.reaction ? (
 												<div
 													className="messenger-bubble-reaction"
@@ -1020,6 +1093,12 @@ export const Conversation: React.FC<ConversationProps> = ({
 						</Button>
 					</div>
 				) : null}
+				{encryptionWarning ? (
+					<div className="flex items-center gap-2 text-xs text-danger" role="status" aria-live="polite">
+						<AlertCircle size={12} />
+						<span>{encryptionWarning}</span>
+					</div>
+				) : null}
 				<form
 					className="messenger-composer"
 					onSubmit={(e) => {
@@ -1038,8 +1117,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 						/>
 					</div>
 					{(() => {
-						const isEncrypted = !!(receiverProfile?.encryptionKey);
-						const maxBytes = isEncrypted ? ENCRYPTED_MEMO_MAX_PLAINTEXT : PLAINTEXT_MEMO_MAX_LENGTH;
+						const maxBytes = maxMemoBytes;
 						const byteLength = new TextEncoder().encode(inputText).length;
 						const ratio = byteLength / maxBytes;
 						const counterClass = ratio > 1 ? 'danger' : ratio > 0.8 ? 'warning' : '';
@@ -1053,7 +1131,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 						type="submit"
 						variant="ghost"
 						size="icon"
-						disabled={sending || !inputText.trim()}
+						disabled={sending || !inputText.trim() || !isEncryptionReady}
 						className="messenger-send-btn"
 						aria-label="Send message"
 					>

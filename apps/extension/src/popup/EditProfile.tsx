@@ -18,6 +18,7 @@ import { sanitizeAndReportInput } from '~/lib/ui-security';
 import { getProfileInfo, updateProfile, calculateAvatarBudget, type ProfileInfo } from '~/lib/profile-update';
 import { convertImageSmart, getIconUrlFromResult } from '~/lib/image-to-svg';
 import { sendRuntimeMessage } from '~/lib/runtime-messaging';
+import { parseSeedResponse } from '~/lib/seed-validation';
 import { ed25519SeedToX25519Public } from '~/lib/messaging-crypto';
 import { bytesToBase64 } from '@keetanetwork/wallet-core';
 
@@ -127,9 +128,9 @@ export const EditProfile: React.FC<EditProfileProps> = ({ onBack, onSuccess }) =
 
 		const generateKey = async () => {
 			try {
-				const seedResponse = await sendRuntimeMessage<{ success: boolean; seed?: number[]; error?: string }>({ type: 'GET_SEED' });
-				if (seedResponse?.success && seedResponse.seed) {
-					const seedBytes = new Uint8Array(seedResponse.seed);
+				const seedResponse = await sendRuntimeMessage({ type: 'GET_SEED' });
+				const seedBytes = parseSeedResponse(seedResponse);
+				if (seedBytes) {
 					const x25519Pub = ed25519SeedToX25519Public(seedBytes);
 					setEncryptionKey(bytesToBase64(x25519Pub));
 				}

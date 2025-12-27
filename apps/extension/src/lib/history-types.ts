@@ -14,6 +14,8 @@ export const HistoryRecordSchema = z
 		account: z.unknown().optional(),
 		identifier: z.unknown().optional(),
 		method: z.unknown().optional(),
+		memo: z.unknown().optional(),
+		external: z.unknown().optional(),
 		timestamp: z.number().optional(),
 		operationType: z.string().optional(),
 		type: z.unknown().optional(),

@@ -19,8 +19,23 @@ if (typeof (globalThis as { import?: () => Promise<never> }).import === 'undefin
 import './session-controller';
 import './wallet-provider-handler';
 import { secureLogger } from '../lib/secure-logger';
-import { db, type HistoryEntryDB } from '../lib/db';
-import { sessionController, getUnlockedSeedSnapshot } from './session-controller';
+import { db, type HistoryEntryDB, type MessageCacheDB, type ConversationCacheDB } from '../lib/db';
+import { safeParseConversationCacheEntries, safeParseMessageCacheEntries } from '../lib/messaging-cache';
+import {
+	ConversationListResponseSchema,
+	MessageListResponseSchema,
+	MutationResponseSchema,
+	RuntimeConversationListSchema,
+	RuntimeMessageListSchema,
+	RuntimeMessageMarkReadSchema,
+	RuntimeMessageToggleHiddenSchema,
+	RuntimeMessageSetReactionSchema,
+	RuntimeMessageTogglePinSchema,
+	RuntimeMessageDeleteSchema,
+	RuntimeMessageStoreOutgoingSchema,
+	HIDDEN_MESSAGE_MARKER
+} from '../lib/messaging-runtime';
+import { sessionController } from './session-controller';
 import { UserClient } from '@keetanetwork/keetanet-client';
 import { accountFromSeed, type HistoryRecord, fetchHistoryPage } from '../lib/keeta-sdk-service';
 import { runBackgroundMessageSync } from './background-sync';
@@ -73,6 +88,24 @@ const CERTIFICATE_POLL_RATE_LIMIT_MS = 5_000;
 const historySyncRateLimitBySender = new Map<string, number>();
 const messageSyncRateLimitBySender = new Map<string, number>();
 const certificatePollRateLimitBySender = new Map<string, number>();
+type InboxDebugDetails = { [key: string]: unknown };
+type InboxDebugEntry = { ts: number; label: string; details?: InboxDebugDetails };
+const inboxDebugSink = globalThis as typeof globalThis & { __inboxDebug?: InboxDebugEntry[] };
+const logInboxDebug = (label: string, details?: InboxDebugDetails): void => {
+	try {
+		if (!Array.isArray(inboxDebugSink.__inboxDebug)) {
+			inboxDebugSink.__inboxDebug = [];
+		}
+		inboxDebugSink.__inboxDebug.push({ ts: Date.now(), label, details });
+	} catch {
+		// Ignore debug sink errors.
+	}
+	try {
+		globalThis.console?.log('[InboxDebug]', label, details ?? {});
+	} catch {
+		// Ignore console failures.
+	}
+};
 
 const isRateLimited = (bucket: Map<string, number>, key: string, windowMs: number): boolean => {
 	const now = Date.now();
@@ -97,6 +130,53 @@ const getRateLimitKey = (sender?: chrome.runtime.MessageSender): string => {
 	return ('unknown');
 };
 
+const resolveActiveNetwork = async (): Promise<'test' | 'main' | null> => {
+	const state = await sessionController.getState();
+	if (!state.session || state.session.isLocked) {
+		return (null);
+	}
+	return (state.session.network === 'main' ? 'main' : 'test');
+};
+
+const sendValidatedResponse = (
+	schema: z.ZodType<unknown>,
+	payload: unknown,
+	sendResponse: (response: RuntimeResponse) => void
+): void => {
+	const parsed = schema.safeParse(payload);
+	if (parsed.success) {
+		try {
+			sendResponse(parsed.data as RuntimeResponse);
+		} catch (error) {
+			logInboxDebug('RuntimeMessage:sendResponse:error', {
+				error: error instanceof Error ? error.name : 'unknown'
+			});
+		}
+		return;
+	}
+	try {
+		sendResponse({ ok: false, error: 'invalid-response' });
+	} catch (error) {
+		logInboxDebug('RuntimeMessage:sendResponse:error', {
+			error: error instanceof Error ? error.name : 'unknown'
+		});
+	}
+};
+
+const updateUnreadBadge = async (): Promise<void> => {
+	try {
+		const anyUnread = (await db.conversationCache.toArray()).some((conv) => conv.unreadCount > 0);
+		if (typeof chrome !== 'undefined' && chrome.action) {
+			await chrome.action.setBadgeText({ text: anyUnread ? '!' : '' });
+			if (anyUnread) {
+				await chrome.action.setBadgeBackgroundColor({ color: '#FF0000' });
+			}
+		}
+	} catch {
+		// Ignore badge update failures
+	}
+};
+
 const isTrustedRuntimeSender = (sender?: chrome.runtime.MessageSender): boolean => {
 	if (!sender) {
 		return (false);
@@ -104,6 +184,16 @@ const isTrustedRuntimeSender = (sender?: chrome.runtime.MessageSender): boolean 
 
 	if (sender.id !== chrome.runtime.id) {
 		return (false);
+	}
+
+	// Extension pages (popup/sidepanel/options)
+	if (extensionOrigin) {
+		if (typeof sender.origin === 'string' && sender.origin === extensionOrigin) {
+			return (true);
+		}
+		if (typeof sender.url === 'string' && sender.url.startsWith(extensionOrigin)) {
+			return (true);
+		}
 	}
 
 	// Tab contexts (content scripts / pages)
@@ -122,16 +212,6 @@ const isTrustedRuntimeSender = (sender?: chrome.runtime.MessageSender): boolean 
 			return (tabOrigin === sender.origin);
 		} catch {
 			return (false);
-		}
-	}
-
-	// Extension pages (popup/sidepanel/options)
-	if (extensionOrigin) {
-		if (typeof sender.origin === 'string' && sender.origin === extensionOrigin) {
-			return (true);
-		}
-		if (typeof sender.url === 'string' && sender.url.startsWith(extensionOrigin)) {
-			return (true);
 		}
 	}
 
@@ -174,8 +254,8 @@ type RuntimeResponse =
 	| { ok: true; payload: unknown }
 	| { ok: false; error: string }
 	| { requestId: string; ok: boolean; result?: unknown; error?: string }
-	| { type: 'GET_SEED_RESPONSE'; success: true; seed: number[] }
-	| { type: 'GET_SEED_RESPONSE'; success: false; error: string };
+	| { ok: true; conversations: ConversationCacheDB[] }
+	| { ok: true; messages: MessageCacheDB[] };
 
 const historySyncInFlightByAccount = new Map<string, Promise<void>>();
 
@@ -274,10 +354,6 @@ const RuntimeMessageSyncSchema = z.object({
 	type: z.literal('MESSAGE_SYNC')
 });
 
-const RuntimeGetSeedSchema = z.object({
-	type: z.literal('GET_SEED')
-});
-
 const RuntimeMessageSchema = z.union([
 	RuntimePingMessageSchema,
 	RuntimeTokenCreatedMessageSchema,
@@ -291,7 +367,14 @@ const RuntimeMessageSchema = z.union([
 	RuntimeAnchorFxSwapStatusSchema,
 	RuntimeCertificateStartPollingSchema,
 	RuntimeMessageSyncSchema,
-	RuntimeGetSeedSchema
+	RuntimeConversationListSchema,
+	RuntimeMessageListSchema,
+	RuntimeMessageMarkReadSchema,
+	RuntimeMessageToggleHiddenSchema,
+	RuntimeMessageSetReactionSchema,
+	RuntimeMessageTogglePinSchema,
+	RuntimeMessageDeleteSchema,
+	RuntimeMessageStoreOutgoingSchema
 ]);
 
 type RuntimeMessage = z.infer<typeof RuntimeMessageSchema>;
@@ -1066,6 +1149,10 @@ chrome.runtime.onMessage.addListener(
 		}
 
 		if (!isTrustedRuntimeSender(sender)) {
+			logInboxDebug('RuntimeMessage:untrusted', {
+				type: runtimeMessage.type,
+				hasTab: Boolean(sender?.tab)
+			});
 			secureLogger.warn('Rejected runtime message from untrusted sender', {
 				senderId: sender?.id ?? null,
 				senderOrigin: sender?.origin ?? null
@@ -1266,29 +1353,351 @@ chrome.runtime.onMessage.addListener(
 
 			sendResponse({ ok: true });
 			return (true);
+		} else if (runtimeMessage.type === 'CONVERSATION_LIST') {
+			logInboxDebug('CONVERSATION_LIST:request');
+			void (async () => {
+				const network = await resolveActiveNetwork();
+				if (!network) {
+					logInboxDebug('CONVERSATION_LIST:blocked', { reason: 'wallet-locked' });
+					sendValidatedResponse(
+						ConversationListResponseSchema,
+						{ ok: false, error: 'wallet-locked' },
+						sendResponse
+					);
+					return;
+				}
+
+				const recs = await db.conversationCache.orderBy('updatedAt').reverse().toArray();
+				const filtered = recs.filter((conv) => conv.network === network);
+				const conversations = safeParseConversationCacheEntries(filtered);
+
+				logInboxDebug('CONVERSATION_LIST:response', { count: conversations.length });
+				sendValidatedResponse(
+					ConversationListResponseSchema,
+					{ ok: true, conversations },
+					sendResponse
+				);
+			})();
+			return (true);
+		} else if (runtimeMessage.type === 'MESSAGE_LIST') {
+			logInboxDebug('MESSAGE_LIST:request', {
+				addressLength: runtimeMessage.participantAddress.length
+			});
+			void (async () => {
+				const network = await resolveActiveNetwork();
+				if (!network) {
+					logInboxDebug('MESSAGE_LIST:blocked', { reason: 'wallet-locked' });
+					sendValidatedResponse(
+						MessageListResponseSchema,
+						{ ok: false, error: 'wallet-locked' },
+						sendResponse
+					);
+					return;
+				}
+
+				const normalized =
+					normalizeAccountPublicKey(runtimeMessage.participantAddress) ??
+					runtimeMessage.participantAddress.trim();
+				if (!normalized) {
+					sendValidatedResponse(
+						MessageListResponseSchema,
+						{ ok: false, error: 'invalid-address' },
+						sendResponse
+					);
+					return;
+				}
+
+				const recs = await db.messageCache
+					.where('[network+participantAddress]')
+					.equals([network, normalized])
+					.sortBy('timestamp');
+				const messages = safeParseMessageCacheEntries(recs);
+
+				logInboxDebug('MESSAGE_LIST:response', { count: messages.length });
+				sendValidatedResponse(
+					MessageListResponseSchema,
+					{ ok: true, messages },
+					sendResponse
+				);
+			})();
+			return (true);
+		} else if (runtimeMessage.type === 'MESSAGE_MARK_READ') {
+			void (async () => {
+				const network = await resolveActiveNetwork();
+				if (!network) {
+					sendValidatedResponse(
+						MutationResponseSchema,
+						{ ok: false, error: 'wallet-locked' },
+						sendResponse
+					);
+					return;
+				}
+
+				const normalized =
+					normalizeAccountPublicKey(runtimeMessage.participantAddress) ??
+					runtimeMessage.participantAddress.trim();
+				if (!normalized) {
+					sendValidatedResponse(
+						MutationResponseSchema,
+						{ ok: false, error: 'invalid-address' },
+						sendResponse
+					);
+					return;
+				}
+
+				const candidates = normalized === runtimeMessage.participantAddress
+					? [normalized]
+					: [normalized, runtimeMessage.participantAddress];
+
+				let updated = false;
+				for (const participant of candidates) {
+					const key: [ConversationCacheDB['network'], string] = [network, participant];
+					const existing = await db.conversationCache.get(key);
+					if (existing?.unreadCount && existing.unreadCount > 0) {
+						await db.conversationCache.update(key, { unreadCount: 0 });
+						updated = true;
+						break;
+					}
+				}
+
+				if (updated) {
+					await updateUnreadBadge();
+				}
+
+				sendValidatedResponse(MutationResponseSchema, { ok: true }, sendResponse);
+			})();
+			return (true);
+		} else if (runtimeMessage.type === 'MESSAGE_TOGGLE_HIDDEN') {
+			void (async () => {
+				const message = await db.messageCache.get(runtimeMessage.txHash);
+				if (!message || message.isOwn) {
+					sendValidatedResponse(
+						MutationResponseSchema,
+						{ ok: false, error: 'not-allowed' },
+						sendResponse
+					);
+					return;
+				}
+
+				const nextHidden = !message.isHidden;
+				await db.messageCache.update(message.txHash, { isHidden: nextHidden });
+				sendValidatedResponse(MutationResponseSchema, { ok: true }, sendResponse);
+			})();
+			return (true);
+		} else if (runtimeMessage.type === 'MESSAGE_SET_REACTION') {
+			void (async () => {
+				const message = await db.messageCache.get(runtimeMessage.txHash);
+				if (!message || message.isOwn) {
+					sendValidatedResponse(
+						MutationResponseSchema,
+						{ ok: false, error: 'not-allowed' },
+						sendResponse
+					);
+					return;
+				}
+
+				const nextReaction =
+					runtimeMessage.reaction && message.reaction === runtimeMessage.reaction
+						? null
+						: runtimeMessage.reaction;
+				await db.messageCache.update(message.txHash, { reaction: nextReaction });
+				sendValidatedResponse(MutationResponseSchema, { ok: true }, sendResponse);
+			})();
+			return (true);
+		} else if (runtimeMessage.type === 'MESSAGE_TOGGLE_PIN') {
+			void (async () => {
+				const message = await db.messageCache.get(runtimeMessage.txHash);
+				if (!message) {
+					sendValidatedResponse(
+						MutationResponseSchema,
+						{ ok: false, error: 'not-found' },
+						sendResponse
+					);
+					return;
+				}
+
+				const shouldPin = !message.pinnedAt;
+				const pinnedAt = shouldPin ? Date.now() : null;
+
+				await db.transaction('rw', db.messageCache, async () => {
+					if (shouldPin) {
+						const pinnedMessages = await db.messageCache
+							.where('[network+participantAddress]')
+							.equals([message.network, message.participantAddress])
+							.toArray();
+						for (const pinned of pinnedMessages) {
+							if (pinned.pinnedAt && pinned.txHash !== message.txHash) {
+								await db.messageCache.update(pinned.txHash, { pinnedAt: null });
+							}
+						}
+					}
+					await db.messageCache.update(message.txHash, { pinnedAt });
+				});
+
+				sendValidatedResponse(MutationResponseSchema, { ok: true }, sendResponse);
+			})();
+			return (true);
+		} else if (runtimeMessage.type === 'MESSAGE_STORE_OUTGOING') {
+			void (async () => {
+				const network = await resolveActiveNetwork();
+				if (!network) {
+					sendValidatedResponse(
+						MutationResponseSchema,
+						{ ok: false, error: 'wallet-locked' },
+						sendResponse
+					);
+					return;
+				}
+
+				const state = await sessionController.getState();
+				if (!state.session || state.session.isLocked) {
+					sendValidatedResponse(
+						MutationResponseSchema,
+						{ ok: false, error: 'wallet-locked' },
+						sendResponse
+					);
+					return;
+				}
+
+				const senderAddress =
+					normalizeAccountPublicKey(state.session.account.publicKeyString) ??
+					state.session.account.publicKeyString.trim();
+				if (!senderAddress) {
+					sendValidatedResponse(
+						MutationResponseSchema,
+						{ ok: false, error: 'invalid-sender' },
+						sendResponse
+					);
+					return;
+				}
+
+				const participant =
+					normalizeAccountPublicKey(runtimeMessage.participantAddress) ??
+					runtimeMessage.participantAddress.trim();
+				if (!participant) {
+					sendValidatedResponse(
+						MutationResponseSchema,
+						{ ok: false, error: 'invalid-address' },
+						sendResponse
+					);
+					return;
+				}
+
+				const status = runtimeMessage.status ?? 'sending';
+				const entry: MessageCacheDB = {
+					txHash: runtimeMessage.txHash,
+					network,
+					participantAddress: participant,
+					senderAddress,
+					content: runtimeMessage.content,
+					timestamp: runtimeMessage.timestamp,
+					replyTo: runtimeMessage.replyTo,
+					isOwn: true,
+					status,
+					isEncrypted: runtimeMessage.isEncrypted ?? true
+				};
+
+				await db.transaction('rw', db.messageCache, db.conversationCache, async () => {
+					const existing = await db.messageCache.get(entry.txHash);
+					const nextEntry: MessageCacheDB = {
+						...entry,
+						reaction: existing?.reaction,
+						pinnedAt: existing?.pinnedAt ?? null,
+						isHidden: existing?.isHidden
+					};
+
+					await db.messageCache.put(nextEntry);
+
+					const conversationKey: [ConversationCacheDB['network'], string] = [
+						network,
+						participant
+					];
+					const conversation = await db.conversationCache.get(conversationKey);
+					if (!conversation) {
+						await db.conversationCache.put({
+							network,
+							participantAddress: participant,
+							participantName: undefined,
+							lastMessage: nextEntry.content.slice(0, 50),
+							lastTimestamp: nextEntry.timestamp,
+							unreadCount: 0,
+							updatedAt: nextEntry.timestamp
+						});
+					} else {
+						const nextLastTimestamp = Math.max(conversation.lastTimestamp, nextEntry.timestamp);
+						const nextLastMessage = nextEntry.timestamp >= conversation.lastTimestamp
+							? nextEntry.content.slice(0, 50)
+							: conversation.lastMessage;
+						await db.conversationCache.update(conversationKey, {
+							lastMessage: nextLastMessage,
+							lastTimestamp: nextLastTimestamp,
+							updatedAt: nextLastTimestamp
+						});
+					}
+				});
+
+				sendValidatedResponse(MutationResponseSchema, { ok: true }, sendResponse);
+			})();
+			return (true);
+		} else if (runtimeMessage.type === 'MESSAGE_DELETE') {
+			void (async () => {
+				const message = await db.messageCache.get(runtimeMessage.txHash);
+				if (!message?.isOwn) {
+					sendValidatedResponse(
+						MutationResponseSchema,
+						{ ok: false, error: 'not-allowed' },
+						sendResponse
+					);
+					return;
+				}
+
+				const isPending = message.txHash.startsWith('pending_');
+				if (message.status === 'failed' || isPending) {
+					await db.messageCache.delete(message.txHash);
+					sendValidatedResponse(MutationResponseSchema, { ok: true }, sendResponse);
+					return;
+				}
+
+				await db.transaction('rw', db.messageCache, db.conversationCache, async () => {
+					await db.messageCache.update(message.txHash, {
+						content: HIDDEN_MESSAGE_MARKER,
+						isHidden: true
+					});
+
+					const conversationKey: [MessageCacheDB['network'], string] = [
+						message.network,
+						message.participantAddress
+					];
+					const conversation = await db.conversationCache.get(conversationKey);
+					if (conversation && conversation.lastTimestamp === message.timestamp) {
+						await db.conversationCache.update(conversationKey, {
+							lastMessage: HIDDEN_MESSAGE_MARKER
+						});
+					}
+				});
+
+				sendValidatedResponse(MutationResponseSchema, { ok: true }, sendResponse);
+			})();
+			return (true);
 		} else if (runtimeMessage.type === 'MESSAGE_SYNC') {
+			logInboxDebug('MESSAGE_SYNC:request');
 			const rateKey = getRateLimitKey(sender);
 			if (isRateLimited(messageSyncRateLimitBySender, rateKey, MESSAGE_SYNC_RATE_LIMIT_MS)) {
+				logInboxDebug('MESSAGE_SYNC:rate-limited');
 				sendResponse({ ok: false, error: 'rate-limited' });
 				return (true);
 			}
 
+			logInboxDebug('MESSAGE_SYNC:accepted');
 			sendResponse({ ok: true });
-			void runBackgroundMessageSync().catch((error: unknown) => {
+			void runBackgroundMessageSync().then(() => {
+				logInboxDebug('MESSAGE_SYNC:complete');
+			}).catch((error: unknown) => {
+				logInboxDebug('MESSAGE_SYNC:error', {
+					error: error instanceof Error ? error.name : 'unknown'
+				});
 				secureLogger.warn('[ServiceWorker] MESSAGE_SYNC failed', error);
 			});
-			return (true);
-		} else if (runtimeMessage.type === 'GET_SEED') {
-			// Return the unlocked seed for X25519 key derivation (profile encryption key)
-			// Note: This handler is a fallback - session-controller handles GET_SEED first
-			const seed = getUnlockedSeedSnapshot();
-			if (!seed) {
-				sendResponse({ type: 'GET_SEED_RESPONSE', success: false, error: 'Wallet not unlocked' });
-				return (true);
-			}
-
-			// Return the seed as an array of numbers for safe serialization
-			sendResponse({ type: 'GET_SEED_RESPONSE', success: true, seed: Array.from(seed) });
 			return (true);
 		} else if (runtimeMessage.type === 'CERTIFICATE_START_POLLING') {
 			const rateKey = getRateLimitKey(sender);

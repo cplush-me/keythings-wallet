@@ -16,6 +16,17 @@ const normaliseAddress = (value: unknown): string => {
 	return (normalised.trim());
 };
 
+const normalizeMemoTimestamp = (value: number | null | undefined): number | null => {
+	if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+		return (null);
+	}
+	// History timestamps can arrive in seconds; normalize to ms when needed.
+	if (value < 1_000_000_000_000) {
+		return (value * 1000);
+	}
+	return (value);
+};
+
 export class MessagingService {
 	private recipientX25519Priv: Uint8Array | null = null;
 
@@ -114,10 +125,7 @@ export class MessagingService {
 					continue;
 				}
 
-				const recordTimestamp =
-					typeof record.timestamp === 'number' && Number.isFinite(record.timestamp)
-						? record.timestamp
-						: null;
+				const recordTimestamp = normalizeMemoTimestamp(record.timestamp);
 
 				const existing = await this.db.messageCache.get(recordId);
 				if (existing) {
@@ -170,7 +178,7 @@ export class MessagingService {
 
 				const pendingMatch = await resolvePendingMatch();
 
-				let effectiveTimestamp = recordTimestamp ?? null;
+				let effectiveTimestamp = recordTimestamp;
 				if (!effectiveTimestamp) {
 					secureLogger.warn('[MessagingSync] Record missing timestamp; using now()', { recordId });
 					effectiveTimestamp = Date.now();
@@ -189,7 +197,8 @@ export class MessagingService {
 						replyTo: pendingMatch?.replyTo,
 						reaction: pendingMatch?.reaction,
 						pinnedAt: pendingMatch?.pinnedAt ?? null,
-						isHidden: pendingMatch?.isHidden
+						isHidden: pendingMatch?.isHidden,
+						isEncrypted: pendingMatch?.isEncrypted ?? isEncryptedMemo(memoContent)
 					};
 
 					if (pendingMatch) {
@@ -234,15 +243,21 @@ export class MessagingService {
 		const unreadInc = (!lastMsg.isOwn) ? 1 : 0;
 
 		const unreadCount = (existing?.unreadCount ?? 0) + unreadInc;
+		const nextLastTimestamp = existing
+			? Math.max(existing.lastTimestamp, lastMsg.timestamp)
+			: lastMsg.timestamp;
+		const nextLastMessage = existing && lastMsg.timestamp < existing.lastTimestamp
+			? existing.lastMessage
+			: lastMsg.content.slice(0, 50);
 
 		await this.db.conversationCache.put({
 			network: lastMsg.network,
 			participantAddress: participant,
 			participantName: nameOverride ?? existing?.participantName,
-			lastMessage: lastMsg.content.slice(0, 50),
-			lastTimestamp: lastMsg.timestamp,
+			lastMessage: nextLastMessage,
+			lastTimestamp: nextLastTimestamp,
 			unreadCount: unreadCount,
-			updatedAt: Date.now()
+			updatedAt: nextLastTimestamp
 		});
 
 		if (unreadCount > 0 && typeof chrome !== 'undefined' && chrome.action) {

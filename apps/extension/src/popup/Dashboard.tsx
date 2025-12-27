@@ -68,7 +68,6 @@ import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import { secureLogger } from '~/lib/secure-logger';
 import type { WalletDefaultLayout } from '~/lib/settings';
 import { saveWalletSettings } from '~/lib/settings';
-import { sendRuntimeMessage } from '~/lib/runtime-messaging';
 import { sanitizeAndReportInput } from '~/lib/ui-security';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION, type SlideDirection } from './hooks/useSlidingPanels';
 import ActionButton from './components/ActionButton';
@@ -106,6 +105,24 @@ import {
 } from '~/lib/history-unseen';
 import { z } from 'zod';
 
+type InboxDebugDetails = { [key: string]: unknown };
+type InboxDebugEntry = { ts: number; label: string; details?: InboxDebugDetails };
+const inboxDebugSink = globalThis as typeof globalThis & { __inboxDebug?: InboxDebugEntry[] };
+const logInboxDebug = (label: string, details?: InboxDebugDetails): void => {
+	try {
+		if (!Array.isArray(inboxDebugSink.__inboxDebug)) {
+			inboxDebugSink.__inboxDebug = [];
+		}
+		inboxDebugSink.__inboxDebug.push({ ts: Date.now(), label, details });
+	} catch {
+		// Ignore debug sink errors.
+	}
+	try {
+		globalThis.console?.log('[InboxDebug]', label, details ?? {});
+	} catch {
+		// Ignore console failures.
+	}
+};
 
 const VIEW_TRANSITION_DURATION = SLIDING_PANEL_TRANSITION_DURATION;
 const TOKEN_REFRESH_DEBOUNCE_MS = 5000;
@@ -439,6 +456,7 @@ export default function Dashboard() {
 	const [viewModeFeedback, setViewModeFeedback] = useState<{ type: 'info' | 'error'; message: string } | null>(null);
 	const viewModeFeedbackTimeoutRef = useRef<number | null>(null);
 	const [conversationHeaderActions, setConversationHeaderActions] = useState<React.ReactNode>(null);
+	const [historyHeaderActions, setHistoryHeaderActions] = useState<React.ReactNode>(null);
 	const [messagingEnabled, setMessagingEnabled] = useState(false);
 	const [messagingSessionId, setMessagingSessionId] = useState(0);
 	const [inboxSyncing, setInboxSyncing] = useState(false);
@@ -1092,10 +1110,10 @@ export default function Dashboard() {
 	const handleToggleMessaging = useCallback(() => {
 		setMessagingEnabled((prev) => {
 			const next = !prev;
+			logInboxDebug('Dashboard:toggleMessaging', { next });
 			if (next) {
 				setMessagingSessionId((id) => id + 1);
-				// kick background sync to prime caches
-				void sendRuntimeMessage({ type: 'MESSAGE_SYNC' }).catch(() => {});
+				logInboxDebug('Dashboard:toggleMessaging:deferSync');
 			}
 			return next;
 		});
@@ -1875,8 +1893,12 @@ export default function Dashboard() {
 			return (
 				<PopupShellAction
 					onBack={() => goToView('overview')}
+					rightActions={historyHeaderActions}
 				>
-					<History />
+					<History
+						onHeaderActionsChange={setHistoryHeaderActions}
+						onNavigateToInbox={() => goToView('inbox', { direction: 'backward' })}
+					/>
 				</PopupShellAction>
 			);
 		}
