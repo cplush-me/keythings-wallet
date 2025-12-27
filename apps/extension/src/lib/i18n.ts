@@ -32,6 +32,8 @@ const EN_MESSAGES = {
 	'messaging.reaction.label': 'Message reaction',
 	'messaging.empty.title': 'Start a conversation',
 	'messaging.empty.description': 'Send a message to begin chatting',
+	'messaging.preview.encrypted': 'Encrypted message',
+	'messaging.preview.empty': 'No messages yet',
 	'messaging.status.sending': 'Sending...',
 	'messaging.status.sent': 'Sent',
 	'messaging.status.delivered': 'Delivered',
@@ -39,9 +41,18 @@ const EN_MESSAGES = {
 	'messaging.retry': 'Retry',
 	'messaging.encrypted': 'Encrypted',
 	'messaging.plaintext': 'Plaintext',
+	'messaging.encryption.missingKey': 'Recipient does not support encrypted messaging',
+	'messaging.encryption.invalidKey': 'Recipient encryption key is invalid',
 	'messaging.dateSeparator.today': 'Today',
 	'messaging.dateSeparator.yesterday': 'Yesterday',
-	'messaging.copy.success': 'Copied to clipboard'
+	'messaging.copy.success': 'Copied to clipboard',
+	'history.filter.title': 'History filters',
+	'history.filter.hideMessageTransactions': 'Hide message transactions',
+	'history.filter.hidden.title': 'Messages hidden',
+	'history.filter.hidden.subtitle': 'Sent/received 0.000000001 KTA memos are hidden.',
+	'history.filter.hidden.countLabel': 'message transfers',
+	'history.filter.hidden.badge': 'Filtered',
+	'history.filter.hidden.action': 'Open inbox'
 } as const;
 
 type I18nMessages = typeof EN_MESSAGES;

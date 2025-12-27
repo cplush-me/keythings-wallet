@@ -11,7 +11,10 @@ import {
 	Edit,
 	Shield,
 	ArrowLeftRight,
-	Wallet
+	Wallet,
+	Settings,
+	Check,
+	Mail
 } from 'lucide-react';
 import { db, type HistoryEntryDB } from '~/lib/db';
 import { useTokenService, useBaseTokenInfo, processTokenMetadata, hydrateTokenInfoFromCache, persistTokenInfoToCache, createDefaultTokenInfo, type TokenInfoMap } from '~/lib/token-service';
@@ -19,13 +22,15 @@ import { useTokenService, useBaseTokenInfo, processTokenMetadata, hydrateTokenIn
 import { useTokenBalance } from '~/lib/use-token-balance';
 import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
 import { secureLogger } from '~/lib/secure-logger';
-import { Button } from '@keythings/extension-ui';
+import { Button, IconButton } from '@keythings/extension-ui';
 import {
 	getTokenIconFromMetadata,
 	getTokenIconDataUrl,
+	parseDecimalStringToBigInt,
 	createFallbackTokenIcon,
 	getBaseTokenIcon
 } from '~/lib/keeta-amount-utils';
+import { useI18n } from '~/lib/i18n';
 import SkeletonCard from './components/SkeletonCard';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import {
@@ -45,6 +50,7 @@ import {
 	resolveIdentifierAddressFromRecord,
 	normaliseAnchorStatus,
 	resolveOperationType,
+	toBigIntMaybe,
 	resolveTokenAddressFromRecord,
 	normalizeHistoryRows
 } from '~/lib/history-normalization';
@@ -54,12 +60,14 @@ import {
 	buildHistoryUnseenScopeKey,
 	defaultHistoryUnseenState
 } from '~/lib/history-unseen';
+import { getWalletSettings, saveWalletSettings } from '~/lib/settings';
 
 const shorten = (value: string): string =>
 	value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
 
 const INITIAL_HISTORY_LIMIT = 25;
 const HISTORY_LIMIT_STEP = 25;
+const MESSAGE_KTA_ATOMS = 1n;
 
 const getOperationIcon = (operationType: string, incoming: boolean) => {
 	switch (operationType) {
@@ -96,10 +104,17 @@ const HistoryCardSkeleton: React.FC = () => (
 	/>
 );
 
-const History: React.FC = () => {
+interface HistoryProps {
+	onHeaderActionsChange?: (actions: React.ReactNode | null) => void;
+	onNavigateToInbox?: () => void;
+}
+
+const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToInbox }) => {
 	const { accountPublicKey, baseTokenAddress, network, getTokenMetadata, buildTokenCacheKey } = useTokenService();
 	const baseTokenInfo = useBaseTokenInfo();
 	const { formatBalance } = useTokenBalance();
+	const { t } = useI18n();
+	const baseTokenDecimalPlaces = baseTokenInfo?.decimalPlaces ?? 9;
 
 	const accountAddress = normalizeAccountPublicKey(accountPublicKey) ?? '';
 
@@ -128,6 +143,118 @@ const History: React.FC = () => {
 
 	const [lastSeenTimestamp, setLastSeenTimestamp] = useState<number | null>(null);
 	const [hoveredIds, setHoveredIds] = useState<Set<string>>(new Set());
+	const [hideMessageTransactions, setHideMessageTransactions] = useState(true);
+	const [isFilterMenuOpen, setIsFilterMenuOpen] = useState(false);
+	const filterMenuRef = React.useRef<HTMLDivElement | null>(null);
+
+	const baseTokenTicker = useMemo(
+		() => (baseTokenAddress ? tokenInfoMap[baseTokenAddress]?.ticker ?? 'KTA' : undefined),
+		[baseTokenAddress, tokenInfoMap]
+	);
+	const baseTokenAddressLower = baseTokenAddress ? baseTokenAddress.toLowerCase() : null;
+	const messageTokenIconSrc = useMemo(() => {
+		const fallback = createFallbackTokenIcon('KTA');
+		const icon = getBaseTokenIcon() ?? fallback;
+		const src = getTokenIconDataUrl(icon);
+		return src && src.length > 0 ? src : null;
+	}, []);
+
+	useEffect(() => {
+		let active = true;
+		getWalletSettings()
+			.then((settings) => {
+				if (active) {
+					setHideMessageTransactions(settings.hideMessageTransactions);
+				}
+			})
+			.catch((error) => {
+				secureLogger.warn('[History] Failed to load history filter settings', error);
+			});
+
+		return () => {
+			active = false;
+		};
+	}, []);
+
+	const handleToggleHideMessages = useCallback((next: boolean) => {
+		setHideMessageTransactions(next);
+		void saveWalletSettings({ hideMessageTransactions: next }).catch((error) => {
+			secureLogger.warn('[History] Failed to persist history filter settings', error);
+		});
+	}, []);
+
+	useEffect(() => {
+		if (!isFilterMenuOpen) {
+			return;
+		}
+
+		const handleClickOutside = (event: MouseEvent) => {
+			if (filterMenuRef.current && !filterMenuRef.current.contains(event.target as Node)) {
+				setIsFilterMenuOpen(false);
+			}
+		};
+
+		const handleEscape = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') {
+				setIsFilterMenuOpen(false);
+			}
+		};
+
+		document.addEventListener('mousedown', handleClickOutside);
+		document.addEventListener('keydown', handleEscape);
+
+		return () => {
+			document.removeEventListener('mousedown', handleClickOutside);
+			document.removeEventListener('keydown', handleEscape);
+		};
+	}, [isFilterMenuOpen]);
+
+	const historyHeaderActions = useMemo(
+		() => (
+			<div className="history-filter" ref={filterMenuRef}>
+				<IconButton
+					size="sm"
+					variant="ghost"
+					className="h-auto w-auto p-1 bg-transparent border-0 shadow-none text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:outline-none focus-visible:ring-0"
+					aria-label={t('history.filter.title')}
+					aria-haspopup="menu"
+					aria-expanded={isFilterMenuOpen}
+					onClick={() => setIsFilterMenuOpen((prev) => !prev)}
+				>
+					<Settings size={16} />
+				</IconButton>
+				{isFilterMenuOpen ? (
+					<div className="history-filter-menu" role="menu">
+						<button
+							type="button"
+							className="history-filter-option"
+							onClick={() => {
+								handleToggleHideMessages(!hideMessageTransactions);
+								setIsFilterMenuOpen(false);
+							}}
+							role="menuitemcheckbox"
+							aria-checked={hideMessageTransactions}
+						>
+							<span>{t('history.filter.hideMessageTransactions')}</span>
+							{hideMessageTransactions ? <Check size={14} className="history-filter-check" /> : null}
+						</button>
+					</div>
+				) : null}
+			</div>
+		),
+		[handleToggleHideMessages, hideMessageTransactions, isFilterMenuOpen, t]
+	);
+
+	useEffect(() => {
+		if (!onHeaderActionsChange) {
+			return;
+		}
+
+		onHeaderActionsChange(historyHeaderActions);
+		return () => {
+			onHeaderActionsChange(null);
+		};
+	}, [historyHeaderActions, onHeaderActionsChange]);
 
 	useEffect(() => {
 		if (!normalizedNetwork || !accountAddress) return;
@@ -307,6 +434,7 @@ const History: React.FC = () => {
 	);
 
 	const rawHistory = rawData?.history;
+	const rawHistoryCount = rawHistory?.length ?? 0;
 	const hasMore = rawData?.syncState?.hasMore ?? false;
 	const totalCount = rawData?.totalCount ?? 0;
 	const hasMoreLocal = totalCount > visibleLimit;
@@ -363,6 +491,76 @@ const History: React.FC = () => {
 		}
 	}, [isLoadingMore, hasMore, canRequestNetworkMore]);
 
+	const isMessageTransaction = useCallback(
+		(record: HistoryRecordData): boolean => {
+			const memo =
+				typeof record.external === 'string'
+					? record.external
+					: typeof record.memo === 'string'
+						? record.memo
+						: null;
+			if (!memo || !memo.trim()) {
+				return false;
+			}
+
+			const opType = resolveOperationType(record);
+			if (opType !== 'SEND' && opType !== 'RECEIVE') {
+				return false;
+			}
+
+			if (baseTokenAddressLower) {
+				const tokenAddress = resolveTokenAddressFromRecord(
+					record,
+					baseTokenAddress ?? undefined,
+					accountAddress,
+					baseTokenTicker
+				);
+				if (!tokenAddress) {
+					return false;
+				}
+				if (tokenAddress.toLowerCase() !== baseTokenAddressLower) {
+					return false;
+				}
+			} else {
+				return false;
+			}
+
+			const rawAmount = record.amount;
+			const parsedAmount = toBigIntMaybe(rawAmount);
+			if (parsedAmount !== null) {
+				return parsedAmount === MESSAGE_KTA_ATOMS;
+			}
+
+			if (typeof rawAmount === 'number' && Number.isFinite(rawAmount)) {
+				return Math.abs(rawAmount - 0.000000001) < 1e-12;
+			}
+
+			if (typeof rawAmount === 'string') {
+				const trimmedAmount = rawAmount.trim();
+				if (!trimmedAmount) {
+					return false;
+				}
+				if (trimmedAmount.includes('.')) {
+					try {
+						const decimalAmount = parseDecimalStringToBigInt(trimmedAmount, baseTokenDecimalPlaces);
+						return decimalAmount === MESSAGE_KTA_ATOMS;
+					} catch {
+						return false;
+					}
+				}
+			}
+
+			return false;
+		},
+		[
+			accountAddress,
+			baseTokenAddress,
+			baseTokenAddressLower,
+			baseTokenDecimalPlaces,
+			baseTokenTicker
+		]
+	);
+
 	const validatedEntries: ValidatedHistoryEntry[] = useMemo(() => {
 		if (!rawHistory || !rawHistory.length) {
 			return [];
@@ -389,8 +587,22 @@ const History: React.FC = () => {
 		return entries;
 	}, [rawHistory]);
 
+	const filteredEntries: ValidatedHistoryEntry[] = useMemo(() => {
+		if (!hideMessageTransactions) {
+			return validatedEntries;
+		}
+		return validatedEntries.filter((entry) => !isMessageTransaction(entry.data));
+	}, [hideMessageTransactions, isMessageTransaction, validatedEntries]);
+
+	const filteredMessageCount = useMemo(() => {
+		if (!hideMessageTransactions) {
+			return 0;
+		}
+		return Math.max(0, validatedEntries.length - filteredEntries.length);
+	}, [filteredEntries.length, hideMessageTransactions, validatedEntries.length]);
+
 	useEffect(() => {
-		if (!validatedEntries.length || !getTokenMetadata) {
+		if (!filteredEntries.length || !getTokenMetadata) {
 			return;
 		}
 
@@ -410,9 +622,7 @@ const History: React.FC = () => {
 			}
 		}
 
-		const baseTokenTicker = baseTokenAddress ? tokenInfoMap[baseTokenAddress]?.ticker ?? 'KTA' : undefined;
-
-		for (const entry of validatedEntries) {
+		for (const entry of filteredEntries) {
 			const tokenAddress = resolveTokenAddressFromRecord(
 				entry.data,
 				baseTokenAddress ?? undefined,
@@ -484,19 +694,19 @@ const History: React.FC = () => {
 		};
 
 		void fetchMissing();
-	}, [validatedEntries, baseTokenAddress, getTokenMetadata, tokenCacheKey, tokenInfoMap, accountAddress]);
+	}, [filteredEntries, baseTokenAddress, getTokenMetadata, tokenCacheKey, tokenInfoMap, accountAddress]);
 
 	const rows: HistoryRow[] = useMemo(
 		() =>
 			normalizeHistoryRows({
-				entries: validatedEntries,
+				entries: filteredEntries,
 				accountAddress,
 				baseTokenAddress,
 				baseTokenInfo,
 				tokenInfoMap,
 				formatBalance
 			}),
-		[validatedEntries, accountAddress, baseTokenAddress, baseTokenInfo, tokenInfoMap, formatBalance]
+		[filteredEntries, accountAddress, baseTokenAddress, baseTokenInfo, tokenInfoMap, formatBalance]
 	);
 
 	const accountBase = useMemo(() => {
@@ -533,13 +743,13 @@ const History: React.FC = () => {
 		if (isLoadingMore) {
 			// Store current count when loading starts
 			if (previousRowCountRef.current === 0) {
-				previousRowCountRef.current = rows.length;
-				secureLogger.debug('[History] Stored initial row count for Load More', { count: rows.length });
-			} else if (rows.length > previousRowCountRef.current) {
+				previousRowCountRef.current = rawHistoryCount;
+				secureLogger.debug('[History] Stored initial row count for Load More', { count: rawHistoryCount });
+			} else if (rawHistoryCount > previousRowCountRef.current) {
 				// New rows detected!
 				secureLogger.debug('[History] New rows loaded, resetting loading state', {
 					previousCount: previousRowCountRef.current,
-					newCount: rows.length
+					newCount: rawHistoryCount
 				});
 
 				// Clear the timeout since we got new data
@@ -552,7 +762,7 @@ const History: React.FC = () => {
 				setIsLoadingMore(false);
 			}
 		}
-	}, [rows.length, isLoadingMore]);
+	}, [rawHistoryCount, isLoadingMore]);
 
 	const renderHistoryCard = (row: HistoryRow, index: number) => {
 		const counterparty = row.direction === 'in' ? row.from : row.to;
@@ -778,6 +988,11 @@ const History: React.FC = () => {
 		);
 	};
 
+	const showFilteredNotice = hideMessageTransactions && filteredMessageCount > 0;
+	const handleFilteredNoticeClick = useCallback(() => {
+		onNavigateToInbox?.();
+	}, [onNavigateToInbox]);
+
 	return (
 		<>
 			<PopupPageHeader
@@ -901,10 +1116,53 @@ const History: React.FC = () => {
 					)}
 					{loading || isInitialLoad ? (
 						skeletonItems
-					) : rows.length === 0 ? (
+					) : rows.length === 0 && !showFilteredNotice ? (
 						<div className="virtual-table-empty">No history found</div>
 					) : (
 						<>
+							{showFilteredNotice ? (
+								<div
+									className="activity-card activity-card--clickable"
+									role="button"
+									tabIndex={0}
+									onClick={handleFilteredNoticeClick}
+									onKeyDown={(event) => {
+										if (event.key === 'Enter' || event.key === ' ') {
+											event.preventDefault();
+											handleFilteredNoticeClick();
+										}
+									}}
+									aria-label={t('history.filter.hidden.action')}
+								>
+									<div className="activity-card-icon" aria-hidden="true">
+										{messageTokenIconSrc ? <img src={messageTokenIconSrc} alt="KTA icon" /> : null}
+									</div>
+									<div className="activity-card-meta">
+										<div className="activity-card-header">
+											<div className="activity-card-type">
+												<div className="activity-card-icon-wrapper">
+													<Mail size={12} className="text-warning" />
+												</div>
+												<span className="activity-card-operation">{t('history.filter.hidden.title')}</span>
+												<span className="activity-card-age">{t('history.filter.hidden.badge')}</span>
+											</div>
+										</div>
+										<div className="activity-card-second-row">
+											<div className="activity-card-addresses">
+												<div className="activity-card-address">
+													<span className="activity-card-text">{t('history.filter.hidden.subtitle')}</span>
+												</div>
+											</div>
+											<div className="activity-card-amount">
+												<div className="activity-card-amount-value text-muted">
+													<span className="activity-card-amount-number">{filteredMessageCount}</span>
+													<span className="activity-card-token text-muted">{t('history.filter.hidden.countLabel')}</span>
+												</div>
+											</div>
+										</div>
+									</div>
+								</div>
+							) : null}
 							{rows.map((row, index) => renderHistoryCard(row, index))}
 							{isLoadingMore && (
 								<>
@@ -913,7 +1171,7 @@ const History: React.FC = () => {
 									))}
 								</>
 							)}
-							{!loading && rows.length > 0 && (
+							{!loading && (rows.length > 0 || showFilteredNotice) && (
 								<>
 									{hasMoreLocal ? (
 										<div className="virtualized-list-end">

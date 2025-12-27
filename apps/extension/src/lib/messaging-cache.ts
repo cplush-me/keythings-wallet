@@ -3,9 +3,9 @@ import type { ConversationCacheDB, MessageCacheDB } from './db';
 import { db } from './db';
 
 const NetworkSchema = z.enum(['test', 'main']);
-const MessageStatusSchema = z.enum(['sending', 'sent', 'delivered']);
+const MessageStatusSchema = z.enum(['sending', 'sent', 'delivered', 'failed']);
 
-const MessageCacheSchema = z
+export const MessageCacheSchema = z
 	.object({
 		txHash: z.string().min(1),
 		network: NetworkSchema,
@@ -18,11 +18,12 @@ const MessageCacheSchema = z
 		isHidden: z.boolean().optional(),
 		pinnedAt: z.number().nonnegative().nullable().optional(),
 		isOwn: z.boolean(),
-		status: MessageStatusSchema
+		status: MessageStatusSchema,
+		isEncrypted: z.boolean().optional()
 	})
 	.strip();
 
-const ConversationCacheSchema = z
+export const ConversationCacheSchema = z
 	.object({
 		network: NetworkSchema,
 		participantAddress: z.string().min(1),

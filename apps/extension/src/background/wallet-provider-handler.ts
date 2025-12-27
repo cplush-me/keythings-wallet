@@ -1788,6 +1788,19 @@ class WalletProviderHandler {
 					if (messageType === 'GET_SEED') {
 						return (false); // Session controller handles GET_SEED
 					}
+					if ([
+						'CONVERSATION_LIST',
+						'MESSAGE_LIST',
+						'MESSAGE_MARK_READ',
+						'MESSAGE_TOGGLE_HIDDEN',
+						'MESSAGE_SET_REACTION',
+						'MESSAGE_TOGGLE_PIN',
+						'MESSAGE_DELETE',
+						'MESSAGE_SYNC',
+						'MESSAGE_STORE_OUTGOING'
+					].includes(messageType)) {
+						return (false); // Service worker handles inbox messaging
+					}
 				}
 
 				this.handleRuntimeMessage(message, sender, sendResponse).catch((error: unknown) => {

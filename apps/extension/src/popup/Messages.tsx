@@ -2,16 +2,20 @@
 import type { ReactNode } from 'react';
 
 import type { UserClient } from '~/lib/platform/keetanet-client';
-import { db, type ConversationCacheDB } from '../lib/db';
-import { safeParseConversationCacheEntries } from '../lib/messaging-cache';
+import type { ConversationCacheDB } from '../lib/db';
 import { Search, MessageSquare, Users, Loader2 } from 'lucide-react';
 import { Button } from '@keythings/extension-ui';
 import { getContacts, type ContactRecord } from '~/lib/contacts';
 import { useContactProfile } from '~/lib/profile-cache';
 import { useUserClient } from '~/lib/use-user-client';
 import { timeAgo } from '~/lib/history-types';
-import { MessagingService } from '../lib/messaging-service';
+import { isEncryptedMemo } from '~/lib/messaging-crypto';
 import { sendRuntimeMessage } from '../lib/runtime-messaging';
+import {
+	ConversationListResponseSchema,
+	MutationResponseSchema,
+	HIDDEN_MESSAGE_MARKER
+} from '../lib/messaging-runtime';
 import { getNetworkIconUrl, NETWORK_ICONS } from './lib/assets';
 import { useI18n } from '~/lib/i18n';
 
@@ -25,6 +29,39 @@ interface MessagesProps {
 }
 
 const getContactNetworkIconUrl = (network?: string) => getNetworkIconUrl(network || '') ?? NETWORK_ICONS.keeta;
+
+type InboxDebugDetails = { [key: string]: unknown };
+type InboxDebugEntry = { ts: number; label: string; details?: InboxDebugDetails };
+const inboxDebugSink = globalThis as typeof globalThis & { __inboxDebug?: InboxDebugEntry[] };
+const logInboxDebug = (label: string, details?: InboxDebugDetails): void => {
+	try {
+		if (!Array.isArray(inboxDebugSink.__inboxDebug)) {
+			inboxDebugSink.__inboxDebug = [];
+		}
+		inboxDebugSink.__inboxDebug.push({ ts: Date.now(), label, details });
+	} catch {
+		// Ignore debug sink errors.
+	}
+	try {
+		globalThis.console?.log('[InboxDebug]', label, details ?? {});
+	} catch {
+		// Ignore console failures.
+	}
+};
+
+const describeRuntimeResponse = (response: unknown): InboxDebugDetails => {
+	if (response === undefined) {
+		return { hasResponse: false };
+	}
+	if (response === null) {
+		return { hasResponse: true, responseType: 'null' };
+	}
+	if (typeof response === 'object') {
+		const keys = Object.keys(response as { [key: string]: unknown });
+		return { hasResponse: true, responseType: 'object', keys };
+	}
+	return { hasResponse: true, responseType: typeof response };
+};
 
 // Format address for display - show keeta_ prefix nicely
 const formatAddress = (address: string): string => {
@@ -45,6 +82,14 @@ const ChatListItem: React.FC<{
 	t: ReturnType<typeof useI18n>['t'];
 }> = React.memo(({ client, conv, onClick, t }) => {
 	const profile = useContactProfile(client, conv.participantAddress, 'keeta');
+	const lastTimestamp = conv.lastTimestamp < 1_000_000_000_000
+		? conv.lastTimestamp * 1000
+		: conv.lastTimestamp;
+	const previewText = conv.lastMessage === HIDDEN_MESSAGE_MARKER
+		? t('messaging.hidden.placeholder')
+		: isEncryptedMemo(conv.lastMessage)
+			? t('messaging.preview.encrypted')
+			: (conv.lastMessage || t('messaging.preview.empty'));
 
 	const hasDisplayName = profile?.displayName && profile.displayName !== 'Anonymous';
 	const displayName = hasDisplayName
@@ -80,12 +125,12 @@ const ChatListItem: React.FC<{
 						{displayName}
 					</h3>
 					<span className="messenger-chat-time">
-						{timeAgo(conv.updatedAt)}
+						{timeAgo(lastTimestamp)}
 					</span>
 				</div>
 				<div className="messenger-chat-preview">
 					<p className="messenger-chat-last-msg">
-						{conv.lastMessage || 'No messages yet'}
+						{previewText}
 					</p>
 					{conv.unreadCount > 0 && (
 						<div className="messenger-unread-badge">
@@ -198,65 +243,158 @@ export const Messages: React.FC<MessagesProps> = ({
 	const lastSyncAtRef = React.useRef(0);
 
 	const loadData = useCallback(async () => {
-		if (!accountAddress) return;
+		if (!accountAddress) {
+			logInboxDebug('Messages:loadData:skipped', {
+				reason: 'missing-account',
+				tab: activeTab
+			});
+			return;
+		}
+		logInboxDebug('Messages:loadData:start', {
+			tab: activeTab,
+			hasAccount: true,
+			messagingEnabled
+		});
 		setLoading(true);
 		try {
 			if (activeTab === 'chats') {
-				const recs = await db.conversationCache.orderBy('updatedAt').reverse().toArray();
-				setConversations(safeParseConversationCacheEntries(recs));
+				const response = await sendRuntimeMessage({ type: 'CONVERSATION_LIST' });
+				logInboxDebug('Messages:loadData:raw', describeRuntimeResponse(response));
+				const parsed = ConversationListResponseSchema.safeParse(response);
+				let ok = false;
+				let conversations: ConversationCacheDB[] = [];
+				let error: string | undefined = undefined;
+				if (parsed.success) {
+					if (parsed.data.ok) {
+						ok = true;
+						conversations = parsed.data.conversations;
+					} else {
+						error = parsed.data.error ?? 'unknown';
+					}
+				} else {
+					error = 'parse-failed';
+				}
+				const count = conversations.length;
+				logInboxDebug('Messages:loadData:conversations', { ok, count, error });
+				if (ok) {
+					setConversations(conversations);
+				} else {
+					setConversations([]);
+				}
 			} else {
 				const list = await getContacts();
 				list.sort((a, b) => a.name.localeCompare(b.name));
 				setContacts(list);
+				logInboxDebug('Messages:loadData:contacts', { count: list.length });
+			}
+		} catch {
+			logInboxDebug('Messages:loadData:error', { tab: activeTab });
+			if (activeTab === 'chats') {
+				setConversations([]);
+			} else {
+				setContacts([]);
 			}
 		} finally {
 			setLoading(false);
 		}
-	}, [accountAddress, activeTab]);
+	}, [accountAddress, activeTab, messagingEnabled]);
 
 	const syncMessages = useCallback(async () => {
-		if (!client || !accountAddress || !messagingEnabled) return;
+		if (!client || !accountAddress || !messagingEnabled) {
+			logInboxDebug('Messages:syncMessages:skipped', {
+				hasClient: Boolean(client),
+				hasAccount: Boolean(accountAddress),
+				messagingEnabled
+			});
+			return;
+		}
 
 		const now = Date.now();
 		if (now - lastSyncAtRef.current < 15000) {
+			logInboxDebug('Messages:syncMessages:cooldown');
 			return;
 		}
 
 		// Use a ref to prevent concurrent syncs without triggering re-renders
-		if (syncingRef.current) return;
+		if (syncingRef.current) {
+			logInboxDebug('Messages:syncMessages:in-flight');
+			return;
+		}
+
+		syncingRef.current = true;
+		setSyncing(true);
+		lastSyncAtRef.current = now;
+
+		logInboxDebug('Messages:syncMessages:start');
+		let syncError: string | undefined = undefined;
+		try {
+			const response = await sendRuntimeMessage({ type: 'MESSAGE_SYNC' });
+			logInboxDebug('Messages:syncMessages:raw', describeRuntimeResponse(response));
+			const parsed = MutationResponseSchema.safeParse(response);
+			const ok = parsed.success && parsed.data.ok;
+			syncError = parsed.success
+				? (parsed.data.ok ? undefined : (parsed.data.error ?? 'unknown'))
+				: 'parse-failed';
+			logInboxDebug('Messages:syncMessages:response', { ok, error: syncError });
+		} catch (error) {
+			syncError = 'request-failed';
+			logInboxDebug('Messages:syncMessages:error', {
+				error: error instanceof Error ? error.name : 'unknown'
+			});
+		}
 
 		try {
-			syncingRef.current = true;
-			setSyncing(true);
-			lastSyncAtRef.current = now;
-
-			// Fetch seed for decryption support
-			let ownerSeed: Uint8Array | undefined;
-			try {
-				const seedResponse = await sendRuntimeMessage<{ success: boolean; seed?: number[] }>({ type: 'GET_SEED' });
-				if (seedResponse?.success && seedResponse.seed) {
-					ownerSeed = new Uint8Array(seedResponse.seed);
-				}
-			} catch {
-				// Seed fetch failed, continue without decryption
+			const maxListAttempts = 6;
+			const listDelayMs = 1200;
+			if (syncError !== 'rate-limited') {
+				await new Promise((resolve) => setTimeout(resolve, 200));
 			}
 
-			const service = new MessagingService(
-				client,
-				db,
-				accountAddress,
-				ownerSeed
-			);
-
-			await service.syncMessages(50);
-			// Reload conversations after sync
-			const recs = await db.conversationCache.orderBy('updatedAt').reverse().toArray();
-			setConversations(safeParseConversationCacheEntries(recs));
+			for (let attempt = 1; attempt <= maxListAttempts; attempt += 1) {
+				const listResponse = await sendRuntimeMessage({ type: 'CONVERSATION_LIST' });
+				logInboxDebug('Messages:syncMessages:listRaw', {
+					attempt,
+					...describeRuntimeResponse(listResponse)
+				});
+				const listParsed = ConversationListResponseSchema.safeParse(listResponse);
+				let listOk = false;
+				let listConversations: ConversationCacheDB[] = [];
+				let listError: string | undefined = undefined;
+				if (listParsed.success) {
+					if (listParsed.data.ok) {
+						listOk = true;
+						listConversations = listParsed.data.conversations;
+					} else {
+						listError = listParsed.data.error ?? 'unknown';
+					}
+				} else {
+					listError = 'parse-failed';
+				}
+				const listCount = listConversations.length;
+				logInboxDebug('Messages:syncMessages:list', {
+					attempt,
+					ok: listOk,
+					count: listCount,
+					error: listError
+				});
+				if (listOk) {
+					setConversations(listConversations);
+					if (listCount > 0 || !messagingEnabled) {
+						break;
+					}
+				}
+				if (attempt < maxListAttempts) {
+					await new Promise((resolve) => setTimeout(resolve, listDelayMs));
+				}
+			}
 		} catch (error) {
-			// Failed to sync messages
+			logInboxDebug('Messages:syncMessages:listError', {
+				error: error instanceof Error ? error.name : 'unknown'
+			});
 		} finally {
 			syncingRef.current = false;
 			setSyncing(false);
+			logInboxDebug('Messages:syncMessages:done');
 		}
 	}, [accountAddress, client, messagingEnabled]);
 
@@ -269,6 +407,7 @@ export const Messages: React.FC<MessagesProps> = ({
 			setSyncing(false);
 			onSyncingChange?.(false);
 		}
+		logInboxDebug('Messages:messagingEnabled', { messagingEnabled });
 	}, [messagingEnabled, onSyncingChange]);
 
 	useEffect(() => {
@@ -299,6 +438,10 @@ export const Messages: React.FC<MessagesProps> = ({
 		const addr = (contact.address || '').toLowerCase();
 		return name.includes(searchLower) || addr.includes(searchLower);
 	}), [contacts, searchLower]);
+
+	const showLoading = activeTab === 'chats'
+		? (loading || (messagingEnabled && syncing && conversations.length === 0))
+		: loading;
 
 	return (
 		<div className="messenger-inbox bg-surface h-full flex flex-col">
@@ -333,7 +476,7 @@ export const Messages: React.FC<MessagesProps> = ({
 			</div>
 
 			<div className="flex-1 overflow-y-auto pb-4 scrollbar-hide">
-				{loading ? (
+				{showLoading ? (
 					<div className="flex flex-col items-center justify-center h-[20vh] text-muted">
 						<Loader2 size={24} className="animate-spin mb-2" />
 						<span className="text-sm">Loading...</span>
