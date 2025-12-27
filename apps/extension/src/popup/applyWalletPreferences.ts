@@ -29,16 +29,23 @@ export const applyWalletPreferencesToDom = (
 	}
 
 	const resolvedTheme = resolveTheme(appearance.theme);
-	root.classList.add('keeta-theme');
-	root.dataset.theme = resolvedTheme;
-	root.dataset.language = appearance.language;
-
 	const fontStack = FONT_FAMILY_STACKS[appearance.fontFamily] ?? FONT_FAMILY_STACKS.roboto;
 	const monoStack = appearance.fontFamily === 'mono' ? fontStack : FONT_FAMILY_STACKS.mono;
 
-	root.style.setProperty('--font-sans', fontStack);
-	root.style.setProperty('--font-mono', monoStack);
-	root.style.fontFamily = fontStack;
+	const themedTargets = [
+		root,
+		document.documentElement,
+		document.body
+	].filter((target): target is HTMLElement => Boolean(target));
+
+	for (const target of themedTargets) {
+		target.classList.add('keeta-theme');
+		target.dataset.theme = resolvedTheme;
+		target.dataset.language = appearance.language;
+		target.style.setProperty('--font-sans', fontStack);
+		target.style.setProperty('--font-mono', monoStack);
+		target.style.fontFamily = fontStack;
+	}
 
 	document.documentElement.lang = appearance.language;
 };

@@ -1,49 +1,27 @@
 import { useEffect } from 'react';
-import { secureLogger } from '~/lib/secure-logger';
 
-const TOKEN_STYLE_ELEMENT_ID = 'keythings-token-page-styles';
-let tokenStylesPromise: Promise<void> | null = null;
+/**
+ * Token styles hook - now a no-op since token.css is bundled with main styles.
+ *
+ * Previously this hook dynamically loaded token.css via inline style injection,
+ * which violated CSP `style-src 'self'` policy in Chrome extensions.
+ *
+ * The token.css file is now imported directly in styles.css, so all styles
+ * are bundled together and loaded via a proper <link> element.
+ */
 
-const injectTokenStyles = (cssText: string): void => {
-	if (typeof document === 'undefined') {
-		return;
-	}
-
-	const existing = document.getElementById(TOKEN_STYLE_ELEMENT_ID);
-	if (existing) {
-		if (!existing.textContent && cssText) {
-			existing.textContent = cssText;
-		}
-		return;
-	}
-
-	const style = document.createElement('style');
-	style.id = TOKEN_STYLE_ELEMENT_ID;
-	style.textContent = cssText;
-	document.head.append(style);
-};
+let tokenStylesLoaded = false;
 
 export const ensureTokenStyles = (): Promise<void> => {
-	if (!tokenStylesPromise) {
-		tokenStylesPromise = import('../styles/pages/token.css?inline')
-			.then((module) => {
-				const cssText = typeof module.default === 'string' ? module.default : '';
-				if (cssText) {
-					injectTokenStyles(cssText);
-				}
-			})
-			.catch((error: unknown) => {
-				tokenStylesPromise = null;
-				secureLogger.error('[TokenStyles] Failed to load token styles chunk', error);
-			});
-	}
-	return (tokenStylesPromise);
+	// Token styles are now bundled with main CSS - no dynamic loading needed
+	tokenStylesLoaded = true;
+	return (Promise.resolve());
 };
 
 export const useTokenStyles = (enabled: boolean): void => {
 	useEffect(() => {
-		if (enabled) {
-			void ensureTokenStyles();
+		if (enabled && !tokenStylesLoaded) {
+			tokenStylesLoaded = true;
 		}
 	}, [enabled]);
 };

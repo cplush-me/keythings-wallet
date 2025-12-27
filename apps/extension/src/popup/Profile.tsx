@@ -20,6 +20,7 @@ import { useUserClient } from '~/lib/use-user-client';
 import { createPortal } from 'react-dom';
 import { getWalletSettings, DEFAULT_WALLET_SETTINGS, type WalletTheme } from '~/lib/settings';
 import { getProfileInfo, type ProfileInfo } from '~/lib/profile-update';
+import { normalizeProfileInfo } from '~/lib/profile-validation';
 import { fetchCertificatesForAccount } from '~/lib/certificate-service';
 import { safeParseJson } from '~/lib/safe-json';
 import { secureLogger } from '~/lib/secure-logger';
@@ -98,7 +99,7 @@ export default function Profile({
 				return (null);
 			}
 
-			return (parsed.data.info);
+			return (normalizeProfileInfo(parsed.data.info));
 		} catch {
 			return null;
 		}

@@ -1,5 +1,6 @@
 import { UserClient } from '@keetanetwork/keetanet-client';
 import { db } from '../lib/db';
+import { enforceMessagingCacheRetention } from '../lib/messaging-cache';
 import { sessionController } from './session-controller';
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
 import { secureLogger } from '../lib/secure-logger';
@@ -81,6 +82,7 @@ export const runBackgroundMessageSync = async (): Promise<void> => {
 	try {
 		const service = new MessagingService(client, db, accountAddress, seed);
 		await service.syncMessages(200);
+		await enforceMessagingCacheRetention();
 	} catch (error) {
 		secureLogger.warn('[BackgroundSync] message sync failed', error);
 	}

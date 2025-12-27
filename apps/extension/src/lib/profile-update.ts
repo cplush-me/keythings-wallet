@@ -20,6 +20,7 @@ import {
 import { assertSignerAccount } from './keeta-account-types';
 import { normalizeAccountPublicKey } from './public-key-utils';
 import { secureLogger } from './secure-logger';
+import { DEFAULT_PROFILE_INFO, normalizeProfileInfo } from './profile-validation';
 
 export type ProfileAvatar = ProfileAvatarCore;
 
@@ -74,7 +75,12 @@ export function parseProfileMetadata(metadataStr?: string | null): ProfileMetada
  * Get current profile info from the user's account
  */
 export async function getProfileInfo(client: KeetaNet.UserClient): Promise<ProfileInfo> {
-	return (await getProfileInfoCore(client));
+	try {
+		const info = await getProfileInfoCore(client);
+		return (normalizeProfileInfo(info));
+	} catch {
+		return ({ ...DEFAULT_PROFILE_INFO });
+	}
 }
 
 /**
@@ -84,7 +90,12 @@ export async function getProfileInfoForAddress(
 	client: KeetaNet.UserClient,
 	address: string
 ): Promise<ProfileInfo> {
-	return (await getProfileInfoForAddressCore(client, address));
+	try {
+		const info = await getProfileInfoForAddressCore(client, address);
+		return (normalizeProfileInfo(info));
+	} catch {
+		return ({ ...DEFAULT_PROFILE_INFO });
+	}
 }
 
 /**

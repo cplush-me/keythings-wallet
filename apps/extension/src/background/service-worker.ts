@@ -20,7 +20,11 @@ import './session-controller';
 import './wallet-provider-handler';
 import { secureLogger } from '../lib/secure-logger';
 import { db, type HistoryEntryDB, type MessageCacheDB, type ConversationCacheDB } from '../lib/db';
-import { safeParseConversationCacheEntries, safeParseMessageCacheEntries } from '../lib/messaging-cache';
+import {
+	enforceMessagingCacheRetention,
+	safeParseConversationCacheEntries,
+	safeParseMessageCacheEntries
+} from '../lib/messaging-cache';
 import {
 	ConversationListResponseSchema,
 	MessageListResponseSchema,
@@ -35,9 +39,13 @@ import {
 	RuntimeMessageStoreOutgoingSchema,
 	HIDDEN_MESSAGE_MARKER
 } from '../lib/messaging-runtime';
+import {
+	encryptMessagingCachePayload,
+	readMessagingCachePayload
+} from '../lib/messaging-cache-crypto';
 import { sessionController } from './session-controller';
 import { UserClient } from '@keetanetwork/keetanet-client';
-import { accountFromSeed, type HistoryRecord, fetchHistoryPage } from '../lib/keeta-sdk-service';
+import { accountFromSeed, fetchHistoryPage } from '../lib/keeta-sdk-service';
 import { runBackgroundMessageSync } from './background-sync';
 import { mapNetworkToSDK } from '../lib/network-utils';
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
@@ -52,6 +60,7 @@ import {
 	defaultHistoryUnseenState
 } from '../lib/history-unseen';
 import { resolveOperationType } from '../lib/history-normalization';
+import { normalizeHistoryTimestamp, safeParseHistoryRecord } from '../lib/history-types';
 import type {
 	MovableAsset,
 	AssetLocationLike,
@@ -161,6 +170,36 @@ const sendValidatedResponse = (
 			error: error instanceof Error ? error.name : 'unknown'
 		});
 	}
+};
+
+const hydrateMessageCacheEntry = async (entry: MessageCacheDB): Promise<MessageCacheDB | null> => {
+	const resolved = await readMessagingCachePayload(entry.content);
+	if (resolved.plaintext === null || resolved.encrypted === null) {
+		await db.messageCache.delete(entry.txHash);
+		return (null);
+	}
+
+	if (resolved.status === 'legacy') {
+		await db.messageCache.update(entry.txHash, { content: resolved.encrypted });
+	}
+
+	return ({ ...entry, content: resolved.plaintext });
+};
+
+const hydrateConversationCacheEntry = async (entry: ConversationCacheDB): Promise<ConversationCacheDB | null> => {
+	const resolved = await readMessagingCachePayload(entry.lastMessage);
+	if (resolved.plaintext === null || resolved.encrypted === null) {
+		await db.conversationCache.delete([entry.network, entry.participantAddress]);
+		return (null);
+	}
+
+	if (resolved.status === 'legacy') {
+		await db.conversationCache.update([entry.network, entry.participantAddress], {
+			lastMessage: resolved.encrypted
+		});
+	}
+
+	return ({ ...entry, lastMessage: resolved.plaintext });
 };
 
 const updateUnreadBadge = async (): Promise<void> => {
@@ -583,22 +622,56 @@ const runHistorySyncTransaction = async (
 			return;
 		}
 
-		const entries: HistoryEntryDB[] = historyPage.records.map((record: HistoryRecord) => {
-			// Create a stable fingerprint for deduplication
-			const fingerprint =
-				typeof record.id === 'string' && record.id.length > 0
-					? record.id
-					: `${record.timestamp}-${record.type}-${record.amount}`;
+		const entries: HistoryEntryDB[] = [];
+		for (const record of historyPage.records) {
+			const parsed = safeParseHistoryRecord(record);
+			if (!parsed.ok) {
+				secureLogger.warn('HistorySync.invalidHistoryRecord', { issues: parsed.issues });
+				continue;
+			}
 
-			return ({
+			const safeRecord = parsed.data;
+			const recordId = typeof safeRecord.id === 'string' ? safeRecord.id.trim() : '';
+			const timestamp = normalizeHistoryTimestamp(safeRecord.timestamp) ?? Date.now();
+			const tokenAddress =
+				typeof safeRecord.token === 'string'
+					? safeRecord.token
+					: typeof safeRecord.tokenAddress === 'string'
+						? safeRecord.tokenAddress
+						: undefined;
+
+			// Create a stable fingerprint for deduplication
+			const fingerprint = recordId
+				? recordId
+				: `${timestamp}-${String(safeRecord.type ?? '')}-${String(safeRecord.amount ?? '')}`;
+
+			entries.push({
 				network,
 				accountAddress: normalizedAccount,
-				tokenAddress: typeof record.token === 'string' ? record.token : undefined,
-				timestamp: typeof record.timestamp === 'number' ? record.timestamp : Date.now(),
-				data: record,
+				tokenAddress,
+				timestamp,
+				data: safeRecord,
 				fingerprint
 			});
-		});
+		}
+
+		const wasFullySynced = currentSyncState?.hasMore === false;
+		const syncStateUpdate = {
+			network,
+			accountAddress: normalizedAccount,
+			lastSyncTimestamp: Date.now(),
+			lastCursor: loadMore ? historyPage.cursor : (wasFullySynced ? (currentSyncState?.lastCursor ?? null) : historyPage.cursor),
+			hasMore: loadMore ? historyPage.hasMore : (wasFullySynced ? false : historyPage.hasMore)
+		};
+
+		if (entries.length === 0) {
+			if (currentSyncState?.id !== undefined) {
+				await db.syncState.update(currentSyncState.id, syncStateUpdate);
+			} else {
+				await db.syncState.add(syncStateUpdate);
+			}
+			return;
+		}
 
 		// Check for duplicates
 		const fingerprints = entries.map((e) => e.fingerprint);
@@ -619,15 +692,6 @@ const runHistorySyncTransaction = async (
 		} else {
 			secureLogger.warn('[PAGINATION] No new entries to add - all duplicates!');
 		}
-
-		const wasFullySynced = currentSyncState?.hasMore === false;
-		const syncStateUpdate = {
-			network,
-			accountAddress: normalizedAccount,
-			lastSyncTimestamp: Date.now(),
-			lastCursor: loadMore ? historyPage.cursor : (wasFullySynced ? (currentSyncState?.lastCursor ?? null) : historyPage.cursor),
-			hasMore: loadMore ? historyPage.hasMore : (wasFullySynced ? false : historyPage.hasMore)
-		};
 
 		if (currentSyncState?.id !== undefined) {
 			await db.syncState.update(currentSyncState.id, syncStateUpdate);
@@ -1367,9 +1431,17 @@ chrome.runtime.onMessage.addListener(
 					return;
 				}
 
+				await enforceMessagingCacheRetention();
+
 				const recs = await db.conversationCache.orderBy('updatedAt').reverse().toArray();
 				const filtered = recs.filter((conv) => conv.network === network);
-				const conversations = safeParseConversationCacheEntries(filtered);
+				const conversations: ConversationCacheDB[] = [];
+				for (const conv of safeParseConversationCacheEntries(filtered)) {
+					const hydrated = await hydrateConversationCacheEntry(conv);
+					if (hydrated) {
+						conversations.push(hydrated);
+					}
+				}
 
 				logInboxDebug('CONVERSATION_LIST:response', { count: conversations.length });
 				sendValidatedResponse(
@@ -1395,6 +1467,8 @@ chrome.runtime.onMessage.addListener(
 					return;
 				}
 
+				await enforceMessagingCacheRetention();
+
 				const normalized =
 					normalizeAccountPublicKey(runtimeMessage.participantAddress) ??
 					runtimeMessage.participantAddress.trim();
@@ -1411,7 +1485,13 @@ chrome.runtime.onMessage.addListener(
 					.where('[network+participantAddress]')
 					.equals([network, normalized])
 					.sortBy('timestamp');
-				const messages = safeParseMessageCacheEntries(recs);
+				const messages: MessageCacheDB[] = [];
+				for (const msg of safeParseMessageCacheEntries(recs)) {
+					const hydrated = await hydrateMessageCacheEntry(msg);
+					if (hydrated) {
+						messages.push(hydrated);
+					}
+				}
 
 				logInboxDebug('MESSAGE_LIST:response', { count: messages.length });
 				sendValidatedResponse(
@@ -1583,13 +1663,34 @@ chrome.runtime.onMessage.addListener(
 					return;
 				}
 
+				const encryptedContent = await encryptMessagingCachePayload(runtimeMessage.content);
+				if (!encryptedContent) {
+					sendValidatedResponse(
+						MutationResponseSchema,
+						{ ok: false, error: 'cache-encryption-failed' },
+						sendResponse
+					);
+					return;
+				}
+
+				const previewText = runtimeMessage.content.slice(0, 50);
+				const encryptedPreview = await encryptMessagingCachePayload(previewText);
+				if (!encryptedPreview) {
+					sendValidatedResponse(
+						MutationResponseSchema,
+						{ ok: false, error: 'cache-encryption-failed' },
+						sendResponse
+					);
+					return;
+				}
+
 				const status = runtimeMessage.status ?? 'sending';
 				const entry: MessageCacheDB = {
 					txHash: runtimeMessage.txHash,
 					network,
 					participantAddress: participant,
 					senderAddress,
-					content: runtimeMessage.content,
+					content: encryptedContent,
 					timestamp: runtimeMessage.timestamp,
 					replyTo: runtimeMessage.replyTo,
 					isOwn: true,
@@ -1618,7 +1719,7 @@ chrome.runtime.onMessage.addListener(
 							network,
 							participantAddress: participant,
 							participantName: undefined,
-							lastMessage: nextEntry.content.slice(0, 50),
+							lastMessage: encryptedPreview,
 							lastTimestamp: nextEntry.timestamp,
 							unreadCount: 0,
 							updatedAt: nextEntry.timestamp
@@ -1626,7 +1727,7 @@ chrome.runtime.onMessage.addListener(
 					} else {
 						const nextLastTimestamp = Math.max(conversation.lastTimestamp, nextEntry.timestamp);
 						const nextLastMessage = nextEntry.timestamp >= conversation.lastTimestamp
-							? nextEntry.content.slice(0, 50)
+							? encryptedPreview
 							: conversation.lastMessage;
 						await db.conversationCache.update(conversationKey, {
 							lastMessage: nextLastMessage,
@@ -1658,9 +1759,19 @@ chrome.runtime.onMessage.addListener(
 					return;
 				}
 
+				const hiddenPayload = await encryptMessagingCachePayload(HIDDEN_MESSAGE_MARKER);
+				if (!hiddenPayload) {
+					sendValidatedResponse(
+						MutationResponseSchema,
+						{ ok: false, error: 'cache-encryption-failed' },
+						sendResponse
+					);
+					return;
+				}
+
 				await db.transaction('rw', db.messageCache, db.conversationCache, async () => {
 					await db.messageCache.update(message.txHash, {
-						content: HIDDEN_MESSAGE_MARKER,
+						content: hiddenPayload,
 						isHidden: true
 					});
 
@@ -1671,7 +1782,7 @@ chrome.runtime.onMessage.addListener(
 					const conversation = await db.conversationCache.get(conversationKey);
 					if (conversation && conversation.lastTimestamp === message.timestamp) {
 						await db.conversationCache.update(conversationKey, {
-							lastMessage: HIDDEN_MESSAGE_MARKER
+							lastMessage: hiddenPayload
 						});
 					}
 				});

@@ -1,5 +1,6 @@
 @config "../../../../tailwind.config.cjs";
 @source "./**/*.{ts,tsx,js,jsx}";
+@source "../../../../packages/extension-ui/src/**/*.{ts,tsx,js,jsx}";
 
 @tailwind base;
 @tailwind components;
