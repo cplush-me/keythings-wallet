@@ -13,7 +13,13 @@ vi.mock('~/lib/keeta-provider', () => ({
 vi.mock('~/lib/use-token-balance', () => ({
     useTokenBalance: vi.fn(() => ({
         formatBalance: vi.fn(() => '100')
-    }))
+    })),
+    useTokenBalancesQuery: vi.fn(() => ({
+        data: [{ token: 'base-token', balance: 1000n }],
+        dataUpdatedAt: Date.now(),
+        refetch: vi.fn().mockResolvedValue({ data: [{ token: 'base-token', balance: 1000n }] })
+    })),
+    TOKEN_BALANCES_STALE_MS: 5000
 }));
 
 vi.mock('~/lib/token-service', () => ({

@@ -1,5 +1,5 @@
 import { createStore } from 'zustand/vanilla';
-import type { StoreApi } from 'zustand/vanilla';
+import { subscribeWithSelector } from 'zustand/middleware';
 import type { UserClient } from '~/lib/platform/keetanet-client';
 import type { WalletMeta } from './wallet-store';
 import type { NonIdentifierAccount } from '@keetanetwork/wallet-core';
@@ -28,12 +28,13 @@ const initialState: KeetaStoreState = {
 	isSessionInitialized: false
 };
 
-export const createKeetaStore = (
-	state: Partial<KeetaStoreState> = {}
-): StoreApi<KeetaStoreState> =>
-	createStore<KeetaStoreState>(() => ({
-		...initialState,
-		...state
-	}));
+export const createKeetaStore = (state: Partial<KeetaStoreState> = {}) =>
+	createStore<KeetaStoreState>()(
+		subscribeWithSelector(() => ({
+			...initialState,
+			...state
+		}))
+	);
 
 export type KeetaStore = ReturnType<typeof createKeetaStore>;
+

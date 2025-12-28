@@ -93,6 +93,35 @@ When writing TypeScript, prefer Effect patterns for async operations, error hand
 #### Type Explicitness
 *   **Annotate complex Effects**: `Effect<Success, Failure, Requirements>` for self-documenting code during security audits.
 
+### Zustand State Management
+
+Use Zustand for React state management. The codebase provides two stores:
+
+#### Stores
+*   **`keeta-store.ts`**: Core app state (client, account, network, session status). Uses `subscribeWithSelector` middleware.
+*   **`ui-store.ts`**: Shared UI state (toasts, modals, loading, theme). Uses `subscribeWithSelector` + `persist` middleware.
+
+#### Usage Patterns
+*   **Selectors**: Always use selectors to minimize re-renders:
+    ```typescript
+    const theme = useUIStore((s) => s.theme);
+    const { account, network } = useKeeta((s) => ({ account: s.account, network: s.network }));
+    ```
+*   **Actions**: Use exported action functions instead of inline `setState`:
+    ```typescript
+    import { showToast, setTheme } from '~/lib/ui-store';
+    showToast('Success!', 'success');
+    ```
+
+#### CAUTION: Security Exclusions
+The following **MUST** remain outside Zustand persist:
+*   Seeds, mnemonics, private keys
+*   Session tokens
+*   Encrypted payloads
+*   Any data handled by `sessionManager` or `secure-store`
+
+Only non-sensitive UI preferences (e.g., theme) may use the `persist` middleware.
+
 ## Directory Structure
 
 *   `apps/extension/`: Browser extension source.

@@ -176,12 +176,12 @@ graph TD
     P4 --> P5[Phase 5: UI hooks]
 ```
 
-### Phase 0: Guardrails (1 week)
+### Phase 0: Guardrails (complete)
 - Add an Effect runtime in the background only.
 - Create helpers that wrap Zod `safeParse`/`safeParseJson` into Effect errors (no Schema replacement).
 - Provide an Effect `Logger` Layer that delegates to `secureLogger`.
 
-### Phase 1: Core utilities (1-2 weeks)
+### Phase 1: Core utilities (complete)
 - `rate-limiter.ts`, `circuit-breaker.ts`, `network-error-handler.ts`, `secure-logger.ts` (wrapper only).
 - Remove or dev-gate `window` debug hooks in `circuit-breaker.ts`.
 

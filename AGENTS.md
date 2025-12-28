@@ -69,6 +69,27 @@ Prefer Effect patterns for async operations, error handling, and resource manage
 ### Type Explicitness
 - Annotate complex Effects: `Effect<Success, Failure, Requirements>` for self-documenting code during security audits.
 
+## Zustand State Management
+
+Use Zustand for React state management instead of scattered `useState` calls.
+
+### Stores
+- **`keeta-store.ts`**: Core app state (client, account, network, session). Uses `subscribeWithSelector`.
+- **`ui-store.ts`**: Shared UI state (toasts, modals, loading, theme). Uses `subscribeWithSelector` + `persist`.
+
+### Usage
+- Use selectors to minimize re-renders: `useUIStore((s) => s.theme)`
+- Use exported actions: `showToast('Done!', 'success')`, `setTheme('dark')`
+
+### CAUTION: Security Exclusions
+The following **MUST** remain outside Zustand persist:
+- Seeds, mnemonics, private keys
+- Session tokens
+- Encrypted payloads
+- Any data handled by `sessionManager` or `secure-store`
+
+Only non-sensitive UI preferences may use the `persist` middleware.
+
 ## Extension Wallet Security Model (Must Follow)
 
 ### Context & Permission Boundaries

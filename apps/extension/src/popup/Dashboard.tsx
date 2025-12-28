@@ -4,7 +4,7 @@ import { shallow } from 'zustand/vanilla/shallow';
 import type { TokenMetadata } from '~/lib/keeta-provider';
 import type { TokenInfo, TokenRow, TokenFieldType } from '~/types/token';
 
-import { useTokenBalance } from '~/lib/use-token-balance';
+import { TOKEN_BALANCES_STALE_MS, useTokenBalance, useTokenBalancesQuery } from '~/lib/use-token-balance';
 import Storage from './Storage';
 import { Button } from '@keythings/extension-ui';
 
@@ -125,8 +125,6 @@ const logInboxDebug = (label: string, details?: InboxDebugDetails): void => {
 };
 
 const VIEW_TRANSITION_DURATION = SLIDING_PANEL_TRANSITION_DURATION;
-const TOKEN_REFRESH_DEBOUNCE_MS = 5000;
-
 const ASSET_MOVEMENT_KEETA_NETWORK_ID = 21378n;
 const ASSET_MOVEMENT_BASE_CHAIN_ID = 8453n;
 
@@ -254,7 +252,6 @@ export default function Dashboard() {
 		setNetwork,
 		getBalance,
 		disconnect,
-		allBalances,
 		lockSession,
 		isConnected,
 		recoverFromVotingConflict
@@ -266,7 +263,6 @@ export default function Dashboard() {
 			setNetwork: state.setNetwork,
 			getBalance: state.getBalance,
 			disconnect: state.disconnect,
-			allBalances: state.allBalances,
 			lockSession: state.lockSession,
 			isConnected: state.isConnected,
 			recoverFromVotingConflict: state.recoverFromVotingConflict
@@ -360,6 +356,11 @@ export default function Dashboard() {
 		order: VIEW_HIERARCHY,
 		duration: VIEW_TRANSITION_DURATION
 	});
+	const {
+		data: tokenBalances,
+		dataUpdatedAt: tokenBalancesUpdatedAt,
+		refetch: refetchTokenBalances
+	} = useTokenBalancesQuery({ enabled: activeView === 'overview' });
 	const [showNetworkSelector, setShowNetworkSelector] = useState(false);
 	const [addContactSource, setAddContactSource] = useState<DashboardView | null>(null);
 
@@ -372,13 +373,6 @@ export default function Dashboard() {
 	const baseTokenMetadataCacheRef = useRef<Map<string, { decimalPlaces: number; fieldType: TokenFieldType; ticker: string }>>(
 		new Map()
 	);
-	const tokenLoadStateRef = useRef<{
-		key: string | null;
-		inFlight: boolean;
-		lastUpdated: number;
-		balances: NormalizedBalance[] | null;
-	}>({ key: null, inFlight: false, lastUpdated: 0, balances: null });
-
 	useEffect(() => {
 		if (!showNetworkSelector) {
 			return;
@@ -611,26 +605,17 @@ export default function Dashboard() {
 	// Load token data with proper metadata handling
 	const resolveBaseTokenBalance = useCallback(
 		async (
-			balances?: NormalizedBalance[]
+			balances?: NormalizedBalance[] | null
 		): Promise<{ formatted: string; info: { amount: bigint; decimalPlaces: number; fieldType: TokenFieldType; ticker: string } | null }> => {
 			if (!account) {
-				return { formatted: '—', info: null };
+				return({ formatted: '\u2014', info: null });
 			}
 
 			const metadataKey = `${network ?? 'unknown'}:${baseTokenAddress ?? 'base-token'}`;
+			const workingBalances = Array.isArray(balances) ? balances : [];
 
 			try {
-				let workingBalances = balances;
-
-				if (!workingBalances) {
-					workingBalances = tokenLoadStateRef.current.balances ?? undefined;
-				}
-
-				if (!workingBalances && allBalances && client) {
-					workingBalances = await allBalances();
-				}
-
-				if (workingBalances && workingBalances.length > 0) {
+				if (workingBalances.length > 0) {
 					const baseEntry = baseTokenAddress
 						? workingBalances.find((entry) => entry.token === baseTokenAddress) ?? workingBalances[0]
 						: workingBalances[0];
@@ -640,7 +625,7 @@ export default function Dashboard() {
 						const cachedMetadata = baseTokenMetadataCacheRef.current.get(metadataKey);
 
 						if (cachedMetadata) {
-							return {
+							return({
 								formatted: formatBalance(balanceValue, cachedMetadata.decimalPlaces, cachedMetadata.fieldType, cachedMetadata.ticker),
 								info: {
 									amount: balanceValue,
@@ -648,7 +633,7 @@ export default function Dashboard() {
 									fieldType: cachedMetadata.fieldType,
 									ticker: cachedMetadata.ticker
 								}
-							};
+							});
 						}
 
 						const processedBase = await processTokenMetadata(
@@ -668,7 +653,7 @@ export default function Dashboard() {
 
 						baseTokenMetadataCacheRef.current.set(metadataKey, { decimalPlaces, fieldType, ticker });
 
-						return {
+						return({
 							formatted: formatBalance(balanceValue, decimalPlaces, fieldType, ticker),
 							info: {
 								amount: balanceValue,
@@ -676,7 +661,7 @@ export default function Dashboard() {
 								fieldType,
 								ticker
 							}
-						};
+						});
 					}
 				}
 
@@ -685,7 +670,7 @@ export default function Dashboard() {
 					if (baseBalance !== null && baseBalance !== undefined) {
 						const cachedMetadata = baseTokenMetadataCacheRef.current.get(metadataKey);
 						if (cachedMetadata) {
-							return {
+							return({
 								formatted: formatBalance(baseBalance, cachedMetadata.decimalPlaces, cachedMetadata.fieldType, cachedMetadata.ticker),
 								info: {
 									amount: baseBalance,
@@ -693,10 +678,10 @@ export default function Dashboard() {
 									fieldType: cachedMetadata.fieldType,
 									ticker: cachedMetadata.ticker
 								}
-							};
+							});
 						}
 
-						return {
+						return({
 							formatted: formatBalance(baseBalance, 0, 'decimalPlaces', ''),
 							info: {
 								amount: baseBalance,
@@ -704,25 +689,23 @@ export default function Dashboard() {
 								fieldType: 'decimalPlaces',
 								ticker: ''
 							}
-						};
+						});
 					}
 				}
 			} catch (error) {
-
 				secureLogger.warn('Balance fetch error', error);
 			}
 
-			return { formatted: '\u2014', info: null };
+			return({ formatted: '\u2014', info: null });
 		},
-		[account, allBalances, baseTokenAddress, client, fetchTokenMetadata, formatBalance, getBalance, network]
+		[account, baseTokenAddress, fetchTokenMetadata, formatBalance, getBalance, network]
 	);
 
 	const loadTokenData = useCallback(
 		async ({ force }: { force?: boolean } = {}) => {
 
-			if (!account || !allBalances || !client) {
+			if (!account || !client) {
 				lastTokenSnapshotRef.current = null;
-				tokenLoadStateRef.current = { key: activeAccountKey, inFlight: false, lastUpdated: Date.now(), balances: null };
 				setTokens([]);
 				setMalformedTokens([]);
 				setBalance('\u2014');
@@ -732,52 +715,29 @@ export default function Dashboard() {
 			}
 
 			const requestKey = activeAccountKey;
-			const now = Date.now();
-
-			if (
-				!force &&
-				tokenLoadStateRef.current.key === requestKey &&
-				now - tokenLoadStateRef.current.lastUpdated < TOKEN_REFRESH_DEBOUNCE_MS
-			) {
-				return;
-			}
-
-			if (!force && tokenLoadStateRef.current.inFlight && tokenLoadStateRef.current.key === requestKey) {
-				return;
-			}
 
 			if (!force && lastTokenSnapshotRef.current && lastTokenSnapshotRef.current.key === requestKey) {
 				setBalance(lastTokenSnapshotRef.current.balance);
 				setBaseTokenBalanceInfo(lastTokenSnapshotRef.current.baseInfo);
 				setTokens(lastTokenSnapshotRef.current.tokens);
 				setMalformedTokens(lastTokenSnapshotRef.current.malformed);
-				if (!tokenLoadStateRef.current.inFlight) {
-					setLoading(false);
-				}
 			}
 
 			const requestId = `${Date.now()}-${Math.random()}`;
 			latestTokenRequestRef.current = requestId;
-			tokenLoadStateRef.current = {
-				key: requestKey,
-				inFlight: true,
-				lastUpdated: tokenLoadStateRef.current.lastUpdated,
-				balances: tokenLoadStateRef.current.key === requestKey ? tokenLoadStateRef.current.balances : null
-			};
 
 			setLoading(true);
 
 			try {
+				const tokenBalancesStale =
+					tokenBalancesUpdatedAt === 0 ||
+					Date.now() - tokenBalancesUpdatedAt > TOKEN_BALANCES_STALE_MS;
+				let balances = tokenBalances ?? null;
 
-				const balances = await allBalances();
-
-
-				tokenLoadStateRef.current = {
-					key: requestKey,
-					inFlight: true,
-					lastUpdated: tokenLoadStateRef.current.lastUpdated,
-					balances
-				};
+				if (force || !balances || tokenBalancesStale) {
+					const result = await refetchTokenBalances();
+					balances = result.data ?? null;
+				}
 
 				if (latestTokenRequestRef.current !== requestId || activeAccountKey !== requestKey) {
 					return;
@@ -789,9 +749,11 @@ export default function Dashboard() {
 					return;
 				}
 
-				// Include all balances, but also ensure base token is present
-				let workingBalances = balances;
-				const hasBaseToken = workingBalances.some((entry) => entry.token === baseTokenAddress);
+				const balanceList = Array.isArray(balances) ? balances : [];
+				let workingBalances = balanceList;
+				const hasBaseToken = baseTokenAddress
+					? workingBalances.some((entry) => entry.token === baseTokenAddress)
+					: false;
 				if (!hasBaseToken && baseTokenAddress) {
 					workingBalances = [
 						...workingBalances,
@@ -802,7 +764,7 @@ export default function Dashboard() {
 						}
 					];
 				}
-				
+
 				if (workingBalances.length === 0) {
 					const snapshot = {
 						key: requestKey,
@@ -811,16 +773,16 @@ export default function Dashboard() {
 						tokens: [] as TokenRow[],
 						malformed: [] as TokenRow[]
 					};
-				
+
 					lastTokenSnapshotRef.current = snapshot;
-				
+
 					setTokens([]);
 					setMalformedTokens([]);
 					setBalance(snapshot.balance);
 					setBaseTokenBalanceInfo(snapshot.baseInfo);
 					return;
 				}
-				
+
 				const tokenMetadata = await Promise.all(
 					workingBalances.map(async (balanceEntry) => {
 						try {
@@ -831,7 +793,7 @@ export default function Dashboard() {
 								baseTokenAddress,
 								fetchTokenMetadata
 							);
-				
+
 							const tokenRow: TokenRow = {
 								token: balanceEntry.token,
 								amount: balanceEntry.balance,
@@ -841,7 +803,7 @@ export default function Dashboard() {
 								fieldType: processedData.fieldType || 'decimalPlaces',
 								metadata: processedData.metadata
 							};
-				
+
 							return { tokenRow, malformed: false } as const;
 						} catch (error) {
 							secureLogger.warn('Failed to process token metadata', { token: balanceEntry.token, error });
@@ -857,11 +819,11 @@ export default function Dashboard() {
 						}
 					})
 				);
-				
+
 				if (latestTokenRequestRef.current !== requestId || activeAccountKey !== requestKey) {
 					return;
 				}
-				
+
 				const validTokens: TokenRow[] = [];
 				const malformed: TokenRow[] = [];
 				for (const entry of tokenMetadata) {
@@ -871,7 +833,7 @@ export default function Dashboard() {
 						validTokens.push(entry.tokenRow);
 					}
 				}
-				
+
 				const snapshot = {
 					key: requestKey,
 					balance: baseBalanceResult.formatted,
@@ -879,7 +841,7 @@ export default function Dashboard() {
 					tokens: [...validTokens],
 					malformed: [...malformed]
 				};
-				
+
 				lastTokenSnapshotRef.current = snapshot;
 				setBalance(snapshot.balance);
 				setBaseTokenBalanceInfo(snapshot.baseInfo);
@@ -888,17 +850,6 @@ export default function Dashboard() {
 			} catch (error) {
 				secureLogger.error('Failed to load token data', error);
 			} finally {
-				if (tokenLoadStateRef.current.key === activeAccountKey) {
-					tokenLoadStateRef.current = {
-						key: activeAccountKey,
-						inFlight: false,
-						lastUpdated: Date.now(),
-						balances: tokenLoadStateRef.current.balances
-					};
-				} else {
-					tokenLoadStateRef.current.inFlight = false;
-				}
-
 				if (latestTokenRequestRef.current === requestId) {
 					setLoading(false);
 				}
@@ -907,11 +858,13 @@ export default function Dashboard() {
 		[
 			account,
 			activeAccountKey,
-			allBalances,
 			baseTokenAddress,
 			client,
 			fetchTokenMetadata,
-			resolveBaseTokenBalance
+			refetchTokenBalances,
+			resolveBaseTokenBalance,
+			tokenBalances,
+			tokenBalancesUpdatedAt
 		]
 	);
 
@@ -920,17 +873,9 @@ export default function Dashboard() {
 			return;
 		}
 
-		const lastUpdated = tokenLoadStateRef.current.lastUpdated;
-		const hasNeverLoaded =
-			!tokenLoadStateRef.current.key ||
-			tokenLoadStateRef.current.key !== activeAccountKey ||
-			lastUpdated === 0;
-		const hasNewActivity = lastWalletEventTimestampRef.current > lastUpdated;
-
-		if (hasNeverLoaded || hasNewActivity) {
-			void loadTokenData();
-		}
-	}, [activeView, activeAccountKey, loadTokenData]);
+		const hasNewActivity = lastWalletEventTimestampRef.current > tokenBalancesUpdatedAt;
+		void loadTokenData({ force: hasNewActivity });
+	}, [activeView, activeAccountKey, loadTokenData, tokenBalancesUpdatedAt]);
 
 	useEffect(() => {
 		if (typeof chrome === 'undefined' || !chrome.storage?.onChanged) {
