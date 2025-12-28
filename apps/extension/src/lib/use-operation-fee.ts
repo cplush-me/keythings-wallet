@@ -8,7 +8,7 @@ import { quoteOperationFee } from '@keetanetwork/wallet-core';
 import { formatTokenAmountWithCommas } from './keeta-amount-utils';
 import { processTokenMetadata, type TokenFieldType } from './token-service';
 import { secureLogger } from './secure-logger';
-import { setCachedNetworkFee } from './network-fee-cache';
+import { runNetworkFeeCacheEffect, setCachedNetworkFeeEffect } from './network-fee-cache-effect';
 import type { BuilderNetworkFeeSummary } from '~/types/dapp-requests';
 import { normalizeAccountPublicKey } from './public-key-utils';
 
@@ -232,7 +232,10 @@ export function useOperationFee({
 				}
 				if (latestRequestIdRef.current === requestId) {
 					if (summary && network) {
-						void setCachedNetworkFee(network, summary);
+						void runNetworkFeeCacheEffect(setCachedNetworkFeeEffect(network, summary))
+							.catch((error: unknown) => {
+								secureLogger.debug('useOperationFee.cacheWriteFailed', error);
+							});
 					}
 					setResultSafely({
 						fee: feeValue.toString(),
@@ -256,7 +259,10 @@ export function useOperationFee({
 				);
 				if (latestRequestIdRef.current === requestId) {
 					if (feeResult.summary && network) {
-						void setCachedNetworkFee(network, feeResult.summary);
+						void runNetworkFeeCacheEffect(setCachedNetworkFeeEffect(network, feeResult.summary))
+							.catch((error: unknown) => {
+								secureLogger.debug('useOperationFee.cacheWriteFailed', error);
+							});
 					}
 					setResultSafely(feeResult);
 				}

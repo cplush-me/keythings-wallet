@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
+import { z } from 'zod';
 import type { BuilderNetworkFeeSummary } from '~/types/dapp-requests';
-import { getCachedNetworkFee } from './network-fee-cache';
+import { getCachedNetworkFeeEffect, runNetworkFeeCacheEffect } from './network-fee-cache-effect';
 import { useUserClient } from './use-user-client';
 import { secureLogger } from './secure-logger';
 
@@ -9,35 +10,49 @@ type NetworkKey = 'test' | 'main';
 const hasRuntimeMessaging = (): boolean =>
 	typeof chrome !== 'undefined' && typeof chrome.runtime?.onMessage?.addListener === 'function';
 
-const isObject = (value: unknown): value is { [key: string]: unknown } =>
-	typeof value === 'object' && value !== null;
+const NetworkFeeEventSchema = z.object({
+	type: z.enum(['NETWORK_FEE_UPDATED', 'NETWORK_FEE_INVALIDATED']),
+	payload: z.object({
+		network: z.enum(['test', 'main']).optional()
+	}).optional()
+}).strip();
 
-const isNetworkFeeEventMessage = (
-	value: unknown
-): value is { type: string; payload?: { network?: string }} => {
-	if (!isObject(value)) {
-		return(false);
+type NetworkFeeEventMessage = z.infer<typeof NetworkFeeEventSchema>;
+
+const parseNetworkFeeEventMessage = (value: unknown): NetworkFeeEventMessage | null => {
+	const parsed = NetworkFeeEventSchema.safeParse(value);
+	return (parsed.success ? parsed.data : null);
+};
+
+const resolveExtensionOrigin = (): string | null => {
+	try {
+		const runtimeUrl = chrome.runtime.getURL('/');
+		return (new URL(runtimeUrl).origin);
+	} catch {
+		return (null);
+	}
+};
+
+const extensionOrigin = resolveExtensionOrigin();
+
+const isTrustedRuntimeSender = (sender?: chrome.runtime.MessageSender): boolean => {
+	if (!sender || sender.id !== chrome.runtime.id) {
+		return (false);
 	}
 
-	const type = value.type;
-	const payload = value.payload;
-
-	if (typeof type !== 'string') {
-		return(false);
+	if (!extensionOrigin) {
+		return (true);
 	}
 
-	if (payload !== undefined) {
-		if (!isObject(payload)) {
-			return(false);
-		}
-
-		const network = payload.network;
-		if (network !== undefined && typeof network !== 'string') {
-			return(false);
-		}
+	if (typeof sender.origin === 'string') {
+		return (sender.origin === extensionOrigin);
 	}
 
-	return(true);
+	if (typeof sender.url === 'string') {
+		return (sender.url.startsWith(extensionOrigin));
+	}
+
+	return (false);
 };
 
 export function useNetworkFeeSummary(networkOverride?: NetworkKey | null): BuilderNetworkFeeSummary | null {
@@ -51,7 +66,7 @@ export function useNetworkFeeSummary(networkOverride?: NetworkKey | null): Build
 			return;
 		}
 		try {
-			const cached = await getCachedNetworkFee(targetNetwork);
+			const cached = await runNetworkFeeCacheEffect(getCachedNetworkFeeEffect(targetNetwork));
 			setSummary(cached);
 		} catch (error) {
 			secureLogger.debug('useNetworkFeeSummary.refreshFailed', error);
@@ -67,14 +82,18 @@ export function useNetworkFeeSummary(networkOverride?: NetworkKey | null): Build
 			return;
 		}
 
-		const listener = (message: unknown): void => {
-			if (!isNetworkFeeEventMessage(message)) {
+		const listener = (message: unknown, sender: chrome.runtime.MessageSender): void => {
+			if (!isTrustedRuntimeSender(sender)) {
+				return;
+			}
+
+			const parsed = parseNetworkFeeEventMessage(message);
+			if (!parsed) {
 				return;
 			}
 
 			if (
-				(message.type === 'NETWORK_FEE_UPDATED' || message.type === 'NETWORK_FEE_INVALIDATED') &&
-        message.payload?.network === targetNetwork
+				parsed.payload?.network === targetNetwork
 			) {
 				void refresh();
 			}
