@@ -130,10 +130,7 @@ bun run build
 | `bun run check` | Runs `lint` and `typecheck`. |
 | `bun run lint` | Runs ESLint across the workspace. |
 | `bun run typecheck` | Runs TypeScript type checker. |
-| `bun run test` | Runs the full test suite (unit + integration + e2e + security). |
-| `bun run test:unit` | Runs unit tests only. |
-| `bun run test:e2e` | Runs end-to-end tests with Playwright. |
-| `bun run security` | Runs all security suites and audits. |
+| `bun run test` | Runs the full test suite (unit + integration + e2e + security + audits). |
 | `bun run clean:all` | Aggressively cleans build artifacts and caches. |
 | `bun run hooks:install` | Installs git hooks for pre-commit checks. |
 

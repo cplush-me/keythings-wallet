@@ -37,13 +37,9 @@
     "typecheck": "node tools/scripts/run-typecheck.cjs",
     "typecheck:watch": "node tools/scripts/run-typecheck.cjs --watch",
     "check": "bun run lint && bun run typecheck",
-    "test": "bun run test:coverage && bun run test:e2e && bun tests/validation/validate-manifest.js && bun run security:all",
+    "test": "vitest --config ./config/vitest.config.ts run --coverage && playwright test --config=./config/playwright.config.ts && bun tests/validation/validate-manifest.js && bun run security:all && bun audit",
     "test:watch": "vitest --config ./config/vitest.config.ts --watch",
-    "test:unit": "vitest --config ./config/vitest.config.ts run tests/unit",
-    "test:integration": "vitest --config ./config/vitest.config.ts run tests/integration",
     "test:coverage": "vitest --config ./config/vitest.config.ts run --coverage",
-    "test:e2e": "playwright test --config=./config/playwright.config.ts",
-    "test:e2e:headed": "playwright test --config=./config/playwright.config.ts --headed",
     "test:ci": "vitest --config ./config/vitest.config.ts run --coverage",
     "security:fuzz": "bun tests/security/fuzz/token-amount-fuzz.ts",
     "security:comprehensive": "bun tests/security/runners/run-security-tests-direct.ts",
@@ -51,7 +47,6 @@
     "security:ui": "bun tests/security/suites/ui-ux-security-tests.ts",
     "security:crypto": "bun tests/security/suites/cryptographic-security-tests.ts",
     "security:all": "bun run security:comprehensive && bun run security:advanced && bun run security:crypto && bun run security:ui && bun run security:fuzz",
-    "security": "bun run security:all && bun run audit",
     "security:memory-safe": "bun --expose-gc tests/security/runners/run-security-tests-memory-safe.ts",
     "security:pentest": "bun tests/security/tools/run-penetration-suite.mjs",
     "audit": "bun audit",
@@ -63,8 +58,8 @@
     "postinstall": "bun run hooks:install"
   },
   "simple-git-hooks": {
-    "pre-commit": "bun run lint && bun run test:unit",
-    "pre-push": "bun run lint && bun run test:integration"
+    "pre-commit": "bun run lint && vitest --config ./config/vitest.config.ts run tests/unit",
+    "pre-push": "bun run lint && vitest --config ./config/vitest.config.ts run tests/integration"
   },
   "overrides": {
     "crypto-js": "4.2.0",
