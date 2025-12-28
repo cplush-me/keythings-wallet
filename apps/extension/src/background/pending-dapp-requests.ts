@@ -13,8 +13,9 @@ import { runBackgroundEffect } from './effect-runtime';
 type PendingDappRequestMap = { [key: string]: PendingDappRequest };
 
 export const initializePendingDappRequestStore = (): void => {
-	const store = dappRequestStore as unknown as { initialize?: () => Promise<void> } | undefined;
-	if (store && typeof store.initialize === 'function') {
+	const store = dappRequestStore;
+	const initialize: unknown = Reflect.get(store, 'initialize');
+	if (store && typeof initialize === 'function') {
 		void runBackgroundEffect(provideDappRequestStore(initializeDappRequestStoreEffect())).catch((error: unknown) => {
 			secureLogger.error('Failed to initialize dapp request store:', error);
 		});

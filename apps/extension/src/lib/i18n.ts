@@ -1,7 +1,64 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getWalletSettings, type WalletLanguage } from './settings';
 
-const EN_MESSAGES = {
+// Define the message keys explicitly
+type I18nMessagesBase = {
+	readonly 'messaging.context.delete': string;
+	readonly 'messaging.context.copy': string;
+	readonly 'messaging.context.react': string;
+	readonly 'messaging.context.hide': string;
+	readonly 'messaging.context.unhide': string;
+	readonly 'messaging.context.quote': string;
+	readonly 'messaging.context.pin': string;
+	readonly 'messaging.context.unpin': string;
+	readonly 'messaging.context.clearReaction': string;
+	readonly 'messaging.dialog.delete.title': string;
+	readonly 'messaging.dialog.delete.body': string;
+	readonly 'messaging.dialog.delete.confirm': string;
+	readonly 'messaging.dialog.delete.cancel': string;
+	readonly 'messaging.dialog.delete.error': string;
+	readonly 'messaging.copy.error': string;
+	readonly 'messaging.hidden.placeholder': string;
+	readonly 'messaging.integrity.failed': string;
+	readonly 'messaging.replying.label': string;
+	readonly 'messaging.replying.hidden': string;
+	readonly 'messaging.replying.unavailable': string;
+	readonly 'messaging.replying.clear': string;
+	readonly 'messaging.pinned.label': string;
+	readonly 'messaging.pinned.unpin': string;
+	readonly 'messaging.emoji.thumbsUp': string;
+	readonly 'messaging.emoji.heart': string;
+	readonly 'messaging.emoji.laugh': string;
+	readonly 'messaging.emoji.party': string;
+	readonly 'messaging.reaction.label': string;
+	readonly 'messaging.empty.title': string;
+	readonly 'messaging.empty.description': string;
+	readonly 'messaging.preview.encrypted': string;
+	readonly 'messaging.preview.empty': string;
+	readonly 'messaging.status.sending': string;
+	readonly 'messaging.status.sent': string;
+	readonly 'messaging.status.delivered': string;
+	readonly 'messaging.status.failed': string;
+	readonly 'messaging.retry': string;
+	readonly 'messaging.encrypted': string;
+	readonly 'messaging.plaintext': string;
+	readonly 'messaging.encryption.missingKey': string;
+	readonly 'messaging.encryption.invalidKey': string;
+	readonly 'messaging.dateSeparator.today': string;
+	readonly 'messaging.dateSeparator.yesterday': string;
+	readonly 'messaging.copy.success': string;
+	readonly 'history.filter.title': string;
+	readonly 'history.filter.hideMessageTransactions': string;
+	readonly 'history.filter.hidden.title': string;
+	readonly 'history.filter.hidden.subtitle': string;
+	readonly 'history.filter.hidden.countLabel': string;
+	readonly 'history.filter.hidden.badge': string;
+	readonly 'history.filter.hidden.action': string;
+};
+
+export type I18nKey = keyof I18nMessagesBase;
+
+const EN_MESSAGES: I18nMessagesBase = {
 	'messaging.context.delete': 'Delete for me',
 	'messaging.context.copy': 'Copy text',
 	'messaging.context.react': 'React',
@@ -53,19 +110,16 @@ const EN_MESSAGES = {
 	'history.filter.hidden.countLabel': 'message transfers',
 	'history.filter.hidden.badge': 'Filtered',
 	'history.filter.hidden.action': 'Open inbox'
-} as const;
+};
 
-type I18nMessages = typeof EN_MESSAGES;
-export type I18nKey = keyof I18nMessages;
-
-const MESSAGES: { [key in WalletLanguage]: I18nMessages } = {
+const MESSAGES: { [key in WalletLanguage]: I18nMessagesBase } = {
 	en: EN_MESSAGES,
 	es: EN_MESSAGES,
 	fr: EN_MESSAGES,
 	de: EN_MESSAGES
 };
 
-const resolveMessages = (language: WalletLanguage): I18nMessages =>
+const resolveMessages = (language: WalletLanguage): I18nMessagesBase =>
 	MESSAGES[language] ?? EN_MESSAGES;
 
 export const useI18n = (): {

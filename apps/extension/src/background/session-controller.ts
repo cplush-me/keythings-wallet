@@ -142,6 +142,10 @@ class UnlockSessionPersistenceError extends Error {
 	}
 }
 
+const isStorageArea = (v: unknown): v is typeof chrome.storage.local => {
+	return (typeof v === 'object' && v !== null && 'get' in v && 'set' in v && 'remove' in v);
+};
+
 class SessionController {
 	private sessionData: SessionData | null = null;
 	private unlockedSeed: Uint8Array | null = null;
@@ -163,8 +167,8 @@ class SessionController {
 	}
 
 	private getSessionStorageArea(): typeof chrome.storage.local | null {
-		const storage = chrome.storage as unknown as { session?: typeof chrome.storage.local };
-		return (storage.session ?? null);
+		const session: unknown = Reflect.get(chrome.storage, 'session');
+		return (isStorageArea(session) ? session : null);
 	}
 
 	private async purgeLegacySessionSeed(): Promise<void> {
@@ -960,25 +964,25 @@ class SessionController {
 const sessionController = new SessionController();
 
 const isSessionControlRequest = (message: unknown): message is SessionControlRequest => {
-	if (!message || typeof message !== 'object') {
+	if (!message || typeof message !== 'object' || !('type' in message)) {
 		return (false);
 	}
-	const candidate = message as { type?: unknown };
-	return (candidate.type === 'keeta:session:get-state' ||
-		candidate.type === 'keeta:session:get-secrets' ||
-		candidate.type === 'keeta:session:save' ||
-		candidate.type === 'keeta:session:lock' ||
-		candidate.type === 'keeta:session:unlock' ||
-		candidate.type === 'keeta:session:clear' ||
-		candidate.type === 'keeta:session:touch' ||
-		candidate.type === 'keeta:session:set-lock-timeout' ||
-		candidate.type === 'keeta:session:record-mismatch' ||
-		candidate.type === 'keeta:session:record-event');
+	const type = message.type;
+	return (type === 'keeta:session:get-state' ||
+		type === 'keeta:session:get-secrets' ||
+		type === 'keeta:session:save' ||
+		type === 'keeta:session:lock' ||
+		type === 'keeta:session:unlock' ||
+		type === 'keeta:session:clear' ||
+		type === 'keeta:session:touch' ||
+		type === 'keeta:session:set-lock-timeout' ||
+		type === 'keeta:session:record-mismatch' ||
+		type === 'keeta:session:record-event');
 };
 
 chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
 	// Handle GET_SEED separately to avoid type guard issues
-	if (message && typeof message === 'object' && (message as { type?: unknown }).type === 'GET_SEED') {
+	if (message && typeof message === 'object' && 'type' in message && message.type === 'GET_SEED') {
 		if (!isTrustedSender(sender)) {
 			sendResponse({ type: 'GET_SEED_RESPONSE', success: false, error: 'unauthorised-sender' });
 			return (true);

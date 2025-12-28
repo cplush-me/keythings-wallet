@@ -59,7 +59,7 @@ import { runBackgroundEffect } from './effect-runtime';
 import { mapNetworkToSDK } from '../lib/network-utils';
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
 import { z } from 'zod';
-import { getWalletSettings, SETTINGS_STORAGE_KEY, type WalletSettings } from '../lib/settings';
+import { getWalletSettings, SETTINGS_STORAGE_KEY, normalizeSettings } from '../lib/settings';
 import { AssetMovement, KYC, lib as AnchorLib, getDefaultResolverConfig } from '../lib/platform/keeta-anchor';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import {
@@ -109,13 +109,17 @@ const messageSyncRateLimitBySender = new Map<string, number>();
 const certificatePollRateLimitBySender = new Map<string, number>();
 type InboxDebugDetails = { [key: string]: unknown };
 type InboxDebugEntry = { ts: number; label: string; details?: InboxDebugDetails };
-const inboxDebugSink = globalThis as typeof globalThis & { __inboxDebug?: InboxDebugEntry[] };
+
+declare global {
+	var __inboxDebug: InboxDebugEntry[] | undefined;	var __inboxDebug: InboxDebugEntry[] | undefined;
+}
+
 const logInboxDebug = (label: string, details?: InboxDebugDetails): void => {
 	try {
-		if (!Array.isArray(inboxDebugSink.__inboxDebug)) {
-			inboxDebugSink.__inboxDebug = [];
+		if (!Array.isArray(globalThis.__inboxDebug)) {
+			globalThis.__inboxDebug = [];
 		}
-		inboxDebugSink.__inboxDebug.push({ ts: Date.now(), label, details });
+		globalThis.__inboxDebug.push({ ts: Date.now(), label, details });
 	} catch {
 		// Ignore debug sink errors.
 	}
@@ -159,12 +163,12 @@ const resolveActiveNetworkEffect = () =>
 		})
 	);
 
-const validateRuntimeResponseEffect = (
-	schema: z.ZodType<unknown>,
+const validateRuntimeResponseEffect = <T extends RuntimeResponse>(
+	schema: z.ZodType<T>,
 	payload: unknown
 ): Effect.Effect<RuntimeResponse> =>
 	safeParseEffect(schema, payload, 'RuntimeResponse').pipe(
-		Effect.map((data) => data as RuntimeResponse),
+		Effect.map((data) => data),
 		Effect.catchAll(() => Effect.succeed({ ok: false, error: 'invalid-response' }))
 	);
 
@@ -185,8 +189,8 @@ const sendRuntimeResponseEffect = (
 		)
 	);
 
-const sendValidatedResponseEffect = (
-	schema: z.ZodType<unknown>,
+const sendValidatedResponseEffect = <T extends RuntimeResponse>(
+	schema: z.ZodType<T>,
 	payload: unknown,
 	sendResponse: (response: RuntimeResponse) => void
 ): Effect.Effect<void> =>
@@ -925,13 +929,14 @@ const RuntimeTokenCreatedMessageSchema = z.object({
 });
 
 const OptimisticRecordSchema = z.object({
+	id: z.number().optional(),
 	network: z.enum(['test', 'main']),
 	accountAddress: z.string(),
 	tokenAddress: z.string().optional(),
 	timestamp: z.number(),
-	data: z.any(),
+	data: z.unknown(),
 	fingerprint: z.string()
-}) as z.ZodType<HistoryEntryDB>;
+});
 
 const RuntimeTransactionSubmittedMessageSchema = z.object({
 	type: z.literal('TRANSACTION_SUBMITTED'),
@@ -1039,7 +1044,7 @@ const parseRuntimeMessage = (value: unknown): RuntimeMessage | null => {
 const loadHistoryUnseenState = async (): Promise<z.infer<typeof HistoryUnseenStateSchema>> => {
 	try {
 		const stored = await chrome.storage.local.get([HISTORY_UNSEEN_STORAGE_KEY]);
-		const raw = (stored as { [key: string]: unknown })[HISTORY_UNSEEN_STORAGE_KEY];
+		const raw = stored[HISTORY_UNSEEN_STORAGE_KEY];
 		if (raw === undefined) {
 			return (defaultHistoryUnseenState());
 		}
@@ -1292,7 +1297,11 @@ const runHistorySyncTransaction = async (
 
 		if (newEntries.length > 0) {
 			for (const entry of newEntries) {
-				const opType = resolveOperationType(entry.data as { [key: string]: unknown });
+				const parsedEntry = safeParseHistoryRecord(entry.data);
+				if (!parsedEntry.ok) {
+					continue;
+				}
+				const opType = resolveOperationType(parsedEntry.data);
 				if (!opType.includes('FEE')) {
 					newEntryTimestamps.push(entry.timestamp);
 				}
@@ -1385,12 +1394,24 @@ const isAnchorTransferFinal = (transaction: KeetaAssetMovementTransaction): bool
 	return (false);
 };
 
+const isAssetLocationLike = (v: unknown): v is AssetLocationLike => {
+	return (typeof v === 'string' || (typeof v === 'object' && v !== null));
+};
+
+const isMovableAsset = (v: unknown): v is MovableAsset => {
+	return (typeof v === 'string' || (typeof v === 'object' && v !== null));
+};
+
+const isAnchorTransferToDetails = (v: unknown): v is AnchorTransferToDetails => {
+	return (v === undefined || (typeof v === 'object' && v !== null));
+};
+
 const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTrackOutboundSchema>): Promise<void> => {
 	const client = await createAssetMovementClientForSession();
 	if (!client) {
+		secureLogger.warn('Anchor tracking: client not available');
 		return;
 	}
-
 	let sessionNetwork: 'test' | 'main' | null = null;
 	let sessionAccountAddress: string | null = null;
 	try {
@@ -1420,9 +1441,20 @@ const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTra
 		return;
 	}
 
-	const fromLocation = payload.fromLocation as AssetLocationLike;
-	const toLocation = payload.toLocation as AssetLocationLike;
-	const asset = payload.asset as MovableAsset;
+	if (!isAssetLocationLike(payload.fromLocation)) {
+		return;
+	}
+	const fromLocation = payload.fromLocation;
+
+	if (!isAssetLocationLike(payload.toLocation)) {
+		return;
+	}
+	const toLocation = payload.toLocation;
+
+	if (!isMovableAsset(payload.asset)) {
+		return;
+	}
+	const asset = payload.asset;
 
 	try {
 		const providers = await client.getProvidersForTransfer({
@@ -1465,7 +1497,7 @@ const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTra
 					lastStatus = status;
 					const timestamp = Date.now();
 
-					const toDetails = transaction.to as AnchorTransferToDetails;
+					const toDetails = isAnchorTransferToDetails(transaction.to) ? transaction.to : undefined;
 
 					const withdrawTx = toDetails?.transactions?.withdraw;
 					const evmTxHash =
@@ -1668,6 +1700,41 @@ const CERTIFICATE_STATUS_KEY = 'keythings:certificates:status';
 
 type GetCertificatesRequest = Parameters<InstanceType<typeof KYC.Client>['getCertificates']>[1];
 
+const resolveAccountAddress = (account: object): string | null => {
+	const pk: unknown = Reflect.get(account, 'publicKeyString');
+	if (pk && typeof pk === 'object') {
+		const getFn: unknown = Reflect.get(pk, 'get');
+		if (typeof getFn === 'function') {
+			try {
+				const result: unknown = getFn.call(pk);
+				if (typeof result === 'string') {
+					return (result);
+				}
+			} catch {
+				// ignore
+			}
+		}
+	}
+	return (null);
+};
+
+interface CertificateResponse {
+	ok?: boolean;
+	results?: unknown[];
+	retryAfter?: number;
+}
+const isCertificateResponse = (v: unknown): v is CertificateResponse => {
+	return (typeof v === 'object' && v !== null);
+};
+
+interface CertEntry {
+	certificate?: InstanceType<typeof KeetaNet.lib.Utils.Certificate.Certificate>;
+	intermediates?: Set<InstanceType<typeof KeetaNet.lib.Utils.Certificate.Certificate>>;
+}
+const isCertEntry = (v: unknown): v is CertEntry => {
+	return (typeof v === 'object' && v !== null && 'certificate' in v);
+};
+
 const pollCertificateVerification = async (
 	payload: z.infer<typeof RuntimeCertificateStartPollingSchema>
 ): Promise<void> => {
@@ -1697,18 +1764,17 @@ const pollCertificateVerification = async (
 
 		// Create signed request for certificate retrieval
 		const signed = await generateSignedData(account);
-		const keetaAccount = account as unknown as { publicKeyString?: { get?: () => string } };
-		const accountAddress = keetaAccount.publicKeyString?.get?.();
+		const accountAddress = resolveAccountAddress(account);
 		if (typeof accountAddress !== 'string' || accountAddress.length === 0) {
 			secureLogger.warn('[CertificatePolling] Missing account address');
 			return;
 		}
-		const request = {
+		const request: GetCertificatesRequest = {
 			account: accountAddress,
 			countryCodes: [payload.regionCode],
 			signed,
 			id: payload.requestId
-		} as GetCertificatesRequest;
+		};
 
 		// Poll for certificates
 		const maxAttempts = 60;
@@ -1722,22 +1788,23 @@ const pollCertificateVerification = async (
 			}
 
 			try {
-				const response = await kycClient.getCertificates(
-					payload.providerId as unknown as Parameters<typeof kycClient['getCertificates']>[0],
+				// Rely on implicit compatibility of string | undefined with ProviderID
+				const response: unknown = await kycClient.getCertificates(
+					payload.providerId,
 					request
 				);
 
-				if ((response as { ok?: boolean }).ok) {
-					const results = (response as { results?: unknown[] }).results ?? [];
+				if (isCertificateResponse(response) && response.ok) {
+					const results = response.results ?? [];
 					if (results.length > 0) {
 						// Apply certificates to the account
 						let savedCount = 0;
 						for (const entry of results) {
 							try {
-								const certEntry = entry as {
-									certificate?: InstanceType<typeof KeetaNet.lib.Utils.Certificate.Certificate>;
-									intermediates?: Set<InstanceType<typeof KeetaNet.lib.Utils.Certificate.Certificate>>;
-								};
+								if (!isCertEntry(entry)) {
+									continue;
+								}
+								const certEntry = entry;
 
 								if (!certEntry.certificate) {
 									continue;
@@ -1754,8 +1821,8 @@ const pollCertificateVerification = async (
 									bundle
 								);
 								savedCount += 1;
-							} catch (certError) {
-								secureLogger.error('[CertificatePolling] Failed to save certificate on-chain', certError);
+							} catch (certError: unknown) {
+								secureLogger.error('[CertificatePolling] Failed to save certificate on-chain', certError instanceof Error ? certError : new Error(String(certError)));
 							}
 						}
 
@@ -1776,12 +1843,12 @@ const pollCertificateVerification = async (
 				}
 
 				// Check for retryAfter hint from the response
-				const retryAfterRaw = (response as { retryAfter?: number }).retryAfter;
+				const retryAfterRaw = isCertificateResponse(response) ? response.retryAfter : undefined;
 				const retryAfter = typeof retryAfterRaw === 'number' && retryAfterRaw > 0 ? retryAfterRaw : baseDelayMs;
 
 				await new Promise((resolve) => setTimeout(resolve, retryAfter));
-			} catch (pollError) {
-				secureLogger.warn('[CertificatePolling] Poll attempt failed', { attempt, error: pollError });
+			} catch (pollError: unknown) {
+				secureLogger.warn('[CertificatePolling] Poll attempt failed', { attempt, error: pollError instanceof Error ? pollError : new Error(String(pollError)) });
 
 				// Continue polling unless it's a fatal error
 				if (attempt < maxAttempts - 1) {
@@ -2142,9 +2209,10 @@ chrome.runtime.onStartup.addListener(async () => {
 // Listen for settings changes to update side panel behavior
 chrome.storage.onChanged.addListener((changes, areaName) => {
 	if (areaName === 'local' && changes[SETTINGS_STORAGE_KEY]) {
-		const newValue = changes[SETTINGS_STORAGE_KEY].newValue as WalletSettings | undefined;
-		if (newValue?.defaultLayout) {
-			updateSidePanelBehavior(newValue.defaultLayout);
+		const newValue: unknown = changes[SETTINGS_STORAGE_KEY].newValue;
+		const settings = normalizeSettings(newValue);
+		if (settings.defaultLayout) {
+			updateSidePanelBehavior(settings.defaultLayout);
 		}
 	}
 });

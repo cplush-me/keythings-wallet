@@ -109,7 +109,7 @@ import {
 	type OriginRule
 } from '../lib/origin-policy';
 
-declare const process: { env?: { [key: string]: string | undefined } };
+declare const process: { env?: { [key: string]: string | undefined }};
 declare const chrome: typeof globalThis extends { chrome: infer Chrome } ? Chrome : never;
 
 const tokenDebug = (..._ignoreArgs: unknown[]): void => { };
@@ -135,18 +135,20 @@ const toTrimmedString = (value: unknown): string | null => {
 
 const toAccountString = (value: unknown): string | null => {
 	// Handle AccountInstance objects - they have publicKeyString.get() method
-	if (KeetaNet.lib.Account.isInstance?.(value)) {
+	if (isObject(value) && KeetaNet.lib.Account.isInstance?.(value)) {
 		try {
-			const accountInstance = value as AccountInstance;
-			const publicKeyString = (accountInstance as { publicKeyString?: { get?: () => string } | string }).publicKeyString;
-			if (publicKeyString) {
-				if (typeof publicKeyString === 'object' && typeof publicKeyString.get === 'function') {
-					const accountStr = publicKeyString.get();
-					if (typeof accountStr === 'string' && accountStr.trim()) {
-						return (accountStr.trim());
+			const pk: unknown = Reflect.get(value, 'publicKeyString');
+			if (pk) {
+				if (isObject(pk)) {
+					const getFn: unknown = Reflect.get(pk, 'get');
+					if (typeof getFn === 'function') {
+						const accountStr: unknown = getFn.call(pk);
+						if (typeof accountStr === 'string' && accountStr.trim()) {
+							return (accountStr.trim());
+						}
 					}
-				} else if (typeof publicKeyString === 'string' && publicKeyString.trim()) {
-					return (publicKeyString.trim());
+				} else if (typeof pk === 'string' && pk.trim()) {
+					return (pk.trim());
 				}
 			}
 		} catch {
@@ -163,14 +165,17 @@ const toAccountString = (value: unknown): string | null => {
 		}
 	}
 
-	if (isObject(value) && typeof (value as { toString?: () => string }).toString === 'function') {
-		try {
-			const fromToString = (value as { toString: () => string }).toString();
-			if (typeof fromToString === 'string' && fromToString.trim() && fromToString !== '[object Object]') {
-				return (fromToString.trim());
+	if (isObject(value)) {
+		const toStringFn = Reflect.get(value, 'toString');
+		if (typeof toStringFn === 'function') {
+			try {
+				const fromToString: unknown = toStringFn.call(value);
+				if (typeof fromToString === 'string' && fromToString.trim() && fromToString !== '[object Object]') {
+					return (fromToString.trim());
+				}
+			} catch {
+				// ignore conversion errors
 			}
-		} catch {
-			// ignore conversion errors
 		}
 	}
 
@@ -178,23 +183,30 @@ const toAccountString = (value: unknown): string | null => {
 };
 
 const parseTransactionOperation = (value: unknown): KeetaTransactionOperation | null => {
-	if (!isObject(value) || typeof (value as { type?: unknown }).type !== 'string') {
+	if (!isObject(value)) {
+		return (null);
+	}
+	const type = Reflect.get(value, 'type');
+	if (typeof type !== 'string') {
 		return (null);
 	}
 
 	const record = value;
-	const operation: KeetaTransactionOperation = { type: record.type as string };
+	const operation: KeetaTransactionOperation = { type };
 
-	if (typeof record.tokenAccount === 'string') {
-		operation.tokenAddress = record.tokenAccount;
+	const tokenAccount = Reflect.get(record, 'tokenAccount');
+	if (typeof tokenAccount === 'string') {
+		operation.tokenAddress = tokenAccount;
 	}
 
-	if (typeof record.amount === 'string') {
-		operation.amount = record.amount;
+	const amount = Reflect.get(record, 'amount');
+	if (typeof amount === 'string') {
+		operation.amount = amount;
 	}
 
-	if (isObject(record.info) && !Array.isArray(record.info)) {
-		operation.info = record.info;
+	const info = Reflect.get(record, 'info');
+	if (isObject(info) && !Array.isArray(info)) {
+		operation.info = info;
 	}
 
 	return (operation);
@@ -205,14 +217,17 @@ const toStringIfPossible = (value: unknown): string | null => {
 		return (value);
 	}
 
-	if (isObject(value) && typeof (value as { toString?: () => string }).toString === 'function') {
-		try {
-			const result = (value as { toString: () => string }).toString();
-			if (typeof result === 'string' && result !== '[object Object]') {
-				return (result);
+	if (isObject(value)) {
+		const toStringFn = Reflect.get(value, 'toString');
+		if (typeof toStringFn === 'function') {
+			try {
+				const result: unknown = toStringFn.call(value);
+				if (typeof result === 'string' && result !== '[object Object]') {
+					return (result);
+				}
+			} catch {
+				// ignore conversion errors
 			}
-		} catch {
-			// ignore conversion errors
 		}
 	}
 
@@ -370,13 +385,17 @@ type AccountReferenceData = {
 	publicKeyString?: string;
 };
 
-const toAccountInstance = (value: AccountReferenceData | AccountInstance | string | null | undefined): AccountInstance | null => {
+const isAccountInstance = (v: unknown): v is AccountInstance => {
+	return (isObject(v) && Boolean(KeetaNet.lib.Account.isInstance?.(v)));
+};
+
+const toAccountInstance = (value: unknown): AccountInstance | null => {
 	if (!value) {
 		tokenDebug('[TOKEN_DEBUG] toAccountInstance: value is null/undefined');
 		return (null);
 	}
 
-	if (KeetaNet.lib.Account.isInstance?.(value)) {
+	if (isAccountInstance(value)) {
 		const accountStr = toAccountString(value);
 		tokenDebug('[TOKEN_DEBUG] toAccountInstance: Already AccountInstance, account:', accountStr);
 		return (value);
@@ -393,21 +412,24 @@ const toAccountInstance = (value: AccountReferenceData | AccountInstance | strin
 		}
 	}
 
-	if ('publicKeyString' in value && typeof value.publicKeyString === 'string') {
-		try {
-			const account = KeetaNet.lib.Account.fromPublicKeyString(value.publicKeyString);
-			tokenDebug('[TOKEN_DEBUG] toAccountInstance: Converted account reference to Account:', {
-				publicKeyString: value.publicKeyString,
-				_serialized: '_serialized' in value ? value._serialized : undefined,
-				accountResult: toAccountString(account)
-			});
-			return (account);
-		} catch (error) {
-			tokenDebug('[TOKEN_DEBUG] toAccountInstance: Failed to convert account reference to Account:', {
-				value,
-				error
-			});
-			return (null);
+	if (isObject(value)) {
+		const pk: unknown = Reflect.get(value, 'publicKeyString');
+		if (typeof pk === 'string') {
+			try {
+				const account = KeetaNet.lib.Account.fromPublicKeyString(pk);
+				tokenDebug('[TOKEN_DEBUG] toAccountInstance: Converted account reference to Account:', {
+					publicKeyString: pk,
+					_serialized: Reflect.get(value, '_serialized'),
+					accountResult: toAccountString(account)
+				});
+				return (account);
+			} catch (error) {
+				tokenDebug('[TOKEN_DEBUG] toAccountInstance: Failed to convert account reference to Account:', {
+					value,
+					error
+				});
+				return (null);
+			}
 		}
 	}
 
@@ -456,14 +478,14 @@ const toBuilderBlockOptions = (
 	const result: NonNullable<BuilderOptionsParam> = {};
 
 	if ('account' in options) {
-		const accountCandidate = options.account as AccountReferenceData | string | AccountInstance | null | undefined;
+		const accountCandidate: unknown = Reflect.get(options, 'account');
 
 		tokenDebug('[TOKEN_DEBUG] toBuilderBlockOptions: Account provided in options', {
 			accountCandidateType: typeof accountCandidate,
 			accountCandidate: typeof accountCandidate === 'string'
 				? accountCandidate
-				: typeof accountCandidate === 'object' && accountCandidate !== null && 'publicKeyString' in accountCandidate
-					? (accountCandidate as AccountReferenceData).publicKeyString
+				: isObject(accountCandidate) && 'publicKeyString' in accountCandidate
+					? String(Reflect.get(accountCandidate, 'publicKeyString'))
 					: 'object',
 			hasGeneratedAccount: !!generatedAccount,
 			generatedAccount: generatedAccount ? generatedAccount.publicKeyString : null
@@ -512,16 +534,16 @@ const toBuilderBlockOptions = (
 	}
 
 	if ('signer' in options) {
-		const signerCandidate = options.signer as AccountReferenceData | string | AccountInstance | null | undefined;
+		const signerCandidate: unknown = Reflect.get(options, 'signer');
 		const signerInstance = toAccountInstance(signerCandidate);
 		if (signerInstance) {
-			const keyType = (signerInstance as unknown as { keyType?: unknown }).keyType;
+			const keyType = Reflect.get(signerInstance, 'keyType');
 			const allowed =
 				keyType === KeetaNet.lib.Account.AccountKeyAlgorithm.ECDSA_SECP256K1 ||
 				keyType === KeetaNet.lib.Account.AccountKeyAlgorithm.ED25519 ||
 				keyType === KeetaNet.lib.Account.AccountKeyAlgorithm.ECDSA_SECP256R1;
 			if (allowed) {
-				(result as { [key: string]: unknown }).signer = signerInstance;
+				Reflect.set(result, 'signer', signerInstance);
 			}
 		}
 	}
@@ -535,9 +557,12 @@ const toAcceptedPermissions = (value: unknown): BuilderPermissionsParam | undefi
 	}
 
 	if (isObject(value)) {
-		const flags = (value as { base?: { flags?: unknown } }).base?.flags;
-		if (isPermissionFlagArray(flags)) {
-			return (new KeetaNet.lib.Permissions(flags));
+		const base = Reflect.get(value, 'base');
+		if (isObject(base)) {
+			const flags = Reflect.get(base, 'flags');
+			if (isPermissionFlagArray(flags)) {
+				return (new KeetaNet.lib.Permissions(flags));
+			}
 		}
 	}
 
@@ -720,7 +745,7 @@ const toAccountInfo = (value: unknown): BuilderSetInfoParams[0] | null => {
 	const info: BuilderSetInfoParams[0] = { name, description, metadata };
 
 	if ('supply' in value) {
-		const supplyCandidate = (value as { supply?: unknown }).supply;
+		const supplyCandidate = Reflect.get(value, 'supply');
 		if (typeof supplyCandidate === 'bigint') {
 			info.supply = supplyCandidate;
 		} else if (typeof supplyCandidate === 'number' && Number.isInteger(supplyCandidate)) {
@@ -735,7 +760,7 @@ const toAccountInfo = (value: unknown): BuilderSetInfoParams[0] | null => {
 	}
 
 	if ('multisigQuorum' in value) {
-		const quorumCandidate = (value as { multisigQuorum?: unknown }).multisigQuorum;
+		const quorumCandidate = Reflect.get(value, 'multisigQuorum');
 		if (typeof quorumCandidate === 'bigint') {
 			info.multisigQuorum = quorumCandidate;
 		} else if (typeof quorumCandidate === 'number' && Number.isInteger(quorumCandidate)) {
@@ -749,7 +774,7 @@ const toAccountInfo = (value: unknown): BuilderSetInfoParams[0] | null => {
 		}
 	}
 
-	const defaultPermissionCandidate = (value as { defaultPermission?: unknown }).defaultPermission;
+	const defaultPermissionCandidate = Reflect.get(value, 'defaultPermission');
 	if (defaultPermissionCandidate instanceof KeetaNet.lib.Permissions) {
 		info.defaultPermission = defaultPermissionCandidate;
 	} else if (isPermissionFlagArray(defaultPermissionCandidate)) {
@@ -760,9 +785,12 @@ const toAccountInfo = (value: unknown): BuilderSetInfoParams[0] | null => {
 			flags: defaultPermissionCandidate
 		});
 	} else if (isObject(defaultPermissionCandidate)) {
-		const baseFlags = (defaultPermissionCandidate as { base?: { flags?: unknown } }).base?.flags;
-		if (isPermissionFlagArray(baseFlags)) {
-			info.defaultPermission = new KeetaNet.lib.Permissions(baseFlags);
+		const base = Reflect.get(defaultPermissionCandidate, 'base');
+		if (isObject(base)) {
+			const flags = Reflect.get(base, 'flags');
+			if (isPermissionFlagArray(flags)) {
+				info.defaultPermission = new KeetaNet.lib.Permissions(flags);
+			}
 		}
 	}
 
@@ -1126,8 +1154,10 @@ function isExtensionControlMessage(value: unknown): value is ExtensionControlMes
 	return (ExtensionControlMessageSchema.safeParse(value).success);
 }
 
-const isCapability = (value: unknown): value is KeetaCapability =>
-	typeof value === 'string' && SUPPORTED_CAPABILITIES.includes(value as KeetaCapability);
+const isCapability = (value: unknown): value is KeetaCapability => {
+	const supported: readonly string[] = SUPPORTED_CAPABILITIES;
+	return (typeof value === 'string' && supported.includes(value));
+};
 
 const extractCapabilityKeys = (value: unknown): KeetaCapability[] => {
 	if (!isObject(value)) {
@@ -1365,11 +1395,13 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
 
 	switch (requestType) {
 		case 'transaction': {
-			const transaction = parseTransactionPayload((value).transaction);
+			const transactionCandidate = Reflect.get(value, 'transaction');
+			const transaction = parseTransactionPayload(transactionCandidate);
 			if (!transaction) {
 				return (null);
 			}
-			const risk = parseTransactionRisk((value).risk);
+			const riskCandidate = Reflect.get(value, 'risk');
+			const risk = parseTransactionRisk(riskCandidate);
 			return ({
 				id,
 				origin,
@@ -1442,12 +1474,12 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
 		case 'createToken': {
 			const name = typeof value.name === 'string' && value.name.trim().length > 0 ? value.name : null;
 			const ticker = typeof value.ticker === 'string' ? value.ticker : '';
-			const decimalsRaw = (value as { decimalPlaces?: unknown }).decimalPlaces;
+			const decimalsRaw = Reflect.get(value, 'decimalPlaces');
 			const decimalPlacesParsed = parseDecimalPlaces(decimalsRaw);
 			const hasDecimalPlaces = Object.prototype.hasOwnProperty.call(value, 'decimalPlaces');
 			const decimalPlaces = decimalPlacesParsed ?? DEFAULT_DECIMAL_PLACES;
 
-			const initialSupplyValue = (value as { initialSupply?: unknown }).initialSupply;
+			const initialSupplyValue = Reflect.get(value, 'initialSupply');
 			const initialSupply = typeof initialSupplyValue === 'string'
 				? initialSupplyValue
 				: typeof initialSupplyValue === 'number' && Number.isFinite(initialSupplyValue)
@@ -1518,7 +1550,8 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
 
 		case 'updatePermissions': {
 			const account = typeof value.account === 'string' ? value.account : null;
-			const permissions = parsePermissionsArray((value as { permissions?: unknown }).permissions);
+			const permissionsCandidate = Reflect.get(value, 'permissions');
+			const permissions = parsePermissionsArray(permissionsCandidate);
 			const target = typeof value.target === 'string' ? value.target : undefined;
 
 			if (!account || permissions === null) {
@@ -1539,9 +1572,8 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
 
 		case 'setInfo': {
 			const account = typeof value.account === 'string' ? value.account : null;
-			const info = isObject((value as { info?: unknown }).info)
-				? ((value as { info?: { [key: string]: unknown } }).info as { [key: string]: unknown })
-				: null;
+			const infoCandidate = Reflect.get(value, 'info');
+			const info = isObject(infoCandidate) ? infoCandidate : null;
 
 			if (!account || !info) {
 				return (null);
@@ -1562,7 +1594,8 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
 			const name = typeof value.name === 'string' ? value.name : null;
 			const description = typeof value.description === 'string' ? value.description : null;
 			const metadata = typeof value.metadata === 'string' ? value.metadata : null;
-			const permissions = parsePermissionsArray((value as { permissions?: unknown }).permissions);
+			const permissionsCandidate = Reflect.get(value, 'permissions');
+			const permissions = parsePermissionsArray(permissionsCandidate);
 
 			if (!name || !description || !metadata || permissions === null) {
 				return (null);
@@ -1589,44 +1622,53 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
 				return (null);
 			}
 
-			const transfers = Array.isArray(summary.transfers)
-				? (summary.transfers as BuilderTransferSummary[]).filter((entry) =>
-					typeof entry === 'object' && entry !== null && typeof entry.amount === 'string'
+			const summaryTransfers = Reflect.get(summary, 'transfers');
+			const transfers = Array.isArray(summaryTransfers)
+				? summaryTransfers.filter((entry): entry is BuilderTransferSummary =>
+					typeof entry === 'object' && entry !== null && typeof Reflect.get(entry, 'amount') === 'string'
 				)
 				: [];
 
+			const summaryNetworkFee = Reflect.get(summary, 'networkFee');
 			const networkFee: BuilderNetworkFeeSummary | null =
-				isObject(summary.networkFee) && typeof summary.networkFee.amount === 'string'
+				isObject(summaryNetworkFee) && typeof Reflect.get(summaryNetworkFee, 'amount') === 'string'
 					? (() => {
+						const feeAmount = String(Reflect.get(summaryNetworkFee, 'amount'));
 						const feeFieldType: BuilderNetworkFeeSummary['fieldType'] = 'decimalPlaces';
 
+						const decimalPlacesRaw = Reflect.get(summaryNetworkFee, 'decimalPlaces');
 						const decimalPlaces =
-							typeof summary.networkFee.decimalPlaces === 'number'
-								? summary.networkFee.decimalPlaces
+							typeof decimalPlacesRaw === 'number'
+								? decimalPlacesRaw
 								: 9;
 
+						const formattedRaw = Reflect.get(summaryNetworkFee, 'formatted');
 						const formatted =
-							typeof summary.networkFee.formatted === 'string'
-								? summary.networkFee.formatted
-								: summary.networkFee.amount;
+							typeof formattedRaw === 'string'
+								? formattedRaw
+								: feeAmount;
+
+						const tokenRaw = Reflect.get(summaryNetworkFee, 'token');
+						const tickerRaw = Reflect.get(summaryNetworkFee, 'ticker');
 
 						return ({
-							amount: summary.networkFee.amount,
+							amount: feeAmount,
 							formatted,
-							token: typeof summary.networkFee.token === 'string' ? summary.networkFee.token : null,
+							token: typeof tokenRaw === 'string' ? tokenRaw : null,
 							decimalPlaces,
 							fieldType: feeFieldType,
-							ticker: typeof summary.networkFee.ticker === 'string' ? summary.networkFee.ticker : 'KTA'
+							ticker: typeof tickerRaw === 'string' ? tickerRaw : 'KTA'
 						} satisfies BuilderNetworkFeeSummary);
 					})()
 					: null;
 
-			const warnings = Array.isArray(summary.warnings)
-				? (summary.warnings as BuilderSummaryWarning[]).filter((entry) =>
+			const summaryWarnings = Reflect.get(summary, 'warnings');
+			const warnings = Array.isArray(summaryWarnings)
+				? summaryWarnings.filter((entry): entry is BuilderSummaryWarning =>
 					typeof entry === 'object' &&
 					entry !== null &&
-					isBuilderWarningCode(entry.code) &&
-					typeof entry.message === 'string'
+					isBuilderWarningCode(Reflect.get(entry, 'code')) &&
+					typeof Reflect.get(entry, 'message') === 'string'
 				)
 				: [];
 
@@ -1716,11 +1758,16 @@ function normalisePermissionsFlags(value: unknown): string[] | undefined {
 			.filter((entry): entry is string => entry !== null));
 	}
 
-	if (isObject(value) && Array.isArray((value as { base?: { flags?: unknown } }).base?.flags)) {
-		const flags = (value as { base?: { flags?: unknown } }).base?.flags as unknown[];
-		return (flags
-			.map((entry) => toStringIfPossible(entry))
-			.filter((entry): entry is string => entry !== null));
+	if (isObject(value)) {
+		const base = Reflect.get(value, 'base');
+		if (isObject(base)) {
+			const flags = Reflect.get(base, 'flags');
+			if (Array.isArray(flags)) {
+				return (flags
+					.map((entry) => toStringIfPossible(entry))
+					.filter((entry): entry is string => entry !== null));
+			}
+		}
 	}
 
 	return (undefined);
@@ -1733,19 +1780,25 @@ const ORIGIN_PERMISSIONS_VALIDATION_INTERVAL_MS = 5 * 60_000; // periodically re
 // Get origin allowlist from environment or use default
 const getEnvCandidates = (keys: string[]): (string | undefined)[] => {
 	const candidates: (string | undefined)[] = [];
-	const metaEnv = (import.meta as unknown as { env?: { [key: string]: string | undefined } }).env;
+	const metaEnv = Reflect.get(import.meta, 'env');
 
-	if (metaEnv) {
+	if (isObject(metaEnv)) {
 		for (const key of keys) {
-			candidates.push(metaEnv[key]);
+			const value = Reflect.get(metaEnv, key);
+			if (typeof value === 'string' || value === undefined) {
+				candidates.push(value);
+			}
 		}
 	}
 
 	if (typeof process !== 'undefined') {
-		const processEnv = (process as unknown as { env?: { [key: string]: string | undefined } }).env;
-		if (processEnv) {
+		const processEnv = Reflect.get(process, 'env');
+		if (isObject(processEnv)) {
 			for (const key of keys) {
-				candidates.push(processEnv[key]);
+				const value = Reflect.get(processEnv, key);
+				if (typeof value === 'string' || value === undefined) {
+					candidates.push(value);
+				}
 			}
 		}
 	}
@@ -1759,6 +1812,10 @@ const originAllowlistValue = getEnvCandidates(['VITE_APP_ORIGIN_ALLOWLIST', 'APP
 
 // Parse origin rules from env or use defaults from origin-policy module
 const ORIGIN_RULES: OriginRule[] = parseOriginRules(originAllowlistValue ?? DEFAULT_ORIGIN_ALLOWLIST);
+
+const isStorageArea = (v: unknown): v is chrome.storage.StorageArea => {
+	return (typeof v === 'object' && v !== null && 'get' in v && 'set' in v && 'remove' in v);
+};
 
 class WalletProviderHandler {
 	private readonly approvalsInFlight = new Map<string, Promise<void>>();
@@ -1790,8 +1847,8 @@ class WalletProviderHandler {
 				sendResponse: (response?: BackgroundResponse | ExtensionResponse) => void
 			) => {
 				// Don't handle session messages - let the session controller handle them
-				if (typeof message === 'object' && message !== null && 'type' in message) {
-					const messageType = (message as { type: string }).type;
+				if (isObject(message) && 'type' in message) {
+					const messageType = String(Reflect.get(message, 'type'));
 					if (messageType.startsWith('keeta:session:')) {
 						return (false); // Let other handlers process session messages
 					}
@@ -1819,12 +1876,9 @@ class WalletProviderHandler {
 				this.handleRuntimeMessage(message, sender, sendResponse).catch((error: unknown) => {
 					secureLogger.error('Error handling runtime message:', error);
 					// Extract message id for error response
-					interface RpcMessage {
-						id?: number;
-					}
-					const rpcMessage = message as RpcMessage;
+					const rpcMessageId: unknown = isObject(message) ? Reflect.get(message, 'id') : undefined;
 					sendResponse({
-						id: rpcMessage.id ?? 0,
+						id: typeof rpcMessageId === 'number' ? rpcMessageId : 0,
 						error: makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Internal error')
 					});
 				});
@@ -1918,8 +1972,9 @@ class WalletProviderHandler {
 			sendResponse();
 		} catch (error) {
 			const serialized = this.normalizeError(error);
-			if (isObject(message) && typeof (message as { id?: unknown }).id === 'number') {
-				sendResponse({ id: (message as { id: number }).id, error: serialized });
+			const messageId: unknown = isObject(message) ? Reflect.get(message, 'id') : undefined;
+			if (typeof messageId === 'number') {
+				sendResponse({ id: messageId, error: serialized });
 				return;
 			}
 
@@ -1985,7 +2040,11 @@ class WalletProviderHandler {
 	}
 
 	private getEphemeralStorageArea(): chrome.storage.StorageArea {
-		return (chrome.storage.session ?? chrome.storage.local);
+		const session: unknown = Reflect.get(chrome.storage, 'session');
+		if (isStorageArea(session)) {
+			return (session);
+		}
+		return (chrome.storage.local);
 	}
 
 	private generateEntropyHex(byteLength: number = 16): string {
@@ -2002,7 +2061,7 @@ class WalletProviderHandler {
 		try {
 			const area = this.getEphemeralStorageArea();
 			const result = await area.get([PENDING_APPROVALS_STORAGE_KEY]);
-			const payload = (result as { [key: string]: unknown })[PENDING_APPROVALS_STORAGE_KEY];
+			const payload: unknown = Reflect.get(result, PENDING_APPROVALS_STORAGE_KEY);
 
 			if (isObject(payload)) {
 				const entries = Object.entries(payload)
@@ -2055,7 +2114,8 @@ class WalletProviderHandler {
 		reason: PendingOriginApprovalReason
 	): Promise<PendingOriginApproval> {
 		const approvals = await this.getPendingOriginApprovalsMap();
-		const uniqueCapabilities: KeetaCapability[] = Array.from(new Set(requestedCapabilities.length > 0 ? requestedCapabilities : (['read', 'transact'] as KeetaCapability[])));
+		const defaultCapabilities: KeetaCapability[] = ['read', 'transact'];
+		const uniqueCapabilities: KeetaCapability[] = Array.from(new Set(requestedCapabilities.length > 0 ? requestedCapabilities : defaultCapabilities));
 		const approval: PendingOriginApproval = {
 			id: this.generateApprovalId(),
 			origin,
@@ -2213,7 +2273,7 @@ class WalletProviderHandler {
 				};
 				break;
 			default:
-				throw (new Error(`Unsupported pending request type: ${(request as { requestType: string }).requestType}`));
+				throw (new Error(`Unsupported pending request type: ${String(Reflect.get(request, 'requestType'))}`));
 		}
 
 		await persistPendingDappRequest(created);
@@ -2268,7 +2328,8 @@ class WalletProviderHandler {
 					clearTimeout(timeoutId);
 					this.approvalResultResolvers.delete(approvalId);
 					this.pendingApprovalDecisions.delete(approvalId);
-					reject(error instanceof Error ? error : new Error(typeof error === 'object' && error !== null && 'message' in error ? String((error as { message: unknown }).message) : 'Unknown error'));
+					const errorMessage: unknown = isObject(error) ? Reflect.get(error, 'message') : undefined;
+					reject(error instanceof Error ? error : new Error(typeof errorMessage === 'string' ? errorMessage : 'Unknown error'));
 				}
 			};
 
@@ -2335,7 +2396,8 @@ class WalletProviderHandler {
 					clearTimeout(timeoutId);
 					this.requestResultResolvers.delete(requestId);
 					this.pendingRequestDecisions.delete(requestId);
-					reject(error instanceof Error ? error : new Error(typeof error === 'object' && error !== null && 'message' in error ? String((error as { message: unknown }).message) : 'Unknown error'));
+					const errorMessage: unknown = isObject(error) ? Reflect.get(error, 'message') : undefined;
+					reject(error instanceof Error ? error : new Error(typeof errorMessage === 'string' ? errorMessage : 'Unknown error'));
 				}
 			};
 
@@ -2346,9 +2408,9 @@ class WalletProviderHandler {
 	private async buildBuilderPendingRequestPayload(
 		operations: { [key: string]: unknown }[]
 	): Promise<{
-		operations: PendingBuilderPublishRequest['operations'];
-		summary: PendingBuilderPublishRequest['summary'];
-	}> {
+			operations: PendingBuilderPublishRequest['operations'];
+			summary: PendingBuilderPublishRequest['summary'];
+		}> {
 		const validated = BuilderOperationsSchema.safeParse(operations);
 		if (!validated.success) {
 			const error = new Error('Invalid builder operations payload');
@@ -2610,10 +2672,10 @@ class WalletProviderHandler {
 		operations: { [key: string]: unknown }[],
 		options?: { computeBlocksAfterGenerateIdentifier?: boolean }
 	): Promise<{
-		client: UserClientInstance;
-		builder: BuilderInstance;
-		generatedAccount: AccountReferenceData | null;
-	}> {
+			client: UserClientInstance;
+			builder: BuilderInstance;
+			generatedAccount: AccountReferenceData | null;
+		}> {
 		const shouldComputeAfterGenerate = options?.computeBlocksAfterGenerateIdentifier ?? false;
 		const { client } = await this.getUserClient();
 		const builder = client.initBuilder();
@@ -2724,12 +2786,18 @@ class WalletProviderHandler {
 		tokenDebug('[TOKEN_DEBUG] prepareBuilderExecution: Starting', {
 			operationCount: operations.length,
 			userAccount: userAccountStr,
-			operations: operations.map((op) => ({
-				type: (op as { type?: unknown }).type,
-				algorithm: (op as { algorithm?: unknown }).algorithm,
-				hasOptions: !!(op as { options?: unknown }).options,
-				optionsAccount: (op as { options?: { account?: unknown } }).options?.account
-			}))
+			operations: operations.map((op) => {
+				const type: unknown = isObject(op) ? Reflect.get(op, 'type') : undefined;
+				const algorithm: unknown = isObject(op) ? Reflect.get(op, 'algorithm') : undefined;
+				const options: unknown = isObject(op) ? Reflect.get(op, 'options') : undefined;
+				const optionsAccount: unknown = isObject(options) ? Reflect.get(options, 'account') : undefined;
+				return ({
+					type,
+					algorithm,
+					hasOptions: !!options,
+					optionsAccount
+				});
+			})
 		});
 
 		builder.updateAccounts({
@@ -2830,41 +2898,49 @@ class WalletProviderHandler {
 							// Try multiple approaches to extract the account
 							try {
 								// Approach 1: pending.account (standard way)
-								if (finalShouldComputeAfterGenerate && pending && typeof pending === 'object' && 'account' in pending) {
-									const pendingAccount = (pending as { account?: unknown }).account;
+								if (finalShouldComputeAfterGenerate && isObject(pending) && 'account' in pending) {
+									const pendingAccount = Reflect.get(pending, 'account');
 
 									tokenDebug('[TOKEN_DEBUG] generateIdentifier: pendingAccount details', {
 										hasPendingAccount: !!pendingAccount,
 										pendingAccountType: typeof pendingAccount,
-										isAccountInstance: KeetaNet.lib.Account.isInstance?.(pendingAccount),
-										pendingAccountKeys: pendingAccount && typeof pendingAccount === 'object' ? Object.keys(pendingAccount) : []
+										isAccountInstance: isObject(pendingAccount) && KeetaNet.lib.Account.isInstance?.(pendingAccount),
+										pendingAccountKeys: isObject(pendingAccount) ? Object.keys(pendingAccount) : []
 									});
 
 									if (pendingAccount) {
 										// Try multiple methods to extract the account string
 										// 1. If it's an AccountInstance, use publicKeyString.get()
-										if (KeetaNet.lib.Account.isInstance?.(pendingAccount)) {
+										if (isObject(pendingAccount) && KeetaNet.lib.Account.isInstance?.(pendingAccount)) {
 											try {
-												const accountInstance = pendingAccount as AccountInstance;
-												const publicKeyString = (accountInstance as { publicKeyString?: { get?: () => string } }).publicKeyString;
+												const accountInstance = pendingAccount;
+												const publicKeyString: unknown = Reflect.get(accountInstance, 'publicKeyString');
 
 												tokenDebug('[TOKEN_DEBUG] generateIdentifier: AccountInstance details', {
 													hasPublicKeyString: !!publicKeyString,
 													publicKeyStringType: typeof publicKeyString,
-													hasGetMethod: publicKeyString && typeof publicKeyString === 'object' && typeof publicKeyString.get === 'function'
+													hasGetMethod: isObject(publicKeyString) && typeof Reflect.get(publicKeyString, 'get') === 'function'
 												});
 
-												if (publicKeyString && typeof publicKeyString.get === 'function') {
-													accountCandidate = publicKeyString.get();
-													tokenDebug('[TOKEN_DEBUG] generateIdentifier: Extracted via publicKeyString.get()', {
-														account: accountCandidate
-													});
+												if (isObject(publicKeyString)) {
+													const getFn: unknown = Reflect.get(publicKeyString, 'get');
+													if (typeof getFn === 'function') {
+														const result: unknown = getFn.call(publicKeyString);
+														if (typeof result === 'string') {
+															accountCandidate = result;
+															tokenDebug('[TOKEN_DEBUG] generateIdentifier: Extracted via publicKeyString.get()', {
+																account: accountCandidate
+															});
+														}
+													}
 												} else if (typeof publicKeyString === 'string') {
 													accountCandidate = publicKeyString;
 													tokenDebug('[TOKEN_DEBUG] generateIdentifier: Extracted via publicKeyString (string)', {
 														account: accountCandidate
 													});
-												} else {
+												}
+
+												if (!accountCandidate) {
 													accountCandidate = toAccountString(accountInstance);
 													tokenDebug('[TOKEN_DEBUG] generateIdentifier: Extracted via toAccountString', {
 														account: accountCandidate
@@ -2889,14 +2965,20 @@ class WalletProviderHandler {
 								}
 
 								// Approach 2: If pending itself has publicKeyString (maybe pending IS the account)
-								if (!accountCandidate && pending && typeof pending === 'object' && 'publicKeyString' in pending) {
+								if (!accountCandidate && isObject(pending) && 'publicKeyString' in pending) {
 									tokenDebug('[TOKEN_DEBUG] generateIdentifier: Trying pending.publicKeyString directly');
-									const pendingPublicKey = (pending as { publicKeyString?: { get?: () => string } | string }).publicKeyString;
-									if (pendingPublicKey && typeof pendingPublicKey === 'object' && typeof pendingPublicKey.get === 'function') {
-										accountCandidate = pendingPublicKey.get();
-										tokenDebug('[TOKEN_DEBUG] generateIdentifier: Extracted via pending.publicKeyString.get()', {
-											account: accountCandidate
-										});
+									const pendingPublicKey: unknown = Reflect.get(pending, 'publicKeyString');
+									if (isObject(pendingPublicKey)) {
+										const getFn: unknown = Reflect.get(pendingPublicKey, 'get');
+										if (typeof getFn === 'function') {
+											const result: unknown = getFn.call(pendingPublicKey);
+											if (typeof result === 'string') {
+												accountCandidate = result;
+												tokenDebug('[TOKEN_DEBUG] generateIdentifier: Extracted via pending.publicKeyString.get()', {
+													account: accountCandidate
+												});
+											}
+										}
 									} else if (typeof pendingPublicKey === 'string') {
 										accountCandidate = pendingPublicKey;
 										tokenDebug('[TOKEN_DEBUG] generateIdentifier: Extracted via pending.publicKeyString (string)', {
@@ -2935,22 +3017,25 @@ class WalletProviderHandler {
 								try {
 									// After computeBuilderBlocks, the pending account should be available
 									// Try accessing it again with different methods
-									if (pending && typeof pending === 'object') {
+									if (isObject(pending)) {
 										// Try accessing account property directly
-										const pendingWithAccount = pending as { account?: unknown };
-										if (pendingWithAccount.account) {
+										const pendingAccount: unknown = Reflect.get(pending, 'account');
+										if (pendingAccount) {
 											// Try as AccountInstance first
-											if (KeetaNet.lib.Account.isInstance?.(pendingWithAccount.account)) {
-												const accountInstance = pendingWithAccount.account as AccountInstance;
-												const publicKeyString = (accountInstance as { publicKeyString?: { get?: () => string } }).publicKeyString;
-												if (publicKeyString && typeof publicKeyString.get === 'function') {
-													accountCandidate = publicKeyString.get();
+											if (isAccountInstance(pendingAccount)) {
+												const accountInstance = pendingAccount;
+												const publicKeyString: unknown = Reflect.get(accountInstance, 'publicKeyString');
+												if (isObject(publicKeyString)) {
+													const getFn: unknown = Reflect.get(publicKeyString, 'get');
+													if (typeof getFn === 'function') {
+														accountCandidate = String(getFn.call(publicKeyString));
+													}
 												}
 											}
 
 											// If still no account, try toAccountString
 											if (!accountCandidate) {
-												accountCandidate = toAccountString(pendingWithAccount.account);
+												accountCandidate = toAccountString(pendingAccount);
 											}
 
 											if (accountCandidate) {
@@ -3006,18 +3091,20 @@ class WalletProviderHandler {
 				}
 
 				case 'setInfo': {
+					const operationOptions: unknown = Reflect.get(operation, 'options');
+					const operationInfo: unknown = Reflect.get(operation, 'info');
 					tokenDebug('[TOKEN_DEBUG] setInfo: Processing setInfo operation', {
-						hasOptions: !!operation.options,
-						optionsType: typeof operation.options,
-						optionsAccount: (operation.options as { account?: unknown })?.account,
+						hasOptions: !!operationOptions,
+						optionsType: typeof operationOptions,
+						optionsAccount: isObject(operationOptions) ? Reflect.get(operationOptions, 'account') : undefined,
 						tokenGenerationDetected,
 						hasGeneratedAccount: !!generatedAccount,
 						generatedAccount: generatedAccount ? generatedAccount.publicKeyString : null
 					});
 
-					const info = toAccountInfo(operation.info);
-					const options = isObject(operation.options)
-						? toBuilderBlockOptions(operation.options, generatedAccount)
+					const info = toAccountInfo(operationInfo);
+					const options = isObject(operationOptions)
+						? toBuilderBlockOptions(operationOptions, generatedAccount)
 						: undefined;
 
 					tokenDebug('[TOKEN_DEBUG] setInfo: After toBuilderBlockOptions', {
@@ -3131,23 +3218,25 @@ class WalletProviderHandler {
 				}
 
 				case 'updatePermissions': {
+					const operationAccount: unknown = Reflect.get(operation, 'account');
+					const operationPermissions: unknown = Reflect.get(operation, 'permissions');
+					const operationToken: unknown = Reflect.get(operation, 'token');
+					const operationMethod: unknown = Reflect.get(operation, 'method');
+					const operationOptions: unknown = Reflect.get(operation, 'options');
+
 					const accountCandidate =
-						toAccountInstance(operation.account as AccountReferenceData | string | AccountInstance | null | undefined) ??
+						toAccountInstance(operationAccount) ??
 						toAccountInstance(generatedAccount);
-					const permissions = toAcceptedPermissions(operation.permissions);
+					const permissions = toAcceptedPermissions(operationPermissions);
 					if (!accountCandidate || !permissions) {
 						break;
 					}
 
-					const tokenCandidate = toAccountInstance(
-						operation.token as AccountReferenceData | string | AccountInstance | null | undefined
-					);
-					const method =
-						typeof operation.method === 'string'
-							? (toAdjustMethodName(operation.method) as BuilderUpdatePermissionsParams[3])
-							: undefined;
-					const options = isObject(operation.options)
-						? toBuilderBlockOptions(operation.options, generatedAccount)
+					const tokenCandidate = toAccountInstance(operationToken);
+					const methodCandidate = typeof operationMethod === 'string' ? toAdjustMethodName(operationMethod) : undefined;
+					const method: BuilderUpdatePermissionsParams[3] = methodCandidate;
+					const options = isObject(operationOptions)
+						? toBuilderBlockOptions(operationOptions, generatedAccount)
 						: undefined;
 
 					builder.updatePermissions(accountCandidate, permissions, tokenCandidate ?? undefined, method, options);
@@ -3155,42 +3244,54 @@ class WalletProviderHandler {
 				}
 
 				case 'send': {
-					const toAccount = toAccountInstance(
-						operation.to as AccountReferenceData | string | AccountInstance | null | undefined
-					);
-					const tokenAccount =
-						toAccountInstance((operation as { token?: AccountReferenceData | string | AccountInstance }).token) ??
-						(client.baseToken as BuilderSendParams[2]);
-					const amountValue = toAmountString((operation as { amount?: unknown }).amount);
-					const external =
-						(operation as { data?: unknown }).data ??
-						(operation as { external?: unknown }).external ??
-						(operation as { externalData?: unknown }).externalData;
+					const operationTo: unknown = Reflect.get(operation, 'to');
+					const operationToken: unknown = Reflect.get(operation, 'token');
+					const operationAmount: unknown = Reflect.get(operation, 'amount');
+					const operationData: unknown = Reflect.get(operation, 'data');
+					const operationExternal: unknown = Reflect.get(operation, 'external');
+					const operationExternalData: unknown = Reflect.get(operation, 'externalData');
+
+					const toAccountCandidate = toAccountInstance(operationTo);
+					const toAccount: BuilderSendParams[0] | null = toAccountCandidate;
+
+					const tokenAccountCandidate = toAccountInstance(operationToken);
+					const tokenAccount: BuilderSendParams[2] = tokenAccountCandidate ?? client.baseToken;
+
+					const amountValue = toAmountString(operationAmount);
+					const external: BuilderSendParams[3] =
+						operationData ??
+						operationExternal ??
+						operationExternalData;
 
 					if (!toAccount || !amountValue) {
 						break;
 					}
 
 					builder.send(
-						toAccount as BuilderSendParams[0],
+						toAccount,
 						BigInt(amountValue),
-						tokenAccount as BuilderSendParams[2],
-						external as BuilderSendParams[3]
+						tokenAccount,
+						external
 					);
 					break;
 				}
 
 				case 'receive': {
-					const fromAccount = toAccountInstance(
-						operation.from as AccountReferenceData | string | AccountInstance | null | undefined
-					);
-					const tokenAccount =
-						toAccountInstance((operation as { token?: AccountReferenceData | string | AccountInstance }).token) ??
-						(client.baseToken as BuilderReceiveParams[2]);
-					const amountValue = toAmountString((operation as { amount?: unknown }).amount);
-					const conditional =
-						typeof (operation as { conditional?: unknown }).conditional === 'boolean'
-							? (operation as { conditional: boolean }).conditional
+					const operationFrom: unknown = Reflect.get(operation, 'from');
+					const operationToken: unknown = Reflect.get(operation, 'token');
+					const operationAmount: unknown = Reflect.get(operation, 'amount');
+					const operationConditional: unknown = Reflect.get(operation, 'conditional');
+
+					const fromAccountCandidate = toAccountInstance(operationFrom);
+					const fromAccount: BuilderReceiveParams[0] | null = fromAccountCandidate;
+
+					const tokenAccountCandidate = toAccountInstance(operationToken);
+					const tokenAccount: BuilderReceiveParams[2] = tokenAccountCandidate ?? client.baseToken;
+
+					const amountValue = toAmountString(operationAmount);
+					const conditional: boolean | undefined =
+						typeof operationConditional === 'boolean'
+							? operationConditional
 							: undefined;
 
 					if (!fromAccount || !amountValue) {
@@ -3198,27 +3299,29 @@ class WalletProviderHandler {
 					}
 
 					builder.receive(
-						fromAccount as BuilderReceiveParams[0],
+						fromAccount,
 						BigInt(amountValue),
-						tokenAccount as BuilderReceiveParams[2],
+						tokenAccount,
 						conditional
 					);
 					break;
 				}
 
 				case 'modifyTokenSupply': {
+					const operationAmount: unknown = Reflect.get(operation, 'amount');
+					const operationOptions: unknown = Reflect.get(operation, 'options');
 					tokenDebug('[TOKEN_DEBUG] modifyTokenSupply: Processing modifyTokenSupply operation', {
-						amount: (operation as { amount?: unknown }).amount,
-						hasOptions: !!operation.options,
-						optionsAccount: (operation.options as { account?: unknown })?.account,
+						amount: operationAmount,
+						hasOptions: !!operationOptions,
+						optionsAccount: isObject(operationOptions) ? Reflect.get(operationOptions, 'account') : undefined,
 						tokenGenerationDetected,
 						hasGeneratedAccount: !!generatedAccount,
 						generatedAccount: generatedAccount ? generatedAccount.publicKeyString : null
 					});
 
-					const amountValue = toAmountString((operation as { amount?: unknown }).amount);
-					const options = isObject(operation.options)
-						? toBuilderBlockOptions(operation.options, generatedAccount)
+					const amountValue = toAmountString(operationAmount);
+					const options = isObject(operationOptions)
+						? toBuilderBlockOptions(operationOptions, generatedAccount)
 						: undefined;
 
 					tokenDebug('[TOKEN_DEBUG] modifyTokenSupply: After toBuilderBlockOptions', {
@@ -3460,17 +3563,16 @@ class WalletProviderHandler {
 		}
 
 		if (isObject(value)) {
-			const maybeToString = (value as { toString?: unknown }).toString;
+			const maybeToString: unknown = Reflect.get(value, 'toString');
 			if (typeof maybeToString === 'function') {
 				try {
-					const toStringWithEncoding = maybeToString as (this: unknown, encoding?: string) => unknown;
-					const hex = toStringWithEncoding.call(value, 'hex');
+					const hex: unknown = maybeToString.call(value, 'hex');
 					if (typeof hex === 'string' && hex.trim().length > 0) {
 						return (hex.trim());
 					}
 				} catch {
 					try {
-						const fallback: unknown = (maybeToString as (this: unknown) => unknown).call(value);
+						const fallback: unknown = maybeToString.call(value);
 						if (typeof fallback === 'string' && fallback.trim().length > 0) {
 							return (fallback.trim());
 						}
@@ -3480,11 +3582,13 @@ class WalletProviderHandler {
 				}
 			}
 
-			const maybeGet = (value as { get?: unknown }).get;
+			const maybeGet: unknown = Reflect.get(value, 'get');
 			if (typeof maybeGet === 'function') {
 				try {
-					const buffer = maybeGet.call(value) as ArrayBuffer;
-					return (this.toHexString(buffer));
+					const buffer: unknown = maybeGet.call(value);
+					if (buffer instanceof ArrayBuffer || buffer instanceof Uint8Array) {
+						return (this.toHexString(buffer));
+					}
 				} catch {
 					// ignore
 				}
@@ -3495,28 +3599,44 @@ class WalletProviderHandler {
 	}
 
 	private extractPublishIdentifierFromResult(result: unknown): string {
-		if (isObject(result) && isObject((result as { voteStaple?: unknown }).voteStaple)) {
-			const voteStaple = (result as { voteStaple: UnknownKeyedObject }).voteStaple;
-			const hash = voteStaple.blocksHash;
-			if (hash && typeof (hash as { toString?: unknown }).toString === 'function') {
-				try {
-					return ((hash as { toString: () => string }).toString());
-				} catch {
-					// ignore
+		if (isObject(result)) {
+			const voteStaple: unknown = Reflect.get(result, 'voteStaple');
+			if (isObject(voteStaple)) {
+				const hash: unknown = Reflect.get(voteStaple, 'blocksHash');
+				if (isObject(hash)) {
+					const toStringFn: unknown = Reflect.get(hash, 'toString');
+					if (typeof toStringFn === 'function') {
+						try {
+							const hashStr: unknown = toStringFn.call(hash);
+							if (typeof hashStr === 'string') {
+								return (hashStr);
+							}
+						} catch {
+							// ignore
+						}
+					}
 				}
 			}
 		}
 
-		if (isObject(result) && Array.isArray((result as { blocks?: unknown }).blocks)) {
-			const blocks = (result as { blocks: unknown[] }).blocks;
-			const first = blocks[0];
-			if (isObject(first)) {
-				const hash = (first as { hash?: unknown }).hash;
-				if (hash && typeof (hash as { toString?: unknown }).toString === 'function') {
-					try {
-						return ((hash as { toString: () => string }).toString());
-					} catch {
-						// ignore
+		if (isObject(result)) {
+			const blocks: unknown = Reflect.get(result, 'blocks');
+			if (Array.isArray(blocks)) {
+				const first: unknown = blocks[0];
+				if (isObject(first)) {
+					const hash: unknown = Reflect.get(first, 'hash');
+					if (isObject(hash)) {
+						const toStringFn: unknown = Reflect.get(hash, 'toString');
+						if (typeof toStringFn === 'function') {
+							try {
+								const hashStr: unknown = toStringFn.call(hash);
+								if (typeof hashStr === 'string') {
+									return (hashStr);
+								}
+							} catch {
+								// ignore
+							}
+						}
 					}
 				}
 			}
@@ -3535,12 +3655,12 @@ class WalletProviderHandler {
 		const bytes = this.decodeMessageInput(message);
 		const buffer = new ArrayBuffer(bytes.byteLength);
 		new Uint8Array(buffer).set(bytes);
-		const signFn = (account as unknown as { sign?: unknown }).sign;
+		const signFn: unknown = isObject(account) ? Reflect.get(account, 'sign') : undefined;
 		if (typeof signFn !== 'function') {
 			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Signer does not support signing'));
 		}
 
-		const signatureValue = await (signFn as (payload: ArrayBuffer) => Promise<unknown>)(buffer);
+		const signatureValue: unknown = await signFn.call(account, buffer);
 		const signatureHex = this.extractHexString(signatureValue);
 		if (!signatureHex) {
 			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Unable to generate signature'));
@@ -3814,7 +3934,8 @@ class WalletProviderHandler {
 		try {
 			switch (method) {
 				case 'keeta_requestAccounts': {
-					const capabilityParam = isObject(params[0]) ? (params[0] as { capabilities?: unknown }).capabilities : undefined;
+					const firstParam: unknown = params[0];
+					const capabilityParam: unknown = isObject(firstParam) ? Reflect.get(firstParam, 'capabilities') : undefined;
 					const requestedCapabilities = this.parseRequestedCapabilities(capabilityParam);
 					await this.ensureOriginApproval(origin, pageUrl, requestedCapabilities);
 					return ({ id: message.id, result: await this.getAccounts() });
@@ -3971,7 +4092,7 @@ class WalletProviderHandler {
 					// Return only plain JSON
 					const safeResponse = { success: true };
 					const serializedResponse = safeSerialize(safeResponse, 'getUserClient response');
-					return ({ id: message.id, result: serializedResponse ?? { success: true } });
+					return ({ id: message.id, result: serializedResponse ?? { success: true }});
 				}
 
 				case 'keeta_builder_generateIdentifier': {
@@ -3997,17 +4118,19 @@ class WalletProviderHandler {
 
 					const generated = builder.generateIdentifier(algorithmValue);
 
-					const generatedRecord =
-						(generated as { account?: unknown } | null | undefined)?.account ?? generated;
+					const generatedRecord: unknown = (isObject(generated) && 'account' in generated)
+						? Reflect.get(generated, 'account')
+						: generated;
 
-					const publicKeyCandidate =
-						(generatedRecord as { publicKeyString?: unknown } | null | undefined)?.publicKeyString;
+					const publicKeyCandidate: unknown = isObject(generatedRecord)
+						? Reflect.get(generatedRecord, 'publicKeyString')
+						: undefined;
 
 					const publicKeyString =
 						typeof publicKeyCandidate === 'string'
 							? publicKeyCandidate
-							: typeof (generatedRecord as { toString?: () => string } | null | undefined)?.toString === 'function'
-								? (generatedRecord as { toString: () => string }).toString()
+							: isObject(generatedRecord) && typeof Reflect.get(generatedRecord, 'toString') === 'function'
+								? String((Reflect.get(generatedRecord, 'toString') as () => unknown).call(generatedRecord))
 								: undefined;
 
 					// Create a serializable account reference that matches the expected structure
@@ -4034,10 +4157,14 @@ class WalletProviderHandler {
 
 					tokenDebug('[TOKEN_DEBUG] keeta_builder_computeBlocks: Starting', {
 						operationCount: operations.length,
-						operations: operations.map((op) => ({
-							type: (op as { type?: unknown }).type,
-							algorithm: (op as { algorithm?: unknown }).algorithm
-						}))
+						operations: operations.map((op) => {
+							const opType: unknown = isObject(op) ? Reflect.get(op, 'type') : undefined;
+							const opAlgorithm: unknown = isObject(op) ? Reflect.get(op, 'algorithm') : undefined;
+							return ({
+								type: opType,
+								algorithm: opAlgorithm
+							});
+						})
 					});
 
 					try {
@@ -4061,7 +4188,7 @@ class WalletProviderHandler {
 						}
 
 						// Check if builder has required methods
-						if (!builder || typeof (builder as { generateIdentifier?: unknown }).generateIdentifier !== 'function') {
+						if (!builder || typeof Reflect.get(builder, 'generateIdentifier') !== 'function') {
 							tokenDebug('[TOKEN_DEBUG] keeta_builder_computeBlocks: Builder is invalid or missing methods');
 							throw (makeSerializedError(
 								KETA_ERROR_CODES.UNKNOWN_ERROR,
@@ -4184,7 +4311,8 @@ class WalletProviderHandler {
 					await this.ensureCapabilities(origin, pageUrl, ['transact']);
 					await this.touchOrigin(origin);
 
-					const operations = Array.isArray(params[0]) ? (params[0] as { [key: string]: unknown }[]) : null;
+					const firstParam: unknown = params[0];
+					const operations = Array.isArray(firstParam) ? (firstParam as UnknownKeyedObject[]) : null;
 					if (!operations) {
 						throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Operations must be an array'));
 					}
@@ -4259,9 +4387,10 @@ class WalletProviderHandler {
 								// Try to extract account from builder's pending accounts
 								// The builder might store pending accounts in an internal structure
 								// We'll need to look for the token account in the builder's state
-								const builderState = (initialBuilder as { state?: unknown; pendingAccounts?: unknown[]; accounts?: unknown[] });
-								if (builderState?.pendingAccounts && Array.isArray(builderState.pendingAccounts) && builderState.pendingAccounts.length > 0) {
-									const pendingAccount = builderState.pendingAccounts[0];
+								const builderState = initialBuilder;
+								const pendingAccounts: unknown = Reflect.get(builderState, 'pendingAccounts');
+								if (Array.isArray(pendingAccounts) && pendingAccounts.length > 0) {
+									const pendingAccount: unknown = pendingAccounts[0];
 									const extractedAccount = toAccountString(pendingAccount);
 									if (extractedAccount) {
 										finalGeneratedAccount = { publicKeyString: extractedAccount, _serialized: true };
@@ -4310,36 +4439,34 @@ class WalletProviderHandler {
 						const publishResult = await client.publishBuilder(builder);
 
 						const generatedAddress = generatedAccount ? toAccountString(generatedAccount) : null;
-						const accountsField = (publishResult as { accounts?: unknown[] }).accounts;
+						const accountsField: unknown = isObject(publishResult) ? Reflect.get(publishResult, 'accounts') : undefined;
 						const firstAccount = Array.isArray(accountsField) ? accountsField[0] : null;
 						const accountCandidate =
 							generatedAddress ??
-							toAccountString((publishResult as { account?: unknown }).account) ??
+							toAccountString(isObject(publishResult) ? Reflect.get(publishResult, 'account') : undefined) ??
 							toAccountString(firstAccount);
 
 						let serializedBlocks: { hash: string | null }[] | null = null;
-						if (publishResult && typeof publishResult === 'object' && 'blocks' in publishResult) {
-							const blocksCandidate = (publishResult as { blocks?: unknown }).blocks;
+						if (isObject(publishResult) && 'blocks' in publishResult) {
+							const blocksCandidate: unknown = Reflect.get(publishResult, 'blocks');
 							if (Array.isArray(blocksCandidate)) {
 								serializedBlocks = blocksCandidate.map((block) => {
-									if (!block || typeof block !== 'object') {
+									if (!isObject(block)) {
 										return ({ hash: null });
 									}
-									const hashCandidate = (block as { hash?: unknown }).hash;
+									const hashCandidate: unknown = Reflect.get(block, 'hash');
 									if (typeof hashCandidate === 'string') {
 										return ({ hash: hashCandidate });
 									}
-									if (
-										hashCandidate &&
-										typeof hashCandidate === 'object' &&
-										'toString' in hashCandidate &&
-										typeof (hashCandidate as { toString: unknown }).toString === 'function'
-									) {
-										try {
-											const value = (hashCandidate as { toString: () => string }).toString();
-											return ({ hash: typeof value === 'string' ? value : null });
-										} catch {
-											return ({ hash: null });
+									if (isObject(hashCandidate)) {
+										const toStringFn: unknown = Reflect.get(hashCandidate, 'toString');
+										if (typeof toStringFn === 'function') {
+											try {
+												const value: unknown = toStringFn.call(hashCandidate);
+												return ({ hash: typeof value === 'string' ? value : null });
+											} catch {
+												return ({ hash: null });
+											}
 										}
 									}
 									return ({ hash: null });
@@ -4530,14 +4657,17 @@ class WalletProviderHandler {
 
 						const balances = Array.isArray(state?.balances)
 							? state.balances.map((entry) => {
-								const record = entry as { [key: string]: unknown };
-								const tokenRef = record.token ?? record.account ?? record.address ?? null;
-								const decimalPlaces = typeof record.decimalPlaces === 'number' ? Math.trunc(record.decimalPlaces) : null;
+								const record = entry;
+								const tokenRef = isObject(record) ? (record['token'] ?? record['account'] ?? record['address'] ?? null) : null;
+								const decimalPlacesRaw = isObject(record) ? record['decimalPlaces'] : undefined;
+								const decimalPlaces = typeof decimalPlacesRaw === 'number' ? Math.trunc(decimalPlacesRaw) : null;
+								const balanceRaw = isObject(record) ? (record['balance'] ?? record['amount'] ?? 0n) : 0n;
+								const metadataRaw = isObject(record) ? record['metadata'] : undefined;
 								return ({
 									token: toTokenAddressString(tokenRef),
-									balance: normaliseBigIntString(record.balance ?? record.amount ?? 0n),
+									balance: normaliseBigIntString(balanceRaw),
 									decimalPlaces,
-									metadata: typeof record.metadata === 'string' ? record.metadata : null
+									metadata: typeof metadataRaw === 'string' ? metadataRaw : null
 								});
 							})
 							: [];
@@ -4593,7 +4723,8 @@ class WalletProviderHandler {
 		requestedCapabilities: KeetaCapability[] = ['read', 'transact']
 	): Promise<void> {
 		this.ensureOriginIsAllowlisted(origin);
-		const normalizedCapabilities: KeetaCapability[] = Array.from(new Set(['read' as KeetaCapability, ...requestedCapabilities]));
+		const readCap: KeetaCapability = 'read';
+		const normalizedCapabilities: KeetaCapability[] = Array.from(new Set([readCap, ...requestedCapabilities]));
 
 		// Check if origin is already approved with a small retry mechanism to handle race conditions
 		let isApproved = await this.isOriginApproved(origin);
@@ -4675,8 +4806,9 @@ class WalletProviderHandler {
 	): Promise<void> {
 		const lockedState = await this.getWalletLockedState();
 
+		const defaultCapabilities: KeetaCapability[] = ['read', 'transact'];
 		const requestedCapabilities: KeetaCapability[] = Array.from(
-			new Set(options?.requestedCapabilities ?? (['read', 'transact'] as KeetaCapability[]))
+			new Set(options?.requestedCapabilities ?? defaultCapabilities)
 		);
 		const reason: PendingOriginApprovalReason = options?.reason ?? 'connect';
 		const approval = await this.addPendingOriginApproval(origin, pageUrl, requestedCapabilities, reason);
@@ -5377,7 +5509,7 @@ class WalletProviderHandler {
 				continue;
 			}
 
-			const maybeFee = (block as { fee?: unknown }).fee;
+			const maybeFee: unknown = Reflect.get(block, 'fee');
 			if (typeof maybeFee === 'bigint') {
 				return (maybeFee);
 			}
@@ -5400,32 +5532,35 @@ class WalletProviderHandler {
 	private async getKeetaAccount(): Promise<unknown> {
 		try {
 			const result = await chrome.storage.local.get([SESSION_STORAGE_KEY]);
-			const session = result[SESSION_STORAGE_KEY];
+			const session: unknown = result[SESSION_STORAGE_KEY];
 
-			if (!session || !isObject(session) || !session.account) {
+			if (!isObject(session)) {
 				throw (new Error('No active session or account available'));
 			}
 
-			const accountValue = (session as { account?: unknown }).account;
+			const accountValue: unknown = Reflect.get(session, 'account');
 			let publicKeyString: string | null = null;
 
 			if (typeof accountValue === 'string') {
 				publicKeyString = accountValue;
-			} else if (isObject(accountValue) && typeof accountValue.publicKeyString === 'string') {
-				publicKeyString = accountValue.publicKeyString;
-			} else if (
-				isObject(accountValue) &&
-				accountValue.publicKeyString &&
-				typeof (accountValue.publicKeyString as { toString?: () => string }).toString === 'function'
-			) {
-				publicKeyString = (accountValue.publicKeyString as { toString: () => string }).toString();
+			} else if (isObject(accountValue)) {
+				const pkCandidate: unknown = Reflect.get(accountValue, 'publicKeyString');
+				if (typeof pkCandidate === 'string') {
+					publicKeyString = pkCandidate;
+				} else if (isObject(pkCandidate)) {
+					const toStringFn: unknown = Reflect.get(pkCandidate, 'toString');
+					if (typeof toStringFn === 'function') {
+						publicKeyString = String(toStringFn.call(pkCandidate));
+					}
+				}
 			}
 
 			if (!publicKeyString) {
 				throw (new Error('No account address available in session'));
 			}
 
-			const network = typeof session.network === 'string' ? session.network : 'test';
+			const networkRaw: unknown = Reflect.get(session, 'network');
+			const network = typeof networkRaw === 'string' ? networkRaw : 'test';
 
 			return ({
 				publicKeyString,
@@ -5638,10 +5773,9 @@ class WalletProviderHandler {
 					try {
 						// Reuse tokenState if available in closure, otherwise query again for safety
 						const state = await client.state({ account: entry.token });
-						const infoUnknown = (state as { info?: unknown } | null | undefined)?.info;
-						const info = (infoUnknown && typeof infoUnknown === 'object') ? (infoUnknown as { [key: string]: unknown }) : undefined;
-						const maybeName = typeof info?.name === 'string' ? info.name : (typeof info?.displayName === 'string' ? info.displayName : undefined);
-						const infoTickerValue = typeof info?.ticker === 'string' ? info.ticker : undefined;
+						const info: unknown = isObject(state) ? Reflect.get(state, 'info') : undefined;
+						const maybeName: unknown = isObject(info) ? (Reflect.get(info, 'name') ?? Reflect.get(info, 'displayName')) : undefined;
+						const infoTickerValue: unknown = isObject(info) ? Reflect.get(info, 'ticker') : undefined;
 						if (typeof maybeName === 'string') { infoName = maybeName; }
 						if (typeof infoTickerValue === 'string' && infoTickerValue.length > 0) { infoTicker = infoTickerValue; }
 					} catch {
@@ -5723,10 +5857,10 @@ class WalletProviderHandler {
 		try {
 			const { client } = await this.getUserClient();
 			const history = await client.history();
-			const records = history.map((entry) => ({
+			const records: { [key: string]: unknown }[] = history.map((entry) => ({
 				voteStaple: entry.voteStaple,
 				effects: entry.effects
-			})) as { [key: string]: unknown }[];
+			}));
 			return ({ records });
 		} catch (error) {
 			secureLogger.error('Failed to get Keeta history:', error);
@@ -5749,9 +5883,7 @@ class WalletProviderHandler {
 		try {
 			const { client } = await this.getUserClient();
 
-			const baseTokenAddress =
-				(client.baseToken?.publicKeyString?.toString?.() as string | undefined) ??
-				(client.baseToken?.publicKeyString?.get?.() as string | undefined);
+			const baseTokenAddress = toAccountString(client.baseToken) ?? undefined;
 
 			const tokenAccount = KeetaNet.lib.Account.fromPublicKeyString(tokenAddress);
 			const tokenState = await client.state({ account: tokenAccount });
@@ -6194,22 +6326,27 @@ class WalletProviderHandler {
 				}
 
 				case 'setInfo': {
-					const info = isObject(operation.info) ? (operation.info) : null;
+					const infoCandidate: unknown = Reflect.get(operation, 'info');
+					const info = isObject(infoCandidate) ? infoCandidate : null;
 					if (info) {
-						const candidateName = typeof info.name === 'string' ? info.name.trim() : '';
+						const candidateNameRaw: unknown = Reflect.get(info, 'name');
+						const candidateName = typeof candidateNameRaw === 'string' ? candidateNameRaw.trim() : '';
 						if (candidateName) {
 							name = candidateName;
 						}
 
-						if (typeof info.description === 'string') {
-							description = info.description;
+						const descriptionRaw: unknown = Reflect.get(info, 'description');
+						if (typeof descriptionRaw === 'string') {
+							description = descriptionRaw;
 						}
 
-						if (typeof info.metadata === 'string' && info.metadata.trim().length > 0) {
-							metadata = info.metadata;
+						const metadataRaw: unknown = Reflect.get(info, 'metadata');
+						if (typeof metadataRaw === 'string' && metadataRaw.trim().length > 0) {
+							metadata = metadataRaw;
 						}
 
-						const defaultPermission = normalisePermissionsFlags(info.defaultPermission);
+						const defaultPermissionRaw: unknown = Reflect.get(info, 'defaultPermission');
+						const defaultPermission = normalisePermissionsFlags(defaultPermissionRaw);
 						if (defaultPermission && defaultPermission.length > 0) {
 							permissions = defaultPermission;
 						}
@@ -6218,7 +6355,8 @@ class WalletProviderHandler {
 				}
 
 				case 'updatePermissions': {
-					const permissionFlags = normalisePermissionsFlags(operation.permissions);
+					const permissionsRaw: unknown = Reflect.get(operation, 'permissions');
+					const permissionFlags = normalisePermissionsFlags(permissionsRaw);
 					if (permissionFlags && permissionFlags.length > 0) {
 						permissions = permissionFlags;
 					}
@@ -6796,7 +6934,7 @@ class WalletProviderHandler {
 		if (!isObject(candidate)) {
 			return (null);
 		}
-		const token = (candidate as { capabilityToken?: unknown }).capabilityToken;
+		const token: unknown = Reflect.get(candidate, 'capabilityToken');
 		return (typeof token === 'string' && token.trim().length > 0 ? token : null);
 	}
 
@@ -6883,11 +7021,11 @@ class WalletProviderHandler {
 		value: unknown,
 		now: number
 	): {
-		map: { [key: string]: OriginPermission };
-		mutated: boolean;
-		capabilityRevocations: { origin: string; capabilities: KeetaCapability[] }[];
-		disallowedOrigins: { origin: string; capabilities: KeetaCapability[] }[];
-	} {
+			map: { [key: string]: OriginPermission };
+			mutated: boolean;
+			capabilityRevocations: { origin: string; capabilities: KeetaCapability[] }[];
+			disallowedOrigins: { origin: string; capabilities: KeetaCapability[] }[];
+		} {
 		let mutated = false;
 		const map: { [key: string]: OriginPermission } = {};
 		const capabilityRevocations: { origin: string; capabilities: KeetaCapability[] }[] = [];
@@ -7047,10 +7185,10 @@ class WalletProviderHandler {
 		value: unknown,
 		now: number
 	): {
-		grants: CapabilityGrantsMap | undefined;
-		mutated: boolean;
-		revoked: KeetaCapability[];
-	} {
+			grants: CapabilityGrantsMap | undefined;
+			mutated: boolean;
+			revoked: KeetaCapability[];
+		} {
 		if (!isObject(value)) {
 			return ({ grants: undefined, mutated: Boolean(value), revoked: [] });
 		}
@@ -7062,14 +7200,16 @@ class WalletProviderHandler {
 		for (const [key, grantValue] of Object.entries(value)) {
 			if (!isCapability(key) || !isObject(grantValue)) {
 				mutated = true;
-				revoked.push(key as KeetaCapability);
+				if (isCapability(key)) {
+					revoked.push(key);
+				}
 				continue;
 			}
 
-			const tokenCandidate = (grantValue as { token?: unknown }).token;
-			const tokenHashCandidate = (grantValue as { tokenHash?: unknown }).tokenHash;
-			const grantedAtCandidate = (grantValue as { grantedAt?: unknown }).grantedAt;
-			const expiresCandidate = (grantValue as { expiresAt?: unknown }).expiresAt;
+			const tokenCandidate: unknown = Reflect.get(grantValue, 'token');
+			const tokenHashCandidate: unknown = Reflect.get(grantValue, 'tokenHash');
+			const grantedAtCandidate: unknown = Reflect.get(grantValue, 'grantedAt');
+			const expiresCandidate: unknown = Reflect.get(grantValue, 'expiresAt');
 
 			const token = typeof tokenCandidate === 'string' && tokenCandidate.trim().length > 0 ? tokenCandidate : null;
 			const tokenHash =

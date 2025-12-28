@@ -104,6 +104,7 @@
 ### Phase 6: Cleanup and Hardening [Complete]
 - Remove obsolete timers and refetch flags from migrated hooks.
 - Validate all untrusted data with Zod and ensure sender/origin checks remain intact.
+- Migrate profile cache hydration to a TanStack Query adapter for contact profiles.
 - Run required checks: `bun run lint`, `bun run typecheck`, `bun run build`.
 
 ---

@@ -44,7 +44,7 @@ const WalletSettingsSchema = z.object({
 const isRecord = (value: unknown): value is { [key: string]: unknown } =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const normalizeSettings = (stored: unknown): WalletSettings => {
+export const normalizeSettings = (stored: unknown): WalletSettings => {
 	const base = isRecord(stored) ? stored : {};
 	// Migration: "midnight" theme was replaced by "dark"
 	if (base.theme === 'midnight') {
