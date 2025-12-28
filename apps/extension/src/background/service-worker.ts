@@ -18,13 +18,15 @@ if (typeof (globalThis as { import?: () => Promise<never> }).import === 'undefin
 // Import modules that register background runtime listeners
 import './session-controller';
 import './wallet-provider-handler';
+import { Effect } from 'effect';
 import { secureLogger } from '../lib/secure-logger';
 import { db, type HistoryEntryDB, type MessageCacheDB, type ConversationCacheDB } from '../lib/db';
 import {
-	enforceMessagingCacheRetention,
-	safeParseConversationCacheEntries,
-	safeParseMessageCacheEntries
-} from '../lib/messaging-cache';
+	enforceMessagingCacheRetentionEffect,
+	messagingCacheLayer,
+	safeParseConversationCacheEntriesEffect,
+	safeParseMessageCacheEntriesEffect
+} from '../lib/messaging-cache-effect';
 import {
 	ConversationListResponseSchema,
 	MessageListResponseSchema,
@@ -43,10 +45,17 @@ import {
 	encryptMessagingCachePayload,
 	readMessagingCachePayload
 } from '../lib/messaging-cache-crypto';
-import { sessionController } from './session-controller';
+import {
+	getSessionSecretsSnapshotEffect,
+	getSessionStateEffect,
+	lockSessionEffect,
+	sessionControllerLayer,
+	runSessionControllerEffect
+} from './session-controller-effect';
 import { UserClient } from '@keetanetwork/keetanet-client';
 import { accountFromSeed, fetchHistoryPage } from '../lib/keeta-sdk-service';
 import { runBackgroundMessageSync } from './background-sync';
+import { runBackgroundEffect } from './effect-runtime';
 import { mapNetworkToSDK } from '../lib/network-utils';
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
 import { z } from 'zod';
@@ -68,6 +77,7 @@ import type {
 } from '@keetanetwork/anchor/services/asset-movement/common.js';
 import { generateSignedData } from '@keetanetwork/anchor/services/kyc/common.js';
 import { SECURE_STORE_OPERATIONS } from '../lib/secure-store-bridge';
+import { safeParseEffect } from '../lib/safe-parse-effect';
 
 type AnchorTransferToDetails = {
 	value?: string;
@@ -139,38 +149,50 @@ const getRateLimitKey = (sender?: chrome.runtime.MessageSender): string => {
 	return ('unknown');
 };
 
-const resolveActiveNetwork = async (): Promise<'test' | 'main' | null> => {
-	const state = await sessionController.getState();
-	if (!state.session || state.session.isLocked) {
-		return (null);
-	}
-	return (state.session.network === 'main' ? 'main' : 'test');
-};
+const resolveActiveNetworkEffect = () =>
+	getSessionStateEffect().pipe(
+		Effect.map((state) => {
+			if (!state.session || state.session.isLocked) {
+				return (null);
+			}
+			return (state.session.network === 'main' ? 'main' : 'test');
+		})
+	);
 
-const sendValidatedResponse = (
+const validateRuntimeResponseEffect = (
+	schema: z.ZodType<unknown>,
+	payload: unknown
+): Effect.Effect<RuntimeResponse> =>
+	safeParseEffect(schema, payload, 'RuntimeResponse').pipe(
+		Effect.map((data) => data as RuntimeResponse),
+		Effect.catchAll(() => Effect.succeed({ ok: false, error: 'invalid-response' }))
+	);
+
+const sendRuntimeResponseEffect = (
+	response: RuntimeResponse,
+	sendResponse: (response: RuntimeResponse) => void
+): Effect.Effect<void> =>
+	Effect.try({
+		try: () => sendResponse(response),
+		catch: (cause) => cause
+	}).pipe(
+		Effect.catchAll((cause) =>
+			Effect.sync(() => {
+				logInboxDebug('RuntimeMessage:sendResponse:error', {
+					error: cause instanceof Error ? cause.name : 'unknown'
+				});
+			})
+		)
+	);
+
+const sendValidatedResponseEffect = (
 	schema: z.ZodType<unknown>,
 	payload: unknown,
 	sendResponse: (response: RuntimeResponse) => void
-): void => {
-	const parsed = schema.safeParse(payload);
-	if (parsed.success) {
-		try {
-			sendResponse(parsed.data as RuntimeResponse);
-		} catch (error) {
-			logInboxDebug('RuntimeMessage:sendResponse:error', {
-				error: error instanceof Error ? error.name : 'unknown'
-			});
-		}
-		return;
-	}
-	try {
-		sendResponse({ ok: false, error: 'invalid-response' });
-	} catch (error) {
-		logInboxDebug('RuntimeMessage:sendResponse:error', {
-			error: error instanceof Error ? error.name : 'unknown'
-		});
-	}
-};
+): Effect.Effect<void> =>
+	validateRuntimeResponseEffect(schema, payload).pipe(
+		Effect.flatMap((response) => sendRuntimeResponseEffect(response, sendResponse))
+	);
 
 const hydrateMessageCacheEntry = async (entry: MessageCacheDB): Promise<MessageCacheDB | null> => {
 	const resolved = await readMessagingCachePayload(entry.content);
@@ -215,6 +237,593 @@ const updateUnreadBadge = async (): Promise<void> => {
 		// Ignore badge update failures
 	}
 };
+
+const handleConversationListEffect = (
+	sendResponse: (response: RuntimeResponse) => void
+) =>
+	Effect.gen(function* () {
+		logInboxDebug('CONVERSATION_LIST:request');
+		const network = yield* resolveActiveNetworkEffect();
+		if (!network) {
+			logInboxDebug('CONVERSATION_LIST:blocked', { reason: 'wallet-locked' });
+			yield* sendValidatedResponseEffect(
+				ConversationListResponseSchema,
+				{ ok: false, error: 'wallet-locked' },
+				sendResponse
+			);
+			return;
+		}
+
+		yield* enforceMessagingCacheRetentionEffect();
+
+		const recs = yield* Effect.tryPromise({
+			try: () => db.conversationCache.orderBy('updatedAt').reverse().toArray(),
+			catch: (cause) => cause
+		});
+		const filtered = recs.filter((conv) => conv.network === network);
+		const parsed = yield* safeParseConversationCacheEntriesEffect(filtered);
+
+		const conversations: ConversationCacheDB[] = [];
+		for (const conv of parsed) {
+			const hydrated = yield* Effect.tryPromise({
+				try: () => hydrateConversationCacheEntry(conv),
+				catch: (cause) => cause
+			}).pipe(Effect.catchAll(() => Effect.succeed(null)));
+			if (hydrated) {
+				conversations.push(hydrated);
+			}
+		}
+
+		logInboxDebug('CONVERSATION_LIST:response', { count: conversations.length });
+		yield* sendValidatedResponseEffect(
+			ConversationListResponseSchema,
+			{ ok: true, conversations },
+			sendResponse
+		);
+	}).pipe(
+		Effect.catchAll((cause) =>
+			Effect.sync(() => {
+				logInboxDebug('CONVERSATION_LIST:error', {
+					error: cause instanceof Error ? cause.name : 'unknown'
+				});
+			}).pipe(
+				Effect.zipRight(
+					sendValidatedResponseEffect(
+						ConversationListResponseSchema,
+						{ ok: false, error: 'cache-error' },
+						sendResponse
+					)
+				)
+			)
+		)
+	);
+
+const handleMessageListEffect = (
+	participantAddress: string,
+	sendResponse: (response: RuntimeResponse) => void
+) =>
+	Effect.gen(function* () {
+		logInboxDebug('MESSAGE_LIST:request', {
+			addressLength: participantAddress.length
+		});
+
+		const network = yield* resolveActiveNetworkEffect();
+		if (!network) {
+			logInboxDebug('MESSAGE_LIST:blocked', { reason: 'wallet-locked' });
+			yield* sendValidatedResponseEffect(
+				MessageListResponseSchema,
+				{ ok: false, error: 'wallet-locked' },
+				sendResponse
+			);
+			return;
+		}
+
+		yield* enforceMessagingCacheRetentionEffect();
+
+		const normalized = normalizeAccountPublicKey(participantAddress) ?? participantAddress.trim();
+		if (!normalized) {
+			yield* sendValidatedResponseEffect(
+				MessageListResponseSchema,
+				{ ok: false, error: 'invalid-address' },
+				sendResponse
+			);
+			return;
+		}
+
+		const recs = yield* Effect.tryPromise({
+			try: () =>
+				db.messageCache
+					.where('[network+participantAddress]')
+					.equals([network, normalized])
+					.sortBy('timestamp'),
+			catch: (cause) => cause
+		});
+
+		const parsed = yield* safeParseMessageCacheEntriesEffect(recs);
+		const messages: MessageCacheDB[] = [];
+		for (const msg of parsed) {
+			const hydrated = yield* Effect.tryPromise({
+				try: () => hydrateMessageCacheEntry(msg),
+				catch: (cause) => cause
+			}).pipe(Effect.catchAll(() => Effect.succeed(null)));
+			if (hydrated) {
+				messages.push(hydrated);
+			}
+		}
+
+		logInboxDebug('MESSAGE_LIST:response', { count: messages.length });
+		yield* sendValidatedResponseEffect(
+			MessageListResponseSchema,
+			{ ok: true, messages },
+			sendResponse
+		);
+	}).pipe(
+		Effect.catchAll((cause) =>
+			Effect.sync(() => {
+				logInboxDebug('MESSAGE_LIST:error', {
+					error: cause instanceof Error ? cause.name : 'unknown'
+				});
+			}).pipe(
+				Effect.zipRight(
+					sendValidatedResponseEffect(
+						MessageListResponseSchema,
+						{ ok: false, error: 'cache-error' },
+						sendResponse
+					)
+				)
+			)
+		)
+	);
+
+const handleMessageMarkReadEffect = (
+	participantAddress: string,
+	sendResponse: (response: RuntimeResponse) => void
+) =>
+	Effect.gen(function* () {
+		const network = yield* resolveActiveNetworkEffect();
+		if (!network) {
+			yield* sendValidatedResponseEffect(
+				MutationResponseSchema,
+				{ ok: false, error: 'wallet-locked' },
+				sendResponse
+			);
+			return;
+		}
+
+		const normalized = normalizeAccountPublicKey(participantAddress) ?? participantAddress.trim();
+		if (!normalized) {
+			yield* sendValidatedResponseEffect(
+				MutationResponseSchema,
+				{ ok: false, error: 'invalid-address' },
+				sendResponse
+			);
+			return;
+		}
+
+		const candidates = normalized === participantAddress
+			? [normalized]
+			: [normalized, participantAddress];
+
+		let updated = false;
+		for (const participant of candidates) {
+			const key: [ConversationCacheDB['network'], string] = [network, participant];
+			const existing = yield* Effect.tryPromise({
+				try: () => db.conversationCache.get(key),
+				catch: (cause) => cause
+			});
+			if (existing?.unreadCount && existing.unreadCount > 0) {
+				yield* Effect.tryPromise({
+					try: () => db.conversationCache.update(key, { unreadCount: 0 }),
+					catch: (cause) => cause
+				});
+				updated = true;
+				break;
+			}
+		}
+
+		if (updated) {
+			yield* Effect.tryPromise({
+				try: () => updateUnreadBadge(),
+				catch: (cause) => cause
+			}).pipe(Effect.catchAll(() => Effect.succeed(undefined)));
+		}
+
+		yield* sendValidatedResponseEffect(MutationResponseSchema, { ok: true }, sendResponse);
+	}).pipe(
+		Effect.catchAll((cause) =>
+			Effect.sync(() => {
+				logInboxDebug('MESSAGE_MARK_READ:error', {
+					error: cause instanceof Error ? cause.name : 'unknown'
+				});
+			}).pipe(
+				Effect.zipRight(
+					sendValidatedResponseEffect(
+						MutationResponseSchema,
+						{ ok: false, error: 'cache-error' },
+						sendResponse
+					)
+				)
+			)
+		)
+	);
+
+const handleMessageToggleHiddenEffect = (
+	txHash: string,
+	sendResponse: (response: RuntimeResponse) => void
+) =>
+	Effect.gen(function* () {
+		const message = yield* Effect.tryPromise({
+			try: () => db.messageCache.get(txHash),
+			catch: (cause) => cause
+		});
+		if (!message || message.isOwn) {
+			yield* sendValidatedResponseEffect(
+				MutationResponseSchema,
+				{ ok: false, error: 'not-allowed' },
+				sendResponse
+			);
+			return;
+		}
+
+		const nextHidden = !message.isHidden;
+		yield* Effect.tryPromise({
+			try: () => db.messageCache.update(txHash, { isHidden: nextHidden }),
+			catch: (cause) => cause
+		});
+		yield* sendValidatedResponseEffect(MutationResponseSchema, { ok: true }, sendResponse);
+	}).pipe(
+		Effect.catchAll((cause) =>
+			Effect.sync(() => {
+				logInboxDebug('MESSAGE_TOGGLE_HIDDEN:error', {
+					error: cause instanceof Error ? cause.name : 'unknown'
+				});
+			}).pipe(
+				Effect.zipRight(
+					sendValidatedResponseEffect(
+						MutationResponseSchema,
+						{ ok: false, error: 'cache-error' },
+						sendResponse
+					)
+				)
+			)
+		)
+	);
+
+const handleMessageSetReactionEffect = (
+	txHash: string,
+	reaction: string | null,
+	sendResponse: (response: RuntimeResponse) => void
+) =>
+	Effect.gen(function* () {
+		const message = yield* Effect.tryPromise({
+			try: () => db.messageCache.get(txHash),
+			catch: (cause) => cause
+		});
+		if (!message || message.isOwn) {
+			yield* sendValidatedResponseEffect(
+				MutationResponseSchema,
+				{ ok: false, error: 'not-allowed' },
+				sendResponse
+			);
+			return;
+		}
+
+		const nextReaction = reaction && message.reaction === reaction ? null : reaction;
+		yield* Effect.tryPromise({
+			try: () => db.messageCache.update(txHash, { reaction: nextReaction }),
+			catch: (cause) => cause
+		});
+		yield* sendValidatedResponseEffect(MutationResponseSchema, { ok: true }, sendResponse);
+	}).pipe(
+		Effect.catchAll((cause) =>
+			Effect.sync(() => {
+				logInboxDebug('MESSAGE_SET_REACTION:error', {
+					error: cause instanceof Error ? cause.name : 'unknown'
+				});
+			}).pipe(
+				Effect.zipRight(
+					sendValidatedResponseEffect(
+						MutationResponseSchema,
+						{ ok: false, error: 'cache-error' },
+						sendResponse
+					)
+				)
+			)
+		)
+	);
+
+const handleMessageTogglePinEffect = (
+	txHash: string,
+	sendResponse: (response: RuntimeResponse) => void
+) =>
+	Effect.gen(function* () {
+		const message = yield* Effect.tryPromise({
+			try: () => db.messageCache.get(txHash),
+			catch: (cause) => cause
+		});
+		if (!message) {
+			yield* sendValidatedResponseEffect(
+				MutationResponseSchema,
+				{ ok: false, error: 'not-found' },
+				sendResponse
+			);
+			return;
+		}
+
+		const shouldPin = !message.pinnedAt;
+		const pinnedAt = shouldPin ? Date.now() : null;
+
+		yield* Effect.tryPromise({
+			try: () =>
+				db.transaction('rw', db.messageCache, async () => {
+					if (shouldPin) {
+						const pinnedMessages = await db.messageCache
+							.where('[network+participantAddress]')
+							.equals([message.network, message.participantAddress])
+							.toArray();
+						for (const pinned of pinnedMessages) {
+							if (pinned.pinnedAt && pinned.txHash !== message.txHash) {
+								await db.messageCache.update(pinned.txHash, { pinnedAt: null });
+							}
+						}
+					}
+					await db.messageCache.update(message.txHash, { pinnedAt });
+				}),
+			catch: (cause) => cause
+		});
+
+		yield* sendValidatedResponseEffect(MutationResponseSchema, { ok: true }, sendResponse);
+	}).pipe(
+		Effect.catchAll((cause) =>
+			Effect.sync(() => {
+				logInboxDebug('MESSAGE_TOGGLE_PIN:error', {
+					error: cause instanceof Error ? cause.name : 'unknown'
+				});
+			}).pipe(
+				Effect.zipRight(
+					sendValidatedResponseEffect(
+						MutationResponseSchema,
+						{ ok: false, error: 'cache-error' },
+						sendResponse
+					)
+				)
+			)
+		)
+	);
+
+const handleMessageStoreOutgoingEffect = (
+	runtimeMessage: RuntimeMessageStoreOutgoing,
+	sendResponse: (response: RuntimeResponse) => void
+) =>
+	Effect.gen(function* () {
+		const network = yield* resolveActiveNetworkEffect();
+		if (!network) {
+			yield* sendValidatedResponseEffect(
+				MutationResponseSchema,
+				{ ok: false, error: 'wallet-locked' },
+				sendResponse
+			);
+			return;
+		}
+
+		const state = yield* getSessionStateEffect();
+		if (!state.session || state.session.isLocked) {
+			yield* sendValidatedResponseEffect(
+				MutationResponseSchema,
+				{ ok: false, error: 'wallet-locked' },
+				sendResponse
+			);
+			return;
+		}
+
+		const senderAddress =
+			normalizeAccountPublicKey(state.session.account.publicKeyString) ??
+			state.session.account.publicKeyString.trim();
+		if (!senderAddress) {
+			yield* sendValidatedResponseEffect(
+				MutationResponseSchema,
+				{ ok: false, error: 'invalid-sender' },
+				sendResponse
+			);
+			return;
+		}
+
+		const participant =
+			normalizeAccountPublicKey(runtimeMessage.participantAddress) ??
+			runtimeMessage.participantAddress.trim();
+		if (!participant) {
+			yield* sendValidatedResponseEffect(
+				MutationResponseSchema,
+				{ ok: false, error: 'invalid-address' },
+				sendResponse
+			);
+			return;
+		}
+
+		const encryptedContent = yield* Effect.tryPromise({
+			try: () => encryptMessagingCachePayload(runtimeMessage.content),
+			catch: (cause) => cause
+		});
+		if (!encryptedContent) {
+			yield* sendValidatedResponseEffect(
+				MutationResponseSchema,
+				{ ok: false, error: 'cache-encryption-failed' },
+				sendResponse
+			);
+			return;
+		}
+
+		const previewText = runtimeMessage.content.slice(0, 50);
+		const encryptedPreview = yield* Effect.tryPromise({
+			try: () => encryptMessagingCachePayload(previewText),
+			catch: (cause) => cause
+		});
+		if (!encryptedPreview) {
+			yield* sendValidatedResponseEffect(
+				MutationResponseSchema,
+				{ ok: false, error: 'cache-encryption-failed' },
+				sendResponse
+			);
+			return;
+		}
+
+		const status = runtimeMessage.status ?? 'sending';
+		const entry: MessageCacheDB = {
+			txHash: runtimeMessage.txHash,
+			network,
+			participantAddress: participant,
+			senderAddress,
+			content: encryptedContent,
+			timestamp: runtimeMessage.timestamp,
+			replyTo: runtimeMessage.replyTo,
+			isOwn: true,
+			status,
+			isEncrypted: runtimeMessage.isEncrypted ?? true
+		};
+
+		yield* Effect.tryPromise({
+			try: () =>
+				db.transaction('rw', db.messageCache, db.conversationCache, async () => {
+					const existing = await db.messageCache.get(entry.txHash);
+					const nextEntry: MessageCacheDB = {
+						...entry,
+						reaction: existing?.reaction,
+						pinnedAt: existing?.pinnedAt ?? null,
+						isHidden: existing?.isHidden
+					};
+
+					await db.messageCache.put(nextEntry);
+
+					const conversationKey: [ConversationCacheDB['network'], string] = [
+						network,
+						participant
+					];
+					const conversation = await db.conversationCache.get(conversationKey);
+					if (!conversation) {
+						await db.conversationCache.put({
+							network,
+							participantAddress: participant,
+							participantName: undefined,
+							lastMessage: encryptedPreview,
+							lastTimestamp: nextEntry.timestamp,
+							unreadCount: 0,
+							updatedAt: nextEntry.timestamp
+						});
+					} else {
+						const nextLastTimestamp = Math.max(conversation.lastTimestamp, nextEntry.timestamp);
+						const nextLastMessage = nextEntry.timestamp >= conversation.lastTimestamp
+							? encryptedPreview
+							: conversation.lastMessage;
+						await db.conversationCache.update(conversationKey, {
+							lastMessage: nextLastMessage,
+							lastTimestamp: nextLastTimestamp,
+							updatedAt: nextLastTimestamp
+						});
+					}
+				}),
+			catch: (cause) => cause
+		});
+
+		yield* sendValidatedResponseEffect(MutationResponseSchema, { ok: true }, sendResponse);
+	}).pipe(
+		Effect.catchAll((cause) =>
+			Effect.sync(() => {
+				logInboxDebug('MESSAGE_STORE_OUTGOING:error', {
+					error: cause instanceof Error ? cause.name : 'unknown'
+				});
+			}).pipe(
+				Effect.zipRight(
+					sendValidatedResponseEffect(
+						MutationResponseSchema,
+						{ ok: false, error: 'cache-error' },
+						sendResponse
+					)
+				)
+			)
+		)
+	);
+
+const handleMessageDeleteEffect = (
+	txHash: string,
+	sendResponse: (response: RuntimeResponse) => void
+) =>
+	Effect.gen(function* () {
+		const message = yield* Effect.tryPromise({
+			try: () => db.messageCache.get(txHash),
+			catch: (cause) => cause
+		});
+		if (!message?.isOwn) {
+			yield* sendValidatedResponseEffect(
+				MutationResponseSchema,
+				{ ok: false, error: 'not-allowed' },
+				sendResponse
+			);
+			return;
+		}
+
+		const isPending = message.txHash.startsWith('pending_');
+		if (message.status === 'failed' || isPending) {
+			yield* Effect.tryPromise({
+				try: () => db.messageCache.delete(message.txHash),
+				catch: (cause) => cause
+			});
+			yield* sendValidatedResponseEffect(MutationResponseSchema, { ok: true }, sendResponse);
+			return;
+		}
+
+		const hiddenPayload = yield* Effect.tryPromise({
+			try: () => encryptMessagingCachePayload(HIDDEN_MESSAGE_MARKER),
+			catch: (cause) => cause
+		});
+		if (!hiddenPayload) {
+			yield* sendValidatedResponseEffect(
+				MutationResponseSchema,
+				{ ok: false, error: 'cache-encryption-failed' },
+				sendResponse
+			);
+			return;
+		}
+
+		yield* Effect.tryPromise({
+			try: () =>
+				db.transaction('rw', db.messageCache, db.conversationCache, async () => {
+					await db.messageCache.update(message.txHash, {
+						content: hiddenPayload,
+						isHidden: true
+					});
+
+					const conversationKey: [MessageCacheDB['network'], string] = [
+						message.network,
+						message.participantAddress
+					];
+					const conversation = await db.conversationCache.get(conversationKey);
+					if (conversation && conversation.lastTimestamp === message.timestamp) {
+						await db.conversationCache.update(conversationKey, {
+							lastMessage: hiddenPayload
+						});
+					}
+				}),
+			catch: (cause) => cause
+		});
+
+		yield* sendValidatedResponseEffect(MutationResponseSchema, { ok: true }, sendResponse);
+	}).pipe(
+		Effect.catchAll((cause) =>
+			Effect.sync(() => {
+				logInboxDebug('MESSAGE_DELETE:error', {
+					error: cause instanceof Error ? cause.name : 'unknown'
+				});
+			}).pipe(
+				Effect.zipRight(
+					sendValidatedResponseEffect(
+						MutationResponseSchema,
+						{ ok: false, error: 'cache-error' },
+						sendResponse
+					)
+				)
+			)
+		)
+	);
 
 const isTrustedRuntimeSender = (sender?: chrome.runtime.MessageSender): boolean => {
 	if (!sender) {
@@ -300,7 +909,7 @@ const historySyncInFlightByAccount = new Map<string, Promise<void>>();
 
 chrome.runtime.onSuspend.addListener(() => {
 	secureLogger.warn('Keeta extension suspended');
-	void sessionController.lockSession().catch((error: unknown) => {
+	void runSessionControllerEffect(lockSessionEffect()).catch((error: unknown) => {
 		secureLogger.warn('Failed to lock session on suspend', error);
 	});
 });
@@ -417,6 +1026,7 @@ const RuntimeMessageSchema = z.union([
 ]);
 
 type RuntimeMessage = z.infer<typeof RuntimeMessageSchema>;
+type RuntimeMessageStoreOutgoing = z.infer<typeof RuntimeMessageStoreOutgoingSchema>;
 
 const PONG_RESPONSE: RuntimeResponse = { type: 'PONG' };
 const ACTIVITY_REFRESHED_RESPONSE: RuntimeResponse = { type: 'ACTIVITY_REFRESHED' };
@@ -705,12 +1315,12 @@ const runHistorySyncTransaction = async (
 
 const createAssetMovementClientForSession = async () => {
 	try {
-		const state = await sessionController.getState();
+		const state = await runSessionControllerEffect(getSessionStateEffect());
 		if (!state.session || state.session.isLocked) {
 			return (null);
 		}
 
-		const secrets = sessionController.getSecretsForInternalUse();
+		const secrets = await runSessionControllerEffect(getSessionSecretsSnapshotEffect());
 		let account;
 
 		if (secrets.mnemonic) {
@@ -784,7 +1394,7 @@ const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTra
 	let sessionNetwork: 'test' | 'main' | null = null;
 	let sessionAccountAddress: string | null = null;
 	try {
-		const state = await sessionController.getState();
+		const state = await runSessionControllerEffect(getSessionStateEffect());
 		if (!state.session || state.session.isLocked) {
 			return;
 		}
@@ -794,7 +1404,7 @@ const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTra
 		}
 		sessionNetwork = network;
 
-		const secrets = sessionController.getSecretsForInternalUse();
+		const secrets = await runSessionControllerEffect(getSessionSecretsSnapshotEffect());
 		let account;
 		if (secrets.mnemonic) {
 			account = await accountFromSeed(secrets.mnemonic, 0);
@@ -973,7 +1583,7 @@ const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTra
 
 const syncHistory = async (loadMore: boolean = false): Promise<void> => {
 	try {
-		const state = await sessionController.getState();
+		const state = await runSessionControllerEffect(getSessionStateEffect());
 		const session = state.session;
 		if (!session || (session.isLocked ?? true)) {
 			return;
@@ -985,7 +1595,7 @@ const syncHistory = async (loadMore: boolean = false): Promise<void> => {
 			return;
 		}
 
-		const secrets = sessionController.getSecretsForInternalUse();
+		const secrets = await runSessionControllerEffect(getSessionSecretsSnapshotEffect());
 		const seed = new Uint8Array(secrets.unlockedSeed ?? []);
 
 		// Resolve account index to derive correct account
@@ -1062,12 +1672,12 @@ const pollCertificateVerification = async (
 	payload: z.infer<typeof RuntimeCertificateStartPollingSchema>
 ): Promise<void> => {
 	try {
-		const state = await sessionController.getState();
+		const state = await runSessionControllerEffect(getSessionStateEffect());
 		if (!state.session || state.session.isLocked) {
 			return;
 		}
 
-		const secrets = sessionController.getSecretsForInternalUse();
+		const secrets = await runSessionControllerEffect(getSessionSecretsSnapshotEffect());
 		let account;
 
 		if (secrets.mnemonic) {
@@ -1106,7 +1716,7 @@ const pollCertificateVerification = async (
 
 		for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
 			// Check if session is still valid
-			const currentState = await sessionController.getState();
+			const currentState = await runSessionControllerEffect(getSessionStateEffect());
 			if (!currentState.session || currentState.session.isLocked) {
 				return;
 			}
@@ -1279,7 +1889,7 @@ chrome.runtime.onMessage.addListener(
 			} else {
 				void (async () => {
 					try {
-						const state = await sessionController.getState();
+						const state = await runSessionControllerEffect(getSessionStateEffect());
 						if (!state.session || state.session.isLocked) {
 							return;
 						}
@@ -1418,377 +2028,54 @@ chrome.runtime.onMessage.addListener(
 			sendResponse({ ok: true });
 			return (true);
 		} else if (runtimeMessage.type === 'CONVERSATION_LIST') {
-			logInboxDebug('CONVERSATION_LIST:request');
-			void (async () => {
-				const network = await resolveActiveNetwork();
-				if (!network) {
-					logInboxDebug('CONVERSATION_LIST:blocked', { reason: 'wallet-locked' });
-					sendValidatedResponse(
-						ConversationListResponseSchema,
-						{ ok: false, error: 'wallet-locked' },
-						sendResponse
-					);
-					return;
-				}
-
-				await enforceMessagingCacheRetention();
-
-				const recs = await db.conversationCache.orderBy('updatedAt').reverse().toArray();
-				const filtered = recs.filter((conv) => conv.network === network);
-				const conversations: ConversationCacheDB[] = [];
-				for (const conv of safeParseConversationCacheEntries(filtered)) {
-					const hydrated = await hydrateConversationCacheEntry(conv);
-					if (hydrated) {
-						conversations.push(hydrated);
-					}
-				}
-
-				logInboxDebug('CONVERSATION_LIST:response', { count: conversations.length });
-				sendValidatedResponse(
-					ConversationListResponseSchema,
-					{ ok: true, conversations },
-					sendResponse
-				);
-			})();
+			void runBackgroundEffect(
+				handleConversationListEffect(sendResponse).pipe(
+					Effect.provide(sessionControllerLayer),
+					Effect.provide(messagingCacheLayer)
+				)
+			);
 			return (true);
 		} else if (runtimeMessage.type === 'MESSAGE_LIST') {
-			logInboxDebug('MESSAGE_LIST:request', {
-				addressLength: runtimeMessage.participantAddress.length
-			});
-			void (async () => {
-				const network = await resolveActiveNetwork();
-				if (!network) {
-					logInboxDebug('MESSAGE_LIST:blocked', { reason: 'wallet-locked' });
-					sendValidatedResponse(
-						MessageListResponseSchema,
-						{ ok: false, error: 'wallet-locked' },
-						sendResponse
-					);
-					return;
-				}
-
-				await enforceMessagingCacheRetention();
-
-				const normalized =
-					normalizeAccountPublicKey(runtimeMessage.participantAddress) ??
-					runtimeMessage.participantAddress.trim();
-				if (!normalized) {
-					sendValidatedResponse(
-						MessageListResponseSchema,
-						{ ok: false, error: 'invalid-address' },
-						sendResponse
-					);
-					return;
-				}
-
-				const recs = await db.messageCache
-					.where('[network+participantAddress]')
-					.equals([network, normalized])
-					.sortBy('timestamp');
-				const messages: MessageCacheDB[] = [];
-				for (const msg of safeParseMessageCacheEntries(recs)) {
-					const hydrated = await hydrateMessageCacheEntry(msg);
-					if (hydrated) {
-						messages.push(hydrated);
-					}
-				}
-
-				logInboxDebug('MESSAGE_LIST:response', { count: messages.length });
-				sendValidatedResponse(
-					MessageListResponseSchema,
-					{ ok: true, messages },
-					sendResponse
-				);
-			})();
+			void runBackgroundEffect(
+				handleMessageListEffect(runtimeMessage.participantAddress, sendResponse).pipe(
+					Effect.provide(sessionControllerLayer),
+					Effect.provide(messagingCacheLayer)
+				)
+			);
 			return (true);
 		} else if (runtimeMessage.type === 'MESSAGE_MARK_READ') {
-			void (async () => {
-				const network = await resolveActiveNetwork();
-				if (!network) {
-					sendValidatedResponse(
-						MutationResponseSchema,
-						{ ok: false, error: 'wallet-locked' },
-						sendResponse
-					);
-					return;
-				}
-
-				const normalized =
-					normalizeAccountPublicKey(runtimeMessage.participantAddress) ??
-					runtimeMessage.participantAddress.trim();
-				if (!normalized) {
-					sendValidatedResponse(
-						MutationResponseSchema,
-						{ ok: false, error: 'invalid-address' },
-						sendResponse
-					);
-					return;
-				}
-
-				const candidates = normalized === runtimeMessage.participantAddress
-					? [normalized]
-					: [normalized, runtimeMessage.participantAddress];
-
-				let updated = false;
-				for (const participant of candidates) {
-					const key: [ConversationCacheDB['network'], string] = [network, participant];
-					const existing = await db.conversationCache.get(key);
-					if (existing?.unreadCount && existing.unreadCount > 0) {
-						await db.conversationCache.update(key, { unreadCount: 0 });
-						updated = true;
-						break;
-					}
-				}
-
-				if (updated) {
-					await updateUnreadBadge();
-				}
-
-				sendValidatedResponse(MutationResponseSchema, { ok: true }, sendResponse);
-			})();
+			void runBackgroundEffect(
+				handleMessageMarkReadEffect(runtimeMessage.participantAddress, sendResponse).pipe(
+					Effect.provide(sessionControllerLayer)
+				)
+			);
 			return (true);
 		} else if (runtimeMessage.type === 'MESSAGE_TOGGLE_HIDDEN') {
-			void (async () => {
-				const message = await db.messageCache.get(runtimeMessage.txHash);
-				if (!message || message.isOwn) {
-					sendValidatedResponse(
-						MutationResponseSchema,
-						{ ok: false, error: 'not-allowed' },
-						sendResponse
-					);
-					return;
-				}
-
-				const nextHidden = !message.isHidden;
-				await db.messageCache.update(message.txHash, { isHidden: nextHidden });
-				sendValidatedResponse(MutationResponseSchema, { ok: true }, sendResponse);
-			})();
+			void runBackgroundEffect(
+				handleMessageToggleHiddenEffect(runtimeMessage.txHash, sendResponse)
+			);
 			return (true);
 		} else if (runtimeMessage.type === 'MESSAGE_SET_REACTION') {
-			void (async () => {
-				const message = await db.messageCache.get(runtimeMessage.txHash);
-				if (!message || message.isOwn) {
-					sendValidatedResponse(
-						MutationResponseSchema,
-						{ ok: false, error: 'not-allowed' },
-						sendResponse
-					);
-					return;
-				}
-
-				const nextReaction =
-					runtimeMessage.reaction && message.reaction === runtimeMessage.reaction
-						? null
-						: runtimeMessage.reaction;
-				await db.messageCache.update(message.txHash, { reaction: nextReaction });
-				sendValidatedResponse(MutationResponseSchema, { ok: true }, sendResponse);
-			})();
+			void runBackgroundEffect(
+				handleMessageSetReactionEffect(runtimeMessage.txHash, runtimeMessage.reaction ?? null, sendResponse)
+			);
 			return (true);
 		} else if (runtimeMessage.type === 'MESSAGE_TOGGLE_PIN') {
-			void (async () => {
-				const message = await db.messageCache.get(runtimeMessage.txHash);
-				if (!message) {
-					sendValidatedResponse(
-						MutationResponseSchema,
-						{ ok: false, error: 'not-found' },
-						sendResponse
-					);
-					return;
-				}
-
-				const shouldPin = !message.pinnedAt;
-				const pinnedAt = shouldPin ? Date.now() : null;
-
-				await db.transaction('rw', db.messageCache, async () => {
-					if (shouldPin) {
-						const pinnedMessages = await db.messageCache
-							.where('[network+participantAddress]')
-							.equals([message.network, message.participantAddress])
-							.toArray();
-						for (const pinned of pinnedMessages) {
-							if (pinned.pinnedAt && pinned.txHash !== message.txHash) {
-								await db.messageCache.update(pinned.txHash, { pinnedAt: null });
-							}
-						}
-					}
-					await db.messageCache.update(message.txHash, { pinnedAt });
-				});
-
-				sendValidatedResponse(MutationResponseSchema, { ok: true }, sendResponse);
-			})();
+			void runBackgroundEffect(
+				handleMessageTogglePinEffect(runtimeMessage.txHash, sendResponse)
+			);
 			return (true);
 		} else if (runtimeMessage.type === 'MESSAGE_STORE_OUTGOING') {
-			void (async () => {
-				const network = await resolveActiveNetwork();
-				if (!network) {
-					sendValidatedResponse(
-						MutationResponseSchema,
-						{ ok: false, error: 'wallet-locked' },
-						sendResponse
-					);
-					return;
-				}
-
-				const state = await sessionController.getState();
-				if (!state.session || state.session.isLocked) {
-					sendValidatedResponse(
-						MutationResponseSchema,
-						{ ok: false, error: 'wallet-locked' },
-						sendResponse
-					);
-					return;
-				}
-
-				const senderAddress =
-					normalizeAccountPublicKey(state.session.account.publicKeyString) ??
-					state.session.account.publicKeyString.trim();
-				if (!senderAddress) {
-					sendValidatedResponse(
-						MutationResponseSchema,
-						{ ok: false, error: 'invalid-sender' },
-						sendResponse
-					);
-					return;
-				}
-
-				const participant =
-					normalizeAccountPublicKey(runtimeMessage.participantAddress) ??
-					runtimeMessage.participantAddress.trim();
-				if (!participant) {
-					sendValidatedResponse(
-						MutationResponseSchema,
-						{ ok: false, error: 'invalid-address' },
-						sendResponse
-					);
-					return;
-				}
-
-				const encryptedContent = await encryptMessagingCachePayload(runtimeMessage.content);
-				if (!encryptedContent) {
-					sendValidatedResponse(
-						MutationResponseSchema,
-						{ ok: false, error: 'cache-encryption-failed' },
-						sendResponse
-					);
-					return;
-				}
-
-				const previewText = runtimeMessage.content.slice(0, 50);
-				const encryptedPreview = await encryptMessagingCachePayload(previewText);
-				if (!encryptedPreview) {
-					sendValidatedResponse(
-						MutationResponseSchema,
-						{ ok: false, error: 'cache-encryption-failed' },
-						sendResponse
-					);
-					return;
-				}
-
-				const status = runtimeMessage.status ?? 'sending';
-				const entry: MessageCacheDB = {
-					txHash: runtimeMessage.txHash,
-					network,
-					participantAddress: participant,
-					senderAddress,
-					content: encryptedContent,
-					timestamp: runtimeMessage.timestamp,
-					replyTo: runtimeMessage.replyTo,
-					isOwn: true,
-					status,
-					isEncrypted: runtimeMessage.isEncrypted ?? true
-				};
-
-				await db.transaction('rw', db.messageCache, db.conversationCache, async () => {
-					const existing = await db.messageCache.get(entry.txHash);
-					const nextEntry: MessageCacheDB = {
-						...entry,
-						reaction: existing?.reaction,
-						pinnedAt: existing?.pinnedAt ?? null,
-						isHidden: existing?.isHidden
-					};
-
-					await db.messageCache.put(nextEntry);
-
-					const conversationKey: [ConversationCacheDB['network'], string] = [
-						network,
-						participant
-					];
-					const conversation = await db.conversationCache.get(conversationKey);
-					if (!conversation) {
-						await db.conversationCache.put({
-							network,
-							participantAddress: participant,
-							participantName: undefined,
-							lastMessage: encryptedPreview,
-							lastTimestamp: nextEntry.timestamp,
-							unreadCount: 0,
-							updatedAt: nextEntry.timestamp
-						});
-					} else {
-						const nextLastTimestamp = Math.max(conversation.lastTimestamp, nextEntry.timestamp);
-						const nextLastMessage = nextEntry.timestamp >= conversation.lastTimestamp
-							? encryptedPreview
-							: conversation.lastMessage;
-						await db.conversationCache.update(conversationKey, {
-							lastMessage: nextLastMessage,
-							lastTimestamp: nextLastTimestamp,
-							updatedAt: nextLastTimestamp
-						});
-					}
-				});
-
-				sendValidatedResponse(MutationResponseSchema, { ok: true }, sendResponse);
-			})();
+			void runBackgroundEffect(
+				handleMessageStoreOutgoingEffect(runtimeMessage, sendResponse).pipe(
+					Effect.provide(sessionControllerLayer)
+				)
+			);
 			return (true);
 		} else if (runtimeMessage.type === 'MESSAGE_DELETE') {
-			void (async () => {
-				const message = await db.messageCache.get(runtimeMessage.txHash);
-				if (!message?.isOwn) {
-					sendValidatedResponse(
-						MutationResponseSchema,
-						{ ok: false, error: 'not-allowed' },
-						sendResponse
-					);
-					return;
-				}
-
-				const isPending = message.txHash.startsWith('pending_');
-				if (message.status === 'failed' || isPending) {
-					await db.messageCache.delete(message.txHash);
-					sendValidatedResponse(MutationResponseSchema, { ok: true }, sendResponse);
-					return;
-				}
-
-				const hiddenPayload = await encryptMessagingCachePayload(HIDDEN_MESSAGE_MARKER);
-				if (!hiddenPayload) {
-					sendValidatedResponse(
-						MutationResponseSchema,
-						{ ok: false, error: 'cache-encryption-failed' },
-						sendResponse
-					);
-					return;
-				}
-
-				await db.transaction('rw', db.messageCache, db.conversationCache, async () => {
-					await db.messageCache.update(message.txHash, {
-						content: hiddenPayload,
-						isHidden: true
-					});
-
-					const conversationKey: [MessageCacheDB['network'], string] = [
-						message.network,
-						message.participantAddress
-					];
-					const conversation = await db.conversationCache.get(conversationKey);
-					if (conversation && conversation.lastTimestamp === message.timestamp) {
-						await db.conversationCache.update(conversationKey, {
-							lastMessage: hiddenPayload
-						});
-					}
-				});
-
-				sendValidatedResponse(MutationResponseSchema, { ok: true }, sendResponse);
-			})();
+			void runBackgroundEffect(
+				handleMessageDeleteEffect(runtimeMessage.txHash, sendResponse)
+			);
 			return (true);
 		} else if (runtimeMessage.type === 'MESSAGE_SYNC') {
 			logInboxDebug('MESSAGE_SYNC:request');

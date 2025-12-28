@@ -19,11 +19,14 @@ import { z } from 'zod';
 import { useProgressiveList } from '~/lib/use-progressive-list';
 import {
 	buildStorageAccountsCacheKey,
-	hydrateStorageAccountsFromCache,
-	persistStorageAccountsToCache,
-	isStorageCacheStale,
 	type CachedStorageRow
 } from '../lib/storage-cache';
+import {
+	hydrateStorageAccountsFromCacheEffect,
+	isStorageCacheStaleEffect,
+	persistStorageAccountsToCacheEffect,
+	runStorageCacheEffect
+} from '../lib/storage-cache-effect';
 
 
 const truncateAddress = (address: string, startChars = 6, endChars = 4): string => {
@@ -337,14 +340,14 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onCreateStorage, onFooter
 
 			// Try to load from cache first (instant UI)
 			if (!force && !hasHydratedRef.current) {
-				const cached = await hydrateStorageAccountsFromCache(cacheKey);
+				const cached = await runStorageCacheEffect(hydrateStorageAccountsFromCacheEffect(cacheKey));
 				if (cached.length > 0) {
 					secureLogger.debug('ManageStorage: loaded from cache', { count: cached.length });
 					setStorageAccounts(cached as StorageRow[]);
 					hasHydratedRef.current = true;
 
 					// Check if cache is stale and refresh in background
-					const stale = await isStorageCacheStale(cacheKey, 5 * 60 * 1000); // 5 minutes
+					const stale = await runStorageCacheEffect(isStorageCacheStaleEffect(cacheKey, 5 * 60 * 1000)); // 5 minutes
 					if (stale) {
 						secureLogger.debug('ManageStorage: cache is stale, refreshing in background');
 						setIsRefreshing(true);
@@ -352,7 +355,9 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onCreateStorage, onFooter
 							.then((freshRows) => {
 								if (freshRows.length > 0) {
 									setStorageAccounts(freshRows);
-									void persistStorageAccountsToCache(cacheKey, freshRows as CachedStorageRow[]);
+									void runStorageCacheEffect(
+										persistStorageAccountsToCacheEffect(cacheKey, freshRows as CachedStorageRow[])
+									);
 								}
 							})
 							.catch((err) => {
@@ -377,7 +382,9 @@ const ManageStorage: React.FC<ManageStorageProps> = ({ onCreateStorage, onFooter
 
 			// Persist to cache
 			if (storageRows.length > 0) {
-				void persistStorageAccountsToCache(cacheKey, storageRows as CachedStorageRow[]);
+				void runStorageCacheEffect(
+					persistStorageAccountsToCacheEffect(cacheKey, storageRows as CachedStorageRow[])
+				);
 			}
 		} catch (e) {
 			secureLogger.error('ManageStorage: failed to load storage accounts', e);

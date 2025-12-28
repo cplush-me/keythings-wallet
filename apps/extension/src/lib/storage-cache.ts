@@ -76,6 +76,12 @@ const StorageRowSchema = z.object({
 	}).optional()
 });
 
+const StorageAccountsCacheEntrySchema = z.object({
+	cacheKey: z.string().min(1),
+	accounts: z.array(z.unknown()),
+	updatedAt: z.number()
+});
+
 /**
  * Convert a serialized storage row back to proper types (strings -> bigints)
  */
@@ -109,15 +115,22 @@ export async function hydrateStorageAccountsFromCache(cacheKey: string): Promise
 			return([]);
 		}
 
+		const parsedEntry = StorageAccountsCacheEntrySchema.safeParse(entry);
+		if (!parsedEntry.success) {
+			secureLogger.warn('StorageCache.invalidEntry', { error: parsedEntry.error });
+			await db.storageAccountsCache.delete(cacheKey);
+			return([]);
+		}
+
 		// Check if cache is too old (1 hour TTL for IndexedDB)
 		const ONE_HOUR_MS = 60 * 60 * 1000;
-		if (Date.now() - entry.updatedAt > ONE_HOUR_MS) {
-			secureLogger.debug('StorageCache.staleEntry', { cacheKey, age: Date.now() - entry.updatedAt });
+		if (Date.now() - parsedEntry.data.updatedAt > ONE_HOUR_MS) {
+			secureLogger.debug('StorageCache.staleEntry', { cacheKey, age: Date.now() - parsedEntry.data.updatedAt });
 			// Don't delete, return stale data but caller should refresh
 			// This allows showing something immediately while fetching fresh data
 		}
 
-		const rawAccounts = entry.accounts;
+		const rawAccounts = parsedEntry.data.accounts;
 		if (!Array.isArray(rawAccounts)) {
 			return([]);
 		}
@@ -189,7 +202,11 @@ export async function isStorageCacheStale(cacheKey: string, maxAgeMs: number = 5
 		if (!entry) {
 			return(true);
 		}
-		return(Date.now() - entry.updatedAt > maxAgeMs);
+		const parsedEntry = StorageAccountsCacheEntrySchema.safeParse(entry);
+		if (!parsedEntry.success) {
+			return(true);
+		}
+		return(Date.now() - parsedEntry.data.updatedAt > maxAgeMs);
 	} catch {
 		return(true);
 	}

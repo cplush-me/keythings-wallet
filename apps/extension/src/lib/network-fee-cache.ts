@@ -1,12 +1,24 @@
 import { db, type NetworkFeeQuoteDB } from './db';
 import type { BuilderNetworkFeeSummary } from '~/types/dapp-requests';
 import { secureLogger } from './secure-logger';
+import { z } from '~/lib/zod-config';
 
 const NETWORK_FEE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
 type NetworkKey = 'test' | 'main';
 
 const memoryCache = new Map<NetworkKey, NetworkFeeQuoteDB>();
+
+const NetworkFeeQuoteSchema = z.object({
+	network: z.enum(['test', 'main']),
+	amount: z.string(),
+	formatted: z.string(),
+	token: z.string().nullable(),
+	decimalPlaces: z.number(),
+	fieldType: z.literal('decimalPlaces').default('decimalPlaces'),
+	ticker: z.string(),
+	updatedAt: z.number()
+});
 
 const isExpired = (entry: Pick<NetworkFeeQuoteDB, 'updatedAt'>): boolean =>
 	Date.now() - entry.updatedAt > NETWORK_FEE_TTL_MS;
@@ -52,13 +64,20 @@ export async function getCachedNetworkFee(
 			return(null);
 		}
 
-		if (isExpired(entry)) {
+		const parsed = NetworkFeeQuoteSchema.safeParse(entry);
+		if (!parsed.success) {
+			secureLogger.warn('networkFeeCache.invalidEntry', { error: parsed.error });
 			await db.networkFees.delete(network);
 			return(null);
 		}
 
-		memoryCache.set(network, entry);
-		return(toSummary(entry));
+		if (isExpired(parsed.data)) {
+			await db.networkFees.delete(network);
+			return(null);
+		}
+
+		memoryCache.set(network, parsed.data);
+		return(toSummary(parsed.data));
 	} catch (error) {
 		secureLogger.warn('networkFeeCache.readFailed', error);
 		return(null);
