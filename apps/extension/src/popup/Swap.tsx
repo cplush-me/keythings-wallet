@@ -27,6 +27,13 @@ import { sendRuntimeMessage } from '~/lib/runtime-messaging';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/useSlidingPanels';
 import { getWalletSettings } from '~/lib/settings';
 import { useKeeta } from '~/lib/keeta-provider';
+import {
+	createSwapFormStore,
+	useSwapFormStore,
+	setSwapField,
+	resetSwapForm,
+	type SwapReviewData as StoreSwapReviewData
+} from '~/lib/swap-form-store';
 
 
 const RECOMMENDED_RESOLVERS = [
@@ -210,40 +217,82 @@ export default function Swap({
 		unlockSession: state.unlockSession,
 		getTokenMetadata: state.getTokenMetadata
 	}));
-	const [fromToken, setFromToken] = useState<string>('');
-	const [toToken, setToToken] = useState<string>('');
-	const [amount, setAmount] = useState('');
 
-	// Resolver state
-	const [resolverAddress, setResolverAddress] = useState('');
-	const [isResolverMenuOpen, setResolverMenuOpen] = useState(false);
-	const resolverMenuRef = useRef<HTMLDivElement | null>(null);
-	const [resolvers, setResolvers] = useState<ResolverRecord[]>([]);
+	// ─── Zustand Store ─────────────────────────────────────────────────────────
+	// Create store instance for this component (avoids state bleeding)
+	const storeRef = useRef(createSwapFormStore());
+	const store = storeRef.current;
 
-	// Token selector modal state
-	const [isTokenMenuOpen, setTokenMenuOpen] = useState(false);
-	const [activeTokenSelector, setActiveTokenSelector] = useState<'from' | 'to' | null>(null);
-	const tokenMenuRef = useRef<HTMLDivElement | null>(null);
-	const [swapError, setSwapError] = useState<string | null>(null);
-	const [swapResultMessage, setSwapResultMessage] = useState<string | null>(null);
-	const [estimatedReceive, setEstimatedReceive] = useState<string | null>(null);
-	const [tradeableToTokens, setTradeableToTokens] = useState<string[]>([]);
-	const [allTradeableToTokens, setAllTradeableToTokens] = useState<string[]>([]);
-	const [validSourceAddresses, setValidSourceAddresses] = useState<Set<string>>(new Set());
-	const [externalFxTokens, setExternalFxTokens] = useState<TokenRow[]>([]);
-	const [receiveAmountPreview, setReceiveAmountPreview] = useState('0');
-	const [isReceivePreviewLoading, setIsReceivePreviewLoading] = useState(false);
-	const [isTokensLoading, setIsTokensLoading] = useState(false);
-	const [isMetadataLoading, setIsMetadataLoading] = useState(false);
-	const [previewRateText, setPreviewRateText] = useState<string | null>(null);
-	const [previewCostText, setPreviewCostText] = useState<string | null>(null);
-	const [reviewData, setReviewData] = useState<SwapReviewData | null>(null);
+	// Store selectors - fine-grained subscriptions
+	const fromToken = useSwapFormStore(store, (s) => s.fromToken);
+	const toToken = useSwapFormStore(store, (s) => s.toToken);
+	const amount = useSwapFormStore(store, (s) => s.amount);
+	const resolverAddress = useSwapFormStore(store, (s) => s.resolverAddress);
+	const isResolverMenuOpen = useSwapFormStore(store, (s) => s.isResolverMenuOpen);
+	const resolvers = useSwapFormStore(store, (s) => s.resolvers);
+	const isTokenMenuOpen = useSwapFormStore(store, (s) => s.isTokenMenuOpen);
+	const activeTokenSelector = useSwapFormStore(store, (s) => s.activeTokenSelector);
+	const swapError = useSwapFormStore(store, (s) => s.error);
+	const swapResultMessage = useSwapFormStore(store, (s) => s.resultMessage);
+	const estimatedReceive = useSwapFormStore(store, (s) => s.estimatedReceive);
+	const tradeableToTokens = useSwapFormStore(store, (s) => s.tradeableToTokens);
+	const allTradeableToTokens = useSwapFormStore(store, (s) => s.allTradeableToTokens);
+	const validSourceAddresses = useSwapFormStore(store, (s) => s.validSourceAddresses);
+	const externalFxTokens = useSwapFormStore(store, (s) => s.externalFxTokens);
+	const receiveAmountPreview = useSwapFormStore(store, (s) => s.receiveAmountPreview);
+	const isReceivePreviewLoading = useSwapFormStore(store, (s) => s.isReceivePreviewLoading);
+	const isTokensLoading = useSwapFormStore(store, (s) => s.isTokensLoading);
+	const isMetadataLoading = useSwapFormStore(store, (s) => s.isMetadataLoading);
+	const previewRateText = useSwapFormStore(store, (s) => s.previewRateText);
+	const previewCostText = useSwapFormStore(store, (s) => s.previewCostText);
+	const reviewData = useSwapFormStore(store, (s) => s.reviewData);
+	const sending = useSwapFormStore(store, (s) => s.isSending);
+	const requirePasswordPerTransaction = useSwapFormStore(store, (s) => s.requirePasswordPerTransaction);
+	const processingVideoError = useSwapFormStore(store, (s) => s.processingVideoError);
+
+	// ─── Local State (Security-sensitive) ──────────────────────────────────────
+	// Password MUST remain as local useState - never stored in Zustand
 	const [password, setPassword] = useState('');
-	const [sending, setSending] = useState(false);
-	const [requirePasswordPerTransaction, setRequirePasswordPerTransaction] = useState(false);
+
+	// ─── Refs ──────────────────────────────────────────────────────────────────
+	const resolverMenuRef = useRef<HTMLDivElement | null>(null);
+	const tokenMenuRef = useRef<HTMLDivElement | null>(null);
 	const containerRef = useRef<HTMLDivElement | null>(null);
-	const [processingVideoError, setProcessingVideoError] = useState(false);
 	const handleCloseRef = useRef<() => void>(() => { });
+
+	// ─── Store Setter Helpers ──────────────────────────────────────────────────
+	const setFromToken = useCallback((value: string) => setSwapField(store, 'fromToken', value), [store]);
+	const setToToken = useCallback((value: string) => setSwapField(store, 'toToken', value), [store]);
+	const setAmount = useCallback((value: string) => setSwapField(store, 'amount', value), [store]);
+	const setResolverAddress = useCallback((value: string) => setSwapField(store, 'resolverAddress', value), [store]);
+	const setResolverMenuOpen = useCallback((value: boolean) => setSwapField(store, 'isResolverMenuOpen', value), [store]);
+	const setResolvers = useCallback((value: ResolverRecord[]) => setSwapField(store, 'resolvers', value), [store]);
+	const setTokenMenuOpen = useCallback((value: boolean) => setSwapField(store, 'isTokenMenuOpen', value), [store]);
+	const setActiveTokenSelector = useCallback((value: 'from' | 'to' | null) => setSwapField(store, 'activeTokenSelector', value), [store]);
+	const setSwapError = useCallback((value: string | null) => setSwapField(store, 'error', value), [store]);
+	const setSwapResultMessage = useCallback((value: string | null) => setSwapField(store, 'resultMessage', value), [store]);
+	const setEstimatedReceive = useCallback((value: string | null) => setSwapField(store, 'estimatedReceive', value), [store]);
+	const setTradeableToTokens = useCallback((value: string[]) => setSwapField(store, 'tradeableToTokens', value), [store]);
+	const setAllTradeableToTokens = useCallback((value: string[]) => setSwapField(store, 'allTradeableToTokens', value), [store]);
+	const setValidSourceAddresses = useCallback((value: Set<string>) => setSwapField(store, 'validSourceAddresses', value), [store]);
+	const setExternalFxTokens = useCallback((value: TokenRow[]) => setSwapField(store, 'externalFxTokens', value), [store]);
+	const setReceiveAmountPreview = useCallback((value: string) => setSwapField(store, 'receiveAmountPreview', value), [store]);
+	const setIsReceivePreviewLoading = useCallback((value: boolean) => setSwapField(store, 'isReceivePreviewLoading', value), [store]);
+	const setIsTokensLoading = useCallback((value: boolean) => setSwapField(store, 'isTokensLoading', value), [store]);
+	const setIsMetadataLoading = useCallback((value: boolean) => setSwapField(store, 'isMetadataLoading', value), [store]);
+	const setPreviewRateText = useCallback((value: string | null) => setSwapField(store, 'previewRateText', value), [store]);
+	const setPreviewCostText = useCallback((value: string | null) => setSwapField(store, 'previewCostText', value), [store]);
+	const setReviewData = useCallback((value: SwapReviewData | null) => setSwapField(store, 'reviewData', value), [store]);
+	const setSending = useCallback((value: boolean) => setSwapField(store, 'isSending', value), [store]);
+	const setRequirePasswordPerTransaction = useCallback((value: boolean) => setSwapField(store, 'requirePasswordPerTransaction', value), [store]);
+	const setProcessingVideoError = useCallback((value: boolean) => setSwapField(store, 'processingVideoError', value), [store]);
+
+	// ─── Cleanup on unmount ────────────────────────────────────────────────────
+	useEffect(() => {
+		return () => {
+			resetSwapForm(store);
+		};
+	}, [store]);
 
 	const {
 		active: step,
@@ -356,20 +405,18 @@ export default function Swap({
 			return;
 		}
 
-		setFromToken((previous) => {
-			if (previous) {
-				return previous;
-			}
+		// Set fromToken only if empty
+		const currentFromToken = store.getState().fromToken;
+		if (!currentFromToken) {
 			const preferred = baseTokenAddress
 				? sortedTokens.find((token) => token.token === baseTokenAddress)
 				: undefined;
-			return (preferred ?? sortedTokens[0]).token;
-		});
+			setFromToken((preferred ?? sortedTokens[0]).token);
+		}
 
-		setToToken((previous) => {
-			if (previous) {
-				return previous;
-			}
+		// Set toToken only if empty
+		const currentToToken = store.getState().toToken;
+		if (!currentToToken) {
 			const fallback = sortedTokens.find((token) => {
 				if (baseTokenAddress && token.token === baseTokenAddress) {
 					return false;
@@ -377,11 +424,12 @@ export default function Swap({
 				return true;
 			});
 			if (fallback) {
-				return fallback.token;
+				setToToken(fallback.token);
+			} else {
+				setToToken(sortedTokens[0].token);
 			}
-			return sortedTokens[0].token;
-		});
-	}, [baseTokenAddress, sortedTokens]);
+		}
+	}, [baseTokenAddress, sortedTokens, store, setFromToken, setToToken]);
 
 	const handleAmountChange: React.ChangeEventHandler<HTMLInputElement> = (event) => {
 		const sanitized = sanitizeAmount(event.target.value);
@@ -691,32 +739,30 @@ export default function Swap({
 			return;
 		}
 
-		setToToken((previous) => {
-			const hasPrevious = previous && filteredToTokens.some((token) => token.token === previous);
-			if (hasPrevious && previous !== fromToken) {
-				return previous;
-			}
+		const currentToToken = store.getState().toToken;
+		const hasPrevious = currentToToken && filteredToTokens.some((token) => token.token === currentToToken);
+		if (hasPrevious && currentToToken !== fromToken) {
+			return;
+		}
 
-			const fallback =
-				filteredToTokens.find((token) => token.token !== fromToken) ?? filteredToTokens[0];
-			return fallback.token;
-		});
-	}, [filteredToTokens, fromToken]);
+		const fallback =
+			filteredToTokens.find((token) => token.token !== fromToken) ?? filteredToTokens[0];
+		setToToken(fallback.token);
+	}, [filteredToTokens, fromToken, store, setToToken]);
 
 	useEffect(() => {
 		if (!fromTokenOptions.length) {
 			return;
 		}
 
-		setFromToken((previous) => {
-			const hasPrevious = previous && fromTokenOptions.some((token) => token.token === previous);
-			if (hasPrevious) {
-				return previous;
-			}
+		const currentFromToken = store.getState().fromToken;
+		const hasPrevious = currentFromToken && fromTokenOptions.some((token) => token.token === currentFromToken);
+		if (hasPrevious) {
+			return;
+		}
 
-			return fromTokenOptions[0].token;
-		});
-	}, [fromTokenOptions]);
+		setFromToken(fromTokenOptions[0].token);
+	}, [fromTokenOptions, store, setFromToken]);
 
 	useEffect(() => {
 		let cancelled = false;

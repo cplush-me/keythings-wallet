@@ -298,8 +298,8 @@ describe('swap-form-store', () => {
 
 		it('handles resolvers array correctly', () => {
 			const resolvers = [
-				{ name: 'Alpaca DEX', address: 'keeta_abc' },
-				{ name: 'Murphy DEX', address: 'keeta_xyz' }
+				{ id: 'res-1', name: 'Alpaca DEX', address: 'keeta_abc', createdAt: '2025-01-01T00:00:00Z' },
+				{ id: 'res-2', name: 'Murphy DEX', address: 'keeta_xyz', createdAt: '2025-01-01T00:00:00Z' }
 			];
 
 			setSwapField(store, 'resolvers', resolvers);
