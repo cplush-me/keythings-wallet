@@ -44,6 +44,8 @@ export const queryKeyScopes = {
 
 export const queryKeys = {
 	root: rootKey,
+	userSession: () =>
+		([ ...rootKey, 'userSession' ] as const),
 	networkFeeSummary: (network: OptionalNetwork) =>
 		([ ...rootKey, 'networkFeeSummary', normalizeNetworkPart(network) ] as const),
 	tokenBalances: (params: { network: OptionalNetwork; accountAddress: OptionalString }) =>
@@ -68,6 +70,32 @@ export const queryKeys = {
 			normalizeNetworkPart(params.network),
 			normalizeStringPart(params.accountAddress)
 		] as const),
+	operationFeeQuote: (params: {
+		network: OptionalNetwork;
+		accountAddress: OptionalString;
+		operation: OptionalString;
+		tokenAddress?: OptionalString;
+		amount?: OptionalString;
+		recipient?: OptionalString;
+		accessMode?: OptionalString;
+		targetAccount?: OptionalString;
+		permissionsKey?: OptionalString;
+		adjustMethod?: OptionalString;
+	}) =>
+		([
+			...rootKey,
+			'operationFeeQuote',
+			normalizeNetworkPart(params.network),
+			normalizeStringPart(params.accountAddress),
+			normalizeStringPart(params.operation),
+			normalizeStringPart(params.tokenAddress ?? null),
+			normalizeStringPart(params.amount ?? null),
+			normalizeStringPart(params.recipient ?? null),
+			normalizeStringPart(params.accessMode ?? null),
+			normalizeStringPart(params.targetAccount ?? null),
+			normalizeStringPart(params.permissionsKey ?? null),
+			normalizeStringPart(params.adjustMethod ?? null)
+		] as const),
 	storageAccounts: (params: { network: OptionalNetwork; accountAddress: OptionalString }) =>
 		([
 			...rootKey,
@@ -79,13 +107,15 @@ export const queryKeys = {
 		network: OptionalNetwork;
 		accountAddress: OptionalString;
 		tokenAddress?: OptionalString;
+		limit?: number;
 	}) =>
 		([
 			...rootKey,
 			'historyTimeline',
 			normalizeNetworkPart(params.network),
 			normalizeStringPart(params.accountAddress),
-			normalizeStringPart(params.tokenAddress ?? null)
+			normalizeStringPart(params.tokenAddress ?? null),
+			...(typeof params.limit === 'number' ? [params.limit] : [])
 		] as const),
 	historyUnseen: (params: { network: OptionalNetwork; accountAddress: OptionalString }) =>
 		([
@@ -93,6 +123,14 @@ export const queryKeys = {
 			'historyUnseen',
 			normalizeNetworkPart(params.network),
 			normalizeStringPart(params.accountAddress)
+		] as const),
+	storageHistory: (params: { network: OptionalNetwork; storageAddress: OptionalString; limit?: number }) =>
+		([
+			...rootKey,
+			'storageHistory',
+			normalizeNetworkPart(params.network),
+			normalizeStringPart(params.storageAddress),
+			...(typeof params.limit === 'number' ? [params.limit] : [])
 		] as const),
 	contactProfile: (params: { network: OptionalString; address: OptionalString }) =>
 		([

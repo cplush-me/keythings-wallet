@@ -8,6 +8,7 @@ import { createTokenWithMetadata } from "~/lib/token-creation";
 import { useTokenOperationFeeQuote } from "~/lib/use-token-operation-fee-quote";
 import { getActiveWalletName } from "~/lib/wallet-info";
 import { getWalletSettings } from "~/lib/settings";
+import { createOptimisticHistoryEntry, OPERATION_TYPES } from "~/lib/optimistic-history";
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from "./hooks/useSlidingPanels";
 import { Button, Input } from "@keythings/extension-ui";
 import ActionButton from "./components/ActionButton";
@@ -607,24 +608,26 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 					const session = await chrome.storage.local.get("session");
 					const sessionAccountAddress = (session.session as { accountKey?: string })?.accountKey;
 
-					if ((accountAddress || sessionAccountAddress) && network.network) {
+					const ownerAddress = accountAddress || sessionAccountAddress;
+					const networkValue = network.network;
+
+					if (ownerAddress && (networkValue === "test" || networkValue === "main")) {
+						const optimisticRecord = createOptimisticHistoryEntry(
+							networkValue,
+							ownerAddress,
+							result.transactionHash,
+							{
+								type: OPERATION_TYPES.TOKEN_CREATE,
+								token: result.tokenAddress
+							},
+							result.tokenAddress
+						);
+
 						void chrome.runtime.sendMessage({
 							type: "TRANSACTION_SUBMITTED",
 							transactionHash: result.transactionHash,
 							timestamp: Date.now(),
-							optimisticRecord: {
-								network: network.network,
-								accountAddress: accountAddress || sessionAccountAddress,
-								tokenAddress: result.tokenAddress,
-								timestamp: Date.now(),
-								data: {
-									hash: result.transactionHash,
-									timestamp: Date.now(),
-									type: 3, // CREATE_IDENTIFIER type (approximate)
-									token: result.tokenAddress
-								},
-								fingerprint: result.transactionHash
-							}
+							optimisticRecord
 						});
 					}
 				} catch (error) {

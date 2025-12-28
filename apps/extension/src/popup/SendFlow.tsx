@@ -35,6 +35,8 @@ import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
 import { getWalletSettings } from '~/lib/settings';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
+import { createOptimisticHistoryEntry, OPERATION_TYPES } from '~/lib/optimistic-history';
+import type { HistoryEntryDB } from '~/lib/db';
 
 // Use provider unlock to ensure client/account are restored correctly
 // Duplicate import removed
@@ -1910,7 +1912,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		goToStep('review');
 	};
 
-	const notifyActivityOfTransaction = useCallback((transactionHash?: string | null, optimisticRecord?: Record<string, unknown>) => {
+	const notifyActivityOfTransaction = useCallback((transactionHash?: string | null, optimisticRecord?: HistoryEntryDB) => {
 		if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
 			return;
 		}
@@ -2342,24 +2344,21 @@ const SendFlow: React.FC<SendFlowProps> = ({
 					}
 				}
 
-				let optimisticRecord: Record<string, unknown> | undefined;
+				let optimisticRecord: HistoryEntryDB | undefined;
 
 				if (transactionHash && normalizedNetwork) {
-					optimisticRecord = {
-						network: normalizedNetwork,
+					optimisticRecord = createOptimisticHistoryEntry(
+						normalizedNetwork,
 						accountAddress,
-						tokenAddress: reviewData.token.token,
-						timestamp: Date.now(),
-						data: {
-							hash: transactionHash,
-							timestamp: Date.now(),
-							type: 1, // SEND
+						transactionHash,
+						{
+							type: OPERATION_TYPES.SEND,
 							amount: reviewData.amount.toString(),
 							token: reviewData.token.token,
 							to: reviewData.to
 						},
-						fingerprint: transactionHash
-					};
+						reviewData.token.token
+					);
 				}
 
 				notifyActivityOfTransaction(transactionHash, optimisticRecord);

@@ -1,6 +1,4 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
-import Dexie from 'dexie';
 import {
 
 	SquareArrowOutUpRight,
@@ -16,10 +14,11 @@ import {
 	Check,
 	Mail
 } from 'lucide-react';
-import { db, type HistoryEntryDB } from '~/lib/db';
-import { useTokenService, useBaseTokenInfo, processTokenMetadata, hydrateTokenInfoFromCache, persistTokenInfoToCache, createDefaultTokenInfo, type TokenInfoMap } from '~/lib/token-service';
+import { useTokenService, useBaseTokenInfo, processTokenMetadata, hydrateTokenInfoFromCache, persistTokenInfoToCache, type TokenInfoMap } from '~/lib/token-service';
 
 import { useTokenBalance } from '~/lib/use-token-balance';
+import { useHistoryTimelineQuery } from '~/lib/use-history-timeline';
+import { useHistoryUnseenQuery } from '~/lib/use-history-unseen';
 import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
 import { secureLogger } from '~/lib/secure-logger';
 import { Button, IconButton } from '@keythings/extension-ui';
@@ -54,12 +53,7 @@ import {
 	resolveTokenAddressFromRecord,
 	normalizeHistoryRows
 } from '~/lib/history-normalization';
-import {
-	HISTORY_UNSEEN_STORAGE_KEY,
-	HistoryUnseenStateSchema,
-	buildHistoryUnseenScopeKey,
-	defaultHistoryUnseenState
-} from '~/lib/history-unseen';
+import { buildHistoryUnseenScopeKey } from '~/lib/history-unseen';
 import { getWalletSettings, saveWalletSettings } from '~/lib/settings';
 
 const shorten = (value: string): string =>
@@ -123,6 +117,18 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 		typeof buildTokenCacheKey === 'function'
 			? buildTokenCacheKey(accountAddress || 'anonymous')
 			: `keeta.tokenMetadata.${(accountAddress || 'anonymous').toLowerCase()}.${normalizedNetwork ?? 'unknown'}`;
+	const historyUnseenQuery = useHistoryUnseenQuery({
+		network: normalizedNetwork,
+		accountAddress
+	});
+	const historyUnseenScopeKey = useMemo(() => {
+		if (!normalizedNetwork || !accountAddress) {
+			return(null);
+		}
+
+		return(buildHistoryUnseenScopeKey({ network: normalizedNetwork, accountAddress }));
+	}, [accountAddress, normalizedNetwork]);
+	const historyUnseenScopeRef = React.useRef<string | null>(null);
 
 	const [tokenInfoMap, setTokenInfoMap] = useState<TokenInfoMap>({});
 	const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -257,33 +263,30 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 	}, [historyHeaderActions, onHeaderActionsChange]);
 
 	useEffect(() => {
-		if (!normalizedNetwork || !accountAddress) return;
+		if (historyUnseenScopeKey) {
+			return;
+		}
 
-		const scopeKey = buildHistoryUnseenScopeKey({
-			network: normalizedNetwork,
-			accountAddress
-		});
+		historyUnseenScopeRef.current = null;
+		setLastSeenTimestamp(null);
+	}, [historyUnseenScopeKey]);
 
-		chrome.storage.local.get([HISTORY_UNSEEN_STORAGE_KEY], (result) => {
-			const raw = (result as Record<string, unknown>)[HISTORY_UNSEEN_STORAGE_KEY];
-			const parsed = HistoryUnseenStateSchema.safeParse(raw);
-			const state = parsed.success ? parsed.data : defaultHistoryUnseenState();
-			const scope = state.stateByScope[scopeKey];
+	useEffect(() => {
+		if (!historyUnseenScopeKey) {
+			return;
+		}
 
-			if (scope) {
-				setLastSeenTimestamp(scope.lastSeenTimestamp ?? null);
-			} else {
-				setLastSeenTimestamp(Date.now());
-			}
+		const scopeState = historyUnseenQuery.data;
+		if (!scopeState) {
+			return;
+		}
 
-			// Mark as seen immediately after fetching the previous state
-			chrome.runtime.sendMessage({
-				type: 'MARK_HISTORY_SEEN',
-				network: normalizedNetwork,
-				accountAddress
-			});
-		});
-	}, [normalizedNetwork, accountAddress]);
+		if (historyUnseenScopeRef.current !== historyUnseenScopeKey) {
+			historyUnseenScopeRef.current = historyUnseenScopeKey;
+			setLastSeenTimestamp(scopeState.lastSeenTimestamp ?? Date.now());
+			historyUnseenQuery.markHistorySeen();
+		}
+	}, [historyUnseenQuery.data, historyUnseenQuery.markHistorySeen, historyUnseenScopeKey]);
 
 	useEffect(() => {
 		let mounted = true;
@@ -393,48 +396,15 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 		};
 	}, []);
 
-	const rawData = useLiveQuery(
-		async () => {
-			if (!normalizedNetwork || !accountAddress) {
-				return { history: [] as HistoryEntryDB[], totalCount: 0, syncState: undefined };
-			}
+	const historyTimelineQuery = useHistoryTimelineQuery({
+		network: normalizedNetwork,
+		accountAddress,
+		limit: visibleLimit
+	});
+	const rawData = historyTimelineQuery.data;
 
-			const [history, totalCount, syncState] = await Promise.all([
-				db.history
-					.where('[network+accountAddress+timestamp]')
-					.between(
-						[normalizedNetwork, accountAddress, Dexie.minKey],
-						[normalizedNetwork, accountAddress, Dexie.maxKey],
-						true,
-						true
-					)
-					.reverse()
-					.limit(visibleLimit)
-					.toArray(),
-				db.history
-					.where('[network+accountAddress]')
-					.equals([normalizedNetwork, accountAddress])
-					.count(),
-				db.syncState
-					.where('[network+accountAddress]')
-					.equals([normalizedNetwork, accountAddress])
-					.first()
-			]);
-
-			secureLogger.debug('[History] useLiveQuery fetched', {
-				visibleCount: history.length,
-				totalCount,
-				firstTimestamp: history[0]?.timestamp,
-				lastTimestamp: history[history.length - 1]?.timestamp
-			});
-
-			return { history, totalCount, syncState };
-		},
-		[normalizedNetwork, accountAddress, visibleLimit]
-	);
-
-	const rawHistory = rawData?.history;
-	const rawHistoryCount = rawHistory?.length ?? 0;
+	const rawHistory = rawData?.history ?? [];
+	const rawHistoryCount = rawHistory.length;
 	const hasMore = rawData?.syncState?.hasMore ?? false;
 	const totalCount = rawData?.totalCount ?? 0;
 	const hasMoreLocal = totalCount > visibleLimit;
@@ -728,15 +698,13 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 		[]
 	);
 
-	const loading = rawHistory === undefined;
-	const hasSyncState = Boolean(rawData?.syncState);
-
+	const loading = historyTimelineQuery.isLoading;
 	// Set isInitialLoad to false once we've received first data (either with data or empty)
 	React.useEffect(() => {
-		if (isInitialLoad && rawHistory !== undefined) {
+		if (isInitialLoad && !historyTimelineQuery.isLoading) {
 			setIsInitialLoad(false);
 		}
-	}, [isInitialLoad, rawHistory, hasSyncState]);
+	}, [historyTimelineQuery.isLoading, isInitialLoad]);
 
 	// Reset loading state when new rows arrive
 	useEffect(() => {

@@ -93,11 +93,11 @@
 - Added query-cache hydration from `storage-cache-effect.ts` and `network-fee-cache-effect.ts`.
 - Validated hydrated data with Zod before exposing it to the UI layer.
 
-### Phase 4: History and Activity Streams
+### Phase 4: History and Activity Streams [Complete]
 - Wire Effect streams into TanStack Query for optimistic history updates.
 - Replace reconciliation logic in `optimistic-history.ts` and `history-unseen.ts` with query updates.
 
-### Phase 5: Dapp Session and Provider Surface
+### Phase 5: Dapp Session and Provider Surface [Complete]
 - Wrap RPC and session-driven hooks (`use-user-client.ts`, `use-token-operation-fee-quote.ts`, `keeta-provider.tsx`) with query adapters.
 - Invalidate on account, network, or session change events.
 

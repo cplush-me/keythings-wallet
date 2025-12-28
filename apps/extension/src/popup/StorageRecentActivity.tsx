@@ -1,4 +1,6 @@
 import React, { useMemo, useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Effect } from 'effect';
 import {
 	Info,
 	Loader2,
@@ -12,21 +14,23 @@ import {
 } from 'lucide-react';
 import { PopupShellAction } from './components/PopupShellAction';
 import { PopupPageHeader } from './components/PopupPageHeader';
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useUserClient } from '../lib/use-user-client';
-import { db, type HistoryEntryDB } from '../lib/db';
+import type { UserClient } from '../lib/platform/keetanet-client';
 import {
 	HistoryEntryDbSchema,
 	HistoryRecordSchema,
 	type ValidatedHistoryEntry,
 	timeAgo
 } from '../lib/history-types';
+import { useHistoryTimelineQuery } from '../lib/use-history-timeline';
 import {
 	resolveOperationType,
 	resolveTokenAddressFromRecord,
 	normaliseAmount,
 	resolveCounterpartyAddress
 } from '../lib/history-normalization';
+import { effectQueryFn } from '../lib/query-effect';
+import { queryKeys } from '../lib/query-keys';
 import {
 	useTokenService,
 	processTokenMetadata,
@@ -93,8 +97,84 @@ const buildLabel = (canonicalType: string): string => {
 	return (canonicalType || 'UNKNOWN');
 };
 
+const STORAGE_HISTORY_LIMIT = 20;
+const LOCAL_HISTORY_LIMIT = 200;
+const STORAGE_HISTORY_STALE_MS = 30 * 1000;
+
+const normalizeLimit = (limit: number): number => {
+	if (!Number.isFinite(limit) || limit <= 0) {
+		return(0);
+	}
+	return(Math.max(0, Math.trunc(limit)));
+};
+
+const stringifyHistoryData = (value: unknown): string | null => {
+	if (value === null || typeof value === 'undefined') {
+		return(null);
+	}
+
+	const seen = new WeakSet<object>();
+	try {
+		const serialized = JSON.stringify(value, (_key, item) => {
+			if (typeof item === 'bigint') {
+				return(item.toString());
+			}
+			if (typeof item === 'object' && item !== null) {
+				if (seen.has(item)) {
+					return(undefined);
+				}
+				seen.add(item);
+			}
+			return(item);
+		});
+		return(typeof serialized === 'string' ? serialized : null);
+	} catch {
+		return(null);
+	}
+};
+
+const logStorageHistoryFailure = (error: unknown): void => {
+	const name = error instanceof Error ? error.name : 'UnknownError';
+	const message = error instanceof Error ? error.message : String(error);
+	secureLogger.warn('StorageRecentActivity.fetchFailed', { name, message });
+};
+
+const fetchStorageHistoryEffect = (
+	client: UserClient | null,
+	storageAddress: string | null,
+	limit: number
+): Effect.Effect<HistoryRecord[], never> =>
+	Effect.gen(function* () {
+		if (!client || !storageAddress) {
+			return([]);
+		}
+
+		const normalizedLimit = normalizeLimit(limit);
+		if (normalizedLimit === 0) {
+			return([]);
+		}
+
+		const storageAccount = yield* Effect.try({
+			try: () => Account.fromPublicKeyString(storageAddress),
+			catch: (error) => error
+		});
+
+		const records = yield* Effect.tryPromise({
+			try: () => client.history({ depth: normalizedLimit }, { account: storageAccount }),
+			catch: (error) => error
+		});
+
+		return(records);
+	}).pipe(
+		Effect.catchAll((error) =>
+			Effect.sync(() => {
+				logStorageHistoryFailure(error);
+			}).pipe(Effect.zipRight(Effect.succeed([])))
+		)
+	);
+
 export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ storageAddress, onBack }) => {
-	const { account, network, client } = useUserClient();
+	const { network, client } = useUserClient();
 	const { accountPublicKey, baseTokenAddress, getTokenMetadata, buildTokenCacheKey } = useTokenService();
 	const { formatBalance } = useTokenBalance();
 
@@ -108,8 +188,6 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 			: `keeta.tokenMetadata.${(accountKeyLower || 'anonymous').toLowerCase()}.${normalizedNetwork ?? 'unknown'}`;
 
 	const [tokenInfoMap, setTokenInfoMap] = useState<TokenInfoMap>({});
-	const [fetchedHistory, setFetchedHistory] = useState<HistoryRecord[]>([]);
-	const [isFetching, setIsFetching] = useState(false);
 
 	// Trigger background sync on mount (keeps local DB up to date for main wallet)
 	useEffect(() => {
@@ -118,38 +196,17 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 		}
 	}, [accountKeyLower]);
 
-	// Fetch history specifically for the storage account
-	useEffect(() => {
-		let mounted = true;
+	const storageHistoryQuery = useQuery<HistoryRecord[]>({
+		queryKey: queryKeys.storageHistory({ network: normalizedNetwork, storageAddress, limit: STORAGE_HISTORY_LIMIT }),
+		queryFn: effectQueryFn(
+			() => fetchStorageHistoryEffect(client, storageAddress, STORAGE_HISTORY_LIMIT),
+			{ operation: 'storageHistory' }
+		),
+		enabled: Boolean(client && normalizedNetwork && storageAddress),
+		staleTime: STORAGE_HISTORY_STALE_MS
+	});
 
-		async function fetchStorageHistory() {
-			if (!client || !storageAddress || !normalizedNetwork) return;
-
-			try {
-				setIsFetching(true);
-				const storageAccountObj = Account.fromPublicKeyString(storageAddress);
-				// Fetch recent history for this storage account
-				const records = await client.history({ depth: 20 }, { account: storageAccountObj });
-
-				if (mounted) {
-					setFetchedHistory(records);
-				}
-			} catch (error) {
-				secureLogger.error('[StorageRecentActivity] Failed to fetch storage history', error);
-				if (mounted) {
-					setFetchedHistory([]);
-				}
-			} finally {
-				if (mounted) {
-					setIsFetching(false);
-				}
-			}
-		}
-
-		void fetchStorageHistory();
-
-		return (() => { mounted = false; });
-	}, [client, storageAddress, normalizedNetwork]);
+	const fetchedHistory = storageHistoryQuery.data ?? [];
 
 	// Load cached token metadata
 	useEffect(() => {
@@ -166,34 +223,26 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 		});
 	}, [tokenCacheKey]);
 
-	// Query local DB for any related records (fallback/supplement)
-	const localHistory = useLiveQuery(
-		async () => {
-			if (!normalizedNetwork || !walletAddress || !storageAddress) {
-				return [] as HistoryEntryDB[];
-			}
+	const localHistoryQuery = useHistoryTimelineQuery({
+		network: normalizedNetwork,
+		accountAddress: walletAddress || null,
+		limit: LOCAL_HISTORY_LIMIT
+	});
 
-			const history = await db.history
-				.where('[network+accountAddress]')
-				.equals([normalizedNetwork, walletAddress])
-				.reverse()
-				.sortBy('timestamp');
+	const localHistory = useMemo(() => {
+		if (!storageAddress || !localHistoryQuery.data?.history?.length) {
+			return([]);
+		}
 
-			const target = storageAddress.toLowerCase();
+		const target = storageAddress.toLowerCase();
 
-			const filtered = history.filter((entry) => {
-				try {
-					const serialized = JSON.stringify(entry.data);
-					return serialized.toLowerCase().includes(target);
-				} catch {
-					return false;
-				}
-			});
+		const filtered = localHistoryQuery.data.history.filter((entry) => {
+			const serialized = stringifyHistoryData(entry.data);
+			return(typeof serialized === 'string' && serialized.toLowerCase().includes(target));
+		});
 
-			return filtered.slice(0, 20);
-		},
-		[normalizedNetwork, walletAddress, storageAddress]
-	);
+		return(filtered.slice(0, STORAGE_HISTORY_LIMIT));
+	}, [localHistoryQuery.data, storageAddress]);
 
 	const validatedEntries: ValidatedHistoryEntry[] = useMemo(() => {
 		const combined = new Map<string, ValidatedHistoryEntry>();
@@ -241,6 +290,10 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 		// Sort by timestamp descending
 		return Array.from(combined.values()).sort((a, b) => b.timestamp - a.timestamp).slice(0, 20);
 	}, [localHistory, fetchedHistory, normalizedNetwork, storageAddress]);
+
+	const showLoading = (storageHistoryQuery.isFetching || localHistoryQuery.isFetching) &&
+		fetchedHistory.length === 0 &&
+		localHistory.length === 0;
 
 	// Fetch missing token metadata
 	useEffect(() => {
@@ -438,7 +491,7 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 
 			<div className="virtualized-card-list">
 				<div className="activity-card-list" aria-live="polite">
-					{isFetching && fetchedHistory.length === 0 ? (
+					{showLoading ? (
 						<div className="contacts-empty">
 							<Loader2 size={16} className="animate-spin" />
 							<span>Loading activity...</span>
