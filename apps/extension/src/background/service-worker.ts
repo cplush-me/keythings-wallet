@@ -6,13 +6,13 @@ import '~/lib/zod-config';
 
 // Polyfill window for service worker context
 if (typeof window === 'undefined') {
-	(globalThis as { window?: typeof globalThis }).window = globalThis;
+	Reflect.set(globalThis, 'window', globalThis);
 }
 
 // Polyfill dynamic imports for Service Worker context
-if (typeof (globalThis as { import?: () => Promise<never> }).import === 'undefined') {
-	(globalThis as { import?: () => Promise<never> }).import = () =>
-		Promise.reject(new Error('Dynamic imports are not supported in Service Workers'));
+if (!('import' in globalThis)) {
+	Reflect.set(globalThis, 'import', () =>
+		Promise.reject(new Error('Dynamic imports are not supported in Service Workers')));
 }
 
 // Import modules that register background runtime listeners
@@ -1697,7 +1697,7 @@ const pollCertificateVerification = async (
 
 		// Create signed request for certificate retrieval
 		const signed = await generateSignedData(account);
-		const keetaAccount = account as unknown as { publicKeyString?: { get?: () => string }};
+		const keetaAccount = account as unknown as { publicKeyString?: { get?: () => string } };
 		const accountAddress = keetaAccount.publicKeyString?.get?.();
 		if (typeof accountAddress !== 'string' || accountAddress.length === 0) {
 			secureLogger.warn('[CertificatePolling] Missing account address');

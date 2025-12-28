@@ -109,7 +109,7 @@ import {
 	type OriginRule
 } from '../lib/origin-policy';
 
-declare const process: { env?: { [key: string]: string | undefined }};
+declare const process: { env?: { [key: string]: string | undefined } };
 declare const chrome: typeof globalThis extends { chrome: infer Chrome } ? Chrome : never;
 
 const tokenDebug = (..._ignoreArgs: unknown[]): void => { };
@@ -126,8 +126,8 @@ const toTrimmedString = (value: unknown): string | null => {
 		return (trimmed.length > 0 ? trimmed : null);
 	}
 
-	if (isObject(value) && typeof (value as { publicKeyString?: unknown }).publicKeyString === 'string') {
-		return (toTrimmedString((value as { publicKeyString: string }).publicKeyString));
+	if (isObject(value) && 'publicKeyString' in value && typeof value.publicKeyString === 'string') {
+		return (toTrimmedString(value.publicKeyString));
 	}
 
 	return (null);
@@ -336,7 +336,7 @@ const BUILDER_WARNING_CODES = [
 type BuilderWarningCode = (typeof BUILDER_WARNING_CODES)[number];
 
 const isBuilderWarningCode = (value: unknown): value is BuilderWarningCode =>
-	typeof value === 'string' && (BUILDER_WARNING_CODES as readonly string[]).includes(value);
+	typeof value === 'string' && BUILDER_WARNING_CODES.some((code) => code === value);
 
 const BuilderOperationSchema = z
 	.object({
@@ -347,7 +347,7 @@ const BuilderOperationSchema = z
 const BuilderOperationsSchema = z.array(BuilderOperationSchema).max(BUILDER_MAX_OPERATION_COUNT);
 
 const isSupportedBuilderOperationType = (value: unknown): value is SupportedBuilderOperationType =>
-	typeof value === 'string' && (BUILDER_OPERATION_TYPES as readonly string[]).includes(value);
+	typeof value === 'string' && BUILDER_OPERATION_TYPES.some((type) => type === value);
 
 const addBuilderWarning = (
 	warnings: BuilderSummaryWarning[],
@@ -535,7 +535,7 @@ const toAcceptedPermissions = (value: unknown): BuilderPermissionsParam | undefi
 	}
 
 	if (isObject(value)) {
-		const flags = (value as { base?: { flags?: unknown }}).base?.flags;
+		const flags = (value as { base?: { flags?: unknown } }).base?.flags;
 		if (isPermissionFlagArray(flags)) {
 			return (new KeetaNet.lib.Permissions(flags));
 		}
@@ -760,7 +760,7 @@ const toAccountInfo = (value: unknown): BuilderSetInfoParams[0] | null => {
 			flags: defaultPermissionCandidate
 		});
 	} else if (isObject(defaultPermissionCandidate)) {
-		const baseFlags = (defaultPermissionCandidate as { base?: { flags?: unknown }}).base?.flags;
+		const baseFlags = (defaultPermissionCandidate as { base?: { flags?: unknown } }).base?.flags;
 		if (isPermissionFlagArray(baseFlags)) {
 			info.defaultPermission = new KeetaNet.lib.Permissions(baseFlags);
 		}
@@ -1088,30 +1088,42 @@ const CAPABILITY_TOKEN_TTL_MS = 86_400_000; // 24 hours
 const SUPPORTED_CAPABILITIES: readonly KeetaCapability[] = ['read', 'sign', 'transact', 'network'];
 
 
+const RpcRequestMessageSchema = z.object({
+	source: z.literal(KEYTHINGS_CONTENT_BRIDGE_TARGET),
+	type: z.literal('keeta:rpc-request'),
+	id: z.number(),
+	method: z.string(),
+	params: z.array(z.unknown()).optional(),
+	origin: z.string().optional(),
+	pageUrl: z.string().optional()
+}).loose();
+
+const SiteStatusRequestMessageSchema = z.object({
+	source: z.literal(KEYTHINGS_CONTENT_BRIDGE_TARGET),
+	type: z.literal('keeta:get-site-status'),
+	origin: z.string().optional(),
+	pageUrl: z.string().optional()
+}).loose();
+
+const ExtensionControlMessageSchema = z.discriminatedUnion('type', [
+	z.object({ type: z.literal('keeta:getPendingApprovals') }),
+	z.object({ type: z.literal('keeta:respondPendingApproval'), approvalId: z.unknown().optional(), decision: z.unknown().optional() }),
+	z.object({ type: z.literal('keeta:getPendingRequests') }),
+	z.object({ type: z.literal('keeta:respondPendingRequest'), requestId: z.unknown().optional(), decision: z.unknown().optional(), payload: z.unknown().optional() }),
+	z.object({ type: z.literal('keeta:listConnectedOrigins') }),
+	z.object({ type: z.literal('keeta:disconnectOrigin'), origin: z.unknown().optional() })
+]);
+
 function isRpcRequestMessage(value: unknown): value is RpcRequestMessage {
-	if (!isObject(value)) { return (false); }
-	return (value.source === KEYTHINGS_CONTENT_BRIDGE_TARGET &&
-		value.type === 'keeta:rpc-request' &&
-		typeof value.id === 'number' &&
-		typeof value.method === 'string');
+	return (RpcRequestMessageSchema.safeParse(value).success);
 }
 
 function isSiteStatusRequestMessage(value: unknown): value is SiteStatusRequestMessage {
-	if (!isObject(value)) { return (false); }
-	return (value.source === KEYTHINGS_CONTENT_BRIDGE_TARGET && value.type === 'keeta:get-site-status');
+	return (SiteStatusRequestMessageSchema.safeParse(value).success);
 }
 
 function isExtensionControlMessage(value: unknown): value is ExtensionControlMessage {
-	if (!isObject(value)) {
-		return (false);
-	}
-
-	return (value.type === 'keeta:getPendingApprovals' ||
-		value.type === 'keeta:respondPendingApproval' ||
-		value.type === 'keeta:getPendingRequests' ||
-		value.type === 'keeta:respondPendingRequest' ||
-		value.type === 'keeta:listConnectedOrigins' ||
-		value.type === 'keeta:disconnectOrigin');
+	return (ExtensionControlMessageSchema.safeParse(value).success);
 }
 
 const isCapability = (value: unknown): value is KeetaCapability =>
@@ -1528,7 +1540,7 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
 		case 'setInfo': {
 			const account = typeof value.account === 'string' ? value.account : null;
 			const info = isObject((value as { info?: unknown }).info)
-				? ((value as { info?: { [key: string]: unknown }}).info as { [key: string]: unknown })
+				? ((value as { info?: { [key: string]: unknown } }).info as { [key: string]: unknown })
 				: null;
 
 			if (!account || !info) {
@@ -1704,8 +1716,8 @@ function normalisePermissionsFlags(value: unknown): string[] | undefined {
 			.filter((entry): entry is string => entry !== null));
 	}
 
-	if (isObject(value) && Array.isArray((value as { base?: { flags?: unknown }}).base?.flags)) {
-		const flags = (value as { base?: { flags?: unknown }}).base?.flags as unknown[];
+	if (isObject(value) && Array.isArray((value as { base?: { flags?: unknown } }).base?.flags)) {
+		const flags = (value as { base?: { flags?: unknown } }).base?.flags as unknown[];
 		return (flags
 			.map((entry) => toStringIfPossible(entry))
 			.filter((entry): entry is string => entry !== null));
@@ -1721,7 +1733,7 @@ const ORIGIN_PERMISSIONS_VALIDATION_INTERVAL_MS = 5 * 60_000; // periodically re
 // Get origin allowlist from environment or use default
 const getEnvCandidates = (keys: string[]): (string | undefined)[] => {
 	const candidates: (string | undefined)[] = [];
-	const metaEnv = (import.meta as unknown as { env?: { [key: string]: string | undefined }}).env;
+	const metaEnv = (import.meta as unknown as { env?: { [key: string]: string | undefined } }).env;
 
 	if (metaEnv) {
 		for (const key of keys) {
@@ -1730,7 +1742,7 @@ const getEnvCandidates = (keys: string[]): (string | undefined)[] => {
 	}
 
 	if (typeof process !== 'undefined') {
-		const processEnv = (process as unknown as { env?: { [key: string]: string | undefined }}).env;
+		const processEnv = (process as unknown as { env?: { [key: string]: string | undefined } }).env;
 		if (processEnv) {
 			for (const key of keys) {
 				candidates.push(processEnv[key]);
@@ -2334,9 +2346,9 @@ class WalletProviderHandler {
 	private async buildBuilderPendingRequestPayload(
 		operations: { [key: string]: unknown }[]
 	): Promise<{
-			operations: PendingBuilderPublishRequest['operations'];
-			summary: PendingBuilderPublishRequest['summary'];
-		}> {
+		operations: PendingBuilderPublishRequest['operations'];
+		summary: PendingBuilderPublishRequest['summary'];
+	}> {
 		const validated = BuilderOperationsSchema.safeParse(operations);
 		if (!validated.success) {
 			const error = new Error('Invalid builder operations payload');
@@ -2598,10 +2610,10 @@ class WalletProviderHandler {
 		operations: { [key: string]: unknown }[],
 		options?: { computeBlocksAfterGenerateIdentifier?: boolean }
 	): Promise<{
-			client: UserClientInstance;
-			builder: BuilderInstance;
-			generatedAccount: AccountReferenceData | null;
-		}> {
+		client: UserClientInstance;
+		builder: BuilderInstance;
+		generatedAccount: AccountReferenceData | null;
+	}> {
 		const shouldComputeAfterGenerate = options?.computeBlocksAfterGenerateIdentifier ?? false;
 		const { client } = await this.getUserClient();
 		const builder = client.initBuilder();
@@ -2716,7 +2728,7 @@ class WalletProviderHandler {
 				type: (op as { type?: unknown }).type,
 				algorithm: (op as { algorithm?: unknown }).algorithm,
 				hasOptions: !!(op as { options?: unknown }).options,
-				optionsAccount: (op as { options?: { account?: unknown }}).options?.account
+				optionsAccount: (op as { options?: { account?: unknown } }).options?.account
 			}))
 		});
 
@@ -2834,7 +2846,7 @@ class WalletProviderHandler {
 										if (KeetaNet.lib.Account.isInstance?.(pendingAccount)) {
 											try {
 												const accountInstance = pendingAccount as AccountInstance;
-												const publicKeyString = (accountInstance as { publicKeyString?: { get?: () => string }}).publicKeyString;
+												const publicKeyString = (accountInstance as { publicKeyString?: { get?: () => string } }).publicKeyString;
 
 												tokenDebug('[TOKEN_DEBUG] generateIdentifier: AccountInstance details', {
 													hasPublicKeyString: !!publicKeyString,
@@ -2930,7 +2942,7 @@ class WalletProviderHandler {
 											// Try as AccountInstance first
 											if (KeetaNet.lib.Account.isInstance?.(pendingWithAccount.account)) {
 												const accountInstance = pendingWithAccount.account as AccountInstance;
-												const publicKeyString = (accountInstance as { publicKeyString?: { get?: () => string }}).publicKeyString;
+												const publicKeyString = (accountInstance as { publicKeyString?: { get?: () => string } }).publicKeyString;
 												if (publicKeyString && typeof publicKeyString.get === 'function') {
 													accountCandidate = publicKeyString.get();
 												}
@@ -3959,7 +3971,7 @@ class WalletProviderHandler {
 					// Return only plain JSON
 					const safeResponse = { success: true };
 					const serializedResponse = safeSerialize(safeResponse, 'getUserClient response');
-					return ({ id: message.id, result: serializedResponse ?? { success: true }});
+					return ({ id: message.id, result: serializedResponse ?? { success: true } });
 				}
 
 				case 'keeta_builder_generateIdentifier': {
@@ -6871,11 +6883,11 @@ class WalletProviderHandler {
 		value: unknown,
 		now: number
 	): {
-			map: { [key: string]: OriginPermission };
-			mutated: boolean;
-			capabilityRevocations: { origin: string; capabilities: KeetaCapability[] }[];
-			disallowedOrigins: { origin: string; capabilities: KeetaCapability[] }[];
-		} {
+		map: { [key: string]: OriginPermission };
+		mutated: boolean;
+		capabilityRevocations: { origin: string; capabilities: KeetaCapability[] }[];
+		disallowedOrigins: { origin: string; capabilities: KeetaCapability[] }[];
+	} {
 		let mutated = false;
 		const map: { [key: string]: OriginPermission } = {};
 		const capabilityRevocations: { origin: string; capabilities: KeetaCapability[] }[] = [];
@@ -7035,10 +7047,10 @@ class WalletProviderHandler {
 		value: unknown,
 		now: number
 	): {
-			grants: CapabilityGrantsMap | undefined;
-			mutated: boolean;
-			revoked: KeetaCapability[];
-		} {
+		grants: CapabilityGrantsMap | undefined;
+		mutated: boolean;
+		revoked: KeetaCapability[];
+	} {
 		if (!isObject(value)) {
 			return ({ grants: undefined, mutated: Boolean(value), revoked: [] });
 		}
