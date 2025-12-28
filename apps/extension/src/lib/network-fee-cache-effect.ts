@@ -37,6 +37,10 @@ export const provideNetworkFeeCache = <A>(
 ): Effect.Effect<A, NetworkFeeCacheError> =>
 	Effect.provide(effect, networkFeeCacheLayer);
 
+export const runNetworkFeeCacheEffect = <A>(
+	effect: Effect.Effect<A, NetworkFeeCacheError, NetworkFeeCacheService>
+): Promise<A> => Effect.runPromise(provideNetworkFeeCache(effect));
+
 export const getCachedNetworkFeeEffect = (network: NetworkFeeCacheNetwork) =>
 	NetworkFeeCacheServiceTag.pipe(Effect.flatMap((service) => service.getCachedNetworkFee(network)));
 
