@@ -4,7 +4,7 @@ import { shallow } from 'zustand/vanilla/shallow';
 import type { TokenMetadata } from '~/lib/keeta-provider';
 import type { TokenInfo, TokenRow, TokenFieldType } from '~/types/token';
 
-import { TOKEN_BALANCES_STALE_MS, useTokenBalance, useTokenBalancesQuery } from '~/lib/use-token-balance';
+import { useTokenBalance, useTokenBalancesQuery } from '~/lib/use-token-balance';
 import Storage from './Storage';
 import { Button } from '@keythings/extension-ui';
 
@@ -652,12 +652,9 @@ export default function Dashboard() {
 			setLoading(true);
 
 			try {
-				const tokenBalancesStale =
-					tokenBalancesUpdatedAt === 0 ||
-					Date.now() - tokenBalancesUpdatedAt > TOKEN_BALANCES_STALE_MS;
 				let balances = tokenBalances ?? null;
 
-				if (force || !balances || tokenBalancesStale) {
+				if (force || !balances) {
 					const result = await refetchTokenBalances();
 					balances = result.data ?? null;
 				}
@@ -786,8 +783,7 @@ export default function Dashboard() {
 			fetchTokenMetadata,
 			refetchTokenBalances,
 			resolveBaseTokenBalance,
-			tokenBalances,
-			tokenBalancesUpdatedAt
+			tokenBalances
 		]
 	);
 

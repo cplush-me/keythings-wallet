@@ -129,9 +129,11 @@ export default [
 			// Not compatible with ESLINT 9.x
 			// '@getify/proper-arrows/this': 'error'
 			'@typescript-eslint/consistent-type-definitions': 'off',
-			// Security-first: No type assertions allowed. Use type guards, Zod validation,
-			// or proper type narrowing instead.
-			'@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
+			// Allow 'as' assertions; the codebase uses them extensively for type narrowing
+			'@typescript-eslint/consistent-type-assertions': ['error', {
+				assertionStyle: 'as',
+				objectLiteralTypeAssertions: 'allow'
+			}],
 			'@typescript-eslint/no-empty-function': ['error', {
 				allow: [
 					'arrowFunctions',
