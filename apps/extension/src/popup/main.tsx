@@ -3,6 +3,7 @@ import '~/lib/zod-config';
 
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import { QueryClientProvider } from '@tanstack/react-query';
 import App from './App';
 import './styles.css';
 
@@ -10,6 +11,7 @@ import { DEFAULT_WALLET_SETTINGS, getWalletSettings } from '~/lib/settings';
 import { recordDiagnosticEvent } from '~/lib/diagnostics';
 import { secureLogger } from '~/lib/secure-logger';
 import { applyWalletPreferencesToDom } from './applyWalletPreferences';
+import { queryClient } from '~/lib/query-client';
 
 const container = document.getElementById('root')!;
 container.classList.add('keeta-theme');
@@ -64,5 +66,9 @@ window.addEventListener('unhandledrejection', (ev) => {
 	}
 });
 
-root.render(<App />);
+root.render(
+	<QueryClientProvider client={queryClient}>
+		<App />
+	</QueryClientProvider>
+);
 

@@ -1,11 +1,16 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Effect } from 'effect';
 import { z } from 'zod';
 import type { BuilderNetworkFeeSummary } from '~/types/dapp-requests';
-import { getCachedNetworkFeeEffect, runNetworkFeeCacheEffect } from './network-fee-cache-effect';
+import { getCachedNetworkFeeEffect, provideNetworkFeeCache } from './network-fee-cache-effect';
 import { useUserClient } from './use-user-client';
 import { secureLogger } from './secure-logger';
+import { effectQueryFn } from './query-effect';
+import { queryKeys } from './query-keys';
 
 type NetworkKey = 'test' | 'main';
+const NETWORK_FEE_STALE_MS = 5 * 60 * 1000;
 
 const hasRuntimeMessaging = (): boolean =>
 	typeof chrome !== 'undefined' && typeof chrome.runtime?.onMessage?.addListener === 'function';
@@ -21,15 +26,15 @@ type NetworkFeeEventMessage = z.infer<typeof NetworkFeeEventSchema>;
 
 const parseNetworkFeeEventMessage = (value: unknown): NetworkFeeEventMessage | null => {
 	const parsed = NetworkFeeEventSchema.safeParse(value);
-	return (parsed.success ? parsed.data : null);
+	return(parsed.success ? parsed.data : null);
 };
 
 const resolveExtensionOrigin = (): string | null => {
 	try {
 		const runtimeUrl = chrome.runtime.getURL('/');
-		return (new URL(runtimeUrl).origin);
+		return(new URL(runtimeUrl).origin);
 	} catch {
-		return (null);
+		return(null);
 	}
 };
 
@@ -37,48 +42,58 @@ const extensionOrigin = resolveExtensionOrigin();
 
 const isTrustedRuntimeSender = (sender?: chrome.runtime.MessageSender): boolean => {
 	if (!sender || sender.id !== chrome.runtime.id) {
-		return (false);
+		return(false);
 	}
 
 	if (!extensionOrigin) {
-		return (true);
+		return(true);
 	}
 
 	if (typeof sender.origin === 'string') {
-		return (sender.origin === extensionOrigin);
+		return(sender.origin === extensionOrigin);
 	}
 
 	if (typeof sender.url === 'string') {
-		return (sender.url.startsWith(extensionOrigin));
+		return(sender.url.startsWith(extensionOrigin));
 	}
 
-	return (false);
+	return(false);
+};
+
+const loadNetworkFeeSummaryEffect = (network: NetworkKey | null) => {
+	if (!network) {
+		return(Effect.succeed<BuilderNetworkFeeSummary | null>(null));
+	}
+
+	const effect = provideNetworkFeeCache(getCachedNetworkFeeEffect(network)).pipe(
+		Effect.catchAll(() =>
+			Effect.sync(() => {
+				secureLogger.debug('useNetworkFeeSummary.queryFailed');
+			}).pipe(Effect.zipRight(Effect.succeed(null)))
+		)
+	);
+
+	return(effect);
 };
 
 export function useNetworkFeeSummary(networkOverride?: NetworkKey | null): BuilderNetworkFeeSummary | null {
 	const { network: userNetwork } = useUserClient();
 	const targetNetwork = networkOverride ?? userNetwork ?? null;
-	const [summary, setSummary] = useState<BuilderNetworkFeeSummary | null>(null);
+	const queryClient = useQueryClient();
+	const queryKey = useMemo(() => queryKeys.networkFeeSummary(targetNetwork), [targetNetwork]);
+	const isEnabled = targetNetwork === 'test' || targetNetwork === 'main';
 
-	const refresh = useCallback(async () => {
-		if (!targetNetwork) {
-			setSummary(null);
-			return;
-		}
-		try {
-			const cached = await runNetworkFeeCacheEffect(getCachedNetworkFeeEffect(targetNetwork));
-			setSummary(cached);
-		} catch (error) {
-			secureLogger.debug('useNetworkFeeSummary.refreshFailed', error);
-		}
-	}, [targetNetwork]);
+	const { data } = useQuery({
+		queryKey,
+		queryFn: effectQueryFn(() => loadNetworkFeeSummaryEffect(targetNetwork), {
+			operation: 'networkFeeSummary'
+		}),
+		enabled: isEnabled,
+		staleTime: NETWORK_FEE_STALE_MS
+	});
 
 	useEffect(() => {
-		void refresh();
-	}, [refresh]);
-
-	useEffect(() => {
-		if (!targetNetwork || !hasRuntimeMessaging()) {
+		if (!isEnabled || !hasRuntimeMessaging()) {
 			return;
 		}
 
@@ -92,10 +107,8 @@ export function useNetworkFeeSummary(networkOverride?: NetworkKey | null): Build
 				return;
 			}
 
-			if (
-				parsed.payload?.network === targetNetwork
-			) {
-				void refresh();
+			if (parsed.payload?.network === targetNetwork) {
+				void queryClient.invalidateQueries({ queryKey, refetchType: 'active' });
 			}
 		};
 
@@ -103,7 +116,7 @@ export function useNetworkFeeSummary(networkOverride?: NetworkKey | null): Build
 		return(() => {
 			chrome.runtime.onMessage.removeListener(listener);
 		});
-	}, [targetNetwork, refresh]);
+	}, [isEnabled, queryClient, queryKey, targetNetwork]);
 
-	return(summary);
+	return(data ?? null);
 }

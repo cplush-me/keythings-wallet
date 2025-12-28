@@ -4,16 +4,82 @@
  * Single source of truth for token display logic
  */
 
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Data, Effect } from 'effect';
+import { z } from 'zod';
 import { formatTokenAmountWithCommas } from './keeta-amount-utils';
+import { useKeeta } from './keeta-provider';
+import type { NormalizedBalance } from './keeta-provider';
 import type { TokenFieldType } from './token-service';
 import { secureLogger } from './secure-logger';
+import { effectQueryFn } from './query-effect';
+import { queryKeys } from './query-keys';
+import { useUserClient } from './use-user-client';
+import { shallow } from 'zustand/vanilla/shallow';
 
 export interface TokenBalanceInfo {
 	amount: bigint;
 	decimalPlaces: number;
 	fieldType: TokenFieldType;
 	ticker: string;
+}
+
+export const TOKEN_BALANCES_STALE_MS = 5 * 1000;
+
+export class TokenBalancesQueryError extends Data.TaggedError('TokenBalancesQueryError')<{
+	operation: 'fetch' | 'parse';
+}> {}
+
+const NormalizedBalanceSchema = z.object({
+	token: z.string().min(1),
+	balance: z.bigint(),
+	metadata: z.string().optional(),
+	raw: z.record(z.string(), z.unknown())
+}).strip();
+
+const NormalizedBalancesSchema = z.array(NormalizedBalanceSchema);
+
+const fetchTokenBalancesEffect = (
+	allBalances: () => Promise<NormalizedBalance[]>
+): Effect.Effect<NormalizedBalance[], TokenBalancesQueryError> =>
+	Effect.tryPromise({
+		try: allBalances,
+		catch: () => new TokenBalancesQueryError({ operation: 'fetch' })
+	}).pipe(Effect.flatMap((balances) => {
+		const parsed = NormalizedBalancesSchema.safeParse(balances);
+		if (!parsed.success) {
+			return(Effect.fail(new TokenBalancesQueryError({ operation: 'parse' })));
+		}
+
+		return(Effect.succeed(parsed.data));
+	}));
+
+export type UseTokenBalancesQueryOptions = {
+	enabled?: boolean;
+};
+
+export function useTokenBalancesQuery(options: UseTokenBalancesQueryOptions = {}) {
+	const { accountAddress, network } = useUserClient();
+	const { allBalances } = useKeeta(state => ({ allBalances: state.allBalances }), shallow);
+	const queryKey = useMemo(
+		() => queryKeys.tokenBalances({ network, accountAddress }),
+		[accountAddress, network]
+	);
+	const isEnabled = Boolean(options.enabled !== false && accountAddress && allBalances);
+
+	return(useQuery({
+		queryKey,
+		queryFn: effectQueryFn(() => {
+			if (!allBalances) {
+				return(Effect.succeed<NormalizedBalance[]>([]));
+			}
+
+			return(fetchTokenBalancesEffect(allBalances));
+		}, { operation: 'tokenBalances' }),
+		enabled: isEnabled,
+		staleTime: TOKEN_BALANCES_STALE_MS
+	}));
 }
 
 /**
