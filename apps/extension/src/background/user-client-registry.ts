@@ -2,10 +2,11 @@ import type { UserClient } from '@keetanetwork/keetanet-client';
 import { SESSION_STORAGE_KEY } from '../lib/session-keys';
 import type { KeetaNetworkName } from '../lib/wallet-provider';
 import {
-	getSessionSecretsSnapshot,
-	recordSessionMismatch,
-	sessionController
-} from './session-controller';
+	getSessionSecretsSnapshotEffect,
+	getSessionStateEffect,
+	recordSessionMismatchEffect,
+	runSessionControllerEffect
+} from './session-controller-effect';
 import type { SignerAccount } from '../lib/keeta-account-types';
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
 import {
@@ -68,8 +69,8 @@ const buildContext = async (session: SessionSnapshot): Promise<UserClientContext
 		throw(new Error('Wallet is locked'));
 	}
 
-	const sessionState = await sessionController.getState();
-	const secrets = getSessionSecretsSnapshot();
+	const sessionState = await runSessionControllerEffect(getSessionStateEffect());
+	const secrets = await runSessionControllerEffect(getSessionSecretsSnapshotEffect());
 
 	if (!sessionState.hasMnemonic && !sessionState.hasUnlockedSeed) {
 		throw(new Error('Session expired. Please re-login to continue'));
@@ -104,7 +105,7 @@ const buildContext = async (session: SessionSnapshot): Promise<UserClientContext
 		const derivedAddress = normalizeAccountPublicKey(bootstrap.account);
 		if (derivedAddress && derivedAddress !== session.accountAddress) {
 			secureLogger.error('[KeetaWallet] Session address mismatch during client reconstruction');
-			await recordSessionMismatch('account-mismatch');
+			await runSessionControllerEffect(recordSessionMismatchEffect('account-mismatch'));
 			throw(new Error('Session account mismatch detected. Wallet has been locked.'));
 		}
 

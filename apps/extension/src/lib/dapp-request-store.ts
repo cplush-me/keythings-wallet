@@ -5,6 +5,19 @@
 
 import { secureLogger } from './secure-logger';
 import type { PendingDappRequest } from '../types/dapp-requests';
+import { PendingDappRequestSchema } from './dapp-request-schema';
+
+const parsePendingDappRequest = (value: unknown): PendingDappRequest | null => {
+	if (value === null || value === undefined) {
+		return (null);
+	}
+	const parsed = PendingDappRequestSchema.safeParse(value);
+	if (!parsed.success) {
+		secureLogger.warn('DappRequestStore.invalidPayload', { error: parsed.error });
+		return (null);
+	}
+	return (parsed.data);
+};
 
 class DAppRequestStore {
 	private db: IDBDatabase | null = null;
@@ -47,11 +60,17 @@ class DAppRequestStore {
 			throw(new Error('DApp request store not initialized'));
 		}
 
+		const parsed = PendingDappRequestSchema.safeParse(request);
+		if (!parsed.success) {
+			secureLogger.warn('DappRequestStore.invalidRequest', { error: parsed.error });
+			throw(new Error('Invalid pending dapp request payload'));
+		}
+
 		const transaction = this.db.transaction([this.STORE_NAME], 'readwrite');
 		const store = transaction.objectStore(this.STORE_NAME);
 
 		await new Promise<void>((resolve, reject) => {
-			const requestPut = store.put(request);
+			const requestPut = store.put(parsed.data);
 			requestPut.onsuccess = () => resolve();
 			requestPut.onerror = () => reject(requestPut.error ?? new Error('IndexedDB put failed'));
 		});
@@ -77,13 +96,21 @@ class DAppRequestStore {
 			requestGet.onerror = () => reject(requestGet.error ?? new Error('IndexedDB get failed'));
 		});
 
+		const parsed = parsePendingDappRequest(request);
+		if (!parsed) {
+			if (request && typeof request.id === 'string') {
+				await this.removeRequest(request.id);
+			}
+			return (null);
+		}
+
 		// Check if request has expired
-		if (request && this.isExpired(request)) {
-			await this.removeRequest(id);
+		if (this.isExpired(parsed)) {
+			await this.removeRequest(parsed.id);
 			return(null);
 		}
 
-		return(request);
+		return(parsed);
 	}
 
 	/**
@@ -106,18 +133,29 @@ class DAppRequestStore {
 		// Filter out expired requests and clean them up
 		const validRequests: PendingDappRequest[] = [];
 		const expiredIds: string[] = [];
+		const invalidIds: string[] = [];
 
 		for (const request of requests) {
-			if (this.isExpired(request)) {
-				expiredIds.push(request.id);
+			const parsed = parsePendingDappRequest(request);
+			if (!parsed) {
+				if (request && typeof request.id === 'string') {
+					invalidIds.push(request.id);
+				}
+				continue;
+			}
+
+			if (this.isExpired(parsed)) {
+				expiredIds.push(parsed.id);
 			} else {
-				validRequests.push(request);
+				validRequests.push(parsed);
 			}
 		}
 
-		// Clean up expired requests
-		if (expiredIds.length > 0) {
-			await Promise.all(expiredIds.map(id => this.removeRequest(id)));
+		const pendingDeletes = [...expiredIds, ...invalidIds];
+
+		// Clean up expired/invalid requests
+		if (pendingDeletes.length > 0) {
+			await Promise.all(pendingDeletes.map(id => this.removeRequest(id)));
 		}
 
 		return(validRequests);

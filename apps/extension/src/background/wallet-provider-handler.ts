@@ -17,7 +17,6 @@ import {
 	type TransactionRiskAssessment
 } from '../lib/wallet-provider';
 import { sendRuntimeMessage } from '../lib/runtime-messaging';
-import { dappRequestStore } from '../lib/dapp-request-store';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { z } from 'zod';
 import { CoinGeckoSimplePriceResponseSchema } from '../lib/coingecko-schemas';
@@ -88,7 +87,20 @@ import {
 	type StoredSecret
 } from '../lib/secure-store';
 import { applyBuilderPlan, applyBuilderPlanAsync, buildSendBundle, buildTokenSupplyDeltaBundle, quoteBuilderFee, type PermissionFlagNames } from '@keetanetwork/wallet-core';
-import { getCachedNetworkFee, setCachedNetworkFee, invalidateCachedNetworkFee } from '../lib/network-fee-cache';
+import { runBackgroundEffect } from './effect-runtime';
+import {
+	getPendingDappRequest as fetchPendingDappRequest,
+	initializePendingDappRequestStore,
+	listPendingDappRequests as fetchPendingDappRequests,
+	persistPendingDappRequest,
+	removePendingDappRequest as removePendingDappRequestFromStore
+} from './pending-dapp-requests';
+import {
+	getCachedNetworkFeeEffect,
+	invalidateCachedNetworkFeeEffect,
+	provideNetworkFeeCache,
+	setCachedNetworkFeeEffect
+} from '../lib/network-fee-cache-effect';
 import {
 	DEV_ORIGINS,
 	DEFAULT_ORIGIN_ALLOWLIST,
@@ -1008,8 +1020,6 @@ type ExtensionResponse =
 	| { type: 'keeta:error'; error: SerializedKeetaError };
 
 type PendingApprovalMap = { [key: string]: PendingOriginApproval };
-type PendingRequestMap = { [key: string]: PendingDappRequest };
-
 type ApprovalCompletion = {
 	resolve: () => void;
 	reject: (error: SerializedKeetaError) => void;
@@ -1759,16 +1769,7 @@ class WalletProviderHandler {
 
 	constructor() {
 		// Initialize IndexedDB store for dapp requests
-		const store = dappRequestStore as unknown as { initialize?: () => Promise<void> } | undefined;
-		if (store && typeof store.initialize === 'function') {
-			void store.initialize().catch((error: unknown) => {
-				secureLogger.error('Failed to initialize dapp request store:', error);
-			});
-		} else {
-			// In test environments or unusual contexts, the store may be stubbed or unavailable.
-			// Log a warning instead of throwing so origin allowlist and other tests can run.
-			secureLogger.warn('Dapp request store is not available; pending dapp request persistence is disabled in this context');
-		}
+		initializePendingDappRequestStore();
 
 		chrome.runtime.onMessage.addListener(
 			(
@@ -2079,17 +2080,6 @@ class WalletProviderHandler {
 		return (approvals[approvalId] ?? null);
 	}
 
-	private async getPendingDappRequestsMap(): Promise<PendingRequestMap> {
-		try {
-			const requests = await dappRequestStore.getAllRequests();
-			return (Object.fromEntries(requests.map(r => [r.id, r])));
-		} catch {
-			secureLogger.warn('Failed to read pending dapp requests');
-			return ({});
-		}
-	}
-
-
 	private async addPendingDappRequest(
 		origin: string,
 		pageUrl: string | null,
@@ -2214,25 +2204,22 @@ class WalletProviderHandler {
 				throw (new Error(`Unsupported pending request type: ${(request as { requestType: string }).requestType}`));
 		}
 
-		await dappRequestStore.addRequest(created);
+		await persistPendingDappRequest(created);
 		await this.notifyPendingRequestsUpdated();
 		return (created);
 	}
 
 	private async removePendingDappRequest(requestId: string): Promise<void> {
-		await dappRequestStore.removeRequest(requestId);
+		await removePendingDappRequestFromStore(requestId);
 		await this.notifyPendingRequestsUpdated();
 	}
 
 	private async listPendingDappRequests(): Promise<PendingDappRequest[]> {
-		const requests = await this.getPendingDappRequestsMap();
-		const sorted = Object.values(requests).sort((a, b) => a.createdAt - b.createdAt);
-		return (sorted);
+		return (await fetchPendingDappRequests());
 	}
 
 	private async getPendingDappRequest(requestId: string): Promise<PendingDappRequest | null> {
-		const requests = await this.getPendingDappRequestsMap();
-		return (requests[requestId] ?? null);
+		return (await fetchPendingDappRequest(requestId));
 	}
 
 	private async waitForApprovalDecision(approvalId: string): Promise<void> {
@@ -2523,7 +2510,11 @@ class WalletProviderHandler {
 					ticker
 				} satisfies BuilderNetworkFeeSummary;
 
-				await setCachedNetworkFee(network, summary);
+				await runBackgroundEffect(
+					provideNetworkFeeCache(setCachedNetworkFeeEffect(network, summary))
+				).catch((error: unknown) => {
+					secureLogger.warn('networkFeeCache.writeFailed', error);
+				});
 				void sendRuntimeMessage({
 					type: 'NETWORK_FEE_UPDATED',
 					payload: { network }
@@ -2535,7 +2526,11 @@ class WalletProviderHandler {
 					message:
 						error instanceof Error ? error.message : 'Failed to estimate network fee for this builder request.'
 				});
-				await invalidateCachedNetworkFee(network);
+				await runBackgroundEffect(
+					provideNetworkFeeCache(invalidateCachedNetworkFeeEffect(network))
+				).catch((error: unknown) => {
+					secureLogger.warn('networkFeeCache.invalidateFailed', error);
+				});
 				void sendRuntimeMessage({
 					type: 'NETWORK_FEE_INVALIDATED',
 					payload: { network }
@@ -2544,7 +2539,15 @@ class WalletProviderHandler {
 			}
 		};
 
-		const cached = await getCachedNetworkFee(network);
+		let cached: BuilderNetworkFeeSummary | null = null;
+		try {
+			cached = await runBackgroundEffect(
+				provideNetworkFeeCache(getCachedNetworkFeeEffect(network))
+			);
+		} catch (error) {
+			secureLogger.warn('networkFeeCache.readFailed', error);
+			cached = null;
+		}
 		if (cached) {
 			void computeAndCache().catch(() => { });
 			return (cached);

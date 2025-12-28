@@ -1,5 +1,7 @@
 import { secureLogger } from './secure-logger';
 
+const IS_DEVELOPMENT = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'dev';
+
 export interface CircuitBreakerState {
 	isOpen: boolean;
 	failureCount: number;
@@ -200,7 +202,7 @@ type KeetaDebugWindow = typeof window & {
 };
 
 // Expose circuit breaker utilities globally for debugging
-if (typeof window !== 'undefined') {
+if (IS_DEVELOPMENT && typeof window !== 'undefined') {
 	const debugWindow: KeetaDebugWindow = window;
 	debugWindow.resetKeetaCircuitBreaker = resetKeetaCircuitBreaker;
 	debugWindow.keetaApiCircuitBreaker = keetaApiCircuitBreaker;

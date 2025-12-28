@@ -1,3 +1,5 @@
+import { Effect, Exit, Scope } from 'effect';
+import type { CloseableScope } from 'effect/Scope';
 import { hexStringToBytes, normaliseMnemonic } from '../lib/keeta-utils';
 import {
 	decryptSeedEffect,
@@ -21,11 +23,13 @@ import type {
 import type { SessionNetworkName } from '../lib/session-types';
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
 import { secureLogger } from '../lib/secure-logger';
+import { runBackgroundEffect } from './effect-runtime';
 import {
-	clearUnlockedSeedCache,
-	persistUnlockedSeedCache,
-	restoreUnlockedSeedCache
-} from './unlocked-seed-cache';
+	clearUnlockedSeedCacheEffect,
+	persistUnlockedSeedCacheEffect,
+	provideUnlockedSeedCache,
+	restoreUnlockedSeedCacheEffect
+} from './unlocked-seed-cache-effect';
 import { recordSecurityEvent } from './security-events';
 import { walletProviderHandler } from './wallet-provider-handler';
 
@@ -145,6 +149,7 @@ class SessionController {
 	private lockTimeoutMs: number = DEFAULT_LOCK_TIMEOUT_MINUTES * 60 * 1000;
 	private lockExpiryTimestamp: number | null = null;
 	private timeoutId: ReturnType<typeof setTimeout> | null = null;
+	private unlockScope: CloseableScope | null = null;
 	private initialised: Promise<void>;
 
 	constructor() {
@@ -181,25 +186,81 @@ class SessionController {
 		this.unlockedSeed = seed ? new Uint8Array(seed) : null;
 	}
 
-	private async setUnlockedSeed(seed: Uint8Array | null): Promise<void> {
-		this.replaceUnlockedSeed(seed);
+	private async openUnlockScope(): Promise<void> {
+		if (this.unlockScope) {
+			await this.closeUnlockScope(false);
+		}
+
 		try {
-			if (seed && seed.length > 0) {
+			const scope = await runBackgroundEffect(Scope.make());
+			const finalizer = Effect.sync(() => {
+				this.replaceUnlockedSeed(null);
+				this.sessionMnemonic = null;
+			}).pipe(
+				Effect.zipRight(provideUnlockedSeedCache(clearUnlockedSeedCacheEffect())),
+				Effect.catchAll((error) =>
+					Effect.sync(() => {
+						secureLogger.warn('[KeetaWallet] Failed to finalize unlocked seed scope:', error);
+					})
+				)
+			);
+
+			await runBackgroundEffect(Scope.addFinalizer(scope, finalizer));
+			this.unlockScope = scope;
+		} catch (error) {
+			secureLogger.warn('[KeetaWallet] Failed to initialize unlocked seed scope:', error);
+		}
+	}
+
+	private async closeUnlockScope(clearMemory: boolean = true): Promise<void> {
+		if (clearMemory) {
+			this.replaceUnlockedSeed(null);
+			this.sessionMnemonic = null;
+		}
+
+		const scope = this.unlockScope;
+		this.unlockScope = null;
+
+		if (scope) {
+			await runBackgroundEffect(Scope.close(scope, Exit.void)).catch((error: unknown) => {
+				secureLogger.warn('[KeetaWallet] Failed to close unlocked seed scope:', error);
+			});
+			return;
+		}
+
+		await runBackgroundEffect(provideUnlockedSeedCache(clearUnlockedSeedCacheEffect())).catch((error: unknown) => {
+			secureLogger.warn('[KeetaWallet] Failed to clear unlocked seed cache:', error);
+		});
+	}
+
+	private async setUnlockedSeed(seed: Uint8Array | null): Promise<void> {
+		if (seed && seed.length > 0) {
+			await this.closeUnlockScope(true);
+			this.replaceUnlockedSeed(seed);
+			await this.openUnlockScope();
+			try {
 				// Always persist to session storage to survive Service Worker restarts.
 				// chrome.storage.session is cleared on browser close, ensuring security.
-				await persistUnlockedSeedCache(seed, this.lockExpiryTimestamp ?? null);
-				return;
+				await runBackgroundEffect(
+					provideUnlockedSeedCache(
+						persistUnlockedSeedCacheEffect(seed, this.lockExpiryTimestamp ?? null)
+					)
+				);
+			} catch (error) {
+				secureLogger.warn('[KeetaWallet] Failed to update unlocked seed session cache:', error);
+				await this.closeUnlockScope(true);
 			}
-
-			await clearUnlockedSeedCache();
-		} catch (error) {
-			secureLogger.warn('[KeetaWallet] Failed to update unlocked seed session cache:', error);
+			return;
 		}
+
+		await this.closeUnlockScope(true);
 	}
 
 	private async restoreUnlockedSeedFromSessionStorage(): Promise<Uint8Array | null> {
 		try {
-			const restored = await restoreUnlockedSeedCache();
+			const restored = await runBackgroundEffect(
+				provideUnlockedSeedCache(restoreUnlockedSeedCacheEffect())
+			);
 			if (!restored) {
 				return (null);
 			}

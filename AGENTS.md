@@ -24,6 +24,51 @@ This repo builds a security-first browser extension wallet. Optimize for safety 
 - Do not call `JSON.parse()` in application code; use `safeParseJson` / `safeParseJsonSimple` from `~/lib/safe-json` with Zod schemas.
 - Try/catch is only for I/O (fetch/storage/extension APIs) and truly unexpected runtime failures; validate outputs after success.
 
+## Effect TS v3 Coding Standard
+
+Prefer Effect patterns for async operations, error handling, and resource management.
+
+### Error Handling
+- **No throwing**: Never use `throw`. Avoid `try/catch` in application logic.
+- Use `Effect.try` or `Effect.tryPromise` to wrap fallible operations. Errors are values tracked in the `Failure` channel.
+- Keep Zod at message/API boundaries; map `safeParse` failures into typed Effect errors.
+- Use `Effect.catchAllDefect` to handle unexpected runtime errors and log them securely.
+
+### Generator Syntax
+- **Prefer `Effect.gen`**: Use generator syntax (`yield*`) for readable async flows:
+  ```typescript
+  const fetchBalance = (address: string) => Effect.gen(function* () {
+    const sdk = yield* KeetaSdkService;
+    const balance = yield* Effect.tryPromise(() => sdk.getBalance(address));
+    return balance;
+  });
+  ```
+
+### Dependency Injection via Layers
+- Define services as `Context.Tag` instead of hardcoding imports.
+- Provide all external dependencies (blockchain APIs, storage, extension APIs) via `Effect.provide(Layer)`.
+
+### Robustness Patterns
+- **Retries**: Add `.pipe(Effect.retry(Schedule...))` to network/blockchain calls.
+- **Timeouts**: Use `Effect.timeout` for external calls to prevent UI hangs.
+- **Concurrency**: Use `Effect.all` with `{ concurrency: "inherit" }` or explicit limits for batched operations.
+- **Scoped Resources**: Use `Effect.scoped` and finalizers for lifecycle cleanup (e.g., session lock, cache wipe).
+
+### Security-Critical Patterns
+- **Guaranteed cleanup with `acquireRelease`**: For secrets (seeds, keys), use `Effect.acquireRelease` to ensure cleanup runs even on failure or interruption:
+  ```typescript
+  const withSeed = Effect.acquireRelease(
+    loadSeed(),
+    (seed) => Effect.sync(() => seed.fill(0)) // Zero the buffer
+  );
+  ```
+- **Uninterruptible cleanup**: Wrap critical cleanup in `Effect.uninterruptible` to prevent partial wipes.
+- **Secret zeroing**: Always zero `Uint8Array` buffers in finalizers before releasing references.
+- **Redact errors**: Map failures through `secureLogger` before logging; never expose raw error objects containing secrets.
+
+### Type Explicitness
+- Annotate complex Effects: `Effect<Success, Failure, Requirements>` for self-documenting code during security audits.
+
 ## Extension Wallet Security Model (Must Follow)
 
 ### Context & Permission Boundaries

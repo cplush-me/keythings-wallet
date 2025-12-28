@@ -1,13 +1,19 @@
+import { Effect } from 'effect';
 import { UserClient } from '@keetanetwork/keetanet-client';
 import { db } from '../lib/db';
-import { enforceMessagingCacheRetention } from '../lib/messaging-cache';
-import { sessionController } from './session-controller';
+import { enforceMessagingCacheRetentionEffect, messagingCacheLayer } from '../lib/messaging-cache-effect';
+import {
+	getSessionSecretsSnapshotEffect,
+	getSessionStateEffect,
+	sessionControllerLayer
+} from './session-controller-effect';
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
 import { secureLogger } from '../lib/secure-logger';
 import { accountFromSeed } from '../lib/keeta-sdk-service';
 import { mapNetworkToSDK } from '../lib/network-utils';
-import { MessagingService } from '../lib/messaging-service';
+import { makeMessagingServiceLayer, syncMessagesEffect } from '../lib/messaging-service-effect';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
+import { runBackgroundEffect } from './effect-runtime';
 
 // Account Index Cache (Shared with service-worker if possible, but duplicated here for simplicity)
 const accountIndexCache = new Map<string, number>();
@@ -46,44 +52,67 @@ const resolveAccountIndex = (seed: Uint8Array, targetAddress: string): number | 
 	return (undefined);
 };
 
-export const runBackgroundMessageSync = async (): Promise<void> => {
-	const state = await sessionController.getState();
-	if (!state.session || state.session.isLocked) {
-		return;
-	}
+const messageSyncEffect = (): Effect.Effect<void> =>
+	Effect.gen(function* () {
+		const state = yield* getSessionStateEffect();
+		if (!state.session || state.session.isLocked) {
+			return (undefined);
+		}
 
-	const secrets = sessionController.getSecretsForInternalUse();
-	if (!secrets.unlockedSeed) {
-		return;
-	}
+		const secrets = yield* getSessionSecretsSnapshotEffect();
+		const unlockedSeed = secrets.unlockedSeed;
+		if (!unlockedSeed) {
+			return (undefined);
+		}
 
-	const seed = new Uint8Array(secrets.unlockedSeed);
-	const network = state.session.network;
-	const accountAddress = normalizeAccountPublicKey(state.session.account.publicKeyString);
-	if (!accountAddress) {
-		return;
-	}
+		const seed = yield* Effect.acquireRelease(
+			Effect.sync(() => new Uint8Array(unlockedSeed)),
+			(leased) => Effect.sync(() => leased.fill(0))
+		);
 
-	// Resolve account index
-	const accountIndex = resolveAccountIndex(seed, accountAddress);
-	if (accountIndex === undefined) {
-		secureLogger.warn('[BackgroundSync] Could not resolve account index');
-		return;
-	}
+		const network = state.session.network;
+		const accountAddress = normalizeAccountPublicKey(state.session.account.publicKeyString);
+		if (!accountAddress) {
+			return (undefined);
+		}
 
-	const account = await accountFromSeed(seed, accountIndex);
-	if (!account) {
-		return;
-	}
+		const accountIndex = resolveAccountIndex(seed, accountAddress);
+		if (accountIndex === undefined) {
+			secureLogger.warn('[BackgroundSync] Could not resolve account index');
+			return (undefined);
+		}
 
-	const client = UserClient.fromNetwork(mapNetworkToSDK(network), account);
+		const account = yield* Effect.tryPromise({
+			try: () => accountFromSeed(seed, accountIndex),
+			catch: (cause) => cause
+		}).pipe(
+			Effect.catchAll(() => Effect.succeed(null))
+		);
+		if (!account) {
+			return (undefined);
+		}
 
-	// Sync logic: reuse MessagingService to ingest latest memos (plaintext)
-	try {
-		const service = new MessagingService(client, db, accountAddress, seed);
-		await service.syncMessages(200);
-		await enforceMessagingCacheRetention();
-	} catch (error) {
-		secureLogger.warn('[BackgroundSync] message sync failed', error);
-	}
-};
+		const client = yield* Effect.try({
+			try: () => UserClient.fromNetwork(mapNetworkToSDK(network), account),
+			catch: (cause) => cause
+		}).pipe(
+			Effect.catchAll(() => Effect.succeed(null))
+		);
+		if (!client) {
+			return (undefined);
+		}
+
+		yield* syncMessagesEffect(200).pipe(Effect.provide(makeMessagingServiceLayer(client, db, accountAddress, seed)));
+		yield* enforceMessagingCacheRetentionEffect().pipe(Effect.provide(messagingCacheLayer));
+	})
+		.pipe(
+			Effect.scoped,
+			Effect.provide(sessionControllerLayer),
+			Effect.catchAll((error) => {
+				secureLogger.warn('[BackgroundSync] message sync failed', error);
+				return (Effect.succeed(undefined));
+			})
+		);
+
+export const runBackgroundMessageSync = (): Promise<void> =>
+	runBackgroundEffect(messageSyncEffect());
