@@ -101,7 +101,7 @@
 - Wrap RPC and session-driven hooks (`use-user-client.ts`, `use-token-operation-fee-quote.ts`, `keeta-provider.tsx`) with query adapters.
 - Invalidate on account, network, or session change events.
 
-### Phase 6: Cleanup and Hardening
+### Phase 6: Cleanup and Hardening [Complete]
 - Remove obsolete timers and refetch flags from migrated hooks.
 - Validate all untrusted data with Zod and ensure sender/origin checks remain intact.
 - Run required checks: `bun run lint`, `bun run typecheck`, `bun run build`.

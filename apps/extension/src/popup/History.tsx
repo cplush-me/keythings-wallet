@@ -59,9 +59,13 @@ import { getWalletSettings, saveWalletSettings } from '~/lib/settings';
 const shorten = (value: string): string =>
 	value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
 
+const canSendRuntimeMessage = (): boolean =>
+	typeof chrome !== 'undefined' && typeof chrome.runtime?.sendMessage === 'function';
+
 const INITIAL_HISTORY_LIMIT = 25;
 const HISTORY_LIMIT_STEP = 25;
 const MESSAGE_KTA_ATOMS = 1n;
+const HISTORY_SYNC_THROTTLE_MS = 10_000;
 
 const getOperationIcon = (operationType: string, incoming: boolean) => {
 	switch (operationType) {
@@ -129,6 +133,28 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 		return(buildHistoryUnseenScopeKey({ network: normalizedNetwork, accountAddress }));
 	}, [accountAddress, normalizedNetwork]);
 	const historyUnseenScopeRef = React.useRef<string | null>(null);
+	const lastHistorySyncRef = React.useRef(0);
+
+	const requestHistorySync = useCallback(() => {
+		if (!accountAddress || !canSendRuntimeMessage()) {
+			return;
+		}
+
+		const now = Date.now();
+		if (now - lastHistorySyncRef.current < HISTORY_SYNC_THROTTLE_MS) {
+			return;
+		}
+
+		lastHistorySyncRef.current = now;
+
+		try {
+			chrome.runtime.sendMessage({ type: 'SYNC_HISTORY' }, () => {
+				void chrome.runtime.lastError;
+			});
+		} catch {
+			// ignore send failures
+		}
+	}, [accountAddress]);
 
 	const [tokenInfoMap, setTokenInfoMap] = useState<TokenInfoMap>({});
 	const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -367,15 +393,45 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 		};
 	}, []);
 
-	// Trigger background sync on mount and periodically
 	useEffect(() => {
-		if (accountAddress) {
-			const sync = () => chrome.runtime.sendMessage({ type: 'SYNC_HISTORY' });
-			sync();
-			const interval = setInterval(sync, 15000);
-			return () => clearInterval(interval);
+		if (!accountAddress) {
+			return;
 		}
-	}, [accountAddress]);
+
+		requestHistorySync();
+	}, [accountAddress, requestHistorySync]);
+
+	useEffect(() => {
+		if (!accountAddress || !canSendRuntimeMessage()) {
+			return;
+		}
+
+		const handleFocus = () => {
+			if (document.visibilityState === 'visible') {
+				requestHistorySync();
+			}
+		};
+
+		const handleVisibility = () => {
+			if (document.visibilityState === 'visible') {
+				requestHistorySync();
+			}
+		};
+
+		const handleOnline = () => {
+			requestHistorySync();
+		};
+
+		window.addEventListener('focus', handleFocus);
+		window.addEventListener('online', handleOnline);
+		document.addEventListener('visibilitychange', handleVisibility);
+
+		return () => {
+			window.removeEventListener('focus', handleFocus);
+			window.removeEventListener('online', handleOnline);
+			document.removeEventListener('visibilitychange', handleVisibility);
+		};
+	}, [accountAddress, requestHistorySync]);
 
 	useEffect(() => {
 		setVisibleLimit(INITIAL_HISTORY_LIMIT);

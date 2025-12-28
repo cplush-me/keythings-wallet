@@ -83,6 +83,9 @@ const getOperationIcon = (operationType: string, incoming: boolean) => {
 const shortenAddress = (value: string): string =>
 	value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
 
+const canSendRuntimeMessage = (): boolean =>
+	typeof chrome !== 'undefined' && typeof chrome.runtime?.sendMessage === 'function';
+
 const buildLabel = (canonicalType: string): string => {
 	if (canonicalType === 'SEND') return ('Sent');
 	if (canonicalType === 'RECEIVE') return ('Received');
@@ -191,8 +194,16 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 
 	// Trigger background sync on mount (keeps local DB up to date for main wallet)
 	useEffect(() => {
-		if (accountKeyLower) {
-			chrome.runtime.sendMessage({ type: 'SYNC_HISTORY' });
+		if (!accountKeyLower || !canSendRuntimeMessage()) {
+			return;
+		}
+
+		try {
+			chrome.runtime.sendMessage({ type: 'SYNC_HISTORY' }, () => {
+				void chrome.runtime.lastError;
+			});
+		} catch {
+			// ignore send failures
 		}
 	}, [accountKeyLower]);
 
