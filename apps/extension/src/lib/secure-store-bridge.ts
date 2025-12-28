@@ -2,16 +2,16 @@ import type { DecryptedSecret, NormalisedStoredSecret, StoredSecret } from './se
 
 export const SECURE_STORE_MESSAGE = 'keeta:secure-store:request';
 
-export const SECURE_STORE_OPERATIONS = [
+export type SecureStoreOperation = 'secureStoreGet' | 'secureStoreSet' | 'secureStoreRemove' | 'encryptSeed' | 'decryptSeed' | 'migrateStoredSecret';
+
+export const SECURE_STORE_OPERATIONS: readonly SecureStoreOperation[] = [
 	'secureStoreGet',
 	'secureStoreSet',
 	'secureStoreRemove',
 	'encryptSeed',
 	'decryptSeed',
 	'migrateStoredSecret'
-] as const;
-
-export type SecureStoreOperation = (typeof SECURE_STORE_OPERATIONS)[number];
+];
 
 export type SecureStoreOperationMap = {
 	secureStoreGet: {
@@ -52,8 +52,8 @@ export type SecureStoreRequest<T extends SecureStoreOperation = SecureStoreOpera
 };
 
 export type SecureStoreResponse<T extends SecureStoreOperation = SecureStoreOperation> =
-  | { requestId: string; ok: true; result: OperationResult<T> }
-  | { requestId: string; ok: false; error?: string };
+	| { requestId: string; ok: true; result: OperationResult<T> }
+	| { requestId: string; ok: false; error?: string };
 
 const isRecord = (value: unknown): value is { [key: string]: unknown } =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -63,22 +63,22 @@ const isSecureStoreOperation = (value: unknown): value is SecureStoreOperation =
 
 export const isSecureStoreRequest = (value: unknown): value is SecureStoreRequest => {
 	if (!isRecord(value)) {
-		return(false);
+		return (false);
 	}
 
 	if (value.type !== SECURE_STORE_MESSAGE) {
-		return(false);
+		return (false);
 	}
 
 	if (typeof value.requestId !== 'string') {
-		return(false);
+		return (false);
 	}
 
 	if (!isSecureStoreOperation(value.operation)) {
-		return(false);
+		return (false);
 	}
 
-	return('payload' in value);
+	return ('payload' in value);
 };
 
 export type { DecryptedSecret, NormalisedStoredSecret, StoredSecret };
