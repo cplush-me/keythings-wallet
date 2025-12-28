@@ -89,9 +89,9 @@
 - Replace manual timers and refetch flags with `staleTime` and invalidation.
 - Wired the popup dashboard to query-backed balances for metadata processing and refresh.
 
-### Phase 3: Cache Hydration
-- Introduce hydration for cache-backed data using `storage-cache-effect.ts` and `network-fee-cache-effect.ts`.
-- Ensure hydration data is validated before being exposed to UI.
+### Phase 3: Cache Hydration [Complete]
+- Added query-cache hydration from `storage-cache-effect.ts` and `network-fee-cache-effect.ts`.
+- Validated hydrated data with Zod before exposing it to the UI layer.
 
 ### Phase 4: History and Activity Streams
 - Wire Effect streams into TanStack Query for optimistic history updates.
