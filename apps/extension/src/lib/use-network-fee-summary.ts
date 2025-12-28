@@ -6,7 +6,7 @@ import type { BuilderNetworkFeeSummary } from '~/types/dapp-requests';
 import { getCachedNetworkFeeEffect, provideNetworkFeeCache } from './network-fee-cache-effect';
 import { useUserClient } from './use-user-client';
 import { secureLogger } from './secure-logger';
-import { effectQueryFn } from './query-effect';
+import { effectQueryFn, runUiEffect } from './query-effect';
 import { queryKeys } from './query-keys';
 
 type NetworkKey = 'test' | 'main';
@@ -20,6 +20,15 @@ const NetworkFeeEventSchema = z.object({
 	payload: z.object({
 		network: z.enum(['test', 'main']).optional()
 	}).optional()
+}).strip();
+
+const NetworkFeeSummarySchema = z.object({
+	amount: z.string(),
+	formatted: z.string(),
+	token: z.string().nullable(),
+	decimalPlaces: z.number(),
+	fieldType: z.literal('decimalPlaces'),
+	ticker: z.string()
 }).strip();
 
 type NetworkFeeEventMessage = z.infer<typeof NetworkFeeEventSchema>;
@@ -76,6 +85,22 @@ const loadNetworkFeeSummaryEffect = (network: NetworkKey | null) => {
 	return(effect);
 };
 
+const validateNetworkFeeSummary = (
+	summary: BuilderNetworkFeeSummary | null
+): BuilderNetworkFeeSummary | null => {
+	if (!summary) {
+		return(null);
+	}
+
+	const parsed = NetworkFeeSummarySchema.safeParse(summary);
+	if (!parsed.success) {
+		secureLogger.debug('useNetworkFeeSummary.cacheValidationFailed');
+		return(null);
+	}
+
+	return(parsed.data);
+};
+
 export function useNetworkFeeSummary(networkOverride?: NetworkKey | null): BuilderNetworkFeeSummary | null {
 	const { network: userNetwork } = useUserClient();
 	const targetNetwork = networkOverride ?? userNetwork ?? null;
@@ -91,6 +116,35 @@ export function useNetworkFeeSummary(networkOverride?: NetworkKey | null): Build
 		enabled: isEnabled,
 		staleTime: NETWORK_FEE_STALE_MS
 	});
+
+	useEffect(() => {
+		if (!isEnabled) {
+			return;
+		}
+
+		const effect = Effect.gen(function* () {
+			if (!targetNetwork) {
+				return;
+			}
+
+			const existing = queryClient.getQueryData<BuilderNetworkFeeSummary | null>(queryKey);
+			if (existing !== null && typeof existing !== 'undefined') {
+				return;
+			}
+
+			const cached = yield* loadNetworkFeeSummaryEffect(targetNetwork);
+			const validated = validateNetworkFeeSummary(cached);
+			if (!validated) {
+				return;
+			}
+
+			yield* Effect.sync(() => {
+				queryClient.setQueryData(queryKey, validated);
+			});
+		});
+
+		void runUiEffect(effect);
+	}, [isEnabled, queryClient, queryKey, targetNetwork]);
 
 	useEffect(() => {
 		if (!isEnabled || !hasRuntimeMessaging()) {

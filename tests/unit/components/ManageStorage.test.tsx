@@ -4,10 +4,15 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import ManageStorage from '~/popup/ManageStorage';
 import { useUserClient } from '~/lib/use-user-client';
+import { useStorageAccountsQuery } from '~/lib/use-storage-accounts';
 
 // Mock dependencies
 vi.mock('~/lib/use-user-client', () => ({
     useUserClient: vi.fn()
+}));
+
+vi.mock('~/lib/use-storage-accounts', () => ({
+    useStorageAccountsQuery: vi.fn()
 }));
 
 vi.mock('~/lib/storage-cache', () => ({
@@ -47,6 +52,14 @@ describe('ManageStorage Component', () => {
                 publicKeyString: { toString: () => 'addr' } // Add this property
             },
             network: 'test'
+        });
+
+        (useStorageAccountsQuery as any).mockReturnValue({
+            data: [],
+            isPending: false,
+            isFetching: false,
+            isError: false,
+            refetch: vi.fn()
         });
     });
 
