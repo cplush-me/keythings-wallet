@@ -22,6 +22,14 @@ vi.mock('~/lib/use-token-balance', () => ({
     TOKEN_BALANCES_STALE_MS: 5000
 }));
 
+vi.mock('~/lib/use-history-unseen', () => ({
+    useHistoryUnseenQuery: vi.fn(() => ({
+        data: { count: 0 },
+        isLoading: false,
+        markHistorySeen: vi.fn()
+    }))
+}));
+
 vi.mock('~/lib/token-service', () => ({
     useTokenService: vi.fn(() => ({
         tokens: [],
