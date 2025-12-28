@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 import type { UserClient } from '~/lib/platform/keetanet-client';
 import { useStore } from 'zustand';
+import { shallow } from 'zustand/vanilla/shallow';
 import { assertSignerAccount } from './keeta-account-types';
 import { applyBuilderPlan, buildSendBundle } from '@keetanetwork/wallet-core';
 import {
@@ -27,8 +28,11 @@ import { extractDecimalsAndFieldTypeFromMetadata, getTokenDisplayName, getTokenT
 import { sessionManager } from './session-manager';
 import { loadWallets, getActiveId, type WalletMeta } from './wallet-store';
 import { mapNetworkToSDK } from './network-utils';
+import { normalizeAccountPublicKey } from './public-key-utils';
 import { secureLogger } from './secure-logger';
 import { invalidateCachedNetworkFee } from './network-fee-cache';
+import { queryClient } from './query-client';
+import { queryKeys } from './query-keys';
 import { createKeetaStore, type KeetaStore } from './keeta-store';
 import type { KeetaStoreState } from './keeta-store';
 import { clearMessagingCache } from './messaging-cache';
@@ -358,6 +362,30 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 		setIsSessionLocked,
 		setNetworkState
 	]);
+
+	const rootQueryKey = queryKeys.root;
+
+	useEffect(() => {
+		const unsubscribe = store.subscribe(
+			(state) => [state.account, state.client, state.network, state.isSessionLocked] as const,
+			([nextAccount, nextClient, nextNetwork, nextLocked], [prevAccount, prevClient, prevNetwork, prevLocked]) => {
+				const prevAccountAddress = normalizeAccountPublicKey(prevAccount ?? null);
+				const nextAccountAddress = normalizeAccountPublicKey(nextAccount ?? null);
+				const accountChanged = prevAccountAddress !== nextAccountAddress;
+				const networkChanged = prevNetwork !== nextNetwork;
+				const sessionChanged = prevClient !== nextClient || prevLocked !== nextLocked || accountChanged;
+
+				if (sessionChanged || networkChanged) {
+					void queryClient.invalidateQueries({ queryKey: rootQueryKey, refetchType: 'active' });
+				}
+			},
+			{ equalityFn: shallow }
+		);
+
+		return () => {
+			unsubscribe();
+		};
+	}, [rootQueryKey, store]);
 
 	const sanitiseSeedInput = (seed: string | Uint8Array): Uint8Array => {
 		if (seed instanceof Uint8Array) {

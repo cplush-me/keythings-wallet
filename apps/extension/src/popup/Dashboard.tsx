@@ -97,12 +97,7 @@ import ProfilePage from './ProfilePage';
 import EditProfile from './EditProfile';
 import BottomNavbar, { type BottomNavView } from './components/BottomNavbar';
 import { safeParseJsonSimple } from '~/lib/safe-json';
-import {
-	HISTORY_UNSEEN_STORAGE_KEY,
-	HistoryUnseenStateSchema,
-	buildHistoryUnseenScopeKey,
-	defaultHistoryUnseenState
-} from '~/lib/history-unseen';
+import { useHistoryUnseenQuery } from '~/lib/use-history-unseen';
 import { z } from 'zod';
 
 type InboxDebugDetails = { [key: string]: unknown };
@@ -412,7 +407,6 @@ export default function Dashboard() {
 	const [tokens, setTokens] = useState<TokenRow[]>([]);
 	const [malformedTokens, setMalformedTokens] = useState<TokenRow[]>([]);
 	const [loading, setLoading] = useState(false);
-	const [historyUnseenCount, setHistoryUnseenCount] = useState<number>(0);
 	const [ktaPriceData, setKtaPriceData] = useState<KtaPriceData | null>(null);
 	const [baseTokenBalanceInfo, setBaseTokenBalanceInfo] = useState<{
 		amount: bigint;
@@ -497,82 +491,11 @@ export default function Dashboard() {
 	// Get address early to avoid hoisting issues
 	const address = account?.publicKeyString?.toString?.() ?? '';
 	const normalizedNetwork = network === 'test' || network === 'main' ? network : null;
-
-	useEffect(() => {
-		if (typeof chrome === 'undefined' || !chrome.storage?.local) {
-			return;
-		}
-
-		if (!normalizedNetwork || !address) {
-			setHistoryUnseenCount(0);
-			return;
-		}
-
-		try {
-			chrome.storage.local.get([HISTORY_UNSEEN_STORAGE_KEY], (result) => {
-				const raw = (result as Record<string, unknown>)[HISTORY_UNSEEN_STORAGE_KEY];
-				const parsed = HistoryUnseenStateSchema.safeParse(raw ?? defaultHistoryUnseenState());
-				if (!parsed.success) {
-					setHistoryUnseenCount(0);
-					return;
-				}
-
-				const scopeKey = buildHistoryUnseenScopeKey({
-					network: normalizedNetwork,
-					accountAddress: address
-				});
-				const scope = parsed.data.stateByScope[scopeKey];
-				setHistoryUnseenCount(typeof scope?.count === 'number' ? scope.count : 0);
-			});
-		} catch (error) {
-			void error;
-			setHistoryUnseenCount(0);
-		}
-	}, [address, normalizedNetwork]);
-
-	useEffect(() => {
-		if (typeof chrome === 'undefined' || !chrome.storage?.onChanged) {
-			return;
-		}
-
-		if (!normalizedNetwork || !address) {
-			setHistoryUnseenCount(0);
-			return;
-		}
-
-		const scopeKey = buildHistoryUnseenScopeKey({
-			network: normalizedNetwork,
-			accountAddress: address
-		});
-
-		const handleStorageChange = (
-			changes: { [key: string]: chrome.storage.StorageChange },
-			areaName: chrome.storage.AreaName
-		) => {
-			if (areaName !== 'local') {
-				return;
-			}
-
-			const change = changes[HISTORY_UNSEEN_STORAGE_KEY];
-			if (!change) {
-				return;
-			}
-
-			const parsed = HistoryUnseenStateSchema.safeParse(change.newValue ?? defaultHistoryUnseenState());
-			if (!parsed.success) {
-				setHistoryUnseenCount(0);
-				return;
-			}
-
-			const scope = parsed.data.stateByScope[scopeKey];
-			setHistoryUnseenCount(typeof scope?.count === 'number' ? scope.count : 0);
-		};
-
-		chrome.storage.onChanged.addListener(handleStorageChange);
-		return () => {
-			chrome.storage.onChanged.removeListener(handleStorageChange);
-		};
-	}, [address, normalizedNetwork]);
+	const historyUnseenQuery = useHistoryUnseenQuery({
+		network: normalizedNetwork,
+		accountAddress: address
+	});
+	const historyUnseenCount = historyUnseenQuery.data?.count ?? 0;
 
 	// Fetch KTA price data from CoinGecko
 	const fetchKtaPrice = useCallback(async () => {

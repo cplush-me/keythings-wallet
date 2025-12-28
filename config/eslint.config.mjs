@@ -11,6 +11,61 @@ import keetaConfig from './keeta-eslint-config.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Shared Import Restriction Constants
+// These are used across multiple file patterns to enforce consistent rules.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const UI_PRIMITIVES_CSS_MESSAGE = 'Import UI primitives via @keythings/extension-ui/styles.css; do not pull ui-primitives.css directly from feature code.';
+
+const RESTRICTED_UI_PRIMITIVES_PATHS = [
+	{ name: '~/styles/ui-primitives.css', message: UI_PRIMITIVES_CSS_MESSAGE },
+	{ name: '../../styles/ui-primitives.css', message: UI_PRIMITIVES_CSS_MESSAGE },
+	{ name: '../styles/ui-primitives.css', message: UI_PRIMITIVES_CSS_MESSAGE }
+];
+
+const RESTRICTED_SDK_PATHS = (context) => [
+	{
+		name: '@keetanetwork/keetanet-client',
+		message: `${context} must not import the Keeta SDK directly. Import from ~/lib/platform/keetanet-client (or use @keetanetwork/wallet-core) instead.`
+	},
+	{
+		name: '@keetanetwork/anchor',
+		message: `${context} must not import privileged Keeta SDK helpers directly. Import from ~/lib/platform/keeta-anchor (or use @keetanetwork/wallet-core) instead.`
+	}
+];
+
+const RESTRICTED_THIRD_PARTY_UI_PATTERNS = [
+	{
+		group: [
+			'react-bootstrap',
+			'bootstrap',
+			'@mui/*',
+			'@material-ui/*',
+			'antd',
+			'@chakra-ui/*',
+			'@nextui-org/*'
+		],
+		message: 'Use shared primitives from @keythings/extension-ui instead of third-party UI kits.'
+	},
+	{
+		group: ['~/components/shadcn/**'],
+		importNames: ['*'],
+		message: 'Import shared primitives from @keythings/extension-ui.'
+	}
+];
+
+const RESTRICTED_SDK_PATTERNS = (context) => [
+	{
+		group: ['@keetanetwork/keetanet-client/*', '@keetanetwork/keetanet-client/**'],
+		message: `${context} must not import Keeta SDK subpaths directly. Import from ~/lib/platform/keetanet-client (or use @keetanetwork/wallet-core) instead.`
+	},
+	{
+		group: ['@keetanetwork/anchor/*', '@keetanetwork/anchor/**'],
+		message: `${context} must not import privileged Keeta SDK helper subpaths directly. Import from ~/lib/platform/keeta-anchor (or use @keetanetwork/wallet-core) instead.`
+	}
+];
+
 const baseConfig = {
 	languageOptions: {
 		globals: {
@@ -62,14 +117,9 @@ export default [
 					message:
 						'Direct JSON.parse() is not allowed. Use safeParseJson() with Zod schema validation for runtime type safety. See AGENTS.md for guidelines.'
 				}
-			],
-			'@typescript-eslint/consistent-type-assertions': [
-				'error',
-				{
-					assertionStyle: 'as',
-					objectLiteralTypeAssertions: 'allow'
-				}
 			]
+			// Note: consistent-type-assertions is defined in keeta-eslint-config.mjs
+			// and should not be overridden here
 		}
 	},
 	{
@@ -149,62 +199,12 @@ export default [
 				'error',
 				{
 					paths: [
-						{
-							name: '@keetanetwork/keetanet-client',
-							message:
-								'Extension code must not import privileged Keeta SDKs directly. Import from ~/lib/platform/keetanet-client (or use @keetanetwork/wallet-core) instead.'
-						},
-						{
-							name: '@keetanetwork/anchor',
-							message:
-								'Extension code must not import privileged Keeta SDK helpers directly. Import from ~/lib/platform/keeta-anchor (or use @keetanetwork/wallet-core) instead.'
-						},
-						{
-							name: '~/styles/ui-primitives.css',
-							message:
-								'Import UI primitives via @keythings/extension-ui/styles.css; do not pull ui-primitives.css directly from feature code.'
-						},
-						{
-							name: '../../styles/ui-primitives.css',
-							message:
-								'Import UI primitives via @keythings/extension-ui/styles.css; do not pull ui-primitives.css directly from feature code.'
-						},
-						{
-							name: '../styles/ui-primitives.css',
-							message:
-								'Import UI primitives via @keythings/extension-ui/styles.css; do not pull ui-primitives.css directly from feature code.'
-						}
+						...RESTRICTED_SDK_PATHS('Extension code'),
+						...RESTRICTED_UI_PRIMITIVES_PATHS
 					],
 					patterns: [
-						{
-							group: [
-								'react-bootstrap',
-								'bootstrap',
-								'@mui/*',
-								'@material-ui/*',
-								'antd',
-								'@chakra-ui/*',
-								'@nextui-org/*'
-							],
-							message:
-								'Use shared primitives from @keythings/extension-ui instead of third-party UI kits.'
-						},
-						{
-							group: ['~/components/shadcn/**'],
-							importNames: ['*'],
-							message:
-								'Import shared primitives from @keythings/extension-ui.'
-						},
-						{
-							group: ['@keetanetwork/keetanet-client/*', '@keetanetwork/keetanet-client/**'],
-							message:
-								'Extension code must not import privileged Keeta SDK subpaths directly. Import from ~/lib/platform/keetanet-client (or use @keetanetwork/wallet-core) instead.'
-						},
-						{
-							group: ['@keetanetwork/anchor/*', '@keetanetwork/anchor/**'],
-							message:
-								'Extension code must not import privileged Keeta SDK helpers subpaths directly. Import from ~/lib/platform/keeta-anchor (or use @keetanetwork/wallet-core) instead.'
-						}
+						...RESTRICTED_THIRD_PARTY_UI_PATTERNS,
+						...RESTRICTED_SDK_PATTERNS('Extension code')
 					]
 				}
 			],
@@ -253,62 +253,12 @@ export default [
 				'error',
 				{
 					paths: [
-						{
-							name: '~/styles/ui-primitives.css',
-							message:
-								'Import UI primitives via @keythings/extension-ui/styles.css; do not pull ui-primitives.css directly from feature code.'
-						},
-						{
-							name: '../../styles/ui-primitives.css',
-							message:
-								'Import UI primitives via @keythings/extension-ui/styles.css; do not pull ui-primitives.css directly from feature code.'
-						},
-						{
-							name: '../styles/ui-primitives.css',
-							message:
-								'Import UI primitives via @keythings/extension-ui/styles.css; do not pull ui-primitives.css directly from feature code.'
-						},
-						{
-							name: '@keetanetwork/keetanet-client',
-							message:
-								'UI surfaces must not import the Keeta SDK directly. Import from ~/lib/platform/keetanet-client (or use @keetanetwork/wallet-core) instead.'
-						},
-						{
-							name: '@keetanetwork/anchor',
-							message:
-								'UI surfaces must not import privileged Keeta SDK helpers directly. Import from ~/lib/platform/keeta-anchor (or use @keetanetwork/wallet-core) instead.'
-						}
+						...RESTRICTED_UI_PRIMITIVES_PATHS,
+						...RESTRICTED_SDK_PATHS('UI surfaces')
 					],
 					patterns: [
-						{
-							group: [
-								'react-bootstrap',
-								'bootstrap',
-								'@mui/*',
-								'@material-ui/*',
-								'antd',
-								'@chakra-ui/*',
-								'@nextui-org/*'
-							],
-							message:
-								'Use shared primitives from @keythings/extension-ui instead of third-party UI kits.'
-						},
-						{
-							group: ['~/components/shadcn/**'],
-							importNames: ['*'],
-							message:
-								'Import shared primitives from @keythings/extension-ui.'
-						},
-						{
-							group: ['@keetanetwork/keetanet-client/*', '@keetanetwork/keetanet-client/**'],
-							message:
-								'UI surfaces must not import Keeta SDK subpaths directly. Import from ~/lib/platform/keetanet-client (or use @keetanetwork/wallet-core) instead.'
-						},
-						{
-							group: ['@keetanetwork/anchor/*', '@keetanetwork/anchor/**'],
-							message:
-								'UI surfaces must not import privileged Keeta SDK helper subpaths directly. Import from ~/lib/platform/keeta-anchor (or use @keetanetwork/wallet-core) instead.'
-						}
+						...RESTRICTED_THIRD_PARTY_UI_PATTERNS,
+						...RESTRICTED_SDK_PATTERNS('UI surfaces')
 					]
 				}
 			]
