@@ -282,7 +282,7 @@ export const Messages: React.FC<MessagesProps> = ({
 					setConversations([]);
 				}
 			} else {
-				const list = await getContacts();
+				const list = await getContacts(accountAddress);
 				list.sort((a, b) => a.name.localeCompare(b.name));
 				setContacts(list);
 				logInboxDebug('Messages:loadData:contacts', { count: list.length });

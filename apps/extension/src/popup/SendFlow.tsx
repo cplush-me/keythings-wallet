@@ -1467,16 +1467,20 @@ const SendFlow: React.FC<SendFlowProps> = ({
 	}, [isContactMenuOpen, isTokenMenuOpen, isAccountTypeOpen, closeMenus]);
 
 	const loadContacts = useCallback(async () => {
+		if (!accountAddress) {
+			setContacts([]);
+			return;
+		}
 		setIsLoadingContacts(true);
 		try {
-			const list = await getContacts();
+			const list = await getContacts(accountAddress);
 			setContacts(list);
 		} catch (error) {
 			secureLogger.warn('Unable to load contacts', error);
 		} finally {
 			setIsLoadingContacts(false);
 		}
-	}, []);
+	}, [accountAddress]);
 
 	useEffect(() => {
 		let mounted = true;

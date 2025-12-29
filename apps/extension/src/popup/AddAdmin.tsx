@@ -89,11 +89,16 @@ const AddAdmin: React.FC<AddAdminProps> = ({
 	]);
 
 	// Load contacts
+	const accountAddress = userClient?.account?.publicKeyString?.toString() ?? '';
 	useEffect(() => {
 		const loadContacts = async () => {
+			if (!accountAddress) {
+				setContacts([]);
+				return;
+			}
 			setIsLoadingContacts(true);
 			try {
-				const list = await getContacts();
+				const list = await getContacts(accountAddress);
 				setContacts(list);
 			} catch (error) {
 				secureLogger.warn('Unable to load contacts', error);
@@ -104,7 +109,7 @@ const AddAdmin: React.FC<AddAdminProps> = ({
 		};
 
 		loadContacts();
-	}, []);
+	}, [accountAddress]);
 
 	const toggleContactMenu = useCallback(() => {
 		setContactMenuOpen(prev => !prev);

@@ -13,6 +13,7 @@ import {
 	sanitizeAndReportInput,
 	sanitizeUserInput
 } from '~/lib/ui-security';
+import { useKeeta } from '~/lib/keeta-provider';
 
 
 type AddContactProps = {
@@ -113,6 +114,8 @@ const validateContactForm = (state: ContactFormState): ContactFormErrors => {
  */
 
 const AddContact: React.FC<AddContactProps> = ({ onComplete, initialAddress, onBack }) => {
+	const { account } = useKeeta();
+	const accountAddress = account?.publicKeyString?.toString() ?? '';
 	const [form, setForm] = useState<ContactFormState>(defaultFormState(initialAddress));
 	const [errors, setErrors] = useState<ContactFormErrors>({});
 	const [isSubmitting, setIsSubmitting] = useState(false);
@@ -176,6 +179,12 @@ const AddContact: React.FC<AddContactProps> = ({ onComplete, initialAddress, onB
 		setIsSubmitting(true);
 		setErrors({});
 
+		if (!accountAddress) {
+			setErrors({ form: 'No account selected. Please select an account first.' });
+			setIsSubmitting(false);
+			return;
+		}
+
 		try {
 			const contact: Omit<ContactRecord, 'id' | 'createdAt'> = {
 				name: sanitizedForm.name.trim(),
@@ -183,7 +192,7 @@ const AddContact: React.FC<AddContactProps> = ({ onComplete, initialAddress, onB
 				network: sanitizedForm.network
 			};
 
-			await addContact(contact);
+			await addContact(accountAddress, contact);
 			onComplete(contact.address, contact.name);
 		} catch (error) {
 			secureLogger.error('Failed to add contact:', error);
@@ -191,7 +200,7 @@ const AddContact: React.FC<AddContactProps> = ({ onComplete, initialAddress, onB
 		} finally {
 			setIsSubmitting(false);
 		}
-	}, [form, onComplete, sanitizeForm, validateForm]);
+	}, [accountAddress, form, onComplete, sanitizeForm, validateForm]);
 
 	const footerContent = (
 		<ActionButton

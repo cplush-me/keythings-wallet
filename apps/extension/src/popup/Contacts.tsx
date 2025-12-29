@@ -7,6 +7,7 @@ import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import { secureLogger } from '~/lib/secure-logger';
 import { useUserClient } from '~/lib/use-user-client';
 import { useContactProfile } from '~/lib/profile-cache';
+import { useKeeta } from '~/lib/keeta-provider';
 
 const short = (value: string): string => (value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value);
 
@@ -103,6 +104,8 @@ const ContactRow: React.FC<{
 };
 
 const Contacts: React.FC<ContactsProps> = ({ onAddContact }) => {
+	const { account } = useKeeta();
+	const accountAddress = account?.publicKeyString?.toString() ?? '';
 	const [loading, setLoading] = useState(true);
 	const [contacts, setContacts] = useState<ContactRecord[]>([]);
 	const [removeState, setRemoveState] = useState<RemoveState>({ contactId: null, processing: false });
@@ -120,16 +123,21 @@ const Contacts: React.FC<ContactsProps> = ({ onAddContact }) => {
 	);
 
 	const loadContacts = useCallback(async () => {
+		if (!accountAddress) {
+			setContacts([]);
+			setLoading(false);
+			return;
+		}
 		setLoading(true);
 		try {
-			const list = await getContacts();
+			const list = await getContacts(accountAddress);
 			setContacts(list);
 		} catch (error) {
 			secureLogger.warn('Unable to load contacts', error);
 		} finally {
 			setLoading(false);
 		}
-	}, []);
+	}, [accountAddress]);
 
 	useEffect(() => {
 		void loadContacts();
@@ -138,12 +146,12 @@ const Contacts: React.FC<ContactsProps> = ({ onAddContact }) => {
 
 
 	const handleRemoveContact = async (contact: ContactRecord) => {
-		if (removeState.processing) {
+		if (removeState.processing || !accountAddress) {
 			return;
 		}
 		setRemoveState({ contactId: contact.id, processing: true });
 		try {
-			await removeContact(contact.id);
+			await removeContact(accountAddress, contact.id);
 			await loadContacts();
 		} catch (error) {
 			secureLogger.error('Failed to remove contact', error);

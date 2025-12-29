@@ -1,9 +1,11 @@
 ﻿import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { MessageCacheDB } from '../lib/db';
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
 import { useKeeta } from '../lib/keeta-provider';
 import { useUserClient } from '../lib/use-user-client';
 import { base64ToBytes } from '@keetanetwork/wallet-core';
+import { queryKeys } from '../lib/query-keys';
 import { z } from 'zod';
 import {
 	Button,
@@ -209,6 +211,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 	const { account } = useKeeta();
 	const { client } = useUserClient();
 	const { t } = useI18n();
+	const queryClient = useQueryClient();
 	const [messages, setMessages] = useState<MessageCacheDB[]>([]);
 	const [optimisticMessages, setOptimisticMessages] = useState<MessageCacheDB[]>([]);
 	const [inputText, setInputText] = useState('');
@@ -416,9 +419,12 @@ export const Conversation: React.FC<ConversationProps> = ({
 		}
 	}, []);
 
-	const loadMessages = useCallback(async (options?: { scrollToBottom?: boolean }) => {
+	const loadMessages = useCallback(async (options?: { scrollToBottom?: boolean; showLoading?: boolean }) => {
 		if (!normalizedAddress) return;
-		setIsLoadingMessages(true);
+		// Only show loading spinner on initial load, not during background polling
+		if (options?.showLoading) {
+			setIsLoadingMessages(true);
+		}
 		try {
 			const response = await sendRuntimeMessage({
 				type: 'MESSAGE_LIST',
@@ -491,7 +497,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 			if (syncResult !== 'rate-limited') {
 				await sleep(200);
 			}
-			await loadMessages({ scrollToBottom: true });
+			await loadMessages({ scrollToBottom: true, showLoading: true });
 		})();
 
 		const intervalMs = 5000;
@@ -523,6 +529,10 @@ export const Conversation: React.FC<ConversationProps> = ({
 	const handleManualRefresh = useCallback(async () => {
 		setIsRefreshing(true);
 		try {
+			// Invalidate profile cache to fetch latest encryption key
+			const profileKey = queryKeys.contactProfile({ network: 'keeta', address: normalizedAddress });
+			void queryClient.invalidateQueries({ queryKey: profileKey });
+
 			const syncResult = await requestBackgroundSync({ force: true });
 			if (syncResult !== 'rate-limited') {
 				await sleep(200);
@@ -531,7 +541,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 		} finally {
 			setIsRefreshing(false);
 		}
-	}, [loadMessages, requestBackgroundSync, sleep]);
+	}, [loadMessages, normalizedAddress, queryClient, requestBackgroundSync, sleep]);
 
 	useEffect(() => {
 		if (!onHeaderActionsChange) return;
@@ -593,14 +603,8 @@ export const Conversation: React.FC<ConversationProps> = ({
 		}
 		const recipientAddress = recipientValidation.data;
 
-		if (recipientEncryption.status !== 'ok') {
-			const warning = recipientEncryption.status === 'invalid'
-				? t('messaging.encryption.invalidKey')
-				: t('messaging.encryption.missingKey');
-			setToastMessage(warning);
-			setTimeout(() => setToastMessage(null), 2000);
-			return;
-		}
+		// Note: If encryption is not available, we still allow sending as plaintext
+		// The createP2PMemo function will handle the fallback automatically
 
 		// 2. Validate Message Length (based on encryption status)
 		const isEncrypted = isEncryptionReady;
@@ -654,8 +658,8 @@ export const Conversation: React.FC<ConversationProps> = ({
 			setOptimisticMessages((prev) => [...prev, optimisticMsg]);
 			setInputText('');
 			setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
-
-			const recipientX25519Pub = recipientEncryption.key;
+			// Pass encryption key if available, otherwise undefined for plaintext fallback
+			const recipientX25519Pub = recipientEncryption.status === 'ok' ? recipientEncryption.key : undefined;
 
 			const recipientAccount = KeetaNet.lib.Account.fromPublicKeyString(recipientAddress);
 			const memo = await createP2PMemo({
@@ -938,13 +942,15 @@ export const Conversation: React.FC<ConversationProps> = ({
 											{/* Status row with timestamp, encryption, and delivery status */}
 											<div className="messenger-bubble-status-row">
 												<span className="messenger-bubble-time">{formatTime(msg.timestamp)}</span>
+												{/* Encryption indicator for all messages */}
+												{msg.isEncrypted ? (
+													<Lock size={10} aria-label={t('messaging.encrypted')} />
+												) : (
+													<LockOpen size={10} aria-label={t('messaging.plaintext')} />
+												)}
+												{/* Delivery status only for own messages */}
 												{msg.isOwn && (
 													<>
-														{msg.isEncrypted ? (
-															<Lock size={10} aria-label={t('messaging.encrypted')} />
-														) : (
-															<LockOpen size={10} aria-label={t('messaging.plaintext')} />
-														)}
 														{msg.status === 'sending' && <Loader2 size={10} className="animate-spin" />}
 														{msg.status === 'sent' && <Check size={10} />}
 														{msg.status === 'delivered' && <CheckCheck size={10} />}
