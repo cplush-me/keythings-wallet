@@ -58,8 +58,8 @@
     "postinstall": "bun run hooks:install"
   },
   "simple-git-hooks": {
-    "pre-commit": "bun run lint && vitest --config ./config/vitest.config.ts run tests/unit",
-    "pre-push": "bun run lint && vitest --config ./config/vitest.config.ts run tests/integration"
+    "pre-commit": "bun run lint && bun x vitest --config ./config/vitest.config.ts run tests/unit",
+    "pre-push": "bun run lint && bun x vitest --config ./config/vitest.config.ts run tests/integration"
   },
   "overrides": {
     "crypto-js": "4.2.0",
