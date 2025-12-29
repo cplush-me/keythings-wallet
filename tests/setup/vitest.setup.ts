@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import 'whatwg-fetch';
+import 'fake-indexeddb/auto';
 import { TextDecoder, TextEncoder } from 'util';
 import { vi } from 'vitest';
 
@@ -173,7 +174,8 @@ if (typeof globalThis.indexedDB === 'undefined') {
 }
 
 // Default chrome runtime mock to suppress noisy warnings in tests
-if (typeof globalThis.chrome === 'undefined') {	const noopAsync = async () => undefined;
+if (typeof globalThis.chrome === 'undefined') {
+	const noopAsync = async () => undefined;
 	const storageArea = {
 		get: async () => ({}),
 		set: noopAsync,
