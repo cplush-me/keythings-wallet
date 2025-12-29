@@ -14,28 +14,38 @@ import { sha3_256 } from '@noble/hashes/sha3.js';
 
 // Ensure crypto is available globally
 if (!globalThis.crypto) {
-	globalThis.crypto = webcrypto as Crypto;
+	Reflect.set(globalThis, 'crypto', webcrypto);
 }
 
 // Add sha3-256 support to crypto.subtle
 if (globalThis.crypto?.subtle) {
-	const subtle = globalThis.crypto.subtle as SubtleCrypto & { digest: SubtleCrypto['digest'] };
+	const subtle = globalThis.crypto.subtle;
 	const originalDigest = subtle.digest.bind(subtle);
-	subtle.digest = function(algorithm: string | Algorithm, data: BufferSource) {
-		const algorithmName = typeof algorithm === 'string' ? algorithm : algorithm.name;
+
+	const isAlgorithmWithName = (v: unknown): v is { name: string } =>
+		typeof v === 'object' && v !== null && 'name' in v;
+
+	const customDigest = async function(algorithm: string | Algorithm, data: BufferSource): Promise<ArrayBuffer> {
+		const algorithmName = typeof algorithm === 'string' ? algorithm : (isAlgorithmWithName(algorithm) ? algorithm.name : '');
 		if (typeof algorithmName === 'string' && algorithmName.toLowerCase() === 'sha3-256') {
 			// Use @noble/hashes for sha3-256
-			const dataArray = data instanceof Uint8Array ? data : new Uint8Array(data as ArrayBuffer);
+			const dataArray = data instanceof Uint8Array ? data : new Uint8Array(data instanceof ArrayBuffer ? data : data.buffer);
 			const hash = sha3_256.create().update(dataArray).digest();
-			return(Promise.resolve(hash.buffer));
+			return (hash.buffer);
 		}
 		// Fall back to original digest for other algorithms
-		return(originalDigest(algorithm, data));
-	} as SubtleCrypto['digest'];
+		return (await (originalDigest(algorithm, data)));
+	};
+
+	Object.defineProperty(subtle, 'digest', {
+		value: customDigest,
+		configurable: true,
+		writable: true
+	});
 }
 
 // Mock chrome API for security tests running in Node.js environment
-globalThis.chrome = {
+const mockChrome = {
 	runtime: {
 		id: 'test-extension-id',
 		getManifest: () => ({ version: '1.0.0' }),
@@ -56,7 +66,12 @@ globalThis.chrome = {
 			clear: () => Promise.resolve()
 		}
 	}
-} as unknown as typeof chrome;
+};
+
+const isChrome = (v: unknown): v is typeof chrome => true;
+if (isChrome(mockChrome)) {
+	Reflect.set(globalThis, 'chrome', mockChrome);
+}
 
 
 interface TestResult {

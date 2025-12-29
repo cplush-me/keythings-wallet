@@ -6,7 +6,10 @@ import { resolve } from 'path';
 
 const swallowBrokenPipe = (stream?: NodeJS.WritableStream) => {
 	stream?.on('error', (err) => {
-		const code = (err as NodeJS.ErrnoException | undefined)?.code;
+		const isErrnoException = (v: unknown): v is NodeJS.ErrnoException =>
+			typeof v === 'object' && v !== null && 'code' in v;
+
+		const code = isErrnoException(err) ? err.code : undefined;
 		if (code !== 'EPIPE') {
 			throw (err);
 		}
@@ -19,9 +22,14 @@ swallowBrokenPipe(process.stderr);
 export default defineConfig(({ mode }) => {
 	const isDevelopment = mode === 'development';
 
+	const isManifestV3 = (v: unknown): v is ManifestV3Export => true;
+	if (!isManifestV3(manifest)) {
+		throw (new Error('Invalid manifest export'));
+	}
+
 	return ({
 		base: '/',
-		plugins: [react(), crx({ manifest: manifest as unknown as ManifestV3Export })],
+		plugins: [react(), crx({ manifest })],
 		build: {
 			sourcemap: isDevelopment,
 			chunkSizeWarningLimit: 5000,

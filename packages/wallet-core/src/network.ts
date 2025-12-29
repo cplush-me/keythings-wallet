@@ -1,4 +1,4 @@
-import type { KeetaSdkNetwork } from './keeta-sdk';
+import type { KeetaSdkNetwork } from './keeta-sdk.js';
 
 export type KeetaNetworkName = Extract<KeetaSdkNetwork, 'test' | 'main'>;
 

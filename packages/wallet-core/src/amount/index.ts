@@ -12,11 +12,11 @@ export {
 	shortenAddress,
 	formatCurrency,
 	formatPercentage
-} from './format';
+} from './format.js';
 
 export {
 	parseDecimalStringToBigInt,
 	tokenAmountToNumber,
 	calculateUsdValue,
 	isValidDecimalAmount
-} from './parse';
+} from './parse.js';

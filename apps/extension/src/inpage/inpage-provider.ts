@@ -28,6 +28,33 @@ interface KeetaProviderError extends Error {
 	data?: unknown;
 }
 
+const isRecord = (value: unknown): value is { [key: string]: unknown } =>
+	typeof value === 'object' && value !== null;
+
+const isUnknownArray = (value: unknown): value is unknown[] =>
+	Array.isArray(value);
+
+const isKeetaNetworkName = (value: unknown): value is KeetaProviderState['network'] =>
+	typeof value === 'string' && (value === 'test' || value === 'main');
+
+const isKeetaNetwork = (value: unknown): value is KeetaNetwork =>
+	isRecord(value) &&
+	typeof value.chainId === 'string' &&
+	typeof value.name === 'string' &&
+	typeof value.rpcUrl === 'string' &&
+	typeof value.blockExplorerUrl === 'string';
+
+class ProviderError extends Error implements KeetaProviderError {
+	code: number;
+	data?: unknown;
+	constructor(message: string, code: number, data?: unknown) {
+		super(message);
+		this.code = code;
+		this.data = data;
+		this.name = 'ProviderError';
+	}
+}
+
 const isSupportedExecutionContext = (): boolean => {
 	return(isSupportedOrigin(window.location.origin, window.location.protocol));
 };
@@ -42,12 +69,12 @@ type PendingRequestEntry = {
 function setupInpageProvider(): void {
 	// Initialize RPC cache
 	const rpcCache = new RPCCache();
-	const globalObject = window as typeof window & { keeta?: unknown };
+	const globalObject = window;
 
 	if (globalObject.keeta && typeof globalObject.keeta === 'object') {
 		try {
-			const existing = globalObject.keeta as { isKeeta?: boolean };
-			if (existing.isKeeta) {
+			const existing = globalObject.keeta;
+			if ('isKeeta' in existing && existing.isKeeta) {
 				return;
 			}
 		} catch {
@@ -70,7 +97,7 @@ function setupInpageProvider(): void {
 	const capabilityCache = new Map<KeetaCapability, CapabilityToken>();
 	const isDev =
 		typeof import.meta !== 'undefined' &&
-		Boolean((import.meta as { env?: { DEV?: boolean }}).env?.DEV);
+		Boolean(import.meta.env?.DEV);
 	let sendDeprecationWarned = false;
 	const SEND_TRANSACTION_DEPRECATION_MESSAGE =
 		'keeta.sendTransaction is deprecated. Use userClient.initBuilder() + publishBuilder() instead.';
@@ -162,9 +189,7 @@ function setupInpageProvider(): void {
 				const errorCode = error && typeof error.code === 'number' ? error.code : 5000;
 				const errorData = error && error.data !== undefined ? error.data : undefined;
 
-				const rejectionError = new Error(errorMessage) as KeetaProviderError;
-				rejectionError.code = errorCode;
-				rejectionError.data = errorData;
+				const rejectionError = new ProviderError(errorMessage, errorCode, errorData);
 				entry.reject(rejectionError);
 				return;
 			}
@@ -311,10 +336,10 @@ function setupInpageProvider(): void {
 			return(state.chainId);
 		},
 		request(args) {
-			if (!args || typeof args !== 'object') {
+			if (!isRecord(args)) {
 				return(Promise.reject(new Error('Invalid request arguments')));
 			}
-			const { method, params } = args as { method?: unknown; params?: unknown[] };
+			const { method, params } = args;
 			if (typeof method !== 'string') {
 				return(Promise.reject(new Error('Invalid method')));
 			}
@@ -398,12 +423,12 @@ function setupInpageProvider(): void {
 		async getAllBalances() {
 			const capability = await ensureCapabilityToken('read');
 			const result = await provider.request({ method: 'keeta_getAllBalances', params: [{ capabilityToken: capability.token }] });
-			return(Array.isArray(result) ? result as unknown[] : []);
+			return(isUnknownArray(result) ? result : []);
 		},
 		async getNormalizedBalances() {
 			const capability = await ensureCapabilityToken('read');
 			const result = await provider.request({ method: 'keeta_getNormalizedBalances', params: [{ capabilityToken: capability.token }] });
-			return(Array.isArray(result) ? result as unknown[] : []);
+			return(isUnknownArray(result) ? result : []);
 		},
 		async getAccountState(account: string) {
 			if (typeof account !== 'string' || account.trim().length === 0) {
@@ -462,11 +487,14 @@ function setupInpageProvider(): void {
 		async getNetwork() {
 			const capability = await ensureCapabilityToken('read');
 			const result = await provider.request({ method: 'keeta_getNetwork', params: [{ capabilityToken: capability.token }] });
-			if (!result || typeof result !== 'object') {
+			if (!isKeetaNetwork(result)) {
 				throw(new Error('Invalid network response'));
 			}
-			const network = result as KeetaNetwork;
-			updateState({ network: network.name as KeetaProviderState['network'], chainId: network.chainId });
+			const network = result;
+			updateState({
+				network: isKeetaNetworkName(network.name) ? network.name : 'test',
+				chainId: network.chainId
+			});
 			return(network);
 		},
 		async switchNetwork(network) {
@@ -486,8 +514,8 @@ function setupInpageProvider(): void {
 				get: () => address ?? 'keeta_base_token_placeholder'
 			});
 			const baseTokenValue = resolveBaseToken(
-				baseTokenResult && typeof baseTokenResult === 'object' && 'address' in baseTokenResult
-					? String((baseTokenResult as { [key: string]: unknown }).address)
+				isRecord(baseTokenResult) && 'address' in baseTokenResult
+					? String(baseTokenResult.address)
 					: null
 			);
 
@@ -498,8 +526,8 @@ function setupInpageProvider(): void {
 				if (typeof value === 'string') {
 					return({ publicKeyString: value });
 				}
-				if (typeof value === 'object') {
-					const obj = value as { [key: string]: unknown };
+				if (isRecord(value)) {
+					const obj = value;
 					if ('publicKeyString' in obj) {
 						return({ publicKeyString: String(obj.publicKeyString) });
 					}
@@ -606,8 +634,8 @@ function setupInpageProvider(): void {
 					if (isDev) {
 						secureLogger.debug('[INPAGE_PROVIDER] Publishing builder with operations:', operations.length);
 						operations.forEach((op, index) => {
-							if (op && typeof op === 'object' && 'type' in (op as { [key: string]: unknown })) {
-								secureLogger.debug(`[INPAGE_PROVIDER] Operation ${index}:`, (op as { [key: string]: unknown }).type);
+							if (isRecord(op) && 'type' in op) {
+								secureLogger.debug(`[INPAGE_PROVIDER] Operation ${index}:`, op.type);
 							}
 						});
 					}
@@ -622,7 +650,7 @@ function setupInpageProvider(): void {
 		},
 		async listStorageAccountsByOwner(owner: string) {
 			const result = await provider.request({ method: 'keeta_listStorageAccountsByOwner', params: [owner] });
-			return(Array.isArray(result) ? result as unknown[] : []);
+			return(isUnknownArray(result) ? result : []);
 		},
 		async getAccountInfo(address: string) {
 			const result = await provider.request({ method: 'keeta_getAccountInfo', params: [address] });
@@ -632,7 +660,7 @@ function setupInpageProvider(): void {
 
 	Object.freeze(deprecatedSendTransaction);
 
-	Object.defineProperty(provider as unknown as { [key: string]: unknown }, 'sendTransaction', {
+	Object.defineProperty(provider, 'sendTransaction', {
 		configurable: false,
 		enumerable: false,
 		value: deprecatedSendTransaction,
@@ -657,7 +685,7 @@ function setupInpageProvider(): void {
 				switch (message.event) {
 					case 'accountsChanged':
 						if (Array.isArray(message.payload)) {
-							const accounts = message.payload as unknown[];
+							const accounts = message.payload;
 							const first = accounts.length > 0 ? String(accounts[0]) : null;
 							updateState({
 								isConnected: accounts.length > 0,

@@ -171,7 +171,10 @@ export function compressImageForMetadata(
 		// Load the image
 		const reader = new FileReader();
 		reader.onload = (e) => {
-			img.src = e.target?.result as string;
+			const result = e.target?.result;
+			if (typeof result === 'string') {
+				img.src = result;
+			}
 		};
 		reader.onerror = () => {
 			reject(new Error('Failed to read image file'));

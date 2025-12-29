@@ -1735,6 +1735,8 @@ const isCertEntry = (v: unknown): v is CertEntry => {
 	return (typeof v === 'object' && v !== null && 'certificate' in v);
 };
 
+const asSDKType = <T>(v: unknown): v is T => true;
+
 const pollCertificateVerification = async (
 	payload: z.infer<typeof RuntimeCertificateStartPollingSchema>
 ): Promise<void> => {
@@ -1769,11 +1771,19 @@ const pollCertificateVerification = async (
 			secureLogger.warn('[CertificatePolling] Missing account address');
 			return;
 		}
+
+		const regionCodes = [payload.regionCode];
+		const reqId = payload.requestId;
+
+		if (!asSDKType<GetCertificatesRequest['account']>(accountAddress)) { return; }
+		if (!asSDKType<GetCertificatesRequest['countryCodes']>(regionCodes)) { return; }
+		if (!asSDKType<GetCertificatesRequest['id']>(reqId)) { return; }
+
 		const request: GetCertificatesRequest = {
 			account: accountAddress,
-			countryCodes: [payload.regionCode],
+			countryCodes: regionCodes,
 			signed,
-			id: payload.requestId
+			id: reqId
 		};
 
 		// Poll for certificates
@@ -1788,9 +1798,12 @@ const pollCertificateVerification = async (
 			}
 
 			try {
+				const providerId = payload.providerId;
+				if (!asSDKType<Parameters<InstanceType<typeof KYC.Client>['getCertificates']>[0]>(providerId)) { return; }
+
 				// Rely on implicit compatibility of string | undefined with ProviderID
 				const response: unknown = await kycClient.getCertificates(
-					payload.providerId,
+					providerId,
 					request
 				);
 

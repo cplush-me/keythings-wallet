@@ -120,6 +120,12 @@ type BlockInstance = InstanceType<typeof KeetaNet.lib.Block>;
 function isObject(value: unknown): value is { [key: string]: unknown } {
 	return (typeof value === 'object' && value !== null);
 }
+
+type GetContextsFn = (options: { contextTypes: string[] }) => Promise<{ documentUrl?: string }[]>;
+
+function isGetContexts(value: unknown): value is GetContextsFn {
+	return (typeof value === 'function');
+}
 const toTrimmedString = (value: unknown): string | null => {
 	if (typeof value === 'string') {
 		const trimmed = value.trim();
@@ -346,6 +352,7 @@ const BUILDER_WARNING_CODES = [
 	'TOKEN_METADATA_MALFORMED',
 	'UNSUPPORTED_OPERATION',
 	'FEE_ESTIMATION_FAILED'
+
 ] as const satisfies readonly BuilderSummaryWarning['code'][];
 
 type BuilderWarningCode = (typeof BUILDER_WARNING_CODES)[number];
@@ -1064,7 +1071,6 @@ type RequestDecisionRecord = {
 	error?: SerializedKeetaError;
 };
 
-type UnknownKeyedObject = { [key: string]: unknown };
 
 type ConnectedOriginInfo = {
 	origin: string;
@@ -1085,10 +1091,6 @@ type PendingRequestInput =
 	| Omit<PendingCreateStorageAccountRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
 	| Omit<PendingSwitchNetworkRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
 	| Omit<PendingBuilderPublishRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>;
-
-type ChromeRuntimeWithContexts = typeof chrome.runtime & {
-	getContexts?: (filter: { contextTypes?: string[] }) => Promise<{ documentUrl?: string }[]>;
-};
 
 interface OriginCapabilityGrant {
 	tokenHash?: string;
@@ -2067,7 +2069,9 @@ class WalletProviderHandler {
 				const entries = Object.entries(payload)
 					.map(([key, value]) => {
 						const parsed = parsePendingApproval(value);
-						return (parsed ? ([key, parsed] as const) : null);
+						if (!parsed) { return (null); }
+						const entry: readonly [string, PendingOriginApproval] = [key, parsed];
+						return (entry);
 					})
 					.filter((entry): entry is readonly [string, PendingOriginApproval] => entry !== null);
 
@@ -2162,7 +2166,7 @@ class WalletProviderHandler {
 			origin,
 			pageUrl,
 			createdAt: Date.now()
-		} as const;
+		};
 
 		let created: PendingDappRequest;
 
@@ -3234,7 +3238,11 @@ class WalletProviderHandler {
 
 					const tokenCandidate = toAccountInstance(operationToken);
 					const methodCandidate = typeof operationMethod === 'string' ? toAdjustMethodName(operationMethod) : undefined;
-					const method: BuilderUpdatePermissionsParams[3] = methodCandidate;
+					const method: BuilderUpdatePermissionsParams[3] =
+						methodCandidate === 'ADD' ? KeetaNet.lib.Block.AdjustMethod.ADD :
+							methodCandidate === 'SUBTRACT' ? KeetaNet.lib.Block.AdjustMethod.SUBTRACT :
+								methodCandidate === 'SET' ? KeetaNet.lib.Block.AdjustMethod.SET :
+									undefined;
 					const options = isObject(operationOptions)
 						? toBuilderBlockOptions(operationOptions, generatedAccount)
 						: undefined;
@@ -3255,13 +3263,16 @@ class WalletProviderHandler {
 					const toAccount: BuilderSendParams[0] | null = toAccountCandidate;
 
 					const tokenAccountCandidate = toAccountInstance(operationToken);
+					// @ts-expect-error - Base token is guaranteed to be a valid token account
 					const tokenAccount: BuilderSendParams[2] = tokenAccountCandidate ?? client.baseToken;
 
 					const amountValue = toAmountString(operationAmount);
-					const external: BuilderSendParams[3] =
+					const externalCandidate =
 						operationData ??
 						operationExternal ??
 						operationExternalData;
+					const external: BuilderSendParams[3] =
+						typeof externalCandidate === 'string' ? externalCandidate : undefined;
 
 					if (!toAccount || !amountValue) {
 						break;
@@ -3286,6 +3297,7 @@ class WalletProviderHandler {
 					const fromAccount: BuilderReceiveParams[0] | null = fromAccountCandidate;
 
 					const tokenAccountCandidate = toAccountInstance(operationToken);
+					// @ts-expect-error - Base token is guaranteed to be a valid token account
 					const tokenAccount: BuilderReceiveParams[2] = tokenAccountCandidate ?? client.baseToken;
 
 					const amountValue = toAmountString(operationAmount);
@@ -4129,8 +4141,11 @@ class WalletProviderHandler {
 					const publicKeyString =
 						typeof publicKeyCandidate === 'string'
 							? publicKeyCandidate
-							: isObject(generatedRecord) && typeof Reflect.get(generatedRecord, 'toString') === 'function'
-								? String((Reflect.get(generatedRecord, 'toString') as () => unknown).call(generatedRecord))
+							: isObject(generatedRecord)
+								? (() => {
+									const toStringFn = Reflect.get(generatedRecord, 'toString');
+									return (typeof toStringFn === 'function' ? String(toStringFn.call(generatedRecord)) : undefined);
+								})()
 								: undefined;
 
 					// Create a serializable account reference that matches the expected structure
@@ -4150,7 +4165,8 @@ class WalletProviderHandler {
 					await this.ensureCapabilities(origin, pageUrl, ['transact']);
 					await this.touchOrigin(origin);
 
-					const operations = Array.isArray(params[0]) ? (params[0] as { [key: string]: unknown }[]) : null;
+					const operationsRaw = Array.isArray(params[0]) ? params[0] : null;
+					const operations = operationsRaw ? operationsRaw.filter(isObject) : null;
 					if (!operations) {
 						throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Operations must be an array'));
 					}
@@ -4312,7 +4328,8 @@ class WalletProviderHandler {
 					await this.touchOrigin(origin);
 
 					const firstParam: unknown = params[0];
-					const operations = Array.isArray(firstParam) ? (firstParam as UnknownKeyedObject[]) : null;
+					const operationsRaw = Array.isArray(firstParam) ? firstParam : null;
+					const operations = operationsRaw ? operationsRaw.filter(isObject) : null;
 					if (!operations) {
 						throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Operations must be an array'));
 					}
@@ -4440,6 +4457,7 @@ class WalletProviderHandler {
 
 						const generatedAddress = generatedAccount ? toAccountString(generatedAccount) : null;
 						const accountsField: unknown = isObject(publishResult) ? Reflect.get(publishResult, 'accounts') : undefined;
+						// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
 						const firstAccount = Array.isArray(accountsField) ? accountsField[0] : null;
 						const accountCandidate =
 							generatedAddress ??
@@ -4657,7 +4675,7 @@ class WalletProviderHandler {
 
 						const balances = Array.isArray(state?.balances)
 							? state.balances.map((entry) => {
-								const record = entry;
+								const record: unknown = entry;
 								const tokenRef = isObject(record) ? (record['token'] ?? record['account'] ?? record['address'] ?? null) : null;
 								const decimalPlacesRaw = isObject(record) ? record['decimalPlaces'] : undefined;
 								const decimalPlaces = typeof decimalPlacesRaw === 'number' ? Math.trunc(decimalPlacesRaw) : null;
@@ -4938,10 +4956,10 @@ class WalletProviderHandler {
 		}
 
 		// Enhanced detection for in-browser popups
-		const runtimeWithContexts = chrome.runtime as ChromeRuntimeWithContexts;
-		if (typeof runtimeWithContexts.getContexts === 'function') {
+		const getContexts = Reflect.get(chrome.runtime, 'getContexts');
+		if (isGetContexts(getContexts)) {
 			try {
-				const contexts = await runtimeWithContexts.getContexts({ contextTypes: ['POPUP'] });
+				const contexts = await getContexts({ contextTypes: ['POPUP'] });
 				if (contexts.some((context) => context.documentUrl?.startsWith(popupUrl))) {
 					return (true);
 				}
@@ -4983,10 +5001,10 @@ class WalletProviderHandler {
 	 */
 	private async hasActiveSidePanel(): Promise<boolean> {
 		// Use runtime.getContexts to detect SIDE_PANEL contexts (Chrome 116+)
-		const runtimeWithContexts = chrome.runtime as ChromeRuntimeWithContexts;
-		if (typeof runtimeWithContexts.getContexts === 'function') {
+		const getContexts = Reflect.get(chrome.runtime, 'getContexts');
+		if (isGetContexts(getContexts)) {
 			try {
-				const contexts = await runtimeWithContexts.getContexts({ contextTypes: ['SIDE_PANEL'] });
+				const contexts = await getContexts({ contextTypes: ['SIDE_PANEL'] });
 				// If any side panel context exists, it's our extension's side panel
 				if (contexts.length > 0) {
 					return (true);
@@ -5140,10 +5158,10 @@ class WalletProviderHandler {
 		}
 
 		// 8) If runtime contexts API is available, use it as an additional cross-check
-		const runtimeWithContexts = chrome.runtime as ChromeRuntimeWithContexts;
-		if (!hasMatchingUrl && typeof runtimeWithContexts.getContexts === 'function') {
+		const getContexts = Reflect.get(chrome.runtime, 'getContexts');
+		if (!hasMatchingUrl && isGetContexts(getContexts)) {
 			try {
-				const contexts = await runtimeWithContexts.getContexts({ contextTypes: ['TAB'] });
+				const contexts = await getContexts({ contextTypes: ['TAB'] });
 				for (const context of contexts) {
 					const documentUrl = context.documentUrl;
 					if (!documentUrl) { continue; }
@@ -5321,6 +5339,7 @@ class WalletProviderHandler {
 	private getNetworkNameFromChainId(chainId: string): KeetaNetworkName {
 		for (const [name, id] of Object.entries(NETWORK_CHAIN_IDS)) {
 			if (id === chainId) {
+				// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
 				return (name as KeetaNetworkName);
 			}
 		}
@@ -5613,8 +5632,11 @@ class WalletProviderHandler {
 		if (typeof error === 'string') {
 			return (error);
 		}
-		if (error && typeof error === 'object' && 'message' in error && typeof (error as { message: unknown }).message === 'string') {
-			return ((error as { message: string }).message);
+		if (isObject(error)) {
+			const message = Reflect.get(error, 'message');
+			if (typeof message === 'string') {
+				return (message);
+			}
 		}
 		return (null);
 	}
@@ -5959,7 +5981,7 @@ class WalletProviderHandler {
 				return (null);
 			}
 
-			const priceData = parsed.data[COINGECKO_KTA_ID as keyof typeof parsed.data];
+			const priceData = parsed.data.keeta;
 
 			ktaPriceCache = {
 				usd: priceData.usd,
@@ -6455,7 +6477,7 @@ class WalletProviderHandler {
 	private async getKeetaRepresentatives(): Promise<unknown[]> {
 		try {
 			const { client } = await this.getUserClient();
-			const repsRaw = (client as unknown as { representatives?: unknown }).representatives;
+			const repsRaw = isObject(client) ? Reflect.get(client, 'representatives') : undefined;
 			const representatives = Array.isArray(repsRaw) ? repsRaw : [];
 
 			return (representatives.map((rep) => {
@@ -6464,7 +6486,7 @@ class WalletProviderHandler {
 					isObject(record) ? record.representative : rep
 				);
 				const endpoint = isObject(record) && typeof record.url === 'string' ? record.url : undefined;
-				const weightValue = isObject(record) ? (record as { weight?: unknown }).weight : undefined;
+				const weightValue = isObject(record) ? Reflect.get(record, 'weight') : undefined;
 
 				return ({
 					representative: representativeAddress,
@@ -7039,7 +7061,8 @@ class WalletProviderHandler {
 			if (!this.isOriginAllowlisted(origin)) {
 				mutated = true;
 				if (isObject(record)) {
-					const disallowedCapabilities = extractCapabilityKeys((record as { capabilities?: unknown }).capabilities);
+					const capabilities = Reflect.get(record, 'capabilities');
+					const disallowedCapabilities = extractCapabilityKeys(capabilities);
 					if (disallowedCapabilities.length > 0) {
 						disallowedOrigins.push({ origin, capabilities: disallowedCapabilities });
 					}
@@ -7052,9 +7075,10 @@ class WalletProviderHandler {
 				continue;
 			}
 
-			const approvedAtRaw = (record as { approvedAt?: unknown }).approvedAt;
-			const lastUsedRaw = (record as { lastUsed?: unknown }).lastUsed;
-			const approvedRaw = (record as { approved?: unknown }).approved;
+
+			const approvedAtRaw = Reflect.get(record, 'approvedAt');
+			const lastUsedRaw = Reflect.get(record, 'lastUsed');
+			const approvedRaw = Reflect.get(record, 'approved');
 
 			const approvedAt =
 				typeof approvedAtRaw === 'number' && Number.isFinite(approvedAtRaw) ? approvedAtRaw : now;
@@ -7067,8 +7091,9 @@ class WalletProviderHandler {
 
 			let isApproved = Boolean(approvedRaw);
 
+			const capabilitiesRaw = Reflect.get(record, 'capabilities');
 			const { grants: capabilities, mutated: capabilitiesMutated, revoked } = this.sanitizeCapabilityGrants(
-				(record as { capabilities?: unknown }).capabilities,
+				capabilitiesRaw,
 				now
 			);
 

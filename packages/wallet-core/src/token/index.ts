@@ -2,5 +2,5 @@
  * Token Utilities
  */
 
-export * from './metadata';
-export * from './metadata-budget';
+export * from './metadata.js';
+export * from './metadata-budget.js';

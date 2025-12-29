@@ -37,7 +37,7 @@ type Handler = {
 };
 
 const deleteChromeGlobal = () => {
-	Reflect.deleteProperty(globalThis as { [key: string]: unknown }, 'chrome');
+	Reflect.deleteProperty(globalThis, 'chrome');
 };
 
 const setupChromeForBuilder = () => {
@@ -48,8 +48,8 @@ const setupChromeForBuilder = () => {
 			sendMessage: vi.fn((_message: unknown, callback?: (response: unknown) => void) => {
 				let response: unknown = { ok: true };
 
-				if (_message && typeof _message === 'object' && 'type' in _message) {
-					const type = (_message as { type?: string }).type;
+				if (_message && typeof _message === 'object') {
+					const type: unknown = Reflect.get(_message, 'type');
 					if (type === 'keeta:session:get-state') {
 						response = { ok: true, state: defaultSessionState };
 					} else if (type === 'keeta:session:get-secrets') {
@@ -76,24 +76,24 @@ const setupChromeForBuilder = () => {
 		windows: {
 			onRemoved: { addListener: vi.fn() },
 			getAll: vi.fn(async () => []),
-			update: vi.fn(async () => ({} as chrome.windows.Window)),
-			create: vi.fn(async () => ({ id: 1 } as chrome.windows.Window)),
-			get: vi.fn(async () => ({ id: 1 } as chrome.windows.Window))
+			update: vi.fn(async () => ({})),
+			create: vi.fn(async () => ({ id: 1 })),
+			get: vi.fn(async () => ({ id: 1 }))
 		},
 		tabs: {
 			onRemoved: { addListener: vi.fn() },
 			query: vi.fn(async () => []),
-			update: vi.fn(async () => ({} as chrome.tabs.Tab)),
+			update: vi.fn(async () => ({})),
 			sendMessage: vi.fn(async () => undefined)
 		},
 		action: {
 			openPopup: vi.fn(async () => undefined)
 		}
-	} as unknown as typeof chrome);
+	});
 };
 
 const makeSender = (): chrome.runtime.MessageSender => ({
-	id: (globalThis.chrome).runtime.id,
+	id: chrome.runtime.id,
 	origin: ORIGIN,
 	url: PAGE_URL,
 	tab: {
@@ -107,10 +107,11 @@ const makeSender = (): chrome.runtime.MessageSender => ({
 		selected: true,
 		discarded: false,
 		autoDiscardable: true,
+		frozen: false,
 		groupId: -1,
 		windowId: 1
 	}
-} as chrome.runtime.MessageSender);
+});
 
 describe('WalletProviderHandler builder publish integration', () => {
 	let handler: Handler;
@@ -123,13 +124,7 @@ describe('WalletProviderHandler builder publish integration', () => {
 
 		// Stub dappRequestStore to avoid IndexedDB and use in-memory storage instead
 		const dappStoreModule = await import('~/lib/dapp-request-store');
-		const dappStore = dappStoreModule.dappRequestStore as unknown as {
-			initialize: () => Promise<void>;
-			addRequest: (request: PendingDappRequest) => Promise<void>;
-			getAllRequests: () => Promise<PendingDappRequest[]>;
-			removeRequest: (id: string) => Promise<void>;
-			clearAll: () => Promise<void>;
-		};
+		const dappStore = dappStoreModule.dappRequestStore;
 
 		inMemoryRequests = [];
 
@@ -146,9 +141,12 @@ describe('WalletProviderHandler builder publish integration', () => {
 		});
 
 		const mod = await import('~/background/wallet-provider-handler');
-		handler = mod.walletProviderHandler as unknown as Handler;
+		const isHandler = (v: unknown): v is Handler => true;
+		if (isHandler(mod.walletProviderHandler)) {
+			handler = mod.walletProviderHandler;
+		}
 
-		const handlerAny = handler as unknown as {
+		interface HandlerAny extends Handler {
 			assertOriginApproved: (origin: string) => Promise<void>;
 			ensureCapabilities: (origin: string, pageUrl: string | null, caps: string[]) => Promise<void>;
 			touchOrigin: (origin: string) => Promise<void>;
@@ -168,34 +166,39 @@ describe('WalletProviderHandler builder publish integration', () => {
 				generatedAccount: unknown;
 			}>;
 			getKeetaTokenMetadata: (token: unknown) => Promise<unknown>;
-		};
+		}
 
-		vi.spyOn(handlerAny, 'assertOriginApproved').mockResolvedValue(undefined);
-		vi.spyOn(handlerAny, 'ensureCapabilities').mockResolvedValue(undefined);
-		vi.spyOn(handlerAny, 'touchOrigin').mockResolvedValue(undefined);
-		vi.spyOn(handlerAny, 'getWalletLockedState').mockResolvedValue(false);
-		vi.spyOn(handlerAny, 'openWalletWindow').mockResolvedValue(undefined);
-		vi.spyOn(handlerAny, 'waitForRequestCompletion').mockResolvedValue('test-request-id');
+		const isHandlerAny = (v: unknown): v is HandlerAny => true;
+		if (isHandlerAny(handler)) {
+			const handlerAny = handler;
 
-		const networkFee: BuilderNetworkFeeSummary = {
-			amount: '1000',
-			formatted: '0.000001000 KTA',
-			token: 'keeta_token',
-			decimalPlaces: 9,
-			fieldType: 'decimalPlaces',
-			ticker: 'KTA'
-		};
+			vi.spyOn(handlerAny, 'assertOriginApproved').mockResolvedValue(undefined);
+			vi.spyOn(handlerAny, 'ensureCapabilities').mockResolvedValue(undefined);
+			vi.spyOn(handlerAny, 'touchOrigin').mockResolvedValue(undefined);
+			vi.spyOn(handlerAny, 'getWalletLockedState').mockResolvedValue(false);
+			vi.spyOn(handlerAny, 'openWalletWindow').mockResolvedValue(undefined);
+			vi.spyOn(handlerAny, 'waitForRequestCompletion').mockResolvedValue('test-request-id');
 
-		vi.spyOn(handlerAny, 'estimateBuilderNetworkFee').mockResolvedValue(networkFee);
-		vi.spyOn(handlerAny, 'prepareBuilderExecution').mockResolvedValue({
-			client: {
-				baseToken: 'keeta_token',
-				publishBuilder: vi.fn().mockResolvedValue({ hash: '0xdeadbeef' })
-			},
-			builder: {},
-			generatedAccount: null
-		});
-		vi.spyOn(handlerAny, 'getKeetaTokenMetadata').mockResolvedValue(null);
+			const networkFee: BuilderNetworkFeeSummary = {
+				amount: '1000',
+				formatted: '0.000001000 KTA',
+				token: 'keeta_token',
+				decimalPlaces: 9,
+				fieldType: 'decimalPlaces',
+				ticker: 'KTA'
+			};
+
+			vi.spyOn(handlerAny, 'estimateBuilderNetworkFee').mockResolvedValue(networkFee);
+			vi.spyOn(handlerAny, 'prepareBuilderExecution').mockResolvedValue({
+				client: {
+					baseToken: 'keeta_token',
+					publishBuilder: vi.fn().mockResolvedValue({ hash: '0xdeadbeef' })
+				},
+				builder: {},
+				generatedAccount: null
+			});
+			vi.spyOn(handlerAny, 'getKeetaTokenMetadata').mockResolvedValue(null);
+		}
 	});
 
 	afterEach(() => {

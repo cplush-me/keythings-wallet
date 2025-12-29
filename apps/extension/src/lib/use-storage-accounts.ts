@@ -164,65 +164,66 @@ const resolveInfoText = (value: unknown): string | null => {
 
 const resolveEntityAddress = (entity: unknown): string => {
 	if (typeof entity === 'string') {
-		return(entity);
+		return (entity);
 	}
 
-	if (entity && typeof entity === 'object') {
-		const withAddress = entity as {
-			publicKeyString?: { toString?: () => string };
-			toString?: () => string;
-		};
+	const isWithAddress = (v: unknown): v is {
+		publicKeyString?: { toString?: () => string };
+		toString?: () => string;
+	} => typeof v === 'object' && v !== null;
 
-		const publicKey = withAddress.publicKeyString?.toString?.();
+	if (isWithAddress(entity)) {
+		const publicKey = entity.publicKeyString?.toString?.();
 		if (typeof publicKey === 'string' && publicKey.trim()) {
-			return(publicKey);
+			return (publicKey);
 		}
 
-		const stringified = withAddress.toString?.();
+		const stringified = entity.toString?.();
 		if (typeof stringified === 'string') {
 			const trimmed = stringified.trim();
 			if (trimmed && trimmed !== '[object Object]') {
-				return(trimmed);
+				return (trimmed);
 			}
 		}
 	}
 
-	return('');
+	return ('');
 };
 
 const validateStorageAccounts = (rows: StorageAccountRow[]): StorageAccountRow[] => {
 	const parsed = StorageAccountsSchema.safeParse(rows);
 	if (!parsed.success) {
 		secureLogger.debug('storageAccounts.validationFailed');
-		return([]);
+		return ([]);
 	}
-	return(parsed.data);
+	return (parsed.data);
 };
 
 const fetchStorageAccounts = async (
 	client: UserClient,
 	accountAddress: string
 ): Promise<StorageAccountRow[]> => {
-	const lowLevel = client as typeof client & ClientWithStorageInfo;
+	const isClientWithStorageInfo = (v: unknown): v is ClientWithStorageInfo =>
+		typeof v === 'object' && v !== null && 'listACLsByPrincipalWithInfo' in v;
 
-	if (lowLevel.listACLsByPrincipalWithInfo) {
+	if (isClientWithStorageInfo(client)) {
 		try {
-			const method = lowLevel.listACLsByPrincipalWithInfo;
+			const method = client.listACLsByPrincipalWithInfo;
 			if (typeof method !== 'function') {
 				secureLogger.warn('listACLsByPrincipalWithInfo is not a function in storage accounts fetch.');
-				return([]);
+				return ([]);
 			}
-			const rows = await method.call(lowLevel, accountAddress);
-			return(rows
+			const rows = await method.call(client, accountAddress);
+			return (rows
 				.filter((row) => {
 					try {
 						const isStorageMethod = row.entity?.isStorage;
 						if (typeof isStorageMethod !== 'function') {
-							return(false);
+							return (false);
 						}
-						return(isStorageMethod.call(row.entity));
+						return (isStorageMethod.call(row.entity));
 					} catch {
-						return(false);
+						return (false);
 					}
 				})
 				.map((acl) => {
@@ -236,21 +237,22 @@ const fetchStorageAccounts = async (
 					const distributed = total - held;
 					const name = resolveInfoText(info?.name) ?? `Storage ${entityAddress.slice(0, 8)}...`;
 
-					return({
+					const result: StorageAccountRow = {
 						address: entityAddress,
 						name,
 						supply: total,
 						distributed,
 						held,
 						metadata: info?.metadata
-					} as StorageAccountRow);
+					};
+					return (result);
 				}));
 		} catch (fetchError) {
 			secureLogger.error('Storage accounts listACLsByPrincipalWithInfo failed.', {
 				name: fetchError instanceof Error ? fetchError.name : 'UnknownError',
 				message: fetchError instanceof Error ? fetchError.message : String(fetchError)
 			});
-			return([]);
+			return ([]);
 		}
 	}
 
@@ -258,37 +260,49 @@ const fetchStorageAccounts = async (
 	const storageACLs = acls.filter((acl: StorageACLRow) => {
 		try {
 			const { entity } = acl;
-			if (!entity || typeof entity !== 'object') {
-				return(false);
+			const isStorageEntity = (v: unknown): v is { isStorage: () => boolean } => {
+				if (typeof v !== 'object' || v === null) { return (false); }
+				const s: unknown = Reflect.get(v, 'isStorage');
+				return (typeof s === 'function');
+			};
+
+			if (isStorageEntity(entity)) {
+				return (entity.isStorage());
 			}
-			const candidate = entity as { isStorage?: () => boolean };
-			return(typeof candidate.isStorage === 'function' ? candidate.isStorage() : false);
+			return (false);
 		} catch {
-			return(false);
+			return (false);
 		}
 	});
 
-	return(storageACLs.map((acl: StorageACLRow) => {
+	return (storageACLs.map((acl: StorageACLRow) => {
 		const { entity } = acl;
 		const entityAddress = resolveEntityAddress(entity);
 
-		const rawInfo =
-			entity && typeof entity === 'object' && 'info' in entity
-				? (entity as { info?: unknown }).info
-				: undefined;
+		const isHasInfo = (v: unknown): v is { info: unknown } =>
+			typeof v === 'object' && v !== null && 'info' in v;
+
+		const rawInfo = isHasInfo(entity) ? entity.info : undefined;
 
 		const parsedInfo = StorageInfoSchema.safeParse(rawInfo ?? {});
 		const info = parsedInfo.success ? parsedInfo.data : {};
 
-		const rawName = resolveInfoText(info.name) ?? resolveInfoText((rawInfo as { name?: unknown })?.name);
+		const isWithName = (v: unknown): v is { name: unknown } =>
+			typeof v === 'object' && v !== null && 'name' in v;
+
+		const rawName = resolveInfoText(info.name) ?? (isWithName(rawInfo) ? resolveInfoText(rawInfo.name) : null);
+
+		const isWithDescription = (v: unknown): v is { description: unknown } =>
+			typeof v === 'object' && v !== null && 'description' in v;
+
 		const rawDescription =
-			resolveInfoText(info.description) ?? resolveInfoText((rawInfo as { description?: unknown })?.description);
+			resolveInfoText(info.description) ?? (isWithDescription(rawInfo) ? resolveInfoText(rawInfo.description) : null);
 
 		const displayName = rawDescription ?? rawName ?? '';
 		const description = rawDescription ?? rawName ?? '';
 		const metadata = deriveMetadata(info.metadata);
 
-		return({
+		const result: StorageAccountRow = {
 			address: entityAddress,
 			name: displayName,
 			description,
@@ -301,7 +315,8 @@ const fetchStorageAccounts = async (
 					? acl.permissions?.base?.flags.includes('STORAGE_CAN_HOLD')
 					: false
 			}
-		} as StorageAccountRow);
+		};
+		return (result);
 	}));
 };
 

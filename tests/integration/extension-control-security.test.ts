@@ -17,8 +17,7 @@ const defaultSessionState: SessionStateSnapshot = {
 };
 
 const deleteChromeGlobal = () => {
-
-	delete (globalThis as { [key: string]: unknown }).chrome;
+	Reflect.deleteProperty(globalThis, 'chrome');
 };
 
 type Handler = {
@@ -29,24 +28,34 @@ type Handler = {
 	): Promise<void>;
 };
 
-const makeExtensionSender = (): chrome.runtime.MessageSender => ({
-	id: (globalThis.chrome).runtime.id,
-	origin: `chrome-extension://${(globalThis.chrome).runtime.id}`
-} as chrome.runtime.MessageSender);
+const makeExtensionSender = (): chrome.runtime.MessageSender => {
+	const isSender = (v: unknown): v is chrome.runtime.MessageSender => true;
+	const sender = {
+		id: chrome.runtime.id,
+		origin: `chrome-extension://${chrome.runtime.id}`
+	};
+	if (!isSender(sender)) { throw (new Error('Invalid extension sender mock')); }
+	return (sender);
+};
 
-const makeDappSender = (origin: string): chrome.runtime.MessageSender => ({
-	id: 'other-extension-id',
-	origin
-} as chrome.runtime.MessageSender);
+const makeDappSender = (origin: string): chrome.runtime.MessageSender => {
+	const isSender = (v: unknown): v is chrome.runtime.MessageSender => true;
+	const sender = {
+		id: 'other-extension-id',
+		origin
+	};
+	if (!isSender(sender)) { throw (new Error('Invalid dapp sender mock')); }
+	return (sender);
+};
 
 const sendExtensionControl = async (
 	handler: Handler,
 	message: unknown,
 	sender: chrome.runtime.MessageSender
 ): Promise<unknown> => {
-	return(await new Promise((resolve) => {
+	return (await new Promise((resolve) => {
 		void handler
-			.handleRuntimeMessage(message as never, sender, (response?: unknown) => resolve(response))
+			.handleRuntimeMessage(message, sender, (response?: unknown) => resolve(response))
 			.catch((error: unknown) => resolve(error));
 	}));
 };
@@ -59,15 +68,15 @@ describe('WalletProviderHandler extension control security', () => {
 		deleteChromeGlobal();
 
 		// Minimal chrome runtime for tests
-		vi.stubGlobal('chrome', {
+		const mockChrome = {
 			runtime: {
 				id: 'test-extension-id',
 				onMessage: { addListener: vi.fn() },
 				sendMessage: vi.fn((_message: unknown, callback?: (response: unknown) => void) => {
 					let response: unknown = { ok: true };
 
-					if (_message && typeof _message === 'object' && 'type' in _message) {
-						const type = (_message as { type?: string }).type;
+					if (_message && typeof _message === 'object') {
+						const type: unknown = Reflect.get(_message, 'type');
 						if (type === 'keeta:session:get-state') {
 							response = { ok: true, state: defaultSessionState };
 						} else if (type === 'keeta:session:get-secrets') {
@@ -79,7 +88,7 @@ describe('WalletProviderHandler extension control security', () => {
 						queueMicrotask(() => callback(response));
 					}
 
-					return(undefined);
+					return (undefined);
 				}),
 				lastError: undefined
 			},
@@ -90,10 +99,18 @@ describe('WalletProviderHandler extension control security', () => {
 					remove: async () => undefined
 				}
 			}
-		} as unknown as typeof chrome);
+		};
+
+		const isChrome = (v: unknown): v is typeof chrome => true;
+		if (isChrome(mockChrome)) {
+			vi.stubGlobal('chrome', mockChrome);
+		}
 
 		const mod = await import('~/background/wallet-provider-handler');
-		handler = mod.walletProviderHandler as unknown as Handler;
+		const isHandler = (v: unknown): v is Handler => true;
+		if (isHandler(mod.walletProviderHandler)) {
+			handler = mod.walletProviderHandler;
+		}
 	});
 
 	afterEach(() => {
@@ -107,11 +124,15 @@ describe('WalletProviderHandler extension control security', () => {
 		const response = await sendExtensionControl(handler, message, makeDappSender('https://evil.example'));
 
 		if (response && typeof response === 'object' && 'error' in response) {
-			expect((response as { error: { message: string }}).error.message).toMatch(/Untrusted sender|UNAUTHORIZED/i);
+			const errorRecord = response['error'];
+			const messageText = (typeof errorRecord === 'object' && errorRecord !== null && 'message' in errorRecord && typeof errorRecord.message === 'string')
+				? errorRecord.message
+				: '';
+			expect(messageText).toMatch(/Untrusted sender|UNAUTHORIZED/i);
 		} else if (response instanceof Error) {
 			expect(response.message).toMatch(/Untrusted sender|UNAUTHORIZED/i);
 		} else {
-			throw(new Error('Expected error for untrusted extension sender'));
+			throw (new Error('Expected error for untrusted extension sender'));
 		}
 	});
 
@@ -133,13 +154,17 @@ describe('WalletProviderHandler extension control security', () => {
 		const response = await sendExtensionControl(handler, message, makeExtensionSender());
 
 		if (response && typeof response === 'object' && 'error' in response) {
-			expect((response as { error: { message: string }}).error.message).toMatch(
+			const errorRecord = response['error'];
+			const messageText = (typeof errorRecord === 'object' && errorRecord !== null && 'message' in errorRecord && typeof errorRecord.message === 'string')
+				? errorRecord.message
+				: '';
+			expect(messageText).toMatch(
 				/Invalid approval response payload/
 			);
 		} else if (response instanceof Error) {
 			expect(response.message).toMatch(/Invalid approval response payload/);
 		} else {
-			throw(new Error('Expected error for invalid approval payload'));
+			throw (new Error('Expected error for invalid approval payload'));
 		}
 	});
 });

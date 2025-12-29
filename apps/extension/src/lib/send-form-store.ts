@@ -209,7 +209,9 @@ export const setSendField = <K extends keyof SendFormState>(
 	field: K,
 	value: SendFormState[K]
 ): void => {
-	store.setState({ [field]: value } as Partial<SendFormState>);
+	const update: Partial<SendFormState> = {};
+	update[field] = value;
+	store.setState(update);
 };
 
 /**

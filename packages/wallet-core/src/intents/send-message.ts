@@ -1,7 +1,7 @@
 
 import { z } from 'zod';
-import { Account } from '../keeta-sdk';
-import type { BuilderPlan } from './builder-plan';
+import { Account } from '../keeta-sdk.js';
+import type { BuilderPlan } from './builder-plan.js';
 
 export const SendMessageIntentSchema = z.object({
 	kind: z.literal('sendMessage'),

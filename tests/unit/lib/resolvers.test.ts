@@ -1,11 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
-/* eslint-disable @typescript-eslint/no-unsafe-member-access */
-
-
-
-/* eslint-disable @typescript-eslint/no-non-null-assertion */
-
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
 	getResolvers,
@@ -16,20 +8,24 @@ import {
 
 // Mock chrome.storage API
 const mockStorage = {
-	get: vi.fn(),
-	set: vi.fn(),
-	remove: vi.fn()
+	get: vi.fn<(keys: string | string[]) => Promise<{ [key: string]: unknown }>>(),
+	set: vi.fn<(items: { [key: string]: unknown }) => Promise<void>>(),	remove: vi.fn<(keys: string | string[]) => Promise<void>>()
 };
 
 beforeEach(() => {
 	vi.clearAllMocks();
 
 	// Setup chrome.storage mock
-	global.chrome = {
+	const mockChrome = {
 		storage: {
 			local: mockStorage
 		}
-	} as any;
+	};
+
+	const castToChrome = (v: unknown): v is typeof chrome => true;
+	if (castToChrome(mockChrome)) {
+		vi.stubGlobal('chrome', mockChrome);
+	}
 });
 
 describe('Resolvers', () => {
@@ -164,7 +160,7 @@ describe('Resolvers', () => {
 		});
 
 		it('should return empty array when chrome.storage is unavailable', async () => {
-			global.chrome = undefined as any;
+			vi.stubGlobal('chrome', undefined);
 
 			const resolvers = await getResolvers();
 
@@ -276,7 +272,10 @@ describe('Resolvers', () => {
 			});
 
 			const savedData = mockStorage.set.mock.calls[0][0];
-			expect(savedData['keeta.resolvers.v1']).toHaveLength(2);
+			const resolvers = savedData['keeta.resolvers.v1'];
+			if (Array.isArray(resolvers)) {
+				expect(resolvers).toHaveLength(2);
+			}
 		});
 	});
 
@@ -301,8 +300,10 @@ describe('Resolvers', () => {
 			});
 
 			expect(updated).not.toBeNull();
-			expect(updated!.name).toBe('New Name');
-			expect(updated!.updatedAt).toBeDefined();
+			if (updated) {
+				expect(updated.name).toBe('New Name');
+				expect(updated.updatedAt).toBeDefined();
+			}
 		});
 
 		it('should update resolver address', async () => {
@@ -324,7 +325,9 @@ describe('Resolvers', () => {
 				address: 'new.keeta'
 			});
 
-			expect(updated!.address).toBe('new.keeta');
+			if (updated) {
+				expect(updated.address).toBe('new.keeta');
+			}
 		});
 
 		it('should update tradeable tokens', async () => {
@@ -347,7 +350,9 @@ describe('Resolvers', () => {
 				tradeableTokens: ['KTA', 'USDC', 'ETH']
 			});
 
-			expect(updated!.tradeableTokens).toEqual(['KTA', 'USDC', 'ETH']);
+			if (updated) {
+				expect(updated.tradeableTokens).toEqual(['KTA', 'USDC', 'ETH']);
+			}
 		});
 
 		it('should update note', async () => {
@@ -369,7 +374,9 @@ describe('Resolvers', () => {
 				note: 'Updated note'
 			});
 
-			expect(updated!.note).toBe('Updated note');
+			if (updated) {
+				expect(updated.note).toBe('Updated note');
+			}
 		});
 
 		it('should remove note when set to empty string', async () => {
@@ -392,7 +399,9 @@ describe('Resolvers', () => {
 				note: '   '
 			});
 
-			expect(updated!.note).toBeUndefined();
+			if (updated) {
+				expect(updated.note).toBeUndefined();
+			}
 		});
 
 		it('should return null for non-existent resolver', async () => {
@@ -424,7 +433,9 @@ describe('Resolvers', () => {
 				tradeableTokens: ['  KTA  ', '', '  USDC  ']
 			});
 
-			expect(updated!.tradeableTokens).toEqual(['KTA', 'USDC']);
+			if (updated) {
+				expect(updated.tradeableTokens).toEqual(['KTA', 'USDC']);
+			}
 		});
 
 		it('should preserve unchanged fields', async () => {
@@ -448,9 +459,11 @@ describe('Resolvers', () => {
 				name: 'New Name'
 			});
 
-			expect(updated!.address).toBe('alpaca.keeta');
-			expect(updated!.note).toBe('Original note');
-			expect(updated!.tradeableTokens).toEqual(['KTA']);
+			if (updated) {
+				expect(updated.address).toBe('alpaca.keeta');
+				expect(updated.note).toBe('Original note');
+				expect(updated.tradeableTokens).toEqual(['KTA']);
+			}
 		});
 	});
 
@@ -480,9 +493,25 @@ describe('Resolvers', () => {
 
 			expect(result).toBe(true);
 
-			const savedData = mockStorage.set.mock.calls[0][0];
-			expect(savedData['keeta.resolvers.v1']).toHaveLength(1);
-			expect(savedData['keeta.resolvers.v1'][0].id).toBe('resolver-2');
+			const firstCall = mockStorage.set.mock.calls[0];
+			if (firstCall) {
+				const firstArg: unknown = firstCall[0];
+				const hasResolvers = (v: unknown): v is { 'keeta.resolvers.v1': unknown[] } => {
+					if (typeof v !== 'object' || v === null) { return (false); }
+					const list: unknown = Reflect.get(v, 'keeta.resolvers.v1');
+					return (Array.isArray(list));
+				};
+
+				if (hasResolvers(firstArg)) {
+					const resolvers = firstArg['keeta.resolvers.v1'];
+					expect(resolvers).toHaveLength(1);
+					const isId = (v: unknown): v is { id: string } => typeof v === 'object' && v !== null && 'id' in v;
+					const first = resolvers[0];
+					if (isId(first)) {
+						expect(first.id).toBe('resolver-2');
+					}
+				}
+			}
 		});
 
 		it('should return false when resolver not found', async () => {

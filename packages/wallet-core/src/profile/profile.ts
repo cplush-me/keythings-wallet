@@ -1,10 +1,19 @@
 import type { UserClient } from '@keetanetwork/keetanet-client';
 import { z } from 'zod';
 
-import { Account, type GenericAccount } from '../keeta-sdk';
-import { METADATA_CHAR_LIMIT } from '../token/metadata-budget';
-import { decodeBase64, encodeBase64 } from '../utils/base64';
-import { safeParseJson, safeParseJsonSimple } from '../utils/safe-json';
+import { Account, type GenericAccount } from '../keeta-sdk.js';
+import { METADATA_CHAR_LIMIT } from '../token/metadata-budget.js';
+import { decodeBase64, encodeBase64 } from '../utils/base64.js';
+import { safeParseJson, safeParseJsonSimple } from '../utils/safe-json.js';
+
+function isObject(value: unknown): value is { [key: string]: unknown } {
+	return (typeof value === 'object' && value !== null && !Array.isArray(value));
+}
+
+function isGenericAccount(value: unknown): value is GenericAccount {
+
+	return (!!value && !!Account.isInstance && Account.isInstance(value));
+}
 
 export type ProfileAvatar = {
 	format: 'svg' | 'webp';
@@ -122,20 +131,20 @@ export function parseProfileMetadata(metadataStr?: string | null): ProfileMetada
 		return (strict.data);
 	}
 
-	const fallbackRecord = parsed as { displayName?: unknown; name?: unknown; avatar?: unknown };
-	const displayName =
-		typeof fallbackRecord.displayName === 'string'
-			? fallbackRecord.displayName
-			: typeof fallbackRecord.name === 'string'
-				? fallbackRecord.name
-				: null;
+	// Fallback for legacy format
+	const hasKeys = isObject(parsed);
+	if (hasKeys) {
+		const dn = Reflect.get(parsed, 'displayName');
+		const n = Reflect.get(parsed, 'name');
+		const displayName = typeof dn === 'string' ? dn : (typeof n === 'string' ? n : null);
 
-	if (displayName) {
-		return ({
-			v: '1',
-			displayName,
-			avatar: undefined
-		});
+		if (displayName) {
+			return ({
+				v: '1',
+				displayName,
+				avatar: undefined
+			});
+		}
 	}
 
 	return (null);
@@ -149,17 +158,23 @@ export async function getProfileInfo(client: UserClient): Promise<ProfileInfo> {
 		rawMetadata: undefined
 	};
 
-	const account = (client as unknown as { account?: GenericAccount | null | undefined }).account;
+	const accountCandidate = Reflect.get(client, 'account');
+	const account = isGenericAccount(accountCandidate) ? accountCandidate : null;
+
 	if (!account) {
 		return (defaultProfile);
 	}
 
 	try {
-		const state = (await client.state({ account })) as {
-			info?: { name?: string; description?: string; metadata?: string };
-		};
+		const state = await client.state({ account });
+		if (!isObject(state)) {
+			return (defaultProfile);
+		}
 
-		const info = state.info ?? {};
+		const info = Reflect.get(state, 'info');
+		if (!isObject(info)) {
+			return (defaultProfile);
+		}
 		const bio = typeof info.description === 'string' ? info.description : '';
 		const rawMetadata = typeof info.metadata === 'string' ? info.metadata : undefined;
 		const profileMeta = parseProfileMetadata(rawMetadata);
@@ -190,17 +205,21 @@ export async function getProfileInfoForAddress(client: UserClient, address: stri
 
 	let accountToQuery: GenericAccount;
 	try {
-		accountToQuery = Account.fromPublicKeyString(address) as GenericAccount;
+		accountToQuery = Account.fromPublicKeyString(address);
 	} catch {
 		return (defaultProfile);
 	}
 
 	try {
-		const state = (await client.state({ account: accountToQuery })) as {
-			info?: { name?: string; description?: string; metadata?: string };
-		};
+		const state = await client.state({ account: accountToQuery });
+		if (!isObject(state)) {
+			return (defaultProfile);
+		}
 
-		const info = state.info ?? {};
+		const info = Reflect.get(state, 'info');
+		if (!isObject(info)) {
+			return (defaultProfile);
+		}
 		const bio = typeof info.description === 'string' ? info.description : '';
 		const rawMetadata = typeof info.metadata === 'string' ? info.metadata : undefined;
 		const profileMeta = parseProfileMetadata(rawMetadata);
@@ -263,7 +282,7 @@ export function buildProfileUpdateIntent(input: BuildProfileUpdateInput & { acco
 	});
 }
 
-const ProfileMetadataRecordSchema = z.record(z.string(), z.unknown());
+const ProfileMetadataRecordSchema = z.object({}).catchall(z.unknown());
 
 export function parseProfileMetadataFromChain(metadataStr?: string | null): ProfileMetadata | null {
 	if (!metadataStr) {

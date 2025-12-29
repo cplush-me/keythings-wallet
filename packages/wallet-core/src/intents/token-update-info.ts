@@ -1,15 +1,15 @@
 import { z } from 'zod';
 
-import { encodeBase64 } from '../utils/base64';
-import type { MetadataRecord } from '../token/metadata';
-import { parseTokenMetadata } from '../token/metadata';
+import { encodeBase64 } from '../utils/base64.js';
+import type { MetadataRecord } from '../token/metadata.js';
+import { parseTokenMetadata } from '../token/metadata.js';
 import {
 	PermissionsAcceptedInputSchema,
 	toPermissionFlagNames,
 	type PermissionFlagNames
-} from '../keeta-sdk';
+} from '../keeta-sdk.js';
 
-import type { BuilderPlan } from './builder-plan';
+import type { BuilderPlan } from './builder-plan.js';
 
 export type TokenUpdateInfoIntent = {
 	kind: 'tokenUpdateInfo';
@@ -44,9 +44,10 @@ export type TokenMetadataV2 = z.infer<typeof TokenMetadataV2Schema>;
 
 const ensureRecord = (value: unknown): MetadataRecord | null => {
 	if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-		return(null);
+		return (null);
 	}
-	return(value as MetadataRecord);
+	// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+	return (value as MetadataRecord);
 };
 
 export type BuildTokenUpdateInfoInput = {
@@ -62,10 +63,10 @@ export function buildTokenUpdateInfoBundle(input: BuildTokenUpdateInfoInput): { 
 	const name = input.name.trim();
 	const ticker = input.ticker.trim();
 	if (!name) {
-		throw(new Error('Token name is required'));
+		throw (new Error('Token name is required'));
 	}
 	if (!ticker) {
-		throw(new Error('Token ticker is required'));
+		throw (new Error('Token ticker is required'));
 	}
 
 	let metadata: { [key: string]: unknown } = {};
@@ -130,20 +131,20 @@ export function buildTokenUpdateInfoBundle(input: BuildTokenUpdateInfoInput): { 
 		]
 	};
 
-	return({ intent, plan });
+	return ({ intent, plan });
 }
 
 export function parseTokenMetadataV2(metadataBase64?: string | null): TokenMetadataV2 | null {
 	if (!metadataBase64) {
-		return(null);
+		return (null);
 	}
 
 	const raw = parseTokenMetadata(metadataBase64);
 	const record = ensureRecord(raw);
 	if (!record) {
-		return(null);
+		return (null);
 	}
 
 	const parsed = TokenMetadataV2Schema.safeParse(record);
-	return(parsed.success ? parsed.data : null);
+	return (parsed.success ? parsed.data : null);
 }

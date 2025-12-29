@@ -4,8 +4,8 @@
  */
 
 import { z } from 'zod';
-import { decodeBase64 } from '../utils/base64';
-import { safeParseJson } from '../utils/safe-json';
+import { decodeBase64 } from '../utils/base64.js';
+import { safeParseJson } from '../utils/safe-json.js';
 
 export type MetadataRecord = { [key: string]: unknown };
 

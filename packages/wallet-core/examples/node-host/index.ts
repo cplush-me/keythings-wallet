@@ -25,16 +25,26 @@ const DEFAULT_STORE: JsonStoreShape = { kv: {}, secure: {}};
 
 const resolveStorePath = (): string => path.join(process.cwd(), '.wallet-core-store.json');
 
+const isJsonStoreShape = (val: unknown): val is JsonStoreShape => {
+	if (typeof val !== 'object' || val === null) {return (false);}
+	const kv = Reflect.get(val, 'kv');
+	const secure = Reflect.get(val, 'secure');
+	return (typeof kv === 'object' && kv !== null && typeof secure === 'object' && secure !== null);
+};
+
 async function readStore(): Promise<JsonStoreShape> {
 	try {
 		const file = await fs.readFile(resolveStorePath(), 'utf8');
-		return(JSON.parse(file) as JsonStoreShape);
+		const parsed: unknown = JSON.parse(file);
+		return (isJsonStoreShape(parsed) ? parsed : DEFAULT_STORE);
 	} catch (error: unknown) {
-		const maybeError = error as { code?: unknown };
-		if (maybeError && typeof maybeError.code === 'string' && maybeError.code === 'ENOENT') {
-			return(DEFAULT_STORE);
+		if (typeof error === 'object' && error !== null) {
+			const code = Reflect.get(error, 'code');
+			if (typeof code === 'string' && code === 'ENOENT') {
+				return (DEFAULT_STORE);
+			}
 		}
-		throw(error);
+		throw (error);
 	}
 }
 
@@ -46,9 +56,9 @@ class JsonFileStorageAdapter implements StorageAdapter {
 	private cache: JsonStoreShape | null = null;
 
 	private async ensure(): Promise<JsonStoreShape> {
-		if (this.cache) {return(this.cache);}
+		if (this.cache) { return (this.cache); }
 		this.cache = await readStore();
-		return(this.cache);
+		return (this.cache);
 	}
 
 	private async persist(): Promise<void> {
@@ -60,7 +70,7 @@ class JsonFileStorageAdapter implements StorageAdapter {
 
 	async get(key: string): Promise<unknown> {
 		const store = await this.ensure();
-		return(store.kv[key]);
+		return (store.kv[key]);
 	}
 
 	async set(key: string, value: unknown): Promise<void> {
@@ -84,13 +94,13 @@ class JsonFileSecureStorageAdapter implements SecureStorageAdapter {
 	}
 
 	private async getStore(): Promise<JsonStoreShape> {
-		return(await readStore());
+		return (await readStore());
 	}
 
 	async get(key: string): Promise<Uint8Array | null> {
 		const store = await this.getStore();
 		const base64 = store.secure[key];
-		return(base64 ? Uint8Array.from(Buffer.from(base64, 'base64')) : null);
+		return (base64 ? Uint8Array.from(Buffer.from(base64, 'base64')) : null);
 	}
 
 	async set(key: string, value: Uint8Array): Promise<void> {
@@ -108,14 +118,14 @@ class JsonFileSecureStorageAdapter implements SecureStorageAdapter {
 
 class NodeCryptoAdapter implements CryptoAdapter {
 	async randomBytes(length: number): Promise<Uint8Array> {
-		return(crypto.randomBytes(length));
+		return (crypto.randomBytes(length));
 	}
 }
 
 class NodeNetworkAdapter implements NetworkAdapter {
 	async fetch(input: string | URL | Request, init?: NetworkRequestInit) {
 		const response = await fetch(input, init);
-		return({
+		return ({
 			ok: response.ok,
 			status: response.status,
 			json: () => response.json(),
@@ -127,7 +137,7 @@ class NodeNetworkAdapter implements NetworkAdapter {
 
 class EchoMessagingAdapter implements MessagingAdapter {
 	async send(request: { method: string; params?: unknown }): Promise<unknown> {
-		return({ method: request.method, params: request.params ?? null });
+		return ({ method: request.method, params: request.params ?? null });
 	}
 }
 
@@ -146,7 +156,7 @@ async function bootstrapWalletCore(): Promise<WalletCoreInstance> {
 			console.log('[wallet-core event]', event);
 		}
 	});
-	return(walletCore);
+	return (walletCore);
 }
 
 async function main() {

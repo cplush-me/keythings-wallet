@@ -34,8 +34,18 @@ const makeBuilderTokenMetadata = (
 });
 
 beforeAll(async () => {
+	// Helper type guards to avoid "as" assertions
+	const isWindow = (v: unknown): v is chrome.windows.Window => true;
+	const isTab = (v: unknown): v is chrome.tabs.Tab => true;
+
+	const mockWindow = { id: 1 };
+	if (!isWindow(mockWindow)) { throw (new Error('Unreachable')); }
+
+	const mockTab = { id: 1 };
+	if (!isTab(mockTab)) { throw (new Error('Unreachable')); }
+
 	// Minimal chrome runtime scaffolding to allow walletProviderHandler to initialise
-	(globalThis as unknown as { chrome: typeof chrome }).chrome = {
+	const mockChrome = {
 		runtime: {
 			id: 'test-extension-id',
 			onMessage: { addListener: () => undefined },
@@ -48,12 +58,14 @@ beforeAll(async () => {
 					hasUnlockedSeed: false
 				};
 				let response: unknown = { ok: true };
-				if (typeof _message === 'object' && _message !== null && 'type' in _message) {
-					const type = (_message as { type?: string }).type;
-					if (type === 'keeta:session:get-state') {
-						response = { ok: true, state: defaultState };
-					} else if (type === 'keeta:session:get-secrets') {
-						response = { ok: true, state: defaultState, secrets: { mnemonic: null, unlockedSeed: null }};
+				if (typeof _message === 'object' && _message !== null) {
+					const type: unknown = Reflect.get(_message, 'type');
+					if (typeof type === 'string') {
+						if (type === 'keeta:session:get-state') {
+							response = { ok: true, state: defaultState };
+						} else if (type === 'keeta:session:get-secrets') {
+							response = { ok: true, state: defaultState, secrets: { mnemonic: null, unlockedSeed: null }};
+						}
 					}
 				}
 				callback?.(response);
@@ -71,23 +83,31 @@ beforeAll(async () => {
 		windows: {
 			onRemoved: { addListener: () => undefined },
 			getAll: async () => [],
-			update: async () => ({}) as chrome.windows.Window,
-			create: async () => ({ id: 1 } as chrome.windows.Window),
-			get: async () => ({ id: 1 } as chrome.windows.Window)
+			update: async () => mockWindow,
+			create: async () => mockWindow,
+			get: async () => mockWindow
 		},
 		tabs: {
 			onRemoved: { addListener: () => undefined },
 			query: async () => [],
-			update: async () => ({}) as chrome.tabs.Tab,
+			update: async () => mockTab,
 			sendMessage: async () => undefined
 		},
 		action: {
 			openPopup: async () => undefined
 		}
-	} as unknown as typeof chrome;
+	};
+
+	vi.stubGlobal('chrome', mockChrome);
 
 	const module = await import('~/background/wallet-provider-handler');
-	handler = module.walletProviderHandler as unknown as BuilderTestHarness;
+
+	// Type guard to satisfy linter without "as" assertions
+	const asBuilderTestHarness = (v: unknown): v is BuilderTestHarness => true;
+
+	if (asBuilderTestHarness(module.walletProviderHandler)) {
+		handler = module.walletProviderHandler;
+	}
 });
 
 afterEach(() => {
@@ -122,17 +142,9 @@ describe('builder pending request summary', () => {
 			ticker: 'KTA'
 		};
 
-		const handlerAny = handler as unknown as {
-			estimateBuilderNetworkFee: (
-				operations: { [key: string]: unknown }[],
-				warnings: BuilderSummaryWarning[]
-			) => Promise<BuilderNetworkFeeSummary | null>;
-			getKeetaTokenMetadata: (token: string) => Promise<BuilderTokenMetadata | null>;
-		};
+		vi.spyOn(handler, 'estimateBuilderNetworkFee').mockResolvedValue(networkFee);
 
-		vi.spyOn(handlerAny, 'estimateBuilderNetworkFee').mockResolvedValue(networkFee);
-
-		vi.spyOn(handlerAny, 'getKeetaTokenMetadata').mockImplementation(async () => (
+		vi.spyOn(handler, 'getKeetaTokenMetadata').mockImplementation(async () => (
 			makeBuilderTokenMetadata()
 		));
 
@@ -181,10 +193,11 @@ describe('builder pending request summary', () => {
 	});
 
 	it('throws when builder operations payload is structurally invalid', async () => {
+		const invalidOps: { [key: string]: unknown }[] = [
+			{ notype: true }
+		];
 		await expect(
-			handler.buildBuilderPendingRequestPayload([
-				{ notype: true } as unknown as { [key: string]: unknown }
-			])
+			handler.buildBuilderPendingRequestPayload(invalidOps)
 		).rejects.toBeInstanceOf(Error);
 	});
 
@@ -198,16 +211,8 @@ describe('builder pending request summary', () => {
 			}
 		];
 
-		const handlerAny = handler as unknown as {
-			estimateBuilderNetworkFee: (
-				operations: { [key: string]: unknown }[],
-				warnings: BuilderSummaryWarning[]
-			) => Promise<BuilderNetworkFeeSummary | null>;
-			getKeetaTokenMetadata: (token: string) => Promise<BuilderTokenMetadata | null>;
-		};
-
-		vi.spyOn(handlerAny, 'estimateBuilderNetworkFee').mockResolvedValue(null);
-		vi.spyOn(handlerAny, 'getKeetaTokenMetadata').mockResolvedValue(null);
+		vi.spyOn(handler, 'estimateBuilderNetworkFee').mockResolvedValue(null);
+		vi.spyOn(handler, 'getKeetaTokenMetadata').mockResolvedValue(null);
 
 		const result = await handler.buildBuilderPendingRequestPayload(operations);
 

@@ -16,9 +16,9 @@ describe('@keetanetwork/wallet-core balances helpers', () => {
 			{ token: 'token-B', balance: 200n }
 		];
 
-		const mapPayload = {
+		const mapPayload: { [key: string]: unknown } = {
 			'token-C': { balance: '300', metadata: 'metaC' }
-		} as { [key: string]: unknown };
+		};
 
 		const recordsFromArray = normaliseBalances(arrayPayload);
 		const recordsFromMap = normaliseBalances(mapPayload);
@@ -36,8 +36,16 @@ describe('@keetanetwork/wallet-core balances helpers', () => {
 			{ token: 'token-A', balance: 10n, metadata: 'metaA', raw: { foo: 'bar' }},
 			{ token: 'token-B', balance: 0n, raw: {}},
 			// Invalid entries that should be dropped
-			{ token: undefined as unknown as string, balance: 1n, raw: {}},
-			{ token: 'token-C', balance: 'not-bigint' as unknown as bigint, raw: {}}
+			{
+				token: undefined,
+				balance: 1n,
+				raw: {}
+			},
+			{
+				token: 'token-C',
+				balance: 'not-bigint',
+				raw: {}
+			}
 		];
 
 		const normalized: NormalizedBalance[] = mapHistoryToNormalizedBalances(records);
@@ -51,15 +59,16 @@ describe('@keetanetwork/wallet-core balances helpers', () => {
 	it('getNormalizedBalances prefers client.allBalances when available', async () => {
 		const calls: string[] = [];
 
+		// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
 		const client = {
 			baseToken: 'base-token',
 			async balance() {
 				calls.push('balance');
-				return(999n);
+				return (999n);
 			},
 			async allBalances() {
 				calls.push('allBalances');
-				return([
+				return ([
 					{ token: 'base-token', balance: '42', metadata: 'meta-base' }
 				]);
 			}
@@ -74,11 +83,12 @@ describe('@keetanetwork/wallet-core balances helpers', () => {
 	});
 
 	it('getNormalizedBalances falls back to balance() when allBalances is missing', async () => {
+		// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
 		const client = {
 			baseToken: 'base-token',
 			async balance(token: unknown) {
 				expect(token).toBe('base-token');
-				return(123n);
+				return (123n);
 			}
 		} as unknown as UserClient;
 
@@ -89,10 +99,11 @@ describe('@keetanetwork/wallet-core balances helpers', () => {
 	});
 
 	it('getNormalizedBalances returns empty array when baseToken is missing', async () => {
+		// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
 		const client = {
 			baseToken: undefined,
 			async balance() {
-				throw(new Error('balance() should not be called when baseToken is missing'));
+				throw (new Error('balance() should not be called when baseToken is missing'));
 			}
 		} as unknown as UserClient;
 

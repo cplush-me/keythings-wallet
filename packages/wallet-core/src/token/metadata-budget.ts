@@ -1,4 +1,4 @@
-import { encodeBase64 } from '../utils/base64';
+import { encodeBase64 } from '../utils/base64.js';
 
 export const METADATA_CHAR_LIMIT = 5464;
 

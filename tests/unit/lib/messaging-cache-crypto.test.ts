@@ -44,17 +44,19 @@ describe('messaging-cache-crypto', () => {
 
 	beforeEach(async () => {
 		sessionStore = new Map<string, unknown>();
-		const storageArea = makeStorageArea(sessionStore);
+		const storageAreaMock = makeStorageArea(sessionStore);
 
-		vi.stubGlobal(
-			'chrome',
-			{
-				storage: {
-					session: storageArea,
-					local: storageArea
-				}
-			} as unknown as typeof chrome
-		);
+		const mockChrome = {
+			storage: {
+				session: storageAreaMock,
+				local: storageAreaMock
+			}
+		};
+
+		const isChrome = (v: unknown): v is typeof chrome => true;
+		if (isChrome(mockChrome)) {
+			vi.stubGlobal('chrome', mockChrome);
+		}
 
 		await clearMessagingCacheKey();
 	});
@@ -150,14 +152,17 @@ describe('messaging-cache-crypto', () => {
 
 describe('messaging-cache-crypto without session storage', () => {
 	beforeEach(async () => {
-		vi.stubGlobal(
-			'chrome',
-			{
-				storage: {
-					local: makeStorageArea(new Map<string, unknown>())
-				}
-			} as unknown as typeof chrome
-		);
+		const storageAreaMock = makeStorageArea(new Map<string, unknown>());
+		const mockChrome = {
+			storage: {
+				local: storageAreaMock
+			}
+		};
+
+		const isChrome = (v: unknown): v is typeof chrome => true;
+		if (isChrome(mockChrome)) {
+			vi.stubGlobal('chrome', mockChrome);
+		}
 		await clearMessagingCacheKey();
 	});
 

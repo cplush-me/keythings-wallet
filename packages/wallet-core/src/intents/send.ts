@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-import { Account, type GenericAccount, type TokenAddress } from '../keeta-sdk';
+import { Account, type GenericAccount, type TokenAddress } from '../keeta-sdk.js';
 
-import type { BuilderPlan } from './builder-plan';
+import type { BuilderPlan } from './builder-plan.js';
 
 export type SendIntent = {
 	kind: 'send';
@@ -28,30 +28,30 @@ export function buildSendBundle(input: BuildSendInput): { intent: SendIntent; pl
 	const tokenAddress = input.tokenAddress.trim();
 
 	if (!toAddress) {
-		throw(new Error('Recipient address is required'));
+		throw (new Error('Recipient address is required'));
 	}
 	if (!tokenAddress) {
-		throw(new Error('Token address is required'));
+		throw (new Error('Token address is required'));
 	}
 	if (input.amount <= 0n) {
-		throw(new Error('Amount must be greater than 0'));
+		throw (new Error('Amount must be greater than 0'));
 	}
 
 	// Validate address shapes by attempting to parse.
 	try {
 		Account.fromPublicKeyString(toAddress);
 	} catch {
-		throw(new Error('Recipient address is invalid'));
+		throw (new Error('Recipient address is invalid'));
 	}
 
 	try {
 		const token = Account.fromPublicKeyString(tokenAddress);
 		if (token.keyType !== Account.AccountKeyAlgorithm.TOKEN) {
-			throw(new Error('Provided token identifier is not a token account'));
+			throw (new Error('Provided token identifier is not a token account'));
 		}
 	} catch (error) {
 		const message = error instanceof Error ? error.message : 'Token address is invalid';
-		throw(new Error(message));
+		throw (new Error(message));
 	}
 
 	const memo = input.memo?.trim();
@@ -81,7 +81,7 @@ export function buildSendBundle(input: BuildSendInput): { intent: SendIntent; pl
 		]
 	};
 
-	return({ intent, plan });
+	return ({ intent, plan });
 }
 
 export function resolveSendPlanAccounts(plan: {
@@ -91,21 +91,22 @@ export function resolveSendPlanAccounts(plan: {
 }): { recipient: GenericAccount; token: TokenAddress; amount: bigint } {
 	const amountParsed = AmountStringSchema.safeParse(plan.amount);
 	if (!amountParsed.success) {
-		throw(new Error('Amount is invalid'));
+		throw (new Error('Amount is invalid'));
 	}
 
 	let amount: bigint;
 	try {
 		amount = BigInt(amountParsed.data);
 	} catch {
-		throw(new Error('Amount is invalid'));
+		throw (new Error('Amount is invalid'));
 	}
 
-	const recipient = Account.fromPublicKeyString(plan.toAddress) as GenericAccount;
+	const recipient = Account.fromPublicKeyString(plan.toAddress);
 	const tokenParsed = Account.fromPublicKeyString(plan.tokenAddress);
 	if (tokenParsed.keyType !== Account.AccountKeyAlgorithm.TOKEN) {
-		throw(new Error('Provided token identifier is not a token account'));
+		throw (new Error('Provided token identifier is not a token account'));
 	}
 
-	return({ recipient, token: tokenParsed as TokenAddress, amount });
+	// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+	return ({ recipient, token: tokenParsed as TokenAddress, amount });
 }

@@ -32,12 +32,17 @@ async function runNetworkLeakTest(): Promise<void> {
 	const { sessionController } = await import('../../../apps/extension/src/background/session-controller');
 	const capturedBodies: unknown[] = [];
 
-	globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+	const mockFetch = async (_input: RequestInfo | URL, init?: RequestInit) => {
 		if (init?.body) {
 			capturedBodies.push(init.body);
 		}
-		return(new Response('ok'));
-	}) as typeof fetch;
+		return (new Response('ok'));
+	};
+
+	const isFetch = (v: unknown): v is typeof fetch => true;
+	if (isFetch(mockFetch)) {
+		Reflect.set(globalThis, 'fetch', mockFetch);
+	}
 
 	// Simulate a full session lifecycle with unlock
 	await sessionController.saveSession('keeta_address', 'test', 'deadbeef', 'test mnemonic', 'wallet-id');
@@ -88,7 +93,7 @@ async function runLoggerLeakTest(): Promise<void> {
 }
 
 async function main(): Promise<void> {
-	globalThis.chrome = {
+	const mockChrome = {
 		runtime: {
 			id: 'test-extension-id',
 			onMessage: { addListener: () => undefined }
@@ -105,7 +110,12 @@ async function main(): Promise<void> {
 			create: () => undefined,
 			onAlarm: { addListener: () => undefined }
 		}
-	} as unknown as typeof chrome;
+	};
+
+	const isChrome = (v: unknown): v is typeof chrome => true;
+	if (isChrome(mockChrome)) {
+		Reflect.set(globalThis, 'chrome', mockChrome);
+	}
 
 	await runNetworkLeakTest();
 	await runLoggerLeakTest();

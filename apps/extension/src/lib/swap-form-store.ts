@@ -134,7 +134,9 @@ export const setSwapField = <K extends keyof SwapFormState>(
 	field: K,
 	value: SwapFormState[K]
 ): void => {
-	store.setState({ [field]: value } as Partial<SwapFormState>);
+	const update: Partial<SwapFormState> = {};
+	update[field] = value;
+	store.setState(update);
 };
 
 /**

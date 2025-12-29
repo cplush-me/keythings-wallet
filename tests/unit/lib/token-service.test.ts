@@ -6,7 +6,7 @@
 
 /* eslint-disable @typescript-eslint/unbound-method */
 
-import { describe, it, expect, vi, type Mock, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
 	createDefaultTokenInfo,
 	processTokenMetadata,
@@ -304,7 +304,7 @@ describe('Token Service', () => {
 		});
 
 		it('should return empty object when no cache entry', async () => {
-			(db.tokenInfoCache.get as unknown as Mock).mockResolvedValue(null);
+			vi.mocked(db.tokenInfoCache.get).mockResolvedValue(null);
 
 			const result = await hydrateTokenInfoFromCache('cache-key');
 
@@ -326,7 +326,7 @@ describe('Token Service', () => {
 				updatedAt: Date.now()
 			};
 
-			(db.tokenInfoCache.get as unknown as Mock).mockResolvedValue(cachedData);
+			vi.mocked(db.tokenInfoCache.get).mockResolvedValue(cachedData);
 
 			const result = await hydrateTokenInfoFromCache('test-key');
 
@@ -348,7 +348,7 @@ describe('Token Service', () => {
 				updatedAt: Date.now()
 			};
 
-			(db.tokenInfoCache.get as unknown as Mock).mockResolvedValue(invalidData);
+			vi.mocked(db.tokenInfoCache.get).mockResolvedValue(invalidData);
 
 			const result = await hydrateTokenInfoFromCache('test-key-2'); // Different key
 
@@ -358,7 +358,7 @@ describe('Token Service', () => {
 		});
 
 		it('should handle database errors gracefully', async () => {
-			(db.tokenInfoCache.get as unknown as Mock).mockRejectedValue(new Error('DB error'));
+			vi.mocked(db.tokenInfoCache.get).mockRejectedValue(new Error('DB error'));
 
 			const result = await hydrateTokenInfoFromCache('test-key-3'); // Different key
 
@@ -366,7 +366,7 @@ describe('Token Service', () => {
 		});
 
 		it('should return empty object on database error', async () => {
-			(db.tokenInfoCache.get as unknown as Mock).mockRejectedValue(new Error('DB error'));
+			vi.mocked(db.tokenInfoCache.get).mockRejectedValue(new Error('DB error'));
 
 			const result = await hydrateTokenInfoFromCache('test-key-4'); // Different key to avoid cache
 
@@ -380,7 +380,7 @@ describe('Token Service', () => {
 				updatedAt: Date.now()
 			};
 
-			(db.tokenInfoCache.get as unknown as Mock).mockResolvedValue(cachedData);
+			vi.mocked(db.tokenInfoCache.get).mockResolvedValue(cachedData);
 
 			const result = await hydrateTokenInfoFromCache('test-key-5'); // Different key
 
@@ -390,7 +390,7 @@ describe('Token Service', () => {
 
 	describe('persistTokenInfoToCache', () => {
 		it('should persist token info to IndexedDB', async () => {
-			(db.tokenInfoCache.put as unknown as Mock).mockResolvedValue(undefined as never);
+			vi.mocked(db.tokenInfoCache.put).mockResolvedValue('dummy-key');
 
 			const tokenInfo: TokenInfoMap = {
 				'token1': {
@@ -413,7 +413,7 @@ describe('Token Service', () => {
 		});
 
 		it('should not throw on database errors', () => {
-			(db.tokenInfoCache.put as unknown as Mock).mockRejectedValue(new Error('DB error'));
+			vi.mocked(db.tokenInfoCache.put).mockRejectedValue(new Error('DB error'));
 
 			const tokenInfo: TokenInfoMap = {
 				'token1': {
@@ -429,13 +429,13 @@ describe('Token Service', () => {
 		});
 
 		it('should include timestamp in cache entry', () => {
-			(db.tokenInfoCache.put as unknown as Mock).mockResolvedValue(undefined as never);
+			vi.mocked(db.tokenInfoCache.put).mockResolvedValue('dummy-key');
 
 			const tokenInfo: TokenInfoMap = {};
 
 			persistTokenInfoToCache('cache-key', tokenInfo);
 
-			const callArgs = (db.tokenInfoCache.put as unknown as Mock).mock.calls[0][0];
+			const callArgs = vi.mocked(db.tokenInfoCache.put).mock.calls[0][0];
 			expect(callArgs.updatedAt).toBeTypeOf('number');
 			expect(callArgs.updatedAt).toBeGreaterThan(0);
 		});

@@ -4,9 +4,9 @@ import {
 	Account,
 	toPermissionFlagNames,
 	type PermissionFlagNames
-} from '../keeta-sdk';
+} from '../keeta-sdk.js';
 
-import type { BuilderPlan } from './builder-plan';
+import type { BuilderPlan } from './builder-plan.js';
 
 export type UpdatePermissionsMethod = 'ADD' | 'SUBTRACT' | 'SET';
 

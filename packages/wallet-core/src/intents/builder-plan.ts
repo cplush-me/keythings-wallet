@@ -9,10 +9,10 @@ import {
 	toPermissionFlagNames,
 	type PermissionFlagNames,
 	type PermissionsInstance
-} from '../keeta-sdk';
+} from '../keeta-sdk.js';
 
-import type { GenericAccount, TokenAddress } from '../keeta-sdk';
-import { resolveSendPlanAccounts } from './send';
+import type { GenericAccount, TokenAddress } from '../keeta-sdk.js';
+import { resolveSendPlanAccounts } from './send.js';
 
 export type BuilderPlanUpdateAccountsOp = {
 	op: 'updateAccounts';
@@ -193,12 +193,12 @@ const AmountStringSchema = z.string().regex(/^-?\d+$/, 'Amount must be a base-10
 const resolveAmountBigInt = (value: string): bigint => {
 	const parsed = AmountStringSchema.safeParse(value);
 	if (!parsed.success) {
-		throw(new Error('Amount is invalid'));
+		throw (new Error('Amount is invalid'));
 	}
 	try {
-		return(BigInt(parsed.data));
+		return (BigInt(parsed.data));
 	} catch {
-		throw(new Error('Amount is invalid'));
+		throw (new Error('Amount is invalid'));
 	}
 };
 
@@ -207,21 +207,21 @@ const isAccountInstance = (value: unknown): value is GenericAccount =>
 
 const extractGeneratedAccount = (pending: unknown): GenericAccount | null => {
 	if (!pending) {
-		return(null);
+		return (null);
 	}
 
 	if (isAccountInstance(pending)) {
-		return(pending);
+		return (pending);
 	}
 
-	if (typeof pending === 'object' && pending !== null && 'account' in pending) {
-		const maybeAccount = (pending as { account?: unknown }).account;
+	if (typeof pending === 'object' && pending !== null) {
+		const maybeAccount: unknown = Reflect.get(pending, 'account');
 		if (isAccountInstance(maybeAccount)) {
-			return(maybeAccount);
+			return (maybeAccount);
 		}
 	}
 
-	return(null);
+	return (null);
 };
 
 export function applyBuilderPlan<TAccount, TSigner = TAccount>(
@@ -231,14 +231,14 @@ export function applyBuilderPlan<TAccount, TSigner = TAccount>(
 ): void {
 	const validated = BuilderPlanSchema.safeParse(plan);
 	if (!validated.success) {
-		throw(new Error('Invalid builder plan'));
+		throw (new Error('Invalid builder plan'));
 	}
 
 	for (const operation of validated.data.ops) {
 		switch (operation.op) {
 			case 'updateAccounts': {
 				if (typeof builder.updateAccounts !== 'function') {
-					throw(new Error('Builder does not support updateAccounts'));
+					throw (new Error('Builder does not support updateAccounts'));
 				}
 				const signer = operation.signerRef ? context.signer : undefined;
 				builder.updateAccounts({ account: context.account, signer });
@@ -246,23 +246,23 @@ export function applyBuilderPlan<TAccount, TSigner = TAccount>(
 			}
 			case 'setInfo': {
 				if (typeof builder.setInfo !== 'function') {
-					throw(new Error('Builder does not support setInfo'));
+					throw (new Error('Builder does not support setInfo'));
 				}
 				const signer = operation.signerRef ? context.signer : undefined;
 
 				const resolveAccount = (): TAccount => {
 					if (operation.accountRef === 'account') {
-						return(context.account);
+						return (context.account);
 					}
 					if (!context.target) {
-						throw(new Error('Builder plan requires target account but none provided'));
+						throw (new Error('Builder plan requires target account but none provided'));
 					}
-					return(context.target);
+					return (context.target);
 				};
 
 				const defaultPermission = (() => {
 					if (operation.info.defaultPermissionInput === undefined) {
-						return(undefined);
+						return (undefined);
 					}
 
 					const fallbackFlags: PermissionFlagNames = ['ACCESS'];
@@ -270,22 +270,24 @@ export function applyBuilderPlan<TAccount, TSigner = TAccount>(
 					if (tupleParsed.success) {
 						const tupleFlags = tupleParsed.data[0];
 						const offsets = tupleParsed.data[1];
+						const emptyFlags: PermissionFlagNames = [];
 						const flags = tupleFlags.length === 0
-							? ([] as PermissionFlagNames)
+							? emptyFlags
 							: (toPermissionFlagNames(tupleFlags) ?? fallbackFlags);
-						return(ensurePermissions([flags, offsets]));
+						return (ensurePermissions([flags, offsets]));
 					}
 
 					const flagsParsed = z.array(z.string()).safeParse(operation.info.defaultPermissionInput);
 					if (flagsParsed.success) {
 						const rawFlags = flagsParsed.data;
 						if (rawFlags.length === 0) {
-							return(ensurePermissions([] as PermissionFlagNames));
+							const emptyFlags: PermissionFlagNames = [];
+							return (ensurePermissions(emptyFlags));
 						}
-						return(ensurePermissions(toPermissionFlagNames(rawFlags) ?? fallbackFlags));
+						return (ensurePermissions(toPermissionFlagNames(rawFlags) ?? fallbackFlags));
 					}
 
-					return(ensurePermissions(fallbackFlags));
+					return (ensurePermissions(fallbackFlags));
 				})();
 
 				builder.setInfo(
@@ -301,7 +303,7 @@ export function applyBuilderPlan<TAccount, TSigner = TAccount>(
 			}
 			case 'send': {
 				if (typeof builder.send !== 'function') {
-					throw(new Error('Builder does not support send'));
+					throw (new Error('Builder does not support send'));
 				}
 
 				const { recipient, token, amount } = resolveSendPlanAccounts({
@@ -310,67 +312,83 @@ export function applyBuilderPlan<TAccount, TSigner = TAccount>(
 					amount: operation.amount
 				});
 
-				const maybeSetMemo = (builder as { setMemo?: (value: string) => void }).setMemo;
-				const hasSetMemo = typeof maybeSetMemo === 'function';
+				const isBuilderWithMemo = (v: unknown): v is { setMemo(memo: string): void } =>
+					typeof v === 'object' && v !== null && 'setMemo' in v;
 
-				const fourthArg = (!hasSetMemo && operation.memo) ? operation.memo : operation.external;
+				const fourthArg = (!isBuilderWithMemo(builder) && operation.memo) ? operation.memo : operation.external;
 				builder.send(recipient, amount, token, fourthArg);
 
-				if (operation.memo && hasSetMemo) {
-					maybeSetMemo.call(builder, operation.memo);
+				if (operation.memo && isBuilderWithMemo(builder)) {
+					builder.setMemo(operation.memo);
 				}
 				break;
 			}
 			case 'updatePermissions': {
 				if (typeof builder.updatePermissions !== 'function') {
-					throw(new Error('Builder does not support updatePermissions'));
+					throw (new Error('Builder does not support updatePermissions'));
 				}
 
 				const principal = (() => {
 					if (operation.principalRef === 'signer') {
 						const signer = context.signer;
 						if (!signer) {
-							throw(new Error('Builder plan requires signer principal but none provided'));
+							throw (new Error('Builder plan requires signer principal but none provided'));
 						}
-						if (!(Account.isInstance?.(signer) ?? false)) {
-							throw(new Error('Builder plan signer principal is invalid'));
+
+						const isGenericAccount = (v: unknown): v is GenericAccount =>
+							(Account.isInstance?.(v) ?? false);
+
+						if (!isGenericAccount(signer)) {
+							throw (new Error('Builder plan signer principal is invalid'));
 						}
-						return(signer as unknown as GenericAccount);
+						return (signer);
 					}
 					const address = operation.principalAddress?.trim();
 					if (!address) {
-						throw(new Error('Builder plan requires principalAddress but none provided'));
+						throw (new Error('Builder plan requires principalAddress but none provided'));
 					}
-					return(Account.fromPublicKeyString(address) as GenericAccount);
+
+					const account = Account.fromPublicKeyString(address);
+					const isGenericAccount = (v: unknown): v is GenericAccount => true;
+					if (isGenericAccount(account)) {
+						return (account);
+					}
+					throw (new Error('Failed to derive account from principalAddress'));
 				})();
 				const permissionFlags = toPermissionFlagNames(operation.permissions) ?? [];
 				const permissionSet = new Permissions(permissionFlags);
 
 				const target = (() => {
 					if (!operation.includeTarget) {
-						return(undefined);
+						return (undefined);
 					}
 					if (!operation.targetAddress) {
-						throw(new Error('Builder plan requires targetAddress but none provided'));
+						throw (new Error('Builder plan requires targetAddress but none provided'));
 					}
-					return(Account.fromPublicKeyString(operation.targetAddress) as GenericAccount);
+
+					const account = Account.fromPublicKeyString(operation.targetAddress);
+					const isGenericAccount = (v: unknown): v is GenericAccount => true;
+					if (isGenericAccount(account)) {
+						return (account);
+					}
+					return (undefined);
 				})();
 
 				const resolvedMethod = (() => {
 					switch (operation.method) {
 						case 'SET':
-							return(AdjustMethod.SET);
+							return (AdjustMethod.SET);
 						case 'SUBTRACT':
-							return(AdjustMethod.SUBTRACT);
+							return (AdjustMethod.SUBTRACT);
 						case 'ADD':
 						default:
-							return(AdjustMethod.ADD);
+							return (AdjustMethod.ADD);
 					}
 				})();
 
 				const optionsAccount = operation.accountRef === 'target' ? context.target : context.account;
 				if (operation.accountRef === 'target' && !context.target) {
-					throw(new Error('Builder plan requires target account but none provided'));
+					throw (new Error('Builder plan requires target account but none provided'));
 				}
 
 				builder.updatePermissions(
@@ -385,11 +403,11 @@ export function applyBuilderPlan<TAccount, TSigner = TAccount>(
 			case 'generateIdentifier':
 			case 'computeBlocks':
 			case 'modifyTokenSupply': {
-				throw(new Error('Builder plan contains async-only operations. Use applyBuilderPlanAsync.'));
+				throw (new Error('Builder plan contains async-only operations. Use applyBuilderPlanAsync.'));
 			}
 			default: {
 				const exhaustive: never = operation;
-				throw(new Error(`Unsupported builder plan op: ${String(exhaustive)}`));
+				throw (new Error(`Unsupported builder plan op: ${String(exhaustive)}`));
 			}
 		}
 	}
@@ -402,7 +420,7 @@ export async function applyBuilderPlanAsync<TSigner = GenericAccount>(
 ): Promise<BuilderPlanContext<GenericAccount, TSigner>> {
 	const validated = BuilderPlanSchema.safeParse(plan);
 	if (!validated.success) {
-		throw(new Error('Invalid builder plan'));
+		throw (new Error('Invalid builder plan'));
 	}
 
 	const state: BuilderPlanContext<GenericAccount, TSigner> = { ...context };
@@ -412,7 +430,7 @@ export async function applyBuilderPlanAsync<TSigner = GenericAccount>(
 		switch (operation.op) {
 			case 'updateAccounts': {
 				if (typeof builder.updateAccounts !== 'function') {
-					throw(new Error('Builder does not support updateAccounts'));
+					throw (new Error('Builder does not support updateAccounts'));
 				}
 				const signer = operation.signerRef ? state.signer : undefined;
 				builder.updateAccounts({ account: state.account, signer });
@@ -420,7 +438,7 @@ export async function applyBuilderPlanAsync<TSigner = GenericAccount>(
 			}
 			case 'generateIdentifier': {
 				if (typeof builder.generateIdentifier !== 'function') {
-					throw(new Error('Builder does not support generateIdentifier'));
+					throw (new Error('Builder does not support generateIdentifier'));
 				}
 
 				const algorithm = operation.algorithm === 'STORAGE'
@@ -435,7 +453,7 @@ export async function applyBuilderPlanAsync<TSigner = GenericAccount>(
 			}
 			case 'computeBlocks': {
 				if (typeof builder.computeBlocks !== 'function') {
-					throw(new Error('Builder does not support computeBlocks'));
+					throw (new Error('Builder does not support computeBlocks'));
 				}
 				await builder.computeBlocks();
 				const generated = extractGeneratedAccount(pendingGenerated);
@@ -447,18 +465,18 @@ export async function applyBuilderPlanAsync<TSigner = GenericAccount>(
 			}
 			case 'setInfo': {
 				if (typeof builder.setInfo !== 'function') {
-					throw(new Error('Builder does not support setInfo'));
+					throw (new Error('Builder does not support setInfo'));
 				}
 				const signer = operation.signerRef ? state.signer : undefined;
 
 				const account = operation.accountRef === 'target' ? state.target : state.account;
 				if (!account) {
-					throw(new Error('Builder plan requires target account but none provided'));
+					throw (new Error('Builder plan requires target account but none provided'));
 				}
 
 				const defaultPermission = (() => {
 					if (operation.info.defaultPermissionInput === undefined) {
-						return(undefined);
+						return (undefined);
 					}
 
 					const fallbackFlags: PermissionFlagNames = ['ACCESS'];
@@ -466,22 +484,24 @@ export async function applyBuilderPlanAsync<TSigner = GenericAccount>(
 					if (tupleParsed.success) {
 						const tupleFlags = tupleParsed.data[0];
 						const offsets = tupleParsed.data[1];
+						const emptyFlags: PermissionFlagNames = [];
 						const flags = tupleFlags.length === 0
-							? ([] as PermissionFlagNames)
+							? emptyFlags
 							: (toPermissionFlagNames(tupleFlags) ?? fallbackFlags);
-						return(ensurePermissions([flags, offsets]));
+						return (ensurePermissions([flags, offsets]));
 					}
 
 					const flagsParsed = z.array(z.string()).safeParse(operation.info.defaultPermissionInput);
 					if (flagsParsed.success) {
 						const rawFlags = flagsParsed.data;
 						if (rawFlags.length === 0) {
-							return(ensurePermissions([] as PermissionFlagNames));
+							const emptyFlags: PermissionFlagNames = [];
+							return (ensurePermissions(emptyFlags));
 						}
-						return(ensurePermissions(toPermissionFlagNames(rawFlags) ?? fallbackFlags));
+						return (ensurePermissions(toPermissionFlagNames(rawFlags) ?? fallbackFlags));
 					}
 
-					return(ensurePermissions(fallbackFlags));
+					return (ensurePermissions(fallbackFlags));
 				})();
 
 				builder.setInfo(
@@ -497,12 +517,12 @@ export async function applyBuilderPlanAsync<TSigner = GenericAccount>(
 			}
 			case 'modifyTokenSupply': {
 				if (typeof builder.modifyTokenSupply !== 'function') {
-					throw(new Error('Builder does not support modifyTokenSupply'));
+					throw (new Error('Builder does not support modifyTokenSupply'));
 				}
 
 				const account = operation.accountRef === 'target' ? state.target : state.account;
 				if (!account) {
-					throw(new Error('Builder plan requires target account but none provided'));
+					throw (new Error('Builder plan requires target account but none provided'));
 				}
 				builder.modifyTokenSupply(resolveAmountBigInt(operation.amount), {
 					account,
@@ -512,7 +532,7 @@ export async function applyBuilderPlanAsync<TSigner = GenericAccount>(
 			}
 			case 'send': {
 				if (typeof builder.send !== 'function') {
-					throw(new Error('Builder does not support send'));
+					throw (new Error('Builder does not support send'));
 				}
 
 				const { recipient, token, amount } = resolveSendPlanAccounts({
@@ -521,67 +541,80 @@ export async function applyBuilderPlanAsync<TSigner = GenericAccount>(
 					amount: operation.amount
 				});
 
-				const maybeSetMemo = (builder as { setMemo?: (value: string) => void }).setMemo;
-				const hasSetMemo = typeof maybeSetMemo === 'function';
+				const isBuilderWithMemo = (v: unknown): v is { setMemo(memo: string): void } =>
+					typeof v === 'object' && v !== null && 'setMemo' in v;
 
-				const fourthArg = (!hasSetMemo && operation.memo) ? operation.memo : operation.external;
+				const fourthArg = (!isBuilderWithMemo(builder) && operation.memo) ? operation.memo : operation.external;
 				builder.send(recipient, amount, token, fourthArg);
 
-				if (operation.memo && hasSetMemo) {
-					maybeSetMemo.call(builder, operation.memo);
+				if (operation.memo && isBuilderWithMemo(builder)) {
+					builder.setMemo(operation.memo);
 				}
 				break;
 			}
 			case 'updatePermissions': {
 				if (typeof builder.updatePermissions !== 'function') {
-					throw(new Error('Builder does not support updatePermissions'));
+					throw (new Error('Builder does not support updatePermissions'));
 				}
 
 				const principal = (() => {
 					if (operation.principalRef === 'signer') {
 						const signer = state.signer;
 						if (!signer) {
-							throw(new Error('Builder plan requires signer principal but none provided'));
+							throw (new Error('Builder plan requires signer principal but none provided'));
 						}
-						if (!(Account.isInstance?.(signer) ?? false)) {
-							throw(new Error('Builder plan signer principal is invalid'));
+						const isGenericAccount = (v: unknown): v is GenericAccount =>
+							(Account.isInstance?.(v) ?? false);
+
+						if (!isGenericAccount(signer)) {
+							throw (new Error('Builder plan signer principal is invalid'));
 						}
-						return(signer as unknown as GenericAccount);
+						return (signer);
 					}
 					const address = operation.principalAddress?.trim();
 					if (!address) {
-						throw(new Error('Builder plan requires principalAddress but none provided'));
+						throw (new Error('Builder plan requires principalAddress but none provided'));
 					}
-					return(Account.fromPublicKeyString(address) as GenericAccount);
+					const account = Account.fromPublicKeyString(address);
+					const isGenericAccount = (v: unknown): v is GenericAccount => true;
+					if (isGenericAccount(account)) {
+						return (account);
+					}
+					throw (new Error('Failed to derive account from principalAddress'));
 				})();
 				const permissionFlags = toPermissionFlagNames(operation.permissions) ?? [];
 				const permissionSet = new Permissions(permissionFlags);
 
 				const target = (() => {
 					if (!operation.includeTarget) {
-						return(undefined);
+						return (undefined);
 					}
 					if (!operation.targetAddress) {
-						throw(new Error('Builder plan requires targetAddress but none provided'));
+						throw (new Error('Builder plan requires targetAddress but none provided'));
 					}
-					return(Account.fromPublicKeyString(operation.targetAddress) as GenericAccount);
+					const account = Account.fromPublicKeyString(operation.targetAddress);
+					const isGenericAccount = (v: unknown): v is GenericAccount => true;
+					if (isGenericAccount(account)) {
+						return (account);
+					}
+					return (undefined);
 				})();
 
 				const resolvedMethod = (() => {
 					switch (operation.method) {
 						case 'SET':
-							return(AdjustMethod.SET);
+							return (AdjustMethod.SET);
 						case 'SUBTRACT':
-							return(AdjustMethod.SUBTRACT);
+							return (AdjustMethod.SUBTRACT);
 						case 'ADD':
 						default:
-							return(AdjustMethod.ADD);
+							return (AdjustMethod.ADD);
 					}
 				})();
 
 				const optionsAccount = operation.accountRef === 'target' ? state.target : state.account;
 				if (!optionsAccount) {
-					throw(new Error('Builder plan requires target account but none provided'));
+					throw (new Error('Builder plan requires target account but none provided'));
 				}
 
 				builder.updatePermissions(
@@ -595,10 +628,10 @@ export async function applyBuilderPlanAsync<TSigner = GenericAccount>(
 			}
 			default: {
 				const exhaustive: never = operation;
-				throw(new Error(`Unsupported builder plan op: ${String(exhaustive)}`));
+				throw (new Error(`Unsupported builder plan op: ${String(exhaustive)}`));
 			}
 		}
 	}
 
-	return(state);
+	return (state);
 }

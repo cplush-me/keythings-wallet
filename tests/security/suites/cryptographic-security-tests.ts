@@ -447,7 +447,11 @@ async function cryptographicProtocolTesting() {
 			const parsedResult = await parsed;
 			if (parsedResult.bytes) {
 				// Test account derivation
-				const account = KeetaNet.lib.Account.fromSeed(parsedResult.bytes.buffer as ArrayBuffer, 0);
+				const seedBuffer = parsedResult.bytes.buffer;
+				if (!(seedBuffer instanceof ArrayBuffer)) {
+					throw (new Error('Seed buffer is not an ArrayBuffer'));
+				}
+				const account = KeetaNet.lib.Account.fromSeed(seedBuffer, 0);
 
 				// Test public key generation
 				const publicKey = account.publicKey;

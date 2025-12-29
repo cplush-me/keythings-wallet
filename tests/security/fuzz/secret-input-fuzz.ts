@@ -162,7 +162,7 @@ const runPropertyBased = async () => {
 	const mnemonicSamples = fc.sample(
 		bytesArbitrary([...BIP39_ENTROPY_BYTE_LENGTHS]).map((entropy) => {
 			if (!isValidBip39EntropyLength(entropy.length)) {
-				return(null);
+				return (null);
 			}
 			const mnemonic = entropyToMnemonic(entropy, english);
 
@@ -170,13 +170,13 @@ const runPropertyBased = async () => {
 			// not the original BIP39 entropy, so we can't validate against expectedBytes
 			const expectedMnemonic = normaliseMnemonic(mnemonic);
 
-			return({
+			const tc: ParseTestCase = {
 				technique: 'property-based',
 				input: mnemonic,
 				note: `Valid mnemonic with ${mnemonic.split(' ').length} words`,
 				validator: (result: Awaited<ReturnType<typeof parseSecretInput>>): ValidatorResult => {
 					if (!result.mnemonic || result.mnemonic !== expectedMnemonic) {
-						return({
+						return ({
 							ok: false,
 							message: 'Normalised mnemonic was not preserved in result'
 						});
@@ -184,25 +184,26 @@ const runPropertyBased = async () => {
 
 					// Verify that seed was derived (don't compare to BIP39 entropy as they're different)
 					if (!result.bytes || result.bytes.length === 0) {
-						return({
+						return ({
 							ok: false,
 							message: 'Seed bytes should be derived from mnemonic'
 						});
 					}
 
 					if (!result.seedHex || result.seedHex.length === 0) {
-						return({
+						return ({
 							ok: false,
 							message: 'Seed hex should be present'
 						});
 					}
 
-					return({ ok: true });
+					return ({ ok: true });
 				}
-			} satisfies ParseTestCase);
+			};
+			return (tc);
 		}),
 		120
-	).filter((sample) => sample?.validator !== undefined) as ParseTestCase[];
+	).filter((sample): sample is ParseTestCase => sample !== null);
 
 	for (const sample of mnemonicSamples) {
 		await safeParse(propertySummary, {

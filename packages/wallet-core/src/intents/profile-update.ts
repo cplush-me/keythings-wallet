@@ -1,7 +1,7 @@
-import type { BuildProfileUpdateInput, ProfileUpdateIntent } from '../profile/profile';
-import { buildProfileUpdateIntent } from '../profile/profile';
+import type { BuildProfileUpdateInput, ProfileUpdateIntent } from '../profile/profile.js';
+import { buildProfileUpdateIntent } from '../profile/profile.js';
 
-import type { BuilderPlan } from './builder-plan';
+import type { BuilderPlan } from './builder-plan.js';
 
 export type ProfileUpdateBundle = {
 	intent: ProfileUpdateIntent;

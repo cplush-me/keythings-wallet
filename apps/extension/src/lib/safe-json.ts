@@ -33,10 +33,10 @@ const safeParseJsonCore = <T>(
 
 	const validation = schema.safeParse(parsed);
 	if (!validation.success) {
-		const candidate = validation as { error?: unknown };
+		const validationError = validation.error;
 		const validationMessage =
-			candidate.error instanceof Error
-				? candidate.error.message
+			validationError instanceof Error
+				? validationError.message
 				: 'failed to validate parsed JSON';
 		return ({ success: false, error: new Error(`${context}: ${validationMessage}`) });
 	}

@@ -9,24 +9,28 @@ const makeStubClient = (
 ): UserClient => {
 	const account = { publicKeyString: 'keeta_account' };
 
-	const client = {
+	const clientMock = {
 		account,
 		async history(_ignoreQuery: unknown): Promise<unknown[]> {
-			return(historyResponse);
+			return (historyResponse);
 		},
 		filterStapleOperations(voteStaples: unknown[], _ignoreOptions: { account: unknown }) {
 			// When there is no filtered map (e.g. empty history), this should not be called.
 			if (!filteredMap) {
-				throw(new Error('filterStapleOperations should not be called for empty history'));
+				throw (new Error('filterStapleOperations should not be called for empty history'));
 			}
 
 			// Ensure we received the expected staples
 			expect(Array.isArray(voteStaples)).toBe(true);
-			return(filteredMap);
+			return (filteredMap);
 		}
-	} as unknown as UserClient;
+	};
 
-	return(client);
+	const isUserClient = (v: unknown): v is UserClient => true;
+	if (isUserClient(clientMock)) {
+		return (clientMock);
+	}
+	throw (new Error('Invalid client mock'));
 };
 
 describe('@keetanetwork/wallet-core history helpers', () => {

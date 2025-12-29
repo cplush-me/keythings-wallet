@@ -7,6 +7,9 @@ import { secureLogger } from './secure-logger';
 import type { PendingDappRequest } from '../types/dapp-requests';
 import { PendingDappRequestSchema } from './dapp-request-schema';
 
+const isObject = (v: unknown): v is { [key: string]: unknown } =>
+	typeof v === 'object' && v !== null;
+
 const parsePendingDappRequest = (value: unknown): PendingDappRequest | null => {
 	if (value === null || value === undefined) {
 		return (null);
@@ -42,11 +45,16 @@ class DAppRequestStore {
 			};
 
 			request.onupgradeneeded = (event) => {
-				const db = (event.target as IDBOpenDBRequest).result;
-				if (!db.objectStoreNames.contains(this.STORE_NAME)) {
-					const store = db.createObjectStore(this.STORE_NAME, { keyPath: 'id' });
-					// Create index for expiration cleanup
-					store.createIndex('createdAt', 'createdAt', { unique: false });
+				const isIDBRequest = (v: unknown): v is IDBOpenDBRequest =>
+					v instanceof IDBOpenDBRequest;
+
+				if (isIDBRequest(event.target)) {
+					const db = event.target.result;
+					if (!db.objectStoreNames.contains(this.STORE_NAME)) {
+						const store = db.createObjectStore(this.STORE_NAME, { keyPath: 'id' });
+						// Create index for expiration cleanup
+						store.createIndex('createdAt', 'createdAt', { unique: false });
+					}
 				}
 			};
 		}));
@@ -90,15 +98,15 @@ class DAppRequestStore {
 		const transaction = this.db.transaction([this.STORE_NAME], 'readonly');
 		const store = transaction.objectStore(this.STORE_NAME);
 
-		const request = await new Promise<PendingDappRequest | null>((resolve, reject) => {
+		const request = await new Promise<unknown>((resolve, reject) => {
 			const requestGet = store.get(id);
-			requestGet.onsuccess = () => resolve((requestGet.result as PendingDappRequest | undefined) ?? null);
+			requestGet.onsuccess = () => resolve(requestGet.result ?? null);
 			requestGet.onerror = () => reject(requestGet.error ?? new Error('IndexedDB get failed'));
 		});
 
 		const parsed = parsePendingDappRequest(request);
 		if (!parsed) {
-			if (request && typeof request.id === 'string') {
+			if (isObject(request) && typeof request.id === 'string') {
 				await this.removeRequest(request.id);
 			}
 			return (null);

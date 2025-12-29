@@ -20,12 +20,15 @@ export interface NormaliseCapabilityTokenOptions {
 	readonly now?: () => number;
 }
 
+const isObject = (v: unknown): v is { [key: string]: unknown } =>
+	typeof v === 'object' && v !== null;
+
 export const normaliseCapabilityTokens = (
 	value: unknown,
 	options: NormaliseCapabilityTokenOptions = {}
 ): CapabilityToken[] => {
 	if (!Array.isArray(value)) {
-		return([]);
+		return ([]);
 	}
 
 	const now = options.now ?? (() => Date.now());
@@ -33,18 +36,18 @@ export const normaliseCapabilityTokens = (
 
 	return (value
 		.map((entry) => {
-			if (!entry || typeof entry !== 'object') {
-				return(null);
+			if (!isObject(entry)) {
+				return (null);
 			}
 
-			const record = entry as { [key: string]: unknown };
+			const record = entry;
 			const capability = record.capability;
 			const token = toTrimmedToken(record.token);
 			const grantedAt = toTimestamp(record.grantedAt) ?? currentTime;
 			const rawExpiresAt = record.expiresAt;
 
 			if (!isValidCapability(capability) || !token) {
-				return(null);
+				return (null);
 			}
 
 			if (rawExpiresAt === null) {
@@ -54,13 +57,14 @@ export const normaliseCapabilityTokens = (
 					grantedAt,
 					expiresAt: null
 				};
-				return(CapabilityTokenSchema.safeParse(candidate).success ? candidate : null);
+				const result = CapabilityTokenSchema.safeParse(candidate);
+				return (result.success ? result.data : null);
 			}
 
 			const expiresAt = toTimestamp(rawExpiresAt);
 			if (expiresAt === null || expiresAt <= currentTime) {
 				// Invalid or already expired tokens should be ignored so they cannot be cached indefinitely.
-				return(null);
+				return (null);
 			}
 
 			const candidate = {
@@ -69,7 +73,8 @@ export const normaliseCapabilityTokens = (
 				grantedAt,
 				expiresAt
 			};
-			return(CapabilityTokenSchema.safeParse(candidate).success ? candidate : null);
+			const result = CapabilityTokenSchema.safeParse(candidate);
+			return (result.success ? result.data : null);
 		})
 		.filter((entry): entry is CapabilityToken => entry !== null));
 };

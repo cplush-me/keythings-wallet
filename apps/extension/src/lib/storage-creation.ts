@@ -137,15 +137,16 @@ export async function estimateCreateStorageFee({
 		Account.fromPublicKeyString(storageAddress);
 
 		// Access the fee from the transaction builder
-		// Note: Using 'any' cast as direct property access might vary by SDK version definitions
+		// Note: Using a type guard instead of 'any' cast as direct property access might vary by SDK version definitions
 		// checking for common patterns: builder.transaction.fee or builder.fee
-		const builderc = builder as unknown as { transaction: { fee: bigint | string }};
+		const isWithFee = (v: unknown): v is { transaction: { fee: bigint | string }} =>
+			typeof v === 'object' && v !== null && 'transaction' in v;
 
-		if (builderc.transaction?.fee) {
-			return(builderc.transaction.fee.toString());
+		if (isWithFee(builder) && builder.transaction?.fee) {
+			return (builder.transaction.fee.toString());
 		}
 
-		return('0');
+		return ('0');
 	} catch (error) {
 		const message = normaliseErrorMessage(error);
 		secureLogger.warn(`Failed to estimate storage creation fee: ${message}`);

@@ -72,12 +72,12 @@ export const networkAdapter = {
         init?: { method?: string; headers?: Record<string, string>; body?: string }
     ) => {
         const response = await fetch(url, init);
-        return {
+        return ({
             ok: response.ok,
             status: response.status,
-            json: () => response.json() as Promise<unknown>,
-            text: () => response.text(),
-        };
+            json: () => (response.json()),
+            text: () => (response.text()),
+        });
     },
 };
 

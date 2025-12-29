@@ -7,7 +7,7 @@ import {
 	type HistoryPageOptions,
 	type HistoryPageResult,
 	type NormalizedBalance
-} from './keeta-sdk';
+} from './keeta-sdk.js';
 
 // Shared adapter interfaces -------------------------------------------------
 
@@ -95,8 +95,11 @@ const WalletCoreEventHandlerSchema = z.custom<WalletCoreEventHandler>(
 const isRecord = (value: unknown): value is { [key: string]: unknown } =>
 	typeof value === 'object' && value !== null;
 
-const hasFunction = (value: unknown, key: string): boolean =>
-	Boolean(value && typeof (value as { [key: string]: unknown })[key] === 'function');
+const hasFunction = (value: unknown, key: string): boolean => {
+	if (!isRecord(value)) { return (false); }
+	const maybeFn = value[key];
+	return (typeof maybeFn === 'function');
+};
 
 const StorageAdapterSchema = z.custom<StorageAdapter>((value) => {
 	if (!isRecord(value)) {
@@ -191,12 +194,14 @@ const wrapError = (error: unknown, code: WalletCoreErrorCode, message: string): 
 
 	const details: { [key: string]: unknown } = {};
 
-	if (error && typeof error === 'object') {
-		if ('code' in error && typeof (error as { code?: unknown }).code === 'string') {
-			details.causeCode = (error as { code: string }).code;
+	if (isRecord(error)) {
+		const causeCode = error['code'];
+		if (typeof causeCode === 'string') {
+			details.causeCode = causeCode;
 		}
-		if ('message' in error && typeof (error as { message?: unknown }).message === 'string') {
-			details.causeMessage = (error as { message: string }).message;
+		const causeMessage = error['message'];
+		if (typeof causeMessage === 'string') {
+			details.causeMessage = causeMessage;
 		}
 	} else if (error !== undefined) {
 		details.causeMessage = String(error);
@@ -221,10 +226,10 @@ const normalizeHistoryOptions = (options?: HistoryPageOptions): HistoryPageOptio
 };
 
 const normalizeEventInput = (event: WalletCoreEventInput): WalletCoreEvent => {
-	const candidate: WalletCoreEvent = {
+	const candidate = {
 		...event,
 		timestamp: event.timestamp ?? Date.now()
-	} as WalletCoreEvent;
+	};
 
 	const parsed = WalletCoreEventSchema.safeParse(candidate);
 	if (!parsed.success) {
@@ -456,7 +461,7 @@ export async function testNetworkAdapter(
 
 	try {
 		const payload = await response.json();
-		const isExpectedPayload = isRecord(payload) && (payload as { walletCoreTest?: unknown }).walletCoreTest === true;
+		const isExpectedPayload = isRecord(payload) && payload['walletCoreTest'] === true;
 		if (!isExpectedPayload) {
 			throw (new WalletCoreError('network', 'NetworkAdapter returned unexpected payload', {
 				payload
@@ -504,23 +509,23 @@ export async function testMessagingAdapter(
 	}
 }
 
-export * from './keeta-sdk';
+export * from './keeta-sdk.js';
 
-export * from './network';
+export * from './network.js';
 
 // Amount formatting and parsing utilities
-export * from './amount';
+export * from './amount/index.js';
 
-export * from './intents';
+export * from './intents/index.js';
 
 // Token metadata utilities
-export * from './token';
-export * from './profile';
+export * from './token/index.js';
+export * from './profile/index.js';
 
 // Messaging
-export * from './messaging/types';
-export * from './messaging/crypto';
+export * from './messaging/types.js';
+export * from './messaging/crypto.js';
 
 
 // General utilities
-export * from './utils';
+export * from './utils/index.js';

@@ -138,9 +138,14 @@ export async function hydrateStorageAccountsFromCache(cacheKey: string): Promise
 		// Deserialize and validate each entry
 		const accounts: CachedStorageRow[] = [];
 		for (const raw of rawAccounts) {
-			const deserialized = deserializeStorageRow(raw as { [key: string]: unknown });
-			if (deserialized) {
-				accounts.push(deserialized);
+			const isRecord = (v: unknown): v is { [key: string]: unknown } =>
+				typeof v === 'object' && v !== null;
+
+			if (isRecord(raw)) {
+				const deserialized = deserializeStorageRow(raw);
+				if (deserialized) {
+					accounts.push(deserialized);
+				}
 			}
 		}
 

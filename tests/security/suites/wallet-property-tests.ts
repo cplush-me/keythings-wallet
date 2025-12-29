@@ -97,23 +97,29 @@ await runProperty(
 		const malformedAcl = {
 			principal: { publicKeyString: { get: () => accountAddress }},
 			permissions: { base: { flags: { unexpected: true }}}
-		} as const;
+		};
 
 		const client = {
 			listACLsByEntity: async () => [...others, malformedAcl]
-		} as const;
+		};
 
 		const token = {
 			publicKeyString: { get: () => 'token-account' }
-		} as const;
+		};
 
-		const summary = await getTokenPermissionSummary({
-			client: client as unknown as Parameters<typeof getTokenPermissionSummary>[0]['client'],
-			token: token as unknown as Parameters<typeof getTokenPermissionSummary>[0]['token'],
-			accountAddress
-		});
+		const isClient = (v: unknown): v is Parameters<typeof getTokenPermissionSummary>[0]['client'] => true;
+		const isToken = (v: unknown): v is Parameters<typeof getTokenPermissionSummary>[0]['token'] => true;
 
-		return(!summary.hasPermissions && summary.permissions.length === 0);
+		if (isClient(client) && isToken(token)) {
+			const summary = await getTokenPermissionSummary({
+				client,
+				token,
+				accountAddress
+			});
+
+			return (!summary.hasPermissions && summary.permissions.length === 0);
+		}
+		return (false);
 	})
 );
 
@@ -141,25 +147,31 @@ await runProperty(
 			const matchingAcl = {
 				principal: { publicKeyString: accountAddress },
 				permissions: { base: { flags }}
-			} as const;
+			};
 
 			const client = {
 				listACLsByEntity: async () => [...others, matchingAcl]
-			} as const;
+			};
 
 			const token = {
 				publicKeyString: { get: () => 'token-account' }
-			} as const;
+			};
 
-			const summary = await getTokenPermissionSummary({
-				client: client as unknown as Parameters<typeof getTokenPermissionSummary>[0]['client'],
-				token: token as unknown as Parameters<typeof getTokenPermissionSummary>[0]['token'],
-				accountAddress
-			});
+			const isClient = (v: unknown): v is Parameters<typeof getTokenPermissionSummary>[0]['client'] => true;
+			const isToken = (v: unknown): v is Parameters<typeof getTokenPermissionSummary>[0]['token'] => true;
 
-			return(summary.hasPermissions &&
-        summary.permissions.every((flag: unknown) => typeof flag === 'string') &&
-        summary.permissions.length === flags.length);
+			if (isClient(client) && isToken(token)) {
+				const summary = await getTokenPermissionSummary({
+					client,
+					token,
+					accountAddress
+				});
+
+				return (summary.hasPermissions &&
+					summary.permissions.every((flag: unknown) => typeof flag === 'string') &&
+					summary.permissions.length === flags.length);
+			}
+			return (false);
 		}
 	)
 );
@@ -184,27 +196,39 @@ await runProperty(
 
 		const fakeStorage = {
 			async get() {
-				return({ 'keeta.wallets.v1': storedEntries });
+				const result: { [key: string]: unknown } = {};
+				result['keeta.wallets.v1'] = storedEntries;
+				return (result);
 			}
 		};
 
-		globalThis.chrome = {
+		const mockChrome = {
 			storage: { local: fakeStorage }
-		} as unknown as typeof chrome;
+		};
+
+		const isChrome = (v: unknown): v is typeof chrome => true;
+		if (isChrome(mockChrome)) {
+			Reflect.set(globalThis, 'chrome', mockChrome);
+		}
 
 		try {
 			const wallets = await loadWallets();
-			return(wallets.every((wallet) => {
-				const entry = wallet as { id?: unknown; name?: unknown; address?: unknown };
-				return(typeof entry.id === 'string' &&
-          entry.id.length > 0 &&
-          typeof entry.name === 'string' &&
-          entry.name.length > 0 &&
-          typeof entry.address === 'string' &&
-          entry.address.length > 0);
+			return (wallets.every((wallet) => {
+				const isWallet = (v: unknown): v is { id: string; name: string; address: string } =>
+					typeof v === 'object' && v !== null && 'id' in v && 'name' in v && 'address' in v;
+
+				if (isWallet(wallet)) {
+					return (typeof wallet.id === 'string' &&
+						wallet.id.length > 0 &&
+						typeof wallet.name === 'string' &&
+						wallet.name.length > 0 &&
+						typeof wallet.address === 'string' &&
+						wallet.address.length > 0);
+				}
+				return (false);
 			}));
 		} finally {
-			globalThis.chrome = originalChrome;
+			Reflect.set(globalThis, 'chrome', originalChrome);
 		}
 	})
 );
