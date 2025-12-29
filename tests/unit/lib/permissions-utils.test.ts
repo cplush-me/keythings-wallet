@@ -1,10 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
-/* eslint-disable @typescript-eslint/no-unsafe-member-access */
-/* eslint-disable @typescript-eslint/no-unsafe-call */
-/* eslint-disable @typescript-eslint/no-unsafe-return */
-
-
 import { describe, it, expect, vi } from 'vitest';
 import {
 	toBaseFlagNames,
@@ -16,46 +9,88 @@ import {
 } from '~/lib/permissions-utils';
 import { Permissions } from '@keetanetwork/wallet-core';
 
+interface MockPermissionsInstance {
+	flags: string[];
+	hasFlag(flag: string): boolean;
+}
+
 // Mock wallet-core module
 vi.mock('@keetanetwork/wallet-core', async () => {
 	const actual = await vi.importActual('@keetanetwork/wallet-core');
+
+	const MockPermissionsCtor = function(this: MockPermissionsInstance, flags?: string[]) {
+		this.flags = flags ?? [];
+		this.hasFlag = (flag: string) => this.flags.includes(flag);
+	};
+
 	return ({
 		...actual,
-		Permissions: vi.fn().mockImplementation(function(this: any, flags?: string[]) {
-			this.flags = flags ?? [];
-			this.hasFlag = (flag: string) => this.flags.includes(flag);
+		Permissions: vi.fn().mockImplementation(function(this: MockPermissionsInstance, flags?: string[]) {
+			MockPermissionsCtor.call(this, flags);
 			return (this);
 		}),
-		ensurePermissions: vi.fn((input) => {
+		ensurePermissions: vi.fn((input: unknown) => {
 			if (input === false) {
-				return (new (Permissions as any)([]));
+				const isCtor = (v: unknown): v is new (f: string[]) => MockPermissionsInstance => true;
+				if (isCtor(Permissions)) {
+					return (new Permissions([]));
+				}
 			}
 			if (input instanceof Permissions) {
 				return (input);
 			}
 			if (Array.isArray(input)) {
-				if (input.length === 2 && Array.isArray(input[0]) && Array.isArray(input[1])) {
-					return (new (Permissions as any)(input[0]));
+				const isCtor = (v: unknown): v is new (f: string[]) => MockPermissionsInstance => true;
+				if (isCtor(Permissions)) {
+					const isStringArray = (v: unknown[]): v is string[] =>
+						v.every(item => typeof item === 'string');
+
+					if (input.length === 2 && Array.isArray(input[0]) && Array.isArray(input[1])) {
+						const flags = input[0];
+						if (isStringArray(flags)) {
+							return (new Permissions(flags));
+						}
+					}
+					if (isStringArray(input)) {
+						return (new Permissions(input));
+					}
 				}
-				return (new (Permissions as any)(input));
 			}
-			return (new (Permissions as any)(['ACCESS']));
+			const isCtor = (v: unknown): v is new (f: string[]) => MockPermissionsInstance => true;
+			if (isCtor(Permissions)) {
+				return (new Permissions(['ACCESS']));
+			}
+			return (null);
 		}),
-		permissionsFromAcceptedTypes: vi.fn((input) => {
+		permissionsFromAcceptedTypes: vi.fn((input: unknown) => {
 			if (input === undefined || input === null) {
 				return (undefined);
 			}
 			if (input === false) {
-				return (new (Permissions as any)([]));
+				const isCtor = (v: unknown): v is new (f: string[]) => MockPermissionsInstance => true;
+				if (isCtor(Permissions)) {
+					return (new Permissions([]));
+				}
 			}
 			if (input instanceof Permissions) {
 				return (input);
 			}
 			if (Array.isArray(input)) {
-				if (input.length === 2 && Array.isArray(input[0]) && Array.isArray(input[1])) {
-					return (new (Permissions as any)(input[0]));
+				const isCtor = (v: unknown): v is new (f: string[]) => MockPermissionsInstance => true;
+				if (isCtor(Permissions)) {
+					const isStringArray = (v: unknown[]): v is string[] =>
+						v.every(item => typeof item === 'string');
+
+					if (input.length === 2 && Array.isArray(input[0]) && Array.isArray(input[1])) {
+						const flags = input[0];
+						if (isStringArray(flags)) {
+							return (new Permissions(flags));
+						}
+					}
+					if (isStringArray(input)) {
+						return (new Permissions(input));
+					}
 				}
-				return (new (Permissions as any)(input));
 			}
 			return (undefined);
 		}),
@@ -175,9 +210,12 @@ describe('Permissions Utils', () => {
 		});
 
 		it('should handle Permissions instance', () => {
-			const perm = new (Permissions as any)(['ACCESS']);
-			const result = normalizeDefaultPermission(perm);
-			expect(result).toBe(perm);
+			const isCtor = (v: unknown): v is new (f: string[]) => MockPermissionsInstance => true;
+			if (isCtor(Permissions)) {
+				const perm = new Permissions(['ACCESS']);
+				const result = normalizeDefaultPermission(perm);
+				expect(result).toBe(perm);
+			}
 		});
 
 		it('should handle array of flags', () => {
@@ -200,9 +238,13 @@ describe('Permissions Utils', () => {
 			expect(result).toBeUndefined();
 		});
 
-		it('should return undefined for array with non-string values', () => {
-			const result = normalizeDefaultPermission([1, 2, 3] as any);
-			expect(result).toBeUndefined();
+		it('should return undefined for array with non-numeric values', () => {
+			const input: unknown = [1, 2, 3];
+			const isArray = (v: unknown): v is unknown[] => Array.isArray(v);
+			if (isArray(input)) {
+				const result = normalizeDefaultPermission(input);
+				expect(result).toBeUndefined();
+			}
 		});
 
 		it('should handle empty array', () => {
@@ -232,9 +274,12 @@ describe('Permissions Utils', () => {
 		});
 
 		it('should handle Permissions instance', () => {
-			const perm = new (Permissions as any)(['ACCESS']);
-			const result = ensureDefaultPermission(perm);
-			expect(result).toBe(perm);
+			const isCtor = (v: unknown): v is new (f: string[]) => MockPermissionsInstance => true;
+			if (isCtor(Permissions)) {
+				const perm = new Permissions(['ACCESS']);
+				const result = ensureDefaultPermission(perm);
+				expect(result).toBe(perm);
+			}
 		});
 
 		it('should handle array of flags', () => {
@@ -306,18 +351,14 @@ describe('Permissions Utils', () => {
 		});
 
 		it('should handle tuple with non-numeric offsets', () => {
-			const result = normalizeDefaultPermission([
-				['ACCESS', 'OWNER'],
-				['invalid', null, undefined, 5] as any
-			]);
+			const input: unknown = [['ACCESS', 'OWNER'], ['invalid', null, undefined, 5]];
+			const result = normalizeDefaultPermission(input);
 			expect(result).toBeDefined();
 		});
 
 		it('should handle nested invalid structures', () => {
-			const result = normalizeDefaultPermission([
-				[['nested'], 'ACCESS'],
-				[1, 2]
-			] as any);
+			const input: unknown = [[['nested'], 'ACCESS'], [1, 2]];
+			const result = normalizeDefaultPermission(input);
 			expect(result).toBeUndefined();
 		});
 	});

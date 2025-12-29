@@ -48,9 +48,10 @@ const IS_DEVELOPMENT = process.env.NODE_ENV === 'development' || process.env.NOD
 // Environment detection handled internally
 
 const resolveLogSink = (): LogSink | null => {
-	const candidate = (globalThis as { __KEETA_LOG_SINK__?: unknown }).__KEETA_LOG_SINK__;
-	if (typeof candidate === 'function') {
-		return (candidate as LogSink);
+	const candidate: unknown = Reflect.get(globalThis, '__KEETA_LOG_SINK__');
+	const isLogSink = (v: unknown): v is LogSink => typeof v === 'function';
+	if (isLogSink(candidate)) {
+		return (candidate);
 	}
 
 	if (IS_PRODUCTION) {

@@ -2,8 +2,7 @@ import { vi } from 'vitest';
 import { z } from 'zod';
 
 export const deleteChromeGlobal = () => {
-
-	delete (globalThis as { [key: string]: unknown }).chrome;
+	Reflect.deleteProperty(globalThis, 'chrome');
 };
 
 export type QueuedRuntimeResponse =
@@ -20,8 +19,11 @@ export const createChromeRuntimeHarness = () => {
 			const next = queuedResponses.shift();
 
 			if (callback) {
-				if (typeof next === 'function') {
-					(next as (cb: (response?: unknown) => void) => void)(callback);
+				const isCallbackFn = (v: unknown): v is (cb: (response?: unknown) => void) => void =>
+					typeof v === 'function';
+
+				if (isCallbackFn(next)) {
+					next(callback);
 					return;
 				}
 				callback(next);
@@ -32,7 +34,7 @@ export const createChromeRuntimeHarness = () => {
 	const install = () => {
 		const mockRuntime = {
 			sendMessage,
-			lastError: undefined as chrome.runtime.LastError | undefined
+			lastError: undefined
 		};
 
 		vi.stubGlobal('chrome', {
@@ -52,16 +54,19 @@ export const createChromeRuntimeHarness = () => {
 	const queueRuntimeError = (message: string) => {
 		queueResponse((callback: (response?: unknown) => void) => {
 			// We need to access the global chrome object that we stubbed
-			const chromeGlobal = globalThis as { chrome?: { runtime?: { lastError?: { message: string }}}};
-			if (chromeGlobal.chrome?.runtime) {
-				chromeGlobal.chrome.runtime.lastError = { message };
+			const chromeGlobal: unknown = Reflect.get(globalThis, 'chrome');
+			const isChromeWithLastError = (v: unknown): v is { runtime: { lastError?: { message: string }}} =>
+				typeof v === 'object' && v !== null && 'runtime' in v;
+
+			if (isChromeWithLastError(chromeGlobal)) {
+				chromeGlobal.runtime.lastError = { message };
 				callback(undefined);
-				chromeGlobal.chrome.runtime.lastError = undefined;
+				Reflect.deleteProperty(chromeGlobal.runtime, 'lastError');
 			}
 		});
 	};
 
-	return({
+	return ({
 		install,
 		teardown,
 		sendMessage,

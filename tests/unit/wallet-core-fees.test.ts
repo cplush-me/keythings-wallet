@@ -9,8 +9,7 @@ type KeetaNetClientModule = {
 };
 
 vi.mock('@keetanetwork/keetanet-client', async (importOriginal: () => Promise<KeetaNetClientModule>) => {
-	const importWithTypes = importOriginal as () => Promise<KeetaNetClientModule>;
-	const actual = await importWithTypes();
+	const actual = await importOriginal();
 	const mockedModule: KeetaNetClientModule = {
 		...actual,
 		lib: {
@@ -19,14 +18,17 @@ vi.mock('@keetanetwork/keetanet-client', async (importOriginal: () => Promise<Ke
 				...actual.lib.Account,
 				fromPublicKeyString: vi.fn((key: string) => ({
 					publicKeyString: key,
-					assertAccount: () => ({})
+
+					assertAccount(): unknown {
+						return (this);
+					}
 				})),
-				isInstance: vi.fn(() => true)
+				isInstance: vi.fn((val: unknown) => !!val && typeof val === 'object' && 'assertAccount' in val)
 			}
 		}
 	};
 
-	return(mockedModule);
+	return (mockedModule);
 });
 
 import type { UserClient } from '@keetanetwork/keetanet-client';
@@ -60,7 +62,12 @@ const makeStubBuilder = (): StubBuilder & { spies: { [key: string]: ReturnType<t
 		setInfo: vi.fn(),
 		updatePermissions: vi.fn(),
 		send: vi.fn(),
-		generateIdentifier: vi.fn(() => ({ account: 'pending-token-account' }))
+		generateIdentifier: vi.fn(() => ({
+			account: {
+				publicKeyString: 'pending-token-account',
+				assertAccount: function() { return (this); }
+			}
+		}))
 	};
 
 	const builder: StubBuilder & { spies: typeof spies } = {
@@ -75,26 +82,28 @@ const makeStubBuilder = (): StubBuilder & { spies: { [key: string]: ReturnType<t
 		spies
 	};
 
-	return(builder);
+	return (builder);
 };
 
 const makeStubClient = (builder: StubBuilder, feeAmount: bigint, baseTokenAddress?: TokenAddress): UserClient => {
+	// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
 	const client = {
 		initBuilder() {
-			return(builder);
+			return (builder);
 		},
 		async getQuotes(_ignoreBlocks: unknown[]) {
-			return([
+			return ([
 				{ fee: { amount: feeAmount.toString() }}
 			]);
 		},
 		account: {
-			assertAccount: () => ({})
+			assertAccount: function() { return (this); },
+			isIdentifier: () => false
 		},
-		baseToken: (baseTokenAddress ?? 'base-token') as TokenAddress
+		baseToken: baseTokenAddress ?? 'base-token'
 	} as unknown as UserClient;
 
-	return(client);
+	return (client);
 };
 
 interface LocalQuoteOperationFeeOptions {
@@ -108,7 +117,13 @@ interface LocalQuoteOperationFeeOptions {
 }
 
 type QuoteOperationFee = (options: LocalQuoteOperationFeeOptions) => Promise<bigint>;
+// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
 const quoteOperationFee = quoteOperationFeeBase as unknown as QuoteOperationFee;
+
+function toTokenAddress(val: string): TokenAddress {
+	// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+	return (val as unknown as TokenAddress);
+}
 
 describe('@keetanetwork/wallet-core fee helpers', () => {
 	it('quotes mint operation fees via quoteOperationFee', async () => {
@@ -118,7 +133,7 @@ describe('@keetanetwork/wallet-core fee helpers', () => {
 		const fee = await quoteOperationFee({
 			client,
 			operation: 'mint',
-			token: 'token-address' as unknown as TokenAddress,
+			token: toTokenAddress('token-address'),
 			amount: 10n
 		});
 		expect(typeof fee).toBe('bigint');
@@ -134,7 +149,7 @@ describe('@keetanetwork/wallet-core fee helpers', () => {
 
 	it('quotes send operation fees via quoteOperationFee with base token fallback', async () => {
 		const builder = makeStubBuilder();
-		const baseTokenAddress = 'keeta_aabw22dlstqgzqrep3vhwbvm7zl3rhlswwkpnq4cwlu73dwvfq2whspbvuewnbi' as unknown as TokenAddress;
+		const baseTokenAddress = toTokenAddress('keeta_aabw22dlstqgzqrep3vhwbvm7zl3rhlswwkpnq4cwlu73dwvfq2whspbvuewnbi');
 		const recipient = 'keeta_recipient_address_string';
 		const client = makeStubClient(builder, 250n, baseTokenAddress);
 
@@ -160,7 +175,7 @@ describe('@keetanetwork/wallet-core fee helpers', () => {
 		const fee = await quoteOperationFee({
 			client,
 			operation: 'burn',
-			token: 'token-address' as unknown as TokenAddress,
+			token: toTokenAddress('token-address'),
 			amount: 5n
 		});
 		expect(typeof fee).toBe('bigint');
@@ -181,7 +196,7 @@ describe('@keetanetwork/wallet-core fee helpers', () => {
 		const fee = await quoteOperationFee({
 			client,
 			operation: 'distribute',
-			token: 'token-address' as unknown as TokenAddress,
+			token: toTokenAddress('token-address'),
 			amount: 7n,
 			recipient: 'keeta_recipient_address_string'
 		});
@@ -201,7 +216,7 @@ describe('@keetanetwork/wallet-core fee helpers', () => {
 		const fee = await quoteOperationFee({
 			client,
 			operation: 'setInfo',
-			token: 'token-address' as unknown as TokenAddress,
+			token: toTokenAddress('token-address'),
 			accessMode: 'public'
 		});
 		expect(typeof fee).toBe('bigint');
@@ -219,7 +234,7 @@ describe('@keetanetwork/wallet-core fee helpers', () => {
 		const fee = await quoteOperationFee({
 			client,
 			operation: 'updatePermissions',
-			token: 'token-address' as unknown as TokenAddress,
+			token: toTokenAddress('token-address'),
 			targetAccount: 'keeta_permissions_target_address'
 		});
 		expect(typeof fee).toBe('bigint');
@@ -248,7 +263,9 @@ describe('@keetanetwork/wallet-core fee helpers', () => {
 		expect(builder.spies.setInfo).toHaveBeenCalledTimes(1);
 		expect(builder.spies.modifyTokenSupply).toHaveBeenCalledWith(
 			42n,
-			expect.objectContaining({ account: 'pending-token-account' })
+			expect.objectContaining({
+				account: expect.objectContaining({ publicKeyString: 'pending-token-account' })
+			})
 		);
 		expect(builder.spies.updatePermissions).toHaveBeenCalledTimes(1);
 		// computeBlocks is called once in createToken path and once inside quoteBuilderFee

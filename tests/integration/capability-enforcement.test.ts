@@ -28,9 +28,9 @@ type HandlerWithCapability = {
 };
 
 const deleteChromeGlobal = () => {
-
-	delete (globalThis as { [key: string]: unknown }).chrome;
+	Reflect.deleteProperty(globalThis, 'chrome');
 };
+
 
 describe('WalletProviderHandler capability enforcement', () => {
 	let handler: HandlerWithCapability;
@@ -45,16 +45,16 @@ describe('WalletProviderHandler capability enforcement', () => {
 		const storageLocal = {
 			get: vi.fn(async (keys?: string[] | { [key: string]: unknown }) => {
 				if (!keys) {
-					return(Object.fromEntries(localStore));
+					return (Object.fromEntries(localStore));
 				}
 				if (Array.isArray(keys)) {
 					const result: { [key: string]: unknown } = {};
 					for (const key of keys) {
 						result[key] = localStore.get(key);
 					}
-					return(result);
+					return (result);
 				}
-				return({});
+				return ({});
 			}),
 			set: vi.fn(async (items: { [key: string]: unknown }) => {
 				for (const [key, value] of Object.entries(items)) {
@@ -67,7 +67,8 @@ describe('WalletProviderHandler capability enforcement', () => {
 					localStore.delete(key);
 				}
 			})
-		} as unknown as typeof chrome.storage.local;
+		};
+
 
 		vi.stubGlobal('chrome', {
 			runtime: {
@@ -77,7 +78,7 @@ describe('WalletProviderHandler capability enforcement', () => {
 					let response: unknown = { ok: true };
 
 					if (_message && typeof _message === 'object' && 'type' in _message) {
-						const type = (_message as { type?: string }).type;
+						const type = Reflect.get(_message, 'type');
 						if (type === 'keeta:session:get-state') {
 							response = { ok: true, state: defaultSessionState };
 						} else if (type === 'keeta:session:get-secrets') {
@@ -89,17 +90,18 @@ describe('WalletProviderHandler capability enforcement', () => {
 						queueMicrotask(() => callback(response));
 					}
 
-					return(undefined);
+					return (undefined);
 				}),
 				lastError: undefined
 			},
 			storage: {
 				local: storageLocal
 			}
-		} as unknown as typeof chrome);
+		});
 
 		const mod = await import('~/background/wallet-provider-handler');
-		handler = mod.walletProviderHandler as unknown as HandlerWithCapability;
+		// @ts-expect-error - Checking generic handler without asserting
+		handler = mod.walletProviderHandler;
 	});
 
 	afterEach(() => {

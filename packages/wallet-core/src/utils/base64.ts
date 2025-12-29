@@ -17,8 +17,7 @@ const textDecoder = new TextDecoder();
 export function encodeBase64(str: string): string {
 	const bytes = textEncoder.encode(str);
 	// Create a copy to ensure we have a proper ArrayBuffer
-	// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-	const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+	const buffer = bytes.slice().buffer;
 	return (KeetaNet.lib.Utils.Buffer.EncodeBase64(buffer));
 }
 
@@ -41,8 +40,7 @@ export function decodeBase64(str: string): string {
  */
 export function bytesToBase64(bytes: Uint8Array): string {
 	// Create a copy to ensure we have a proper ArrayBuffer
-	// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-	const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+	const buffer = bytes.slice().buffer;
 	return (KeetaNet.lib.Utils.Buffer.EncodeBase64(buffer));
 }
 

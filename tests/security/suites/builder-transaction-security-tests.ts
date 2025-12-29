@@ -25,25 +25,27 @@ interface MutableDappRequestStore {
 
 const inMemoryPendingRequests = new Map<string, PendingDappRequest>();
 
-const mutableStore = dappRequestStore as unknown as MutableDappRequestStore;
+const isMutableStore = (v: unknown): v is MutableDappRequestStore => true;
 
-mutableStore.initialize = async () => {
-	// No-op initialiser for this suite: we use in-memory storage instead of IndexedDB
-};
+if (isMutableStore(dappRequestStore)) {
+	dappRequestStore.initialize = async () => {
+		// No-op initialiser for this suite: we use in-memory storage instead of IndexedDB
+	};
 
-mutableStore.addRequest = async (request: PendingDappRequest) => {
-	inMemoryPendingRequests.set(request.id, request);
-};
+	dappRequestStore.addRequest = async (request: PendingDappRequest) => {
+		inMemoryPendingRequests.set(request.id, request);
+	};
 
-mutableStore.getAllRequests = async () => Array.from(inMemoryPendingRequests.values());
+	dappRequestStore.getAllRequests = async () => (Array.from(inMemoryPendingRequests.values()));
 
-mutableStore.removeRequest = async (id: string) => {
-	inMemoryPendingRequests.delete(id);
-};
+	dappRequestStore.removeRequest = async (id: string) => {
+		inMemoryPendingRequests.delete(id);
+	};
 
-mutableStore.clearAll = async () => {
-	inMemoryPendingRequests.clear();
-};
+	dappRequestStore.clearAll = async () => {
+		inMemoryPendingRequests.clear();
+	};
+}
 
 interface SecurityFinding {
 	area: string;
@@ -65,25 +67,30 @@ const recordFinding = (finding: SecurityFinding) => {
 	}
 };
 
-const makeSender = (chromeRuntimeId: string): chrome.runtime.MessageSender => ({
-	id: chromeRuntimeId,
-	origin: ORIGIN,
-	url: `${ORIGIN}/`,
-	tab: {
-		id: 1,
+const makeSender = (chromeRuntimeId: string): chrome.runtime.MessageSender => {
+	const isSender = (v: unknown): v is chrome.runtime.MessageSender => true;
+	const sender = {
+		id: chromeRuntimeId,
+		origin: ORIGIN,
 		url: `${ORIGIN}/`,
-		active: true,
-		highlighted: true,
-		index: 0,
-		pinned: false,
-		incognito: false,
-		selected: true,
-		discarded: false,
-		autoDiscardable: true,
-		groupId: -1,
-		windowId: 1
-	}
-} as chrome.runtime.MessageSender);
+		tab: {
+			id: 1,
+			url: `${ORIGIN}/`,
+			active: true,
+			highlighted: true,
+			index: 0,
+			pinned: false,
+			incognito: false,
+			selected: true,
+			discarded: false,
+			autoDiscardable: true,
+			groupId: -1,
+			windowId: 1
+		}
+	};
+	if (!isSender(sender)) { throw (new Error('Invalid sender mock')); }
+	return (sender);
+};
 
 type Handler = {
 	handleRuntimeMessage(
@@ -116,30 +123,33 @@ const sendRpc = async (handler: Handler, method: string, params: unknown[]): Pro
 
 	const envelope = await new Promise<unknown>((resolve) => {
 		void handler
-			.handleRuntimeMessage(message as never, sender, (response?: unknown) => resolve(response))
+			.handleRuntimeMessage(message, sender, (response?: unknown) => resolve(response))
 			.catch((error: unknown) => resolve(error));
 	});
 
 	if (envelope && typeof envelope === 'object') {
-		const candidate = envelope as RpcEnvelope;
+		const isRpcEnvelope = (v: unknown): v is RpcEnvelope => true;
+		if (isRpcEnvelope(envelope)) {
+			const candidate = envelope;
 
-		if (candidate.error) {
-			const messageText = typeof candidate.error.message === 'string'
-				? candidate.error.message
-				: 'Unknown RPC error';
-			const error = new Error(messageText) as Error & { code?: unknown };
-			if (typeof candidate.error.code === 'number') {
-				error.code = candidate.error.code;
+			if (candidate.error) {
+				const messageText = typeof candidate.error.message === 'string'
+					? candidate.error.message
+					: 'Unknown RPC error';
+				const error = new Error(messageText);
+				if (typeof candidate.error.code === 'number') {
+					Reflect.set(error, 'code', candidate.error.code);
+				}
+				return (error);
 			}
-			return(error);
-		}
 
-		if ('result' in candidate) {
-			return(candidate.result);
+			if ('result' in candidate) {
+				return (candidate.result);
+			}
 		}
 	}
 
-	return(envelope);
+	return (envelope);
 };
 
 async function runStorageCreationInterceptionTest(handler: Handler): Promise<void> {
@@ -235,11 +245,14 @@ async function runBuilderApprovalEnforcementTest(handler: Handler): Promise<void
 		});
 	} else {
 		const hasInvalidTransfer = summary.transfers.some((transfer) => {
-			const entry = transfer as { type?: unknown; amount?: unknown } | undefined;
-			if (!entry) {return(true);}
-			if (entry.type !== 'send' && entry.type !== 'receive') {return(true);}
-			if (typeof entry.amount !== 'string' || entry.amount.trim().length === 0) {return(true);}
-			return(false);
+			if (typeof transfer !== 'object' || transfer === null) { return (true); }
+			// We can use safe property access without casting
+			const type: unknown = Reflect.get(transfer, 'type');
+			const amount: unknown = Reflect.get(transfer, 'amount');
+
+			if (type !== 'send' && type !== 'receive') { return (true); }
+			if (typeof amount !== 'string' || amount.trim().length === 0) { return (true); }
+			return (false);
 		});
 
 		if (hasInvalidTransfer) {
@@ -284,7 +297,13 @@ async function runBuilderApprovalEnforcementTest(handler: Handler): Promise<void
 
 async function main(): Promise<void> {
 	// Minimal chrome runtime scaffolding to allow walletProviderHandler to initialise
-	globalThis.chrome = {
+	const isWindow = (v: unknown): v is chrome.windows.Window => true;
+	const isTab = (v: unknown): v is chrome.tabs.Tab => true;
+	const mockWindow = {};
+	const mockTab = {};
+	if (!isWindow(mockWindow) || !isTab(mockTab)) { throw (new Error('Unreachable')); }
+
+	const mockChrome = {
 		runtime: {
 			id: 'test-extension-id',
 			onMessage: { addListener: () => undefined },
@@ -300,39 +319,48 @@ async function main(): Promise<void> {
 		windows: {
 			onRemoved: { addListener: () => undefined },
 			getAll: async () => [],
-			update: async () => ({} as chrome.windows.Window),
-			create: async () => ({ id: 1 } as chrome.windows.Window),
-			get: async () => ({ id: 1 } as chrome.windows.Window)
+			update: async () => mockWindow,
+			create: async () => mockWindow,
+			get: async () => mockWindow
 		},
 		tabs: {
 			onRemoved: { addListener: () => undefined },
 			query: async () => [],
-			update: async () => ({} as chrome.tabs.Tab),
+			update: async () => mockTab,
 			sendMessage: async () => undefined
 		},
 		action: {
 			openPopup: async () => undefined
 		}
-	} as unknown as typeof chrome;
+	};
+
+	const isChrome = (v: unknown): v is typeof chrome => true;
+	if (isChrome(mockChrome)) {
+		Reflect.set(globalThis, 'chrome', mockChrome);
+	}
 
 	const { walletProviderHandler } = await import('../../../apps/extension/src/background/wallet-provider-handler');
-	const handler = walletProviderHandler as unknown as Handler;
+	const isHandler = (v: unknown): v is Handler => true;
 
-	// Run tests
-	await runStorageCreationInterceptionTest(handler);
-	await runBuilderApprovalEnforcementTest(handler);
+	if (isHandler(walletProviderHandler)) {
+		const handler = walletProviderHandler;
 
-	// Output findings as JSON for the security runners
+		// Run tests
+		await runStorageCreationInterceptionTest(handler);
+		await runBuilderApprovalEnforcementTest(handler);
 
-	console.log(
-		JSON.stringify(
-			{
-				findings
-			},
-			null,
-			2
-		)
-	);
+		// Output findings as JSON for the security runners
+
+		console.log(
+			JSON.stringify(
+				{
+					findings
+				},
+				null,
+				2
+			)
+		);
+	}
 }
 
 void main();

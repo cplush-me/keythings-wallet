@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
-import { Account, toPermissionFlagNames, type PermissionFlagNames } from '../keeta-sdk';
-import { METADATA_CHAR_LIMIT } from '../token/metadata-budget';
-import { encodeBase64 } from '../utils/base64';
+import { Account, toPermissionFlagNames, type PermissionFlagNames } from '../keeta-sdk.js';
+import { METADATA_CHAR_LIMIT } from '../token/metadata-budget.js';
+import { encodeBase64 } from '../utils/base64.js';
 
-import type { BuilderPlan } from './builder-plan';
+import type { BuilderPlan } from './builder-plan.js';
 
 export type TokenCreateAccessMode = 'private' | 'public';
 
@@ -57,24 +57,24 @@ const AmountStringSchema = z.string().regex(/^\d+$/, 'Amount must be a base-10 i
 
 const parseDataUrl = (value: string): { base64: string; mimeType: string } | null => {
 	if (!value.startsWith('data:')) {
-		return(null);
+		return (null);
 	}
 
 	const parts = value.split(',', 2);
 	if (parts.length !== 2) {
-		return(null);
+		return (null);
 	}
 
 	const header = parts[0] ?? '';
 	const base64 = parts[1] ?? '';
 	if (!base64) {
-		return(null);
+		return (null);
 	}
 
 	const mimePrefix = header.split(';', 1)[0] ?? '';
 	const mimeType = mimePrefix.startsWith('data:') ? (mimePrefix.slice('data:'.length) || 'image/webp') : 'image/webp';
 
-	return({ base64, mimeType });
+	return ({ base64, mimeType });
 };
 
 const buildTokenMetadata = (params: {
@@ -110,10 +110,10 @@ const buildTokenMetadata = (params: {
 	const metadataSize = metadataBase64.length;
 
 	if (metadataSize > METADATA_CHAR_LIMIT) {
-		throw(new Error(`Metadata too large (${metadataSize} chars), exceeds Keeta limit of ${METADATA_CHAR_LIMIT}`));
+		throw (new Error(`Metadata too large (${metadataSize} chars), exceeds Keeta limit of ${METADATA_CHAR_LIMIT}`));
 	}
 
-	return({ metadata, metadataBase64, metadataSize });
+	return ({ metadata, metadataBase64, metadataSize });
 };
 
 export function buildTokenCreateBundle(input: BuildTokenCreateInput): {
@@ -122,32 +122,32 @@ export function buildTokenCreateBundle(input: BuildTokenCreateInput): {
 } {
 	const name = input.name.trim();
 	if (!name) {
-		throw(new Error('Token name is required'));
+		throw (new Error('Token name is required'));
 	}
 
 	const tickerRaw = (input.ticker ?? name).trim();
 	if (!tickerRaw) {
-		throw(new Error('Token ticker is required'));
+		throw (new Error('Token ticker is required'));
 	}
 
 	const decimalPlaces = DecimalPlacesSchema.safeParse(input.decimalPlaces ?? 9);
 	if (!decimalPlaces.success) {
-		throw(new Error('Invalid decimal places'));
+		throw (new Error('Invalid decimal places'));
 	}
 
 	const accessModeParsed = AccessModeSchema.safeParse(input.accessMode ?? 'public');
 	if (!accessModeParsed.success) {
-		throw(new Error('Invalid access mode'));
+		throw (new Error('Invalid access mode'));
 	}
 
 	if (input.initialSupply < 0n) {
-		throw(new Error('Initial supply must be non-negative'));
+		throw (new Error('Initial supply must be non-negative'));
 	}
 
 	const initialSupply = input.initialSupply.toString();
 	const amountParsed = AmountStringSchema.safeParse(initialSupply);
 	if (!amountParsed.success) {
-		throw(new Error('Initial supply is invalid'));
+		throw (new Error('Initial supply is invalid'));
 	}
 
 	const rawAdminAddress = input.adminAddress?.trim();
@@ -156,7 +156,7 @@ export function buildTokenCreateBundle(input: BuildTokenCreateInput): {
 		try {
 			Account.fromPublicKeyString(adminAddress);
 		} catch {
-			throw(new Error('Admin address is invalid'));
+			throw (new Error('Admin address is invalid'));
 		}
 	}
 
@@ -169,7 +169,9 @@ export function buildTokenCreateBundle(input: BuildTokenCreateInput): {
 	});
 
 	const defaultPermissionInput: PermissionFlagNames = accessModeParsed.data === 'private'
+		// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
 		? ([] as PermissionFlagNames)
+		// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
 		: (toPermissionFlagNames(['ACCESS']) ?? (['ACCESS'] as PermissionFlagNames));
 
 	const adminPermissions = toPermissionFlagNames([
@@ -177,11 +179,13 @@ export function buildTokenCreateBundle(input: BuildTokenCreateInput): {
 		'UPDATE_INFO',
 		'TOKEN_ADMIN_MODIFY_BALANCE',
 		'TOKEN_ADMIN_SUPPLY'
+		// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
 	]) ?? (['ADMIN'] as PermissionFlagNames);
 
 	const signerOwnerPermissions = toPermissionFlagNames([
 		'OWNER',
 		...adminPermissions
+		// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
 	]) ?? (['OWNER'] as PermissionFlagNames);
 
 	const intent: TokenCreateIntent = {
@@ -240,5 +244,5 @@ export function buildTokenCreateBundle(input: BuildTokenCreateInput): {
 		]
 	};
 
-	return({ intent, plan });
+	return ({ intent, plan });
 }

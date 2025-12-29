@@ -380,8 +380,13 @@ async function chaosEngineering() {
 		// Allow the event loop to drain before forcing GC so the allocator can release pages
 		await sleep(0);
 
-		const bunGlobal = globalThis as { Bun?: { gc?: (manual?: boolean) => void }};
-		bunGlobal.Bun?.gc?.(true);
+		const bunGlobal: unknown = Reflect.get(globalThis, 'Bun');
+		const isBun = (v: unknown): v is { gc(manual?: boolean): void } =>
+			typeof v === 'object' && v !== null && 'gc' in v;
+
+		if (isBun(bunGlobal)) {
+			bunGlobal.gc(true);
+		}
 
 		if (global.gc) {
 			global.gc();

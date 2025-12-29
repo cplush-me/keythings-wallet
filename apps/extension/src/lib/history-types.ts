@@ -69,7 +69,7 @@ export const HistoryEntryDbSchema: z.ZodType<HistoryEntryDB> = z
 		data: z.any(),
 		fingerprint: z.string().min(1)
 	})
-	.strip() as z.ZodType<HistoryEntryDB>;
+	.strip();
 
 export const AnchorOutboundStatusSchema = z
 	.object({

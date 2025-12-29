@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unnecessary-type-assertion */
+/* eslint-disable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-assignment */
 /**
  * ECIES-based messaging encryption for on-chain memos
  *
@@ -114,7 +114,7 @@ export function packEncryptedMemo(
 	// Zero out ephemeral private key
 	ephemeral.priv.fill(0);
 
-	const base64 = bytesToBase64(payload) as string;
+	const base64 = bytesToBase64(payload);
 	return (MEMO_PREFIX + toBase64Url(base64));
 }
 
@@ -135,10 +135,10 @@ export function unpackEncryptedMemo(
 		if (memo.startsWith(MEMO_PREFIX)) {
 			const payloadB64Url = memo.slice(MEMO_PREFIX.length);
 			const payloadB64 = fromBase64Url(payloadB64Url);
-			payloadBytes = base64ToBytes(payloadB64) as Uint8Array;
+			payloadBytes = base64ToBytes(payloadB64);
 		} else if (memo.startsWith(LEGACY_PREFIX)) {
 			const payloadB64 = memo.slice(LEGACY_PREFIX.length);
-			payloadBytes = base64ToBytes(payloadB64) as Uint8Array;
+			payloadBytes = base64ToBytes(payloadB64);
 		} else {
 			return (null);
 		}

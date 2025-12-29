@@ -23,11 +23,19 @@ interface PackageJson {
 	[key: string]: any;
 }
 
+function isPackageJson(val: unknown): val is PackageJson {
+	return (typeof val === 'object' && val !== null);
+}
+
 function readPackageJson(): PackageJson {
 	try {
 		const content = fs.readFileSync(PACKAGE_JSON_PATH, 'utf-8');
 		// eslint-disable-next-line no-restricted-syntax
-		return (JSON.parse(content) as PackageJson);
+		const parsed: unknown = JSON.parse(content);
+		if (!isPackageJson(parsed)) {
+			throw (new Error('Invalid package.json format'));
+		}
+		return (parsed);
 	} catch (error) {
 		console.error(`${colors.red}Error reading package.json: ${error}${colors.reset}`);
 		process.exit(1);

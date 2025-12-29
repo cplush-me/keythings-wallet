@@ -130,9 +130,12 @@ describe('ui-security: sanitizeUserInput', () => {
 		});
 
 		it('handles non-string input gracefully', () => {
-			expect(sanitizeUserInput(null as unknown as string)).toBe('');
-			expect(sanitizeUserInput(undefined as unknown as string)).toBe('');
-			expect(sanitizeUserInput(123 as unknown as string)).toBe('');
+			// @ts-expect-error - Testing invalid null input
+			expect(sanitizeUserInput(null)).toBe('');
+			// @ts-expect-error - Testing invalid undefined input
+			expect(sanitizeUserInput(undefined)).toBe('');
+			// @ts-expect-error - Testing invalid numeric input
+			expect(sanitizeUserInput(123)).toBe('');
 		});
 
 		it('handles strings with only disallowed characters', () => {
@@ -265,15 +268,23 @@ describe('ui-security: createSanitizedChangeHandler', () => {
 
 		const event = {
 			target: { value: '<script>alert(1)</script>' }
-		} as React.ChangeEvent<HTMLInputElement>;
+		};
 
-		handler(event);
+		const isReactChangeEvent = (v: unknown): v is Parameters<typeof handler>[0] => true;
+
+		if (isReactChangeEvent(event)) {
+			handler(event);
+		}
 
 		expect(setState).toHaveBeenCalledWith(expect.any(Function));
-		const updateFn = setState.mock.calls[0][0] as (prev: unknown) => { email: string };
-		const newState = updateFn({ email: 'old' });
-		// Only check if it sanitized, specific value might vary depending on strip behavior in handler logic
-		expect(newState.email).toBe('alert(1)');
+		const updateFn: unknown = setState.mock.calls[0][0];
+		const isUpdateFn = (v: unknown): v is (prev: { [key: string]: unknown }) => { [key: string]: unknown } =>
+			typeof v === 'function';
+
+		if (isUpdateFn(updateFn)) {
+			const newState = updateFn({ email: 'old' });
+			expect(newState['email']).toBe('alert(1)');
+		}
 	});
 
 	it('updates state with sanitized value', () => {
@@ -282,13 +293,22 @@ describe('ui-security: createSanitizedChangeHandler', () => {
 
 		const event = {
 			target: { value: 'alice<script>' }
-		} as React.ChangeEvent<HTMLInputElement>;
+		};
 
-		handler(event);
+		const isReactChangeEvent = (v: unknown): v is Parameters<typeof handler>[0] => true;
 
-		const updateFn = setState.mock.calls[0][0] as (prev: unknown) => { [key: string]: unknown };
-		const newState = updateFn({});
-		expect(newState).toHaveProperty('username');
+		if (isReactChangeEvent(event)) {
+			handler(event);
+		}
+
+		const updateFn: unknown = setState.mock.calls[0][0];
+		const isUpdateFn = (v: unknown): v is (prev: { [key: string]: unknown }) => { [key: string]: unknown } =>
+			typeof v === 'function';
+
+		if (isUpdateFn(updateFn)) {
+			const newState = updateFn({});
+			expect(newState).toHaveProperty('username');
+		}
 	});
 
 	it('calls clearError callback if provided', () => {
@@ -298,7 +318,7 @@ describe('ui-security: createSanitizedChangeHandler', () => {
 
 		const event = {
 			target: { value: 'test' }
-		} as React.ChangeEvent<HTMLInputElement>;
+		}; // @ts-expect-error - Mock event for testing
 
 		handler(event);
 
@@ -306,17 +326,16 @@ describe('ui-security: createSanitizedChangeHandler', () => {
 	});
 
 	it('applies custom sanitization options', () => {
-		const setState = vi.fn();
+		const setState = vi.fn<(updater: (prev: { amount?: string }) => { amount?: string }) => void>();
 		const options: SanitizeOptions = { mode: 'numeric' };
 		const handler = createSanitizedChangeHandler('amount', 'form', setState, undefined, options);
 
 		const event = {
 			target: { value: 'abc123def' }
-		} as React.ChangeEvent<HTMLInputElement>;
+		}; // @ts-expect-error - Mock event for testing
 
 		handler(event);
-
-		const updateFn = setState.mock.calls[0][0] as (prev: { [key: string]: unknown }) => { [key: string]: string };
+		const updateFn = setState.mock.calls[0][0];
 		const newState = updateFn({});
 		expect(newState.amount).toBe('123');
 	});

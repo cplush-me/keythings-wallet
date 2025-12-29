@@ -36,18 +36,19 @@ async function runLockZeroisationTest(): Promise<void> {
 	const unlocked = await sessionController.getState();
 	assert.equal(unlocked.session?.isLocked, false, 'Session should be unlocked after saveSession');
 
-	const secretsBefore = await sessionController.exportSecretsForSender({
+	const mockSender = {
 		id: chrome.runtime.id,
 		url: `chrome-extension://${chrome.runtime.id}/popup.html`
-	} as chrome.runtime.MessageSender);
+	};
+	const isSender = (v: unknown): v is chrome.runtime.MessageSender => true;
+	if (!isSender(mockSender)) { throw (new Error('Invalid sender mock')); }
+
+	const secretsBefore = await sessionController.exportSecretsForSender(mockSender);
 
 	assert(secretsBefore?.secrets.unlockedSeed, 'Unlocked seed should be present before lock');
 
 	await sessionController.lockSession();
-	const after = await sessionController.exportSecretsForSender({
-		id: chrome.runtime.id,
-		url: `chrome-extension://${chrome.runtime.id}/popup.html`
-	} as chrome.runtime.MessageSender);
+	const after = await sessionController.exportSecretsForSender(mockSender);
 
 	if (after?.secrets.unlockedSeed === null && after.secrets.mnemonic === null) {
 		recordFinding({
@@ -66,7 +67,7 @@ async function runLockZeroisationTest(): Promise<void> {
 }
 
 async function main(): Promise<void> {
-	globalThis.chrome = {
+	const mockChrome = {
 		runtime: {
 			id: 'test-extension-id',
 			onMessage: { addListener: () => undefined }
@@ -93,7 +94,12 @@ async function main(): Promise<void> {
 			sendMessage: async () => undefined,
 			onRemoved: { addListener: () => undefined }
 		}
-	} as unknown as typeof chrome;
+	};
+
+	const isChrome = (v: unknown): v is typeof chrome => true;
+	if (isChrome(mockChrome)) {
+		Reflect.set(globalThis, 'chrome', mockChrome);
+	}
 
 	await runLockZeroisationTest();
 

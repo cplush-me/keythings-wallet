@@ -111,6 +111,9 @@ function createInjectionScript(): HTMLScriptElement {
 		script.remove();
 	});
 
+	const isHTMLScriptElement = (t: EventTarget | null): t is HTMLScriptElement =>
+		t instanceof HTMLScriptElement;
+
 	script.addEventListener('error', (event) => {
 		if (!hasRetried) {
 			hasRetried = true;
@@ -119,7 +122,7 @@ function createInjectionScript(): HTMLScriptElement {
 		}
 
 		// Log the error but don't break the extension if crx-client-preamble.js is missing
-		if (event.target && (event.target as HTMLScriptElement).src.includes('crx-client-preamble.js')) {
+		if (isHTMLScriptElement(event.target) && event.target.src.includes('crx-client-preamble.js')) {
 			secureLogger.warn('crx-client-preamble.js not found, but continuing without it');
 			// Create a dummy script to prevent further errors
 			const dummyScript = document.createElement('script');
@@ -183,111 +186,118 @@ function setupBridge(): void {
 			[key: string]: unknown;
 		}
 
-		const objWithKey = obj as HasPublicKeyString;
+		const isRecord = (v: unknown): v is { [key: string]: unknown } =>
+			typeof v === 'object' && v !== null;
 
-		// CRITICAL: Handle SDK objects with publicKeyString property
-		if ('publicKeyString' in objWithKey && objWithKey.publicKeyString !== undefined) {
-			const pk: unknown = objWithKey.publicKeyString;
-			let publicKeyString: string | null = null;
+		const isHasPublicKeyString = (v: unknown): v is HasPublicKeyString =>
+			isRecord(v);
 
-			if (typeof pk === 'string') {
-				publicKeyString = pk;
-			} else if (pk && typeof pk === 'object') {
-				// Try .get() method
-				const maybeGet = (pk as { get?: unknown }).get;
-				if (typeof maybeGet === 'function') {
-					try {
-						const value = (maybeGet as () => unknown).call(pk);
-						if (typeof value === 'string') {
-							publicKeyString = value;
-						}
-					} catch (err) {
-						secureLogger.warn('[CONTENT SCRIPT] Failed to call .get() on publicKeyString', err);
+		const isObjectWithGet = (v: unknown): v is { get(): unknown } => {
+			if (!isRecord(v)) { return (false); }
+			const maybeGet = v['get'];
+			return (typeof maybeGet === 'function');
+		};
+
+		const isObjectWithToString = (v: unknown): v is { toString(): string } => {
+			if (!isRecord(v)) { return (false); }
+			const maybeToString = v['toString'];
+			// All objects have toString, we want to know if it's overridden or usable
+			return (typeof maybeToString === 'function');
+		};
+
+		const extractSafeString = (v: unknown): string | null => {
+			if (typeof v === 'string') { return (v); }
+			if (isObjectWithToString(v)) {
+				try {
+					const result = v.toString();
+					if (typeof result === 'string' && result !== '[object Object]') {
+						return (result);
 					}
+				} catch {
+					return (null);
 				}
+			}
+			return (null);
+		};
 
-				// Try .toString() method
-				if (!publicKeyString) {
-					const maybeToString = (pk as { toString?: unknown }).toString;
-					if (typeof maybeToString === 'function') {
+		const isIndexableObject = (v: unknown): v is { [key: string]: unknown } =>
+			isRecord(v);
+
+		if (isHasPublicKeyString(obj)) {
+			const objWithKey = obj;
+
+			// CRITICAL: Handle SDK objects with publicKeyString property
+			if ('publicKeyString' in objWithKey && objWithKey.publicKeyString !== undefined) {
+				const pk: unknown = objWithKey.publicKeyString;
+				let publicKeyString: string | null = null;
+
+				if (typeof pk === 'string') {
+					publicKeyString = pk;
+				} else if (isRecord(pk)) {
+					// Try .get() method
+					if (isObjectWithGet(pk)) {
 						try {
-							const value = (maybeToString as () => unknown).call(pk);
-							if (typeof value === 'string' && value !== '[object Object]') {
+							const value: unknown = pk.get();
+							if (typeof value === 'string') {
 								publicKeyString = value;
 							}
 						} catch (err) {
-							secureLogger.warn('[CONTENT SCRIPT] Failed to call .toString() on publicKeyString', err);
+							secureLogger.warn('[CONTENT SCRIPT] Failed to call .get() on publicKeyString', err);
 						}
 					}
+
+					// Try .toString() method
+					if (!publicKeyString) {
+						publicKeyString = extractSafeString(pk);
+					}
+				}
+
+				if (publicKeyString) {
+					// Return only the extracted string, don't include other properties
+					return ({ publicKeyString });
 				}
 			}
 
-			if (publicKeyString) {
-				// Return only the extracted string, don't include other properties
-				return({ publicKeyString });
-			}
-		}
-
-		// Handle SDK objects with .get() or .toString() methods (like PublicKey objects)
-		if ('get' in objWithKey || 'toString' in objWithKey) {
-			const methods = [];
-			if ('get' in objWithKey && typeof objWithKey.get === 'function') {
-				methods.push('get');
-			}
-			if ('toString' in objWithKey && typeof objWithKey.toString === 'function') {
-				methods.push('toString');
-			}
-
+			// Handle SDK objects with .get() or .toString() methods (like PublicKey objects)
 			// If this looks like an SDK object (has SDK-like methods), try to extract a string
-			if (methods.length > 0) {
-				// Try .get() first
-				if ('get' in objWithKey) {
-					try {
-						const maybeGet: unknown = objWithKey.get;
-						if (typeof maybeGet === 'function') {
-							const result = (maybeGet as () => unknown).call(objWithKey);
-							if (typeof result === 'string') {
-								secureLogger.debug('[CONTENT SCRIPT] Extracted string via .get():', result.slice(0, 8) + '...');
-								return(result);
-							}
-						}
-					} catch {
-						// Continue to next method
-					}
-				}
 
-				// Try .toString()
-				if ('toString' in objWithKey) {
-					try {
-						if (typeof objWithKey.toString === 'function') {
-							const result = objWithKey.toString.call(objWithKey);
-							if (typeof result === 'string' && result !== '[object Object]') {
-								secureLogger.debug('[CONTENT SCRIPT] Extracted string via .toString():', result.slice(0, 8) + '...');
-								return(result);
-							}
-						}
-					} catch {
-						// Continue
+			// Try .get() first
+			if (isObjectWithGet(objWithKey)) {
+				try {
+					const result: unknown = objWithKey.get();
+					if (typeof result === 'string') {
+						secureLogger.debug('[CONTENT SCRIPT] Extracted string via .get():', result.slice(0, 8) + '...');
+						return (result);
 					}
+				} catch {
+					// Continue to next method
 				}
 			}
-		}
 
+			// Try .toString()
+			const stringified = extractSafeString(objWithKey);
+			if (stringified) {
+				secureLogger.debug('[CONTENT SCRIPT] Extracted string via .toString():', stringified.slice(0, 8) + '...');
+				return (stringified);
+			}
+		}
 		// Recursively clone all properties
 		const cloned: { [key: string]: unknown } = {};
-		const objRecord = obj as { [key: string]: unknown };
-		for (const key in objRecord) {
-			if (Object.prototype.hasOwnProperty.call(objRecord, key)) {
-				const value = objRecord[key];
-				// Skip functions
-				if (typeof value === 'function') {
-					continue;
+		if (isIndexableObject(obj)) {
+			const objRecord = obj;
+			for (const key in objRecord) {
+				if (Object.prototype.hasOwnProperty.call(objRecord, key)) {
+					const value = objRecord[key];
+					// Skip functions
+					if (typeof value === 'function') {
+						continue;
+					}
+					// Skip undefined values to prevent serialization issues
+					if (value === undefined) {
+						continue;
+					}
+					cloned[key] = deepCloneWithSafeExtraction(value, depth + 1);
 				}
-				// Skip undefined values to prevent serialization issues
-				if (value === undefined) {
-					continue;
-				}
-				cloned[key] = deepCloneWithSafeExtraction(value, depth + 1);
 			}
 		}
 		return(cloned);
@@ -394,8 +404,14 @@ function setupBridge(): void {
 						return;
 					}
 
-					const state = response.result as KeetaProviderState;
-					forwardStateToInpage(state);
+					const isKeetaProviderState = (v: unknown): v is KeetaProviderState =>
+						typeof v === 'object' && v !== null && 'session' in v && 'isUnlocked' in v;
+
+					if (isKeetaProviderState(response.result)) {
+						forwardStateToInpage(response.result);
+					} else {
+						secureLogger.warn('Keeta provider init failed: invalid state received');
+					}
 				})
 				.catch((error: unknown) => {
 					secureLogger.warn('Keeta provider failed to fetch site status:', error);
@@ -455,7 +471,12 @@ function setupBridge(): void {
 		const trustedMessage = parsed.data;
 		switch (trustedMessage.type) {
 			case 'state': {
-				forwardStateToInpage(trustedMessage.state as KeetaProviderState);
+				const isKeetaProviderState = (v: unknown): v is KeetaProviderState =>
+					typeof v === 'object' && v !== null && 'session' in v && 'isUnlocked' in v;
+
+				if (isKeetaProviderState(trustedMessage.state)) {
+					forwardStateToInpage(trustedMessage.state);
+				}
 				break;
 			}
 			case 'event':

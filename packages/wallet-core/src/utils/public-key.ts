@@ -1,4 +1,4 @@
-import { Account } from '../keeta-sdk';
+import { Account } from '../keeta-sdk.js';
 
 export type AccountPublicKeyString = string;
 

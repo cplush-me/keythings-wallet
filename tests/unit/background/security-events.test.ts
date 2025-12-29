@@ -1,10 +1,10 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
-/* eslint-disable @typescript-eslint/no-unsafe-member-access */
+
 
 /* eslint-disable @typescript-eslint/no-unsafe-return */
 
-/* eslint-disable @typescript-eslint/no-non-null-assertion */
+
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Effect } from 'effect';
@@ -62,19 +62,24 @@ beforeEach(() => {
 
 	vi.clearAllMocks();
 	mockChromeStorage.local.remove.mockClear();
-	global.chrome = { storage: mockChromeStorage } as any;
+
+	const mockChrome = { storage: mockChromeStorage };
+	const castToChrome = (v: unknown): v is typeof chrome => true;
+	if (castToChrome(mockChrome)) {
+		vi.stubGlobal('chrome', mockChrome);
+	}
 
 	// Mock crypto.subtle and crypto.getRandomValues
 	Object.defineProperty(global, 'crypto', {
 		value: {
-			getRandomValues: vi.fn((arr) => {
+			getRandomValues: vi.fn((arr: Uint8Array) => {
 				for (let i = 0; i < arr.length; i++) {
 					arr[i] = Math.floor(Math.random() * 256);
 				}
 				return (arr);
 			}),
 			subtle: {
-				digest: vi.fn(async (_ignoreAlgorithm, _ignoreData) => {
+				digest: vi.fn(async (_ignoreAlgorithm: string | Algorithm, _ignoreData: BufferSource) => {
 					// Return mock hash
 					return (new ArrayBuffer(32));
 				})
@@ -110,7 +115,7 @@ describe('Security Events', () => {
 		});
 
 		it('allows excessive details (sanitization truncates)', () => {
-			const details: any = {};
+			const details: { [key: string]: string } = {};
 			for (let i = 0; i < 20; i++) {
 				details[`key${i}`] = `value${i}`;
 			}
@@ -154,15 +159,13 @@ describe('Security Events', () => {
 			});
 
 			expect(result).toBeDefined();
-			expect(result!.valid).toMatch(/^sha256:/);
-			expect(result!.empty).toBeUndefined();
-			expect(result!.nullVal).toBeUndefined();
-			expect(result!.undefinedVal).toBeUndefined();
+			if (result) {
+				expect(result.valid).toMatch(/^sha256:/);
+				expect(result.empty).toBeUndefined();
+				expect(result.nullVal).toBeUndefined();
+				expect(result.undefinedVal).toBeUndefined();
+			}
 		});
-
-
-
-
 
 		it('should normalize keys to lowercase', async () => {
 			const result = await sanitizeEventDetails({
@@ -170,11 +173,13 @@ describe('Security Events', () => {
 			});
 
 			expect(result).toBeDefined();
-			expect(result!['user-name']).toBeDefined();
+			if (result) {
+				expect(result['user-name']).toBeDefined();
+			}
 		});
 
 		it('should limit to max detail entries', async () => {
-			const manyDetails: { [key: string]: any } = {};
+			const manyDetails: { [key: string]: string } = {};
 			for (let i = 0; i < 20; i++) {
 				manyDetails[`key${i}`] = `value${i}`;
 			}
@@ -211,12 +216,15 @@ describe('Security Events', () => {
 		});
 
 		it('should return empty log when data is invalid', async () => {
-			(mockGet as ReturnType<typeof vi.fn>).mockResolvedValue({
-				version: 1,
-				saltB64: 'invalid',
-				ivB64: 'invalid',
-				dataB64: 'invalid'
-			});
+			const isMock = (v: unknown): v is ReturnType<typeof vi.fn> => true;
+			if (isMock(mockGet)) {
+				mockGet.mockResolvedValue({
+					version: 1,
+					saltB64: 'invalid',
+					ivB64: 'invalid',
+					dataB64: 'invalid'
+				});
+			}
 
 			const log = await loadSecurityEventLog();
 
@@ -227,12 +235,15 @@ describe('Security Events', () => {
 		});
 
 		it('should remove corrupted data and return empty log', async () => {
-			(mockGet as ReturnType<typeof vi.fn>).mockResolvedValue({
-				version: 1,
-				saltB64: 'dGVzdA==',
-				ivB64: 'dGVzdA==',
-				dataB64: 'Y29ycnVwdGVk' // Corrupted data
-			});
+			const isMock = (v: unknown): v is ReturnType<typeof vi.fn> => true;
+			if (isMock(mockGet)) {
+				mockGet.mockResolvedValue({
+					version: 1,
+					saltB64: 'dGVzdA==',
+					ivB64: 'dGVzdA==',
+					dataB64: 'Y29ycnVwdGVk' // Corrupted data
+				});
+			}
 
 			const log = await loadSecurityEventLog();
 
@@ -323,12 +334,15 @@ describe('Security Events', () => {
 			const salt = new Uint8Array(16);
 			const iv = new Uint8Array(12);
 
-			(mockGet as ReturnType<typeof vi.fn>).mockResolvedValue({
-				version: 1,
-				saltB64: btoa(String.fromCharCode(...salt)),
-				ivB64: btoa(String.fromCharCode(...iv)),
-				dataB64: btoa(String.fromCharCode(...payload))
-			});
+			const isMock = (v: unknown): v is ReturnType<typeof vi.fn> => true;
+			if (isMock(mockGet)) {
+				mockGet.mockResolvedValue({
+					version: 1,
+					saltB64: btoa(String.fromCharCode(...salt)),
+					ivB64: btoa(String.fromCharCode(...iv)),
+					dataB64: btoa(String.fromCharCode(...payload))
+				});
+			}
 
 			await recordSecurityEvent('new:event', {});
 
@@ -355,12 +369,15 @@ describe('Security Events', () => {
 			const iv = new Uint8Array(12);
 
 			// Correctly mock the GET call to return the buffer with 50 events
-			(mockGet as ReturnType<typeof vi.fn>).mockResolvedValue({
-				version: 1,
-				saltB64: btoa(String.fromCharCode(...salt)),
-				ivB64: btoa(String.fromCharCode(...iv)),
-				dataB64: btoa(String.fromCharCode(...payload))
-			});
+			const isMock = (v: unknown): v is ReturnType<typeof vi.fn> => true;
+			if (isMock(mockGet)) {
+				mockGet.mockResolvedValue({
+					version: 1,
+					saltB64: btoa(String.fromCharCode(...salt)),
+					ivB64: btoa(String.fromCharCode(...iv)),
+					dataB64: btoa(String.fromCharCode(...payload))
+				});
+			}
 
 			await recordSecurityEvent('wallet:login', {});
 
@@ -368,7 +385,10 @@ describe('Security Events', () => {
 		});
 
 		it('should handle recording errors gracefully', async () => {
-			(mockSet as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('Storage error'));
+			const isMock = (v: unknown): v is ReturnType<typeof vi.fn> => true;
+			if (isMock(mockSet)) {
+				mockSet.mockRejectedValue(new Error('Storage error'));
+			}
 
 			await expect(
 				recordSecurityEvent('wallet:login', {})

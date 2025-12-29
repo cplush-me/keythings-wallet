@@ -13,7 +13,7 @@ declare global {
 }
 
 const deleteChromeGlobal = () => {
-	delete (globalThis as { [key: string]: unknown }).chrome;
+	Reflect.deleteProperty(globalThis, 'chrome');
 };
 
 describe('Wallet Provider API Integration Tests', () => {
@@ -21,10 +21,16 @@ describe('Wallet Provider API Integration Tests', () => {
 
 	const expectLastRequest = (method: string) => {
 		expect(harness.sentMessages.length).toBeGreaterThan(0);
-		const last = harness.sentMessages[harness.sentMessages.length - 1] as { method?: string; params?: unknown[] } | undefined;
-		expect(last).toBeTruthy();
-		expect(last?.method).toBe(method);
-		return(last);
+		const last = harness.sentMessages[harness.sentMessages.length - 1];
+
+		const isRequest = (v: unknown): v is { method?: string; params?: unknown[] } =>
+			typeof v === 'object' && v !== null;
+
+		if (isRequest(last)) {
+			expect(last.method).toBe(method);
+			return (last);
+		}
+		throw (new Error('Last message is not a request object'));
 	};
 
 	const invokeRuntimeMessage = async (
@@ -34,12 +40,12 @@ describe('Wallet Provider API Integration Tests', () => {
 		const { sendRuntimeMessage } = await import('~/lib/runtime-messaging');
 		const payload = { jsonrpc: '2.0' as const, id: Date.now(), method, params };
 		const response = await sendRuntimeMessage(payload);
-		return({ payload, response });
+		return ({ payload, response });
 	};
 
 	beforeEach(() => {
 		vi.resetModules();
-		delete (globalThis as { [key: string]: unknown }).chrome;
+		deleteChromeGlobal();
 		harness = createChromeRuntimeHarness();
 		harness.install();
 	});

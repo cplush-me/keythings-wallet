@@ -12,8 +12,8 @@ describe('use-idle-tasks', () => {
 			cb({
 				didTimeout: false,
 				timeRemaining: () => 100
-			} as IdleDeadline);
-			return(0);
+			});
+			return (0);
 		});
 
 		vi.stubGlobal('requestIdleCallback', ric);
@@ -41,7 +41,7 @@ describe('use-idle-tasks', () => {
 		vi.useFakeTimers();
 
 		const promise = scheduleChunks([1], 1, () => {
-			throw(new Error('boom'));
+			throw (new Error('boom'));
 		});
 		const assertion = expect(promise).rejects.toThrow('boom');
 		await vi.runAllTimersAsync();
@@ -53,8 +53,8 @@ describe('use-idle-tasks', () => {
 			cb({
 				didTimeout: false,
 				timeRemaining: () => 100
-			} as IdleDeadline);
-			return(0);
+			});
+			return (0);
 		});
 
 		vi.stubGlobal('requestIdleCallback', ric);
@@ -69,11 +69,11 @@ describe('use-idle-tasks', () => {
 		const ric = vi.fn((cb: (deadline: IdleDeadline) => void) => {
 			calls += 1;
 			if (calls === 1) {
-				cb({ didTimeout: false, timeRemaining: () => 0 } as IdleDeadline);
+				cb({ didTimeout: false, timeRemaining: () => 0 });
 			} else {
-				cb({ didTimeout: false, timeRemaining: () => 100 } as IdleDeadline);
+				cb({ didTimeout: false, timeRemaining: () => 100 });
 			}
-			return(0);
+			return (0);
 		});
 
 		vi.stubGlobal('requestIdleCallback', ric);

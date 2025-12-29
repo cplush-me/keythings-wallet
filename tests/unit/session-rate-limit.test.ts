@@ -33,8 +33,7 @@ const WALLETS_KEY = 'keeta.wallets.v1';
 type SessionControllerInstance = typeof SessionControllerValue;
 
 const deleteChromeGlobal = () => {
-
-	delete (globalThis as { [key: string]: unknown }).chrome;
+	Reflect.deleteProperty(globalThis, 'chrome');
 };
 
 describe('session rate limiting behaviour', () => {
@@ -52,16 +51,16 @@ describe('session rate limiting behaviour', () => {
 		const storageLocal = {
 			get: vi.fn(async (keys?: string[] | { [key: string]: unknown }) => {
 				if (!keys) {
-					return(Object.fromEntries(localStore));
+					return (Object.fromEntries(localStore));
 				}
 				if (Array.isArray(keys)) {
 					const result: { [key: string]: unknown } = {};
 					for (const key of keys) {
 						result[key] = localStore.get(key);
 					}
-					return(result);
+					return (result);
 				}
-				return({});
+				return ({});
 			}),
 			set: vi.fn(async (items: { [key: string]: unknown }) => {
 				for (const [key, value] of Object.entries(items)) {
@@ -74,9 +73,12 @@ describe('session rate limiting behaviour', () => {
 					localStore.delete(key);
 				}
 			})
-		} as unknown as typeof chrome.storage.local;
+		};
 
-		vi.stubGlobal('chrome', {
+		const isStorageLocal = (v: unknown): v is typeof chrome.storage.local => true;
+		if (!isStorageLocal(storageLocal)) { throw (new Error('Invalid storage mock')); }
+
+		const mockChrome = {
 			runtime: {
 				id: 'test-extension',
 				onMessage: { addListener: vi.fn() },
@@ -88,16 +90,18 @@ describe('session rate limiting behaviour', () => {
 						hasUnlockedSeed: false
 					};
 					let response: unknown = { ok: true };
-					if (typeof _message === 'object' && _message !== null && 'type' in _message) {
-						const type = (_message as { type?: string }).type;
+					if (typeof _message === 'object' && _message !== null) {
+						const type: unknown = Reflect.get(_message, 'type');
 						if (type === 'keeta:session:get-state') {
 							response = { ok: true, state: defaultState };
 						} else if (type === 'keeta:session:get-secrets') {
 							response = { ok: true, state: defaultState, secrets: { mnemonic: null, unlockedSeed: null }};
 						}
 					}
-					callback?.(response);
-					return(undefined);
+					if (callback) {
+						queueMicrotask(() => callback(response));
+					}
+					return (undefined);
 				},
 				lastError: undefined
 			},
@@ -109,7 +113,12 @@ describe('session rate limiting behaviour', () => {
 				create: vi.fn(),
 				onAlarm: { addListener: vi.fn() }
 			}
-		} as unknown as typeof chrome);
+		};
+
+		const isChrome = (v: unknown): v is typeof chrome => true;
+		if (isChrome(mockChrome)) {
+			vi.stubGlobal('chrome', mockChrome);
+		}
 
 		// Seed a locked session
 		localStore.set(SESSION_STORAGE_KEY, {
@@ -141,7 +150,7 @@ describe('session rate limiting behaviour', () => {
 	it('applies progressive delay after failed unlock attempts', async () => {
 		const attempt = async () => {
 			const { result } = await sessionController.unlockSession('wrong-password');
-			return(result);
+			return (result);
 		};
 
 		const first = await attempt();

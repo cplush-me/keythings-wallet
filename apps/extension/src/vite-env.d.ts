@@ -10,3 +10,9 @@ declare module '*.svg?url' {
 	const src: string;
 	export default src;
 }
+
+declare global {
+	interface Window {
+		keeta?: unknown;
+	}
+}

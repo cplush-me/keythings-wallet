@@ -11,34 +11,17 @@ import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256, sha512 } from '@noble/hashes/sha2.js';
 import { base64 } from '@scure/base';
 
-type X25519Api = {
-	getSharedSecret: (privateKey: Uint8Array, publicKey: Uint8Array) => Uint8Array;
-};
+type X25519Api = typeof x25519;
+type XChaCha20Poly1305Factory = typeof xchacha20poly1305;
+type HashFn = typeof sha256;
+type Sha512Fn = typeof sha512;
+type HkdfFn = typeof hkdf;
 
-type XChaCha20Poly1305Api = {
-	encrypt: (plaintext: Uint8Array) => Uint8Array;
-	decrypt: (ciphertext: Uint8Array) => Uint8Array;
-};
-
-type XChaCha20Poly1305Factory = (key: Uint8Array, nonce: Uint8Array) => XChaCha20Poly1305Api;
-
-type Sha512Fn = (message: Uint8Array) => Uint8Array;
-
-type HashFn = (message: Uint8Array) => Uint8Array;
-
-type HkdfFn = (
-	hash: HashFn,
-	ikm: Uint8Array,
-	salt: Uint8Array,
-	info: Uint8Array,
-	length: number
-) => Uint8Array;
-
-const x25519Api: X25519Api = x25519 as unknown as X25519Api;
-const xchacha20poly1305Factory: XChaCha20Poly1305Factory = xchacha20poly1305 as unknown as XChaCha20Poly1305Factory;
-const sha256Fn: HashFn = sha256 as unknown as HashFn;
-const sha512Fn: Sha512Fn = sha512 as unknown as Sha512Fn;
-const hkdfFn: HkdfFn = hkdf as unknown as HkdfFn;
+const x25519Api: X25519Api = x25519;
+const xchacha20poly1305Factory: XChaCha20Poly1305Factory = xchacha20poly1305;
+const sha256Fn: HashFn = sha256;
+const sha512Fn: Sha512Fn = sha512;
+const hkdfFn: HkdfFn = hkdf;
 
 // Polyfill randomBytes using Web Crypto API
 function randomBytes(length: number): Uint8Array {

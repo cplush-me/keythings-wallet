@@ -1,5 +1,6 @@
+
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import type { SessionControlRequest, SessionControlResponse, SessionStateSnapshot } from '~/lib/session-types';
+import type { SessionControlRequest, SessionControlResponse, SessionData, SessionStateSnapshot } from '~/lib/session-types';
 import type { SessionManager } from '~/lib/session-manager';
 
 // Define Account type locally as used in session-manager
@@ -40,22 +41,25 @@ vi.mock('~/lib/public-key-utils', () => ({
 
 // Helper to create valid snapshots
 const createSnapshot = (
-	overrides?: Partial<SessionStateSnapshot['session']>,
+	overrides?: Partial<SessionData | null>,
 	globalOverrides?: Partial<SessionStateSnapshot>
-): SessionStateSnapshot => ({
-	session: {
-		isLocked: false,
-		account: { publicKeyString: 'pubkey-123' },
-		network: 'main',
-		failedAttempts: 0,
-		lockoutUntil: null,
-		...(overrides ?? {})
-	},
-	lockTimeoutMs: 5 * 60 * 1000,
-	hasMnemonic: false,
-	hasUnlockedSeed: false,
-	...(globalOverrides ?? {})
-});
+): SessionStateSnapshot => {
+	const snapshot: SessionStateSnapshot = {
+		session: {
+			isLocked: false,
+			account: { publicKeyString: 'pubkey-123' },
+			network: 'main',
+			failedAttempts: 0,
+			lockoutUntil: null,
+			...(overrides ?? {})
+		},
+		lockTimeoutMs: 5 * 60 * 1000,
+		hasMnemonic: false,
+		hasUnlockedSeed: false,
+		...(globalOverrides ?? {})
+	};
+	return (snapshot);
+};
 
 // Helper to simulate successful message response
 const mockResponse = (response: SessionControlResponse) => {
@@ -153,10 +157,10 @@ describe('session-manager', () => {
 			const call = mockSendMessage.mock.calls.find((args) => args[0].type === 'keeta:session:save');
 			expect(call).toBeDefined();
 			if (!call) {
-				throw(new Error('Expected keeta:session:save to be sent'));
+				throw (new Error('Expected keeta:session:save to be sent'));
 			}
 			if (call[0].type !== 'keeta:session:save') {
-				throw(new Error('Expected keeta:session:save message'));
+				throw (new Error('Expected keeta:session:save message'));
 			}
 			expect(call[0].payload.publicKey).toBe('mock-pubkey-123');
 		});
@@ -259,11 +263,13 @@ describe('session-manager', () => {
 	describe('getSessionSecrets', () => {
 		it('fetches secrets when remote flag is set', async () => {
 			// 1. Setup state saying we have secrets
-			mockResponse({
+
+			const response: SessionControlResponse = {
 				ok: true,
 				kind: 'state',
 				state: createSnapshot(undefined, { hasMnemonic: true, hasUnlockedSeed: true })
-			});
+			};
+			mockResponse(response);
 			// Trigger state refresh (simulated via unlock or just re-init)
 			vi.resetModules();
 			const mod = await import('~/lib/session-manager');
@@ -423,7 +429,7 @@ describe('session-manager', () => {
 		it('logs warning on setLockTimeoutMinutes failure', async () => {
 			mockSendMessage.mockImplementation((_msg: SessionControlRequest, cb: (resp: SessionControlResponse | null | undefined) => void) => {
 				cb({ ok: false, error: 'Fail' });
-				return(undefined);
+				return (undefined);
 			});
 			sessionManager.setLockTimeoutMinutes(5);
 			await new Promise<void>((resolve) => setTimeout(resolve, 20));

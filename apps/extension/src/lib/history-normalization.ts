@@ -6,120 +6,128 @@ import { createDefaultTokenInfo, type TokenInfoMap, type TokenFieldType } from '
 import type { Direction, HistoryRecordData, HistoryRow, ValidatedHistoryEntry } from '~/lib/history-types';
 import { timeAgo } from '~/lib/history-types';
 
+const isObject = (val: unknown): val is { [key: string]: unknown } => {
+	return (typeof val === 'object' && val !== null && !Array.isArray(val));
+};
+
+const isFunction = (val: unknown): val is (...args: unknown[]) => unknown => {
+	return (typeof val === 'function');
+};
+
+const hasCustomToString = (val: unknown): val is { toString(): string } => {
+	return (typeof val === 'object' &&
+		val !== null &&
+		'toString' in val &&
+		typeof val.toString === 'function' &&
+		val.toString !== Object.prototype.toString);
+};
+
 export const serializeForLog = (value: unknown, depth = 0): unknown => {
 	if (depth > 3) {
-		return('[MaxDepth]');
+		return ('[MaxDepth]');
 	}
 
 	if (value === null || value === undefined) {
-		return(value);
+		return (value);
 	}
 
 	if (typeof value === 'bigint') {
-		return(value.toString());
+		return (value.toString());
 	}
 
 	if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
-		return(value);
+		return (value);
 	}
 
 	if (Array.isArray(value)) {
-		return(value.map((entry) => serializeForLog(entry, depth + 1)));
+		return (value.map((entry) => serializeForLog(entry, depth + 1)));
 	}
 
 	if (typeof value === 'function') {
-		return(`[Function ${value.name || 'anonymous'}]`);
+		return (`[Function ${value.name || 'anonymous'}]`);
 	}
 
-	if (typeof value === 'object') {
+	if (isObject(value)) {
 		const result: { [key: string]: unknown } = {};
-		const source = value as { [key: string]: unknown };
-		for (const key of Object.getOwnPropertyNames(source)) {
+		for (const key of Object.getOwnPropertyNames(value)) {
 			try {
-				result[key] = serializeForLog(source[key], depth + 1);
+				result[key] = serializeForLog(value[key], depth + 1);
 			} catch {
 				result[key] = '[Unserializable]';
 			}
 		}
 
-		const objectValue = value as { toString?: () => string };
-		const hasCustomToString =
-			typeof objectValue.toString === 'function' && objectValue.toString !== Object.prototype.toString;
-		if (hasCustomToString) {
+		if (hasCustomToString(value)) {
 			try {
-				const toStringValue = objectValue.toString?.();
-				if (toStringValue && toStringValue !== '[object Object]') {
-					(result as { __toString?: string }).__toString = toStringValue;
+				// eslint-disable-next-line @typescript-eslint/no-base-to-string
+				const toStringValue = value.toString();
+				if (toStringValue !== '[object Object]') {
+					result.__toString = toStringValue;
 				}
 			} catch {
 				// ignore toString errors
 			}
 		}
 
-		return(result);
+		return (result);
 	}
 
-	return('[Unsupported]');
+	return ('[Unsupported]');
 };
 
 export const toBigIntMaybe = (value: unknown): bigint | null => {
 	if (typeof value === 'bigint') {
-		return(value);
+		return (value);
 	}
 
 	if (typeof value === 'number' && Number.isFinite(value) && Number.isInteger(value)) {
-		return(BigInt(value));
+		return (BigInt(value));
 	}
 
 	if (typeof value === 'string') {
 		const trimmed = value.trim();
 		if (!trimmed) {
-			return(null);
+			return (null);
 		}
 		try {
-			return(BigInt(trimmed));
+			return (BigInt(trimmed));
 		} catch {
-			return(null);
+			return (null);
 		}
 	}
 
-	return(null);
+	return (null);
 };
 
 export const resolveAddressLike = (candidate: unknown, depth = 0): string | null => {
 	if (depth > 5 || candidate === null || candidate === undefined) {
-		return(null);
+		return (null);
 	}
 
 	if (typeof candidate === 'string') {
 		const trimmed = candidate.trim();
-		return(trimmed.length > 0 ? trimmed : null);
+		return (trimmed.length > 0 ? trimmed : null);
 	}
 
 	if (typeof candidate === 'bigint') {
-		return(candidate.toString());
+		return (candidate.toString());
 	}
 
 	if (typeof candidate === 'number' && Number.isFinite(candidate)) {
-		return(candidate.toString());
+		return (candidate.toString());
 	}
 
-	if (typeof candidate === 'function') {
+	if (isFunction(candidate)) {
 		try {
-			const result = (candidate as () => unknown)();
-			return(resolveAddressLike(result, depth + 1));
+			const result = candidate();
+			return (resolveAddressLike(result, depth + 1));
 		} catch {
-			return(null);
+			return (null);
 		}
 	}
 
-	if (typeof candidate === 'object') {
-		const accountLike = candidate as { [key: string]: unknown } & {
-			publicKeyString?: unknown;
-			keeta_address?: unknown;
-			keetaAddress?: unknown;
-			address?: unknown;
-		};
+	if (isObject(candidate)) {
+		const accountLike = candidate;
 
 		const nestedSources: unknown[] = [];
 		if ('publicKeyString' in accountLike) {
@@ -153,17 +161,17 @@ export const resolveAddressLike = (candidate: unknown, depth = 0): string | null
 		for (const source of nestedSources) {
 			const resolved = resolveAddressLike(source, depth + 1);
 			if (resolved) {
-				return(resolved);
+				return (resolved);
 			}
 		}
 
-		const getter = (candidate as { get?: () => unknown }).get;
+		const getter = 'get' in candidate && typeof candidate.get === 'function' ? candidate.get : undefined;
 		if (typeof getter === 'function') {
 			try {
-				const result = getter.call(candidate);
+				const result: unknown = getter.call(candidate);
 				const resolved = resolveAddressLike(result, depth + 1);
 				if (resolved) {
-					return(resolved);
+					return (resolved);
 				}
 			} catch {
 				// ignore getter errors
@@ -173,46 +181,46 @@ export const resolveAddressLike = (candidate: unknown, depth = 0): string | null
 
 	const normalized = normalizeAccountPublicKey(candidate);
 	if (normalized && normalized !== '[object Object]') {
-		return(normalized);
+		return (normalized);
 	}
 
-	return(null);
+	return (null);
 };
 
 export const deriveTokenAdminDeltaFromEffects = (effects: unknown, tokenAddress: string): bigint | null => {
-	if (!effects || typeof effects !== 'object') {
-		return(null);
+	if (!isObject(effects)) {
+		return (null);
 	}
 
-	const accounts = (effects as { accounts?: unknown }).accounts;
-	if (!accounts || typeof accounts !== 'object') {
-		return(null);
+	const accounts = effects.accounts;
+	if (!isObject(accounts)) {
+		return (null);
 	}
 
-	const accountEffects = (accounts as { [key: string]: unknown })[tokenAddress];
-	if (!accountEffects || typeof accountEffects !== 'object') {
-		return(null);
+	const accountEffects = accounts[tokenAddress];
+	if (!isObject(accountEffects)) {
+		return (null);
 	}
 
-	const fields = (accountEffects as { fields?: unknown }).fields;
-	if (!fields || typeof fields !== 'object') {
-		return(null);
+	const fields = accountEffects.fields;
+	if (!isObject(fields)) {
+		return (null);
 	}
 
-	const supply = (fields as { supply?: unknown }).supply;
+	const supply = fields.supply;
 	if (!Array.isArray(supply)) {
-		return(null);
+		return (null);
 	}
 
 	let total = 0n;
 	let hasAny = false;
 
-	for (const entry of supply as { value?: unknown }[]) {
-		if (!entry || typeof entry !== 'object') {
+	for (const entry of supply) {
+		if (!isObject(entry)) {
 			continue;
 		}
 
-		const raw = (entry as { value?: unknown }).value;
+		const raw = entry.value;
 		const parsed = toBigIntMaybe(raw);
 		if (parsed === null) {
 			continue;
@@ -221,7 +229,7 @@ export const deriveTokenAdminDeltaFromEffects = (effects: unknown, tokenAddress:
 		hasAny = true;
 	}
 
-	return(hasAny ? total : null);
+	return (hasAny ? total : null);
 };
 
 export const resolveIdentifierAddressFromRecord = (
@@ -229,38 +237,28 @@ export const resolveIdentifierAddressFromRecord = (
 	accountAddress?: string,
 	baseTokenAddress?: string | null
 ): string | null => {
-	const direct = resolveAddressLike((record as { identifier?: unknown }).identifier);
+	const direct = resolveAddressLike(record.identifier);
 	if (direct) {
-		return(direct);
+		return (direct);
 	}
 
 	const accountLower = typeof accountAddress === 'string' && accountAddress ? accountAddress.toLowerCase() : null;
 	const baseLower = typeof baseTokenAddress === 'string' && baseTokenAddress ? baseTokenAddress.toLowerCase() : null;
 
-	const effects = record.effects && typeof record.effects === 'object'
-		? (record.effects as {
-			identifier?: unknown;
-			account?: unknown;
-			target?: unknown;
-			possibleNewAccounts?: unknown;
-			accounts?: unknown;
-		})
-		: undefined;
-
-	if (effects) {
+	const effects = record.effects;
+	if (isObject(effects)) {
 		const fromEffects =
 			resolveAddressLike(effects.identifier) ??
 			resolveAddressLike(effects.account) ??
 			resolveAddressLike(effects.target);
 
 		if (fromEffects) {
-			return(fromEffects);
+			return (fromEffects);
 		}
 
 		const possibleNewAccounts = effects.possibleNewAccounts;
-		if (possibleNewAccounts && typeof possibleNewAccounts === 'object') {
-			const entries = Object.entries(possibleNewAccounts as { [key: string]: unknown });
-			for (const [key, value] of entries) {
+		if (isObject(possibleNewAccounts)) {
+			for (const [key, value] of Object.entries(possibleNewAccounts)) {
 				const trimmedKey = key.trim();
 				if (trimmedKey) {
 					const lower = trimmedKey.toLowerCase();
@@ -270,19 +268,19 @@ export const resolveIdentifierAddressFromRecord = (
 					if (baseLower && lower === baseLower) {
 						continue;
 					}
-					return(trimmedKey);
+					return (trimmedKey);
 				}
 				const fromValue = resolveAddressLike(value);
 				if (fromValue) {
-					return(fromValue);
+					return (fromValue);
 				}
 			}
 		}
 
 		const accountsMap = effects.accounts;
-		if (accountsMap && typeof accountsMap === 'object') {
+		if (isObject(accountsMap)) {
 			const candidates: string[] = [];
-			for (const key of Object.keys(accountsMap as { [key: string]: unknown })) {
+			for (const key of Object.keys(accountsMap)) {
 				const trimmedKey = key.trim();
 				if (!trimmedKey) {
 					continue;
@@ -298,35 +296,33 @@ export const resolveIdentifierAddressFromRecord = (
 			}
 
 			if (candidates.length === 1) {
-				return(candidates[0]);
+				return (candidates[0]);
 			}
 
 			if (candidates.length > 1) {
-				return(candidates[0]);
+				return (candidates[0]);
 			}
 		}
 	}
 
 	const voteStaple = record.voteStaple;
-	if (voteStaple && typeof voteStaple === 'object') {
-		const blocks = (voteStaple as { blocks?: unknown }).blocks;
+	if (isObject(voteStaple)) {
+		const blocks = voteStaple.blocks;
 		if (Array.isArray(blocks)) {
 			for (const block of blocks) {
-				if (!block || typeof block !== 'object') {
+				if (!isObject(block)) {
 					continue;
 				}
-				const operations = (block as { operations?: unknown }).operations;
+				const operations = block.operations;
 				if (!Array.isArray(operations)) {
 					continue;
 				}
 				for (const op of operations) {
-					if (!op || typeof op !== 'object') {
+					if (!isObject(op)) {
 						continue;
 					}
 
-					const opRecord = op as { type?: unknown; identifier?: unknown; account?: unknown; token?: unknown };
-					const typeValue = opRecord.type;
-
+					const typeValue = op.type;
 					let opType: string | null = null;
 					if (typeof typeValue === 'number') {
 						opType = numericToCanonicalOperationType(typeValue);
@@ -341,11 +337,11 @@ export const resolveIdentifierAddressFromRecord = (
 
 					if (opType === 'CREATE_IDENTIFIER') {
 						const fromOp =
-							resolveAddressLike(opRecord.identifier) ??
-							resolveAddressLike((opRecord as { account?: unknown }).account) ??
-							resolveAddressLike((opRecord as { token?: unknown }).token);
+							resolveAddressLike(op.identifier) ??
+							resolveAddressLike(op.account) ??
+							resolveAddressLike(op.token);
 						if (fromOp) {
-							return(fromOp);
+							return (fromOp);
 						}
 					}
 				}
@@ -353,7 +349,7 @@ export const resolveIdentifierAddressFromRecord = (
 		}
 	}
 
-	return(null);
+	return (null);
 };
 
 export const resolveCounterpartyAddress = (
@@ -362,7 +358,7 @@ export const resolveCounterpartyAddress = (
 	tokenAddress?: string | null
 ): string | null => {
 	if (!accountAddress) {
-		return(null);
+		return (null);
 	}
 
 	const accountLower = accountAddress.toLowerCase();
@@ -371,53 +367,57 @@ export const resolveCounterpartyAddress = (
 	const shouldSkip = (value: string): boolean => {
 		const lower = value.toLowerCase();
 		if (lower === accountLower) {
-			return(true);
+			return (true);
 		}
 		if (tokenLower && lower === tokenLower) {
-			return(true);
+			return (true);
 		}
-		return(false);
+		return (false);
 	};
 
 	const tokenBalanceEntries = (): { account: string; delta: bigint }[] => {
 		const effectsValue = record.effects;
-		if (!effectsValue || typeof effectsValue !== 'object') {
-			return([]);
+		if (!isObject(effectsValue)) {
+			return ([]);
 		}
 
-		const accounts = (effectsValue as { accounts?: unknown }).accounts;
-		if (!accounts || typeof accounts !== 'object') {
-			return([]);
+		const accounts = effectsValue.accounts;
+		if (!isObject(accounts)) {
+			return ([]);
 		}
 
 		const result: { account: string; delta: bigint }[] = [];
-		for (const [accountKey, accountEntry] of Object.entries(accounts as { [key: string]: unknown })) {
+		for (const [accountKey, accountEntry] of Object.entries(accounts)) {
 			if (!accountKey || shouldSkip(accountKey)) {
 				continue;
 			}
-			if (!accountEntry || typeof accountEntry !== 'object') {
+			if (!isObject(accountEntry)) {
 				continue;
 			}
-			const fieldsVal = (accountEntry as { fields?: unknown }).fields;
-			if (!fieldsVal || typeof fieldsVal !== 'object') {
+			const fieldsVal = accountEntry.fields;
+			if (!isObject(fieldsVal)) {
 				continue;
 			}
-			const balanceVal = (fieldsVal as { balance?: unknown }).balance;
-			if (!balanceVal || typeof balanceVal !== 'object') {
+			const balanceVal = fieldsVal.balance;
+			if (!isObject(balanceVal)) {
 				continue;
 			}
 
 			const deltas = tokenAddress
-				? (balanceVal as { [key: string]: unknown })[tokenAddress] ?? []
-				: Object.values(balanceVal as { [key: string]: unknown }).flat();
+				? (balanceVal[tokenAddress] ?? [])
+				: Object.values(balanceVal).flat();
+
+			if (!Array.isArray(deltas)) {
+				continue;
+			}
 
 			let aggregate = 0n;
 			let hasDelta = false;
-			for (const deltaEntry of deltas as { value?: unknown }[]) {
-				if (!deltaEntry || typeof deltaEntry !== 'object') {
+			for (const deltaEntry of deltas) {
+				if (!isObject(deltaEntry)) {
 					continue;
 				}
-				const parsed = toBigIntMaybe((deltaEntry as { value?: unknown }).value);
+				const parsed = toBigIntMaybe(deltaEntry.value);
 				if (parsed === null) {
 					continue;
 				}
@@ -432,56 +432,56 @@ export const resolveCounterpartyAddress = (
 			result.push({ account: accountKey, delta: aggregate });
 		}
 
-		return(result);
+		return (result);
 	};
 
 	const balanceCandidates = tokenBalanceEntries();
 	if (balanceCandidates.length === 1) {
-		return(balanceCandidates[0].account);
+		return (balanceCandidates[0].account);
 	}
 
 	if (balanceCandidates.length > 1) {
 		const opposing = balanceCandidates.find((entry) => entry.delta < 0n) ?? balanceCandidates[0];
-		return(opposing.account);
+		return (opposing.account);
 	}
 
-	return(null);
+	return (null);
 };
 
 export const resolvePermissionsTargetFromRecord = (record: HistoryRecordData): string | null => {
 	const directCandidates: unknown[] = [
-		(record as { target?: unknown }).target,
-		(record as { account?: unknown }).account,
-		(record as { identifier?: unknown }).identifier,
-		(record as { token?: unknown }).token,
-		(record as { tokenAddress?: unknown }).tokenAddress
+		record.target,
+		record.account,
+		record.identifier,
+		record.token,
+		record.tokenAddress
 	];
 
 	for (const candidate of directCandidates) {
 		const resolved = resolveAddressLike(candidate);
 		if (resolved) {
-			return(resolved);
+			return (resolved);
 		}
 	}
 
 	const voteStaple = record.voteStaple;
-	if (voteStaple && typeof voteStaple === 'object') {
-		const blocks = (voteStaple as { blocks?: unknown }).blocks;
+	if (isObject(voteStaple)) {
+		const blocks = voteStaple.blocks;
 		if (Array.isArray(blocks)) {
 			for (const block of blocks) {
-				if (!block || typeof block !== 'object') {
+				if (!isObject(block)) {
 					continue;
 				}
-				const operations = (block as { operations?: unknown }).operations;
+				const operations = block.operations;
 				if (!Array.isArray(operations)) {
 					continue;
 				}
 				for (const op of operations) {
-					if (!op || typeof op !== 'object') {
+					if (!isObject(op)) {
 						continue;
 					}
-					const opRecord = op as { type?: unknown } & { [key: string]: unknown };
-					const typeValue = opRecord.type;
+
+					const typeValue = op.type;
 					let opType: string | null = null;
 					if (typeof typeValue === 'number') {
 						opType = numericToCanonicalOperationType(typeValue);
@@ -496,14 +496,14 @@ export const resolvePermissionsTargetFromRecord = (record: HistoryRecordData): s
 
 					if (opType === 'MODIFY_PERMISSIONS') {
 						const candidate =
-							opRecord.target ??
-							opRecord.account ??
-							opRecord.identifier ??
-							opRecord.token ??
-							opRecord.tokenAddress;
+							op.target ??
+							op.account ??
+							op.identifier ??
+							op.token ??
+							op.tokenAddress;
 						const resolved = resolveAddressLike(candidate);
 						if (resolved) {
-							return(resolved);
+							return (resolved);
 						}
 					}
 				}
@@ -511,25 +511,25 @@ export const resolvePermissionsTargetFromRecord = (record: HistoryRecordData): s
 		}
 	}
 
-	return(null);
+	return (null);
 };
 
 export const normaliseAnchorStatus = (
 	status: string | undefined
 ): { label: string; tone: 'pending' | 'in_progress' | 'success' | 'error' | 'unknown' } => {
 	if (!status) {
-		return({ label: 'Pending', tone: 'pending' });
+		return ({ label: 'Pending', tone: 'pending' });
 	}
 
 	const raw = status.trim();
 	const lower = raw.toLowerCase();
 
 	if (lower.includes('failed') || lower.includes('error') || lower.includes('cancelled') || lower.includes('canceled')) {
-		return({ label: 'Failed', tone: 'error' });
+		return ({ label: 'Failed', tone: 'error' });
 	}
 
 	if (lower.includes('completed') || lower.includes('final') || lower.includes('success')) {
-		return({ label: 'Completed', tone: 'success' });
+		return ({ label: 'Completed', tone: 'success' });
 	}
 
 	if (
@@ -538,41 +538,41 @@ export const normaliseAnchorStatus = (
 		lower.includes('processing') ||
 		lower.includes('transferring')
 	) {
-		return({ label: 'In Progress', tone: 'in_progress' });
+		return ({ label: 'In Progress', tone: 'in_progress' });
 	}
 
 	if (lower.includes('pending') || lower.includes('created') || lower.includes('initiated')) {
-		return({ label: 'Pending', tone: 'pending' });
+		return ({ label: 'Pending', tone: 'pending' });
 	}
 
-	return({ label: raw, tone: 'unknown' });
+	return ({ label: raw, tone: 'unknown' });
 };
 
 export const resolveOperationType = (record: HistoryRecordData, _ignoreAccountAddress?: string): string => {
 	if (typeof record.operationType === 'string') {
 		const trimmed = record.operationType.trim();
 		if (!trimmed) {
-			return('UNKNOWN');
+			return ('UNKNOWN');
 		}
 		if (/^\d+$/.test(trimmed)) {
-			return(numericToCanonicalOperationType(Number.parseInt(trimmed, 10)));
+			return (numericToCanonicalOperationType(Number.parseInt(trimmed, 10)));
 		}
-		return(trimmed.toUpperCase());
+		return (trimmed.toUpperCase());
 	}
 
 	if (typeof record.operationType === 'number') {
-		return(numericToCanonicalOperationType(record.operationType));
+		return (numericToCanonicalOperationType(record.operationType));
 	}
 
 	if (typeof record.type === 'number') {
-		return(numericToCanonicalOperationType(record.type));
+		return (numericToCanonicalOperationType(record.type));
 	}
 
 	if (typeof record.type === 'string' && /^\d+$/.test(record.type)) {
-		return(numericToCanonicalOperationType(Number.parseInt(record.type, 10)));
+		return (numericToCanonicalOperationType(Number.parseInt(record.type, 10)));
 	}
 
-	return('UNKNOWN');
+	return ('UNKNOWN');
 };
 
 export const resolveTokenAddressFromRecord = (
@@ -587,75 +587,65 @@ export const resolveTokenAddressFromRecord = (
 
 	const normalizeTokenCandidate = (candidate: string | null): string | null => {
 		if (!candidate) {
-			return(null);
+			return (null);
 		}
 		const lower = candidate.toLowerCase();
 		if (baseLower && lower === baseLower) {
-			return(baseTokenAddress ?? candidate);
+			return (baseTokenAddress ?? candidate);
 		}
 		if (baseTickerLower && lower === baseTickerLower) {
-			return(baseTokenAddress ?? candidate);
+			return (baseTokenAddress ?? candidate);
 		}
-		return(candidate);
+		return (candidate);
 	};
 
 	if (opType === 'CREATE_IDENTIFIER') {
-		return(null);
+		return (null);
 	}
 
 	// Prefer explicit token fields on the record itself
-	const directCandidate =
-		(record as { tokenAddress?: unknown }).tokenAddress ?? (record as { token?: unknown }).token;
+	const directCandidate = record.tokenAddress ?? record.token;
 
 	let resolved = resolveAddressLike(directCandidate);
 	if (resolved) {
-		return(normalizeTokenCandidate(resolved));
+		return (normalizeTokenCandidate(resolved));
 	}
 
 	// Fallback: inspect effects payload for token-like fields
-	const effects = record.effects && typeof record.effects === 'object'
-		? (record.effects as {
-			token?: unknown;
-			account?: unknown;
-			target?: unknown;
-			identifier?: unknown;
-			accounts?: unknown;
-		})
-		: undefined;
-
-	if (effects) {
+	const effects = record.effects;
+	if (isObject(effects)) {
 		const tokenLike =
-			(effects as { token?: unknown }).token ??
-			(effects as { account?: unknown }).account ??
-			(effects as { target?: unknown }).target ??
-			(effects as { identifier?: unknown }).identifier;
+			effects.token ??
+			effects.account ??
+			effects.target ??
+			effects.identifier;
 
 		resolved = resolveAddressLike(tokenLike);
 		if (resolved) {
-			return(normalizeTokenCandidate(resolved));
+			return (normalizeTokenCandidate(resolved));
 		}
 
 		// NEXT: inspect computed account balance effects for token keys
 		const accountsMap = effects.accounts;
-		if (accountsMap && typeof accountsMap === 'object') {
+		if (isObject(accountsMap)) {
 			const tokenKeys = new Set<string>();
 
-			for (const [, accountVal] of Object.entries(accountsMap as { [key: string]: unknown })) {
-				if (!accountVal || typeof accountVal !== 'object') {
+			for (const [, accountVal] of Object.entries(accountsMap)) {
+				if (!isObject(accountVal)) {
 					continue;
 				}
 
-				const fieldsVal = (accountVal as { fields?: unknown }).fields;
-				if (!fieldsVal || typeof fieldsVal !== 'object') {
+				const fieldsVal = accountVal.fields;
+				if (!isObject(fieldsVal)) {
 					continue;
 				}
 
-				const balanceVal = (fieldsVal as { balance?: unknown }).balance;
-				if (!balanceVal || typeof balanceVal !== 'object') {
+				const balanceVal = fieldsVal.balance;
+				if (!isObject(balanceVal)) {
 					continue;
 				}
 
-				for (const tokenKey of Object.keys(balanceVal as { [key: string]: unknown })) {
+				for (const tokenKey of Object.keys(balanceVal)) {
 					if (!tokenKey) {
 						continue;
 					}
@@ -672,59 +662,53 @@ export const resolveTokenAddressFromRecord = (
 				if (baseTokenAddress && tokenKeys.has(baseTokenAddress) && tokenKeys.size > 1) {
 					for (const candidateKey of tokenKeys) {
 						if (candidateKey !== baseTokenAddress) {
-							return(normalizeTokenCandidate(candidateKey));
+							return (normalizeTokenCandidate(candidateKey));
 						}
 					}
 				}
 
 				const [firstTokenKey] = tokenKeys;
 				if (firstTokenKey) {
-					return(normalizeTokenCandidate(firstTokenKey));
+					return (normalizeTokenCandidate(firstTokenKey));
 				}
 			}
 		}
 	}
 	// As a last resort before falling back to base token, scan voteStaple blocks for a token field.
 	const voteStaple = record.voteStaple;
-	if (voteStaple && typeof voteStaple === 'object') {
-		const blocks = (voteStaple as { blocks?: unknown }).blocks;
+	if (isObject(voteStaple)) {
+		const blocks = voteStaple.blocks;
 		if (Array.isArray(blocks)) {
 			for (const stapleBlock of blocks) {
-				if (!stapleBlock || typeof stapleBlock !== 'object') {
+				if (!isObject(stapleBlock)) {
 					continue;
 				}
 
 				// Block-level token hints
 				const blockTokenLike =
-					(stapleBlock as { token?: unknown }).token ??
-					(stapleBlock as { tokenAddress?: unknown }).tokenAddress ??
-					(stapleBlock as { identifier?: unknown }).identifier;
+					stapleBlock.token ??
+					stapleBlock.tokenAddress ??
+					stapleBlock.identifier;
 
 				const resolvedBlock = resolveAddressLike(blockTokenLike);
 				if (resolvedBlock) {
-					return(normalizeTokenCandidate(resolvedBlock));
+					return (normalizeTokenCandidate(resolvedBlock));
 				}
 
-				const operations = (stapleBlock as { operations?: unknown }).operations;
+				const operations = stapleBlock.operations;
 				if (!Array.isArray(operations)) {
 					continue;
 				}
 
 				for (const op of operations) {
-					if (!op || typeof op !== 'object') {
+					if (!isObject(op)) {
 						continue;
 					}
 
-					const opRecord = op as {
-						token?: unknown;
-						tokenAddress?: unknown;
-						identifier?: unknown;
-					};
-
-					const tokenLike = opRecord.token ?? opRecord.tokenAddress ?? opRecord.identifier;
+					const tokenLike = op.token ?? op.tokenAddress ?? op.identifier;
 					const resolvedOp = resolveAddressLike(tokenLike);
 					if (resolvedOp) {
-						return(normalizeTokenCandidate(resolvedOp));
+						return (normalizeTokenCandidate(resolvedOp));
 					}
 				}
 			}
@@ -738,24 +722,24 @@ export const resolveTokenAddressFromRecord = (
 		let firstOpToken: unknown;
 
 		const voteStapleForDebug = record.voteStaple;
-		if (voteStapleForDebug && typeof voteStapleForDebug === 'object') {
-			const blocksForDebug = (voteStapleForDebug as { blocks?: unknown }).blocks;
+		if (isObject(voteStapleForDebug)) {
+			const blocksForDebug = voteStapleForDebug.blocks;
 			if (Array.isArray(blocksForDebug) && blocksForDebug.length > 0) {
 				const primaryBlock: unknown = blocksForDebug[0];
-				if (primaryBlock && typeof primaryBlock === 'object') {
+				if (isObject(primaryBlock)) {
 					firstBlockToken =
-						(primaryBlock as { token?: unknown }).token ??
-						(primaryBlock as { tokenAddress?: unknown }).tokenAddress ??
-						(primaryBlock as { identifier?: unknown }).identifier;
+						primaryBlock.token ??
+						primaryBlock.tokenAddress ??
+						primaryBlock.identifier;
 
-					const operationsForDebug = (primaryBlock as { operations?: unknown }).operations;
+					const operationsForDebug = primaryBlock.operations;
 					if (Array.isArray(operationsForDebug) && operationsForDebug.length > 0) {
 						const primaryOp: unknown = operationsForDebug[0];
-						if (primaryOp && typeof primaryOp === 'object') {
+						if (isObject(primaryOp)) {
 							firstOpToken =
-								(primaryOp as { token?: unknown }).token ??
-								(primaryOp as { tokenAddress?: unknown }).tokenAddress ??
-								(primaryOp as { identifier?: unknown }).identifier;
+								primaryOp.token ??
+								primaryOp.tokenAddress ??
+								primaryOp.identifier;
 						}
 					}
 				}
@@ -765,13 +749,13 @@ export const resolveTokenAddressFromRecord = (
 		secureLogger.debug(
 			'[HistoryTab.tokenDebug]',
 			serializeForLog({
-				id: (record as { id?: unknown }).id ?? '(unknown)',
+				id: record.id ?? '(unknown)',
 				opType,
 				directCandidate,
-				effectsToken: effects?.token,
-				effectsAccount: effects?.account,
-				effectsTarget: effects?.target,
-				effectsIdentifier: effects?.identifier,
+				effectsToken: isObject(effects) ? effects.token : undefined,
+				effectsAccount: isObject(effects) ? effects.account : undefined,
+				effectsTarget: isObject(effects) ? effects.target : undefined,
+				effectsIdentifier: isObject(effects) ? effects.identifier : undefined,
 				firstBlockToken,
 				firstOpToken
 			})
@@ -787,10 +771,10 @@ export const resolveTokenAddressFromRecord = (
 			opType === 'UPDATE_PERMISSIONS' ||
 			opType === 'TOKEN_ADMIN_SUPPLY')
 	) {
-		return(baseTokenAddress);
+		return (baseTokenAddress);
 	}
 
-	return(null);
+	return (null);
 };
 
 export const normaliseAmount = (
@@ -799,40 +783,40 @@ export const normaliseAmount = (
 	_ignoreFieldType: 'decimalPlaces'
 ): { raw: string; value?: bigint } => {
 	if (typeof candidate === 'bigint') {
-		return({ raw: candidate.toString(), value: candidate });
+		return ({ raw: candidate.toString(), value: candidate });
 	}
 
 	if (typeof candidate === 'number' && Number.isFinite(candidate)) {
 		const intVal = BigInt(Math.trunc(candidate));
-		return({ raw: intVal.toString(), value: intVal });
+		return ({ raw: intVal.toString(), value: intVal });
 	}
 
 	if (typeof candidate === 'string') {
 		const trimmed = candidate.trim();
 		if (!trimmed) {
-			return({ raw: '0' });
+			return ({ raw: '0' });
 		}
 
 		// If this is an integer-like string, treat it as an atomic amount and avoid rescaling by decimals.
 		if (/^[-+]?\d+$/.test(trimmed)) {
 			try {
 				const intVal = BigInt(trimmed);
-				return({ raw: trimmed, value: intVal });
+				return ({ raw: trimmed, value: intVal });
 			} catch {
-				return({ raw: trimmed });
+				return ({ raw: trimmed });
 			}
 		}
 
 		// Fractional/decimal string – fall back to full decimal parsing using metadata
 		try {
 			const parsed = parseDecimalStringToBigInt(trimmed, decimalPlaces);
-			return({ raw: trimmed, value: parsed });
+			return ({ raw: trimmed, value: parsed });
 		} catch {
-			return({ raw: trimmed });
+			return ({ raw: trimmed });
 		}
 	}
 
-	return({ raw: '0' });
+	return ({ raw: '0' });
 };
 
 export interface NormalizeHistoryRowsContext {
@@ -857,7 +841,7 @@ export const normalizeHistoryRows = (context: NormalizeHistoryRowsContext): Hist
 	} = context;
 
 	if (!entries.length) {
-		return([]);
+		return ([]);
 	}
 
 	const accountLower = accountAddress.toLowerCase();
@@ -870,48 +854,52 @@ export const normalizeHistoryRows = (context: NormalizeHistoryRowsContext): Hist
 		canonicalType: string
 	): { direction: Direction; canonicalType: string } | null => {
 		const isTransferLike = canonicalType === 'SEND' || canonicalType === 'RECEIVE' || canonicalType === 'TRANSFER';
-		if (!isTransferLike || !accountAddress || !record.effects) {
-			return(null);
+		if (!isTransferLike || !accountAddress) {
+			return (null);
 		}
 
-		const effects = record.effects as { accounts?: unknown };
-		if (!effects.accounts || typeof effects.accounts !== 'object') {
-			return(null);
+		const effects = record.effects;
+		if (!isObject(effects)) {
+			return (null);
 		}
 
-		const accountsMap = effects.accounts as { [key: string]: unknown };
+		const accountsMap = effects.accounts;
+		if (!isObject(accountsMap)) {
+			return (null);
+		}
+
 		const accountEntryDirect = accountsMap[accountAddress];
 		const accountEntry =
 			accountEntryDirect ?? Object.entries(accountsMap).find(([key]) => key.trim().toLowerCase() === accountLower)?.[1];
-		if (!accountEntry || typeof accountEntry !== 'object') {
-			return(null);
+		if (!isObject(accountEntry)) {
+			return (null);
 		}
 
-		const fieldsVal = (accountEntry as { fields?: unknown }).fields;
-		if (!fieldsVal || typeof fieldsVal !== 'object') {
-			return(null);
+		const fieldsVal = accountEntry.fields;
+		if (!isObject(fieldsVal)) {
+			return (null);
 		}
 
-		const balanceVal = (fieldsVal as { balance?: unknown }).balance;
-		if (!balanceVal || typeof balanceVal !== 'object') {
-			return(null);
+		const balanceVal = fieldsVal.balance;
+		if (!isObject(balanceVal)) {
+			return (null);
 		}
 
 		const rawDeltas = tokenAddress
-			? (balanceVal as { [key: string]: unknown })[tokenAddress] ?? []
-			: Object.values(balanceVal as { [key: string]: unknown }).flat();
+			? (balanceVal[tokenAddress] ?? [])
+			: Object.values(balanceVal).flat();
 
 		if (!Array.isArray(rawDeltas) || rawDeltas.length === 0) {
-			return(null);
+			return (null);
 		}
 
 		let totalDelta = 0n;
 		let hasDelta = false;
 		for (const deltaEntry of rawDeltas) {
-			if (!deltaEntry || typeof deltaEntry !== 'object') {
+			if (!isObject(deltaEntry)) {
 				continue;
 			}
-			const parsed = toBigIntMaybe((deltaEntry as { value?: unknown }).value);
+			const parsed = toBigIntMaybe(deltaEntry.value);
 			if (parsed === null) {
 				continue;
 			}
@@ -920,45 +908,45 @@ export const normalizeHistoryRows = (context: NormalizeHistoryRowsContext): Hist
 		}
 
 		if (!hasDelta || totalDelta === 0n) {
-			return(null);
+			return (null);
 		}
 
 		const direction: Direction = totalDelta > 0n ? 'in' : 'out';
-		return({ direction, canonicalType });
+		return ({ direction, canonicalType });
 	};
 
 	const buildLabel = (type: string, direction: Direction): string => {
 		if (type === 'ANCHOR_PAYOUT') {
-			return('Anchor payout');
+			return ('Anchor payout');
 		}
 		if (type === 'SEND' || type === 'RECEIVE') {
 			if (direction === 'in') {
-				return('Received');
+				return ('Received');
 			}
 			if (direction === 'out') {
-				return('Sent');
+				return ('Sent');
 			}
-			return(type === 'SEND' ? 'Sent' : 'Received');
+			return (type === 'SEND' ? 'Sent' : 'Received');
 		}
 		if (type === 'MODIFY_PERMISSIONS') {
-			return('Modified Permissions');
+			return ('Modified Permissions');
 		}
 		if (type === 'TOKEN_ADMIN_MODIFY_BALANCE') {
-			return('Distribute');
+			return ('Distribute');
 		}
 		if (type === 'TOKEN_ADMIN_SUPPLY') {
-			return('Mint/Burn');
+			return ('Mint/Burn');
 		}
 		if (type === 'CREATE_IDENTIFIER') {
-			return('Created Identifier');
+			return ('Created Identifier');
 		}
 		if (type === 'MANAGE_CERTIFICATE') {
-			return('Created Certificate');
+			return ('Created Certificate');
 		}
 		if (type === 'SET_INFO') {
-			return('Set Info');
+			return ('Set Info');
 		}
-		return(type || 'UNKNOWN');
+		return (type || 'UNKNOWN');
 	};
 
 	const rowsAccum: HistoryRow[] = [];
@@ -969,12 +957,12 @@ export const normalizeHistoryRows = (context: NormalizeHistoryRowsContext): Hist
 
 		if (canonicalType === 'ANCHOR_PAYOUT') {
 			const ts = typeof record.timestamp === 'number' ? record.timestamp : entry.timestamp;
-			const method = (record as { method?: unknown }).method as { status?: unknown; transferId?: unknown } | undefined;
+			const method = isObject(record.method) ? record.method : undefined;
 			const status = typeof method?.status === 'string' ? method.status.trim() : '';
 			const statusMeta = normaliseAnchorStatus(status);
 			const label = `Anchor payout (${statusMeta.label})`;
-			const fromAddress = resolveAddressLike((record as { from?: unknown }).from) ?? '';
-			const toAddress = resolveAddressLike((record as { to?: unknown }).to) ?? '';
+			const fromAddress = resolveAddressLike(record.from) ?? '';
+			const toAddress = resolveAddressLike(record.to) ?? '';
 			const tokenAddress = resolveTokenAddressFromRecord(
 				record,
 				effectiveBaseTokenAddress,
@@ -988,7 +976,7 @@ export const normalizeHistoryRows = (context: NormalizeHistoryRowsContext): Hist
 				: '';
 
 			rowsAccum.push({
-				id: String((method?.transferId as string | undefined) ?? entry.fingerprint ?? entry.id ?? ts),
+				id: (typeof method?.transferId === 'string' ? method.transferId : '') || String(entry.fingerprint ?? entry.id ?? ts),
 				timestamp: ts,
 				type: 'ANCHOR_PAYOUT',
 				label,
@@ -998,7 +986,7 @@ export const normalizeHistoryRows = (context: NormalizeHistoryRowsContext): Hist
 				amountText: formattedAmount,
 				tokenTicker: tokenInfo.ticker,
 				tokenAddress,
-				block: typeof (record as { block?: unknown }).block === 'string' ? (record as { block?: string }).block : undefined,
+				block: typeof record.block === 'string' ? record.block : undefined,
 				age: timeAgo(ts),
 				isSelfSend: false
 			});
@@ -1012,8 +1000,8 @@ export const normalizeHistoryRows = (context: NormalizeHistoryRowsContext): Hist
 		const ts = typeof record.timestamp === 'number' ? record.timestamp : entry.timestamp;
 		const block = typeof record.block === 'string' ? record.block : undefined;
 
-		let fromAddress = resolveAddressLike((record as { from?: unknown }).from) ?? '';
-		let toAddress = resolveAddressLike((record as { to?: unknown }).to) ?? '';
+		let fromAddress = resolveAddressLike(record.from) ?? '';
+		let toAddress = resolveAddressLike(record.to) ?? '';
 
 		let tokenAddress = resolveTokenAddressFromRecord(
 			record,
@@ -1202,8 +1190,8 @@ export const normalizeHistoryRows = (context: NormalizeHistoryRowsContext): Hist
 				identifierLabel,
 				rawTokenAddress: serializeForLog(record.tokenAddress),
 				rawToken: serializeForLog(record.token),
-				rawFrom: serializeForLog((record as { from?: unknown }).from),
-				rawTo: serializeForLog((record as { to?: unknown }).to),
+				rawFrom: serializeForLog(record.from),
+				rawTo: serializeForLog(record.to),
 				effects: record.effects,
 				voteStaple: record.voteStaple
 			});
@@ -1213,5 +1201,5 @@ export const normalizeHistoryRows = (context: NormalizeHistoryRowsContext): Hist
 	}
 
 	rowsAccum.sort((a, b) => b.timestamp - a.timestamp);
-	return(rowsAccum);
+	return (rowsAccum);
 };

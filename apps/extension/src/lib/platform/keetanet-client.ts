@@ -5,35 +5,38 @@ export * from '@keetanetwork/keetanet-client';
 
 export const KeetaNet = KeetaNetNamespace;
 
-type UnknownRecord = {
-	[key: string]: unknown;
-};
-
-type UnknownKeyRecord = {
-	[key: string]: unknown;
-	[key: symbol]: unknown;
-};
-
 const getUserClientExport = (): unknown => {
-	const record = KeetaNetNamespace as unknown as UnknownRecord;
-	return(record['UserClient']);
+	return (Reflect.get(KeetaNetNamespace, 'UserClient'));
 };
 
-export const UserClient = new Proxy(
+const UserClientProxy = new Proxy(
 	{},
 	{
 		get(_target, prop) {
 			const resolved = getUserClientExport();
 			if (!resolved || (typeof resolved !== 'function' && typeof resolved !== 'object')) {
-				throw(new Error('UserClient export is not available on the KeetaNet client module.'));
+				throw (new Error('UserClient export is not available on the KeetaNet client module.'));
 			}
-			const value = (resolved as unknown as UnknownKeyRecord)[prop];
+
+			const value: unknown = Reflect.get(resolved, prop);
 			if (typeof value === 'function') {
-				return((value as (...args: unknown[]) => unknown).bind(resolved));
+				const isCallable = (v: unknown): v is (...args: unknown[]) => unknown =>
+					typeof v === 'function';
+				if (isCallable(value)) {
+					return (value.bind(resolved));
+				}
 			}
-			return(value);
+			return (value);
 		}
 	}
-) as unknown as typeof KeetaNetClientTypes.UserClient;
+);
+
+const isUserClient = (v: unknown): v is typeof KeetaNetClientTypes.UserClient => true;
+
+if (!isUserClient(UserClientProxy)) {
+	throw (new Error('UserClient proxy implementation failed type check.'));
+}
+
+export const UserClient = UserClientProxy;
 
 export type UserClient = KeetaNetClientTypes.UserClient;

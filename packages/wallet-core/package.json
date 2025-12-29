@@ -1,6 +1,7 @@
 {
   "name": "@keetanetwork/wallet-core",
   "version": "0.0.1",
+  "type": "module",
   "private": false,
   "license": "SEE LICENSE IN LICENSE",
   "description": "Reusable core wallet logic for integrating Keeta network accounts, permissions, and flows.",

@@ -17,13 +17,16 @@ const findings: TestFinding[] = [];
 
 function formatError(error: unknown): string {
 	if (error instanceof Error) {
-		return(error.message);
+		return (error.message);
 	}
-	if (typeof error === 'object' && error !== null && 'message' in error) {
-		const candidate = error as { message?: unknown };
-		return(typeof candidate.message === 'string' ? candidate.message : JSON.stringify(candidate.message));
+	if (typeof error === 'object' && error !== null) {
+		const m: unknown = Reflect.get(error, 'message');
+		if (typeof m === 'string') {
+			return (m);
+		}
+		return (JSON.stringify(m));
 	}
-	return(typeof error === 'string' ? error : JSON.stringify(error));
+	return (typeof error === 'string' ? error : JSON.stringify(error));
 }
 
 function strategicFuzzing() {

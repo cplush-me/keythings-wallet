@@ -56,7 +56,8 @@ export default defineConfig({
 			'~': resolve(__dirname, '../apps/extension/src'),
 			'@': resolve(__dirname, '../apps/extension/src'),
 			'~background': resolve(__dirname, '../apps/extension/src/background'),
-			'@keythings/extension-ui': resolve(__dirname, '../packages/extension-ui/src/index.ts')
+			'@keythings/extension-ui': resolve(__dirname, '../packages/extension-ui/src/index.ts'),
+			'@keetanetwork/wallet-core': resolve(__dirname, '../packages/wallet-core/dist/index.js')
 		},
 		unstubGlobals: true
 	}

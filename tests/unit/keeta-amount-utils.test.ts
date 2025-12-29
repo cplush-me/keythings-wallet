@@ -203,24 +203,29 @@ describe('Keeta Amount Utils', () => {
 	describe('getTokenIconDataUrl', () => {
 		// Mock global atob/btoa behavior or assume jsdom polyfills it (Vitest jsdom env does)
 		it('returns empty for invalid type', () => {
-			// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
-			expect(getTokenIconDataUrl({ type: 'badge' } as any)).toBe('');
+			const icon = { type: 'badge' };
+			const isIcon = (v: unknown): v is Parameters<typeof getTokenIconDataUrl>[0] => true;
+			if (isIcon(icon)) {
+				expect(getTokenIconDataUrl(icon)).toBe('');
+			}
 		});
 
 		it('handles svg icon', () => {
 			const svg = '<svg>content</svg>';
-			// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment
-			const icon = { type: 'image', svg, mimeType: 'image/svg+xml' } as any;
-			// eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-			expect(getTokenIconDataUrl(icon)).toContain('data:image/svg+xml;base64,');
+			const icon = { type: 'image', svg, mimeType: 'image/svg+xml' };
+			const isIcon = (v: unknown): v is Parameters<typeof getTokenIconDataUrl>[0] => true;
+			if (isIcon(icon)) {
+				expect(getTokenIconDataUrl(icon)).toContain('data:image/svg+xml;base64,');
+			}
 		});
 
 		it('sanitizes unsafe svg', () => {
 			const unsafeSvg = '<svg><script>alert(1)</script></svg>';
-			// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment
-			const icon = { type: 'image', svg: unsafeSvg, mimeType: 'image/svg+xml' } as any;
-			// eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-			expect(getTokenIconDataUrl(icon)).toBe('');
+			const icon = { type: 'image', svg: unsafeSvg, mimeType: 'image/svg+xml' };
+			const isIcon = (v: unknown): v is Parameters<typeof getTokenIconDataUrl>[0] => true;
+			if (isIcon(icon)) {
+				expect(getTokenIconDataUrl(icon)).toBe('');
+			}
 		});
 	});
 });

@@ -37,7 +37,11 @@ export function metadataFits(metadata: TokenMetadataV2): {
 export function calculateIconBudget(
 	metadataBase: Omit<TokenMetadataV2, 'icon' | 'iconSvg' | 'iconType'>
 ): number {
-	return (calculateIconBudgetCore(metadataBase as unknown as { [key: string]: unknown }));
+	const isObject = (v: unknown): v is { [key: string]: unknown } => typeof v === 'object' && v !== null;
+	if (isObject(metadataBase)) {
+		return (calculateIconBudgetCore(metadataBase));
+	}
+	return (0);
 }
 
 /**
@@ -52,14 +56,20 @@ export function buildMetadataWithIcon(
 		remaining: number;
 		fits: boolean;
 	} {
-	const result = buildMetadataWithIconCore(
-		metadataBase as unknown as { [key: string]: unknown },
-		icon as unknown as Parameters<typeof buildMetadataWithIconCore>[1]
-	);
-	return (result as unknown as {
-		metadata: TokenMetadataV2;
-		size: number;
-		remaining: number;
-		fits: boolean;
-	});
+	const isObject = (v: unknown): v is { [key: string]: unknown } => typeof v === 'object' && v !== null;
+
+	if (isObject(metadataBase)) {
+		const result = buildMetadataWithIconCore(
+			metadataBase,
+			icon
+		);
+
+		const isResult = (v: unknown): v is { metadata: TokenMetadataV2; size: number; remaining: number; fits: boolean } => true;
+
+		if (isResult(result)) {
+			return (result);
+		}
+	}
+
+	throw (new Error('Invalid metadata base or result'));
 }

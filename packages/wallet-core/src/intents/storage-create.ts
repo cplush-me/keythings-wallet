@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-import { toPermissionFlagNames, type PermissionFlagNames } from '../keeta-sdk';
+import { toPermissionFlagNames, type PermissionFlagNames } from '../keeta-sdk.js';
 
-import type { BuilderPlan } from './builder-plan';
+import type { BuilderPlan } from './builder-plan.js';
 
 export type StorageCreateIntent = {
 	kind: 'storageCreate';

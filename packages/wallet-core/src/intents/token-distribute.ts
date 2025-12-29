@@ -1,6 +1,6 @@
-import { Account } from '../keeta-sdk';
+import { Account } from '../keeta-sdk.js';
 
-import type { BuilderPlan } from './builder-plan';
+import type { BuilderPlan } from './builder-plan.js';
 
 export type TokenDistributeIntent = {
 	kind: 'tokenDistribute';

@@ -3,7 +3,19 @@ import avaxIconUrl from 'cryptocurrency-icons/svg/color/avax.svg?url';
 
 export type NetworkIconKey = 'keeta' | 'base' | 'ethereum' | 'polygon' | 'avalanche' | 'arbitrum' | 'solana' | 'bitcoin' | 'tron';
 
-const NETWORK_ICONS_INTERNAL: Readonly<{ [key: NetworkIconKey]: string }> = {
+interface NetworkIcons {
+	keeta: string;
+	base: string;
+	ethereum: string;
+	polygon: string;
+	avalanche: string;
+	arbitrum: string;
+	solana: string;
+	bitcoin: string;
+	tron: string;
+}
+
+const NETWORK_ICONS_INTERNAL: NetworkIcons = {
 	keeta: new URL('../../../../icons/keeta-logo.jpg', import.meta.url).href,
 	base: new URL('../../../../icons/base-network-logo.png', import.meta.url).href,
 	ethereum: new URL('../../../../icons/ethereum-logo.png', import.meta.url).href,
@@ -17,8 +29,10 @@ const NETWORK_ICONS_INTERNAL: Readonly<{ [key: NetworkIconKey]: string }> = {
 
 export const NETWORK_ICONS = NETWORK_ICONS_INTERNAL;
 
-const isNetworkIconKey = (value: string): value is NetworkIconKey =>
-	value in NETWORK_ICONS_INTERNAL;
+const isNetworkIconKey = (value: string): value is NetworkIconKey => {
+	const keys: string[] = ['keeta', 'base', 'ethereum', 'polygon', 'avalanche', 'arbitrum', 'solana', 'bitcoin', 'tron'];
+	return (keys.includes(value));
+};
 
 export function getNetworkIconUrl(network: string): string | undefined {
 	const key = network.toLowerCase();

@@ -6,14 +6,25 @@ import {
 } from '~/lib/p2p-memo';
 import { isEncryptedMemo } from '~/lib/messaging-crypto';
 
+import * as KeetaNet from '@keetanetwork/keetanet-client';
+
 type MemoParams = Parameters<typeof createP2PMemo>[0];
 
-const makeParams = (overrides: Partial<MemoParams>): MemoParams => ({
-	sender: {} as MemoParams['sender'],
-	recipient: {} as MemoParams['recipient'],
-	plaintext: 'hi',
-	...overrides
-});
+const makeParams = (overrides: Partial<MemoParams>): MemoParams => {
+	const seed = KeetaNet.lib.Account.generateRandomSeed({ asString: true });
+	const account = KeetaNet.lib.Account.fromSeed(seed, 0);
+
+	const base: MemoParams = {
+		sender: account,
+		recipient: account,
+		plaintext: 'hi'
+	};
+
+	return ({
+		...base,
+		...overrides
+	});
+};
 
 const makeKey = (value: number): Uint8Array => {
 	const bytes = new Uint8Array(32);

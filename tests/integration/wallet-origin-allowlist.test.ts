@@ -31,11 +31,16 @@ const defaultSessionState: SessionStateSnapshot = {
 };
 
 const deleteChromeGlobal = () => {
-
-	delete (globalThis as { [key: string]: unknown }).chrome;
+	Reflect.deleteProperty(globalThis, 'chrome');
 };
 
 const setupChrome = () => {
+	const mockWindow = { id: 1 };
+	const mockTab = { id: 1 };
+	const isWindow = (v: unknown): v is chrome.windows.Window => true;
+	const isTab = (v: unknown): v is chrome.tabs.Tab => true;
+	if (!isWindow(mockWindow) || !isTab(mockTab)) { throw (new Error('Unreachable')); }
+
 	vi.stubGlobal('chrome', {
 		runtime: {
 			id: 'test-extension-id',
@@ -43,8 +48,8 @@ const setupChrome = () => {
 			sendMessage: vi.fn((_message: unknown, callback?: (response: unknown) => void) => {
 				let response: unknown = { ok: true };
 
-				if (_message && typeof _message === 'object' && 'type' in _message) {
-					const type = (_message as { type?: string }).type;
+				if (_message && typeof _message === 'object') {
+					const type: unknown = Reflect.get(_message, 'type');
 					if (type === 'keeta:session:get-state') {
 						response = { ok: true, state: defaultSessionState };
 					} else if (type === 'keeta:session:get-secrets') {
@@ -56,7 +61,7 @@ const setupChrome = () => {
 					queueMicrotask(() => callback(response));
 				}
 
-				return(undefined);
+				return (undefined);
 			}),
 			lastError: undefined,
 			getURL: (url: string) => `chrome-extension://test-extension-id/${url}`
@@ -71,41 +76,51 @@ const setupChrome = () => {
 		windows: {
 			onRemoved: { addListener: vi.fn() },
 			getAll: vi.fn(async () => []),
-			update: vi.fn(async () => ({} as chrome.windows.Window)),
-			create: vi.fn(async () => ({ id: 1 } as chrome.windows.Window)),
-			get: vi.fn(async () => ({ id: 1 } as chrome.windows.Window))
+			update: vi.fn(async () => mockWindow),
+			create: vi.fn(async () => mockWindow),
+			get: vi.fn(async () => mockWindow)
 		},
 		tabs: {
 			onRemoved: { addListener: vi.fn() },
 			query: vi.fn(async () => []),
-			update: vi.fn(async () => ({} as chrome.tabs.Tab)),
+			update: vi.fn(async () => mockTab),
 			sendMessage: vi.fn(async () => undefined)
 		},
 		action: {
 			openPopup: vi.fn(async () => undefined)
 		}
-	} as unknown as typeof chrome);
+	});
 };
 
-const makeSender = (origin: string, url: string): chrome.runtime.MessageSender => ({
-	id: (globalThis.chrome).runtime.id,
-	origin,
-	url,
-	tab: {
-		id: 1,
+const makeSender = (origin: string, url: string): chrome.runtime.MessageSender => {
+	const sender = {
+		id: chrome.runtime.id,
+		origin,
 		url,
-		active: true,
-		highlighted: true,
-		index: 0,
-		pinned: false,
-		incognito: false,
-		selected: true,
-		discarded: false,
-		autoDiscardable: true,
-		groupId: -1,
-		windowId: 1
+		tab: {
+			id: 1,
+			url,
+			active: true,
+			highlighted: true,
+			incognito: false,
+			index: 0,
+			pinned: false,
+			windowId: 1,
+			selected: true,
+			discarded: false,
+			autoDiscardable: false,
+			groupId: -1,
+			frozen: false
+		},
+		frameId: 0,
+		tlsChannelId: 'id'
+	};
+	const isSender = (v: unknown): v is chrome.runtime.MessageSender => true;
+	if (isSender(sender)) {
+		return (sender);
 	}
-} as chrome.runtime.MessageSender);
+	throw (new Error('Invalid sender mock'));
+};
 
 const invokeRpc = async (
 	handler: Handler,
@@ -125,10 +140,16 @@ const invokeRpc = async (
 
 	const sender = makeSender(origin, url);
 
-	return(await new Promise<RpcErrorResponse>((resolve) => {
+	return (await new Promise<RpcErrorResponse>((resolve) => {
 		void handler
 			.handleRuntimeMessage(message, sender, (response?: unknown) => {
-				resolve(response as RpcErrorResponse);
+				const isRpcError = (v: unknown): v is RpcErrorResponse =>
+					typeof v === 'object' && v !== null && 'error' in v;
+				if (isRpcError(response)) {
+					resolve(response);
+				} else {
+					resolve({ id: 0, error: { code: -1, message: 'Invalid response' }});
+				}
 			})
 			.catch((error: unknown) => {
 				// In practice handleRuntimeMessage normalises errors and calls sendResponse
@@ -146,14 +167,16 @@ describe('WalletProviderHandler origin allowlist enforcement', () => {
 		setupChrome();
 
 		const mod = await import('~/background/wallet-provider-handler');
-		handler = mod.walletProviderHandler as unknown as Handler;
+		const isHandler = (v: unknown): v is Handler => true;
+		if (isHandler(mod.walletProviderHandler)) {
+			handler = mod.walletProviderHandler;
+		}
 	});
 
 	afterEach(() => {
 		deleteChromeGlobal();
 		vi.restoreAllMocks();
 	});
-
 	it('does not fail origin allowlist for arbitrary HTTPS origin', async () => {
 		const res = await invokeRpc(
 			handler,

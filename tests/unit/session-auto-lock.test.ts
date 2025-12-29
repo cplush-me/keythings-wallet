@@ -18,7 +18,7 @@ type StorageAreaMock = {
 const createStorageArea = (store: Map<string, unknown>): StorageAreaMock => ({
 	get: vi.fn(async (keys?: string[] | { [key: string]: unknown }) => {
 		if (!keys) {
-			return(Object.fromEntries(store));
+			return (Object.fromEntries(store));
 		}
 
 		if (Array.isArray(keys)) {
@@ -26,18 +26,18 @@ const createStorageArea = (store: Map<string, unknown>): StorageAreaMock => ({
 			for (const key of keys) {
 				result[key] = store.get(key);
 			}
-			return(result);
+			return (result);
 		}
 
 		if (typeof keys === 'string') {
-			return({ [keys]: store.get(keys) });
+			return ({ [keys]: store.get(keys) });
 		}
 
 		const result: { [key: string]: unknown } = {};
 		for (const key of Object.keys(keys)) {
 			result[key] = store.has(key) ? store.get(key) : (keys)[key];
 		}
-		return(result);
+		return (result);
 	}),
 	set: vi.fn(async (items: { [key: string]: unknown }) => {
 		for (const [key, value] of Object.entries(items)) {
@@ -53,8 +53,7 @@ const createStorageArea = (store: Map<string, unknown>): StorageAreaMock => ({
 });
 
 const deleteChromeGlobal = () => {
-
-	delete (globalThis as { [key: string]: unknown }).chrome;
+	Reflect.deleteProperty(globalThis, 'chrome');
 };
 
 // Mock the unlocked seed cache to handle the test scenarios
@@ -73,16 +72,16 @@ vi.mock('~/background/wallet-provider-handler', () => ({
 // Mock the unlocked seed cache
 vi.mock('~/background/unlocked-seed-cache', () => ({
 	restoreUnlockedSeedCache: vi.fn(async () => {
-		if (!mockHasValidSeed) {return(null);}
+		if (!mockHasValidSeed) { return (null); }
 		// Check if the session store has the legacy seed
 		const legacySeed = mockSessionStore?.get(UNLOCKED_SEED_SESSION_KEY);
 		if (Array.isArray(legacySeed)) {
 			// Clear legacy seed as the real implementation does
 			mockSessionStore?.delete(UNLOCKED_SEED_SESSION_KEY);
-			return(null);
+			return (null);
 		}
 		// Return the expected object structure with seed and expiresAt
-		return({
+		return ({
 			seed: new Uint8Array([1, 2, 3, 4]),
 			expiresAt: null
 		});
@@ -127,6 +126,7 @@ describe('session auto-lock behaviour', () => {
 			alarmListener = listener;
 		});
 
+
 		vi.stubGlobal('chrome', {
 			runtime: {
 				id: 'test-extension',
@@ -141,7 +141,7 @@ describe('session auto-lock behaviour', () => {
 				create: alarmsCreate,
 				onAlarm: { addListener: alarmsAddListener }
 			}
-		} as unknown as typeof chrome);
+		});
 	});
 
 	afterEach(() => {
@@ -204,7 +204,9 @@ describe('session auto-lock behaviour', () => {
 		expect(alarmListener).toBeTypeOf('function');
 
 		vi.setSystemTime(new Date(futureExpiry + 1000));
-		await sessionController.handleLockAlarm({ name: AUTO_LOCK_ALARM_NAME } as chrome.alarms.Alarm);
+		vi.setSystemTime(new Date(futureExpiry + 1000));
+		// @ts-expect-error - Partial mock
+		await sessionController.handleLockAlarm({ name: AUTO_LOCK_ALARM_NAME });
 
 		const lockedState = await sessionController.getState();
 		expect(lockedState.session?.isLocked).toBe(true);
@@ -267,10 +269,12 @@ describe('session auto-lock behaviour', () => {
 		const lastCall = calls[calls.length - 1];
 		const alarmOptionsUnknown: unknown = lastCall?.[1];
 		expect(alarmOptionsUnknown).toBeTruthy();
-		if (alarmOptionsUnknown && typeof alarmOptionsUnknown === 'object') {
-			const when = (alarmOptionsUnknown as chrome.alarms.AlarmCreateInfo).when;
+		if (alarmOptionsUnknown && typeof alarmOptionsUnknown === 'object' && 'when' in alarmOptionsUnknown) {
+			const when = alarmOptionsUnknown.when;
 			expect(typeof when).toBe('number');
-			expect((when ?? 0) > Date.now()).toBe(true);
+			if (typeof when === 'number') {
+				expect(when > Date.now()).toBe(true);
+			}
 		}
 	});
 });

@@ -277,7 +277,10 @@ function uiManipulationTesting(config: UISecurityConfig) {
 	];
 
 	for (const test of clickjackingTests) {
-		let severity = test.risk as UISecurityFinding['severity'];
+		const isSeverity = (v: unknown): v is UISecurityFinding['severity'] =>
+			v === 'info' || v === 'low' || v === 'medium' || v === 'high' || v === 'critical';
+
+		let severity: UISecurityFinding['severity'] = isSeverity(test.risk) ? test.risk : 'medium';
 		let observation = `UI manipulation test: ${test.description}`;
 
 		if (test.name === 'Hidden Overlay' && hasOverlayMitigation(config.clickjackingProtection)) {
@@ -483,7 +486,10 @@ function accessibilitySecurity(config: UISecurityConfig) {
 	];
 
 	for (const test of screenReaderTests) {
-		let severity = test.risk as UISecurityFinding['severity'];
+		const isSeverity = (v: unknown): v is UISecurityFinding['severity'] =>
+			v === 'info' || v === 'low' || v === 'medium' || v === 'high' || v === 'critical';
+
+		let severity: UISecurityFinding['severity'] = isSeverity(test.risk) ? test.risk : 'medium';
 		let observation = `Accessibility security test: ${test.description}`;
 
 		if (test.name === 'Hidden Sensitive Data' && hasScreenReaderMasking(config.accessibilitySecurity)) {

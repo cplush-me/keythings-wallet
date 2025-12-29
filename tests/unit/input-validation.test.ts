@@ -122,8 +122,10 @@ describe('input-validation: validateNonce', () => {
 
 describe('input-validation: validateSignMessage', () => {
 	it('rejects non-string messages', () => {
-		// Force a non-string at runtime via type cast
-		expect(() => validateSignMessage(123 as unknown as string)).toThrowError(/Message must be a string/);
+		// Force a non-string at runtime via Reflect to avoid type assertion
+		expect(() => {
+			Reflect.apply(validateSignMessage, null, [123]);
+		}).toThrowError(/Message must be a string/);
 	});
 
 	it('rejects empty messages', () => {

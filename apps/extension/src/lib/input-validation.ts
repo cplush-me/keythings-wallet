@@ -314,14 +314,20 @@ export function parseAndValidateAmount(amount: string, decimals = 9): bigint {
 			throw(error);
 		}
 
+		const isErrorWithMessage = (v: unknown): v is { message: string } => {
+			if (typeof v !== 'object' || v === null) { return (false); }
+			const m: unknown = Reflect.get(v, 'message');
+			return (typeof m === 'string');
+		};
+
 		const parseMessage =
 			error instanceof Error
 				? error.message
-				: typeof (error as { message?: unknown }).message === 'string'
-					? (error as { message: string }).message
+				: isErrorWithMessage(error)
+					? error.message
 					: 'Unknown error';
 
-		throw(makeSerializedError(
+		throw (makeSerializedError(
 			KETA_ERROR_CODES.UNKNOWN_ERROR,
 			`Failed to parse amount: ${parseMessage}`
 		));

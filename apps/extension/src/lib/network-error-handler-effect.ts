@@ -20,8 +20,11 @@ const getErrorMessage = (error: unknown): string => {
 	if (typeof error === 'string') {
 		return (error);
 	}
-	if (error && typeof error === 'object' && 'message' in error) {
-		return (String((error as { message?: unknown }).message));
+	if (error && typeof error === 'object') {
+		const m: unknown = Reflect.get(error, 'message');
+		if (typeof m === 'string') {
+			return (m);
+		}
 	}
 	return (String(error));
 };

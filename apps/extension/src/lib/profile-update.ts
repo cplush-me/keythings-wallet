@@ -102,11 +102,14 @@ export async function getProfileInfoForAddress(
  * Extract transaction hash from publish result
  */
 function extractTransactionHash(result: unknown): string {
-	if (!result || typeof result !== 'object') {
+	const isTxResult = (v: unknown): v is { hash?: unknown; transactionHash?: unknown; id?: unknown } =>
+		typeof v === 'object' && v !== null;
+
+	if (!isTxResult(result)) {
 		return ('unknown');
 	}
 
-	const obj = result as { hash?: unknown; transactionHash?: unknown; id?: unknown };
+	const obj = result;
 
 	if (typeof obj.hash === 'string') {
 		return (obj.hash);

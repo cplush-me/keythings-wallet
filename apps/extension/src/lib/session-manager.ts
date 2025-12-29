@@ -105,10 +105,13 @@ class SessionManagerProxy implements SessionManager {
 
 		if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
 			chrome.runtime.onMessage.addListener((message) => {
-				if (message && typeof message === 'object' && (message as { type?: unknown }).type === 'keeta:session:lock-changed') {
-					void this.refreshState().then(() => {
-						this.notifyListeners();
-					});
+				if (message && typeof message === 'object') {
+					const type: unknown = Reflect.get(message, 'type');
+					if (type === 'keeta:session:lock-changed') {
+						void this.refreshState().then(() => {
+							this.notifyListeners();
+						});
+					}
 				}
 			});
 		}

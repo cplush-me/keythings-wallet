@@ -94,10 +94,13 @@ export async function fetchCertificatesForAccount(
 	} finally {
 		if (client) {
 			try {
-				// Type guard for destroy method
-				const clientWithDestroy = client as { destroy?: () => Promise<void> };
-				if (typeof clientWithDestroy.destroy === 'function') {
-					await clientWithDestroy.destroy();
+				// Safely check for and call destroy method without type assertion
+				const destroyMethod: unknown = Reflect.get(client, 'destroy');
+				if (typeof destroyMethod === 'function') {
+					const result: unknown = destroyMethod.call(client);
+					if (result instanceof Promise) {
+						await result;
+					}
 				}
 			} catch {
 				// Ignore destroy errors

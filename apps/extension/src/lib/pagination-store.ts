@@ -98,7 +98,9 @@ export const setPaginationField = <K extends keyof PaginationState>(
 	field: K,
 	value: PaginationState[K]
 ): void => {
-	store.setState({ [field]: value } as Partial<PaginationState>);
+	const update: Partial<PaginationState> = {};
+	update[field] = value;
+	store.setState(update);
 };
 
 /**
