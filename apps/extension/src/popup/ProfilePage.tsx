@@ -176,7 +176,7 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange, onCo
 				// We have a name, save immediately
 				setLoading(true);
 				try {
-					await addContact({
+					await addContact(userAddress, {
 						name: displayName,
 						address: searchedAddress,
 						network: 'keeta' // Defaulting to keeta for now as profiles are keeta-specific

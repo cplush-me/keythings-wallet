@@ -288,7 +288,7 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 
 				{/* Avatar */}
 				{loading ? (
-					<Skeleton className="w-[80px] h-[80px] rounded-full" />
+					<Skeleton className="rounded-full" style={{ width: 80, height: 80 }} />
 				) : (
 					<div
 						className="bg-primary text-white"

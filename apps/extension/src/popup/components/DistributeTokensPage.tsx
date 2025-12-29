@@ -152,18 +152,24 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
 		}
 	}, [fee, feeLoading, feeError, feeKta, baseTokenInfo]);
 
+	const accountAddress = client?.account?.publicKeyString?.toString() ?? '';
+
 	// Contact loading logic
 	const loadContacts = useCallback(async () => {
+		if (!accountAddress) {
+			setContacts([]);
+			return;
+		}
 		setIsLoadingContacts(true);
 		try {
-			const list = await getContacts();
+			const list = await getContacts(accountAddress);
 			setContacts(list);
 		} catch (error) {
 			secureLogger.warn('Unable to load contacts', error);
 		} finally {
 			setIsLoadingContacts(false);
 		}
-	}, []);
+	}, [accountAddress]);
 
 	const toggleContactMenu = useCallback(() => {
 		setContactMenuOpen((open) => {
