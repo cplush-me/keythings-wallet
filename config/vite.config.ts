@@ -29,7 +29,16 @@ export default defineConfig(({ mode }) => {
 
 	return ({
 		base: '/',
-		plugins: [react(), crx({ manifest })],
+		plugins: [
+			react({
+				babel: {
+					plugins: [
+						['babel-plugin-react-compiler', { target: '19' }]
+					]
+				}
+			}),
+			crx({ manifest })
+		],
 		build: {
 			sourcemap: isDevelopment,
 			chunkSizeWarningLimit: 5000,

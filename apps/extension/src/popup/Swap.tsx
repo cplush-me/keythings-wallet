@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUpDown, CheckCircle2, ChevronDown, Clock, LockKeyhole, Search, Settings, UserRoundPlus, Plus, Wallet, Globe } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, CheckCircle2, ChevronDown, Clock, LockKeyhole, Search, Settings, UserRoundPlus, Plus, Wallet, Globe, BadgeCheck } from 'lucide-react';
 import keetaLogo from '../../../../icons/keeta-logo.jpg';
 import alpacaLogo from '../../../../icons/alpaca-logo.png';
 import murphyLogo from '../../../../icons/murphy-logo.png';
@@ -10,7 +10,7 @@ import { Button, Input, SwapCard, BackButton } from '@keythings/extension-ui';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import ActionButton from './components/ActionButton';
 import { secureLogger } from '~/lib/secure-logger';
-import { getResolvers, type ResolverRecord } from '~/lib/resolvers';
+import { getResolvers, getDefaultResolverTokens, type ResolverRecord } from '~/lib/resolvers';
 import {
 	formatTokenAmount,
 	formatTokenAmountWithCommas,
@@ -293,6 +293,38 @@ export default function Swap({
 			resetSwapForm(store);
 		};
 	}, [store]);
+
+	// Default Resolver supported tokens (cached)
+	const [resolverSupportedTokens, setResolverSupportedTokens] = useState<Set<string>>(new Set());
+
+	// Load resolver supported tokens
+	useEffect(() => {
+		if (!client) {
+			return;
+		}
+
+		let cancelled = false;
+
+		const loadResolverTokens = async () => {
+			try {
+				// Determine network from client
+				const networkStr = String(client.network || '').toLowerCase();
+				const network = networkStr.includes('main') ? 'main' : 'test';
+				const tokens = await getDefaultResolverTokens(client, network as 'test' | 'main');
+				if (!cancelled) {
+					setResolverSupportedTokens(tokens);
+				}
+			} catch (error) {
+				secureLogger.warn('Swap: failed to load resolver tokens', error);
+			}
+		};
+
+		void loadResolverTokens();
+
+		return () => {
+			cancelled = true;
+		};
+	}, [client]);
 
 	const {
 		active: step,
@@ -1741,7 +1773,12 @@ export default function Swap({
 										<li key={token.token} role="option" tabIndex={0} onClick={() => handleSelectToken(token)} className="token-card token-card--clickable">
 											<div className="token-card-icon">{renderTokenIcon(token)}</div>
 											<div className="token-card-meta">
-												<span className="token-card-name">{token.name || 'Unknown token'}</span>
+												<span className="token-card-name">
+													{token.name || 'Unknown token'}
+													{resolverSupportedTokens.has(token.token) && (
+														<BadgeCheck size={14} className={token.ticker === 'KTA' ? 'profile-verified-badge--kta' : 'profile-verified-badge'} aria-label="Supported by Default Resolver" />
+													)}
+												</span>
 												<span className="token-card-symbol">{token.ticker || '—'}</span>
 											</div>
 											<div className="token-card-amount">

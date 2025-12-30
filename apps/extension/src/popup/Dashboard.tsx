@@ -50,7 +50,8 @@ import {
 	Sparkles,
 	RefreshCw,
 	Power,
-	Loader2
+	Loader2,
+	BadgeCheck
 } from 'lucide-react';
 
 import {
@@ -62,6 +63,8 @@ import {
 	formatKtaWithUsdValue,
 	type KtaPriceData
 } from '~/lib/keeta-amount-utils';
+import { getCryptoIconUrl } from './lib/assets';
+import { getDefaultResolverTokens } from '~/lib/resolvers';
 import { useTokenService, processTokenMetadata } from '~/lib/token-service';
 import type { NormalizedBalance } from '~/lib/keeta-provider';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
@@ -364,7 +367,7 @@ export default function Dashboard() {
 	const recoveryResetTimeoutRef = useRef<number | null>(null);
 	const receiveCopyTimeoutRef = useRef<number | null>(null);
 	const anchorCopyTimeoutRef = useRef<number | null>(null);
-	const receiveBackHandlerRef = useRef<() => void>(() => {});
+	const receiveBackHandlerRef = useRef<() => void>(() => { });
 	const baseTokenMetadataCacheRef = useRef<Map<string, { decimalPlaces: number; fieldType: TokenFieldType; ticker: string }>>(
 		new Map()
 	);
@@ -447,6 +450,35 @@ export default function Dashboard() {
 	const [historyHeaderActions, setHistoryHeaderActions] = useState<React.ReactNode>(null);
 	const [messagingEnabled, setMessagingEnabled] = useState(false);
 	const [messagingSessionId, setMessagingSessionId] = useState(0);
+
+	// Default Resolver supported tokens (cached)
+	const [resolverSupportedTokens, setResolverSupportedTokens] = useState<Set<string>>(new Set());
+
+	// Load resolver supported tokens
+	useEffect(() => {
+		if (!client || !network) {
+			return;
+		}
+
+		let cancelled = false;
+
+		const loadResolverTokens = async () => {
+			try {
+				const tokens = await getDefaultResolverTokens(client, network);
+				if (!cancelled) {
+					setResolverSupportedTokens(tokens);
+				}
+			} catch (error) {
+				secureLogger.warn('Failed to load resolver supported tokens', error);
+			}
+		};
+
+		void loadResolverTokens();
+
+		return () => {
+			cancelled = true;
+		};
+	}, [client, network]);
 	const [inboxSyncing, setInboxSyncing] = useState(false);
 
 	const activeAccountKey = React.useMemo(() => {
@@ -531,7 +563,7 @@ export default function Dashboard() {
 			balances?: NormalizedBalance[] | null
 		): Promise<{ formatted: string; info: { amount: bigint; decimalPlaces: number; fieldType: TokenFieldType; ticker: string } | null }> => {
 			if (!account) {
-				return({ formatted: '\u2014', info: null });
+				return ({ formatted: '\u2014', info: null });
 			}
 
 			const metadataKey = `${network ?? 'unknown'}:${baseTokenAddress ?? 'base-token'}`;
@@ -548,7 +580,7 @@ export default function Dashboard() {
 						const cachedMetadata = baseTokenMetadataCacheRef.current.get(metadataKey);
 
 						if (cachedMetadata) {
-							return({
+							return ({
 								formatted: formatBalance(balanceValue, cachedMetadata.decimalPlaces, cachedMetadata.fieldType, cachedMetadata.ticker),
 								info: {
 									amount: balanceValue,
@@ -576,7 +608,7 @@ export default function Dashboard() {
 
 						baseTokenMetadataCacheRef.current.set(metadataKey, { decimalPlaces, fieldType, ticker });
 
-						return({
+						return ({
 							formatted: formatBalance(balanceValue, decimalPlaces, fieldType, ticker),
 							info: {
 								amount: balanceValue,
@@ -593,7 +625,7 @@ export default function Dashboard() {
 					if (baseBalance !== null && baseBalance !== undefined) {
 						const cachedMetadata = baseTokenMetadataCacheRef.current.get(metadataKey);
 						if (cachedMetadata) {
-							return({
+							return ({
 								formatted: formatBalance(baseBalance, cachedMetadata.decimalPlaces, cachedMetadata.fieldType, cachedMetadata.ticker),
 								info: {
 									amount: baseBalance,
@@ -604,7 +636,7 @@ export default function Dashboard() {
 							});
 						}
 
-						return({
+						return ({
 							formatted: formatBalance(baseBalance, 0, 'decimalPlaces', ''),
 							info: {
 								amount: baseBalance,
@@ -619,7 +651,7 @@ export default function Dashboard() {
 				secureLogger.warn('Balance fetch error', error);
 			}
 
-			return({ formatted: '\u2014', info: null });
+			return ({ formatted: '\u2014', info: null });
 		},
 		[account, baseTokenAddress, fetchTokenMetadata, formatBalance, getBalance, network]
 	);
@@ -1312,12 +1344,17 @@ export default function Dashboard() {
 				tokenIcon = getBaseTokenIcon();
 			}
 
-			const fallbackIcon = !tokenIcon ? createFallbackTokenIcon(token.ticker || 'T') : null;
+			// Crypto icon URL fallback (e.g., BTC, ETH, USDT from cryptocurrency-icons)
+			const cryptoIconUrl = token.ticker ? getCryptoIconUrl(token.ticker) : undefined;
+
+			const fallbackIcon = !tokenIcon && !cryptoIconUrl ? createFallbackTokenIcon(token.ticker || 'T') : null;
 			const iconSrc = tokenIcon
 				? getTokenIconDataUrl(tokenIcon)
-				: fallbackIcon
-					? getTokenIconDataUrl(fallbackIcon)
-					: null;
+				: cryptoIconUrl
+					? cryptoIconUrl
+					: fallbackIcon
+						? getTokenIconDataUrl(fallbackIcon)
+						: null;
 			const fallbackLabel = token.ticker?.substring(0, 2).toUpperCase() || 'T';
 			const displayName =
 				(token.name === 'Keeta Token' || token.name === 'Keeta' || token.name === 'KeetaNet Base Token for the Network') && token.ticker === 'KTA' ? 'Keeta' : token.name || 'Unknown';
@@ -1327,6 +1364,9 @@ export default function Dashboard() {
 				token.fieldType || 'decimalPlaces',
 				token.ticker
 			);
+
+			// Check if token is supported by Default Resolver
+			const isResolverSupported = resolverSupportedTokens.has(token.token);
 
 			const handleTokenClick = () => {
 				// Navigate to send flow with this token pre-selected
@@ -1360,7 +1400,12 @@ export default function Dashboard() {
 						)}
 					</div>
 					<div className="token-card-meta">
-						<span className={`token-card-name ${token.ticker === 'KTA' ? 'text-yellow-400' : ''}`}>{displayName}</span>
+						<span className={`token-card-name ${token.ticker === 'KTA' ? 'text-yellow-400' : ''}`}>
+							{displayName}
+							{isResolverSupported && (
+								<BadgeCheck size={14} className={token.ticker === 'KTA' ? 'profile-verified-badge--kta' : 'profile-verified-badge'} aria-label="Supported by Default Resolver" />
+							)}
+						</span>
 						{token.ticker ? <span className="token-card-symbol">{token.ticker}</span> : null}
 					</div>
 					<div className="token-card-amount">
@@ -1370,7 +1415,7 @@ export default function Dashboard() {
 				</div>
 			);
 		},
-		[goToView, setSelectedTokenForSend, setSendPrefill, formatBalance]
+		[goToView, setSelectedTokenForSend, setSendPrefill, formatBalance, resolverSupportedTokens]
 	);
 
 
