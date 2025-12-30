@@ -732,14 +732,37 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 			formatBalance
 		});
 
+		// 0. Generic Deduplication: Remove records with identical IDs (handling case inconsistency)
+		// We prioritize records with block information over those without.
+		const uniqueMap = new Map<string, HistoryRow>();
+		for (const row of rawRows) {
+			const key = row.id.toLowerCase();
+			const existing = uniqueMap.get(key);
+			if (!existing) {
+				uniqueMap.set(key, row);
+			} else if (row.block && !existing.block) {
+				// Replace pending/unconfirmed with confirmed if ID matches
+				uniqueMap.set(key, row);
+			}
+		}
+		const uniqueRows = Array.from(uniqueMap.values()).sort((a, b) => b.timestamp - a.timestamp);
+
 		// Deduplicate: If we have a finalized transaction (with block) that matches a pending one,
 		// hide the pending one. This robustly handles cases where the service worker hasn't deleted
 		// the pending record yet or if there's a sync race condition.
-		const confirmedRows = rawRows.filter((r) => !r.id.startsWith('pending-'));
-		const pendingRows = rawRows.filter((r) => r.id.startsWith('pending-'));
+		const confirmedRows = uniqueRows.filter((r) =>
+			!r.id.startsWith('pending-') &&
+			!r.id.startsWith('anchor-outbound:') &&
+			r.type !== 'ANCHOR_PAYOUT'
+		);
+		const pendingRows = uniqueRows.filter((r) =>
+			r.id.startsWith('pending-') ||
+			r.id.startsWith('anchor-outbound:') ||
+			r.type === 'ANCHOR_PAYOUT'
+		);
 
 		if (pendingRows.length === 0) {
-			return rawRows;
+			return uniqueRows;
 		}
 
 		const hiddenPendingIds = new Set<string>();
@@ -752,25 +775,45 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 					return false;
 				}
 
-				// 1. Must be reasonably close in time (e.g. within 10 minutes)
+				// 1. Must be reasonably close in time (e.g. within 30 minutes for anchor swaps)
 				const timeDiff = Math.abs(confirmed.timestamp - pending.timestamp);
-				if (timeDiff > 10 * 60 * 1000) {
+				// Standard pending txs are usually fast, but anchor swaps can take longer.
+				// 30 mins covers most slow BTC blocks or bridge delays.
+				if (timeDiff > 30 * 60 * 1000) {
 					return false;
 				}
 
-				// 2. Must match core attributes
-				if (confirmed.type !== pending.type) return false;
+				// 2. Match core attributes
+				// For anchor swaps, the optimistic type is ANCHOR_PAYOUT but the final is RECEIVE (or SEND)
+				const isAnchorMatch =
+					pending.type === 'ANCHOR_PAYOUT' &&
+					(confirmed.type === 'RECEIVE' || confirmed.type === 'SEND');
+
+				if (!isAnchorMatch && confirmed.type !== pending.type) return false;
+
+				// For anchor matches, direction must still match
 				if (confirmed.direction !== pending.direction) return false;
+
 				if (confirmed.amountValue && pending.amountValue) {
 					if (confirmed.amountValue !== pending.amountValue) return false;
 				} else if (confirmed.amountText !== pending.amountText) {
+					// Anchor swaps might have slight differences if fees are involved,
+					// but usually the amount we track is the net amount.
+					// For strict safety we require exact match for now.
 					return false;
 				}
+
+				// Ticker check
 				if (confirmed.tokenTicker !== pending.tokenTicker) return false;
 
 				// 3. Match counterparty
-				if (confirmed.to.toLowerCase() !== pending.to.toLowerCase()) return false;
-				if (confirmed.from.toLowerCase() !== pending.from.toLowerCase()) return false;
+				// Anchor swaps generally have a specific counterparty (the bridge), but
+				// the final receive comes from a vault.
+				// We relax counterparty check for ANCHOR_PAYOUT if everything else matches tightly.
+				if (!isAnchorMatch) {
+					if (confirmed.to.toLowerCase() !== pending.to.toLowerCase()) return false;
+					if (confirmed.from.toLowerCase() !== pending.from.toLowerCase()) return false;
+				}
 
 				return true;
 			});

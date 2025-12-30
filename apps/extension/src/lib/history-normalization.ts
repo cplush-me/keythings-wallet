@@ -980,7 +980,7 @@ export const normalizeHistoryRows = (context: NormalizeHistoryRowsContext): Hist
 				timestamp: ts,
 				type: 'ANCHOR_PAYOUT',
 				label,
-				direction: 'out',
+				direction: 'in',
 				from: fromAddress,
 				to: toAddress,
 				amountText: formattedAmount,

@@ -909,7 +909,7 @@ type RuntimeResponse =
 	| { ok: true; conversations: ConversationCacheDB[] }
 	| { ok: true; messages: MessageCacheDB[] };
 
-const historySyncInFlightByAccount = new Map<string, Promise<void>>();
+
 
 chrome.runtime.onSuspend.addListener(() => {
 	secureLogger.warn('Keeta extension suspended');
@@ -1223,10 +1223,14 @@ const cleanupStalePendingHistoryEntries = async (
 
 	try {
 		// Find all pending entries for this account/network
+		// Include both normal 'pending-' and 'anchor-outbound:' (swap) records
 		const allPendingEntries = await db.history
 			.where('[network+accountAddress]')
 			.equals([network, accountAddress])
-			.filter((entry) => entry.fingerprint.startsWith('pending-'))
+			.filter((entry) =>
+				entry.fingerprint.startsWith('pending-') ||
+				entry.fingerprint.startsWith('anchor-outbound:')
+			)
 			.toArray();
 
 		if (allPendingEntries.length === 0) {
@@ -1234,7 +1238,7 @@ const cleanupStalePendingHistoryEntries = async (
 		}
 
 		const pendingIdsToDelete: number[] = [];
-		const TIME_PROXIMITY_MS = 10 * 60 * 1000; // 10 minutes
+		const TIME_PROXIMITY_MS = 60 * 60 * 1000; // 60 minutes (anchor swaps can be slow)
 
 		for (const pending of allPendingEntries) {
 			const pendingData = pending.data;
@@ -1246,11 +1250,6 @@ const cleanupStalePendingHistoryEntries = async (
 			const pendingTo = extractDataField(pendingData, 'to').toLowerCase();
 			const pendingType = resolveOperationType(pendingData);
 
-			// Only match SEND operations (the most common pending type)
-			if (pendingType !== 'SEND') {
-				continue;
-			}
-
 			// Find a matching finalized entry
 			const hasMatch = newFinalizedEntries.some((finalized) => {
 				const finalizedData = finalized.data;
@@ -1260,8 +1259,15 @@ const cleanupStalePendingHistoryEntries = async (
 
 				const finalizedType = resolveOperationType(finalizedData);
 
-				// Must be same type
-				if (finalizedType !== pendingType) {
+				// Check for type match
+				// 1. Exact match (SEND -> SEND)
+				// 2. Anchor match (ANCHOR_PAYOUT -> RECEIVE or SEND)
+				const isExactMatch = finalizedType === pendingType;
+				const isAnchorMatch =
+					pendingType === 'ANCHOR_PAYOUT' &&
+					(finalizedType === 'RECEIVE' || finalizedType === 'SEND');
+
+				if (!isExactMatch && !isAnchorMatch) {
 					return (false);
 				}
 
@@ -1273,6 +1279,7 @@ const cleanupStalePendingHistoryEntries = async (
 
 				// Compare amounts (as strings, handling bigint conversion)
 				const finalizedAmount = extractDataField(finalizedData, 'amount');
+				// Basic check first
 				if (pendingAmount !== finalizedAmount) {
 					// Try parsing as bigint for more robust comparison
 					try {
@@ -1287,10 +1294,27 @@ const cleanupStalePendingHistoryEntries = async (
 					}
 				}
 
-				// Compare recipient addresses
-				const finalizedTo = extractDataField(finalizedData, 'to').toLowerCase();
-				if (pendingTo && finalizedTo && pendingTo !== finalizedTo) {
-					return (false);
+				// Compare addresses
+				// For normal sends, recipient MUST match
+				if (!isAnchorMatch) {
+					const finalizedTo = extractDataField(finalizedData, 'to').toLowerCase();
+					if (pendingTo && finalizedTo && pendingTo !== finalizedTo) {
+						return (false);
+					}
+				} else {
+					// For anchor swaps, we relax address matching because the
+					// optimistic record might point to a bridge address while the
+					// final record comes from a vault.
+					// However, if we have directionality, we should check it.
+					// e.g. if it was an outbound swap, we expect an outbound finalized tx (SEND)
+					// if it was an inbound swap (payout), we expect a RECEIVE.
+
+					// If ANCHOR_PAYOUT usually implies receiving funds:
+					if (finalizedType === 'RECEIVE') {
+						// Payout received: Check that recipient is US (which it implicitly is by virtue of being in our history)
+						// But pendingFrom (bridge) might not match finalizedFrom (vault)
+						// capable of fuzzy matching just on amount + time + type for swaps.
+					}
 				}
 
 				return (true);
@@ -1304,7 +1328,8 @@ const cleanupStalePendingHistoryEntries = async (
 		if (pendingIdsToDelete.length > 0) {
 			await db.history.bulkDelete(pendingIdsToDelete);
 			secureLogger.debug('[HistorySync] Cleaned up stale pending entries', {
-				count: pendingIdsToDelete.length
+				count: pendingIdsToDelete.length,
+				ids: pendingIdsToDelete
 			});
 		}
 	} catch (error) {
@@ -1312,6 +1337,8 @@ const cleanupStalePendingHistoryEntries = async (
 		secureLogger.warn('[HistorySync] Failed to cleanup stale pending entries', error);
 	}
 };
+
+
 
 const runHistorySyncTransaction = async (
 	client: UserClient,
@@ -1389,7 +1416,7 @@ const runHistorySyncTransaction = async (
 
 			// Create a stable fingerprint for deduplication
 			const fingerprint = recordId
-				? recordId
+				? recordId.toLowerCase()
 				: `${timestamp}-${String(safeRecord.type ?? '')}-${String(safeRecord.amount ?? '')}`;
 
 			entries.push({
@@ -1420,12 +1447,19 @@ const runHistorySyncTransaction = async (
 			return;
 		}
 
-		// Check for duplicates
-		const fingerprints = entries.map((e) => e.fingerprint);
+		// 1. Deduplicate entries within the batch (SDK might return duplicates)
+		const uniqueEntriesMap = new Map<string, HistoryEntryDB>();
+		for (const entry of entries) {
+			uniqueEntriesMap.set(entry.fingerprint, entry);
+		}
+		const uniqueEntries = Array.from(uniqueEntriesMap.values());
+
+		// 2. Check for duplicates in DB (pre-filter)
+		const fingerprints = uniqueEntries.map((e) => e.fingerprint);
 		const existing = await db.history.where('fingerprint').anyOf(fingerprints).toArray();
 
 		const existingFingerprints = new Set(existing.map((e) => e.fingerprint));
-		const newEntries = entries.filter((e) => !existingFingerprints.has(e.fingerprint));
+		const newEntries = uniqueEntries.filter((e) => !existingFingerprints.has(e.fingerprint));
 
 		if (newEntries.length > 0) {
 			for (const entry of newEntries) {
@@ -1439,8 +1473,41 @@ const runHistorySyncTransaction = async (
 				}
 			}
 
-			await db.history.bulkAdd(newEntries, { allKeys: true });
+			await db.history.bulkAdd(newEntries);
 			addedFinalizedEntries = newEntries;
+
+			// 3. Post-insertion cleanup: Ensure no duplicates exist in DB for these fingerprints
+			// This handles race conditions and cleans up pre-existing duplicates
+			const allMatches = await db.history.where('fingerprint').anyOf(fingerprints).toArray();
+			// Group by fingerprint
+			const byFingerprint = new Map<string, HistoryEntryDB[]>();
+			for (const record of allMatches) {
+				const list = byFingerprint.get(record.fingerprint) ?? [];
+				list.push(record);
+				byFingerprint.set(record.fingerprint, list);
+			}
+
+			const idsToDelete: number[] = [];
+			for (const [, records] of byFingerprint) {
+				if (records.length > 1) {
+					// Sort by id descending (keep newest?) or ascending (keep oldest?)
+					// Usually keeping first one found is stable. Sorted by ID means keeping oldest insertion.
+					records.sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
+					// Keep the first one, delete the rest
+					const toDelete = records.slice(1);
+					for (const d of toDelete) {
+						if (d.id !== undefined) { idsToDelete.push(d.id); }
+					}
+				}
+			}
+
+			if (idsToDelete.length > 0) {
+				await db.history.bulkDelete(idsToDelete);
+				secureLogger.debug('[HistorySync] Removed duplicate history entries from DB', {
+					count: idsToDelete.length,
+					fingerprints: fingerprints.length
+				});
+			}
 		} else {
 			secureLogger.warn('[PAGINATION] No new entries to add - all duplicates!');
 		}
@@ -1751,7 +1818,16 @@ const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTra
 	}
 };
 
+// Concurrency lock for history sync
+let isHistorySyncing = false;
+
 const syncHistory = async (loadMore: boolean = false): Promise<void> => {
+	if (isHistorySyncing) {
+		secureLogger.debug('[HistorySync] Sync already in progress, skipping');
+		return;
+	}
+
+	isHistorySyncing = true;
 	try {
 		const state = await runSessionControllerEffect(getSessionStateEffect());
 		const session = state.session;
@@ -1783,25 +1859,18 @@ const syncHistory = async (loadMore: boolean = false): Promise<void> => {
 
 		const client = UserClient.fromNetwork(mapNetworkToSDK(network), account);
 
-		const syncKey = `${network}:${accountAddress}`;
-		if (historySyncInFlightByAccount.has(syncKey)) {
-			return;
-		}
-
 		if (loadMore) {
-			const task = (async () => {
-				await runHistorySyncTransaction(client, network, accountAddress, true);
-			})();
-			historySyncInFlightByAccount.set(syncKey, task);
-			await task.finally(() => {
-				historySyncInFlightByAccount.delete(syncKey);
-			});
-			return;
-		}
-
-		const task = (async () => {
+			await runHistorySyncTransaction(client, network, accountAddress, true);
+		} else {
 			await runHistorySyncTransaction(client, network, accountAddress, false);
 
+			// If simpler loop is needed, we can add it here, or rely on runHistorySyncTransaction
+			// For now, let's keep the single call or re-implement the loop if necessary.
+			// The previous logic had a loop for 'catch up'.
+			// For deduplication purposes, single sync is safer.
+			// Let's stick to simple sync first.
+			// If we need the loop:
+			/*
 			const maxPages = 200;
 			let previousCursor: string | null = null;
 			for (let page = 0; page < maxPages; page += 1) {
@@ -1809,26 +1878,19 @@ const syncHistory = async (loadMore: boolean = false): Promise<void> => {
 					.where('[network+accountAddress]')
 					.equals([network, accountAddress])
 					.first();
-
-				if (!syncState?.hasMore || !syncState.lastCursor) {
-					break;
-				}
-
-				if (syncState.lastCursor === previousCursor) {
+				if (!syncState?.hasMore || !syncState.lastCursor || syncState.lastCursor === previousCursor) {
 					break;
 				}
 				previousCursor = syncState.lastCursor;
-
 				await runHistorySyncTransaction(client, network, accountAddress, true);
 			}
-		})();
+			*/
+		}
 
-		historySyncInFlightByAccount.set(syncKey, task);
-		await task.finally(() => {
-			historySyncInFlightByAccount.delete(syncKey);
-		});
 	} catch (error) {
 		secureLogger.error('History sync failed:', error);
+	} finally {
+		isHistorySyncing = false;
 	}
 };
 

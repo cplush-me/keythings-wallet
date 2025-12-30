@@ -481,25 +481,6 @@ export default function Swap({
 		setToToken(fromToken);
 	};
 
-	const hasValidForm = useMemo(() => {
-		if (!fromToken || !toToken || fromToken === toToken) {
-			return false;
-		}
-		const trimmed = amount.trim();
-		if (!trimmed) {
-			return false;
-		}
-		const value = Number(trimmed);
-		if (!Number.isFinite(value) || value <= 0) {
-			return false;
-		}
-
-		if (!tradeableToTokens.length) {
-			return false;
-		}
-
-		return tradeableToTokens.includes(toToken);
-	}, [amount, fromToken, toToken, tradeableToTokens]);
 	const formId = 'swap-form';
 
 	// ─── TanStack Query: Possible Conversions ──────────────────────────────────
@@ -802,6 +783,33 @@ export default function Swap({
 		},
 		[amount, client, fromTokenRow, toTokenRow]
 	);
+
+	const hasValidForm = useMemo(() => {
+		if (!fromToken || !toToken || fromToken === toToken) {
+			return false;
+		}
+		const trimmed = amount.trim();
+		if (!trimmed) {
+			return false;
+		}
+		const value = Number(trimmed);
+		if (!Number.isFinite(value) || value <= 0) {
+			return false;
+		}
+
+		// Valid quote overrides tradeable list restriction
+		// This handles cases where the supported tokens list might be stale or incomplete
+		// but the resolver is actually able to provide a quote for the pair.
+		if (estimateWithProvider && (estimateWithProvider as any).estimate?.convertedAmount > 0n) {
+			return true;
+		}
+
+		if (!tradeableToTokens.length) {
+			return false;
+		}
+
+		return tradeableToTokens.includes(toToken);
+	}, [amount, fromToken, toToken, tradeableToTokens, estimateWithProvider]);
 
 	const handleReviewSubmit: React.FormEventHandler<HTMLFormElement> = (event) => {
 		event.preventDefault();
