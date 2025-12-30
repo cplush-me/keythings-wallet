@@ -1947,7 +1947,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		goToStep('review');
 	};
 
-	const notifyActivityOfTransaction = useCallback((transactionHash?: string | null, optimisticRecord?: HistoryEntryDB) => {
+	const notifyActivityOfTransaction = useCallback((transactionHash?: string | null, optimisticRecord?: HistoryEntryDB, replacedOptimisticId?: string) => {
 		if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
 			return;
 		}
@@ -1958,7 +1958,8 @@ const SendFlow: React.FC<SendFlowProps> = ({
 					type: 'TRANSACTION_SUBMITTED',
 					transactionHash: transactionHash ?? undefined,
 					timestamp: Date.now(),
-					optimisticRecord: optimisticRecord
+					optimisticRecord: optimisticRecord,
+					replacedOptimisticId: replacedOptimisticId
 				},
 				() => {
 					void chrome.runtime.lastError;
@@ -2068,24 +2069,95 @@ const SendFlow: React.FC<SendFlowProps> = ({
 				if (payoutMethod.type === 'internal-keeta') {
 					const tokenAddress = reviewData.token.token;
 					const isBaseToken = tokenAddress === baseTokenAddress;
-					const publishResult = await sendTokens(
+
+					// Generate a temporary transaction ID for immediate optimistic UI
+					const tempTxId = `pending-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+
+					// Create preliminary optimistic record BEFORE firing transaction
+					// This ensures badge count and card appear immediately
+					if (normalizedNetwork) {
+						const preliminaryRecord = createOptimisticHistoryEntry(
+							normalizedNetwork,
+							accountAddress,
+							tempTxId,
+							{
+								type: OPERATION_TYPES.SEND,
+								amount: reviewData.amount.toString(),
+								token: reviewData.token.token,
+								to: reviewData.to
+							},
+							reviewData.token.token
+						);
+						// Notify immediately so badge/card appear right away
+						notifyActivityOfTransaction(tempTxId, preliminaryRecord);
+					}
+
+					// Fire-and-forget: dispatch transaction
+					const sendPromise = sendTokens(
 						reviewData.to,
 						reviewData.amount,
 						isBaseToken ? undefined : tokenAddress,
 						undefined
 					);
 
-					if (publishResult && typeof publishResult === 'object') {
-						const candidate = publishResult as Record<string, unknown>;
-						const possibleKeys = ['hash', 'txHash', 'transactionHash', 'id'];
-						for (const key of possibleKeys) {
-							const value = candidate[key];
-							if (typeof value === 'string' && value.length > 0) {
-								transactionHash = value;
-								break;
+					// Handle result in background - update with real hash when available
+					sendPromise
+						.then((publishResult) => {
+							let transactionHash: string | null = null;
+							if (publishResult && typeof publishResult === 'object') {
+								const candidate = publishResult as Record<string, unknown>;
+								const possibleKeys = ['hash', 'txHash', 'transactionHash', 'id'];
+								for (const key of possibleKeys) {
+									const value = candidate[key];
+									if (typeof value === 'string' && value.length > 0) {
+										transactionHash = value;
+										break;
+									}
+								}
 							}
-						}
+
+							// Update optimistic record with actual hash (optional refinement)
+							// For now, just notify with the real hash for future history syncs
+							if (transactionHash && normalizedNetwork) {
+								const finalRecord = createOptimisticHistoryEntry(
+									normalizedNetwork,
+									accountAddress,
+									transactionHash,
+									{
+										type: OPERATION_TYPES.SEND,
+										amount: reviewData.amount.toString(),
+										token: reviewData.token.token,
+										to: reviewData.to
+									},
+									reviewData.token.token
+								);
+								notifyActivityOfTransaction(transactionHash, finalRecord, tempTxId);
+							}
+
+							// Refresh balances in background
+							void onComplete();
+						})
+						.catch((error) => {
+							secureLogger.error('Background transaction failed', error);
+							// Show error toast via chrome message (non-blocking)
+							if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+								try {
+									chrome.runtime.sendMessage(
+										{ type: 'SHOW_TOAST', message: 'Transaction failed. Please try again.', variant: 'error' },
+										() => { void chrome.runtime.lastError; }
+									);
+								} catch { /* ignore */ }
+							}
+						});
+
+					// Immediately show success (optimistic)
+					setResultMessage('Transaction submitted successfully.');
+					if (lockAfter) {
+						setPassword('');
 					}
+					setSending(false);
+					goToStep('result');
+					return;
 				} else if (payoutMethod.type === 'anchor-network') {
 					if (!assetMovementClient) {
 						setErrors({ form: 'Anchor payout is not available at the moment.' });

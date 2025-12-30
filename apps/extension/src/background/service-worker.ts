@@ -111,7 +111,7 @@ type InboxDebugDetails = { [key: string]: unknown };
 type InboxDebugEntry = { ts: number; label: string; details?: InboxDebugDetails };
 
 declare global {
-	var __inboxDebug: InboxDebugEntry[] | undefined;	var __inboxDebug: InboxDebugEntry[] | undefined;
+	var __inboxDebug: InboxDebugEntry[] | undefined; var __inboxDebug: InboxDebugEntry[] | undefined;
 }
 
 const logInboxDebug = (label: string, details?: InboxDebugDetails): void => {
@@ -942,7 +942,8 @@ const RuntimeTransactionSubmittedMessageSchema = z.object({
 	type: z.literal('TRANSACTION_SUBMITTED'),
 	transactionHash: z.string().min(1).nullable().optional(),
 	timestamp: z.number().int().optional(),
-	optimisticRecord: OptimisticRecordSchema.optional()
+	optimisticRecord: OptimisticRecordSchema.optional(),
+	replacedOptimisticId: z.string().optional()
 });
 
 const RuntimeSecureStorePingSchema = z.object({
@@ -1182,6 +1183,136 @@ const updateHistoryUnseenAfterSync = async (
 	await persistHistoryUnseenState(state);
 };
 
+/**
+ * Clean up stale pending history entries when finalized entries arrive.
+ * Matches pending entries to finalized entries by:
+ * - Same network and account
+ * - Within 10 minutes timestamp proximity
+ * - Same operation type (SEND)
+ * - Similar amount (parsed to bigint)
+ * - Same recipient address
+ */
+const cleanupStalePendingHistoryEntries = async (
+	network: 'test' | 'main',
+	accountAddress: string,
+	newFinalizedEntries: HistoryEntryDB[]
+): Promise<void> => {
+	if (newFinalizedEntries.length === 0) {
+		return;
+	}
+
+	const isDataObject = (data: unknown): data is { [key: string]: unknown } =>
+		typeof data === 'object' && data !== null;
+
+	const extractDataField = (data: unknown, field: string): string => {
+		if (!isDataObject(data)) {
+			return ('');
+		}
+		const value = data[field];
+		if (value === null || value === undefined) {
+			return ('');
+		}
+		if (typeof value === 'string') {
+			return (value.trim());
+		}
+		if (typeof value === 'number' || typeof value === 'bigint') {
+			return (String(value));
+		}
+		return ('');
+	};
+
+	try {
+		// Find all pending entries for this account/network
+		const allPendingEntries = await db.history
+			.where('[network+accountAddress]')
+			.equals([network, accountAddress])
+			.filter((entry) => entry.fingerprint.startsWith('pending-'))
+			.toArray();
+
+		if (allPendingEntries.length === 0) {
+			return;
+		}
+
+		const pendingIdsToDelete: number[] = [];
+		const TIME_PROXIMITY_MS = 10 * 60 * 1000; // 10 minutes
+
+		for (const pending of allPendingEntries) {
+			const pendingData = pending.data;
+			if (!isDataObject(pendingData)) {
+				continue;
+			}
+
+			const pendingAmount = extractDataField(pendingData, 'amount');
+			const pendingTo = extractDataField(pendingData, 'to').toLowerCase();
+			const pendingType = resolveOperationType(pendingData);
+
+			// Only match SEND operations (the most common pending type)
+			if (pendingType !== 'SEND') {
+				continue;
+			}
+
+			// Find a matching finalized entry
+			const hasMatch = newFinalizedEntries.some((finalized) => {
+				const finalizedData = finalized.data;
+				if (!isDataObject(finalizedData)) {
+					return (false);
+				}
+
+				const finalizedType = resolveOperationType(finalizedData);
+
+				// Must be same type
+				if (finalizedType !== pendingType) {
+					return (false);
+				}
+
+				// Must be within time proximity
+				const timeDiff = Math.abs(finalized.timestamp - pending.timestamp);
+				if (timeDiff > TIME_PROXIMITY_MS) {
+					return (false);
+				}
+
+				// Compare amounts (as strings, handling bigint conversion)
+				const finalizedAmount = extractDataField(finalizedData, 'amount');
+				if (pendingAmount !== finalizedAmount) {
+					// Try parsing as bigint for more robust comparison
+					try {
+						const pendingBigInt = BigInt(pendingAmount);
+						const finalizedBigInt = BigInt(finalizedAmount);
+						if (pendingBigInt !== finalizedBigInt) {
+							return (false);
+						}
+					} catch {
+						// If parsing fails and strings don't match, not a match
+						return (false);
+					}
+				}
+
+				// Compare recipient addresses
+				const finalizedTo = extractDataField(finalizedData, 'to').toLowerCase();
+				if (pendingTo && finalizedTo && pendingTo !== finalizedTo) {
+					return (false);
+				}
+
+				return (true);
+			});
+
+			if (hasMatch && pending.id !== undefined) {
+				pendingIdsToDelete.push(pending.id);
+			}
+		}
+
+		if (pendingIdsToDelete.length > 0) {
+			await db.history.bulkDelete(pendingIdsToDelete);
+			secureLogger.debug('[HistorySync] Cleaned up stale pending entries', {
+				count: pendingIdsToDelete.length
+			});
+		}
+	} catch (error) {
+		// Log but don't fail - cleanup is best-effort
+		secureLogger.warn('[HistorySync] Failed to cleanup stale pending entries', error);
+	}
+};
+
 const runHistorySyncTransaction = async (
 	client: UserClient,
 	network: 'test' | 'main',
@@ -1194,6 +1325,7 @@ const runHistorySyncTransaction = async (
 	}
 
 	const newEntryTimestamps: number[] = [];
+	let addedFinalizedEntries: HistoryEntryDB[] = [];
 
 	const existingSyncState = await db.syncState
 		.where('[network+accountAddress]')
@@ -1308,6 +1440,7 @@ const runHistorySyncTransaction = async (
 			}
 
 			await db.history.bulkAdd(newEntries, { allKeys: true });
+			addedFinalizedEntries = newEntries;
 		} else {
 			secureLogger.warn('[PAGINATION] No new entries to add - all duplicates!');
 		}
@@ -1320,6 +1453,11 @@ const runHistorySyncTransaction = async (
 	});
 
 	await updateHistoryUnseenAfterSync(network, normalizedAccount, newEntryTimestamps, loadMore);
+
+	// Clean up stale pending entries that now have finalized matches
+	if (addedFinalizedEntries.length > 0) {
+		await cleanupStalePendingHistoryEntries(network, normalizedAccount, addedFinalizedEntries);
+	}
 };
 
 const createAssetMovementClientForSession = async () => {
@@ -1955,14 +2093,28 @@ chrome.runtime.onMessage.addListener(
 
 			// Insert optimistic record if provided
 			const optimisticRecord = runtimeMessage.optimisticRecord;
+			const replacedOptimisticId = runtimeMessage.replacedOptimisticId;
+
 			if (optimisticRecord) {
-				void db.history.add(optimisticRecord).then(() => {
-					void incrementHistoryUnseenForScope({
+				const txTask = async () => {
+					// If we are replacing a temporary pending record, delete it first
+					if (replacedOptimisticId && typeof replacedOptimisticId === 'string') {
+						try {
+							await db.history.where('fingerprint').equals(replacedOptimisticId).delete();
+						} catch (error) {
+							secureLogger.warn('SERVICE_WORKER failed to delete replaced optimistic record', error);
+						}
+					}
+
+					await db.history.add(optimisticRecord);
+					await incrementHistoryUnseenForScope({
 						network: optimisticRecord.network,
 						accountAddress: optimisticRecord.accountAddress,
 						timestamp: optimisticRecord.timestamp
 					});
-				}).catch((error: unknown) => {
+				};
+
+				void txTask().catch((error: unknown) => {
 					// Log but don't fail - it's okay if optimistic insert fails (e.g., duplicate)
 					secureLogger.warn('SERVICE_WORKER failed to insert optimistic history record', error);
 				});
