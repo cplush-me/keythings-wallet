@@ -617,7 +617,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 							ownerAddress,
 							result.transactionHash,
 							{
-								type: OPERATION_TYPES.TOKEN_CREATE,
+								type: OPERATION_TYPES.CREATE_IDENTIFIER,
 								token: result.tokenAddress
 							},
 							result.tokenAddress
