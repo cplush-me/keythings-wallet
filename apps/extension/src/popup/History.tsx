@@ -928,11 +928,6 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 							</div>
 							<span className="activity-card-operation">{row.label}</span>
 							<span className="activity-card-age">{row.age}</span>
-							{isPending && (
-								<span className="history-pending-pill">
-									Pending
-								</span>
-							)}
 							{isNew && !isPending && (
 								<span className="history-new-pill">
 									New
