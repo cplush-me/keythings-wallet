@@ -2,7 +2,7 @@
 
 ## v0.6.0-beta (2025-12-31)
 
-### ✨ New Features
+### New Features
 
 #### Messaging System
 - **ECIES Encrypted Messaging:** End-to-end encrypted P2P messaging with X25519 key exchange.
@@ -25,7 +25,7 @@
 - **Zod Validation:** Runtime message validation with RPC method allowlist.
 - **Sender Validation:** Strengthened sender validation with secure-store direct message routing.
 
-### 🔧 Refactoring & Architecture
+### Refactoring & Architecture
 
 #### Effect TS Migration (Phases 1-4)
 - Core utilities, cache layer, background services, and message orchestration migrated to Effect TS.
@@ -49,7 +49,7 @@
 - Moved JSON parsing utilities from wallet-core to extension.
 - Fixed Dexie addons initialization.
 
-### 🎨 UI/UX Improvements
+### UI/UX Improvements
 - **Dashboard:** New indicator for transaction badge count.
 - **Send Flow:** Progress indicator, PayoutMethodStep, FromSelector, shared Input/Textarea components.
 - **Profile:** Base64 encoding for metadata, avatar budget calculation, profile view page.
@@ -58,7 +58,7 @@
 - **Styling:** Semantic theme tokens, Tailwind CSS v4 syntax, removed light theme option.
 - **Storage:** Improved skeleton size and withdraw styling.
 
-### 🐛 Bug Fixes
+### Bug Fixes
 - **History:** Robust deduplication for pending vs. committed transactions, stable keys, stale entry cleanup.
 - **Token Creation:** Fixed operation type mismatch (`CREATE_IDENTIFIER`), decimal places handling.
 - **Messaging:** Fixed seed passing for ECIES decryption, blank page on conversation navigation.
@@ -66,13 +66,13 @@
 - **Extension:** Fixed UserClient import, correct theming and overlay styles.
 - **Lint:** Resolved 149+ lint errors with explicit types.
 
-### 🧪 Testing & Infrastructure
+### Testing & Infrastructure
 - **Bundle Validation:** Automated bundle size validation script.
 - **Test Mocks:** Added mocks for useHistoryUnseenQuery, enforceActionButtonSecurity, AssetMovement.
 - **E2E Tests:** Updated selectors for profile/storage navigation.
 - **Git Hooks:** Fixed hooks and test environment.
 
-### 📦 Chores
+### Chores
 - Bumped version to 0.6.0.
 - Cleaned temp files, logs, and debug tools for CWS release.
 - Consolidated test scripts and updated README.
