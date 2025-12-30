@@ -771,7 +771,9 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 				} else if (confirmed.amountText !== pending.amountText) {
 					return false;
 				}
-				if (confirmed.tokenTicker !== pending.tokenTicker) return false;
+				const confirmedToken = confirmed.tokenAddress?.toLowerCase() ?? '';
+				const pendingToken = pending.tokenAddress?.toLowerCase() ?? '';
+				if (confirmedToken !== pendingToken) return false;
 
 				// 3. Match counterparty
 				if (confirmed.to.toLowerCase() !== pending.to.toLowerCase()) return false;

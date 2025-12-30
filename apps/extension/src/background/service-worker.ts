@@ -1234,7 +1234,7 @@ const cleanupStalePendingHistoryEntries = async (
 		}
 
 		const pendingIdsToDelete: number[] = [];
-		const TIME_PROXIMITY_MS = 10 * 60 * 1000; // 10 minutes
+		const TIME_PROXIMITY_MS = 60 * 60 * 1000; // 60 minutes to handle clock skew/slow blocks
 
 		for (const pending of allPendingEntries) {
 			const pendingData = pending.data;
