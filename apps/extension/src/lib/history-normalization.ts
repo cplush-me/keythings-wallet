@@ -1163,6 +1163,7 @@ export const normalizeHistoryRows = (context: NormalizeHistoryRowsContext): Hist
 			from: fromAddress,
 			to: toAddress,
 			amountText: formattedAmount,
+			amountValue: amountValue?.toString(),
 			tokenTicker: tokenInfo.ticker,
 			tokenAddress: tokenAddress ?? null,
 			block,

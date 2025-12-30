@@ -761,12 +761,16 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 				// 2. Must match core attributes
 				if (confirmed.type !== pending.type) return false;
 				if (confirmed.direction !== pending.direction) return false;
-				if (confirmed.amountText !== pending.amountText) return false;
+				if (confirmed.amountValue && pending.amountValue) {
+					if (confirmed.amountValue !== pending.amountValue) return false;
+				} else if (confirmed.amountText !== pending.amountText) {
+					return false;
+				}
 				if (confirmed.tokenTicker !== pending.tokenTicker) return false;
 
 				// 3. Match counterparty
-				if (confirmed.to !== pending.to) return false;
-				if (confirmed.from !== pending.from) return false;
+				if (confirmed.to.toLowerCase() !== pending.to.toLowerCase()) return false;
+				if (confirmed.from.toLowerCase() !== pending.from.toLowerCase()) return false;
 
 				return true;
 			});
