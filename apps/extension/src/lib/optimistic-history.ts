@@ -29,7 +29,7 @@ export function createOptimisticHistoryEntry(
 		...recordData
 	};
 
-	return({
+	return ({
 		network,
 		accountAddress,
 		tokenAddress,
@@ -42,14 +42,16 @@ export function createOptimisticHistoryEntry(
 // Operation types (mapped from SDK/Core if possible, otherwise hardcoded)
 // These should match what numericToCanonicalOperationType expects or what the UI handles.
 // Based on typical Keeta SDK values (need to verify if these are stable):
+// Operation types (mapped from wallet-core)
 export const OPERATION_TYPES = {
-	SEND: 1,
-	RECEIVE: 2, // Usually not generated locally as "Receive" but "Send" from other perspective
-	TOKEN_CREATE: 3, // Example, need to verify
-	MINT: 5,
-	BURN: 6,
-	DISTRIBUTE: 7 // Modify supply/balance
-	// ... others
+	SEND: 0,
+	SET_REP: 1,
+	SET_INFO: 2,
+	MODIFY_PERMISSIONS: 3,
+	CREATE_IDENTIFIER: 4,
+	TOKEN_ADMIN_SUPPLY: 5,
+	TOKEN_ADMIN_MODIFY_BALANCE: 6,
+	RECEIVE: 7
 };
 
 // We might need to fetch the actual types from the SDK if they are exported.

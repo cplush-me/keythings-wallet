@@ -127,10 +127,10 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 	});
 	const historyUnseenScopeKey = useMemo(() => {
 		if (!normalizedNetwork || !accountAddress) {
-			return(null);
+			return (null);
 		}
 
-		return(buildHistoryUnseenScopeKey({ network: normalizedNetwork, accountAddress }));
+		return (buildHistoryUnseenScopeKey({ network: normalizedNetwork, accountAddress }));
 	}, [accountAddress, normalizedNetwork]);
 	const historyUnseenScopeRef = React.useRef<string | null>(null);
 	const lastHistorySyncRef = React.useRef(0);
@@ -722,18 +722,63 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 		void fetchMissing();
 	}, [filteredEntries, baseTokenAddress, getTokenMetadata, tokenCacheKey, tokenInfoMap, accountAddress]);
 
-	const rows: HistoryRow[] = useMemo(
-		() =>
-			normalizeHistoryRows({
-				entries: filteredEntries,
-				accountAddress,
-				baseTokenAddress,
-				baseTokenInfo,
-				tokenInfoMap,
-				formatBalance
-			}),
-		[filteredEntries, accountAddress, baseTokenAddress, baseTokenInfo, tokenInfoMap, formatBalance]
-	);
+	const rows: HistoryRow[] = useMemo(() => {
+		const rawRows = normalizeHistoryRows({
+			entries: filteredEntries,
+			accountAddress,
+			baseTokenAddress,
+			baseTokenInfo,
+			tokenInfoMap,
+			formatBalance
+		});
+
+		// Deduplicate: If we have a finalized transaction (with block) that matches a pending one,
+		// hide the pending one. This robustly handles cases where the service worker hasn't deleted
+		// the pending record yet or if there's a sync race condition.
+		const confirmedRows = rawRows.filter((r) => !r.id.startsWith('pending-'));
+		const pendingRows = rawRows.filter((r) => r.id.startsWith('pending-'));
+
+		if (pendingRows.length === 0) {
+			return rawRows;
+		}
+
+		const hiddenPendingIds = new Set<string>();
+		const usedConfirmedIds = new Set<string>();
+
+		for (const pending of pendingRows) {
+			// Find a matching confirmed transaction
+			const match = confirmedRows.find((confirmed) => {
+				if (usedConfirmedIds.has(confirmed.id)) {
+					return false;
+				}
+
+				// 1. Must be reasonably close in time (e.g. within 10 minutes)
+				const timeDiff = Math.abs(confirmed.timestamp - pending.timestamp);
+				if (timeDiff > 10 * 60 * 1000) {
+					return false;
+				}
+
+				// 2. Must match core attributes
+				if (confirmed.type !== pending.type) return false;
+				if (confirmed.direction !== pending.direction) return false;
+				if (confirmed.amountText !== pending.amountText) return false;
+				if (confirmed.tokenTicker !== pending.tokenTicker) return false;
+
+				// 3. Match counterparty
+				if (confirmed.to !== pending.to) return false;
+				if (confirmed.from !== pending.from) return false;
+
+				return true;
+			});
+
+			if (match) {
+				hiddenPendingIds.add(pending.id);
+				usedConfirmedIds.add(match.id);
+			}
+		}
+
+		return rawRows.filter((r) => !hiddenPendingIds.has(r.id));
+	}, [filteredEntries, accountAddress, baseTokenAddress, baseTokenInfo, tokenInfoMap, formatBalance]);
 
 	const accountBase = useMemo(() => {
 		if (normalizedNetwork === 'main') {
@@ -854,6 +899,9 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 
 		const isNew = lastSeenTimestamp !== null && row.timestamp > lastSeenTimestamp && !hoveredIds.has(row.id);
 
+		// Detect pending transactions (no block hash yet, id may start with 'pending-')
+		const isPending = !row.block && (row.id.startsWith('pending-') || row.type === 'SEND');
+
 		return (
 			<div
 				className="activity-card activity-card--clickable"
@@ -876,7 +924,12 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 							</div>
 							<span className="activity-card-operation">{row.label}</span>
 							<span className="activity-card-age">{row.age}</span>
-							{isNew && (
+							{isPending && (
+								<span className="history-pending-pill">
+									Pending
+								</span>
+							)}
+							{isNew && !isPending && (
 								<span className="history-new-pill">
 									New
 								</span>

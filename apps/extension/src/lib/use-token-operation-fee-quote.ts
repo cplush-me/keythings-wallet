@@ -34,11 +34,11 @@ const TokenAddressSchema = NonEmptyStringSchema.refine(isTokenPublicKeyString, {
 
 const parseNonEmptyString = (value: unknown): string | null => {
 	if (typeof value !== 'string') {
-		return(null);
+		return (null);
 	}
 	const trimmed = value.trim();
 	const parsed = NonEmptyStringSchema.safeParse(trimmed);
-	return(parsed.success ? parsed.data : null);
+	return (parsed.success ? parsed.data : null);
 };
 
 const parseTokenAccount = (value: string): TokenAddress | undefined =>
@@ -53,26 +53,26 @@ const parseTokenAccount = (value: string): TokenAddress | undefined =>
 const parseTokenAddress = (value: unknown): TokenAddress | undefined => {
 	const trimmed = parseNonEmptyString(value);
 	if (!trimmed) {
-		return(undefined);
+		return (undefined);
 	}
 	const parsed = TokenAddressSchema.safeParse(trimmed);
 	if (!parsed.success) {
-		return(undefined);
+		return (undefined);
 	}
-	return(parseTokenAccount(parsed.data));
+	return (parseTokenAccount(parsed.data));
 };
 
 const getErrorMessage = (error: unknown): string => {
 	if (error instanceof Error && error.message) {
-		return(error.message);
+		return (error.message);
 	}
 	if (typeof error === 'string') {
-		return(error);
+		return (error);
 	}
 	if (error && typeof error === 'object' && 'message' in error) {
-		return(String(Reflect.get(error, 'message')));
+		return (String(Reflect.get(error, 'message')));
 	}
-	return('Failed to calculate fee');
+	return ('Failed to calculate fee');
 };
 
 const buildDefaultFeeResult = (operation: UseOperationFeeProps['operation']): OperationFeeResult => ({
@@ -130,16 +130,16 @@ const loadOperationFeeQuoteEffect = (
 		const defaultResult = buildDefaultFeeResult(input.operation);
 		const client = input.client;
 		if (!client) {
-			return(defaultResult);
+			return (defaultResult);
 		}
 
 		if (!keetaApiCircuitBreaker.canExecute()) {
-			return(defaultResult);
+			return (defaultResult);
 		}
 
 		if (input.operation === 'send' || input.operation === 'distribute') {
 			if (input.amount === undefined || !input.recipient) {
-				return(defaultResult);
+				return (defaultResult);
 			}
 
 			const feeValue = yield* retryNetworkOperationEffect(() =>
@@ -184,7 +184,7 @@ const loadOperationFeeQuoteEffect = (
 				yield* persistNetworkFeeSummary(input.network, summary);
 			}
 
-			return({
+			return ({
 				fee: feeValue.toString(),
 				feeKta,
 				loading: false,
@@ -213,12 +213,12 @@ const loadOperationFeeQuoteEffect = (
 			yield* persistNetworkFeeSummary(input.network, feeResult.summary);
 		}
 
-		return(feeResult);
+		return (feeResult);
 	}).pipe(
 		Effect.catchAll((error) => {
 			const message = getErrorMessage(error);
 			const errorMessage = NetworkErrorHandler.isNetworkError(message) ? null : message;
-			return(Effect.succeed({
+			return (Effect.succeed({
 				...buildDefaultFeeResult(input.operation),
 				error: errorMessage
 			}));
@@ -269,10 +269,10 @@ export function useTokenOperationFeeQuote({
 
 	const token = useMemo(() => {
 		if (providedToken) {
-			return(providedToken);
+			return (providedToken);
 		}
 
-		return(parseTokenAddress(tokenAddress));
+		return (parseTokenAddress(tokenAddress));
 	}, [providedToken, tokenAddress]);
 
 	const recipientValue = useMemo(() => parseNonEmptyString(feeParams.recipient), [feeParams.recipient]);
@@ -282,9 +282,9 @@ export function useTokenOperationFeeQuote({
 		Array.isArray(permissions) && permissions.length > 0 ? permissions.join('|') : '__no-permissions__';
 	const permissionsValue = useMemo(() => {
 		if (!Array.isArray(permissions) || permissions.length === 0) {
-			return(undefined);
+			return (undefined);
 		}
-		return(toBaseFlagNames(permissions));
+		return (toBaseFlagNames(permissions));
 	}, [permissions, permissionsKey]);
 
 	const needsTokenAddress = requireTokenAddress ?? (operation !== 'send' && operation !== 'createToken');
@@ -310,14 +310,14 @@ export function useTokenOperationFeeQuote({
 
 	const shouldEnable = Boolean(
 		enabled &&
-			hasClient &&
-			hasClientAccount &&
-			hasTokenAddress &&
-			hasAmount &&
-			hasRecipient &&
-			hasTargetAccount &&
-			hasAccessMode &&
-			hasSigner
+		hasClient &&
+		hasClientAccount &&
+		hasTokenAddress &&
+		hasAmount &&
+		hasRecipient &&
+		hasTargetAccount &&
+		hasAccessMode &&
+		hasSigner
 	);
 
 	const queryInput = useMemo<OperationFeeQueryInput>(() => ({
@@ -348,7 +348,6 @@ export function useTokenOperationFeeQuote({
 	const [debouncedInput, setDebouncedInput] = useState(queryInput);
 	const skipDebounceRef = useRef(false);
 	const prevEnabledRef = useRef(shouldEnable);
-	const prevAmountRef = useRef(feeParams.amount);
 
 	useEffect(() => {
 		if (shouldEnable && !prevEnabledRef.current) {
@@ -358,24 +357,13 @@ export function useTokenOperationFeeQuote({
 	}, [shouldEnable]);
 
 	useEffect(() => {
-		if (!shouldEnable) {
-			prevAmountRef.current = feeParams.amount;
-			return;
-		}
-		if (feeParams.amount !== prevAmountRef.current) {
-			prevAmountRef.current = feeParams.amount;
-			skipDebounceRef.current = true;
-		}
-	}, [feeParams.amount, shouldEnable]);
-
-	useEffect(() => {
 		if (isImmediateOperation || skipDebounceRef.current) {
 			skipDebounceRef.current = false;
 			setDebouncedInput(queryInput);
 			return;
 		}
 		const timeoutId = window.setTimeout(() => setDebouncedInput(queryInput), FEE_QUERY_DEBOUNCE_MS);
-		return(() => window.clearTimeout(timeoutId));
+		return (() => window.clearTimeout(timeoutId));
 	}, [isImmediateOperation, queryInput]);
 
 	const debouncedAccountAddress = useMemo(
@@ -392,15 +380,15 @@ export function useTokenOperationFeeQuote({
 	);
 	const debouncedAdjustMethodKey = useMemo(() => {
 		if (debouncedInput.adjustMethod === undefined || debouncedInput.adjustMethod === null) {
-			return(null);
+			return (null);
 		}
-		return(String(debouncedInput.adjustMethod));
+		return (String(debouncedInput.adjustMethod));
 	}, [debouncedInput.adjustMethod]);
 	const debouncedPermissionsKey = useMemo(() => {
 		if (!debouncedInput.permissions || debouncedInput.permissions.length === 0) {
-			return('__no-permissions__');
+			return ('__no-permissions__');
 		}
-		return(debouncedInput.permissions.join('|'));
+		return (debouncedInput.permissions.join('|'));
 	}, [debouncedInput.permissions]);
 
 	const queryKey = useMemo(
@@ -453,7 +441,7 @@ export function useTokenOperationFeeQuote({
 	const shouldShowLoading = shouldEnable && !resolved.summary && feeQuery.isFetching;
 	const queryError = feeQuery.error instanceof Error ? feeQuery.error.message : null;
 
-	return({
+	return ({
 		...resolved,
 		token,
 		loading: shouldShowLoading,
