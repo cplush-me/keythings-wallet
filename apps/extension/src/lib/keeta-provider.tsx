@@ -25,6 +25,7 @@ import {
 } from './keeta-sdk-service';
 import { normaliseSeedString } from './keeta-utils';
 import { extractDecimalsAndFieldTypeFromMetadata, getTokenDisplayName, getTokenTicker } from './keeta-amount-utils';
+import { findTokenMetadataInResolvers } from './resolvers';
 import { sessionManager } from './session-manager';
 import { loadWallets, getActiveId, type WalletMeta } from './wallet-store';
 import { mapNetworkToSDK } from './network-utils';
@@ -708,6 +709,16 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 			} else if (infoName || infoDescription) {
 				// If no metadata but we have info fields, use those
 				// Note: info.name is typically the ticker/symbol, info.description is the full name
+
+				// CHECK RESOLVER FALLBACK:
+				// Even if we have basic info, validation nodes often lack icons.
+				// If we don't have full metadata (which contains the icon), check the resolver.
+				const resolverMetadata = await findTokenMetadataInResolvers(tokenAddress, client);
+				if (resolverMetadata) {
+					// We prefer the resolver's metadata if available, as it likely has the icon
+					return resolverMetadata;
+				}
+
 				return {
 					decimalPlaces: 0,
 					fieldType: 'decimalPlaces',
@@ -716,6 +727,14 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 					fullMetadata: ''
 				};
 			}
+
+			// If we got here, we have no metadata and no info fields.
+			// Last chance: check the resolver.
+			const resolverMetadata = await findTokenMetadataInResolvers(tokenAddress, client);
+			if (resolverMetadata) {
+				return resolverMetadata;
+			}
+
 		} catch (e) {
 			secureLogger.warn('getTokenMetadata error for address:', tokenAddress, e);
 		}

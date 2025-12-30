@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { secureLogger } from './secure-logger';
 import { generateSecureIdentifier } from './secure-random';
+import { lib as AnchorLib, getDefaultResolverConfig } from '~/lib/platform/keeta-anchor';
+import * as KeetaNet from '~/lib/platform/keetanet-client';
+import type { UserClient } from '~/lib/platform/keetanet-client';
+import type { TokenMetadata } from './keeta-provider';
 
 export type ResolverRecord = {
 	id: string;
@@ -13,6 +17,16 @@ export type ResolverRecord = {
 };
 
 const RESOLVERS_KEY = 'keeta.resolvers.v1';
+
+type ResolverTokenMatch = {
+	token: string;
+	decimalPlaces?: number;
+	fieldType?: string;
+	name?: string;
+	ticker?: string;
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	[key: string]: any;
+};
 
 type StoredResolversShape = {
 	[RESOLVERS_KEY]?: unknown;
@@ -184,4 +198,136 @@ export const removeResolver = async (id: string): Promise<boolean> => {
 
 	await saveResolvers(next);
 	return (true);
+};
+
+export const findTokenMetadataInResolvers = async (
+	tokenAddress: string,
+	client: UserClient
+): Promise<TokenMetadata | null> => {
+	try {
+		const resolvers = await getResolvers();
+		// Add default resolver as fallback if not explicitly in the list
+		// (Though usually the UI might manage this, good to be safe)
+		const defaultConfig = getDefaultResolverConfig(client);
+
+		// We iterate user-defined resolvers first, then the default one
+		const targets = [
+			...resolvers.map(r => ({
+				config: {
+					...defaultConfig,
+					root: KeetaNet.lib.Account.fromPublicKeyString(r.address)
+				},
+				name: r.name
+			})),
+			{ config: defaultConfig, name: 'Default' }
+		];
+
+		for (const target of targets) {
+			try {
+				const resolver = new AnchorLib.Resolver(target.config);
+				// TODO: Check if there's a more direct way to query single token than listTokens
+				// For now, listing tokens is the standard way to explore a resolver's offering
+				const tokens = await resolver.listTokens();
+
+				// The resolver returns a list of tokens. We search for our address.
+				// Based on Swap.tsx logic, the returned objects should be standard metadata records
+				// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/consistent-type-assertions
+				const match = tokens.find((t: any) => t.token === tokenAddress) as unknown as ResolverTokenMatch | undefined;
+
+				if (match) {
+					// Found it! Extract metadata
+
+					return ({
+						decimalPlaces: typeof match.decimalPlaces === 'number' ? match.decimalPlaces : 0,
+						// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+						fieldType: (match.fieldType ?? 'decimalPlaces') as 'decimalPlaces',
+						name: match.name ?? '',
+						ticker: match.ticker ?? '',
+						fullMetadata: JSON.stringify(match)
+					});
+
+				}
+			} catch (resolverError) {
+				secureLogger.warn(`Failed to query resolver ${target.name}`, resolverError);
+			}
+		}
+	} catch (error) {
+		secureLogger.warn('findTokenMetadataInResolvers failed', error);
+	}
+	return (null);
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Default Resolver Token Cache
+// ═══════════════════════════════════════════════════════════════════════════════
+
+const DEFAULT_RESOLVER_CACHE_TTL_MS = 60 * 1000; // 1 minute cache
+
+type DefaultResolverCache = {
+	tokens: Set<string>;
+	fetchedAt: number;
+	network: 'test' | 'main';
+};
+
+let defaultResolverCache: DefaultResolverCache | null = null;
+
+/**
+ * Get the set of token addresses supported by the Default Resolver.
+ * Results are cached in memory for performance.
+ */
+export const getDefaultResolverTokens = async (
+	client: UserClient,
+	network: 'test' | 'main'
+): Promise<Set<string>> => {
+	// Check cache validity
+	const now = Date.now();
+	if (
+		defaultResolverCache &&
+		defaultResolverCache.network === network &&
+		now - defaultResolverCache.fetchedAt < DEFAULT_RESOLVER_CACHE_TTL_MS
+	) {
+		return (defaultResolverCache.tokens);
+	}
+
+	try {
+		const defaultConfig = getDefaultResolverConfig(client);
+		const resolver = new AnchorLib.Resolver(defaultConfig);
+		const tokens = await resolver.listTokens();
+
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/consistent-type-assertions
+		const tokenSet = new Set<string>(tokens.map((t: any) => t.token as string));
+
+		defaultResolverCache = {
+			tokens: tokenSet,
+			fetchedAt: now,
+			network
+		};
+
+		return (tokenSet);
+	} catch (error) {
+		secureLogger.warn('getDefaultResolverTokens failed', error);
+		// Return empty set on error, but keep stale cache if available
+		return (defaultResolverCache?.tokens ?? new Set());
+	}
+};
+
+/**
+ * Check if a token is in the Default Resolver.
+ * Uses cached data for performance.
+ */
+export const isTokenInDefaultResolver = async (
+	tokenAddress: string,
+	client: UserClient,
+	network: 'test' | 'main'
+): Promise<boolean> => {
+	const tokens = await getDefaultResolverTokens(client, network);
+	return (tokens.has(tokenAddress));
+};
+
+/**
+ * Invalidate the Default Resolver cache.
+ * Call this when the user switches networks or when you need fresh data.
+ */
+export const invalidateDefaultResolverCache = (): void => {
+	defaultResolverCache = null;
 };

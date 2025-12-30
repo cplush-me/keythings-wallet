@@ -18,7 +18,8 @@ import {
 	ShieldAlert,
 	UserRoundPlus,
 	Wallet,
-	X
+	X,
+	BadgeCheck
 } from 'lucide-react';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 import {
@@ -93,6 +94,7 @@ import {
 	NETWORK_ICONS,
 	getCryptoIconUrl
 } from './lib/assets';
+import { getDefaultResolverTokens } from '~/lib/resolvers';
 const KEETA_NETWORK_ICON_URL = NETWORK_ICONS.keeta;
 const BASE_NETWORK_ICON_URL = NETWORK_ICONS.base;
 const ETHEREUM_NETWORK_ICON_URL = NETWORK_ICONS.ethereum;
@@ -769,6 +771,35 @@ const SendFlow: React.FC<SendFlowProps> = ({
 	const { getTokenMetadata } = useTokenService();
 	const [baseTokenRow, setBaseTokenRow] = useState<TokenRow | null>(null);
 	const [showPassword, setShowPassword] = useState(false);
+
+	// Default Resolver supported tokens (cached)
+	const [resolverSupportedTokens, setResolverSupportedTokens] = useState<Set<string>>(new Set());
+
+	// Load resolver supported tokens
+	useEffect(() => {
+		if (!client || !network) {
+			return;
+		}
+
+		let cancelled = false;
+
+		const loadResolverTokens = async () => {
+			try {
+				const tokens = await getDefaultResolverTokens(client, network as 'test' | 'main');
+				if (!cancelled) {
+					setResolverSupportedTokens(tokens);
+				}
+			} catch (error) {
+				secureLogger.warn('SendFlow: failed to load resolver tokens', error);
+			}
+		};
+
+		void loadResolverTokens();
+
+		return () => {
+			cancelled = true;
+		};
+	}, [client, network]);
 	const sanitizeFormState = useCallback(
 		(state: SendFormState): SendFormState => ({
 			to: sanitizeUserInput(state.to, { mode: 'address' }),
@@ -3375,7 +3406,12 @@ const SendFlow: React.FC<SendFlowProps> = ({
 											>
 												<div className="token-card-icon">{renderTokenIcon(token)}</div>
 												<div className="token-card-meta">
-													<span className="token-card-name">{token.name || 'Unknown token'}</span>
+													<span className="token-card-name">
+														{token.name || 'Unknown token'}
+														{resolverSupportedTokens.has(token.token) && (
+															<BadgeCheck size={14} className={token.ticker === 'KTA' ? 'profile-verified-badge--kta' : 'profile-verified-badge'} aria-label="Supported by Default Resolver" />
+														)}
+													</span>
 													{token.ticker ? <span className="token-card-symbol">{token.ticker}</span> : null}
 												</div>
 												<div className="token-card-amount">

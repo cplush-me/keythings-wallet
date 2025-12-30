@@ -40,7 +40,7 @@ const ManifestSchema = z.object({
 
 export const manifestJson = ManifestSchema.parse({
 	name: 'Keythings Wallet - Keeta Extension Wallet',
-	description: 'Secure, self-custodial Keeta extension wallet to manage assets and connect safely to Keeta dApps.',
+	description: 'Secure Keeta wallet: Encrypted messaging, native swaps, ID management, and dApp connection.',
 	manifest_version: 3,
 	version: '0.6.0',
 	action: {

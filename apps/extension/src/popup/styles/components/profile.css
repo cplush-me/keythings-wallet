@@ -208,6 +208,13 @@
   margin-left: 4px;
 }
 
+/* Yellow variant for KTA base token */
+.profile-verified-badge--kta {
+  color: var(--bg);
+  fill: #FFD700;
+  margin-left: 4px;
+}
+
 /* Trigger Button Styles */
 .profile-trigger {
   display: flex;
