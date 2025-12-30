@@ -134,6 +134,29 @@ vi.mock('~/lib/settings', () => ({
 	saveWalletSettings: vi.fn()
 }));
 
+const emptyArray: any[] = [];
+const emptySet = new Set();
+
+// Mock new TanStack Query hooks
+vi.mock('~/lib/use-resolver-tokens', () => ({
+	useResolverTokens: vi.fn(() => ({ resolverSupportedTokens: emptySet }))
+}));
+
+vi.mock('~/lib/swap-hooks', () => ({
+	useResolversQuery: vi.fn(() => ({ data: emptyArray })),
+	useWalletSettingsQuery: vi.fn(() => ({ data: { requirePasswordPerTransaction: false }})),
+	usePossibleConversionsQuery: vi.fn(() => ({ data: emptyArray })),
+	useSwapEstimateQuery: vi.fn(() => ({ data: null, isFetching: false }))
+}));
+
+vi.mock('~/lib/use-swap-tradeable-tokens', () => ({
+	useSwapTradeableTokens: vi.fn(() => ({
+		allTradeableTokens: emptyArray,
+		validSourceAddresses: emptySet,
+		isLoading: false
+	}))
+}));
+
 // Mock sub-components
 vi.mock('@keythings/extension-ui', () => ({
 	Button: (props: any) => <button {...props}>{props.children}</button>,

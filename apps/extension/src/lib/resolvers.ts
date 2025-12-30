@@ -221,44 +221,45 @@ export const findTokenMetadataInResolvers = async (
 			{ config: defaultConfig, name: 'Default' }
 		];
 
-		for (const target of targets) {
-			try {
+		// Query all resolvers in parallel (instead of sequentially)
+		const resolverResults = await Promise.allSettled(
+			targets.map(async (target) => {
 				const resolver = new AnchorLib.Resolver(target.config);
-				// TODO: Check if there's a more direct way to query single token than listTokens
-				// For now, listing tokens is the standard way to explore a resolver's offering
 				const tokensRaw: unknown = await resolver.listTokens();
-				if (!Array.isArray(tokensRaw)) {
-					continue;
-				}
+				return ({ target, tokensRaw });
+			})
+		);
 
-				const tokens = tokensRaw;
+		// Search through results for matching token
+		for (const outcome of resolverResults) {
+			if (outcome.status !== 'fulfilled') {continue;}
+			const { tokensRaw } = outcome.value;
+			if (!Array.isArray(tokensRaw)) {continue;}
 
-				// The resolver returns a list of tokens. We search for our address.
-				// Based on Swap.tsx logic, the returned objects should be standard metadata records
-				const isResolverTokenMatch = (t: unknown): t is ResolverTokenMatch => {
-					const isTokenObj = (val: unknown): val is { [key: string]: unknown } =>
-						typeof val === 'object' && val !== null;
-					return (isTokenObj(t) && typeof t.token === 'string' && t.token === tokenAddress);
-				};
+			const tokens = tokensRaw;
 
-				const match = tokens.find(isResolverTokenMatch);
+			// The resolver returns a list of tokens. We search for our address.
+			// Based on Swap.tsx logic, the returned objects should be standard metadata records
+			const isResolverTokenMatch = (t: unknown): t is ResolverTokenMatch => {
+				const isTokenObj = (val: unknown): val is { [key: string]: unknown } =>
+					typeof val === 'object' && val !== null;
+				return (isTokenObj(t) && typeof t.token === 'string' && t.token === tokenAddress);
+			};
 
-				if (match) {
-					// Found it! Extract metadata
-					const name: string = typeof match.name === 'string' ? match.name : '';
-					const ticker: string = typeof match.ticker === 'string' ? match.ticker : '';
+			const match = tokens.find(isResolverTokenMatch);
 
-					return ({
-						decimalPlaces: typeof match.decimalPlaces === 'number' ? match.decimalPlaces : 0,
-						fieldType: match.fieldType === 'decimalPlaces' ? 'decimalPlaces' : 'decimalPlaces',
-						name,
-						ticker,
-						fullMetadata: JSON.stringify(match)
-					});
+			if (match) {
+				// Found it! Extract metadata
+				const name: string = typeof match.name === 'string' ? match.name : '';
+				const ticker: string = typeof match.ticker === 'string' ? match.ticker : '';
 
-				}
-			} catch (resolverError) {
-				secureLogger.warn(`Failed to query resolver ${target.name}`, resolverError);
+				return ({
+					decimalPlaces: typeof match.decimalPlaces === 'number' ? match.decimalPlaces : 0,
+					fieldType: match.fieldType === 'decimalPlaces' ? 'decimalPlaces' : 'decimalPlaces',
+					name,
+					ticker,
+					fullMetadata: JSON.stringify(match)
+				});
 			}
 		}
 	} catch (error) {

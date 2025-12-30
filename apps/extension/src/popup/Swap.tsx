@@ -34,6 +34,15 @@ import {
 	resetSwapForm,
 	type SwapReviewData as StoreSwapReviewData
 } from '~/lib/swap-form-store';
+import { useSwapTradeableTokens } from '~/lib/use-swap-tradeable-tokens';
+import { useResolverTokens } from '~/lib/use-resolver-tokens';
+import { createFxClient, asFxToken } from '~/lib/swap-utils';
+import {
+	useResolversQuery,
+	useWalletSettingsQuery,
+	usePossibleConversionsQuery,
+	useSwapEstimateQuery
+} from '~/lib/swap-hooks';
 
 
 const RECOMMENDED_RESOLVERS = [
@@ -172,37 +181,6 @@ type SwapProps = {
 	onProgressChange?: (progress: number | null) => void;
 };
 
-// Type helper for FX client token parameters - the FX client accepts token address strings
-// but TypeScript expects a more specific type. This helper casts safely.
-type FxTokenInput = Parameters<InstanceType<typeof FX.Client>['listPossibleConversions']>[0]['from'];
-const asFxToken = (token: string): FxTokenInput => token as unknown as FxTokenInput;
-
-/**
- * Create an FX.Client with an optional custom resolver.
- * If resolverAddress is provided, the FX client will use a Resolver rooted at that address.
- * This is required for FX to discover tradeable pairs from the resolver's metadata.
- */
-function createFxClient(
-	client: ReturnType<typeof KeetaNet.UserClient.fromNetwork>,
-	resolverAddress?: string
-): InstanceType<typeof FX.Client> {
-	if (resolverAddress && resolverAddress.trim()) {
-		try {
-			const resolverRootAccount = KeetaNet.lib.Account.fromPublicKeyString(resolverAddress.trim());
-			const defaultConfig = getDefaultResolverConfig(client);
-
-			const customResolver = new AnchorLib.Resolver({
-				...defaultConfig,
-				root: resolverRootAccount
-			});
-			return new FX.Client(client, { resolver: customResolver });
-		} catch (error) {
-			secureLogger.warn('Swap: failed to create custom resolver, falling back to default', error);
-		}
-	}
-	return new FX.Client(client);
-}
-
 export default function Swap({
 	onBack,
 	tokens,
@@ -212,7 +190,7 @@ export default function Swap({
 	onFooterChange,
 	onProgressChange
 }: SwapProps) {
-	const { client, accountAddress } = useUserClient();
+	const { client, accountAddress, network } = useUserClient();
 	const { unlockSession, getTokenMetadata } = useKeeta((state) => ({
 		unlockSession: state.unlockSession,
 		getTokenMetadata: state.getTokenMetadata
@@ -259,6 +237,12 @@ export default function Swap({
 	const tokenMenuRef = useRef<HTMLDivElement | null>(null);
 	const containerRef = useRef<HTMLDivElement | null>(null);
 	const handleCloseRef = useRef<() => void>(() => { });
+	// Cache the estimate from preview to skip re-fetching during submit
+
+	const cachedEstimateRef = useRef<any>(null);
+	// Cache the quote to skip getQuote during submit (pre-fetched during review)
+
+	const cachedQuoteRef = useRef<any>(null);
 
 	// ─── Store Setter Helpers ──────────────────────────────────────────────────
 	const setFromToken = useCallback((value: string) => setSwapField(store, 'fromToken', value), [store]);
@@ -294,37 +278,12 @@ export default function Swap({
 		};
 	}, [store]);
 
-	// Default Resolver supported tokens (cached)
-	const [resolverSupportedTokens, setResolverSupportedTokens] = useState<Set<string>>(new Set());
-
-	// Load resolver supported tokens
-	useEffect(() => {
-		if (!client) {
-			return;
-		}
-
-		let cancelled = false;
-
-		const loadResolverTokens = async () => {
-			try {
-				// Determine network from client
-				const networkStr = String(client.network || '').toLowerCase();
-				const network = networkStr.includes('main') ? 'main' : 'test';
-				const tokens = await getDefaultResolverTokens(client, network as 'test' | 'main');
-				if (!cancelled) {
-					setResolverSupportedTokens(tokens);
-				}
-			} catch (error) {
-				secureLogger.warn('Swap: failed to load resolver tokens', error);
-			}
-		};
-
-		void loadResolverTokens();
-
-		return () => {
-			cancelled = true;
-		};
-	}, [client]);
+	// ─── TanStack Query: Resolver Tokens ──────────────────────────────────────
+	// Auto-cached with stale-while-revalidate
+	const { resolverSupportedTokens } = useResolverTokens(
+		client,
+		network === 'test' || network === 'main' ? network : null
+	);
 
 	const {
 		active: step,
@@ -372,49 +331,22 @@ export default function Swap({
 	useFocusTrap(tokenMenuRef, isTokenMenuOpen, 'swap.token-menu');
 	useFocusTrap(resolverMenuRef, isResolverMenuOpen, 'swap.resolver-menu');
 
-	useEffect(() => {
-		let cancelled = false;
-
-		const loadResolvers = async () => {
-			try {
-				const list = await getResolvers();
-				if (!cancelled) {
-					setResolvers(list);
-				}
-			} catch (error) {
-				secureLogger.warn('Swap: failed to load resolvers', error);
-				if (!cancelled) {
-					setResolvers([]);
-				}
-			}
-		};
-
-		void loadResolvers();
-
-		return () => {
-			cancelled = true;
-		};
-	}, []);
+	// ─── TanStack Query: Resolvers & Settings ──────────────────────────────────
+	const { data: resolversData } = useResolversQuery(network === 'test' || network === 'main' ? network : null);
 
 	useEffect(() => {
-		let mounted = true;
-		const loadSettings = async () => {
-			try {
-				const settings = await getWalletSettings();
-				if (mounted) {
-					setRequirePasswordPerTransaction(settings.requirePasswordPerTransaction);
-				}
-			} catch (error) {
-				secureLogger.warn('Swap: failed to load wallet settings', error);
-			}
-		};
+		if (resolversData) {
+			setResolvers(resolversData);
+		}
+	}, [resolversData, setResolvers]);
 
-		void loadSettings();
+	const { data: settingsData } = useWalletSettingsQuery();
 
-		return () => {
-			mounted = false;
-		};
-	}, []);
+	useEffect(() => {
+		if (settingsData) {
+			setRequirePasswordPerTransaction(settingsData.requirePasswordPerTransaction);
+		}
+	}, [settingsData, setRequirePasswordPerTransaction]);
 
 	const sortedTokens = useMemo(() => {
 		return [...tokens].sort((a, b) => {
@@ -570,135 +502,37 @@ export default function Swap({
 	}, [amount, fromToken, toToken, tradeableToTokens]);
 	const formId = 'swap-form';
 
-	useEffect(() => {
-		let cancelled = false;
-
-		const refreshTradeableToTokens = async () => {
-			if (!client || !fromTokenRow) {
-				setTradeableToTokens([]);
-				return;
-			}
-
-			try {
-				const fxClient = createFxClient(client, resolverAddress);
-				const result = await fxClient.listPossibleConversions({ from: asFxToken(fromTokenRow.token) });
-				if (cancelled) {
-					return;
-				}
-
-				if (!result || !Array.isArray(result.conversions) || result.conversions.length === 0) {
-					setTradeableToTokens([]);
-					return;
-				}
-
-				setTradeableToTokens(result.conversions);
-			} catch (error) {
-				secureLogger.warn('Swap: failed to load FX tradeable pairs', error);
-				if (!cancelled) {
-					setTradeableToTokens([]);
-				}
-			}
-		};
-
-		void refreshTradeableToTokens();
-
-		return () => {
-			cancelled = true;
-		};
-	}, [client, fromTokenRow, resolverAddress]);
+	// ─── TanStack Query: Possible Conversions ──────────────────────────────────
+	const { data: tradeableToTokensData } = usePossibleConversionsQuery(
+		client,
+		network === 'test' || network === 'main' ? network : null,
+		resolverAddress,
+		fromTokenRow?.token ?? null
+	);
 
 	useEffect(() => {
-		let cancelled = false;
+		if (tradeableToTokensData) {
+			setTradeableToTokens(tradeableToTokensData);
+		} else {
+			setTradeableToTokens([]);
+		}
+	}, [tradeableToTokensData, setTradeableToTokens]);
 
-		const refreshAllTradeableToTokens = async () => {
-			if (!client) {
-				setAllTradeableToTokens([]);
-				setValidSourceAddresses(new Set());
-				setIsTokensLoading(false);
-				return;
-			}
+	// ─── TanStack Query: Tradeable Tokens Discovery ─────────────────────────────
+	const fromTokenAddresses = useMemo(() => fromTokenOptions.map((t) => t.token), [fromTokenOptions]);
+	const tradeableTokensQuery = useSwapTradeableTokens({
+		client,
+		network: network === 'test' || network === 'main' ? network : null,
+		resolverAddress,
+		fromTokenAddresses
+	});
 
-			setIsTokensLoading(true);
-
-			let fxClientInstance: InstanceType<typeof FX.Client>;
-			try {
-				fxClientInstance = createFxClient(client, resolverAddress);
-			} catch (error) {
-				secureLogger.warn('Swap: failed to initialize FX client for global tradeable pairs', error);
-				setAllTradeableToTokens([]);
-				setValidSourceAddresses(new Set());
-				setIsTokensLoading(false);
-				return;
-			}
-
-			const union = new Set<string>();
-			const validSources = new Set<string>();
-
-			// 1. Fetch all tokens from the resolver's manifest for global discovery
-			try {
-				const defaultConfig = getDefaultResolverConfig(client);
-				const resolverRootAccount =
-					resolverAddress && resolverAddress.trim()
-						? KeetaNet.lib.Account.fromPublicKeyString(resolverAddress.trim())
-						: defaultConfig.root;
-
-				const resolver = new AnchorLib.Resolver({
-					...defaultConfig,
-					root: resolverRootAccount
-				});
-
-				const resolverTokens = await resolver.listTokens();
-				const parsed = ResolverTokensSchema.safeParse(resolverTokens);
-				if (parsed.success) {
-					for (const entry of parsed.data) {
-						union.add(entry.token);
-					}
-				}
-			} catch (error) {
-				secureLogger.warn('Swap: failed to list tokens from resolver', error);
-			}
-
-			// 2. Map valid source tokens from wallet and discover their specific pairs
-			if (fromTokenOptions.length > 0) {
-				for (const token of fromTokenOptions) {
-					try {
-						const result = await fxClientInstance.listPossibleConversions({ from: asFxToken(token.token) });
-
-						if (cancelled) {
-							return;
-						}
-
-						if (!result || !Array.isArray(result.conversions) || result.conversions.length === 0) {
-							continue;
-						}
-
-						validSources.add(token.token);
-
-						for (const entry of result.conversions) {
-							union.add(entry);
-						}
-					} catch (error) {
-						secureLogger.warn('Swap: failed to load FX tradeable pairs for token', {
-							token: token.token,
-							error
-						});
-					}
-				}
-			}
-
-			if (!cancelled) {
-				setAllTradeableToTokens(Array.from(union));
-				setValidSourceAddresses(validSources);
-				setIsTokensLoading(false);
-			}
-		};
-
-		void refreshAllTradeableToTokens();
-
-		return () => {
-			cancelled = true;
-		};
-	}, [client, fromTokenOptions, resolverAddress]);
+	// Sync query results to Zustand store
+	useEffect(() => {
+		setAllTradeableToTokens(tradeableTokensQuery.allTradeableTokens);
+		setValidSourceAddresses(tradeableTokensQuery.validSourceAddresses);
+		setIsTokensLoading(tradeableTokensQuery.isLoading || tradeableTokensQuery.isFetching);
+	}, [tradeableTokensQuery.allTradeableTokens, tradeableTokensQuery.validSourceAddresses, tradeableTokensQuery.isLoading, tradeableTokensQuery.isFetching, setAllTradeableToTokens, setValidSourceAddresses, setIsTokensLoading]);
 
 	// Fetch metadata for FX tokens that aren't in the user's wallet
 	useEffect(() => {
@@ -721,37 +555,38 @@ export default function Swap({
 
 			setIsMetadataLoading(true);
 
-			const externalTokens: TokenRow[] = [];
+			// Fetch metadata in parallel for performance
+			const metadataResults = await Promise.allSettled(
+				externalAddresses.map((address) =>
+					getTokenMetadata(address).then((metadata) => ({ address, metadata }))
+				)
+			);
 
-			for (const address of externalAddresses) {
-				if (cancelled) return;
+			if (cancelled) return;
 
-				try {
-					const metadata = await getTokenMetadata(address);
-					if (cancelled) return;
-
-					externalTokens.push({
+			const externalTokens: TokenRow[] = metadataResults.map((outcome) => {
+				if (outcome.status === 'fulfilled') {
+					const { address, metadata } = outcome.value;
+					return {
 						token: address,
 						name: metadata?.name || '',
 						ticker: metadata?.ticker || '',
 						amount: 0n,
 						decimalPlaces: metadata?.decimalPlaces ?? 0,
-						fieldType: metadata?.fieldType ?? 'decimalPlaces',
+						fieldType: (metadata?.fieldType ?? 'decimalPlaces') as 'decimalPlaces',
 						metadata: metadata?.fullMetadata
-					});
-				} catch (error) {
-					secureLogger.warn('Swap: failed to fetch external token metadata', { address, error });
-					// Add with minimal info
-					externalTokens.push({
-						token: address,
-						name: '',
-						ticker: '',
-						amount: 0n,
-						decimalPlaces: 0,
-						fieldType: 'decimalPlaces'
-					});
+					};
 				}
-			}
+				// Rejected - add with minimal info
+				return {
+					token: '',
+					name: '',
+					ticker: '',
+					amount: 0n,
+					decimalPlaces: 0,
+					fieldType: 'decimalPlaces' as const
+				};
+			}).filter((t) => t.token !== '');
 
 			if (!cancelled) {
 				setExternalFxTokens(externalTokens);
@@ -796,148 +631,103 @@ export default function Swap({
 		setFromToken(fromTokenOptions[0].token);
 	}, [fromTokenOptions, store, setFromToken]);
 
+	// ─── TanStack Query: Swap Estimate ─────────────────────────────────────────
+	const [debouncedAmount, setDebouncedAmount] = useState(amount);
+
 	useEffect(() => {
-		let cancelled = false;
-
-		const run = async () => {
-			setReceiveAmountPreview('0');
-			setIsReceivePreviewLoading(false);
-
-			if (!client || !fromTokenRow || !toTokenRow) {
-				return;
-			}
-
-			const trimmed = amount.trim();
-			if (!trimmed) {
-				return;
-			}
-
-			const executionCandidate: SwapExecutionInput = {
-				fromTokenAddress: fromTokenRow.token,
-				toTokenAddress: toTokenRow.token,
-				amount: trimmed
-			};
-
-			const baseValidation = SwapExecutionSchema.safeParse(executionCandidate);
-			if (!baseValidation.success) {
-				setIsReceivePreviewLoading(false);
-				return;
-			}
-
-			const decimals = fromTokenRow.decimalPlaces ?? 0;
-			const amountSchema = createAmountSchema(decimals);
-			const amountResult = amountSchema.safeParse(baseValidation.data.amount);
-			if (!amountResult.success) {
-				setIsReceivePreviewLoading(false);
-				return;
-			}
-
-			const amountValue = amountResult.data;
-			const fieldType = fromTokenRow.fieldType ?? 'decimalPlaces';
-			let parsedAmount: bigint;
-			try {
-				parsedAmount = parseDecimalStringToBigInt(amountValue, decimals);
-			} catch {
-				setIsReceivePreviewLoading(false);
-				return;
-			}
-
-			if (parsedAmount <= 0n) {
-				setIsReceivePreviewLoading(false);
-				return;
-			}
-
-			let fxClientInstance: InstanceType<typeof FX.Client>;
-			try {
-				fxClientInstance = createFxClient(client, resolverAddress);
-			} catch {
-				setIsReceivePreviewLoading(false);
-				return;
-			}
-
-			const conversionRequest = {
-				from: asFxToken(fromTokenRow.token),
-				to: asFxToken(toTokenRow.token),
-				amount: parsedAmount,
-				affinity: 'from' as const
-			};
-
-			try {
-				setIsReceivePreviewLoading(true);
-				const estimates = await fxClientInstance.getEstimates(conversionRequest);
-				if (cancelled || !estimates || estimates.length === 0) {
-					if (!cancelled) {
-						setIsReceivePreviewLoading(false);
-						setPreviewRateText(null);
-						setPreviewCostText(null);
-					}
-					return;
-				}
-
-				const estimateWithProvider = estimates[0];
-				const estimate = estimateWithProvider.estimate;
-
-				const toDecimals = toTokenRow.decimalPlaces ?? 0;
-				const toFieldType = toTokenRow.fieldType ?? 'decimalPlaces';
-				const receiveDisplay = formatTokenAmount(estimate.convertedAmount, toDecimals);
-
-				// Calculate rate: "1 FROM = X TO"
-				const fromDecimals = fromTokenRow.decimalPlaces ?? 0;
-				const fromFieldType = fromTokenRow.fieldType ?? 'decimalPlaces';
-				const oneUnit = 10n ** BigInt(fromDecimals);
-				let rateText: string | null = null;
-				if (parsedAmount > 0n && estimate.convertedAmount > 0n) {
-					// Calculate: (convertedAmount / parsedAmount) * oneUnit
-					const rateReceive = (estimate.convertedAmount * oneUnit) / parsedAmount;
-					const rateReceiveDisplay = formatTokenAmount(rateReceive, toDecimals);
-					const fromTicker = fromTokenRow.ticker ?? 'Token';
-					const toTicker = toTokenRow.ticker ?? 'Token';
-					rateText = `1 ${fromTicker} = ${rateReceiveDisplay} ${toTicker}`;
-				}
-
-				// Calculate cost: "MIN ~ MAX COST_TOKEN"
-				let costText: string | null = null;
-				if (estimate.expectedCost) {
-					const costMin = estimate.expectedCost.min ?? 0n;
-					const costMax = estimate.expectedCost.max ?? 0n;
-					// Cost is typically in base token (KTA)
-					const costDecimals = fromDecimals; // Assume cost token is same as from token for now
-					const costFieldType = fromFieldType;
-					const costMinDisplay = formatTokenAmount(costMin, costDecimals);
-					const costMaxDisplay = formatTokenAmount(costMax, costDecimals);
-					const costTicker = fromTokenRow.ticker ?? 'Token';
-					if (costMin === costMax) {
-						costText = `${costMinDisplay} ${costTicker}`;
-					} else {
-						costText = `${costMinDisplay} ~ ${costMaxDisplay} ${costTicker}`;
-					}
-				}
-
-				if (!cancelled) {
-					setReceiveAmountPreview(receiveDisplay);
-					setPreviewRateText(rateText);
-					setPreviewCostText(costText);
-					setIsReceivePreviewLoading(false);
-				}
-			} catch (error) {
-				secureLogger.warn('Swap: failed to refresh preview estimate', error);
-				if (!cancelled) {
-					setIsReceivePreviewLoading(false);
-					setPreviewRateText(null);
-					setPreviewCostText(null);
-				}
-			}
-		};
-
-		const timerId = window.setTimeout(() => {
-			void run();
+		const timer = setTimeout(() => {
+			setDebouncedAmount(amount);
 		}, 400);
+		return () => clearTimeout(timer);
+	}, [amount]);
 
-		return () => {
-			cancelled = true;
-			window.clearTimeout(timerId);
-		};
-	}, [client, fromTokenRow, toTokenRow, amount, resolverAddress]);
+	const estimateInput = useMemo(() => {
+		if (!fromTokenRow || !toTokenRow) return null;
+		const trimmed = debouncedAmount.trim();
+		if (!trimmed) return null;
+
+		// Basic validation before parsing
+		const decimals = fromTokenRow.decimalPlaces ?? 0;
+		const amountSchema = createAmountSchema(decimals);
+		if (!amountSchema.safeParse(trimmed).success) return null;
+
+		try {
+			const parsed = parseDecimalStringToBigInt(trimmed, decimals);
+			return { amount: parsed, amountString: trimmed };
+		} catch {
+			return null;
+		}
+	}, [debouncedAmount, fromTokenRow, toTokenRow]);
+
+	const { data: estimateWithProvider, isFetching: isEstimateFetching } = useSwapEstimateQuery({
+		client,
+		network: network === 'test' || network === 'main' ? network : null,
+		resolverAddress,
+		fromTokenAddress: fromTokenRow?.token ?? null,
+		toTokenAddress: toTokenRow?.token ?? null,
+		amount: estimateInput?.amount ?? null,
+		amountString: estimateInput?.amountString ?? ''
+	});
+
+	// Sync estimate to store
+	useEffect(() => {
+		setIsReceivePreviewLoading(isEstimateFetching);
+
+		if (!estimateWithProvider) {
+			if (!isEstimateFetching) {
+				setReceiveAmountPreview('0');
+				setPreviewRateText(null);
+				setPreviewCostText(null);
+			}
+			return;
+		}
+
+		// Cache for submit
+		cachedEstimateRef.current = estimateWithProvider;
+
+		const estimate = estimateWithProvider.estimate;
+		if (!toTokenRow || !fromTokenRow || !estimateInput) return;
+
+		try {
+			// Format Receive Amount
+			const toDecimals = toTokenRow.decimalPlaces ?? 0;
+			const receiveDisplay = formatTokenAmount(estimate.convertedAmount, toDecimals);
+			setReceiveAmountPreview(receiveDisplay);
+
+			// Format Rate
+			const fromDecimals = fromTokenRow.decimalPlaces ?? 0;
+			const oneUnit = 10n ** BigInt(fromDecimals);
+			let rateText: string | null = null;
+			if (estimateInput.amount > 0n && estimate.convertedAmount > 0n) {
+				const rateReceive = (estimate.convertedAmount * oneUnit) / estimateInput.amount;
+				const rateReceiveDisplay = formatTokenAmount(rateReceive, toDecimals);
+				const fromTicker = fromTokenRow.ticker ?? 'Token';
+				const toTicker = toTokenRow.ticker ?? 'Token';
+				rateText = `1 ${fromTicker} = ${rateReceiveDisplay} ${toTicker}`;
+			}
+			setPreviewRateText(rateText);
+
+			// Format Cost
+			let costText: string | null = null;
+			if (estimate.expectedCost) {
+				const costMin = estimate.expectedCost.min ?? 0n;
+				const costMax = estimate.expectedCost.max ?? 0n;
+				const costDecimals = fromDecimals;
+				const costMinDisplay = formatTokenAmount(costMin, costDecimals);
+				const costMaxDisplay = formatTokenAmount(costMax, costDecimals);
+				const costTicker = fromTokenRow.ticker ?? 'Token';
+				if (costMin === costMax) {
+					costText = `${costMinDisplay} ${costTicker}`;
+				} else {
+					costText = `${costMinDisplay} ~ ${costMaxDisplay} ${costTicker}`;
+				}
+			}
+			setPreviewCostText(costText);
+		} catch (error) {
+			secureLogger.warn('Swap: failed to format estimate', error);
+		}
+
+	}, [estimateWithProvider, isEstimateFetching, toTokenRow, fromTokenRow, estimateInput, setReceiveAmountPreview, setPreviewRateText, setPreviewCostText, setIsReceivePreviewLoading]);
 
 	const validateAndPrepareReview = useCallback(
 		(): {
@@ -1048,6 +838,13 @@ export default function Swap({
 
 			setReviewData(review);
 			goToStep('review');
+
+			// Pre-fetch quote while user reviews (saves ~1-2s during submit)
+			if (cachedEstimateRef.current) {
+				void (cachedEstimateRef.current as { getQuote: () => Promise<unknown> }).getQuote().then((q) => {
+					cachedQuoteRef.current = q;
+				});
+			}
 		} catch (error) {
 			secureLogger.warn('Swap: failed to prepare review data', error);
 			setSwapError('Failed to prepare swap review. Please try again.');
@@ -1090,14 +887,17 @@ export default function Swap({
 		};
 
 		try {
-			const estimates = await fxClient.getEstimates(conversionRequest);
-			if (!estimates || estimates.length === 0) {
-				setSwapError('No swap providers available for this token pair.');
-				return;
+			// Reuse cached estimate from preview if available (saves ~2s network call)
+			let estimateWithProvider = cachedEstimateRef.current;
+			if (!estimateWithProvider) {
+				const estimates = await fxClient.getEstimates(conversionRequest);
+				if (!estimates || estimates.length === 0) {
+					setSwapError('No swap providers available for this token pair.');
+					return;
+				}
+				estimateWithProvider = estimates[0];
 			}
-
-			const estimateWithProvider = estimates[0];
-			const estimate = estimateWithProvider.estimate;
+			const estimate = (estimateWithProvider as { estimate: { convertedAmount: bigint; expectedCost?: { min?: bigint; max?: bigint }}}).estimate;
 
 			try {
 				const toDecimals = to.decimalPlaces ?? 0;
@@ -1112,11 +912,14 @@ export default function Swap({
 				secureLogger.warn('Swap: failed to format estimate for display', formatError);
 			}
 
-			const quoteWithProvider = await estimateWithProvider.getQuote();
+			// Use pre-fetched quote if available (saves ~1-2s network call)
+			type QuoteType = { createExchange: () => Promise<{ exchange: { exchangeID: string }; getExchangeStatus: () => Promise<unknown> }> };
+			const quoteWithProvider: QuoteType = cachedQuoteRef.current ?? await (estimateWithProvider as { getQuote: () => Promise<QuoteType> }).getQuote();
 			const exchangeWithProvider = await quoteWithProvider.createExchange();
 
-			const maxAttempts = 3;
-			const baseDelayMs = 5000;
+			// Keeta has 400ms finality - use matching retry delays
+			const maxAttempts = 5;
+			const statusPollDelayMs = 400;
 			let statusOk = false;
 			let lastError: unknown;
 
@@ -1128,8 +931,7 @@ export default function Swap({
 				} catch (error) {
 					lastError = error;
 					if (attempt < maxAttempts - 1) {
-						const delayMs = baseDelayMs * (attempt + 1);
-						await new Promise((resolve) => setTimeout(resolve, delayMs));
+						await new Promise((resolve) => setTimeout(resolve, statusPollDelayMs));
 					}
 				}
 			}
