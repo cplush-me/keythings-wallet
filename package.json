@@ -41,6 +41,7 @@
     "test:watch": "vitest --config ./config/vitest.config.ts --watch",
     "test:coverage": "vitest --config ./config/vitest.config.ts run --coverage",
     "test:ci": "vitest --config ./config/vitest.config.ts run --coverage",
+    "test:e2e": "playwright test --config=./config/playwright.config.ts",
     "security:fuzz": "bun tests/security/fuzz/token-amount-fuzz.ts",
     "security:comprehensive": "bun tests/security/runners/run-security-tests-direct.ts",
     "security:advanced": "bun tests/security/suites/advanced-security-testing-suite.ts",
