@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import {
 
 	SquareArrowOutUpRight,
@@ -177,11 +177,6 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 	const [hoveredIds, setHoveredIds] = useState<Set<string>>(new Set());
 	const [hideMessageTransactions, setHideMessageTransactions] = useState(true);
 	const [isFilterMenuOpen, setIsFilterMenuOpen] = useState(false);
-	// Track mapping from confirmed ID -> pending ID to maintain stable keys during transitions
-	const pendingToConfirmedKeyMap = useRef<Record<string, string>>({});
-
-	// Load more detection
-	const observerTarget = useRef<HTMLDivElement>(null);
 	const filterMenuRef = React.useRef<HTMLDivElement | null>(null);
 
 	const baseTokenTicker = useMemo(
@@ -771,9 +766,7 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 				} else if (confirmed.amountText !== pending.amountText) {
 					return false;
 				}
-				const confirmedToken = confirmed.tokenAddress?.toLowerCase() ?? '';
-				const pendingToken = pending.tokenAddress?.toLowerCase() ?? '';
-				if (confirmedToken !== pendingToken) return false;
+				if (confirmed.tokenTicker !== pending.tokenTicker) return false;
 
 				// 3. Match counterparty
 				if (confirmed.to.toLowerCase() !== pending.to.toLowerCase()) return false;
@@ -785,9 +778,6 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 			if (match) {
 				hiddenPendingIds.add(pending.id);
 				usedConfirmedIds.add(match.id);
-				// Map the confirmed ID to the pending ID so we can use the pending ID as the key
-				// This prevents the React component from unmounting/remounting, ensuring a smooth transition
-				pendingToConfirmedKeyMap.current[match.id] = pending.id;
 			}
 		}
 
@@ -919,7 +909,7 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 		return (
 			<div
 				className="activity-card activity-card--clickable"
-				key={pendingToConfirmedKeyMap.current[row.id] || row.id || `history-${index}`}
+				key={row.id || `history-${index}`}
 				data-activity-id={row.id}
 				onMouseEnter={() => {
 					if (isNew) {
