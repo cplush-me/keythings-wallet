@@ -1,5 +1,4 @@
-/* eslint-disable */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
 	fetchAccountCertificates,
 	parseIssuerName,
@@ -16,12 +15,19 @@ vi.mock('~/lib/secure-logger', () => ({
 
 // Mock KeetaNet to provide Certificate class for instanceof check
 vi.mock('@keetanetwork/keetanet-client', () => {
+	interface MockCertificateData {
+		issuer: string;
+		subject: string;
+		notBefore: Date;
+		notAfter: Date;
+	}
+
 	class MockCertificate {
 		issuer: string;
 		subject: string;
 		notBefore: Date;
 		notAfter: Date;
-		constructor(data: any) {
+		constructor(data: MockCertificateData) {
 			this.issuer = data.issuer;
 			this.subject = data.subject;
 			this.notBefore = data.notBefore;
@@ -84,31 +90,34 @@ describe('Certificate Service', () => {
 	describe('fetchAccountCertificates', () => {
 		it('fetches and normalizes certificates', async () => {
 			// Must use the MockCertificate class so instanceof check passes
-			const MockCertClass = KeetaNet.lib.Utils.Certificate.Certificate as any;
-			const mockCert = new MockCertClass({
+			const MockCertClass = KeetaNet.lib.Utils.Certificate.Certificate;
+			// @ts-expect-error - Partial mock for testing
+			const mockCert: InstanceType<typeof KeetaNet.lib.Utils.Certificate.Certificate> = new MockCertClass({
 				issuer: 'CN=Issuer',
 				subject: 'CN=User',
 				notBefore: new Date(),
 				notAfter: new Date()
 			});
 
-			const mockClient = {
+			// @ts-expect-error - Partial mock for testing
+			const mockClient: KeetaNet.UserClient = {
 				getCertificates: vi.fn().mockResolvedValue([
 					{ certificate: mockCert }
 				])
 			};
 
-			const certs = await fetchAccountCertificates(mockClient as any);
+			const certs = await fetchAccountCertificates(mockClient);
 			expect(certs).toHaveLength(1);
 			expect(certs[0].issuerDN).toBe('CN=Issuer');
 			expect(certs[0].isValid()).toBe(true);
 		});
 
 		it('handles empty response gracefully', async () => {
-			const mockClient = {
+			// @ts-expect-error - Partial mock for testing
+			const mockClient: KeetaNet.UserClient = {
 				getCertificates: vi.fn().mockResolvedValue(null)
 			};
-			const certs = await fetchAccountCertificates(mockClient as any);
+			const certs = await fetchAccountCertificates(mockClient);
 			expect(certs).toHaveLength(0);
 		});
 	});

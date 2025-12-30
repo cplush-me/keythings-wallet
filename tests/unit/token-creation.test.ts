@@ -1,165 +1,159 @@
-/* eslint-disable */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createTokenWithMetadata } from '~/lib/token-creation';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
+import type { UserClient } from '@keetanetwork/keetanet-client';
 
 // Mock the KeetaNet client and library
 vi.mock('@keetanetwork/keetanet-client', () => {
-    const isMockAccount = (value: unknown): boolean =>
-        typeof value === 'object' && value !== null && '__isMockAccount' in value;
+	const isMockAccount = (value: unknown): boolean =>
+		typeof value === 'object' && value !== null && '__isMockAccount' in value;
 
-    const mockBuilder = {
-        updateAccounts: vi.fn(),
-        generateIdentifier: vi.fn(),
-        computeBlocks: vi.fn(),
-        setInfo: vi.fn(),
-        modifyTokenSupply: vi.fn(),
-        updatePermissions: vi.fn(),
-    };
+	const MockPermissions = class {
+		permissions: string[];
+		constructor(perms: string[]) {
+			this.permissions = perms;
+		}
+	};
 
-    const mockClient = {
-        account: {
-            publicKey: { toString: () => 'owner_address' },
-            sign: vi.fn()
-        },
-        initBuilder: vi.fn(() => mockBuilder),
-        publishBuilder: vi.fn().mockResolvedValue({ hash: 'tx_hash' })
-    };
-
-    const MockPermissions = class {
-        permissions: string[];
-        constructor(perms: string[]) {
-            this.permissions = perms;
-        }
-    };
-
-    return {
-        UserClient: {},
-        lib: {
-            Account: {
-                AccountKeyAlgorithm: { TOKEN: 'TOKEN' },
-                isInstance: vi.fn((value: unknown) => isMockAccount(value)),
-                toPublicKeyString: vi.fn((acc) => 'token_address'),
-                fromPublicKeyString: vi.fn((str) => ({
-                    __isMockAccount: true,
-                    publicKeyString: { get: () => str },
-                    publicKey: { toString: () => str }
-                })),
-                generate: vi.fn()
-            },
-            Permissions: MockPermissions,
-            Block: { AdjustMethod: { ADD: 'ADD' } },
-            Utils: {
-                Buffer: {
-                    EncodeBase64: vi.fn(() => 'base64_encoded_metadata')
-                }
-            }
-        }
-    };
+	return ({
+		UserClient: {},
+		lib: {
+			Account: {
+				AccountKeyAlgorithm: { TOKEN: 'TOKEN' },
+				isInstance: vi.fn((value: unknown) => isMockAccount(value)),
+				toPublicKeyString: vi.fn((_ignore: unknown) => 'token_address'),
+				fromPublicKeyString: vi.fn((str: string) => ({
+					__isMockAccount: true,
+					publicKeyString: { get: () => str },
+					publicKey: { toString: () => str }
+				})),
+				generate: vi.fn()
+			},
+			Permissions: MockPermissions,
+			Block: { AdjustMethod: { ADD: 'ADD' }},
+			Utils: {
+				Buffer: {
+					EncodeBase64: vi.fn(() => 'base64_encoded_metadata')
+				}
+			}
+		}
+	});
 });
 
 describe('Token Creation Service', () => {
-    let mockClient: any;
-    let mockBuilder: any;
+	let mockClient: UserClient;
+	let mockBuilder: ReturnType<UserClient['initBuilder']>;
 
-    beforeEach(() => {
-        vi.clearAllMocks();
+	beforeEach(() => {
+		vi.clearAllMocks();
 
-        const mockTokenAccount = {
-            __isMockAccount: true,
-            publicKeyString: { get: () => 'token_address' },
-            publicKey: { toString: () => 'token_address' }
-        };
+		const mockTokenAccount = {
+			__isMockAccount: true,
+			publicKeyString: { get: () => 'token_address' },
+			publicKey: { toString: () => 'token_address' }
+		};
 
-        // Setup mock builder methods
-        mockBuilder = {
-            updateAccounts: vi.fn(),
-            generateIdentifier: vi.fn().mockReturnValue({ account: mockTokenAccount }),
-            computeBlocks: vi.fn(),
-            setInfo: vi.fn(),
-            modifyTokenSupply: vi.fn(),
-            updatePermissions: vi.fn(),
-            transaction: { fee: '1000' }
-        };
+		// Setup mock builder methods
+		mockBuilder = {
+			updateAccounts: vi.fn(),
+			generateIdentifier: vi.fn().mockReturnValue({ account: mockTokenAccount }),
+			computeBlocks: vi.fn(),
+			setInfo: vi.fn(),
+			modifyTokenSupply: vi.fn(),
+			updatePermissions: vi.fn(),
+			transaction: { fee: '1000' }
+		} as any;
 
-        mockClient = {
-            account: {
-                __isMockAccount: true,
-                publicKeyString: { get: () => 'owner_address' },
-                publicKey: { toString: () => 'owner_address' },
-                isIdentifier: vi.fn(() => false),
-                hasPrivateKey: true,
-                assertAccount: vi.fn(function (this: any) { return this; })
-            },
-            initBuilder: vi.fn(() => mockBuilder),
-            publishBuilder: vi.fn().mockResolvedValue({ hash: 'tx_hash' })
-        };
-    });
+		mockClient = {
+			account: {
+				__isMockAccount: true,
+				publicKeyString: { get: () => 'owner_address' } as any,
+				publicKey: { toString: () => 'owner_address' } as any,
+				isIdentifier: vi.fn(() => false) as any,
+				hasPrivateKey: true,
+				assertAccount: vi.fn(function(this: unknown) { return (this); })
+			},
+			initBuilder: vi.fn(() => mockBuilder),
+			publishBuilder: vi.fn().mockResolvedValue({ hash: 'tx_hash' })
+		} as any;
+	});
 
-    it('successfully creates a token with public access', async () => {
-        const result = await createTokenWithMetadata({
-            client: mockClient,
-            name: 'Test Token',
-            ticker: 'TST',
-            initialSupply: 1000n,
-            decimalPlaces: 8,
-            accessMode: 'public'
-        });
+	it('successfully creates a token with public access', async () => {
 
-        expect(result).toHaveProperty('tokenAddress', 'token_address');
-        expect(result).toHaveProperty('transactionHash');
+		const builder = mockBuilder as any;
+		const genSpy = vi.spyOn(builder, 'generateIdentifier');
+		const setInfoSpy = vi.spyOn(builder, 'setInfo');
+		const supplySpy = vi.spyOn(builder, 'modifyTokenSupply');
+		const permsSpy = vi.spyOn(builder, 'updatePermissions');
 
-        expect(mockBuilder.generateIdentifier).toHaveBeenCalled();
-        expect(mockBuilder.setInfo).toHaveBeenCalledWith(
-            expect.objectContaining({
-                name: 'TST',
-                description: 'Test Token',
-                metadata: expect.any(String)
-            }),
-            expect.anything()
-        );
-        expect(mockBuilder.modifyTokenSupply).toHaveBeenCalledWith(1000n, expect.anything());
-        expect(mockBuilder.updatePermissions).toHaveBeenCalled();
-    });
+		const result = await createTokenWithMetadata({
+			client: mockClient,
+			name: 'Test Token',
+			ticker: 'TST',
+			initialSupply: 1000n,
+			decimalPlaces: 8,
+			accessMode: 'public'
+		});
 
-    it('creates a token with valid icon data (SVG)', async () => {
-        await createTokenWithMetadata({
-            client: mockClient,
-            name: 'SVG Token',
-            initialSupply: 100n,
-            icon: {
-                type: 'svg',
-                svgData: '<svg>...</svg>'
-            }
-        });
+		expect(result).toHaveProperty('tokenAddress', 'token_address');
+		expect(result).toHaveProperty('transactionHash');
 
-        expect(mockBuilder.setInfo).toHaveBeenCalled();
-    });
+		expect(genSpy).toHaveBeenCalled();
+		expect(setInfoSpy).toHaveBeenCalledWith(
+			expect.objectContaining({
+				name: 'TST',
+				description: 'Test Token',
+				metadata: expect.any(String)
+			}),
+			expect.anything()
+		);
+		expect(supplySpy).toHaveBeenCalledWith(1000n, expect.anything());
+		expect(permsSpy).toHaveBeenCalled();
+	});
 
-    it('throws error if adminAddress is invalid', async () => {
-        const KeetaLib = KeetaNet.lib as any;
-        KeetaLib.Account.fromPublicKeyString.mockImplementationOnce(() => {
-            throw new Error('Invalid address');
-        });
+	it('creates a token with valid icon data (SVG)', async () => {
 
-        await expect(createTokenWithMetadata({
-            client: mockClient,
-            name: 'Bad Admin',
-            initialSupply: 100n,
-            adminAddress: 'invalid_address'
-        })).rejects.toThrow(/Admin address is invalid/);
-    });
+		const setInfoSpy = vi.spyOn(mockBuilder as any, 'setInfo');
+		await createTokenWithMetadata({
+			client: mockClient,
+			name: 'SVG Token',
+			initialSupply: 100n,
+			icon: {
+				type: 'svg',
+				svgData: '<svg>...</svg>'
+			}
+		});
 
-    it('handles private access mode correctly', async () => {
-        await createTokenWithMetadata({
-            client: mockClient,
-            name: 'Private Token',
-            initialSupply: 100n,
-            accessMode: 'private'
-        });
+		expect(setInfoSpy).toHaveBeenCalled();
+	});
 
-        // Inspect arguments passed to setInfo to verify permissions were created empty
-        const setInfoCall = mockBuilder.setInfo.mock.calls[0][0];
-        expect(setInfoCall.defaultPermission.permissions).toEqual([]);
-    });
+	it('throws error if adminAddress is invalid', async () => {
+
+		vi.spyOn((KeetaNet.lib as any).Account, 'fromPublicKeyString').mockImplementationOnce(() => {
+			throw (new Error('Invalid address'));
+		});
+
+		await expect(createTokenWithMetadata({
+			client: mockClient,
+			name: 'Bad Admin',
+			initialSupply: 100n,
+			adminAddress: 'invalid_address'
+		})).rejects.toThrow(/Admin address is invalid/);
+	});
+
+	it('handles private access mode correctly', async () => {
+
+		const setInfoSpy = vi.spyOn(mockBuilder as any, 'setInfo');
+		await createTokenWithMetadata({
+			client: mockClient,
+			name: 'Private Token',
+			initialSupply: 100n,
+			accessMode: 'private'
+		});
+
+		// Inspect arguments passed to setInfo to verify permissions were created empty
+		// @ts-expect-error - mock argument access
+		const setInfoCall: { defaultPermission: { permissions: unknown[] }} = setInfoSpy.mock.calls[0][0];
+		expect(setInfoCall.defaultPermission.permissions).toEqual([]);
+	});
 });

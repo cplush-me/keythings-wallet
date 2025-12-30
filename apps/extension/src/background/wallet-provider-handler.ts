@@ -4457,8 +4457,7 @@ class WalletProviderHandler {
 
 						const generatedAddress = generatedAccount ? toAccountString(generatedAccount) : null;
 						const accountsField: unknown = isObject(publishResult) ? Reflect.get(publishResult, 'accounts') : undefined;
-						// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-						const firstAccount = Array.isArray(accountsField) ? accountsField[0] : null;
+						const firstAccount: unknown = Array.isArray(accountsField) ? accountsField[0] : null;
 						const accountCandidate =
 							generatedAddress ??
 							toAccountString(isObject(publishResult) ? Reflect.get(publishResult, 'account') : undefined) ??
@@ -5338,9 +5337,8 @@ class WalletProviderHandler {
 
 	private getNetworkNameFromChainId(chainId: string): KeetaNetworkName {
 		for (const [name, id] of Object.entries(NETWORK_CHAIN_IDS)) {
-			if (id === chainId) {
-				// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-				return (name as KeetaNetworkName);
+			if (id === chainId && (name === 'test' || name === 'main')) {
+				return (name);
 			}
 		}
 		return ('test');

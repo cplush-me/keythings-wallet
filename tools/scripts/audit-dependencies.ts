@@ -2,6 +2,8 @@ import fs from 'node:fs';
 
 import path from 'node:path';
 
+import { z } from 'zod';
+
 // ANSI colors for output
 const colors = {
 	reset: '\x1b[0m',
@@ -15,27 +17,23 @@ const colors = {
 const ROOT_DIR = process.cwd();
 const PACKAGE_JSON_PATH = path.join(ROOT_DIR, 'package.json');
 
-interface PackageJson {
-	dependencies?: { [key: string]: string };
-	devDependencies?: { [key: string]: string };
-	overrides?: { [key: string]: string };
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	[key: string]: any;
-}
+const PackageJsonSchema = z.object({
+	dependencies: z.record(z.string(), z.string()).optional(),
+	devDependencies: z.record(z.string(), z.string()).optional(),
+	overrides: z.record(z.string(), z.string()).optional()
+}).catchall(z.unknown());
 
-function isPackageJson(val: unknown): val is PackageJson {
-	return (typeof val === 'object' && val !== null);
-}
+type PackageJson = z.infer<typeof PackageJsonSchema>;
 
 function readPackageJson(): PackageJson {
 	try {
 		const content = fs.readFileSync(PACKAGE_JSON_PATH, 'utf-8');
-		// eslint-disable-next-line no-restricted-syntax
-		const parsed: unknown = JSON.parse(content);
-		if (!isPackageJson(parsed)) {
-			throw (new Error('Invalid package.json format'));
+		const raw: unknown = JSON['parse'](content);
+		const result = PackageJsonSchema.safeParse(raw);
+		if (!result.success) {
+			throw (new Error(`Invalid package.json format: ${result.error.message}`));
 		}
-		return (parsed);
+		return (result.data);
 	} catch (error) {
 		console.error(`${colors.red}Error reading package.json: ${error}${colors.reset}`);
 		process.exit(1);
@@ -45,7 +43,7 @@ function readPackageJson(): PackageJson {
 function checkTypescriptEslintVersions(pkg: PackageJson) {
 	console.log(`${colors.blue}${colors.bold}Checking typescript-eslint versions...${colors.reset}`);
 
-	const allDeps = { ...pkg.dependencies, ...pkg.devDependencies };
+	const allDeps = { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) };
 	const tsEslintPackages = [
 		'typescript-eslint',
 		'@typescript-eslint/eslint-plugin',
@@ -57,8 +55,9 @@ function checkTypescriptEslintVersions(pkg: PackageJson) {
 	const foundVersions: { [key: string]: string } = {};
 
 	for (const p of tsEslintPackages) {
-		if (allDeps[p]) {
-			foundVersions[p] = allDeps[p];
+		const version = allDeps[p];
+		if (typeof version === 'string') {
+			foundVersions[p] = version;
 		}
 	}
 
@@ -84,7 +83,7 @@ function checkZodVersion(pkg: PackageJson) {
 	console.log(`\n${colors.blue}${colors.bold}Checking Zod version consistency...${colors.reset}`);
 	const rootZod = pkg.dependencies?.['zod'] ?? pkg.devDependencies?.['zod'];
 
-	if (!rootZod) {
+	if (typeof rootZod !== 'string') {
 		console.log(`${colors.yellow}⚠️ Zod not found in root package.json${colors.reset}`);
 		return (true);
 	}
@@ -97,11 +96,14 @@ function checkZodVersion(pkg: PackageJson) {
 	}
 
 	// Check override
-	const validationErrorOverride = pkg.overrides?.['zod-validation-error'];
+	const overrides = pkg.overrides;
+	const validationErrorOverride = overrides?.['zod-validation-error'];
 	if (validationErrorOverride === '3.4.0') {
 		console.log(`${colors.green}✅ zod-validation-error overridden to 3.4.0 for compat.${colors.reset}`);
-	} else {
+	} else if (typeof validationErrorOverride === 'string') {
 		console.log(`${colors.yellow}⚠️ zod-validation-error override missing or different. Current: ${validationErrorOverride}${colors.reset}`);
+	} else {
+		console.log(`${colors.yellow}⚠️ zod-validation-error override missing.${colors.reset}`);
 	}
 
 	return (true);

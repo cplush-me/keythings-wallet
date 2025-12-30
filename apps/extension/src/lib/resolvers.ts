@@ -24,8 +24,7 @@ type ResolverTokenMatch = {
 	fieldType?: string;
 	name?: string;
 	ticker?: string;
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	[key: string]: any;
+	[key: string]: unknown;
 };
 
 type StoredResolversShape = {
@@ -227,22 +226,33 @@ export const findTokenMetadataInResolvers = async (
 				const resolver = new AnchorLib.Resolver(target.config);
 				// TODO: Check if there's a more direct way to query single token than listTokens
 				// For now, listing tokens is the standard way to explore a resolver's offering
-				const tokens = await resolver.listTokens();
+				const tokensRaw: unknown = await resolver.listTokens();
+				if (!Array.isArray(tokensRaw)) {
+					continue;
+				}
+
+				const tokens = tokensRaw;
 
 				// The resolver returns a list of tokens. We search for our address.
 				// Based on Swap.tsx logic, the returned objects should be standard metadata records
-				// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/consistent-type-assertions
-				const match = tokens.find((t: any) => t.token === tokenAddress) as unknown as ResolverTokenMatch | undefined;
+				const isResolverTokenMatch = (t: unknown): t is ResolverTokenMatch => {
+					const isTokenObj = (val: unknown): val is { [key: string]: unknown } =>
+						typeof val === 'object' && val !== null;
+					return (isTokenObj(t) && typeof t.token === 'string' && t.token === tokenAddress);
+				};
+
+				const match = tokens.find(isResolverTokenMatch);
 
 				if (match) {
 					// Found it! Extract metadata
+					const name: string = typeof match.name === 'string' ? match.name : '';
+					const ticker: string = typeof match.ticker === 'string' ? match.ticker : '';
 
 					return ({
 						decimalPlaces: typeof match.decimalPlaces === 'number' ? match.decimalPlaces : 0,
-						// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-						fieldType: (match.fieldType ?? 'decimalPlaces') as 'decimalPlaces',
-						name: match.name ?? '',
-						ticker: match.ticker ?? '',
+						fieldType: match.fieldType === 'decimalPlaces' ? 'decimalPlaces' : 'decimalPlaces',
+						name,
+						ticker,
 						fullMetadata: JSON.stringify(match)
 					});
 
@@ -294,8 +304,15 @@ export const getDefaultResolverTokens = async (
 		const resolver = new AnchorLib.Resolver(defaultConfig);
 		const tokens = await resolver.listTokens();
 
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/consistent-type-assertions
-		const tokenSet = new Set<string>(tokens.map((t: any) => t.token as string));
+		const tokenSet = new Set<string>(
+			tokens
+				.filter((t: unknown): t is { token: string } => {
+					const isTokenObj = (val: unknown): val is { token: unknown } =>
+						typeof val === 'object' && val !== null && 'token' in val;
+					return (isTokenObj(t) && typeof t.token === 'string');
+				})
+				.map((t) => t.token)
+		);
 
 		defaultResolverCache = {
 			tokens: tokenSet,

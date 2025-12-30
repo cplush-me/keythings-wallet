@@ -59,8 +59,8 @@ export const serializeForLog = (value: unknown, depth = 0): unknown => {
 
 		if (hasCustomToString(value)) {
 			try {
-				// eslint-disable-next-line @typescript-eslint/no-base-to-string
-				const toStringValue = value.toString();
+				const printable: { toString(): string } = value;
+				const toStringValue = printable.toString();
 				if (toStringValue !== '[object Object]') {
 					result.__toString = toStringValue;
 				}
