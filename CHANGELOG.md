@@ -1,5 +1,85 @@
 # Changelog
 
+## v0.6.0-beta (2025-12-31)
+
+### ✨ New Features
+
+#### Messaging System
+- **ECIES Encrypted Messaging:** End-to-end encrypted P2P messaging with X25519 key exchange.
+- **Chat UI:** Full conversation list, chat view, and compose screen with timestamps, date separators, sending states, encryption icons, and character counter.
+- **UX Enhancements:** Scroll-to-bottom button, copy toast, context menu, accessibility improvements, and empty state handling.
+- **Background Sync:** Inbox security audit, background sync, and ciphertext-based message deduplication.
+- **Settings Toggle:** Enable/disable messaging toggle in wallet settings.
+
+#### Token Swap
+- **Swap Feature:** New token swap functionality with dedicated UI and form store.
+- **Unit Tests:** Comprehensive test coverage for swap-form-store.
+
+#### On-Ramp & Bridge
+- **Bank Transfer & Bridge:** Implement on-ramp flow with Anchor SDK integration.
+- **Dynamic Rail Selection:** Simplified on-ramp with dynamic rail and token selection from provider capabilities.
+
+#### Session & Security
+- **Session Management:** Auto-lock, seed caching, and improved extension popup UI.
+- **Origin Permissions Caching:** Messaging cache lifecycle management.
+- **Zod Validation:** Runtime message validation with RPC method allowlist.
+- **Sender Validation:** Strengthened sender validation with secure-store direct message routing.
+
+### 🔧 Refactoring & Architecture
+
+#### Effect TS Migration (Phases 1-4)
+- Core utilities, cache layer, background services, and message orchestration migrated to Effect TS.
+- Hooks and state aligned with Effect patterns.
+
+#### TanStack Query & Zustand
+- Extension state management and activity streams refactored to TanStack Query.
+- SendFlow store and StorageAccounts query optimized.
+- UI state aligned with TanStack Query and Zustand.
+
+#### Code Quality
+- Removed ESLint suppressions and improved type safety across messaging and crypto modules.
+- Enforced Zod validation for runtime messages.
+- Centralized network icons and asset URLs.
+- Removed debug logging infrastructure and development-only code.
+- Streamlined AGENTS.md to focus on security-first principles.
+- Removed redundant shadcn components.
+
+#### Wallet Core
+- Migrated wallet-core to ESM.
+- Moved JSON parsing utilities from wallet-core to extension.
+- Fixed Dexie addons initialization.
+
+### 🎨 UI/UX Improvements
+- **Dashboard:** New indicator for transaction badge count.
+- **Send Flow:** Progress indicator, PayoutMethodStep, FromSelector, shared Input/Textarea components.
+- **Profile:** Base64 encoding for metadata, avatar budget calculation, profile view page.
+- **Contacts:** Profile caching, compact contact card styling.
+- **Navigation:** SlideUpPanel for network menu, progress tracking for Swap and CreateToken flows.
+- **Styling:** Semantic theme tokens, Tailwind CSS v4 syntax, removed light theme option.
+- **Storage:** Improved skeleton size and withdraw styling.
+
+### 🐛 Bug Fixes
+- **History:** Robust deduplication for pending vs. committed transactions, stable keys, stale entry cleanup.
+- **Token Creation:** Fixed operation type mismatch (`CREATE_IDENTIFIER`), decimal places handling.
+- **Messaging:** Fixed seed passing for ECIES decryption, blank page on conversation navigation.
+- **Wallet Core:** Fixed decryption failure due to key derivation mismatch.
+- **Extension:** Fixed UserClient import, correct theming and overlay styles.
+- **Lint:** Resolved 149+ lint errors with explicit types.
+
+### 🧪 Testing & Infrastructure
+- **Bundle Validation:** Automated bundle size validation script.
+- **Test Mocks:** Added mocks for useHistoryUnseenQuery, enforceActionButtonSecurity, AssetMovement.
+- **E2E Tests:** Updated selectors for profile/storage navigation.
+- **Git Hooks:** Fixed hooks and test environment.
+
+### 📦 Chores
+- Bumped version to 0.6.0.
+- Cleaned temp files, logs, and debug tools for CWS release.
+- Consolidated test scripts and updated README.
+- Purged v4/v5/v6 messaging implementations.
+- Removed currency-info shim, unused CSS imports, and Base bridge option.
+
+
 ## 0.5.0 (2025-12-11)
 
 ### Features
