@@ -1,21 +1,22 @@
-/* eslint-disable */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { calculateOperationFee, getDefaultOperationFee } from '~/lib/operation-fee-calculator';
 
+import type * as WalletCore from '@keetanetwork/wallet-core';
+
 // Mock dependencies
 vi.mock('@keetanetwork/wallet-core', async (importOriginal) => {
-	const actual = await importOriginal<typeof import('@keetanetwork/wallet-core')>();
-	return {
+	const actual = await importOriginal<typeof WalletCore>();
+	return ({
 		...actual,
 		quoteOperationFee: vi.fn()
-	};
+	});
 });
 vi.mock('~/lib/secure-logger', () => ({
 	secureLogger: { warn: vi.fn(), error: vi.fn() }
 }));
 vi.mock('~/lib/circuit-breaker', () => ({
 	EnhancedNetworkErrorHandler: {
-		executeWithProtection: vi.fn((fn) => fn()) // Pass through
+		executeWithProtection: vi.fn((fn: () => unknown) => fn()) // Pass through
 	}
 }));
 vi.mock('~/lib/token-service', () => ({
@@ -24,18 +25,19 @@ vi.mock('~/lib/token-service', () => ({
 }));
 
 import { quoteOperationFee } from '@keetanetwork/wallet-core';
+import type { UserClient } from '@keetanetwork/keetanet-client';
 
 describe('Operation Fee Calculator', () => {
-	let mockClient: any;
+	let mockClient: UserClient;
 
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mockClient = {
-			baseToken: { publicKeyString: { toString: () => 'KTA_ADDR' } },
+			baseToken: { publicKeyString: { toString: () => 'KTA_ADDR' }} as any,
 			recover: vi.fn(),
 			chain: vi.fn(),
-			state: vi.fn().mockResolvedValue({ info: {} })
-		};
+			state: vi.fn().mockResolvedValue({ info: {}})
+		} as any;
 	});
 
 	it('returns default fee for send/distribute which are handled differently (implementation choice)', async () => {
@@ -49,7 +51,7 @@ describe('Operation Fee Calculator', () => {
 	});
 
 	it('calculates fee for valid operation', async () => {
-		(quoteOperationFee as any).mockResolvedValue(500n);
+		vi.mocked(quoteOperationFee).mockResolvedValue(500n);
 
 		const result = await calculateOperationFee(
 			mockClient,
@@ -62,7 +64,7 @@ describe('Operation Fee Calculator', () => {
 	});
 
 	it('handles format formatting logic', async () => {
-		(quoteOperationFee as any).mockResolvedValue(100000000n); // 1.0
+		vi.mocked(quoteOperationFee).mockResolvedValue(100000000n); // 1.0
 
 		const result = await calculateOperationFee(
 			mockClient,
@@ -74,7 +76,7 @@ describe('Operation Fee Calculator', () => {
 	});
 
 	it('returns default fee on error', async () => {
-		(quoteOperationFee as any).mockRejectedValue(new Error('Network fail'));
+		vi.mocked(quoteOperationFee).mockRejectedValue(new Error('Network fail'));
 
 		const result = await calculateOperationFee(
 			mockClient,
@@ -85,7 +87,6 @@ describe('Operation Fee Calculator', () => {
 		expect(result.error).toBeNull(); // Implementation swallows error for UI safety? Or just returns default structure.
 		// Code says: returns default fee obj which has error: null
 	});
-
 	it('getDefaultOperationFee returns 0', () => {
 		expect(getDefaultOperationFee('mint')).toBe('0');
 	});

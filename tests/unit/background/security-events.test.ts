@@ -1,11 +1,3 @@
-
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
-
-
-/* eslint-disable @typescript-eslint/no-unsafe-return */
-
-
-
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Effect } from 'effect';
 import {
@@ -35,6 +27,7 @@ let mockSet = vi.fn();
 let mockRemove = vi.fn();
 
 vi.mock('~/lib/secure-store', () => ({
+
 	runSecureStoreEffect: <A>(effect: Effect.Effect<A, never, never>): Promise<A> => Effect.runPromise(effect),
 	secureStoreGetEffect: (key: string) => Effect.tryPromise(async () => mockGet(key)),
 	secureStoreSetEffect: (key: string, secret: unknown) =>
@@ -61,11 +54,11 @@ beforeEach(() => {
 	mockRemove = vi.fn();
 
 	vi.clearAllMocks();
-	mockChromeStorage.local.remove.mockClear();
+	vi.mocked(mockChromeStorage.local.remove).mockClear();
 
 	const mockChrome = { storage: mockChromeStorage };
-	const castToChrome = (v: unknown): v is typeof chrome => true;
-	if (castToChrome(mockChrome)) {
+	const isChrome = (v: unknown): v is typeof chrome => true;
+	if (isChrome(mockChrome)) {
 		vi.stubGlobal('chrome', mockChrome);
 	}
 
@@ -216,15 +209,13 @@ describe('Security Events', () => {
 		});
 
 		it('should return empty log when data is invalid', async () => {
-			const isMock = (v: unknown): v is ReturnType<typeof vi.fn> => true;
-			if (isMock(mockGet)) {
-				mockGet.mockResolvedValue({
-					version: 1,
-					saltB64: 'invalid',
-					ivB64: 'invalid',
-					dataB64: 'invalid'
-				});
-			}
+			const mockGetTyped = vi.mocked(mockGet);
+			mockGetTyped.mockResolvedValue({
+				version: 1,
+				saltB64: 'invalid',
+				ivB64: 'invalid',
+				dataB64: 'invalid'
+			});
 
 			const log = await loadSecurityEventLog();
 
@@ -235,15 +226,13 @@ describe('Security Events', () => {
 		});
 
 		it('should remove corrupted data and return empty log', async () => {
-			const isMock = (v: unknown): v is ReturnType<typeof vi.fn> => true;
-			if (isMock(mockGet)) {
-				mockGet.mockResolvedValue({
-					version: 1,
-					saltB64: 'dGVzdA==',
-					ivB64: 'dGVzdA==',
-					dataB64: 'Y29ycnVwdGVk' // Corrupted data
-				});
-			}
+			const mockGetTyped = vi.mocked(mockGet);
+			mockGetTyped.mockResolvedValue({
+				version: 1,
+				saltB64: 'dGVzdA==',
+				ivB64: 'dGVzdA==',
+				dataB64: 'Y29ycnVwdGVk' // Corrupted data
+			});
 
 			const log = await loadSecurityEventLog();
 
@@ -273,7 +262,7 @@ describe('Security Events', () => {
 
 			expect(mockSet).toHaveBeenCalled();
 			// The saved log should have at most 50 events
-			const savedArg = mockSet.mock.calls[0][1];
+			const savedArg: unknown = mockSet.mock.calls[0][1];
 			expect(savedArg).toBeDefined();
 		});
 	});
@@ -281,11 +270,11 @@ describe('Security Events', () => {
 	describe('removePlainSecurityEventLog', () => {
 		it('should remove legacy plain storage', async () => {
 			await removePlainSecurityEventLog();
-			expect(mockChromeStorage.local.remove).toHaveBeenCalledWith(['keeta.security.events']);
+			expect(vi.mocked(mockChromeStorage.local.remove)).toHaveBeenCalledWith(['keeta.security.events']);
 		});
 
 		it('should handle removal errors gracefully', async () => {
-			mockChromeStorage.local.remove.mockRejectedValue(new Error('Storage error'));
+			vi.mocked(mockChromeStorage.local.remove).mockRejectedValue(new Error('Storage error'));
 			await expect(removePlainSecurityEventLog()).resolves.not.toThrow();
 		});
 	});
@@ -334,15 +323,13 @@ describe('Security Events', () => {
 			const salt = new Uint8Array(16);
 			const iv = new Uint8Array(12);
 
-			const isMock = (v: unknown): v is ReturnType<typeof vi.fn> => true;
-			if (isMock(mockGet)) {
-				mockGet.mockResolvedValue({
-					version: 1,
-					saltB64: btoa(String.fromCharCode(...salt)),
-					ivB64: btoa(String.fromCharCode(...iv)),
-					dataB64: btoa(String.fromCharCode(...payload))
-				});
-			}
+			const mockGetTyped = vi.mocked(mockGet);
+			mockGetTyped.mockResolvedValue({
+				version: 1,
+				saltB64: btoa(String.fromCharCode(...salt)),
+				ivB64: btoa(String.fromCharCode(...iv)),
+				dataB64: btoa(String.fromCharCode(...payload))
+			});
 
 			await recordSecurityEvent('new:event', {});
 
@@ -369,15 +356,13 @@ describe('Security Events', () => {
 			const iv = new Uint8Array(12);
 
 			// Correctly mock the GET call to return the buffer with 50 events
-			const isMock = (v: unknown): v is ReturnType<typeof vi.fn> => true;
-			if (isMock(mockGet)) {
-				mockGet.mockResolvedValue({
-					version: 1,
-					saltB64: btoa(String.fromCharCode(...salt)),
-					ivB64: btoa(String.fromCharCode(...iv)),
-					dataB64: btoa(String.fromCharCode(...payload))
-				});
-			}
+			const mockGetTyped = vi.mocked(mockGet);
+			mockGetTyped.mockResolvedValue({
+				version: 1,
+				saltB64: btoa(String.fromCharCode(...salt)),
+				ivB64: btoa(String.fromCharCode(...iv)),
+				dataB64: btoa(String.fromCharCode(...payload))
+			});
 
 			await recordSecurityEvent('wallet:login', {});
 
@@ -385,10 +370,8 @@ describe('Security Events', () => {
 		});
 
 		it('should handle recording errors gracefully', async () => {
-			const isMock = (v: unknown): v is ReturnType<typeof vi.fn> => true;
-			if (isMock(mockSet)) {
-				mockSet.mockRejectedValue(new Error('Storage error'));
-			}
+			const mockSetTyped = vi.mocked(mockSet);
+			mockSetTyped.mockRejectedValue(new Error('Storage error'));
 
 			await expect(
 				recordSecurityEvent('wallet:login', {})
@@ -398,7 +381,7 @@ describe('Security Events', () => {
 		it('should remove legacy plain storage after recording', async () => {
 			await recordSecurityEvent('wallet:login', {});
 
-			expect(mockChromeStorage.local.remove).toHaveBeenCalled();
+			expect(vi.mocked(mockChromeStorage.local.remove)).toHaveBeenCalled();
 		});
 
 		it('should handle event with no details', async () => {

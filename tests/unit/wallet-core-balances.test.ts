@@ -59,9 +59,8 @@ describe('@keetanetwork/wallet-core balances helpers', () => {
 	it('getNormalizedBalances prefers client.allBalances when available', async () => {
 		const calls: string[] = [];
 
-		// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-		const client = {
-			baseToken: 'base-token',
+		const client: UserClient = {
+			baseToken: 'base-token' as any,
 			async balance() {
 				calls.push('balance');
 				return (999n);
@@ -69,10 +68,10 @@ describe('@keetanetwork/wallet-core balances helpers', () => {
 			async allBalances() {
 				calls.push('allBalances');
 				return ([
-					{ token: 'base-token', balance: '42', metadata: 'meta-base' }
-				]);
+					{ token: 'base-token', balance: 42n, metadata: 'meta-base' }
+				] as any);
 			}
-		} as unknown as UserClient;
+		} as any;
 
 		const result = await getNormalizedBalances(client);
 
@@ -83,14 +82,13 @@ describe('@keetanetwork/wallet-core balances helpers', () => {
 	});
 
 	it('getNormalizedBalances falls back to balance() when allBalances is missing', async () => {
-		// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-		const client = {
-			baseToken: 'base-token',
+		const client: UserClient = {
+			baseToken: 'base-token' as any,
 			async balance(token: unknown) {
 				expect(token).toBe('base-token');
 				return (123n);
 			}
-		} as unknown as UserClient;
+		} as any;
 
 		const result = await getNormalizedBalances(client);
 
@@ -99,13 +97,12 @@ describe('@keetanetwork/wallet-core balances helpers', () => {
 	});
 
 	it('getNormalizedBalances returns empty array when baseToken is missing', async () => {
-		// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-		const client = {
-			baseToken: undefined,
+		const client: UserClient = {
+			baseToken: undefined as any,
 			async balance() {
 				throw (new Error('balance() should not be called when baseToken is missing'));
 			}
-		} as unknown as UserClient;
+		} as any;
 
 		const result = await getNormalizedBalances(client);
 

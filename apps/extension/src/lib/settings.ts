@@ -14,7 +14,7 @@ export type WalletSettings = {
 
 export type WalletTheme = 'dark' | 'dawn';
 export type WalletLanguage = 'en' | 'es' | 'fr' | 'de';
-export type WalletFontFamily = 'roboto' | 'mono' | 'rounded';
+export type WalletFontFamily = 'inter' | 'roboto' | 'mono';
 export type WalletDefaultLayout = 'popup' | 'sidepanel';
 
 export const DEFAULT_WALLET_SETTINGS: WalletSettings = {
@@ -22,7 +22,7 @@ export const DEFAULT_WALLET_SETTINGS: WalletSettings = {
 	requirePasswordPerTransaction: false,
 	theme: 'dawn',
 	language: 'en',
-	fontFamily: 'roboto',
+	fontFamily: 'inter',
 	defaultLayout: 'popup',
 	hideMessageTransactions: true
 };
@@ -36,7 +36,7 @@ const WalletSettingsSchema = z.object({
 	requirePasswordPerTransaction: z.coerce.boolean(),
 	theme: z.enum(['dark', 'dawn']).default('dawn'),
 	language: z.enum(['en', 'es', 'fr', 'de']).default('en'),
-	fontFamily: z.enum(['roboto', 'rounded', 'mono']).default('roboto'),
+	fontFamily: z.enum(['inter', 'roboto', 'mono']).default('inter'),
 	defaultLayout: z.enum(['popup', 'sidepanel']).default('popup'),
 	hideMessageTransactions: z.coerce.boolean().default(true)
 });
@@ -59,8 +59,7 @@ export const normalizeSettings = (stored: unknown): WalletSettings => {
 		secureLogger.warn('Invalid wallet settings detected, falling back to defaults.', parsed.error);
 		return ({ ...DEFAULT_WALLET_SETTINGS });
 	}
-	const fontFamily = parsed.data.fontFamily === 'rounded' ? 'roboto' : parsed.data.fontFamily;
-	return ({ ...parsed.data, fontFamily });
+	return ({ ...parsed.data });
 };
 
 export async function getWalletSettings(): Promise<WalletSettings> {

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-assignment */
 /**
  * ECIES-based messaging encryption for on-chain memos
  *
@@ -13,11 +12,18 @@
  * - Shared secret via ECDH, then HKDF to derive symmetric key
  */
 
-import { x25519 } from '@noble/curves/ed25519.js';
+import { x25519 as x25519Raw } from '@noble/curves/ed25519.js';
 import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256, sha512 } from '@noble/hashes/sha2.js';
 import { bytesToBase64, base64ToBytes } from '@keetanetwork/wallet-core';
+
+interface X25519Lib {
+	getPublicKey(priv: Uint8Array): Uint8Array;
+	getSharedSecret(priv: Uint8Array, pub: Uint8Array): Uint8Array;
+}
+
+const x25519: X25519Lib = x25519Raw;
 
 // Constants
 const MEMO_PREFIX = 'v7m_';
@@ -62,7 +68,11 @@ export function ed25519SeedToX25519Private(seed: Uint8Array): Uint8Array {
  */
 export function ed25519SeedToX25519Public(seed: Uint8Array): Uint8Array {
 	const x25519Priv = ed25519SeedToX25519Private(seed);
-	return (x25519.getPublicKey(x25519Priv));
+	const pubKey: unknown = x25519.getPublicKey(x25519Priv);
+	if (pubKey instanceof Uint8Array) {
+		return (pubKey);
+	}
+	throw (new Error('Failed to derive X25519 public key'));
 }
 
 /**
@@ -75,8 +85,11 @@ function generateEphemeralX25519(): { priv: Uint8Array; pub: Uint8Array } {
 	priv[0] &= 248;
 	priv[31] &= 127;
 	priv[31] |= 64;
-	const pub = x25519.getPublicKey(priv);
-	return ({ priv, pub });
+	const pubKey: unknown = x25519.getPublicKey(priv);
+	if (!(pubKey instanceof Uint8Array)) {
+		throw (new Error('Failed to generate X25519 public key'));
+	}
+	return ({ priv, pub: pubKey });
 }
 
 /**

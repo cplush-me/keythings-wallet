@@ -1,7 +1,6 @@
-/* eslint-disable */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createStorageAccount, estimateCreateStorageFee } from '~/lib/storage-creation';
-import * as KeetaNet from '@keetanetwork/keetanet-client';
+import type { UserClient } from '@keetanetwork/keetanet-client';
 
 // Reuse similar mocks
 vi.mock('@keetanetwork/keetanet-client', () => {
@@ -14,24 +13,30 @@ vi.mock('@keetanetwork/keetanet-client', () => {
 		constructor(flags: string[] = []) {
 			this.base = { flags };
 		}
+
 		static FromAcceptedTypes(value: unknown): InstanceType<typeof MockPermissions> {
 			if (value instanceof MockPermissions) {
-				return(value);
+				return (value);
 			}
 			if (Array.isArray(value) && value.every((flag) => typeof flag === 'string')) {
-				return(new MockPermissions(value));
+				return (new MockPermissions(value));
 			}
 			if (Array.isArray(value) && Array.isArray(value[0])) {
-				return(new MockPermissions((value[0] as unknown[]).filter((flag): flag is string => typeof flag === 'string')));
+				const flags = value[0];
+				const isStringArray = (v: unknown[]): v is string[] => v.every(item => typeof item === 'string');
+				if (isStringArray(flags)) {
+					return (new MockPermissions(flags));
+				}
 			}
-			return(new MockPermissions([]));
+			return (new MockPermissions([]));
 		}
+
 		static BaseSet = {
 			Create: (flags: string[]) => flags
 		};
 	};
 
-	return {
+	return ({
 		UserClient: {},
 		lib: {
 			Block: {
@@ -54,41 +59,39 @@ vi.mock('@keetanetwork/keetanet-client', () => {
 				isInstance: vi.fn((value: unknown) => isMockAccount(value)),
 				toPublicKeyString: vi.fn((value: unknown) => {
 					if (typeof value === 'string') {
-						return(value);
+						return (value);
 					}
-					if (
-						value &&
-						typeof value === 'object' &&
-						'publicKeyString' in value &&
-						typeof (value as { publicKeyString?: { get?: () => string } }).publicKeyString?.get === 'function'
-					) {
-						return((value as { publicKeyString: { get: () => string } }).publicKeyString.get());
+					interface ValWithPK { publicKeyString: { get: () => string } }
+					const isValWithPK = (v: unknown): v is ValWithPK =>
+						!!v && typeof v === 'object' && 'publicKeyString' in v;
+					if (isValWithPK(value)) {
+						return (value.publicKeyString.get());
 					}
-					return('storage_addr_123');
+					return ('storage_addr_123');
 				}),
-				fromPublicKeyString: vi.fn((str) => ({
+				fromPublicKeyString: vi.fn((str: string) => ({
 					__isMockAccount: true,
 					publicKeyString: { get: () => str },
 					publicKey: { toString: () => str },
 					keyType: 'STORAGE'
-				})),
+				}))
 			},
-			Permissions: MockPermissions,
+			Permissions: MockPermissions
 		}
-	};
+	});
 });
 
 // Mock dependencies
 vi.mock('~/lib/public-key-utils', () => ({
-	normalizeAccountPublicKey: vi.fn((acc) => 'storage_addr_123')
+	normalizeAccountPublicKey: vi.fn((_ignore: unknown) => 'storage_addr_123')
 }));
 vi.mock('~/lib/secure-logger', () => ({
 	secureLogger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() }
 }));
 
 describe('Storage Creation Service', () => {
-	let mockClient: any;
-	let mockBuilder: any;
+	let mockClient: UserClient;
+	let mockBuilder: ReturnType<UserClient['initBuilder']>;
 
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -105,24 +108,25 @@ describe('Storage Creation Service', () => {
 			computeBlocks: vi.fn(),
 			setInfo: vi.fn(),
 			transaction: { fee: '500' }
-		};
+		} as any;
 
 		mockClient = {
 			account: {
 				__isMockAccount: true,
-				publicKeyString: { get: () => 'owner' },
-				publicKey: { toString: () => 'owner' },
-				isIdentifier: vi.fn(() => false),
+				publicKeyString: { get: () => 'owner' } as any,
+				publicKey: { toString: () => 'owner' } as any,
+				isIdentifier: vi.fn(() => false) as any,
 				hasPrivateKey: true,
-				assertAccount: vi.fn(function (this: any) { return this; })
+				assertAccount: vi.fn(function(this: unknown) { return (this); })
 			},
 			initBuilder: vi.fn(() => mockBuilder),
 			publishBuilder: vi.fn().mockResolvedValue({ hash: 'tx_hash' })
-		};
+		} as any;
 	});
 
 	describe('createStorageAccount', () => {
 		it('normalizes storage name correctly', async () => {
+			const setInfoSpy = vi.spyOn(mockBuilder, 'setInfo');
 			await createStorageAccount({
 				client: mockClient,
 				name: '  My Storage_123  ',
@@ -133,7 +137,7 @@ describe('Storage Creation Service', () => {
 
 			// Normalization strips numbers regex: /[^A-Z_]/g
 			// My Storage_123 -> MY_STORAGE
-			expect(mockBuilder.setInfo).toHaveBeenCalledWith(
+			expect(setInfoSpy).toHaveBeenCalledWith(
 				expect.objectContaining({
 					name: 'MY_STORAGE'
 				}),
@@ -152,6 +156,7 @@ describe('Storage Creation Service', () => {
 		});
 
 		it('executes publish logic logic', async () => {
+			const publishSpy = vi.spyOn(mockClient, 'publishBuilder');
 			const result = await createStorageAccount({
 				client: mockClient,
 				name: 'TEST',
@@ -161,12 +166,13 @@ describe('Storage Creation Service', () => {
 			});
 
 			expect(result).toBe('storage_addr_123');
-			expect(mockClient.publishBuilder).toHaveBeenCalled();
+			expect(publishSpy).toHaveBeenCalled();
 		});
 
 		it('throws error if client is missing', async () => {
 			await expect(createStorageAccount({
-				client: null as any,
+				// @ts-expect-error - Testing invalid input
+				client: null,
 				name: 'TEST',
 				description: '',
 				metadata: '',
@@ -178,7 +184,8 @@ describe('Storage Creation Service', () => {
 	describe('estimateCreateStorageFee', () => {
 		it('returns 0 if client is missing', async () => {
 			const fee = await estimateCreateStorageFee({
-				client: null as any,
+				// @ts-expect-error - Testing invalid input
+				client: null,
 				name: 'TEST',
 				description: '',
 				metadata: '',
@@ -188,6 +195,7 @@ describe('Storage Creation Service', () => {
 		});
 
 		it('returns estimated fee from builder', async () => {
+			const computeSpy = vi.spyOn(mockBuilder, 'computeBlocks');
 			const fee = await estimateCreateStorageFee({
 				client: mockClient,
 				name: 'TEST',
@@ -197,7 +205,7 @@ describe('Storage Creation Service', () => {
 			});
 
 			expect(fee).toBe('500');
-			expect(mockBuilder.computeBlocks).toHaveBeenCalled();
+			expect(computeSpy).toHaveBeenCalled();
 		});
 	});
 });

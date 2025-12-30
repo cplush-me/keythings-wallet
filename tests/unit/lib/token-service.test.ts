@@ -1,11 +1,4 @@
 
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
-/* eslint-disable @typescript-eslint/no-unsafe-member-access */
-
-
-
-/* eslint-disable @typescript-eslint/unbound-method */
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
 	createDefaultTokenInfo,
@@ -42,14 +35,16 @@ vi.mock('~/lib/secure-logger', () => ({
 	}
 }));
 
+import type { MergeTokenMetadataOptions } from '@keetanetwork/wallet-core';
+
 vi.mock('@keetanetwork/wallet-core', () => ({
-	mergeTokenMetadata: vi.fn((input) => ({
-		ticker: input.balanceMetadata?.ticker || input.fetchedMetadata?.ticker || 'UNKNOWN',
-		currencyCode: input.balanceMetadata?.currencyCode || input.fetchedMetadata?.currencyCode,
+	mergeTokenMetadata: vi.fn((input: MergeTokenMetadataOptions) => ({
+		ticker: input.balanceMetadata?.ticker ?? input.fetchedMetadata?.ticker ?? 'UNKNOWN',
+		currencyCode: input.balanceMetadata?.currencyCode ?? input.fetchedMetadata?.currencyCode,
 		decimalPlaces: input.balanceMetadata?.decimalPlaces ?? input.fetchedMetadata?.decimalPlaces ?? 0,
 		fieldType: 'decimalPlaces',
-		name: input.balanceMetadata?.name || input.fetchedMetadata?.name || 'Unknown Token',
-		metadata: input.balanceMetadata?.metadata || input.fetchedMetadata?.metadata || '',
+		name: input.balanceMetadata?.name ?? input.fetchedMetadata?.name ?? 'Unknown Token',
+		metadata: input.balanceMetadata?.metadata ?? input.fetchedMetadata?.metadata ?? '',
 		isBaseToken: input.tokenAddress === input.baseTokenAddress,
 		isMalformed: false
 	}))
@@ -122,11 +117,17 @@ describe('Token Service', () => {
 		});
 
 		it('should use fetched metadata if balance metadata absent', async () => {
-			const fetchedMetadata = {
+			interface LocalMetadata {
+				decimalPlaces: number;
+				ticker: string;
+				name: string;
+				fieldType: 'decimalPlaces';
+			}
+			const fetchedMetadata: LocalMetadata = {
 				decimalPlaces: 6,
 				ticker: 'FETCH',
 				name: 'Fetched Token',
-				fieldType: 'decimalPlaces' as const
+				fieldType: 'decimalPlaces'
 			};
 
 			const result = await processTokenMetadata(
@@ -176,11 +177,17 @@ describe('Token Service', () => {
 
 		it('should merge balance and fetched metadata', async () => {
 			const balanceMetadata = 'balance-data';
-			const fetchedMetadata = {
+			interface LocalMetadata {
+				decimalPlaces: number;
+				ticker: string;
+				name: string;
+				fieldType: 'decimalPlaces';
+			}
+			const fetchedMetadata: LocalMetadata = {
 				decimalPlaces: 8,
 				ticker: 'TKN',
 				name: 'Token',
-				fieldType: 'decimalPlaces' as const
+				fieldType: 'decimalPlaces'
 			};
 
 			const result = await processTokenMetadata(
@@ -304,11 +311,12 @@ describe('Token Service', () => {
 		});
 
 		it('should return empty object when no cache entry', async () => {
-			vi.mocked(db.tokenInfoCache.get).mockResolvedValue(null);
+			const getSpy = vi.spyOn(db.tokenInfoCache, 'get').mockResolvedValue(null);
 
 			const result = await hydrateTokenInfoFromCache('cache-key');
 
 			expect(result).toEqual({});
+			expect(getSpy).toHaveBeenCalled();
 		});
 
 		it('should hydrate from IndexedDB cache', async () => {
@@ -326,11 +334,12 @@ describe('Token Service', () => {
 				updatedAt: Date.now()
 			};
 
-			vi.mocked(db.tokenInfoCache.get).mockResolvedValue(cachedData);
+			const getSpy = vi.spyOn(db.tokenInfoCache, 'get').mockResolvedValue(cachedData);
 
 			const result = await hydrateTokenInfoFromCache('test-key');
 
 			expect(result).toEqual(cachedData.infoMap.infoMap);
+			expect(getSpy).toHaveBeenCalled();
 		});
 
 		it('should return empty object on invalid schema', async () => {
@@ -348,17 +357,18 @@ describe('Token Service', () => {
 				updatedAt: Date.now()
 			};
 
-			vi.mocked(db.tokenInfoCache.get).mockResolvedValue(invalidData);
+			const getSpy = vi.spyOn(db.tokenInfoCache, 'get').mockResolvedValue(invalidData);
 
 			const result = await hydrateTokenInfoFromCache('test-key-2'); // Different key
 
 			// Since the outer schema passes but we want to test error handling,
 			// the implementation returns the data even if nested validation could fail
 			expect(result).toEqual(invalidData.infoMap.infoMap);
+			expect(getSpy).toHaveBeenCalled();
 		});
 
 		it('should handle database errors gracefully', async () => {
-			vi.mocked(db.tokenInfoCache.get).mockRejectedValue(new Error('DB error'));
+			vi.spyOn(db.tokenInfoCache, 'get').mockRejectedValue(new Error('DB error'));
 
 			const result = await hydrateTokenInfoFromCache('test-key-3'); // Different key
 
@@ -366,7 +376,7 @@ describe('Token Service', () => {
 		});
 
 		it('should return empty object on database error', async () => {
-			vi.mocked(db.tokenInfoCache.get).mockRejectedValue(new Error('DB error'));
+			vi.spyOn(db.tokenInfoCache, 'get').mockRejectedValue(new Error('DB error'));
 
 			const result = await hydrateTokenInfoFromCache('test-key-4'); // Different key to avoid cache
 
@@ -380,7 +390,7 @@ describe('Token Service', () => {
 				updatedAt: Date.now()
 			};
 
-			vi.mocked(db.tokenInfoCache.get).mockResolvedValue(cachedData);
+			vi.spyOn(db.tokenInfoCache, 'get').mockResolvedValue(cachedData);
 
 			const result = await hydrateTokenInfoFromCache('test-key-5'); // Different key
 
@@ -390,7 +400,7 @@ describe('Token Service', () => {
 
 	describe('persistTokenInfoToCache', () => {
 		it('should persist token info to IndexedDB', async () => {
-			vi.mocked(db.tokenInfoCache.put).mockResolvedValue('dummy-key');
+			const putSpy = vi.spyOn(db.tokenInfoCache, 'put').mockResolvedValue('dummy-key');
 
 			const tokenInfo: TokenInfoMap = {
 				'token1': {
@@ -404,7 +414,7 @@ describe('Token Service', () => {
 			// Wait for async operation to complete
 			await new Promise(resolve => setTimeout(resolve, 10));
 
-			expect(db.tokenInfoCache.put).toHaveBeenCalledWith(
+			expect(putSpy).toHaveBeenCalledWith(
 				expect.objectContaining({
 					cacheKey: 'cache-key',
 					infoMap: { infoMap: tokenInfo }
@@ -413,7 +423,7 @@ describe('Token Service', () => {
 		});
 
 		it('should not throw on database errors', () => {
-			vi.mocked(db.tokenInfoCache.put).mockRejectedValue(new Error('DB error'));
+			vi.spyOn(db.tokenInfoCache, 'put').mockRejectedValue(new Error('DB error'));
 
 			const tokenInfo: TokenInfoMap = {
 				'token1': {
@@ -429,21 +439,22 @@ describe('Token Service', () => {
 		});
 
 		it('should include timestamp in cache entry', () => {
-			vi.mocked(db.tokenInfoCache.put).mockResolvedValue('dummy-key');
+			const putSpy = vi.spyOn(db.tokenInfoCache, 'put').mockResolvedValue('dummy-key');
 
 			const tokenInfo: TokenInfoMap = {};
 
 			persistTokenInfoToCache('cache-key', tokenInfo);
 
-			const callArgs = vi.mocked(db.tokenInfoCache.put).mock.calls[0][0];
+			const callArgs: { updatedAt?: unknown } = putSpy.mock.calls[0][0];
 			expect(callArgs.updatedAt).toBeTypeOf('number');
 			expect(callArgs.updatedAt).toBeGreaterThan(0);
 		});
 
 		it('should handle empty token info map', () => {
+			const putSpy = vi.spyOn(db.tokenInfoCache, 'put');
 			persistTokenInfoToCache('cache-key', {});
 
-			expect(db.tokenInfoCache.put).toHaveBeenCalledWith(
+			expect(putSpy).toHaveBeenCalledWith(
 				expect.objectContaining({
 					cacheKey: 'cache-key',
 					infoMap: { infoMap: {}}

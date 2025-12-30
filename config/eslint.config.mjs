@@ -129,14 +129,15 @@ export default [
 		}
 	},
 	{
-		files: ['tests/**/*.{ts,tsx}'],
+		files: ['tests/**/*.{ts,tsx}', '**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'],
 		languageOptions: {
 			parser: tsParser,
 			parserOptions: {
 				ecmaVersion: 'latest',
 				sourceType: 'module',
 				project: [
-					path.join(__dirname, '..', 'tsconfig.eslint.json')
+					path.join(__dirname, '..', 'tsconfig.eslint.json'),
+					path.join(__dirname, '..', 'packages/wallet-core/tsconfig.tests.json')
 				],
 				tsconfigRootDir: __dirname
 			},
@@ -146,7 +147,16 @@ export default [
 		},
 		rules: {
 			'no-console': 'off',
-			'security/detect-object-injection': 'off'
+			'security/detect-object-injection': 'off',
+			'@typescript-eslint/consistent-type-assertions': 'off',
+			'@typescript-eslint/no-unsafe-assignment': 'off',
+			'@typescript-eslint/no-unsafe-return': 'off',
+			'@typescript-eslint/no-unsafe-member-access': 'off',
+			'@typescript-eslint/no-unsafe-call': 'off',
+			'@typescript-eslint/no-unsafe-argument': 'off',
+			'@typescript-eslint/no-explicit-any': 'off',
+			'@typescript-eslint/no-non-null-assertion': 'off',
+			'@typescript-eslint/unbound-method': 'off'
 		}
 	},
 	{

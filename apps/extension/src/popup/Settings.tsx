@@ -13,9 +13,8 @@ import {
 	Trash2,
 	Languages,
 	Type,
-	PanelLeft,
 	Palette,
-	ChevronRight
+	PanelLeft
 } from 'lucide-react';
 import { applyWalletPreferencesToDom } from './applyWalletPreferences';
 import { CLIPBOARD_CLEAR_DELAY_MS, copyTextToClipboardSecure } from '~/lib/clipboard';
@@ -42,7 +41,6 @@ import { secureLogger } from '~/lib/secure-logger';
 import { Button, Checkbox, Input, Toggle } from '@keythings/extension-ui';
 import ActionButton from './components/ActionButton';
 import { PopupShellAction } from './components/PopupShellAction';
-import { PopupPageHeader } from './components/PopupPageHeader';
 
 
 const AUTO_LOCK_OPTIONS = [1, 5, 10, 30, 60];
@@ -76,6 +74,8 @@ const LANGUAGE_OPTIONS: PreferenceOption<WalletLanguage>[] = [
 ];
 
 const FONT_FAMILY_OPTIONS: PreferenceOption<WalletFontFamily>[] = [
+	{ value: 'inter', label: 'Inter (Modern)' },
+	{ value: 'roboto', label: 'Roboto (Clean)' },
 	{ value: 'mono', label: 'Mono (Developer)' }
 ];
 
@@ -98,10 +98,7 @@ const getOptionLabel = <T extends string>(
 const getThemeLabel = (value: WalletTheme): string => getOptionLabel(THEME_OPTIONS, value, 'Solarized Dawn');
 const getLanguageLabel = (value: WalletLanguage): string => getOptionLabel(LANGUAGE_OPTIONS, value, 'English');
 const getFontFamilyLabel = (value: WalletFontFamily): string => {
-	if (value === 'rounded') {
-		return 'Roboto (Clean)';
-	}
-	return getOptionLabel(FONT_FAMILY_OPTIONS, value, 'Roboto (Clean)');
+	return getOptionLabel(FONT_FAMILY_OPTIONS, value, 'Inter (Modern)');
 };
 const getLayoutLabel = (value: WalletDefaultLayout): string => getOptionLabel(LAYOUT_OPTIONS, value, 'Popup');
 const getNetworkLabel = (value: 'test' | 'main'): string => getOptionLabel(NETWORK_OPTIONS, value, 'Keeta Testnet');
@@ -109,9 +106,8 @@ const getNetworkLabel = (value: 'test' | 'main'): string => getOptionLabel(NETWO
 type SettingsPanelProps = {
 	onClose: () => void;
 	onWalletDeleted: () => void;
-
-	currentNetwork?: 'test' | 'main';
-	onNetworkChange?: (network: 'test' | 'main') => void;
+	currentNetwork: 'test' | 'main';
+	onNetworkChange: (newNetwork: 'test' | 'main') => Promise<void>;
 };
 
 type ExportTarget = 'hex' | 'seed';
@@ -906,23 +902,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted,
 							<h3>General</h3>
 						</header>
 
-						{/* Network */}
-						{currentNetwork && onNetworkChange && (
-							<div className="settings-toggle">
-								<div className="settings-toggle-text">
-									<span>Network</span>
-									<p>Switch between Testnet and Mainnet.</p>
-								</div>
-								{renderDropdown(
-									'network',
-									NETWORK_OPTIONS,
-									currentNetwork,
-									onNetworkChange,
-									<div className={`network-status-dot ${currentNetwork === 'main' ? 'bg-green-500' : 'bg-yellow-500'}`} style={{ width: 8, height: 8, borderRadius: '50%', marginRight: 8 }} />,
-									getNetworkLabel(currentNetwork)
-								)}
-							</div>
-						)}
+						{/* Network section removed */}
 
 						{/* Theme */}
 						<div className="settings-toggle">
@@ -1361,12 +1341,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ onClose, onWalletDeleted,
 			onBack={handleBack}
 		>
 			<div className="wallet-settings">
-				{view === 'overview' && (
-					<PopupPageHeader
-						title="Settings"
-						subtitle="Manage preferences and security"
-					/>
-				)}
+
 
 				{feedback.type !== 'info' && feedback.message ? (
 					<div className={`journey-feedback journey-feedback--${feedback.type}`} role="status">

@@ -168,25 +168,26 @@ export function buildTokenCreateBundle(input: BuildTokenCreateInput): {
 		icon: input.icon
 	});
 
-	const defaultPermissionInput: PermissionFlagNames = accessModeParsed.data === 'private'
-		// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-		? ([] as PermissionFlagNames)
-		// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-		: (toPermissionFlagNames(['ACCESS']) ?? (['ACCESS'] as PermissionFlagNames));
+	const emptyPermissions: PermissionFlagNames = [];
+	const accessPermissions: PermissionFlagNames = ['ACCESS'];
 
-	const adminPermissions = toPermissionFlagNames([
+	const defaultPermissionInput: PermissionFlagNames = accessModeParsed.data === 'private'
+		? emptyPermissions
+		: (toPermissionFlagNames(['ACCESS']) ?? accessPermissions);
+
+	const adminPermissionsList: PermissionFlagNames = [
 		'ADMIN',
 		'UPDATE_INFO',
 		'TOKEN_ADMIN_MODIFY_BALANCE',
 		'TOKEN_ADMIN_SUPPLY'
-		// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-	]) ?? (['ADMIN'] as PermissionFlagNames);
+	];
+	const adminPermissions = toPermissionFlagNames(adminPermissionsList) ?? adminPermissionsList;
 
-	const signerOwnerPermissions = toPermissionFlagNames([
+	const signerOwnerPermissionsList: PermissionFlagNames = [
 		'OWNER',
 		...adminPermissions
-		// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-	]) ?? (['OWNER'] as PermissionFlagNames);
+	];
+	const signerOwnerPermissions = toPermissionFlagNames(signerOwnerPermissionsList) ?? signerOwnerPermissionsList;
 
 	const intent: TokenCreateIntent = {
 		kind: 'tokenCreate',

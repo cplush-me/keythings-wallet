@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import { describe, expect, it, vi } from 'vitest';
 
 type KeetaNetClientModule = {
@@ -87,22 +86,21 @@ const makeStubBuilder = (): StubBuilder & { spies: { [key: string]: ReturnType<t
 };
 
 const makeStubClient = (builder: StubBuilder, feeAmount: bigint, baseTokenAddress?: TokenAddress): UserClient => {
-	// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-	const client = {
+	const client: UserClient = {
 		initBuilder() {
-			return (builder);
+			return (builder as any);
 		},
 		async getQuotes(_ignoreBlocks: unknown[]) {
 			return ([
 				{ fee: { amount: feeAmount.toString() }}
-			]);
+			] as any);
 		},
 		account: {
 			assertAccount: function() { return (this); },
-			isIdentifier: () => false
-		},
-		baseToken: baseTokenAddress ?? 'base-token'
-	} as unknown as UserClient;
+			isIdentifier: (() => false) as any
+		} as any,
+		baseToken: (baseTokenAddress ?? 'base-token') as any
+	} as any;
 
 	return (client);
 };
@@ -118,12 +116,10 @@ interface LocalQuoteOperationFeeOptions {
 }
 
 type QuoteOperationFee = (options: LocalQuoteOperationFeeOptions) => Promise<bigint>;
-// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-const quoteOperationFee = quoteOperationFeeBase as unknown as QuoteOperationFee;
+const quoteOperationFee: QuoteOperationFee = quoteOperationFeeBase as any;
 
 function toTokenAddress(val: string): TokenAddress {
-	// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-	return (val as unknown as TokenAddress);
+	return (val as any);
 }
 
 describe('@keetanetwork/wallet-core fee helpers', () => {
@@ -164,8 +160,7 @@ describe('@keetanetwork/wallet-core fee helpers', () => {
 
 		expect(fee).toBe(250n);
 		expect(builder.spies.updateAccounts).toHaveBeenCalledTimes(1);
-		const anyRecipient: unknown = expect.anything();
-		expect(builder.spies.send).toHaveBeenCalledWith(anyRecipient, 5n, baseTokenAddress);
+		expect(builder.spies.send).toHaveBeenCalledWith(expect.anything(), 5n, baseTokenAddress);
 		expect(builder.spies.computeBlocks).toHaveBeenCalledTimes(1);
 	});
 
@@ -205,8 +200,8 @@ describe('@keetanetwork/wallet-core fee helpers', () => {
 
 		expect(fee).toBe(150n);
 		expect(builder.spies.updateAccounts).toHaveBeenCalledTimes(1);
-		const distributeRecipient: unknown = expect.anything();
-		expect(builder.spies.send).toHaveBeenCalledWith(distributeRecipient, 7n, 'token-address');
+
+		expect(builder.spies.send).toHaveBeenCalledWith(expect.objectContaining({}), 7n, 'token-address');
 		expect(builder.spies.computeBlocks).toHaveBeenCalledTimes(1);
 	});
 

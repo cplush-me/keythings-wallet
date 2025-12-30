@@ -103,10 +103,13 @@ export function resolveSendPlanAccounts(plan: {
 
 	const recipient = Account.fromPublicKeyString(plan.toAddress);
 	const tokenParsed = Account.fromPublicKeyString(plan.tokenAddress);
-	if (tokenParsed.keyType !== Account.AccountKeyAlgorithm.TOKEN) {
+
+	const isTokenAddress = (v: GenericAccount): v is TokenAddress =>
+		v.keyType === Account.AccountKeyAlgorithm.TOKEN;
+
+	if (!isTokenAddress(tokenParsed)) {
 		throw (new Error('Provided token identifier is not a token account'));
 	}
 
-	// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-	return ({ recipient, token: tokenParsed as TokenAddress, amount });
+	return ({ recipient, token: tokenParsed, amount });
 }

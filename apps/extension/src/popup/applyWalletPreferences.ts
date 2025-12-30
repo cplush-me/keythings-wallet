@@ -7,8 +7,8 @@ import type {
 type AppearanceSettings = Pick<WalletSettings, 'theme' | 'language' | 'fontFamily'>;
 
 const FONT_FAMILY_STACKS: { [key in WalletFontFamily]: string } = {
+	inter: "'Inter', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
 	roboto: "'Roboto', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
-	rounded: "'Roboto', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
 	mono: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace"
 };
 

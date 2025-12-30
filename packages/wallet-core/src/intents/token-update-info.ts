@@ -42,12 +42,15 @@ const TokenMetadataV2Schema = z
 
 export type TokenMetadataV2 = z.infer<typeof TokenMetadataV2Schema>;
 
+const isMetadataRecord = (value: unknown): value is MetadataRecord => {
+	return (typeof value === 'object' && value !== null && !Array.isArray(value));
+};
+
 const ensureRecord = (value: unknown): MetadataRecord | null => {
-	if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-		return (null);
+	if (isMetadataRecord(value)) {
+		return (value);
 	}
-	// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-	return (value as MetadataRecord);
+	return (null);
 };
 
 export type BuildTokenUpdateInfoInput = {

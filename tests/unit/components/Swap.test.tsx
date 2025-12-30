@@ -1,24 +1,23 @@
-/* eslint-disable */
-import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import React from 'react';
 import Swap from '~/popup/Swap';
 import { useKeeta } from '~/lib/keeta-provider';
 
 // Mock dependencies
 vi.mock('~/lib/keeta-provider', () => ({
-    useKeeta: vi.fn()
+	useKeeta: vi.fn()
 }));
 
 vi.mock('@keetanetwork/anchor', () => ({
-    FX: {
-        Client: class {
-            getEstimate = vi.fn().mockResolvedValue({
-                outputFormatted: '100',
-                rate: '1'
-            })
-        }
-    }
+	FX: {
+		Client: class {
+			getEstimate = vi.fn().mockResolvedValue({
+				outputFormatted: '100',
+				rate: '1'
+			})
+		}
+	}
 }));
 
 // Mock KeetaNet Client (Likely used)
@@ -28,6 +27,7 @@ vi.mock('@keetanetwork/keetanet-client', () => {
 		constructor(flags: string[] = []) {
 			this.base = { flags };
 		}
+
 		static FromAcceptedTypes(value: unknown): MockPermissions {
 			if (value instanceof MockPermissions) {
 				return(value);
@@ -40,12 +40,13 @@ vi.mock('@keetanetwork/keetanet-client', () => {
 			}
 			return(new MockPermissions([]));
 		}
+
 		static BaseSet = {
 			Create: (flags: string[]) => flags
 		};
 	}
 
-	const isAccountLike = (value: unknown): value is { publicKeyString?: { get?: () => string } } =>
+	const isAccountLike = (value: unknown): value is { publicKeyString?: { get?: () => string }} =>
 		typeof value === 'object' && value !== null && 'publicKeyString' in value;
 
 	return({
@@ -92,78 +93,78 @@ vi.mock('@keetanetwork/keetanet-client', () => {
 });
 
 vi.mock('~/lib/use-token-balance', () => ({
-    useTokenBalance: vi.fn(() => 1000n)
+	useTokenBalance: vi.fn(() => 1000n)
 }));
 
 vi.mock('~/lib/token-service', () => ({
-    useTokenService: vi.fn(() => ({
-        tokens: [
-            { token: 'token_a', ticker: 'TKA', balance: 100n },
-            { token: 'token_b', ticker: 'TKB', balance: 0n }
-        ],
-        getTokenMetadata: vi.fn(),
-        isLoading: false
-    })),
-    processTokenMetadata: vi.fn(),
-    useBaseTokenInfo: vi.fn(() => ({ name: 'Keeta', ticker: 'KTA', decimalPlaces: 9 }))
+	useTokenService: vi.fn(() => ({
+		tokens: [
+			{ token: 'token_a', ticker: 'TKA', balance: 100n },
+			{ token: 'token_b', ticker: 'TKB', balance: 0n }
+		],
+		getTokenMetadata: vi.fn(),
+		isLoading: false
+	})),
+	processTokenMetadata: vi.fn(),
+	useBaseTokenInfo: vi.fn(() => ({ name: 'Keeta', ticker: 'KTA', decimalPlaces: 9 }))
 }));
 
 vi.mock('~/lib/keeta-amount-utils', () => ({
-    formatKtaAmount: vi.fn(() => '10'),
-    getTokenIconFromMetadata: vi.fn(),
-    createFallbackTokenIcon: vi.fn(),
-    getBaseTokenIcon: vi.fn(),
-    getTokenIconDataUrl: vi.fn(),
-    formatTokenAmountWithCommas: vi.fn(() => '10.00'),
-    parseDecimalStringToBigInt: vi.fn(() => 10n)
+	formatKtaAmount: vi.fn(() => '10'),
+	getTokenIconFromMetadata: vi.fn(),
+	createFallbackTokenIcon: vi.fn(),
+	getBaseTokenIcon: vi.fn(),
+	getTokenIconDataUrl: vi.fn(),
+	formatTokenAmountWithCommas: vi.fn(() => '10.00'),
+	parseDecimalStringToBigInt: vi.fn(() => 10n)
 }));
 
 // Mock ui-security to bypass resolution/logic
 vi.mock('~/lib/ui-security', () => ({
-    sanitizeUserInput: vi.fn((val) => val),
-    sanitizeAndReportInput: vi.fn((val) => val),
-    detectAndReportFormTampering: vi.fn(() => false)
+	sanitizeUserInput: vi.fn((val) => val),
+	sanitizeAndReportInput: vi.fn((val) => val),
+	detectAndReportFormTampering: vi.fn(() => false)
 }));
 vi.mock('~/lib/security-monitor', () => ({
-    securityMonitor: { recordEvent: vi.fn(), logEvent: vi.fn() }
+	securityMonitor: { recordEvent: vi.fn(), logEvent: vi.fn() }
 }));
 
 vi.mock('~/lib/settings', () => ({
-    getWalletSettings: vi.fn().mockResolvedValue({ requirePasswordPerTransaction: false }),
-    saveWalletSettings: vi.fn()
+	getWalletSettings: vi.fn().mockResolvedValue({ requirePasswordPerTransaction: false }),
+	saveWalletSettings: vi.fn()
 }));
 
 // Mock sub-components
 vi.mock('@keythings/extension-ui', () => ({
-    Button: (props: any) => <button {...props}>{props.children}</button>,
-    Input: (props: any) => <input {...props} />,
-    SwapCard: (props: any) => <div data-testid="swap-card">{props.label}</div>,
-    BackButton: (props: any) => <button {...props}>Back</button>
+	Button: (props: any) => <button {...props}>{props.children}</button>,
+	Input: (props: any) => <input {...props} />,
+	SwapCard: (props: any) => <div data-testid="swap-card">{props.label}</div>,
+	BackButton: (props: any) => <button {...props}>Back</button>
 }));
 vi.mock('~/popup/components/PopupPageHeader', () => ({ PopupPageHeader: ({ title }: any) => <h1>{title}</h1> }));
 vi.mock('~/popup/components/ActionButton', () => ({ default: (props: any) => <button {...props}>{props.children}</button> }));
 
 
 describe('Swap Component', () => {
-    const mockOnNavigate = vi.fn();
+	const mockOnNavigate = vi.fn();
 
-    beforeEach(() => {
-        vi.clearAllMocks();
-        (useKeeta as any).mockReturnValue({
-            account: { publicKey: { toString: () => 'user_addr' } },
-            balance: 1000n,
-            client: {},
-            network: 'test',
-            unlockSession: vi.fn().mockResolvedValue({ success: true })
-        });
-    });
+	beforeEach(() => {
+		vi.clearAllMocks();
+		(useKeeta as any).mockReturnValue({
+			account: { publicKey: { toString: () => 'user_addr' }},
+			balance: 1000n,
+			client: {},
+			network: 'test',
+			unlockSession: vi.fn().mockResolvedValue({ success: true })
+		});
+	});
 
-    it('renders swap interface inputs', async () => {
-        render(<Swap onBack={mockOnNavigate} tokens={[]} />); // Pass required tokens prop
+	it('renders swap interface inputs', async () => {
+		render(<Swap onBack={mockOnNavigate} tokens={[]} />); // Pass required tokens prop
 
-        await waitFor(() => {
-            // Check specific text in Swap page
-            expect(screen.getByRole('heading', { name: /Swap tokens/i })).toBeInTheDocument();
-        });
-    });
+		await waitFor(() => {
+			// Check specific text in Swap page
+			expect(screen.getByRole('heading', { name: /Swap tokens/i })).toBeInTheDocument();
+		});
+	});
 });
