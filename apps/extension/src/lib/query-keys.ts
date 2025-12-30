@@ -167,5 +167,37 @@ export const queryKeys = {
 			normalizeNetworkPart(params.network),
 			normalizeStringPart(params.accountAddress),
 			normalizeStringPart(params.origin)
+		]),
+	swapTradeableTokens: (params: { network: OptionalNetwork; resolverAddress: OptionalString; fromTokens: string[] }): readonly ['keythings', 'swapTradeableTokens', NetworkPart, string, string] =>
+		([
+			'keythings',
+			'swapTradeableTokens',
+			normalizeNetworkPart(params.network),
+			normalizeStringPart(params.resolverAddress),
+			params.fromTokens.sort().join(',')
+		]),
+	resolverTokens: (params: { network: OptionalNetwork }): readonly ['keythings', 'resolverTokens', NetworkPart] =>
+		(['keythings', 'resolverTokens', normalizeNetworkPart(params.network)]),
+	resolvers: (params: { network: OptionalNetwork }): readonly ['keythings', 'resolvers', NetworkPart] =>
+		(['keythings', 'resolvers', normalizeNetworkPart(params.network)]),
+	walletSettings: (): readonly ['keythings', 'walletSettings'] =>
+		(['keythings', 'walletSettings']),
+	possibleConversions: (params: { network: OptionalNetwork; resolverAddress: OptionalString; fromToken: OptionalString }): readonly ['keythings', 'possibleConversions', NetworkPart, string, string] =>
+		([
+			'keythings',
+			'possibleConversions',
+			normalizeNetworkPart(params.network),
+			normalizeStringPart(params.resolverAddress),
+			normalizeStringPart(params.fromToken)
+		]),
+	swapEstimate: (params: { network: OptionalNetwork; resolverAddress: OptionalString; fromToken: OptionalString; toToken: OptionalString; amount: OptionalString }): readonly ['keythings', 'swapEstimate', NetworkPart, string, string, string, string] =>
+		([
+			'keythings',
+			'swapEstimate',
+			normalizeNetworkPart(params.network),
+			normalizeStringPart(params.resolverAddress),
+			normalizeStringPart(params.fromToken),
+			normalizeStringPart(params.toToken),
+			normalizeStringPart(params.amount)
 		])
 };

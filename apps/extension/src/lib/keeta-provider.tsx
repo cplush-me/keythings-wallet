@@ -706,33 +706,23 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 					ticker: finalTicker,
 					fullMetadata: tokenInfo.info.metadata
 				};
-			} else if (infoName || infoDescription) {
-				// If no metadata but we have info fields, use those
-				// Note: info.name is typically the ticker/symbol, info.description is the full name
-
-				// CHECK RESOLVER FALLBACK:
-				// Even if we have basic info, validation nodes often lack icons.
-				// If we don't have full metadata (which contains the icon), check the resolver.
+			} else {
+				// No full metadata - check resolver once for icon/full metadata
 				const resolverMetadata = await findTokenMetadataInResolvers(tokenAddress, client);
 				if (resolverMetadata) {
-					// We prefer the resolver's metadata if available, as it likely has the icon
 					return resolverMetadata;
 				}
 
-				return {
-					decimalPlaces: 0,
-					fieldType: 'decimalPlaces',
-					name: infoDescription,
-					ticker: infoName,
-					fullMetadata: ''
-				};
-			}
-
-			// If we got here, we have no metadata and no info fields.
-			// Last chance: check the resolver.
-			const resolverMetadata = await findTokenMetadataInResolvers(tokenAddress, client);
-			if (resolverMetadata) {
-				return resolverMetadata;
+				// If we have basic info fields, use those as fallback
+				if (infoName || infoDescription) {
+					return {
+						decimalPlaces: 0,
+						fieldType: 'decimalPlaces',
+						name: infoDescription,
+						ticker: infoName,
+						fullMetadata: ''
+					};
+				}
 			}
 
 		} catch (e) {
