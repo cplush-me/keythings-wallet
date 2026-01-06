@@ -8,7 +8,7 @@ If you believe you have found a security vulnerability in this project, **do not
 
 Instead, please:
 
-1. **Email the Keythings Wallet team** at `mow@keythings.xyz` with the subject line `Keythings Wallet Security Report`.
+1. **Email the Keythings Wallet team** at `info@keythings.xyz` with the subject line `Keythings Wallet Security Report`.
 2. Include the following details whenever possible:
    - A description of the issue and the components affected (browser extension, `@keetanetwork/wallet-core`, or both).
    - Steps to reproduce the issue.

@@ -20,7 +20,7 @@
     "url": "https://github.com/moww20/keythings-wallet-monorepo/issues"
   },
   "homepage": "https://github.com/moww20/keythings-wallet-monorepo#readme",
-  "author": "Keythings / Keeta Team <mow@keythings.xyz>",
+  "author": "Keythings / Keeta Team <info@keythings.xyz>",
   "workspaces": [
     "packages/*",
     "apps/mobile"
