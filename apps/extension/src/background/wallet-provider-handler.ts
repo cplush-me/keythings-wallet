@@ -3094,6 +3094,47 @@ class WalletProviderHandler {
 					break;
 				}
 
+				// CRITICAL: Allow dapps to override execution context for subsequent operations
+				// This is required for sending FROM a token account (not user account)
+				case 'updateAccounts': {
+					const overrideAccount: unknown = Reflect.get(operation, 'account');
+					const overrideSigner: unknown = Reflect.get(operation, 'signer');
+
+					tokenDebug('[TOKEN_DEBUG] updateAccounts: Processing context override', {
+						overrideAccount: typeof overrideAccount === 'string' ? overrideAccount : null,
+						overrideSigner: typeof overrideSigner === 'string' ? overrideSigner : null
+					});
+
+					const accountInstance = typeof overrideAccount === 'string'
+						? (() => {
+							try {
+								return (KeetaNet.lib.Account.fromPublicKeyString(overrideAccount));
+							} catch {
+								return (null);
+							}
+						})()
+						: null;
+
+					// Note: We use the user's signerAccount (from client.signer) as the signer
+					// since the dapp is authorizing the transaction on behalf of the token account
+
+					if (accountInstance) {
+						// The signer is the user's keyed account (client.signer) which has the correct type
+						// We use it directly to avoid type assertion issues
+						builder.updateAccounts({
+							account: accountInstance,
+							...(signerAccount ? { signer: signerAccount } : {})
+						});
+						tokenDebug('[TOKEN_DEBUG] updateAccounts: ✅ Context updated', {
+							account: overrideAccount,
+							signer: overrideSigner
+						});
+					} else {
+						tokenDebug('[TOKEN_DEBUG] updateAccounts: ⚠️ Invalid account, skipping');
+					}
+					break;
+				}
+
 				case 'setInfo': {
 					const operationOptions: unknown = Reflect.get(operation, 'options');
 					const operationInfo: unknown = Reflect.get(operation, 'info');
@@ -3252,12 +3293,19 @@ class WalletProviderHandler {
 				}
 
 				case 'send': {
-					const operationTo: unknown = Reflect.get(operation, 'to');
-					const operationToken: unknown = Reflect.get(operation, 'token');
+					// Support both key name formats: 'to'/'token' (internal) and 'toAddress'/'tokenAddress' (dapp)
+					const operationTo: unknown = Reflect.get(operation, 'to') ?? Reflect.get(operation, 'toAddress');
+					const operationToken: unknown = Reflect.get(operation, 'token') ?? Reflect.get(operation, 'tokenAddress');
 					const operationAmount: unknown = Reflect.get(operation, 'amount');
 					const operationData: unknown = Reflect.get(operation, 'data');
 					const operationExternal: unknown = Reflect.get(operation, 'external');
 					const operationExternalData: unknown = Reflect.get(operation, 'externalData');
+
+					tokenDebug('[TOKEN_DEBUG] send: Processing send operation', {
+						to: typeof operationTo === 'string' ? operationTo : null,
+						token: typeof operationToken === 'string' ? operationToken : null,
+						amount: typeof operationAmount === 'string' ? operationAmount : null
+					});
 
 					const toAccountCandidate = toAccountInstance(operationTo);
 					const toAccount: BuilderSendParams[0] | null = toAccountCandidate;
