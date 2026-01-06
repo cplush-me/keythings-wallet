@@ -56,7 +56,7 @@ It also applies when an individual is officially representing the project or its
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the project maintainers at `mow@keythings.xyz`.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the project maintainers at `info@keythings.xyz`.
 
 All complaints will be reviewed and investigated promptly and fairly. The maintainers will respect the privacy and security of the reporter.
 

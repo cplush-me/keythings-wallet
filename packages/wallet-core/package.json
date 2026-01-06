@@ -20,7 +20,7 @@
     "url": "https://github.com/moww20/keythings-wallet-monorepo/issues"
   },
   "homepage": "https://github.com/moww20/keythings-wallet-monorepo/tree/main/packages/wallet-core",
-  "author": "Keythings / Keeta Team <mow@keythings.xyz>",
+  "author": "Keythings / Keeta Team <info@keythings.xyz>",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
