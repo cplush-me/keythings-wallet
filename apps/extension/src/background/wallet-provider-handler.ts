@@ -86,7 +86,7 @@ import {
 	type NormalisedStoredSecret,
 	type StoredSecret
 } from '../lib/secure-store';
-import { applyBuilderPlan, applyBuilderPlanAsync, buildSendBundle, buildTokenSupplyDeltaBundle, quoteBuilderFee, type PermissionFlagNames } from '@keetanetwork/wallet-core';
+import { applyBuilderPlan, applyBuilderPlanAsync, buildSendBundle, buildTokenSupplyDeltaBundle, quoteBuilderFee, resolveSendPlanAccounts, type PermissionFlagNames } from '@keetanetwork/wallet-core';
 import { runBackgroundEffect } from './effect-runtime';
 import {
 	getPendingDappRequest as fetchPendingDappRequest,
@@ -288,7 +288,7 @@ type UserClientInstance = UserClientContext['client'];
 type BuilderInstance = ReturnType<UserClientInstance['initBuilder']>;
 type BuilderSetInfoParams = Parameters<BuilderInstance['setInfo']>;
 type BuilderUpdatePermissionsParams = Parameters<BuilderInstance['updatePermissions']>;
-type BuilderSendParams = Parameters<BuilderInstance['send']>;
+
 type BuilderReceiveParams = Parameters<BuilderInstance['receive']>;
 type BuilderPermissionsParam = BuilderUpdatePermissionsParams[1];
 type BuilderOptionsParam = BuilderUpdatePermissionsParams[4];
@@ -3297,41 +3297,61 @@ class WalletProviderHandler {
 					const operationTo: unknown = Reflect.get(operation, 'to') ?? Reflect.get(operation, 'toAddress');
 					const operationToken: unknown = Reflect.get(operation, 'token') ?? Reflect.get(operation, 'tokenAddress');
 					const operationAmount: unknown = Reflect.get(operation, 'amount');
-					const operationData: unknown = Reflect.get(operation, 'data');
 					const operationExternal: unknown = Reflect.get(operation, 'external');
+					// Internal fields usually used by builder but might be present
+					const operationData: unknown = Reflect.get(operation, 'data');
 					const operationExternalData: unknown = Reflect.get(operation, 'externalData');
 
-					tokenDebug('[TOKEN_DEBUG] send: Processing send operation', {
-						to: typeof operationTo === 'string' ? operationTo : null,
-						token: typeof operationToken === 'string' ? operationToken : null,
-						amount: typeof operationAmount === 'string' ? operationAmount : null
-					});
+					try {
+						// Support both key name formats: 'to'/'token' (internal) and 'toAddress'/'tokenAddress' (dapp)
+						const toAddressStr = typeof operationTo === 'string' ? operationTo.trim() : '';
+						const tokenAddressStr = typeof operationToken === 'string'
+							? operationToken.trim()
+							: (client.baseToken ? toAccountString(client.baseToken) : '') ?? '';
 
-					const toAccountCandidate = toAccountInstance(operationTo);
-					const toAccount: BuilderSendParams[0] | null = toAccountCandidate;
+						const amountStr = typeof operationAmount === 'string' || typeof operationAmount === 'number' || typeof operationAmount === 'bigint'
+							? String(operationAmount).trim()
+							: '';
 
-					const tokenAccountCandidate = toAccountInstance(operationToken);
-					// @ts-expect-error - Base token is guaranteed to be a valid token account
-					const tokenAccount: BuilderSendParams[2] = tokenAccountCandidate ?? client.baseToken;
+						if (!toAddressStr) {
+							throw (new Error('Recipient address (to) is missing or empty'));
+						}
 
-					const amountValue = toAmountString(operationAmount);
-					const externalCandidate =
-						operationData ??
-						operationExternal ??
-						operationExternalData;
-					const external: BuilderSendParams[3] =
-						typeof externalCandidate === 'string' ? externalCandidate : undefined;
+						if (!tokenAddressStr) {
+							// If we couldn't resolve base token, we can't proceed
+							throw (new Error('Token address is missing and base token could not be resolved'));
+						}
 
-					if (!toAccount || !amountValue) {
-						break;
+						tokenDebug('[TOKEN_DEBUG] send: Resolving accounts', {
+							to: toAddressStr,
+							token: tokenAddressStr,
+							amount: amountStr,
+							baseTokenAvailable: !!client.baseToken
+						});
+
+						// Use wallet-core's resolver which handles string inputs, overrides, and defaults consistently
+						const { recipient, token, amount } = resolveSendPlanAccounts({
+							toAddress: toAddressStr,
+							tokenAddress: tokenAddressStr,
+							amount: amountStr
+						});
+
+						const externalCandidate = typeof operationExternal === 'string' ? operationExternal :
+							(typeof operationData === 'string' ? operationData :
+								(typeof operationExternalData === 'string' ? operationExternalData : undefined));
+
+						builder.send(recipient, amount, token, externalCandidate);
+
+						tokenDebug('[TOKEN_DEBUG] send: ✅ Added send operation', {
+							to: typeof recipient === 'string' ? recipient : 'AccountInstance',
+							token: typeof token === 'string' ? token : 'AccountInstance',
+							amount: amount.toString()
+						});
+					} catch (e) {
+						const errorMsg = `Failed to process send operation: ${e instanceof Error ? e.message : String(e)}`;
+						tokenDebug('[TOKEN_DEBUG] send: ❌ ' + errorMsg);
+						throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, errorMsg));
 					}
-
-					builder.send(
-						toAccount,
-						BigInt(amountValue),
-						tokenAccount,
-						external
-					);
 					break;
 				}
 
@@ -4371,55 +4391,61 @@ class WalletProviderHandler {
 				}
 
 				case 'keeta_builder_publish': {
-					await this.assertOriginApproved(origin);
-					await this.ensureCapabilities(origin, pageUrl, ['transact']);
-					await this.touchOrigin(origin);
+					secureLogger.info('[BUILDER_PUBLISH] Received request', { origin, pageUrl });
+					try {
+						await this.assertOriginApproved(origin);
+						await this.ensureCapabilities(origin, pageUrl, ['transact']);
+						await this.touchOrigin(origin);
 
-					const firstParam: unknown = params[0];
-					const operationsRaw = Array.isArray(firstParam) ? firstParam : null;
-					const operations = operationsRaw ? operationsRaw.filter(isObject) : null;
-					if (!operations) {
-						throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Operations must be an array'));
-					}
+						const firstParam: unknown = params[0];
+						const operationsRaw = Array.isArray(firstParam) ? firstParam : null;
+						const operations = operationsRaw ? operationsRaw.filter(isObject) : null;
 
-					const storageRequest = this.extractStorageCreationRequestFromBuilder(operations);
-					if (storageRequest) {
-						if (storageRequest.hasUnsupportedOperations) {
-							throw (makeSerializedError(
-								KETA_ERROR_CODES.UNKNOWN_ERROR,
-								'Storage account creation via builder must be requested separately.'
-							));
+						if (!operations) {
+							throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Operations must be an array'));
 						}
 
-						secureLogger.info('[BUILDER_PUBLISH] Intercepted storage creation via builder for approval flow');
-						return ({
-							id: message.id,
-							result: await this.createKeetaStorageAccount(
-								storageRequest.name,
-								storageRequest.description,
-								storageRequest.metadata,
-								storageRequest.permissions,
-								origin,
-								pageUrl
-							)
+						secureLogger.info(`[BUILDER_PUBLISH] Request contains ${operations.length} operations`, {
+							types: operations.map(op => op.type)
 						});
-					}
 
-					const approvalPayload = await this.buildBuilderPendingRequestPayload(operations);
-					// Queue approval request for any operations that require user approval:
-					// - Send operations (transferring tokens)
-					// - Receive operations (receiving tokens)
-					// - Other operations that modify state (token creation, supply changes, permissions, etc.)
-					const requiresApproval =
-						approvalPayload.summary.hasSendOperations ||
-						approvalPayload.summary.hasReceiveOperations ||
-						approvalPayload.summary.otherOperations.length > 0;
+						const storageRequest = this.extractStorageCreationRequestFromBuilder(operations);
+						if (storageRequest) {
+							if (storageRequest.hasUnsupportedOperations) {
+								throw (makeSerializedError(
+									KETA_ERROR_CODES.UNKNOWN_ERROR,
+									'Storage account creation via builder must be requested separately.'
+								));
+							}
 
-					if (requiresApproval) {
-						await this.queueBuilderApprovalRequest(operations, origin, pageUrl, approvalPayload);
-					}
+							secureLogger.info('[BUILDER_PUBLISH] Intercepted storage creation via builder for approval flow');
+							return ({
+								id: message.id,
+								result: await this.createKeetaStorageAccount(
+									storageRequest.name,
+									storageRequest.description,
+									storageRequest.metadata,
+									storageRequest.permissions,
+									origin,
+									pageUrl
+								)
+							});
+						}
 
-					try {
+						const approvalPayload = await this.buildBuilderPendingRequestPayload(operations);
+						// Queue approval request for any operations that require user approval:
+						// - Send operations (transferring tokens)
+						// - Receive operations (receiving tokens)
+						// - Other operations that modify state (token creation, supply changes, permissions, etc.)
+						const requiresApproval =
+							approvalPayload.summary.hasSendOperations ||
+							approvalPayload.summary.hasReceiveOperations ||
+							approvalPayload.summary.otherOperations.length > 0;
+
+						if (requiresApproval) {
+							await this.queueBuilderApprovalRequest(operations, origin, pageUrl, approvalPayload);
+						}
+
 						// For token creation flows, we need to compute blocks first to extract the account
 						// Check if this is a token creation flow (has generateIdentifier with TOKEN algorithm)
 						const hasTokenGeneration = operations.some(
@@ -4561,13 +4587,13 @@ class WalletProviderHandler {
 							}
 						});
 					} catch (error) {
-						secureLogger.error('[BUILDER_PUBLISH] Failed to publish builder:', error);
+						secureLogger.error('[BUILDER_PUBLISH] ❌ Request failed:', error);
 						if (isSerializedError(error)) {
 							throw (error);
 						}
 						throw (makeSerializedError(
 							KETA_ERROR_CODES.UNKNOWN_ERROR,
-							error instanceof Error ? error.message : 'Failed to publish builder'
+							error instanceof Error ? error.message : 'Unexpected error during builder publish'
 						));
 					}
 				}
