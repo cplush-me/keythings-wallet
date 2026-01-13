@@ -1264,6 +1264,7 @@ export interface UserClientBootstrapResult {
 export interface CreateUserClientOptions {
 	accountIndex?: number;
 	expectedAccountAddress?: string;
+	trustedCAs?: string[];
 }
 
 /**
@@ -1287,8 +1288,8 @@ export async function createUserClientForSeed(
 			if (testAddress === options.expectedAccountAddress) {
 				const account = testAccount;
 				const accountAddress = testAddress;
-				const client = KeetaNet.UserClient.fromNetwork(network, account);
-
+				// @ts-expect-error - trustedCAs is supported at runtime but missing from SDK types
+				const client = KeetaNet.UserClient.fromNetwork(network, account, { trustedCAs: options.trustedCAs });
 				return ({
 					client,
 					account,
@@ -1301,8 +1302,8 @@ export async function createUserClientForSeed(
 
 	const account = await accountFromSeed(seed, options.accountIndex ?? 0);
 	const accountAddress = Account.toPublicKeyString(account);
-	const client = KeetaNet.UserClient.fromNetwork(network, account);
-
+	// @ts-expect-error - trustedCAs is supported at runtime but missing from SDK types
+	const client = KeetaNet.UserClient.fromNetwork(network, account, { trustedCAs: options.trustedCAs });
 	return ({
 		client,
 		account,

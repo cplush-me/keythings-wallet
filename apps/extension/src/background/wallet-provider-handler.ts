@@ -563,6 +563,12 @@ const toAcceptedPermissions = (value: unknown): BuilderPermissionsParam | undefi
 		return (value);
 	}
 
+	// Handle plain arrays of permission strings (e.g., ['OWNER'] or [])
+	// This is the format commonly used by dapps and wizard.ts
+	if (isPermissionFlagArray(value)) {
+		return (new KeetaNet.lib.Permissions(value));
+	}
+
 	if (isObject(value)) {
 		const base = Reflect.get(value, 'base');
 		if (isObject(base)) {
@@ -2811,6 +2817,7 @@ class WalletProviderHandler {
 
 		let generatedAccount: AccountReferenceData | null = null;
 		let tokenGenerationDetected = false;
+		let currentAccountContext: AccountInstance | null = null;
 
 		for (let i = 0; i < operations.length; i++) {
 			const rawOperation = operations[i];
@@ -3125,6 +3132,7 @@ class WalletProviderHandler {
 							account: accountInstance,
 							...(signerAccount ? { signer: signerAccount } : {})
 						});
+						currentAccountContext = accountInstance;
 						tokenDebug('[TOKEN_DEBUG] updateAccounts: ✅ Context updated', {
 							account: overrideAccount,
 							signer: overrideSigner
@@ -3288,7 +3296,7 @@ class WalletProviderHandler {
 						? toBuilderBlockOptions(operationOptions, generatedAccount)
 						: undefined;
 
-					builder.updatePermissions(accountCandidate, permissions, tokenCandidate ?? undefined, method, options);
+					builder.updatePermissions(accountCandidate, permissions, tokenCandidate ?? currentAccountContext ?? undefined, method, options);
 					break;
 				}
 
