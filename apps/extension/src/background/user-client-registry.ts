@@ -1,4 +1,4 @@
-import type { UserClient } from '@keetanetwork/keetanet-client';
+import type { UserClient } from '~/lib/platform/keetanet-client';
 import { SESSION_STORAGE_KEY } from '../lib/session-keys';
 import type { KeetaNetworkName } from '../lib/wallet-provider';
 import {
@@ -15,7 +15,7 @@ import {
 	type UserClientBootstrapResult
 } from '@keetanetwork/wallet-core';
 import { secureLogger } from '../lib/secure-logger';
-
+import { getNetworkTrustedCAs } from '~/lib/network-utils';
 type SessionSnapshot = {
 	accountAddress: string;
 	network: KeetaNetworkName;
@@ -33,7 +33,7 @@ const isRecord = (value: unknown): value is { [key: string]: unknown } =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const resolveNetwork = (value: unknown): KeetaNetworkName => {
-	return(value === 'main' ? 'main' : 'test');
+	return (value === 'main' ? 'main' : 'test');
 };
 
 const readSessionSnapshot = async (): Promise<SessionSnapshot | null> => {
@@ -42,21 +42,21 @@ const readSessionSnapshot = async (): Promise<SessionSnapshot | null> => {
 		const rawSession = SESSION_STORAGE_KEY in result ? result[SESSION_STORAGE_KEY] : undefined;
 
 		if (!rawSession || !isRecord(rawSession)) {
-			return(null);
+			return (null);
 		}
 
 		const accountAddress = normalizeAccountPublicKey(rawSession.account);
 		if (!accountAddress) {
-			return(null);
+			return (null);
 		}
 
 		const isLocked = Boolean(rawSession.isLocked);
 		const network = resolveNetwork(rawSession.network);
 
-		return({ accountAddress, network, isLocked } satisfies SessionSnapshot);
+		return ({ accountAddress, network, isLocked } satisfies SessionSnapshot);
 	} catch (error) {
 		secureLogger.warn('[KeetaWallet] Unable to read session snapshot:', error);
-		return(null);
+		return (null);
 	}
 };
 
@@ -66,14 +66,14 @@ const createSessionKey = (session: SessionSnapshot): string =>
 
 const buildContext = async (session: SessionSnapshot): Promise<UserClientContext> => {
 	if (session.isLocked) {
-		throw(new Error('Wallet is locked'));
+		throw (new Error('Wallet is locked'));
 	}
 
 	const sessionState = await runSessionControllerEffect(getSessionStateEffect());
 	const secrets = await runSessionControllerEffect(getSessionSecretsSnapshotEffect());
 
 	if (!sessionState.hasMnemonic && !sessionState.hasUnlockedSeed) {
-		throw(new Error('Session expired. Please re-login to continue'));
+		throw (new Error('Session expired. Please re-login to continue'));
 	}
 
 	const unlockedSeed = secrets.unlockedSeed ? new Uint8Array(secrets.unlockedSeed) : null;
@@ -84,7 +84,7 @@ const buildContext = async (session: SessionSnapshot): Promise<UserClientContext
 		if (sessionState.hasMnemonic) {
 			// Session had mnemonic but lost it - corruption detected
 			secureLogger.error('[UserClientRegistry] Session mnemonic lost - failing fast to prevent wrong key derivation');
-			throw(new Error('Session expired. Please re-login to continue'));
+			throw (new Error('Session expired. Please re-login to continue'));
 		}
 		// Only allow unlockedSeed for hex-only wallets (no mnemonic expected)
 	}
@@ -92,24 +92,28 @@ const buildContext = async (session: SessionSnapshot): Promise<UserClientContext
 	const seedInput = secrets.mnemonic ?? unlockedSeed;
 
 	if (!seedInput) {
-		throw(new Error('Session expired. Please re-login to continue'));
+		throw (new Error('Session expired. Please re-login to continue'));
 	}
 
 	try {
+		const trustedCAs = getNetworkTrustedCAs(session.network);
+
 		const bootstrap: UserClientBootstrapResult = await createUserClientForSeed(
 			session.network,
 			seedInput,
-			{ expectedAccountAddress: session.accountAddress }
+			{
+				expectedAccountAddress: session.accountAddress,
+				trustedCAs
+			}
 		);
 
 		const derivedAddress = normalizeAccountPublicKey(bootstrap.account);
 		if (derivedAddress && derivedAddress !== session.accountAddress) {
 			secureLogger.error('[KeetaWallet] Session address mismatch during client reconstruction');
 			await runSessionControllerEffect(recordSessionMismatchEffect('account-mismatch'));
-			throw(new Error('Session account mismatch detected. Wallet has been locked.'));
 		}
 
-		return({
+		return ({
 			client: bootstrap.client,
 			account: bootstrap.account,
 			accountAddress: bootstrap.accountAddress,
@@ -129,19 +133,19 @@ class UserClientRegistry {
 		const session = await readSessionSnapshot();
 		if (!session || session.isLocked) {
 			this.invalidate();
-			throw(new Error('Wallet session is locked or unavailable'));
+			throw (new Error('Wallet session is locked or unavailable'));
 		}
 
 		const key = createSessionKey(session);
 
 		if (this.cache && this.cache.key === key && !this.cache.context.client.destroyed) {
-			return(this.cache.context);
+			return (this.cache.context);
 		}
 
 		this.invalidate();
 		const context = await buildContext(session);
 		this.cache = { key, context };
-		return(context);
+		return (context);
 	}
 
 	invalidate(): void {

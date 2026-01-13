@@ -10,7 +10,7 @@ import {
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
 import { secureLogger } from '../lib/secure-logger';
 import { accountFromSeed } from '../lib/keeta-sdk-service';
-import { mapNetworkToSDK } from '../lib/network-utils';
+import { mapNetworkToSDK, getNetworkTrustedCAs } from '../lib/network-utils';
 import { makeMessagingServiceLayer, syncMessagesEffect } from '../lib/messaging-service-effect';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { runBackgroundEffect } from './effect-runtime';
@@ -93,7 +93,11 @@ const messageSyncEffect = (): Effect.Effect<void> =>
 		}
 
 		const client = yield* Effect.try({
-			try: () => UserClient.fromNetwork(mapNetworkToSDK(network), account),
+			try: () => {
+				const trustedCAs = getNetworkTrustedCAs(network);
+				// @ts-expect-error - trustedCAs is supported at runtime but missing from SDK types
+				return (UserClient.fromNetwork(mapNetworkToSDK(network), account, { trustedCAs }));
+			},
 			catch: (cause) => cause
 		}).pipe(
 			Effect.catchAll(() => Effect.succeed(null))
