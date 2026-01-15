@@ -1268,6 +1268,14 @@ export interface CreateUserClientOptions {
 }
 
 /**
+ * Extended options for UserClient that include properties missing from SDK types
+ * but supported at runtime.
+ */
+interface ExtendedUserClientOptions extends NonNullable<Parameters<typeof KeetaNet.UserClient.fromNetwork>[2]> {
+	trustedCAs?: string[];
+}
+
+/**
  * Create a UserClient and derived account for a given network and seed.
  *
  * When expectedAccountAddress is provided, this will search a small range of
@@ -1288,8 +1296,8 @@ export async function createUserClientForSeed(
 			if (testAddress === options.expectedAccountAddress) {
 				const account = testAccount;
 				const accountAddress = testAddress;
-				// @ts-expect-error - trustedCAs is supported at runtime but missing from SDK types
-				const client = KeetaNet.UserClient.fromNetwork(network, account, { trustedCAs: options.trustedCAs });
+				// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+				const client = KeetaNet.UserClient.fromNetwork(network, account, { trustedCAs: options.trustedCAs } as ExtendedUserClientOptions);
 				return ({
 					client,
 					account,
@@ -1302,8 +1310,8 @@ export async function createUserClientForSeed(
 
 	const account = await accountFromSeed(seed, options.accountIndex ?? 0);
 	const accountAddress = Account.toPublicKeyString(account);
-	// @ts-expect-error - trustedCAs is supported at runtime but missing from SDK types
-	const client = KeetaNet.UserClient.fromNetwork(network, account, { trustedCAs: options.trustedCAs });
+	// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+	const client = KeetaNet.UserClient.fromNetwork(network, account, { trustedCAs: options.trustedCAs } as ExtendedUserClientOptions);
 	return ({
 		client,
 		account,
