@@ -53,7 +53,7 @@ import {
 import { useTokenService, processTokenMetadata, useBaseTokenInfo } from '~/lib/token-service';
 import type { TokenFieldType, TokenRow } from '~/types/token';
 import { getActiveWalletName } from '~/lib/wallet-info';
-import { getContacts, type ContactRecord } from '~/lib/contacts';
+import { getContacts, type ContactRecord } from '~/features/contacts/model';
 import {
 	detectAndReportFormTampering,
 	sanitizeAndReportInput,

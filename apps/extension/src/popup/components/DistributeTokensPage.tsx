@@ -4,7 +4,7 @@ import { Button, Input } from '@keythings/extension-ui';
 import ActionButton from './ActionButton';
 import { formatSupplyAmount } from '~/lib/token-supply';
 import { parseDecimalStringToBigInt } from '~/lib/keeta-amount-utils';
-import { getContacts, type ContactRecord } from '~/lib/contacts';
+import { getContacts, type ContactRecord } from '~/features/contacts/model';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
 import { useTokenService, processTokenMetadata, type TokenFieldType } from '~/lib/token-service';
 import { formatTokenAmountWithCommas } from '~/lib/keeta-amount-utils';

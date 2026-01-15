@@ -1,14 +1,14 @@
-﻿import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
 
 import type { UserClient } from '~/lib/platform/keetanet-client';
 import type { ConversationCacheDB } from '../lib/db';
 import { Search, MessageSquare, Users, Loader2 } from 'lucide-react';
 import { Button } from '@keythings/extension-ui';
-import { getContacts, type ContactRecord } from '~/lib/contacts';
+import { getContacts, type ContactRecord } from '~/features/contacts/model';
 import { useContactProfile } from '~/lib/profile-cache';
 import { useUserClient } from '~/lib/use-user-client';
-import { timeAgo } from '~/lib/history-types';
+import { timeAgo } from '~/features/history/model';
 import { isEncryptedMemo } from '~/lib/messaging-crypto';
 import { sendRuntimeMessage } from '../lib/runtime-messaging';
 import {

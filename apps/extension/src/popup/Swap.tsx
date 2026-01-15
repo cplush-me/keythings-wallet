@@ -33,7 +33,7 @@ import {
 	setSwapField,
 	resetSwapForm,
 	type SwapReviewData as StoreSwapReviewData
-} from '~/lib/swap-form-store';
+} from '~/features/swap/model';
 import { useSwapTradeableTokens } from '~/lib/use-swap-tradeable-tokens';
 import { useResolverTokens } from '~/lib/use-resolver-tokens';
 import { createFxClient, asFxToken } from '~/lib/swap-utils';

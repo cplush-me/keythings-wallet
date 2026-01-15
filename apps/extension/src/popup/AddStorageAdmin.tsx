@@ -6,7 +6,7 @@ import { secureLogger } from '~/lib/secure-logger';
 import ActionButton from './components/ActionButton';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
 import { validateKeetaAddress } from '~/lib/input-validation';
-import { getContacts, getContactNetworkIconUrl, type ContactRecord } from '~/lib/contacts';
+import { getContacts, getContactNetworkIconUrl, type ContactRecord } from '~/features/contacts/model';
 import { applyBuilderPlan, buildUpdatePermissionsBundle } from '@keetanetwork/wallet-core';
 import {
 	detectAndReportFormTampering,

@@ -138,7 +138,7 @@ bun run build
 
 ### Monorepo Layout
 
-```text
+```
 ├── apps/
 │   ├── extension/       # Browser Extension (MV3)
 │   └── mobile/          # Mobile App (Expo/React Native)
@@ -149,6 +149,63 @@ bun run build
 ├── tests/               # Shared Test Suites (E2E, Security)
 └── config/              # Shared Configurations (ESLint, TS, Vite)
 ```
+
+### Extension Architecture (Feature-Sliced Design)
+
+The browser extension follows **Feature-Sliced Design (FSD)** methodology for organizing code by feature rather than technical layer. This approach improves maintainability, reduces coupling, and makes the codebase more navigable.
+
+#### FSD Layer Structure
+
+```
+apps/extension/src/
+├── app/                    # App layer - initialization and providers
+│   ├── App.tsx             # App wrapper with QueryClientProvider, KeetaProvider, error boundary
+│   └── index.ts
+├── entities/               # Domain entities - core business models
+│   ├── session/            # Session management and authentication state
+│   ├── wallet/             # Wallet accounts and key management
+│   ├── network/            # Network configuration and switching
+│   ├── token/              # Token metadata and balance tracking
+│   ├── storage/            # Storage accounts and permissions
+│   ├── profile/            # User profiles and contact information
+│   ├── messaging/          # Messaging and conversation handling
+│   └── user/               # User preferences and settings
+├── features/               # Feature slices - self-contained business logic
+│   ├── auth/               # Authentication state, store, and actions
+│   ├── tokens/             # Token row components and token management store
+│   ├── swap/               # Swap form state, store, and trading logic
+│   ├── history/            # History types, normalization, and optimistic entries
+│   ├── contacts/           # Contact CRUD operations and v1→v2 migration
+│   ├── storage/            # Storage types, creation, and access control
+│   ├── messaging/          # MessagingService, sync, and conversations
+│   └── send/               # Send form state, store, and form actions
+├── pages/                  # Page wrappers - re-export components from popup/
+├── widgets/                # Reusable UI components
+│   ├── PopupShell/         # Main popup container
+│   ├── BottomNavbar/       # Navigation bar
+│   ├── SlideUpPanel/       # Slide-up modal panel
+│   ├── ActionButton/       # Primary action button
+│   └── NetworkStatusBanner/# Network indicator banner
+├── shared/                 # Shared utilities
+│   ├── lib/                # Utility functions (cn, safe-parse, formatting)
+│   ├── config/             # Application configuration
+│   └── ui/                 # Re-exports from @keythings/extension-ui
+└── popup/                  # Legacy popup components (being migrated to FSD)
+```
+
+#### Import Conventions
+
+The extension uses path aliases configured in `tsconfig.json`:
+
+- `~/*` resolves to `apps/extension/src/*`
+- Features are imported from their FSD location:
+  ```typescript
+  // Before (legacy)
+  import { getContacts } from '~/lib/contacts';
+
+  // After (FSD)
+  import { getContacts } from '~/features/contacts/model';
+  ```
 
 ## Tech Stack & Architecture
 
