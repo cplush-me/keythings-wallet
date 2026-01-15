@@ -133,3 +133,7 @@ docs/security/*fuzz-results.json
 # Catch any test log files created in root (should go to temp/)
 /*.txt
 /*.log
+
+# Agent-specific metadata and task state
+.gemini/
+AGENTS.MD
