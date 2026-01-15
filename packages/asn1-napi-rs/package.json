@@ -44,6 +44,8 @@
 		"make:test": "make test",
 		"make:clean": "make clean",
 		"make:do-bench": "make do-bench",
+		"make:doc": "make doc",
+		"test": "cargo test && bun run ava",
 		"make:distclean": "make distclean"
 	},
 	"devDependencies": {
