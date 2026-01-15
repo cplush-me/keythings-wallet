@@ -42,7 +42,13 @@ export default function DeveloperStackPage() {
                 <strong>Build & Tooling:</strong> Vite + Bun, with Vitest, Playwright, and security suites for testing
               </li>
               <li>
-                <strong>Keeta Integration:</strong> @keetanetwork/keetanet-client and @keetanetwork/wallet-core
+                <strong>Keeta Integration:</strong>
+                <ul className="list-disc pl-5 mt-1 space-y-1 text-sm text-muted-foreground">
+                  <li><code>@keetanetwork/keetanet-client</code> & <code>@keetanetwork/wallet-core</code></li>
+                  <li><code>@keetanetwork/currency-info</code> & <code>@keetanetwork/anchor</code></li>
+                  <li><a href="https://github.com/KeetaNetwork/asn1-napi-rs" target="_blank" className="hover:text-foreground underline decoration-border mx-1">asn1-napi-rs</a> (Performance)</li>
+                  <li><a href="https://github.com/KeetaNetwork/eslint-config-typescript" target="_blank" className="hover:text-foreground underline decoration-border mx-1">eslint-config-typescript</a></li>
+                </ul>
               </li>
             </ul>
           </AlertDescription>
