@@ -137,3 +137,4 @@ docs/security/*fuzz-results.json
 # Agent-specific metadata and task state
 .gemini/
 AGENTS.MD
+GEMINI.md
