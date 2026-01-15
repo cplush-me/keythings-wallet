@@ -97,6 +97,7 @@ export default [
 		ignores: [
 			'dist/**',
 			'apps/extension/dist/**',
+			'apps/docs/**',
 			'node_modules/**',
 			'packages/wallet-core/dist/**'
 		]
