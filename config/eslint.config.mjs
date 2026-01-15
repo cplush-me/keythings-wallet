@@ -84,7 +84,8 @@ const baseConfig = {
 				'../packages/mobile-ui/tsconfig.json',
 				'../packages/wallet-core/tsconfig.eslint.json',
 				'../packages/wallet-core/tsconfig.tests.json',
-				'../packages/extension-ui/tsconfig.json'
+				'../packages/extension-ui/tsconfig.json',
+				'../packages/asn1-napi-rs/tsconfig.json'
 			],
 			tsconfigRootDir: __dirname
 		}
@@ -129,7 +130,7 @@ export default [
 		}
 	},
 	{
-		files: ['tests/**/*.{ts,tsx}', '**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'],
+		files: ['tests/**/*.{ts,tsx}', '**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}', '**/*/benchmark/*.ts'],
 		languageOptions: {
 			parser: tsParser,
 			parserOptions: {
@@ -137,7 +138,8 @@ export default [
 				sourceType: 'module',
 				project: [
 					path.join(__dirname, '..', 'tsconfig.eslint.json'),
-					path.join(__dirname, '..', 'packages/wallet-core/tsconfig.tests.json')
+					path.join(__dirname, '..', 'packages/wallet-core/tsconfig.tests.json'),
+					path.join(__dirname, '..', 'packages/asn1-napi-rs/tsconfig.json')
 				],
 				tsconfigRootDir: __dirname
 			},
@@ -377,6 +379,18 @@ export default [
 			globals: {
 				...globals.node
 			}
+		}
+	},
+	{
+		files: ['packages/asn1-napi-rs/**/*.ts'],
+		rules: {
+			'@typescript-eslint/no-unsafe-assignment': 'off',
+			'@typescript-eslint/no-unsafe-member-access': 'off',
+			'@typescript-eslint/no-unsafe-call': 'off',
+			'@typescript-eslint/no-unsafe-argument': 'off',
+			'@typescript-eslint/no-explicit-any': 'off',
+			'@typescript-eslint/no-base-to-string': 'off',
+			'@typescript-eslint/consistent-type-assertions': 'off'
 		}
 	},
 	{

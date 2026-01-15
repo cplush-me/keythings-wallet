@@ -22,9 +22,8 @@ export function getNetworkTrustedCAs(network: KeetaNetworkName): string[] | unde
 	try {
 		const sdkNetwork = mapNetworkToSDK(network);
 		// Create a minimal client to extract network configuration
-		// @ts-expect-error - null account is used for temporary config extraction
 		const tempClient = UserClient.fromNetwork(sdkNetwork, null);
-		const config = getDefaultResolverConfig(tempClient);      		if (config && 'trustedCAs' in config && Array.isArray(config.trustedCAs)) {
+		const config = getDefaultResolverConfig(tempClient); if (config && 'trustedCAs' in config && Array.isArray(config.trustedCAs)) {
 			return (config.trustedCAs);
 		}
 	} catch {

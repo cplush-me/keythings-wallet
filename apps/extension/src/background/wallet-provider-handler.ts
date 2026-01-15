@@ -4070,6 +4070,22 @@ class WalletProviderHandler {
 					return ({ id: message.id, result: await this.signMessage(messageToSign, origin, pageUrl) });
 				}
 
+				case 'keeta_signBlock': {
+					await this.assertOriginApproved(origin);
+					const blockData: unknown = params[0];
+					if (!isObject(blockData)) {
+						throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Block data parameter is required and must be an object'));
+					}
+
+					await this.ensureCapabilities(origin, pageUrl, ['sign']);
+					const capabilityToken = this.extractCapabilityToken(params[1]);
+					await this.requireCapabilityToken(origin, 'sign', capabilityToken);
+
+					// Serialize block to JSON string and sign it
+					const blockString = JSON.stringify(blockData);
+					return ({ id: message.id, result: await this.signMessage(blockString, origin, pageUrl) });
+				}
+
 				case 'keeta_requestCapabilities': {
 					await this.assertOriginApproved(origin);
 					const requested = this.parseRequestedCapabilities(params[0]);

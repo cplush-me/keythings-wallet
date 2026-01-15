@@ -39,6 +39,7 @@
   },
   "dependencies": {
     "@keetanetwork/keetanet-client": "0.14.12",
+    "@keetanetwork/asn1-napi-rs": "file:../asn1-napi-rs",
     "@noble/ciphers": "^2.1.1",
     "@noble/curves": "^2.0.1",
     "@noble/hashes": "^2.0.1",
