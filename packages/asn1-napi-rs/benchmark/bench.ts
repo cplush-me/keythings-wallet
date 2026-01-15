@@ -6,7 +6,7 @@ import { ASN1toJS, JStoASN1, type ASN1AnyJS } from '../utils/helpers';
 async function run() {
 
 	const TEST_BLOCK_BASE64 =
-    'MIHWAgEAAgIByAIBexgTMjAyMjA2MjIxODE4MDAuMjEwWgQiAALE/SPerrujysUeJZetilu60VeOZ29M3vyUsjGPdqagsgQguP6a3fMrNmLVzXptmUh0I8Otu5S3fX4PWWBDbWxEd+IwLDAqAgEABCIAA8GUaJ5YXCd7B46iRMLXMtmmPOW5v3MD2DK+so3K1BuRAgEKAkEA66ba0QK07zVrshYkOF3cOaW61T1ckn9QymeSBE+yE7EJPDnrN6g54KxBaAjRVFlT3iZe4qTtQfXRoCkhoCgzqg=='
+		'MIHWAgEAAgIByAIBexgTMjAyMjA2MjIxODE4MDAuMjEwWgQiAALE/SPerrujysUeJZetilu60VeOZ29M3vyUsjGPdqagsgQguP6a3fMrNmLVzXptmUh0I8Otu5S3fX4PWWBDbWxEd+IwLDAqAgEABCIAA8GUaJ5YXCd7B46iRMLXMtmmPOW5v3MD2DK+so3K1BuRAgEKAkEA66ba0QK07zVrshYkOF3cOaW61T1ckn9QymeSBE+yE7EJPDnrN6g54KxBaAjRVFlT3iZe4qTtQfXRoCkhoCgzqg=='
 	const TEST_BLOCK_ASN1 = new Uint8Array([
 		0x30, 0x81, 0xd6, 0x02, 0x01, 0x00, 0x02, 0x02, 0x01, 0xc8, 0x02, 0x01,
 		0x7b, 0x18, 0x13, 0x32, 0x30, 0x32, 0x32, 0x30, 0x36, 0x32, 0x32, 0x31,
@@ -29,7 +29,7 @@ async function run() {
 		0xaa
 	]).buffer
 
-	const TEST_DATA: (ASN1AnyJS | lib.ASN1OID | lib.ASN1ContextTag | lib.ASN1BitString | lib.ASN1Set)[] = [
+	const TEST_DATA: ASN1AnyJS[] = [
 		-1n,
 		-0xffffffn,
 		-0x7fffffn,
