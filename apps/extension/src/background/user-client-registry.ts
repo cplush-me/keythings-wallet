@@ -15,7 +15,7 @@ import {
 	type UserClientBootstrapResult
 } from '@keetanetwork/wallet-core';
 import { secureLogger } from '../lib/secure-logger';
-import { getNetworkTrustedCAs } from '~/lib/network-utils';
+import { getNetworkTrustedCAs } from '../lib/network-utils';
 type SessionSnapshot = {
 	accountAddress: string;
 	network: KeetaNetworkName;

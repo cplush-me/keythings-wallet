@@ -58,10 +58,6 @@
     "clean:all": "rimraf apps/extension/dist && rimraf dist && rimraf node_modules/.vite && rimraf node_modules/.cache",
     "postinstall": "bun run hooks:install"
   },
-  "simple-git-hooks": {
-    "pre-commit": "bun run lint && bun x vitest --config ./config/vitest.config.ts run tests/unit",
-    "pre-push": "bun run lint && bun x vitest --config ./config/vitest.config.ts run tests/integration"
-  },
   "overrides": {
     "crypto-js": "4.2.0",
     "form-data": "4.0.4",
@@ -73,7 +69,11 @@
     "zod-validation-error": "3.4.0",
     "aria-query": "5.3.2"
   },
-  "devDependencies": {
+  "simple-git-hooks": {
+    "pre-commit": "bun run lint && bun x vitest --config ./config/vitest.config.ts run tests/unit",
+    "pre-push": "bun run lint && bun x vitest --config ./config/vitest.config.ts run tests/integration"
+  },
+  "dependencies": {
     "@crxjs/vite-plugin": "2.2.0",
     "@eslint/js": "9.17.0",
     "@noble/hashes": "2.0.1",
@@ -123,9 +123,9 @@
     "whatwg-fetch": "3.6.20"
   },
   "dependencies": {
-    "@keetanetwork/anchor": "0.0.33",
-    "@keetanetwork/currency-info": "1.2.5",
-    "@keetanetwork/keetanet-client": "0.14.12",
+    "@keetanetwork/anchor": "^0.0.37",
+    "@keetanetwork/currency-info": "^1.2.5",
+    "@keetanetwork/keetanet-client": "0.14.13",
     "@keetanetwork/wallet-core": "0.0.1",
     "@keythings/extension-ui": "workspace:*",
     "@noble/ciphers": "^2.1.1",
