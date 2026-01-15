@@ -212,8 +212,8 @@ export default function IntroductionPage() {
         </p>
         <p>
           For questions or feedback about Keythings Wallet, email{' '}
-          <a href="mailto:mow@keythings.xyz" className="text-accent-gradient hover:underline">
-            mow@keythings.xyz
+          <a href="mailto:info@keythings.xyz" className="text-accent-gradient hover:underline">
+            info@keythings.xyz
           </a>
           .
         </p>
