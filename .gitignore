@@ -138,3 +138,4 @@ docs/security/*fuzz-results.json
 .gemini/
 AGENTS.MD
 GEMINI.md
+.vercel

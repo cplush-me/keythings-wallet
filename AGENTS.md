@@ -11,130 +11,260 @@ This repo builds a security-first browser extension wallet. Optimize for safety 
 5. **No remote code**: no `eval`, `new Function`, remote script loading, or HTML injection without sanitization; keep CSP strict.
 6. **Validate untrusted data**: use Zod for all external data (RPC/API responses, user input, storage reads, and messages).
 
-## Engineering Rules
+## Build, Lint, and Test Commands
 
-- **Build discipline**: run `bun run build` exactly once per change (only rerun if it failed and you fixed the failure).
-- **Zero-tolerance linting**: fix lint errors/warnings immediately; do not continue until clean.
-- **No bypasses**: do not use `// eslint-disable` or `// @ts-ignore`.
-- **No locale casing**: do not use `toLocaleLowerCase()` / `toLocaleUpperCase()`; use `.toLowerCase()` / `.toUpperCase()`.
+### Core Commands
+```bash
+bun run lint              # Lint all source files
+bun run lint:fix          # Lint and auto-fix issues
+bun run typecheck         # Run TypeScript type checking
+bun run build             # Build wallet-core, then extension
+bun run build:debug       # Build with debug flags and WASM support
+bun run check             # Run lint + typecheck
+```
 
-## Input Validation & Parsing (Mandatory)
+### Testing
+```bash
+bun run test              # Full test suite (unit, e2e, security, audit)
+bun run test:watch        # Watch mode for unit/integration tests
+bun run test:coverage     # Run tests with coverage report
+bun run test:ci           # CI-mode test run with coverage
 
-- Use Zod schemas + `.safeParse()` for all untrusted inputs.
-- Do not call `JSON.parse()` in application code; use `safeParseJson` / `safeParseJsonSimple` from `~/lib/safe-json` with Zod schemas.
-- Try/catch is only for I/O (fetch/storage/extension APIs) and truly unexpected runtime failures; validate outputs after success.
+# Single test file
+bun vitest run tests/unit/store/keeta-store.test.ts
+bun vitest run tests/integration/session-manager.test.ts
+
+# Single test by name
+bun vitest run -t "should encrypt and decrypt mnemonic"
+
+# Security tests
+bun run security:comprehensive   # Core security tests
+bun run security:advanced        # Advanced security suites
+bun run security:crypto          # Cryptographic security tests
+bun run security:ui              # UI/UX security tests
+bun run security:fuzz            # Fuzzing tests
+bun run security:all             # All security tests
+bun run security:memory-safe     # Memory safety tests
+bun run security:pentest         # Penetration testing suite
+```
+
+### Dependency Audits
+```bash
+bun run audit                 # Audit dependencies
+bun run audit:deps            # Detailed dependency audit
+bun run check:bundle          # Check bundle size
+```
+
+### Cleanup
+```bash
+bun run clean:build          # Remove build artifacts
+bun run clean:all            # Remove all generated files
+```
+
+## Code Style Guidelines
+
+### Formatting
+- **Indentation**: Tabs, not spaces
+- **Semicolons**: Never use (ASI)
+- **Trailing commas**: Never
+- **Quotes**: Single quotes
+- **Arrow functions**: Parentheses around parameters
+- **Object spacing**: Space inside curly braces, no space for nested objects
+
+```typescript
+// Correct
+const add = (a: number, b: number): number => a + b;
+
+interface User {
+	id: string;
+	name: string;
+	profile?: {
+		email: string;
+		avatar: string;
+	};
+}
+
+// Incorrect
+const add = (a,b) => { return a + b; };
+```
+
+### Imports
+- Use TypeScript `import type` for type-only imports
+- Use path aliases (`~/` for extension, `@keetanetwork/wallet-core` for wallet-core)
+- Never import from `@keetanetwork/keetanet-client` or `@keetanetwork/anchor` directly
+- Use shared UI primitives from `@keythings/extension-ui`, not third-party UI kits
+
+```typescript
+import type { User, Session } from '~/lib/types';
+import { useUIStore } from '~/stores/ui-store';
+import { Button, Input } from '@keythings/extension-ui';
+```
+
+### Type Definitions
+- **No type assertions**: Use `as const`, type guards, or Zod validation instead
+- **Consistent-type-imports**: Use `import type` for types
+- **Array types**: Use `Array<T>` syntax, not `T[]`
+- **Index signatures**: Use `Record<K, V>` or index signatures, not plain objects
+
+```typescript
+// Correct
+const user = { id: '1', name: 'Alice' } as const;
+const users: Array<User> = [];
+const config: Record<string, Config> = {};
+
+// Incorrect
+const user = { id: '1', name: 'Alice' } as User;
+const users: User[] = [];
+const config: { [key: string]: Config } = {};
+```
+
+### Naming Conventions
+- **CamelCase** for variables, functions, methods
+- **PascalCase** for types, interfaces, classes, enums
+- **SCREAMING_SNAKE_CASE** for constants
+- **Prefix unused parameters** with `_ignore` (e.g., `_ignore: void`)
+- **No locale casing**: Use `.toLowerCase()` / `.toUpperCase()`, not locale variants
+
+```typescript
+const MAX_RETRY_COUNT = 3;
+interface WalletState {}
+function encryptPrivateKey(key: string, _ignore: void): Uint8Array {}
+const formatted = value.toUpperCase();
+```
+
+### Error Handling (Effect TS v3)
+- **Never use `throw`**: Errors are values in the `Failure` channel
+- **Use `Effect.try` / `Effect.tryPromise`** for fallible operations
+- **Prefer `Effect.gen`** for readable async flows
+- **Annotate complex Effects**: `Effect<Success, Failure, Requirements>`
+- **Redact errors**: Never log raw errors containing secrets
+
+```typescript
+const fetchBalance = (address: string): Effect<BigInt, WalletError, KeetaSdkService> =>
+	Effect.gen(function* () {
+		const sdk = yield* KeetaSdkService;
+		const balance = yield* Effect.tryPromise(() => sdk.getBalance(address));
+		return balance;
+	});
+```
+
+### Input Validation
+- **Use Zod** for all untrusted inputs (RPC responses, user input, storage reads, messages)
+- **Never use `JSON.parse()` directly**: Use `safeParseJson()` / `safeParseJsonSimple()`
+- **Validate at boundaries**: Validate messages, API responses, and storage reads
+
+```typescript
+import { safeParseJson } from '~/lib/safe-json';
+import { z } from 'zod';
+
+const UserSchema = z.object({
+	id: z.string(),
+	name: z.string(),
+});
+
+const result = safeParseJson(raw, UserSchema);
+if (!result.success) {
+	return Effect.fail(new ValidationError(result.error));
+}
+```
+
+### React Components
+- **Use shared primitives** from `@keythings/extension-ui`
+- **No raw `<button>`/`<input>`/`<textarea>`** in popup code
+- **Use Tailwind tokens** (`text-text`, `bg-surface`) instead of inline `var(...)`
+- **Prefer Zustand** over `useState` for shared state
+
+```typescript
+import { Button, Input } from '@keythings/extension-ui';
+import { useUIStore } from '~/stores/ui-store';
+
+export const SettingsForm = () => {
+	const theme = useUIStore(s => s.theme);
+	return <Input placeholder="Username" />;
+};
+```
 
 ## Effect TS v3 Coding Standard
 
-Prefer Effect patterns for async operations, error handling, and resource management.
-
-### Error Handling
-- **No throwing**: Never use `throw`. Avoid `try/catch` in application logic.
-- Use `Effect.try` or `Effect.tryPromise` to wrap fallible operations. Errors are values tracked in the `Failure` channel.
-- Keep Zod at message/API boundaries; map `safeParse` failures into typed Effect errors.
-- Use `Effect.catchAllDefect` to handle unexpected runtime errors and log them securely.
-
-### Generator Syntax
-- **Prefer `Effect.gen`**: Use generator syntax (`yield*`) for readable async flows:
-  ```typescript
-  const fetchBalance = (address: string) => Effect.gen(function* () {
-    const sdk = yield* KeetaSdkService;
-    const balance = yield* Effect.tryPromise(() => sdk.getBalance(address));
-    return balance;
-  });
-  ```
-
 ### Dependency Injection via Layers
-- Define services as `Context.Tag` instead of hardcoding imports.
-- Provide all external dependencies (blockchain APIs, storage, extension APIs) via `Effect.provide(Layer)`.
+- Define services as `Context.Tag`
+- Provide external dependencies via `Effect.provide(Layer)`
+
+```typescript
+const KeetaSdkService = Context.Tag<KeetaSdk>();
+
+const LiveKeetaSdk: Layer<KeetaSdkService, never> = Layer.effect(
+	KeetaSdkService,
+	Effect.gen(function* () {
+		const sdk = yield* Effect.tryPromise(() => createKeetaSdk());
+		return sdk;
+	}),
+);
+```
 
 ### Robustness Patterns
-- **Retries**: Add `.pipe(Effect.retry(Schedule...))` to network/blockchain calls.
-- **Timeouts**: Use `Effect.timeout` for external calls to prevent UI hangs.
-- **Concurrency**: Use `Effect.all` with `{ concurrency: "inherit" }` or explicit limits for batched operations.
-- **Scoped Resources**: Use `Effect.scoped` and finalizers for lifecycle cleanup (e.g., session lock, cache wipe).
+- **Retries**: Add `.pipe(Effect.retry(Schedule...))` for network calls
+- **Timeouts**: Use `Effect.timeout` to prevent UI hangs
+- **Concurrency**: Use `Effect.all` with `{ concurrency: "inherit" }`
+- **Scoped resources**: Use `Effect.scoped` for lifecycle cleanup
 
-### Security-Critical Patterns
-- **Guaranteed cleanup with `acquireRelease`**: For secrets (seeds, keys), use `Effect.acquireRelease` to ensure cleanup runs even on failure or interruption:
-  ```typescript
-  const withSeed = Effect.acquireRelease(
-    loadSeed(),
-    (seed) => Effect.sync(() => seed.fill(0)) // Zero the buffer
-  );
-  ```
-- **Uninterruptible cleanup**: Wrap critical cleanup in `Effect.uninterruptible` to prevent partial wipes.
-- **Secret zeroing**: Always zero `Uint8Array` buffers in finalizers before releasing references.
-- **Redact errors**: Map failures through `secureLogger` before logging; never expose raw error objects containing secrets.
+```typescript
+const withSession = Effect.acquireRelease(
+	openSession(),
+	(session) => Effect.sync(() => session.close()),
+);
+```
 
-### Type Explicitness
-- Annotate complex Effects: `Effect<Success, Failure, Requirements>` for self-documenting code during security audits.
+### Security-Critical Cleanup
+- **Guaranteed cleanup**: Use `Effect.acquireRelease` for secrets
+- **Uninterruptible cleanup**: Wrap in `Effect.uninterruptible`
+- **Zero buffers**: Always zero `Uint8Array` buffers in finalizers
+
+```typescript
+const withSeed = Effect.acquireRelease(
+	loadSeed(),
+	(seed) => Effect.uninterruptible(Effect.sync(() => seed.fill(0))),
+);
+```
 
 ## Zustand State Management
 
-Use Zustand for React state management instead of scattered `useState` calls.
-
 ### Stores
-- **`keeta-store.ts`**: Core app state (client, account, network, session). Uses `subscribeWithSelector`.
-- **`ui-store.ts`**: Shared UI state (toasts, modals, loading, theme). Uses `subscribeWithSelector` + `persist`.
+- **`keeta-store.ts`**: Core app state (client, account, network, session)
+- **`ui-store.ts`**: Shared UI state (toasts, modals, loading, theme)
 
 ### Usage
-- Use selectors to minimize re-renders: `useUIStore((s) => s.theme)`
-- Use exported actions: `showToast('Done!', 'success')`, `setTheme('dark')`
+- Use selectors to minimize re-renders: `useUIStore(s => s.theme)`
+- Use exported actions: `showToast('Done!', 'success')`
 
-### CAUTION: Security Exclusions
-The following **MUST** remain outside Zustand persist:
+### Security Exclusions (Never Persist)
 - Seeds, mnemonics, private keys
 - Session tokens
 - Encrypted payloads
-- Any data handled by `sessionManager` or `secure-store`
+- Any data from `sessionManager` or `secure-store`
 
-Only non-sensitive UI preferences may use the `persist` middleware.
+## Extension Wallet Security Model
 
-## Extension Wallet Security Model (Must Follow)
+### Context Boundaries
+- Never expose secrets to `window`, DOM, or page JS
+- Keep secrets in background/service worker
+- No new `permissions` / `host_permissions` without justification
 
-### Context & Permission Boundaries
+### Messaging
+- Validate all messages with Zod at receiving boundary
+- Verify sender via extension APIs, not user-provided `origin`
+- Allowlist message types; reject unknown messages
 
-- Assume webpages are hostile. Never expose secrets to `window`, DOM, or page JS.
-- Avoid adding new `permissions` / `host_permissions` / `externally_connectable` entries. If unavoidable, document why and keep it minimal.
-- Treat manifest/CSP changes as security-critical and call them out explicitly in review.
+### Storage
+- Never store raw secrets unencrypted
+- Avoid `localStorage` / `chrome.storage.sync` for secrets
+- Use IndexedDB for extension caches; validate on read
 
-### Messaging (Background <-> UI/CS/Inpage)
+### Crypto
+- Use `crypto.getRandomValues` for security randomness
+- Do not implement crypto primitives; use WebCrypto or existing paths
 
-- Validate message payloads with Zod at the receiving boundary.
-- Verify the sender: do not rely on a user-provided `origin` field; use extension APIs/sender metadata.
-- Require an allowlist of message types and explicit handlers; unknown messages must be rejected.
-- Never forward arbitrary inpage requests to privileged actions (signing, key access, permissions) without explicit allowlists and validation.
-
-### Storage & Caching
-
-- Never store raw mnemonics/private keys unencrypted.
-- Do not put secrets in `localStorage` or `chrome.storage.sync`.
-- Persistent caches should be owned by the background/service worker (not inpage/content scripts).
-- If you cache data for the extension, prefer IndexedDB for persistence, and treat cached data as untrusted on read (validate + version/TTL when appropriate).
-
-### Crypto Hygiene
-
-- Use `crypto.getRandomValues` for randomness (never `Math.random` for security decisions).
-- Do not implement cryptography primitives; use existing, reviewed code paths and WebCrypto where the repo already does.
-
-### Dependency Hygiene
-
-- Minimize new dependencies; treat crypto/auth/storage/network dependencies as security-critical.
-- When changing dependencies, run `bun run audit` and review changelogs for security-impacting changes.
-
-### Network Safety
-
-- Never send secrets off-device.
-- Treat all RPC/API responses as untrusted and validate with Zod before use.
-
-## UI Conventions (When Touching UI)
-
-- Use shared primitives from `src/components/ui` instead of ad-hoc elements.
-- Avoid hardcoded strings; use i18n keys.
-
-## Commands After Every Change (Mandatory)
-
-Run these when the implementation is ready:
+## Commands After Every Change
 
 ```bash
 bun run lint
@@ -146,8 +276,8 @@ bun run build
 
 - [ ] `bun run lint` passes (no warnings/errors)
 - [ ] `bun run typecheck` passes
-- [ ] `bun run build` passes (built once; rerun only if fixing build failures)
-- [ ] `bun run audit` shows no high-severity vulnerabilities (when changing deps)
+- [ ] `bun run build` passes (built once)
+- [ ] `bun run audit` shows no high-severity vulnerabilities
 - [ ] All cross-context messages validated and sender-checked
 - [ ] No new permissions/host permissions without justification
 - [ ] No secrets logged or stored unsafely
