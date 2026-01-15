@@ -100,16 +100,29 @@ export default function IntroductionPage() {
                 )}
               </div>
               <div className="flex flex-col gap-1">
-                {(section.children || []).map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="inline-flex items-center justify-between rounded-md px-2 py-1 text-xs text-foreground/80 hover:text-foreground hover:bg-foreground/5 transition-colors"
-                  >
-                    <span>{item.label}</span>
-                  </Link>
-                ))}
-              </div>
+                  {(section.children || []).map((item) => {
+                    if (item.children) {
+                      return item.children.map((child) => (
+                        <Link
+                          key={child.href}
+                          href={child.href}
+                          className="inline-flex items-center justify-between rounded-md px-2 py-1 text-xs text-foreground/80 hover:text-foreground hover:bg-foreground/5 transition-colors"
+                        >
+                          <span>{child.label}</span>
+                        </Link>
+                      ))
+                    }
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className="inline-flex items-center justify-between rounded-md px-2 py-1 text-xs text-foreground/80 hover:text-foreground hover:bg-foreground/5 transition-colors"
+                      >
+                        <span>{item.label}</span>
+                      </Link>
+                    )
+                  })}
+                </div>
             </section>
           ))}
         </div>
