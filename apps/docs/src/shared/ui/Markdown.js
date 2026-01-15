@@ -37,7 +37,9 @@ export default function Markdown({ children, className = "" }) {
           pre: ({ children }) => <>{children}</>,
           code: CodeRenderer,
           table: ({ node, ...props }) => (
-            <table className="w-full border-collapse border border-white/20" {...props} />
+            <div className="w-full overflow-x-auto my-4 rounded-lg border border-white/10">
+              <table className="w-full border-collapse min-w-max" {...props} />
+            </div>
           ),
           th: ({ node, ...props }) => (
             <th className="border border-white/20 px-4 py-2 text-left text-foreground font-semibold" {...props} />
