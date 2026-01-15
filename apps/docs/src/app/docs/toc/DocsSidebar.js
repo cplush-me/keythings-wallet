@@ -21,7 +21,7 @@ export default function DocsSidebar() {
   }, [pathname])
 
   return (
-    <aside className="w-full max-w-[70vw] shrink-0">
+    <aside className="w-full max-w-[70vw] shrink-0 font-sans">
       <div className="space-y-1">
         <Accordion type="multiple" defaultValue={defaultValue} className="w-full space-y-1">
           {docsItems.map((section) => (
@@ -35,7 +35,7 @@ export default function DocsSidebar() {
                     if (item.children) {
                       return (
                         <div key={item.label} className="mt-2 mb-1">
-                          <div className="px-2 py-1 text-[11px] font-semibold text-foreground/40 uppercase tracking-wider">
+                          <div className="px-2 py-1 text-[11px] font-semibold text-foreground/40 uppercase tracking-wider font-sans">
                             {item.label}
                           </div>
                           <div className="space-y-0.5 pl-3 border-l border-foreground/10 ml-2">
@@ -45,7 +45,7 @@ export default function DocsSidebar() {
                                 <Link
                                   key={child.href}
                                   href={child.href}
-                                  className={`block px-2 py-1.5 rounded-md text-[13px] transition-colors ${
+                                  className={`block px-2 py-1.5 rounded-md text-[13px] transition-colors font-sans ${
                                     active
                                       ? "bg-accent/10 text-foreground font-medium"
                                       : "text-foreground/60 hover:text-foreground/90 hover:bg-foreground/5"
@@ -64,7 +64,7 @@ export default function DocsSidebar() {
                       <Link
                         key={item.href}
                         href={item.href}
-                        className={`block px-2 py-1.5 rounded-md text-[13px] transition-colors ${
+                        className={`block px-2 py-1.5 rounded-md text-[13px] transition-colors font-sans ${
                           active
                             ? "bg-accent/10 text-foreground font-medium"
                             : "text-foreground/60 hover:text-foreground/90 hover:bg-foreground/5"
