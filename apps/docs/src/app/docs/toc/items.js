@@ -1,4 +1,3 @@
-// Hierarchical structure used for sidebar, breadcrumbs, and next/prev
 export const docsItems = [
 	{
 		label: "User Guide",
@@ -53,41 +52,7 @@ export const docsItems = [
 			{ href: "/docs/contributing/reviewer-quickstart", label: "Reviewer Quickstart", description: "Checklist for reviewing extension and wallet-core changes." },
 			{ href: "/docs/contributing/release-manager-quickstart", label: "Release Manager Quickstart", description: "Checklist for preparing and shipping releases." }
 		]
-	},
-	{
-		label: "Internal",
-		children: [
-			{ href: "/docs/internal/mobile-wallet-core-plan", label: "Mobile Wallet Core Plan", description: "Roadmap and architecture for mobile wallet-core implementation." },
-			{
-				label: "Security",
-				children: [
-					{ href: "/docs/internal/security/hardening-plan", label: "Hardening Plan", description: "Security hardening roadmap and implementation details." },
-					{ href: "/docs/internal/security/branch-protection", label: "Branch Protection", description: "Git branch protection rules and CI/CD security." },
-					{ href: "/docs/internal/security/security-event-logging", label: "Security Event Logging", description: "Audit logging for security-relevant events." }
-				]
-			},
-			{
-				label: "Architecture Decisions",
-				children: [
-					{ href: "/docs/internal/adr/011-feature-sliced-design", label: "011: Feature-Sliced Design", description: "FSD architecture for extension UI organization." },
-					{ href: "/docs/internal/adr/010-effect-ts-adoption", label: "010: Effect TS Adoption", description: "Error handling with Effect TS." },
-					{ href: "/docs/internal/adr/009-popup-css-budget", label: "009: Popup CSS Budget", description: "CSS constraints for extension popup." },
-					{ href: "/docs/internal/adr/008-platform-wrapper-import-boundary", label: "008: Platform Wrapper Import Boundary", description: "Platform abstraction boundaries." },
-					{ href: "/docs/internal/adr/007-session-storage-persistence", label: "007: Session Storage Persistence", description: "Session management strategy." },
-					{ href: "/docs/internal/adr/006-permissive-csp-for-endpoints", label: "006: Permissive CSP for Endpoints", description: "Content Security Policy for RPC endpoints." },
-					{ href: "/docs/internal/adr/005-permissive-host-permissions", label: "005: Permissive Host Permissions", description: "Host permission requirements analysis." },
-					{ href: "/docs/internal/adr/004-broad-content-script-injection", label: "004: Broad Content Script Injection", description: "Content script injection strategy." },
-					{ href: "/docs/internal/adr/003-permission-and-capability-model", label: "003: Permission and Capability Model", description: "dApp permission system design." },
-					{ href: "/docs/internal/adr/002-network-provider-selection", label: "002: Network Provider Selection", description: "Network provider selection approach." },
-					{ href: "/docs/internal/adr/001-storage-secrets-and-indexeddb", label: "001: Storage, Secrets, and IndexedDB", description: "Secure storage architecture." },
-					{ href: "/docs/internal/adr/000-template", label: "000: ADR Template", description: "Template for new Architecture Decision Records." }
-				]
-			}
-		]
 	}
 ]
 
-// Flattened list for next/prev ordering
 export const flatDocs = docsItems.flatMap(section => section.children)
-
-
