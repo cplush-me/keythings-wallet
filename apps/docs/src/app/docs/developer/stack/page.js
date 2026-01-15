@@ -30,6 +30,12 @@ export default function DeveloperStackPage() {
                 <strong>State:</strong> Zustand + KeetaProvider for wallet/session state
               </li>
               <li>
+                <strong>Data Fetching:</strong> TanStack Query for caching and server state
+              </li>
+              <li>
+                <strong>Functional Core:</strong> Effect-TS for robust error handling and async flows
+              </li>
+              <li>
                 <strong>Validation:</strong> Zod schemas for runtime validation of all external inputs
               </li>
               <li>
