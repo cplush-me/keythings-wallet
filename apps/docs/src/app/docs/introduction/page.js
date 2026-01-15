@@ -131,8 +131,8 @@ export default function IntroductionPage() {
         <p>Keythings Wallet focuses on wallet security and usability with these key capabilities:</p>
         <ul>
           <li><strong>Non-Custodial Architecture</strong>: Your private keys never leave your device—stored securely in the extension's isolated environment.</li>
-          <li><strong>Identity & Compliance (KYC)</strong>: Built-in support for verifying your identity with trusted providers to access regulated services.</li>
-          <li><strong>Native Swaps & Bridging</strong>: Swap tokens directly via the FX aggregator and bridge assets from Base to Keeta using the Anchor protocol.</li>
+          <li><strong>Identity & Compliance</strong>: Certificate-based identity system with support for future KYC provider integration.</li>
+          <li><strong>Token Swaps</strong>: Swap tokens directly within the wallet interface.</li>
           <li><strong>Storage Management</strong>: Create and manage decentralized storage accounts for dApps directly from the wallet.</li>
           <li><strong>Keeta SDK Integration</strong>: Native integration with the official Keeta SDK for seamless blockchain interactions.</li>
           <li><strong>Multi-Network Support</strong>: Connect to multiple Keeta Network environments including mainnet, testnet, and custom RPC endpoints.</li>

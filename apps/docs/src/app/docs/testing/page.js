@@ -24,10 +24,10 @@ export default function TestingOverviewPage() {
             <code>bun run test</code> — runs unit, integration, e2e, manifest validation, and all security
             suites together.
           </li>
-          <li><code>bun run test:unit</code> — fast unit tests.</li>
-          <li><code>bun run test:integration</code> — integration tests for cross-module behavior.</li>
+          <li><code>bun vitest run</code> — unit tests via Vitest (fast, watch mode with <code>--watch</code>).</li>
           <li><code>bun run test:e2e</code> — Playwright-based end-to-end tests for the extension.</li>
           <li><code>bun run lint</code> — static analysis and linting.</li>
+          <li><code>bun run typecheck</code> — TypeScript type checking.</li>
           <li><code>bun run build</code> — production build (run once per change set).</li>
           <li>
             <code>bun run security</code> — primary security entrypoint; runs all security suites (via
