@@ -52,6 +52,14 @@ const resolveAccountIndex = (seed: Uint8Array, targetAddress: string): number | 
 	return (undefined);
 };
 
+/**
+ * Extended options for UserClient that include properties missing from SDK types
+ * but supported at runtime.
+ */
+interface ExtendedUserClientOptions extends NonNullable<Parameters<typeof UserClient.fromNetwork>[2]> {
+	trustedCAs?: string[];
+}
+
 const messageSyncEffect = (): Effect.Effect<void> =>
 	Effect.gen(function* () {
 		const state = yield* getSessionStateEffect();
@@ -95,8 +103,8 @@ const messageSyncEffect = (): Effect.Effect<void> =>
 		const client = yield* Effect.try({
 			try: () => {
 				const trustedCAs = getNetworkTrustedCAs(network);
-				// @ts-expect-error - trustedCAs is supported at runtime but missing from SDK types
-				return (UserClient.fromNetwork(mapNetworkToSDK(network), account, { trustedCAs }));
+				// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+				return (UserClient.fromNetwork(mapNetworkToSDK(network), account, { trustedCAs } as ExtendedUserClientOptions));
 			},
 			catch: (cause) => cause
 		}).pipe(
