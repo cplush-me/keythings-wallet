@@ -2,8 +2,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 export const metadata = {
   title: "Wallet Capabilities — Keythings Wallet Docs",
-  description: "Understanding Keythings Wallet's simplified capability system for dApp connections.",
-  alternates: { canonical: "/docs/developer/wallet-capabilities" },
+  description: "Understanding Keythings Wallet's capability system for dApp connections.",
+  alternates: { canonical: "/docs/developer/wallet-capabilities" }
 }
 
 export default function WalletCapabilitiesPage() {
@@ -11,16 +11,24 @@ export default function WalletCapabilitiesPage() {
     <div className="rounded-2xl p-6">
       <h1 className="text-2xl font-semibold tracking-tight mb-3">Wallet Capabilities</h1>
       <div className="docs-prose">
-        <p><em>Keythings Wallet uses a simplified two-tier capability system that makes dApp connections clear and secure.</em></p>
+        <p><em>Keythings Wallet uses a granular capability system that makes dApp connections clear and secure.</em></p>
 
         <h2>Overview</h2>
         <p>
-          Unlike complex permission systems that can confuse users, Keythings Wallet uses a streamlined approach with just two connection types:
+          Keythings Wallet implements a four-capability permission system. Each capability grants specific, limited access:
         </p>
         <ul>
-          <li><strong>Read + Transact (Default):</strong> Full access for interactive dApps</li>
-          <li><strong>Read-Only:</strong> Limited access for viewing-only applications</li>
+          <li><strong>read</strong> — View wallet data, account balances, transaction history, and network information</li>
+          <li><strong>sign</strong> — Sign messages and operations without broadcasting</li>
+          <li><strong>transact</strong> — Send transactions and interact with smart contracts</li>
+          <li><strong>network</strong> — Switch or add custom networks</li>
         </ul>
+
+        <h2>Common Permission Combinations</h2>
+        <p>Most dApps use one of these common patterns:</p>
+
+        <h3>Default: read + transact</h3>
+        <p>The default connection type provides read access and transaction capability.</p>
 
         <h2>Default Connection: Read + Transact</h2>
         <p>
@@ -37,7 +45,7 @@ export default function WalletCapabilitiesPage() {
           <Alert>
             <AlertTitle>Allow localhost:3000 to send transactions and view your wallet data.</AlertTitle>
             <AlertDescription>
-              Approving grants this site read and transaction access to your wallet. Only continue if you trust this website.
+              Approving grants this site read and transact access to your wallet. Only continue if you trust this website.
             </AlertDescription>
           </Alert>
         </div>
@@ -51,13 +59,13 @@ export default function WalletCapabilitiesPage() {
           <li>Any interactive dApp that needs to send transactions</li>
         </ul>
 
-        <h2>Read-Only Connection</h2>
+        <h2>Read-Only Access</h2>
         <p>
-          Some applications only need to view wallet information without the ability to send transactions. This provides:
+          Some applications only need to view wallet information. Request just the 'read' capability:
         </p>
         <ul>
           <li><strong>Read Access:</strong> View wallet data, account balances, transaction history, and network information</li>
-          <li><strong>No Transact Access:</strong> Cannot send transactions or sign operations</li>
+          <li><strong>No Signing:</strong> Cannot sign messages or send transactions</li>
         </ul>
 
         <h3>Connection Dialog</h3>
@@ -66,7 +74,7 @@ export default function WalletCapabilitiesPage() {
           <Alert>
             <AlertTitle>Allow localhost:3000 to view your wallet data.</AlertTitle>
             <AlertDescription>
-              Approving grants this site read-only access to your wallet address. Only continue if you trust this website.
+              Approving grants this site read-only access to your wallet. Only continue if you trust this website.
             </AlertDescription>
           </Alert>
         </div>
@@ -88,9 +96,9 @@ export default function WalletCapabilitiesPage() {
             <div className="mb-3 text-sm font-semibold text-foreground/80">Implementation Examples</div>
             <Tabs defaultValue="default" className="w-full">
               <TabsList>
-                <TabsTrigger value="default">Default</TabsTrigger>
+                <TabsTrigger value="default">Default (read + transact)</TabsTrigger>
                 <TabsTrigger value="read">Read-only</TabsTrigger>
-                <TabsTrigger value="full">Explicit</TabsTrigger>
+                <TabsTrigger value="explicit">Explicit (all capabilities)</TabsTrigger>
               </TabsList>
               <TabsContent value="default" className="mt-3">
 {`const provider = getKeetaProvider()
@@ -102,49 +110,70 @@ const accounts = await provider.requestAccounts()
 await provider.requestCapabilities(['read'])
 const accounts = await provider.requestAccounts()`}
               </TabsContent>
-              <TabsContent value="full" className="mt-3">
+              <TabsContent value="explicit" className="mt-3">
 {`const provider = getKeetaProvider()
-await provider.requestCapabilities(['read', 'transact'])
+await provider.requestCapabilities(['read', 'sign', 'transact', 'network'])
 const accounts = await provider.requestAccounts()`}
               </TabsContent>
             </Tabs>
           </div>
         </div>
 
+        <h2>Capability Reference</h2>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-hairline">
+              <th className="text-left py-2">Capability</th>
+              <th className="text-left py-2">Grants</th>
+              <th className="text-left py-2">Example Use</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="border-b border-hairline/50">
+              <td className="py-2 font-mono text-accent">read</td>
+              <td className="py-2">View balances, history, network info</td>
+              <td className="py-2">Portfolio trackers, analytics</td>
+            </tr>
+            <tr className="border-b border-hairline/50">
+              <td className="py-2 font-mono text-accent">sign</td>
+              <td className="py-2">Sign messages without broadcasting</td>
+              <td className="py-2">Message signing, authentication</td>
+            </tr>
+            <tr className="border-b border-hairline/50">
+              <td className="py-2 font-mono text-accent">transact</td>
+              <td className="py-2">Send transactions, call contracts</td>
+              <td className="py-2">DeFi, NFT minting, transfers</td>
+            </tr>
+            <tr>
+              <td className="py-2 font-mono text-accent">network</td>
+              <td className="py-2">Switch or add custom networks</td>
+              <td className="py-2">Multi-chain dApps, testing</td>
+            </tr>
+          </tbody>
+        </table>
+
         <h2>Security Benefits</h2>
-        <p>The simplified capability system provides several security advantages:</p>
+        <p>The capability system provides several security advantages:</p>
         <ul>
-          <li><strong>Clear Permissions:</strong> Users understand exactly what they're granting</li>
-          <li><strong>Reduced Confusion:</strong> No complex permission matrices to navigate</li>
-          <li><strong>Principle of Least Privilege:</strong> Read-only option for applications that don't need transaction access</li>
+          <li><strong>Granular Permissions:</strong> Users grant exactly what your dApp needs</li>
+          <li><strong>Principle of Least Privilege:</strong> Request only capabilities you use</li>
           <li><strong>Transparent Dialogs:</strong> Connection approval clearly states what permissions are being granted</li>
+          <li><strong>Capability Expiration:</strong> Capabilities expire to limit exposure</li>
         </ul>
 
         <h2>Best Practices</h2>
         <ul>
-          <li><strong>Use Default Connection:</strong> Most dApps should use the default read+transact connection</li>
-          <li><strong>Request Read-Only When Appropriate:</strong> Use read-only for portfolio trackers and analytics tools</li>
-          <li><strong>Handle Capability Expiration:</strong> Implement proper error handling for expired capabilities</li>
-          <li><strong>Refresh Capabilities:</strong> Proactively refresh capabilities before they expire</li>
+          <li><strong>Request Minimum Capabilities:</strong> Only request what your dApp actually needs</li>
+          <li><strong>Handle Capability Errors:</strong> Implement proper error handling for denied capabilities</li>
+          <li><strong>Refresh Before Expiry:</strong> Proactively refresh capabilities before they expire</li>
           <li><strong>User Education:</strong> Explain to users what permissions your dApp needs and why</li>
-        </ul>
-
-        <h2>Migration from Complex Systems</h2>
-        <p>
-          If you're migrating from a more complex permission system, the transition is straightforward:
-        </p>
-        <ul>
-          <li><strong>Replace Complex Permissions:</strong> Map your existing permissions to either read+transact or read-only</li>
-          <li><strong>Update UI Text:</strong> Use the simplified permission descriptions in your dApp</li>
-          <li><strong>Test Both Modes:</strong> Ensure your dApp works with both connection types</li>
-          <li><strong>Update Documentation:</strong> Reflect the simplified system in your user guides</li>
         </ul>
 
         <div className="not-prose mt-4">
           <Alert>
             <AlertTitle>Remember</AlertTitle>
             <AlertDescription>
-              The goal is to make wallet connections as clear and secure as possible. The simplified capability system achieves this by reducing complexity while maintaining security.
+              The capability system makes wallet connections granular and secure. Request only the capabilities your dApp needs, and handle permission denials gracefully.
             </AlertDescription>
           </Alert>
         </div>

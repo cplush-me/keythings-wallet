@@ -45,41 +45,27 @@ export default function UsingTheWalletPage() {
 
         <h2>Identity Verification (KYC)</h2>
         <p>
-          Version 0.5.0 introduces integrated Identity Verification to help you access regulated services on the Keeta Network.
+          The wallet includes a certificate system for on-chain identity verification. This feature is designed to support
+          future integration with KYC providers for accessing regulated services on the Keeta Network.
         </p>
         <ol>
           <li>Navigate to the <strong>Certificates</strong> section in the wallet menu.</li>
           <li>Select <strong>Add Certificate</strong> to begin the flow.</li>
-          <li>Choose your <strong>Country/Region</strong> from the supported list.</li>
-          <li>Select a <strong>Verification Provider</strong> (e.g., Synaps, SumSub).</li>
-          <li>Complete the verification steps on the provider&apos;s secure website.</li>
+          <li>Complete the verification steps as required.</li>
         </ol>
         <p>
           Once verified, your certificate will be issued on-chain. You can track the status (Pending, Completed) directly within the wallet.
-          The wallet will automatically poll for updates, so you can close the popup and check back later.
         </p>
 
         <h2>Token Swaps</h2>
         <p>
-          You can swap tokens directly within the wallet using the built-in FX aggregator, which finds the best rates across available liquidity pools.
+          You can swap tokens directly within the wallet using the built-in swap interface.
         </p>
         <ol>
           <li>Click the <strong>Swap</strong> icon in the main dashboard action bar.</li>
           <li>Select the <strong>Sell</strong> token (paying) and the <strong>Buy</strong> token (receiving).</li>
           <li>Enter the amount you wish to swap. The wallet will automatically estimate the exchange rate and network fees.</li>
           <li>Review the quote and click <strong>Swap</strong> to confirm.</li>
-        </ol>
-
-        <h2>Cross-Chain Bridging (Anchor)</h2>
-        <p>
-          Keythings Wallet supports the <strong>Asset Movement Anchor</strong> protocol for bridging assets from other chains (like Base) to Keeta.
-        </p>
-        <h3>Depositing from Base</h3>
-        <ol>
-          <li>Go to the <strong>Receive</strong> tab.</li>
-          <li>Switch to the <strong>Anchor (Base &lt;-&gt; KTA)</strong> sub-tab.</li>
-          <li>You will see a deposit address specifically for bridging funds from the Base network.</li>
-          <li>Send assets to this address from your Base wallet. The funds will be automatically bridged and credited to your Keeta account.</li>
         </ol>
 
         <h2>Storage Accounts</h2>

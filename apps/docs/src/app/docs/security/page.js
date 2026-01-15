@@ -61,8 +61,8 @@ export default function SecurityPage() {
         <ol>
           <li><strong>Generation:</strong> A 256-bit entropy buffer produced via <code>crypto.getRandomValues</code> is mapped to
             a BIP-39 mnemonic. Optional imports validate checksum and wordlist membership.</li>
-          <li><strong>Derivation:</strong> User-provided passwords are stretched with Argon2id (64&nbsp;MiB memory, 6 iterations,
-            parallelism 2) to yield an encryption key.</li>
+          <li><strong>Derivation:</strong> User-provided passwords are stretched with Argon2id (32&nbsp;MiB memory, 2 iterations,
+            parallelism 1) to yield an encryption key.</li>
           <li><strong>Encryption at Rest:</strong> The mnemonic/seed is wrapped with AES-GCM (96-bit nonce, 256-bit key) and
             persisted to extension storage alongside metadata (salt, iterations, version).</li>
           <li><strong>Unlock:</strong> On unlock, the encrypted blob is decrypted inside the service worker and loaded into
@@ -77,7 +77,7 @@ export default function SecurityPage() {
           code={`// Key lifecycle (conceptual excerpt)
 async function createVault(password: string, mnemonic = generateMnemonic(256)) {
   const salt = crypto.getRandomValues(new Uint8Array(16))
-  const masterKey = await argon2id(password, { salt, memoryMiB: 64, iterations: 6, parallelism: 2 })
+  const masterKey = await argon2id(password, { salt, memoryMiB: 32, iterations: 2, parallelism: 1 })
   const encrypted = await aesGcmEncrypt(masterKey, mnemonic)
   await storage.set({ encrypted, salt, version: VAULT_VERSION })
   return unlock(password)
@@ -197,8 +197,8 @@ if (!rateLimiter.allow(origin)) {
           <li><strong>Threat model:</strong> Review the architecture and threat model documents under <code>docs/</code> in the wallet
             repository. They outline trust boundaries, attacker assumptions, and mitigations.</li>
           <li><strong>Test evidence:</strong> Automated suites cover crypto helpers, permission guards, and session policies. Run
-            <code>pnpm test</code> (or <code>pnpm test --filter extension</code>) to view coverage reports.</li>
-          <li><strong>Static analysis:</strong> ESLint security rules and TypeScript strict mode execute via <code>pnpm lint</code>.
+            <code>bun vitest run</code> to view coverage reports.</li>
+          <li><strong>Static analysis:</strong> ESLint security rules and TypeScript strict mode execute via <code>bun run lint</code>.
             Review CI logs for enforcement details.</li>
           <li><strong>Configuration review:</strong> Inspect Manifest V3 permissions, CSP, and host allowlists in the build output
             directory before releasing.</li>
@@ -275,14 +275,13 @@ if (!rateLimiter.allow(origin)) {
         <ul>
           <li>Validate all inputs before sending requests to <code>window.keeta</code>.</li>
           <li>Display complete transaction payloads to users to maintain transparency.</li>
-          <li>Leverage <code>keeta_simulateTransaction</code> to preflight complex interactions.</li>
           <li>Keep dependencies patched and monitor upstream advisories.</li>
         </ul>
 
         <h4>Security Reviews</h4>
         <ul>
           <li>Perform peer review on wallet integration code paths.</li>
-          <li>Use static analysis tooling and run <code>pnpm lint</code> before release.</li>
+          <li>Use static analysis tooling and run <code>bun run lint</code> before release.</li>
           <li>Document assumptions and edge cases in the integration runbooks.</li>
           <li>Engage with the Keythings security team for coordinated audits.</li>
         </ul>
@@ -294,8 +293,8 @@ if (!rateLimiter.allow(origin)) {
         <ul>
           <li>
             <strong>Email:</strong>{' '}
-            <a href="mailto:mow@keythings.xyz" className="text-accent-gradient hover:underline">
-              mow@keythings.xyz
+            <a href="mailto:support@keythings.xyz" className="text-accent-gradient hover:underline">
+              support@keythings.xyz
             </a>
           </li>
           <li><strong>PGP:</strong> Public key fingerprint published in <code>SECURITY.md</code> (rotate annually).</li>
