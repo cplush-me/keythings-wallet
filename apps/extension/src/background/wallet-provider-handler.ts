@@ -294,6 +294,20 @@ type BuilderPermissionsParam = BuilderUpdatePermissionsParams[1];
 type BuilderOptionsParam = BuilderUpdatePermissionsParams[4];
 type AccountInstance = ReturnType<typeof KeetaNet.lib.Account.fromPublicKeyString>;
 
+type ExtendedBuilderOptions = NonNullable<BuilderOptionsParam> & {
+	account?: AccountInstance;
+	signer?: AccountInstance;
+};
+
+type ExtendedSetInfoParams = BuilderSetInfoParams[0] & {
+	supply?: bigint;
+	multisigQuorum?: bigint;
+	defaultPermission?: InstanceType<typeof KeetaNet.lib.Permissions>;
+	name?: string;
+	description?: string;
+	metadata?: string;
+};
+
 const DecimalPlacesSchema = z
 	.union([z.number(), z.string()])
 	.transform((value) => {
@@ -476,13 +490,13 @@ const isKeyedAccount = (account: AccountInstance | null, userAccount: AccountIns
 const toBuilderBlockOptions = (
 	options: { [key: string]: unknown } | undefined,
 	generatedAccount: AccountReferenceData | null
-): BuilderOptionsParam | undefined => {
+): ExtendedBuilderOptions | undefined => {
 	if (!options) {
 		tokenDebug('[TOKEN_DEBUG] toBuilderBlockOptions: No options provided');
 		return (undefined);
 	}
 
-	const result: NonNullable<BuilderOptionsParam> = {};
+	const result: ExtendedBuilderOptions = {};
 
 	if ('account' in options) {
 		const accountCandidate: unknown = Reflect.get(options, 'account');
@@ -746,7 +760,7 @@ const parseBuilderOtherSummary = (
 	return (parsed);
 };
 
-const toAccountInfo = (value: unknown): BuilderSetInfoParams[0] | null => {
+const toAccountInfo = (value: unknown): ExtendedSetInfoParams | null => {
 	if (!isObject(value)) {
 		return (null);
 	}
@@ -755,7 +769,7 @@ const toAccountInfo = (value: unknown): BuilderSetInfoParams[0] | null => {
 	const description = typeof value.description === 'string' ? value.description : '';
 	const metadata = typeof value.metadata === 'string' ? value.metadata : '';
 
-	const info: BuilderSetInfoParams[0] = { name, description, metadata };
+	const info: ExtendedSetInfoParams = { name, description, metadata };
 
 	if ('supply' in value) {
 		const supplyCandidate = Reflect.get(value, 'supply');
@@ -3373,8 +3387,8 @@ class WalletProviderHandler {
 					const fromAccount: BuilderReceiveParams[0] | null = fromAccountCandidate;
 
 					const tokenAccountCandidate = toAccountInstance(operationToken);
-					// @ts-expect-error - Base token is guaranteed to be a valid token account
-					const tokenAccount: BuilderReceiveParams[2] = tokenAccountCandidate ?? client.baseToken;
+					// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+					const tokenAccount = (tokenAccountCandidate ?? client.baseToken) as BuilderReceiveParams[2];
 
 					const amountValue = toAmountString(operationAmount);
 					const conditional: boolean | undefined =
@@ -4771,7 +4785,7 @@ class WalletProviderHandler {
 						await this.touchOrigin(origin);
 
 						const balances = Array.isArray(state?.balances)
-							? state.balances.map((entry) => {
+							? state.balances.map((entry: unknown) => {
 								const record: unknown = entry;
 								const tokenRef = isObject(record) ? (record['token'] ?? record['account'] ?? record['address'] ?? null) : null;
 								const decimalPlacesRaw = isObject(record) ? record['decimalPlaces'] : undefined;
@@ -5822,20 +5836,25 @@ class WalletProviderHandler {
 					const balances = await client.allBalances();
 
 					return (await Promise.all(
-						balances.map(async (entry) => {
-							const tokenAddress = toTokenAddressString(entry.token);
+						balances.map(async (entry: unknown) => {
+							if (!isObject(entry)) { return (null); }
+							const token = Reflect.get(entry, 'token');
+							const tokenAddress = toTokenAddressString(token);
 							let metadata: string | undefined;
-
-							try {
-								const tokenState = await client.state({ account: entry.token });
-								metadata = tokenState.info?.metadata;
-							} catch (metadataError) {
-								secureLogger.warn(`Failed to fetch metadata for token ${tokenAddress}:`, metadataError);
+							if (tokenAddress) {
+								try {
+									const tokenAccountRef = KeetaNet.lib.Account.fromPublicKeyString(tokenAddress);
+									const tokenState = await client.state({ account: tokenAccountRef });
+									metadata = tokenState.info?.metadata;
+								} catch (metadataError) {
+									secureLogger.warn(`Failed to fetch metadata for token ${tokenAddress}:`, metadataError);
+								}
 							}
 
+							const balance = Reflect.get(entry, 'balance');
 							return ({
 								token: tokenAddress,
-								balance: normaliseBigIntString(entry.balance),
+								balance: normaliseBigIntString(balance),
 								metadata
 							});
 						})
@@ -5873,14 +5892,21 @@ class WalletProviderHandler {
 			const baseTokenAddress = toTokenAddressString(baseToken);
 
 			const entries = await Promise.all(
-				raw.map(async (entry) => {
-					const tokenAddress = toTokenAddressString(entry.token) ?? '';
-					const balanceStr = normaliseBigIntString(entry.balance);
+				raw.map(async (entry: unknown) => {
+					if (!isObject(entry)) { return (null); }
+					const token = Reflect.get(entry, 'token');
+					const balance = Reflect.get(entry, 'balance');
+
+					const tokenAddress = toTokenAddressString(token) ?? '';
+					const balanceStr = normaliseBigIntString(balance);
 					let metadata: string | undefined;
 
 					try {
-						const tokenState = await client.state({ account: entry.token });
-						metadata = tokenState?.info?.metadata;
+						if (tokenAddress) {
+							const tokenAccountRef = KeetaNet.lib.Account.fromPublicKeyString(tokenAddress);
+							const tokenState = await client.state({ account: tokenAccountRef });
+							metadata = tokenState?.info?.metadata;
+						}
 					} catch {
 						metadata = undefined;
 					}
@@ -5890,12 +5916,15 @@ class WalletProviderHandler {
 					let infoTicker: string | undefined;
 					try {
 						// Reuse tokenState if available in closure, otherwise query again for safety
-						const state = await client.state({ account: entry.token });
-						const info: unknown = isObject(state) ? Reflect.get(state, 'info') : undefined;
-						const maybeName: unknown = isObject(info) ? (Reflect.get(info, 'name') ?? Reflect.get(info, 'displayName')) : undefined;
-						const infoTickerValue: unknown = isObject(info) ? Reflect.get(info, 'ticker') : undefined;
-						if (typeof maybeName === 'string') { infoName = maybeName; }
-						if (typeof infoTickerValue === 'string' && infoTickerValue.length > 0) { infoTicker = infoTickerValue; }
+						if (tokenAddress) {
+							const tokenAccountRef = KeetaNet.lib.Account.fromPublicKeyString(tokenAddress);
+							const state = await client.state({ account: tokenAccountRef });
+							const info: unknown = isObject(state) ? Reflect.get(state, 'info') : undefined;
+							const maybeName: unknown = isObject(info) ? (Reflect.get(info, 'name') ?? Reflect.get(info, 'displayName')) : undefined;
+							const infoTickerValue: unknown = isObject(info) ? Reflect.get(info, 'ticker') : undefined;
+							if (typeof maybeName === 'string') { infoName = maybeName; }
+							if (typeof infoTickerValue === 'string' && infoTickerValue.length > 0) { infoTicker = infoTickerValue; }
+						}
 					} catch {
 						// ignore info fallback failures
 					}
@@ -5975,10 +6004,13 @@ class WalletProviderHandler {
 		try {
 			const { client } = await this.getUserClient();
 			const history = await client.history();
-			const records: { [key: string]: unknown }[] = history.map((entry) => ({
-				voteStaple: entry.voteStaple,
-				effects: entry.effects
-			}));
+			const records: { [key: string]: unknown }[] = history.map((entry: unknown) => {
+				if (!isObject(entry)) { return ({}); }
+				return ({
+					voteStaple: Reflect.get(entry, 'voteStaple'),
+					effects: Reflect.get(entry, 'effects')
+				});
+			});
 			return ({ records });
 		} catch (error) {
 			secureLogger.error('Failed to get Keeta history:', error);

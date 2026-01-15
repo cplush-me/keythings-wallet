@@ -6,8 +6,9 @@ import { secureLogger } from '~/lib/secure-logger';
 // Type helper for FX client token parameters
 export type FxTokenInput = Parameters<typeof FX.Client.prototype.listPossibleConversions>[0]['from'];
 
-// eslint-disable-next-line @typescript-eslint/consistent-type-assertions, @typescript-eslint/no-explicit-any
-export const asFxToken = (token: string): FxTokenInput => (token as any) as FxTokenInput;
+// Type helper for FX client token parameters
+// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+export const asFxToken = (token: string): FxTokenInput => token as unknown as FxTokenInput;
 
 /**
  * Create an FX.Client with an optional custom resolver.
