@@ -11,6 +11,7 @@ This project is a [Bun](https://bun.sh) workspace containing:
 ### Applications
 - **`apps/extension`**: Chrome Manifest V3 browser extension (React, TypeScript, Vite, Zustand).
 - **`apps/mobile`**: Mobile wallet application (React Native, Expo, NativeWind).
+- **`apps/docs`**: Documentation site (Next.js, deployed at docs.keythings.xyz).
 
 ### Packages
 - **`packages/wallet-core`**: Reusable core logic library (`@keetanetwork/wallet-core`) wrapping the KeetaNet SDK, managing accounts, and handling security/crypto operations using Effect TS.
@@ -29,15 +30,16 @@ This project is a [Bun](https://bun.sh) workspace containing:
 1. [Prerequisites](#prerequisites)
 2. [Quick Start](#quick-start)
 3. [Mobile Development](#mobile-development)
-4. [Cross-Platform Build Configuration](#cross-platform-build-configuration)
-5. [Loading the Extension](#loading-the-extension)
-6. [Development Workflow](#development-workflow)
-7. [Available Scripts](#available-scripts)
-8. [Project Architecture](#project-architecture)
-9. [Key Technologies](#key-technologies)
-10. [Security and Compliance](#security-and-compliance)
-11. [Contributing](#contributing)
-12. [License](#license)
+4. [Documentation](#documentation)
+5. [Cross-Platform Build Configuration](#cross-platform-build-configuration)
+6. [Loading the Extension](#loading-the-extension)
+7. [Development Workflow](#development-workflow)
+8. [Available Scripts](#available-scripts)
+9. [Project Architecture](#project-architecture)
+10. [Key Technologies](#key-technologies)
+11. [Security and Compliance](#security-and-compliance)
+12. [Contributing](#contributing)
+13. [License](#license)
 
 ## Prerequisites
 
@@ -78,6 +80,18 @@ The mobile application is located in `apps/mobile`.
    - **Android:** `bun run android`
    - **iOS:** `bun run ios` (Requires macOS)
    - **Web:** `bun run web`
+
+## Documentation
+
+The documentation has been migrated to this monorepo. To run locally:
+
+```bash
+bun run docs:dev
+```
+
+Visit `http://localhost:3000` to view the docs.
+
+The docs are built with Next.js and deployed to docs.keythings.xyz.
 
 ## Cross-Platform Build Configuration
 
@@ -127,6 +141,8 @@ bun run build
 | --- | --- |
 | `bun run build` | Builds `@keetanetwork/wallet-core` and the extension bundle. |
 | `bun run build:debug` | Builds extension with debug logging enabled. |
+| `bun run docs:dev` | Starts the documentation dev server (Next.js). |
+| `bun run docs:build` | Builds the documentation site for production. |
 | `bun run check` | Runs `lint` and `typecheck`. |
 | `bun run lint` | Runs ESLint across the workspace. |
 | `bun run typecheck` | Runs TypeScript type checker. |
@@ -141,7 +157,8 @@ bun run build
 ```
 ├── apps/
 │   ├── extension/       # Browser Extension (MV3)
-│   └── mobile/          # Mobile App (Expo/React Native)
+│   ├── mobile/          # Mobile App (Expo/React Native)
+│   └── docs/            # Documentation Site (Next.js)
 ├── packages/
 │   ├── wallet-core/     # Business logic, SDK wrapper, Security
 │   ├── extension-ui/    # Extension UI Components
