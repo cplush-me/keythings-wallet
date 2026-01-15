@@ -32,25 +32,47 @@ export default function DocNav() {
   if (!prev && !next) return null
 
   return (
-    <div className="mt-8 relative flex items-center justify-between text-sm min-h-10">
-      <div>
-        {prev && (
-          <Link href={prev.href} className="inline-flex items-center gap-2 px-3 py-2 rounded-full hairline hover:bg-white/5">
-            <span>← Previous:</span>
-            <span className="font-medium">{prev.label}</span>
+    <div className="mt-8">
+      {/* Edit Link Placeholder - removed per request */}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {prev ? (
+          <Link
+            href={prev.href}
+            className="group block p-4 rounded-xl border border-black/10 hover:border-black/20 bg-transparent hover:bg-black/5 transition-all duration-200"
+          >
+            <div className="text-xs font-medium text-muted-foreground mb-1 group-hover:text-foreground/80 transition-colors">
+              &larr; Previous
+            </div>
+            <div className="font-semibold text-foreground mb-1">
+              {prev.label}
+            </div>
+            {prev.description && (
+              <div className="text-sm text-muted-foreground line-clamp-2">
+                {prev.description}
+              </div>
+            )}
           </Link>
-        )}
-      </div>
-      <div className="absolute left-1/2 -translate-x-1/2 text-[--color-muted] pointer-events-none">
-        {index >= 0 && (<span>{index + 1} of {flatDocs.length}</span>)}
-      </div>
-      <div>
-        {next && (
-          <Link href={next.href} className="inline-flex items-center gap-2 px-3 py-2 rounded-full hairline hover:bg-white/5">
-            <span className="font-medium">{next.label}</span>
-            <span>Next →</span>
+        ) : <div />}
+
+        {next ? (
+          <Link
+            href={next.href}
+            className="group block p-4 rounded-xl border border-black/10 hover:border-black/20 bg-transparent hover:bg-black/5 transition-all duration-200 text-right"
+          >
+            <div className="text-xs font-medium text-muted-foreground mb-1 group-hover:text-foreground/80 transition-colors">
+              Next &rarr;
+            </div>
+            <div className="font-semibold text-foreground mb-1">
+              {next.label}
+            </div>
+            {next.description && (
+              <div className="text-sm text-muted-foreground line-clamp-2">
+                {next.description}
+              </div>
+            )}
           </Link>
-        )}
+        ) : <div />}
       </div>
     </div>
   )

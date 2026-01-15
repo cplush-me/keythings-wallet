@@ -28,29 +28,50 @@ export default function DocsShell({ children }) {
   return (
     <div>
       <ScrollRestorer />
-      <div className="flex flex-col gap-8 xl:grid xl:grid-cols-[12rem_minmax(0,1fr)_12rem] xl:h-[calc(100vh-9rem)] xl:overflow-hidden xl:gap-y-8 xl:gap-x-2">
-        <div className="hidden xl:block sticky top-[9rem] h-[calc(100vh-9rem)] w-48 flex-shrink-0 overflow-y-auto overflow-x-hidden"><DocsSidebar /></div>
-        <div className="flex-1 min-w-0 h-full overflow-auto xl:w-full">
-          <div className="xl:hidden mb-4 hidden">
-            <button className="px-3 py-2 rounded-full hairline hover:bg-white/5" onClick={() => setMobileOpen(true)}>Docs menu</button>
+      <div className="flex flex-col xl:grid xl:grid-cols-[16rem_minmax(0,1fr)_16rem] xl:gap-12 relative items-start">
+
+        {/* Left Sidebar (Desktop) */}
+        <aside className="hidden xl:block fixed top-20 z-30 h-[calc(100vh-6rem)] w-[16rem] shrink-0 overflow-y-auto border-r border-black/5 pb-10 pr-6">
+          <DocsSidebar />
+        </aside>
+
+        {/* Spacer for Left Sidebar */}
+        <div className="hidden xl:block w-[16rem] shrink-0" />
+
+        {/* Main Content */}
+        <main className="min-w-0 flex-1 py-2 w-full max-w-full">
+          <div className="xl:hidden mb-4">
+            <button
+              className="px-3 py-2 rounded-full border border-white/10 hover:bg-white/5 text-sm font-medium"
+              onClick={() => setMobileOpen(true)}
+            >
+              Menu
+            </button>
           </div>
           <Breadcrumbs />
           <HeadingAnchors />
-          <Separator className="my-4" />
-          <div id="docs-main" className="origin-top animate-fadein-500">
+
+          <div id="docs-main" className="origin-top animate-fadein-500 mt-6 max-w-full">
             {children}
           </div>
-          <Separator className="my-6" />
-          <div className="mt-6 pt-4">
+
+          <Separator className="my-12 opacity-50 bg-black/10" />
+          <div className="pb-10">
             <DocNav />
           </div>
+        </main>
+
+        {/* Right Sidebar (Desktop) */}
+        <div className="hidden xl:block">
+          <div className="fixed top-24 w-[16rem]">
+            <RightToc />
+          </div>
         </div>
-        <div className="hidden xl:block sticky top-[9rem] h-[calc(100vh-9rem)] w-48 flex-shrink-0 overflow-y-auto overflow-x-hidden"><RightToc /></div>
       </div>
 
       {mobileOpen && (
         <div className="fixed inset-0 z-[90] xl:hidden">
-          <button className="absolute inset-0 bg-black/50 backdrop-blur-sm" aria-label="Close" onClick={()=>setMobileOpen(false)} />
+          <button className="absolute inset-0 bg-black/50 backdrop-blur-sm" aria-label="Close" onClick={() => setMobileOpen(false)} />
           <div className="absolute left-0 top-0 bottom-0 w-48 max-w-[85vw] bg-[#0b0b0b] shadow-2xl hairline-r overflow-y-auto overflow-x-hidden scroll-y-subtle p-2">
             <DocsSidebar />
           </div>
