@@ -27,31 +27,31 @@ type BackgroundResponse = {
 };
 
 type BackgroundPushMessage =
-  | {
-  	target: typeof KEYTHINGS_CONTENT_BRIDGE_TARGET;
-  	type: 'event';
-  	event: 'accountsChanged' | 'chainChanged' | 'disconnect';
-  	payload?: unknown;
-  }
-  | {
-  	target: typeof KEYTHINGS_CONTENT_BRIDGE_TARGET;
-  	type: 'state';
-  	state: KeetaProviderState;
-  };
+	| {
+		target: typeof KEYTHINGS_CONTENT_BRIDGE_TARGET;
+		type: 'event';
+		event: 'accountsChanged' | 'chainChanged' | 'disconnect';
+		payload?: unknown;
+	}
+	| {
+		target: typeof KEYTHINGS_CONTENT_BRIDGE_TARGET;
+		type: 'state';
+		state: KeetaProviderState;
+	};
 
 type TrustedInpageMessage =
-  | {
-  	target: typeof KEYTHINGS_CONTENT_BRIDGE_TARGET;
-  	type: 'init';
-  	id?: number;
-  }
-  | {
-  	target: typeof KEYTHINGS_CONTENT_BRIDGE_TARGET;
-  	type: 'request';
-  	id: number;
-  	method: string;
-  	params?: unknown[];
-  };
+	| {
+		target: typeof KEYTHINGS_CONTENT_BRIDGE_TARGET;
+		type: 'init';
+		id?: number;
+	}
+	| {
+		target: typeof KEYTHINGS_CONTENT_BRIDGE_TARGET;
+		type: 'request';
+		id: number;
+		method: string;
+		params?: unknown[];
+	};
 
 const INJECTED_SCRIPT_FLAG = KEYTHINGS_INPAGE_PROVIDER_ID;
 
@@ -71,6 +71,7 @@ const ALLOWED_RPC_METHODS = new Set<string>([
 	'keeta_getNormalizedBalances',
 	// Signing / capabilities
 	'keeta_signMessage',
+	'keeta_signBlock',
 	'keeta_requestCapabilities',
 	'keeta_refreshCapabilities',
 	// State / info
@@ -90,10 +91,10 @@ const ALLOWED_RPC_METHODS = new Set<string>([
 const isSupportedExecutionContext = (): boolean => {
 	// Don't inject into extension pages or popup
 	if (isBlockedExecutionContext(window.location.href, window.location.protocol)) {
-		return(false);
+		return (false);
 	}
 
-	return(isSupportedOrigin(window.location.origin, window.location.protocol));
+	return (isSupportedOrigin(window.location.origin, window.location.protocol));
 };
 
 function createInjectionScript(): HTMLScriptElement {
@@ -136,7 +137,7 @@ function createInjectionScript(): HTMLScriptElement {
 
 	setSource(INPAGE_PROVIDER_BUNDLE_PATH);
 
-	return(script);
+	return (script);
 }
 
 function injectProviderIntoPage(): void {
@@ -157,27 +158,27 @@ function setupBridge(): void {
 		// Prevent infinite recursion
 		if (depth > 50) {
 			secureLogger.warn('[CONTENT SCRIPT] Max recursion depth reached in deepCloneWithSafeExtraction');
-			return(null);
+			return (null);
 		}
 
 		if (obj === null || obj === undefined) {
-			return(obj);
+			return (obj);
 		}
 
 		// Primitives pass through
 		if (typeof obj !== 'object' && typeof obj !== 'function') {
-			return(obj);
+			return (obj);
 		}
 
 		// Never include functions
 		if (typeof obj === 'function') {
 			secureLogger.warn('[CONTENT SCRIPT] Function found in RPC result, removing');
-			return(undefined);
+			return (undefined);
 		}
 
 		// Arrays: recursively process
 		if (Array.isArray(obj)) {
-			return(obj.map(item => deepCloneWithSafeExtraction(item, depth + 1)));
+			return (obj.map(item => deepCloneWithSafeExtraction(item, depth + 1)));
 		}
 
 		// Type guard for objects with publicKeyString property
@@ -300,7 +301,7 @@ function setupBridge(): void {
 				}
 			}
 		}
-		return(cloned);
+		return (cloned);
 	};
 
 	const respondToInpage = (payload: RpcResponsePayload): void => {
