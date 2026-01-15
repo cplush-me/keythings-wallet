@@ -14,7 +14,6 @@ export const docsItems = [
 		label: "Build & Integrate",
 		children: [
 			{ href: "/docs/developer/architecture", label: "Architecture", description: "How the extension and @keetanetwork/wallet-core fit together." },
-			{ href: "/docs/developer/architecture-decisions", label: "Architecture Decisions", description: "Index of key Architectural Decision Records (ADRs)." },
 			{ href: "/docs/developer/stack", label: "Tech Stack", description: "Short overview of the wallet's extension and frontend stack." },
 			{ href: "/docs/developer/integration", label: "Integration Guide", description: "Build dApps that work with Keythings Wallet." },
 			{ href: "/docs/developer/api-reference", label: "API Reference", description: "Complete API documentation for dApp integration." },
@@ -37,20 +36,12 @@ export const docsItems = [
 		label: "Testing & Assurance",
 		children: [
 			{ href: "/docs/testing", label: "Overview & Commands", description: "Overview of core test commands and security assurance suites." },
-			{ href: "/docs/testing/cryptographic", label: "Cryptographic Security Testing", description: "Entropy, mnemonic, key generation, and crypto protocol tests." },
+			{ href: "/docs/testing/security-testing", label: "Security Testing", description: "Cryptographic, data exfiltration, and session secret lifecycle tests." },
 			{ href: "/docs/testing/fuzz-testing", label: "Fuzz Testing", description: "Property-based, strategic, and dumb fuzzing for amount parsing." },
 			{ href: "/docs/testing/ui-ux", label: "UI/UX Security Testing", description: "XSS, clickjacking, UI manipulation, and accessibility security tests." },
 			{ href: "/docs/testing/advanced-security", label: "Advanced Security Testing", description: "Differential, mutation, chaos, timing, memory, and side-channel tests." },
 			{ href: "/docs/testing/builder-transaction", label: "Builder & Transaction Security", description: "Approval enforcement and storage creation interception for builder flows." },
-			{ href: "/docs/testing/session-secret-lifecycle", label: "Session Secret Lifecycle", description: "Zeroisation of unlocked seeds and mnemonics on lock." },
-			{ href: "/docs/testing/data-exfiltration", label: "Data Exfiltration & Non-Custodial", description: "Ensures secrets never leak via network or logs." },
 			{ href: "/docs/testing/security-report", label: "Latest Security Report", description: "Narrative summary of recent security test runs and findings." }
-		]
-	},
-	{
-		label: "Brand & Design",
-		children: [
-			{ href: "/docs/brand-guides/typography", label: "Typography & Fonts", description: "Inter + system font stacks and typography guidelines across Keythings apps." }
 		]
 	},
 	{
