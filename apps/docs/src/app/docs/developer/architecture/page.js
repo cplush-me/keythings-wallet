@@ -1,4 +1,5 @@
 import MermaidDiagram from "@/shared/ui/MermaidDiagram"
+import Link from "next/link"
 
 export const metadata = {
   title: "Architecture — Keythings Wallet Docs",
@@ -209,6 +210,21 @@ flowchart TD
         <p>
           For deeper detail on threat modelling and control coverage, see the Security and Testing sections in this docs
           site and the <code>SECURITY.md</code> file in the monorepo.
+        </p>
+
+        <h2>Architecture Decision Records</h2>
+        <p>
+          Key architectural decisions are documented as ADRs in the <Link href="/docs/internal/adr/011-feature-sliced-design">Internal section</Link>.
+          These records explain the "why" behind significant choices:
+        </p>
+        <ul>
+          <li><Link href="/docs/internal/adr/011-feature-sliced-design">011: Feature-Sliced Design</Link> — FSD architecture for extension UI organization.</li>
+          <li><Link href="/docs/internal/adr/010-effect-ts-adoption">010: Effect TS Adoption</Link> — Error handling with Effect TS.</li>
+          <li><Link href="/docs/internal/adr/001-storage-secrets-and-indexeddb">001: Storage, Secrets, and IndexedDB</Link> — Secure storage architecture.</li>
+          <li><Link href="/docs/internal/adr/003-permission-and-capability-model">003: Permission and Capability Model</Link> — dApp permission system design.</li>
+        </ul>
+        <p>
+          See the full ADR index in the <Link href="/docs/internal/adr/011-feature-sliced-design">Internal &rarr; Architecture Decisions</Link> section.
         </p>
       </div>
     </div >
