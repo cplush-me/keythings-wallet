@@ -23,6 +23,12 @@
   },
   "include": [
     "apps/extension/src",
+    "apps/extension/src/app/**/*",
+    "apps/extension/src/pages/**/*",
+    "apps/extension/src/widgets/**/*",
+    "apps/extension/src/features/**/*",
+    "apps/extension/src/entities/**/*",
+    "apps/extension/src/shared/**/*",
     "tests",
     "tools/scripts",
     "config/vite.config.ts",

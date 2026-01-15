@@ -11,7 +11,7 @@ import ActionButton from './components/ActionButton';
 import { useUserClient } from '~/lib/use-user-client';
 import { useMountedRef } from '~/lib/use-mounted-ref';
 import { getProfileInfo, getProfileInfoForAddress, type ProfileInfo } from '~/lib/profile-update';
-import { addContact } from '~/lib/contacts';
+import { addContact } from '~/features/contacts/model';
 import { fetchCertificatesForAccount } from '~/lib/certificate-service';
 import { secureLogger } from '~/lib/secure-logger';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';

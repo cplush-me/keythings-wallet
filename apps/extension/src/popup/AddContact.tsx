@@ -6,7 +6,7 @@ import { PopupPageHeader } from '~/popup/components/PopupPageHeader';
 import ActionButton from './components/ActionButton';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { z } from 'zod';
-import { addContact, type ContactRecord } from '~/lib/contacts';
+import { addContact, type ContactRecord } from '~/features/contacts/model';
 import { secureLogger } from '~/lib/secure-logger';
 import {
 	detectAndReportFormTampering,

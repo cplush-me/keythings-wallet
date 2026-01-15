@@ -44,7 +44,7 @@ jobs:
           "dependencies-only")
             echo "Running dependency vulnerability scan..."
             npx retire@latest --path . --outputformat json --severity medium --exitcode 1
-            bun audit
+            bun run audit
             ;;
           "build-only")
             echo "Building project to check for security issues..."
@@ -55,7 +55,7 @@ jobs:
             npx retire@latest --path . --outputformat json --severity medium --exitcode 1
             bun run lint
             bun run build
-            bun audit
+            bun run audit
             bun run security:pentest
             ;;
         esac

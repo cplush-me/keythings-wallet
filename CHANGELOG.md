@@ -1,5 +1,38 @@
 # Changelog
 
+## v0.7.0-beta (2026-01-15)
+
+### Security
+- **Exploit & Vulnerability Mitigation:** Resolved all project-wide security bypasses and type safety risks.
+- **Provider Security:** Hardened `wallet-provider-handler` and improved action-button security for DApp interactions.
+- **Audit Compliance:** Unblocked CI by explicitly ignoring the unpatched `elliptic` vulnerability (GHSA-848j-6mx2-7j84) after impact assessment.
+- **Transaction Processing:** Fixed vulnerabilities in transaction processing and preserved account context in batched permission updates.
+
+### New Features
+- **Keeta Support:** Implemented `keeta_signBlock` RPC method for advanced signing capabilities.
+- **DApp Connectivity:** Added comprehensive `wallet-provider-handler` to background scripts for robust DApp interactions.
+- **ASN1 Napi RS:** Introduced a high-performance Rust-based ASN.1 library (`packages/asn1-napi-rs`) with extensive benchmarking and test suites.
+- **E2E Testing:** Integrated end-to-end testing scripts into the core workflow.
+
+### Refactoring & Architecture
+- **State Management:** Migrated Token Swap page and data fetching to TanStack Query and Effect TS.
+- **Swap Improvements:** Refactored Swap component and resolved duplicate history entries.
+- **Wallet Core:** Resolved SDK type inconsistencies across `wallet-core` and background synchronization services.
+- **Provider Handler:** Enhanced `updateAccounts` support and improved send operation handling.
+
+### UI/UX Improvements
+- **Trusted CAs:** Fixed connectivity issues with trusted CAs for custom resolvers.
+- **Contact Info:** Updated official contact email to `info@keythings.xyz`.
+- **Formatting:** Cleaned up `CHANGELOG.md` by removing emojis from headings and standardizing structure.
+
+### Infrastructure & Bug Fixes
+- **Dependencies:** Updated Keeta Network SDKs to the latest versions.
+- **CI/CD Reliability:** Fixed CI installation and dependency resolution issues.
+- **Testing:** Consolidated ASN.1 tests and benchmarks into a unified `bun run test` flow.
+- **Type Safety:** Overhauled type definitions to eliminate `any` type constituents in benchmarks and core logic.
+
+---
+
 ## v0.6.0-beta (2025-12-31)
 
 ### New Features

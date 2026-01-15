@@ -44,7 +44,7 @@ import {
 	type HistoryRow,
 	type ValidatedHistoryEntry,
 	timeAgo
-} from '~/lib/history-types';
+} from '~/features/history/model';
 import {
 	resolveIdentifierAddressFromRecord,
 	normaliseAnchorStatus,
@@ -52,7 +52,7 @@ import {
 	toBigIntMaybe,
 	resolveTokenAddressFromRecord,
 	normalizeHistoryRows
-} from '~/lib/history-normalization';
+} from '~/features/history/model';
 import { buildHistoryUnseenScopeKey } from '~/lib/history-unseen';
 import { getWalletSettings, saveWalletSettings } from '~/lib/settings';
 
