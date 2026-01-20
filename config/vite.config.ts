@@ -30,30 +30,16 @@ export default defineConfig(({ mode }) => {
 	return ({
 		base: '/',
 		plugins: [
-			react({
-				babel: {
-					plugins: [
-						['babel-plugin-react-compiler', { target: '19' }]
-					]
-				}
-			}),
+			react(),
 			crx({ manifest })
 		],
 		build: {
 			sourcemap: isDevelopment,
 			chunkSizeWarningLimit: 5000,
 			outDir: 'apps/extension/dist',
-			// Memory optimization settings
-			minify: 'terser',
-			terserOptions: {
-				compress: {
-					drop_console: !isDevelopment,
-					drop_debugger: true
-				},
-				mangle: {
-					keep_fnames: false
-				}
-			},
+			target: 'esnext',
+			// Memory optimization settings - use esbuild for better ES6 class compatibility
+			minify: 'esbuild',
 			cssMinify: 'lightningcss',
 			// Extract CSS to files instead of injecting inline styles at runtime
 			// This is required for Chrome extensions with strict CSP (style-src 'self')
@@ -153,7 +139,7 @@ export default defineConfig(({ mode }) => {
 		},
 		esbuild: {
 			// Ensure proper module handling
-			target: 'es2020',
+			target: 'esnext',
 			format: 'esm',
 			// Prevent hoisting issues
 			keepNames: true,

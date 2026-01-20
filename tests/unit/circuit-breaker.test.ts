@@ -11,7 +11,8 @@ describe('CircuitBreaker', () => {
 		failureThreshold: 3,
 		recoveryTimeout: 100,
 		monitoringPeriod: 1000,
-		halfOpenMaxCalls: 1
+		halfOpenMaxCalls: 1,
+		halfOpenSuccessThreshold: 1
 	};
 
 	beforeEach(() => {
@@ -38,26 +39,20 @@ describe('CircuitBreaker', () => {
 	});
 
 	it('allows recovery attempts after timeout', () => {
-		// Trip breaker
 		breaker.onFailure(); breaker.onFailure(); breaker.onFailure();
 		expect(breaker.canExecute()).toBe(false);
 
-		// Advance time past recovery timeout
 		vi.advanceTimersByTime(options.recoveryTimeout + 10);
 
-		// Should attempt recovery (half-open logic: resets isOpen to false initially to allow request)
 		expect(breaker.canExecute()).toBe(true);
-		const state = breaker.getState();
-		expect(state.isOpen).toBe(false);
-		expect(state.failureCount).toBe(0);
+		expect(breaker.getState().isOpen).toBe(false);
+		expect(breaker.getState().failureCount).toBe(0);
 	});
 
 	it('closes on success', () => {
-		// Trip breaker
 		breaker.onFailure(); breaker.onFailure(); breaker.onFailure();
 		expect(breaker.getState().isOpen).toBe(true);
 
-		// Manual reset via success usually happens after recovery check
 		breaker.onSuccess();
 		expect(breaker.getState().isOpen).toBe(false);
 		expect(breaker.getState().failureCount).toBe(0);
@@ -67,6 +62,7 @@ describe('CircuitBreaker', () => {
 		breaker.onFailure();
 		breaker.reset();
 		expect(breaker.getState().failureCount).toBe(0);
+		expect(breaker.getState().isOpen).toBe(false);
 	});
 });
 
