@@ -1,5 +1,4 @@
 // CRITICAL: Import jitless Zod config FIRST before any modules
-import '~/lib/zod-config';
 
 import {
 	decryptSeedEffect,

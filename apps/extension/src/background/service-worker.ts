@@ -1,6 +1,4 @@
 // Service worker entry for MV3 extension
-// CRITICAL: Import jitless Zod config FIRST before any schemas
-import '~/lib/zod-config';
 
 // Use chrome APIs directly instead of webextension-polyfill to avoid import issues
 
