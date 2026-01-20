@@ -22,6 +22,10 @@ export type TradeableTokensResult = {
 	validSourceAddresses: Set<string>;
 };
 
+// Empty constants to prevent creating new objects on every render (avoids infinite loops)
+const emptyTokensArray: string[] = [];
+const emptySetOfStrings: Set<string> = new Set<string>();
+
 const ResolverTokensSchema = z.array(
 	z.object({
 		token: z.string().min(1),
@@ -95,11 +99,15 @@ const fetchTradeableTokensEffect = (
 		}
 
 		// 2. Map valid source tokens and discover pairs (parallel)
+		// OPTIMIZATION: Only query conversions for tokens user owns AND that exist in resolver manifest
+		// This reduces network calls from N (all user tokens) to ~5-10 (intersection)
 		if (fromTokenAddresses.length > 0) {
+			const ownedTokensInResolver = fromTokenAddresses.filter((addr) => union.has(addr));
+
 			const conversionResults = yield* Effect.tryPromise({
 				try: () =>
 					Promise.allSettled(
-						fromTokenAddresses.map((tokenAddress) =>
+						ownedTokensInResolver.map((tokenAddress) =>
 							fxClient.listPossibleConversions({ from: asFxToken(tokenAddress) })
 								.then((result) => ({ tokenAddress, result }))
 						)
@@ -169,8 +177,8 @@ export const useSwapTradeableTokens = ({
 	});
 
 	return ({
-		allTradeableTokens: query.data?.allTradeableTokens ?? [],
-		validSourceAddresses: query.data?.validSourceAddresses ?? new Set<string>(),
+		allTradeableTokens: query.data?.allTradeableTokens ?? emptyTokensArray,
+		validSourceAddresses: query.data?.validSourceAddresses ?? emptySetOfStrings,
 		isLoading: query.isLoading,
 		isFetching: query.isFetching,
 		error: query.error,

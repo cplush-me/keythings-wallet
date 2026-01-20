@@ -70,6 +70,9 @@ export type SwapFormState = {
 // Initial State
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Stable empty Set to avoid creating new instances on every reset
+const stableEmptySet = new Set<string>();
+
 const initialState: SwapFormState = {
 	// Form inputs
 	fromToken: '',
@@ -92,7 +95,7 @@ const initialState: SwapFormState = {
 	resolvers: [],
 	tradeableToTokens: [],
 	allTradeableToTokens: [],
-	validSourceAddresses: new Set(),
+	validSourceAddresses: stableEmptySet,
 	externalFxTokens: [],
 	receiveAmountPreview: '0',
 	previewRateText: null,
@@ -153,7 +156,7 @@ export const setSwapFields = (
  * Reset the form to initial state.
  */
 export const resetSwapForm = (store: SwapFormStore): void => {
-	store.setState({ ...initialState, validSourceAddresses: new Set() });
+	store.setState({ ...initialState });
 };
 
 /**

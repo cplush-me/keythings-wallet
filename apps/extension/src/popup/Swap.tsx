@@ -652,13 +652,15 @@ export default function Swap({
 
 	// Sync estimate to store
 	useEffect(() => {
-		setIsReceivePreviewLoading(isEstimateFetching);
+		window.setTimeout(() => setIsReceivePreviewLoading(isEstimateFetching), 0);
 
 		if (!estimateWithProvider) {
 			if (!isEstimateFetching) {
-				setReceiveAmountPreview('0');
-				setPreviewRateText(null);
-				setPreviewCostText(null);
+				window.setTimeout(() => {
+					setReceiveAmountPreview('0');
+					setPreviewRateText(null);
+					setPreviewCostText(null);
+				}, 0);
 			}
 			return;
 		}
@@ -673,7 +675,7 @@ export default function Swap({
 			// Format Receive Amount
 			const toDecimals = toTokenRow.decimalPlaces ?? 0;
 			const receiveDisplay = formatTokenAmount(estimate.convertedAmount, toDecimals);
-			setReceiveAmountPreview(receiveDisplay);
+			window.setTimeout(() => setReceiveAmountPreview(receiveDisplay), 0);
 
 			// Format Rate
 			const fromDecimals = fromTokenRow.decimalPlaces ?? 0;
@@ -686,7 +688,7 @@ export default function Swap({
 				const toTicker = toTokenRow.ticker ?? 'Token';
 				rateText = `1 ${fromTicker} = ${rateReceiveDisplay} ${toTicker}`;
 			}
-			setPreviewRateText(rateText);
+			window.setTimeout(() => setPreviewRateText(rateText), 0);
 
 			// Format Cost
 			let costText: string | null = null;
@@ -703,7 +705,7 @@ export default function Swap({
 					costText = `${costMinDisplay} ~ ${costMaxDisplay} ${costTicker}`;
 				}
 			}
-			setPreviewCostText(costText);
+			window.setTimeout(() => setPreviewCostText(costText), 0);
 		} catch (error) {
 			secureLogger.warn('Swap: failed to format estimate', error);
 		}

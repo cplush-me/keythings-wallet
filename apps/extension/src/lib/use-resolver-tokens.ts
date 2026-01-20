@@ -18,6 +18,9 @@ const ResolverTokensSchema = z.array(
 	})
 );
 
+// Empty constant to prevent creating new objects on every render
+const emptySetOfStrings: Set<string> = new Set<string>();
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Effect
 // ─────────────────────────────────────────────────────────────────────────────
@@ -81,7 +84,7 @@ export const useResolverTokens = (
 	});
 
 	return ({
-		resolverSupportedTokens: query.data ?? new Set<string>(),
+		resolverSupportedTokens: query.data ?? emptySetOfStrings,
 		isLoading: query.isLoading,
 		isFetching: query.isFetching,
 		error: query.error,
