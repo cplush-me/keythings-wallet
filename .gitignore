@@ -109,6 +109,7 @@ types/
 .Trashes
 ehthumbs.db
 Thumbs.db
+nul
 
 # Extension specific
 *.crx
