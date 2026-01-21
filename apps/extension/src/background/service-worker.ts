@@ -16,7 +16,7 @@ if (!('import' in globalThis)) {
 // Import modules that register background runtime listeners
 import './session-controller';
 import './wallet-provider-handler';
-import { Effect } from 'effect';
+import { Effect, Schema, Either } from 'effect';
 import { secureLogger } from '../lib/secure-logger';
 import { db, type HistoryEntryDB, type MessageCacheDB, type ConversationCacheDB } from '../lib/db';
 import {
@@ -56,18 +56,18 @@ import { runBackgroundMessageSync } from './background-sync';
 import { runBackgroundEffect } from './effect-runtime';
 import { mapNetworkToSDK } from '../lib/network-utils';
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
-import { z } from 'zod';
 import { getWalletSettings, SETTINGS_STORAGE_KEY, normalizeSettings } from '../lib/settings';
 import { AssetMovement, KYC, lib as AnchorLib, getDefaultResolverConfig } from '../lib/platform/keeta-anchor';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import {
 	HISTORY_UNSEEN_STORAGE_KEY,
 	HistoryUnseenStateSchema,
+	type HistoryUnseenState,
 	buildHistoryUnseenScopeKey,
 	defaultHistoryUnseenState
 } from '../lib/history-unseen';
 import { resolveOperationType } from '../lib/history-normalization';
-import { normalizeHistoryTimestamp, safeParseHistoryRecord } from '../lib/history-types';
+import { HistoryRecordSchema, normalizeHistoryTimestamp, safeParseHistoryRecord } from '../lib/history-types';
 import type {
 	MovableAsset,
 	AssetLocationLike,
@@ -75,7 +75,7 @@ import type {
 } from '@keetanetwork/anchor/services/asset-movement/common.js';
 import { generateSignedData } from '@keetanetwork/anchor/services/kyc/common.js';
 import { SECURE_STORE_OPERATIONS } from '../lib/secure-store-bridge';
-import { safeParseEffect } from '../lib/safe-parse-effect';
+import { safeParseSchemaEffect } from '../lib/safe-parse-effect';
 
 type AnchorTransferToDetails = {
 	value?: string;
@@ -162,10 +162,10 @@ const resolveActiveNetworkEffect = () =>
 	);
 
 const validateRuntimeResponseEffect = <T extends RuntimeResponse>(
-	schema: z.ZodType<T>,
+	schema: Schema.Schema<T>,
 	payload: unknown
 ): Effect.Effect<RuntimeResponse> =>
-	safeParseEffect(schema, payload, 'RuntimeResponse').pipe(
+	safeParseSchemaEffect(schema, payload, 'RuntimeResponse').pipe(
 		Effect.map((data) => data),
 		Effect.catchAll(() => Effect.succeed({ ok: false, error: 'invalid-response' }))
 	);
@@ -188,7 +188,7 @@ const sendRuntimeResponseEffect = (
 	);
 
 const sendValidatedResponseEffect = <T extends RuntimeResponse>(
-	schema: z.ZodType<T>,
+	schema: Schema.Schema<T>,
 	payload: unknown,
 	sendResponse: (response: RuntimeResponse) => void
 ): Effect.Effect<void> =>
@@ -917,96 +917,96 @@ chrome.runtime.onSuspend.addListener(() => {
 });
 
 // Runtime message and response typing helpers
-const RuntimePingMessageSchema = z.object({
-	type: z.literal('PING')
+const RuntimePingMessageSchema = Schema.Struct({
+	type: Schema.Literal('PING')
 });
 
-const RuntimeTokenCreatedMessageSchema = z.object({
-	type: z.literal('TOKEN_CREATED'),
-	tokenAddress: z.string().min(1)
+const RuntimeTokenCreatedMessageSchema = Schema.Struct({
+	type: Schema.Literal('TOKEN_CREATED'),
+	tokenAddress: Schema.String.pipe(Schema.minLength(1))
 });
 
-const OptimisticRecordSchema = z.object({
-	id: z.number().optional(),
-	network: z.enum(['test', 'main']),
-	accountAddress: z.string(),
-	tokenAddress: z.string().optional(),
-	timestamp: z.number(),
-	data: z.unknown(),
-	fingerprint: z.string()
+const OptimisticRecordSchema = Schema.Struct({
+	id: Schema.optional(Schema.Number),
+	network: Schema.Union(Schema.Literal('test'), Schema.Literal('main')),
+	accountAddress: Schema.String,
+	tokenAddress: Schema.optional(Schema.String),
+	timestamp: Schema.Number,
+	data: Schema.Unknown,
+	fingerprint: Schema.String
 });
 
-const RuntimeTransactionSubmittedMessageSchema = z.object({
-	type: z.literal('TRANSACTION_SUBMITTED'),
-	transactionHash: z.string().min(1).nullable().optional(),
-	timestamp: z.number().int().optional(),
-	optimisticRecord: OptimisticRecordSchema.optional(),
-	replacedOptimisticId: z.string().optional()
+const RuntimeTransactionSubmittedMessageSchema = Schema.Struct({
+	type: Schema.Literal('TRANSACTION_SUBMITTED'),
+	transactionHash: Schema.optional(Schema.Union(Schema.String, Schema.Null)),
+	timestamp: Schema.optional(Schema.Number.pipe(Schema.int())),
+	optimisticRecord: Schema.optional(OptimisticRecordSchema),
+	replacedOptimisticId: Schema.optional(Schema.String)
 });
 
-const RuntimeSecureStorePingSchema = z.object({
-	type: z.literal('keeta:secure-store:ping')
+const RuntimeSecureStorePingSchema = Schema.Struct({
+	type: Schema.Literal('keeta:secure-store:ping')
 });
 
-const RuntimeSecureStoreDirectSchema = z.object({
-	type: z.literal('keeta:secure-store:direct'),
-	requestId: z.string().min(1),
-	operation: z.enum(SECURE_STORE_OPERATIONS),
-	payload: z.unknown()
+const RuntimeSecureStoreDirectSchema = Schema.Struct({
+	type: Schema.Literal('keeta:secure-store:direct'),
+	requestId: Schema.String.pipe(Schema.minLength(1)),
+	operation: Schema.Union(...SECURE_STORE_OPERATIONS.map(op => Schema.Literal(op))),
+	payload: Schema.Unknown
 });
 
-const RuntimeSyncHistoryMessageSchema = z.object({
-	type: z.literal('SYNC_HISTORY'),
-	force: z.boolean().optional()
+const RuntimeSyncHistoryMessageSchema = Schema.Struct({
+	type: Schema.Literal('SYNC_HISTORY'),
+	force: Schema.optional(Schema.Boolean)
 });
 
-const RuntimeMarkHistorySeenSchema = z.object({
-	type: z.literal('MARK_HISTORY_SEEN'),
-	network: z.enum(['test', 'main']),
-	accountAddress: z.string().min(1)
+const RuntimeMarkHistorySeenSchema = Schema.Struct({
+	type: Schema.Literal('MARK_HISTORY_SEEN'),
+	network: Schema.Union(Schema.Literal('test'), Schema.Literal('main')),
+	accountAddress: Schema.String.pipe(Schema.minLength(1))
 });
 
-const RuntimeLoadMoreHistorySchema = z.object({
-	type: z.literal('LOAD_MORE_HISTORY')
+const RuntimeLoadMoreHistorySchema = Schema.Struct({
+	type: Schema.Literal('LOAD_MORE_HISTORY')
 });
 
-const RuntimeAnchorTrackOutboundSchema = z.object({
-	type: z.literal('ANCHOR_TRACK_OUTBOUND_TRANSFER'),
-	transferId: z.string().min(1),
-	asset: z.string().min(1),
-	fromLocation: z.string().min(1),
-	toLocation: z.string().min(1),
-	network: z.enum(['test', 'main']).optional(),
-	displayAmount: z.string().min(1).optional(),
-	ticker: z.string().min(1).optional(),
-	recipient: z.string().min(1).optional()
+const RuntimeAnchorTrackOutboundSchema = Schema.Struct({
+	type: Schema.Literal('ANCHOR_TRACK_OUTBOUND_TRANSFER'),
+	transferId: Schema.String.pipe(Schema.minLength(1)),
+	asset: Schema.String.pipe(Schema.minLength(1)),
+	fromLocation: Schema.String.pipe(Schema.minLength(1)),
+	toLocation: Schema.String.pipe(Schema.minLength(1)),
+	network: Schema.optional(Schema.Union(Schema.Literal('test'), Schema.Literal('main'))),
+	displayAmount: Schema.optional(Schema.String.pipe(Schema.minLength(1))),
+	ticker: Schema.optional(Schema.String.pipe(Schema.minLength(1))),
+	recipient: Schema.optional(Schema.String.pipe(Schema.minLength(1)))
 });
 
-const RuntimeAnchorFxSwapStatusSchema = z.object({
-	type: z.literal('ANCHOR_FX_SWAP_STATUS'),
-	exchangeId: z.string().min(1),
-	status: z.string().min(1),
-	fromToken: z.string().min(1),
-	toToken: z.string().min(1),
-	sendAmount: z.string().min(1),
-	sendTicker: z.string().min(1).optional(),
-	receiveAmount: z.string().min(1),
-	receiveTicker: z.string().min(1).optional(),
-	updatedAt: z.number().int().optional()
+const RuntimeAnchorFxSwapStatusSchema = Schema.Struct({
+	type: Schema.Literal('ANCHOR_FX_SWAP_STATUS'),
+	exchangeId: Schema.String.pipe(Schema.minLength(1)),
+	status: Schema.String.pipe(Schema.minLength(1)),
+	fromToken: Schema.String.pipe(Schema.minLength(1)),
+	toToken: Schema.String.pipe(Schema.minLength(1)),
+	sendAmount: Schema.String.pipe(Schema.minLength(1)),
+	sendTicker: Schema.optional(Schema.String.pipe(Schema.minLength(1))),
+	receiveAmount: Schema.String.pipe(Schema.minLength(1)),
+	receiveTicker: Schema.optional(Schema.String.pipe(Schema.minLength(1))),
+	updatedAt: Schema.optional(Schema.Number.pipe(Schema.int()))
 });
 
-const RuntimeCertificateStartPollingSchema = z.object({
-	type: z.literal('CERTIFICATE_START_POLLING'),
-	regionCode: z.string(),
-	requestId: z.string().optional(),
-	providerId: z.string().optional()
+const RuntimeCertificateStartPollingSchema = Schema.Struct({
+	type: Schema.Literal('CERTIFICATE_START_POLLING'),
+	regionCode: Schema.String,
+	requestId: Schema.optional(Schema.String),
+	providerId: Schema.optional(Schema.String)
 });
 
-const RuntimeMessageSyncSchema = z.object({
-	type: z.literal('MESSAGE_SYNC')
+const RuntimeMessageSyncSchema = Schema.Struct({
+	type: Schema.Literal('MESSAGE_SYNC')
 });
 
-const RuntimeMessageSchema = z.union([
+const RuntimeMessageSchema = Schema.Union(
 	RuntimePingMessageSchema,
 	RuntimeTokenCreatedMessageSchema,
 	RuntimeTransactionSubmittedMessageSchema,
@@ -1027,20 +1027,23 @@ const RuntimeMessageSchema = z.union([
 	RuntimeMessageTogglePinSchema,
 	RuntimeMessageDeleteSchema,
 	RuntimeMessageStoreOutgoingSchema
-]);
+);
 
-type RuntimeMessage = z.infer<typeof RuntimeMessageSchema>;
-type RuntimeMessageStoreOutgoing = z.infer<typeof RuntimeMessageStoreOutgoingSchema>;
+type RuntimeMessage = Schema.Schema.Type<typeof RuntimeMessageSchema>;
+type RuntimeMessageStoreOutgoing = Schema.Schema.Type<typeof RuntimeMessageStoreOutgoingSchema>;
 
 const PONG_RESPONSE: RuntimeResponse = { type: 'PONG' };
 const ACTIVITY_REFRESHED_RESPONSE: RuntimeResponse = { type: 'ACTIVITY_REFRESHED' };
 
 const parseRuntimeMessage = (value: unknown): RuntimeMessage | null => {
-	const result = RuntimeMessageSchema.safeParse(value);
-	return (result.success ? result.data : null);
+	const result = Schema.validateEither(RuntimeMessageSchema)(value);
+	if (Either.isLeft(result)) {
+		return (null);
+	}
+	return (result.right);
 };
 
-const loadHistoryUnseenState = async (): Promise<z.infer<typeof HistoryUnseenStateSchema>> => {
+const loadHistoryUnseenState = async (): Promise<HistoryUnseenState> => {
 	try {
 		const stored = await chrome.storage.local.get([HISTORY_UNSEEN_STORAGE_KEY]);
 		const raw = stored[HISTORY_UNSEEN_STORAGE_KEY];
@@ -1048,9 +1051,9 @@ const loadHistoryUnseenState = async (): Promise<z.infer<typeof HistoryUnseenSta
 			return (defaultHistoryUnseenState());
 		}
 
-		const parsed = HistoryUnseenStateSchema.safeParse(raw);
-		if (parsed.success) {
-			return (parsed.data);
+		const parsed = Schema.validateEither(HistoryUnseenStateSchema)(raw);
+		if (Either.isRight(parsed)) {
+			return (parsed.right);
 		}
 	} catch (error) {
 		secureLogger.warn('Failed to load unseen history state', error);
@@ -1060,17 +1063,17 @@ const loadHistoryUnseenState = async (): Promise<z.infer<typeof HistoryUnseenSta
 };
 
 const persistHistoryUnseenState = async (state: unknown): Promise<void> => {
-	const parsed = HistoryUnseenStateSchema.safeParse(state);
-	if (!parsed.success) {
+	const parsed = Schema.validateEither(HistoryUnseenStateSchema)(state);
+	if (Either.isLeft(parsed)) {
 		secureLogger.warn('Rejected invalid unseen history state payload', {
-			issues: parsed.error.issues
+			issues: parsed.left
 		});
 		return;
 	}
 
 	try {
 		await chrome.storage.local.set({
-			[HISTORY_UNSEEN_STORAGE_KEY]: parsed.data
+			[HISTORY_UNSEEN_STORAGE_KEY]: parsed.right
 		});
 	} catch (error) {
 		secureLogger.warn('Failed to persist unseen history state', error);
@@ -1101,11 +1104,17 @@ const incrementHistoryUnseenForScope = async (payload: {
 	const existingScope = state.stateByScope[scopeKey];
 
 	if (!existingScope) {
-		state.stateByScope[scopeKey] = {
-			count: 1,
-			lastSeenTimestamp: timestamp
+		const newState: HistoryUnseenState = {
+			...state,
+			stateByScope: {
+				...state.stateByScope,
+				[scopeKey]: {
+					count: 1,
+					lastSeenTimestamp: timestamp
+				}
+			}
 		};
-		await persistHistoryUnseenState(state);
+		await persistHistoryUnseenState(newState);
 		return;
 	}
 
@@ -1118,12 +1127,18 @@ const incrementHistoryUnseenForScope = async (payload: {
 		return;
 	}
 
-	state.stateByScope[scopeKey] = {
-		...existingScope,
-		count: existingScope.count + 1
+	const newState: HistoryUnseenState = {
+		...state,
+		stateByScope: {
+			...state.stateByScope,
+			[scopeKey]: {
+				...existingScope,
+				count: existingScope.count + 1
+			}
+		}
 	};
 
-	await persistHistoryUnseenState(state);
+	await persistHistoryUnseenState(newState);
 };
 
 const updateHistoryUnseenAfterSync = async (
@@ -1145,11 +1160,17 @@ const updateHistoryUnseenAfterSync = async (
 			? Math.max(...newEntryTimestamps.filter((value) => typeof value === 'number' && Number.isFinite(value)))
 			: Date.now();
 
-		state.stateByScope[scopeKey] = {
-			count: 0,
-			lastSeenTimestamp: Number.isFinite(maxTimestamp) ? maxTimestamp : Date.now()
+		const newState: HistoryUnseenState = {
+			...state,
+			stateByScope: {
+				...state.stateByScope,
+				[scopeKey]: {
+					count: 0,
+					lastSeenTimestamp: Number.isFinite(maxTimestamp) ? maxTimestamp : Date.now()
+				}
+			}
 		};
-		await persistHistoryUnseenState(state);
+		await persistHistoryUnseenState(newState);
 		return;
 	}
 
@@ -1173,12 +1194,18 @@ const updateHistoryUnseenAfterSync = async (
 		return;
 	}
 
-	state.stateByScope[scopeKey] = {
-		...existingScope,
-		count: existingScope.count + increment
+	const newState: HistoryUnseenState = {
+		...state,
+		stateByScope: {
+			...state.stateByScope,
+			[scopeKey]: {
+				...existingScope,
+				count: existingScope.count + increment
+			}
+		}
 	};
 
-	await persistHistoryUnseenState(state);
+	await persistHistoryUnseenState(newState);
 };
 
 /**
@@ -1244,9 +1271,15 @@ const cleanupStalePendingHistoryEntries = async (
 				continue;
 			}
 
+			const pendingValid = Schema.validateEither(HistoryRecordSchema)(pendingData);
+			if (Either.isLeft(pendingValid)) {
+				continue;
+			}
+			const pendingRecord = pendingValid.right;
+
 			const pendingAmount = extractDataField(pendingData, 'amount');
 			const pendingTo = extractDataField(pendingData, 'to').toLowerCase();
-			const pendingType = resolveOperationType(pendingData);
+			const pendingType = resolveOperationType(pendingRecord);
 
 			// Find a matching finalized entry
 			const hasMatch = newFinalizedEntries.some((finalized) => {
@@ -1255,7 +1288,13 @@ const cleanupStalePendingHistoryEntries = async (
 					return (false);
 				}
 
-				const finalizedType = resolveOperationType(finalizedData);
+				const finalizedValid = Schema.validateEither(HistoryRecordSchema)(finalizedData);
+				if (Either.isLeft(finalizedValid)) {
+					return (false);
+				}
+				const finalizedRecord = finalizedValid.right;
+
+				const finalizedType = resolveOperationType(finalizedRecord);
 
 				// Check for type match
 				// 1. Exact match (SEND -> SEND)
@@ -1396,13 +1435,13 @@ const runHistorySyncTransaction = async (
 
 		const entries: HistoryEntryDB[] = [];
 		for (const record of historyPage.records) {
-			const parsed = safeParseHistoryRecord(record);
-			if (!parsed.ok) {
-				secureLogger.warn('HistorySync.invalidHistoryRecord', { issues: parsed.issues });
+			const parsed = Schema.validateEither(HistoryRecordSchema)(record);
+			if (Either.isLeft(parsed)) {
+				secureLogger.warn('HistorySync.invalidHistoryRecord', { issues: parsed.left });
 				continue;
 			}
 
-			const safeRecord = parsed.data;
+			const safeRecord = parsed.right;
 			const recordId = typeof safeRecord.id === 'string' ? safeRecord.id.trim() : '';
 			const timestamp = normalizeHistoryTimestamp(safeRecord.timestamp) ?? Date.now();
 			const tokenAddress =
@@ -1609,7 +1648,7 @@ const isAnchorTransferToDetails = (v: unknown): v is AnchorTransferToDetails => 
 	return (v === undefined || (typeof v === 'object' && v !== null));
 };
 
-const pollAnchorOutboundStatus = async (payload: z.infer<typeof RuntimeAnchorTrackOutboundSchema>): Promise<void> => {
+const pollAnchorOutboundStatus = async (payload: Schema.Schema.Type<typeof RuntimeAnchorTrackOutboundSchema>): Promise<void> => {
 	const client = await createAssetMovementClientForSession();
 	if (!client) {
 		secureLogger.warn('Anchor tracking: client not available');
@@ -1936,7 +1975,7 @@ const isCertEntry = (v: unknown): v is CertEntry => {
 const asSDKType = <T>(v: unknown): v is T => true;
 
 const pollCertificateVerification = async (
-	payload: z.infer<typeof RuntimeCertificateStartPollingSchema>
+	payload: Schema.Schema.Type<typeof RuntimeCertificateStartPollingSchema>
 ): Promise<void> => {
 	try {
 		const state = await runSessionControllerEffect(getSessionStateEffect());
@@ -2271,11 +2310,17 @@ chrome.runtime.onMessage.addListener(
 					accountAddress: normalizedAccount
 				});
 				const state = await loadHistoryUnseenState();
-				state.stateByScope[scopeKey] = {
-					count: 0,
-					lastSeenTimestamp: Date.now()
+				const newState: HistoryUnseenState = {
+					...state,
+					stateByScope: {
+						...state.stateByScope,
+						[scopeKey]: {
+							count: 0,
+							lastSeenTimestamp: Date.now()
+						}
+					}
 				};
-				await persistHistoryUnseenState(state);
+				await persistHistoryUnseenState(newState);
 			})();
 
 			return (true);

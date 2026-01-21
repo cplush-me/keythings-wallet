@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 
 import { toPermissionFlagNames, type PermissionFlagNames } from '../keeta-sdk.js';
 
@@ -20,7 +20,7 @@ export type BuildStorageCreateInput = {
 	permissions?: readonly string[];
 };
 
-const NameSchema = z.string().min(1);
+const NameSchema = Schema.String.pipe(Schema.minLength(1));
 
 const normaliseStorageName = (value: string): string => {
 	const trimmed = (value ?? '').trim();
@@ -40,12 +40,12 @@ export function buildStorageCreateBundle(input: BuildStorageCreateInput): {
 	intent: StorageCreateIntent;
 	plan: BuilderPlan;
 } {
-	const nameParsed = NameSchema.safeParse(input.name);
-	if (!nameParsed.success) {
+	const nameResult = Schema.decodeUnknownEither(NameSchema)(input.name);
+	if (Either.isLeft(nameResult)) {
 		throw (new Error('Storage name is required'));
 	}
 
-	const displayName = nameParsed.data.trim();
+	const displayName = nameResult.right.trim();
 	if (!displayName) {
 		throw (new Error('Storage name is required'));
 	}

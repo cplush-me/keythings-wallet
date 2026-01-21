@@ -4,6 +4,7 @@
  * following the same pattern as token-service.ts and list-created-tokens.ts
  */
 
+import { Schema, Either } from 'effect';
 import { secureLogger } from './secure-logger';
 import { db } from './db';
 import { LRUCache } from './cache/lru-cache';
@@ -58,42 +59,49 @@ function serializeStorageRow(row: CachedStorageRow): { [key: string]: unknown } 
 /**
  * Convert a serialized storage row back to proper types (strings -> bigints)
  */
-import { z } from 'zod';
 
-// Zod schema for deserializing storage rows
-// Handles converting stringified BigInts back to BigInt
-const StorageRowSchema = z.object({
-	address: z.string().min(1),
-	name: z.string().optional(),
-	description: z.string().optional(),
-	metadata: z.string().optional(),
-	supply: z.string().optional().transform(val => val ? BigInt(val) : undefined),
-	distributed: z.string().optional().transform(val => val ? BigInt(val) : undefined),
-	held: z.string().optional().transform(val => val ? BigInt(val) : undefined),
-	permissions: z.object({
-		allowDeposits: z.boolean().optional(),
-		allowHolding: z.boolean().optional()
-	}).optional()
+const StorageRowSchema = Schema.Struct({
+	address: Schema.String.pipe(Schema.minLength(1)),
+	name: Schema.optional(Schema.String),
+	description: Schema.optional(Schema.String),
+	metadata: Schema.optional(Schema.String),
+	supply: Schema.optional(Schema.String),
+	distributed: Schema.optional(Schema.String),
+	held: Schema.optional(Schema.String),
+	permissions: Schema.optional(Schema.Struct({
+		allowDeposits: Schema.optional(Schema.Boolean),
+		allowHolding: Schema.optional(Schema.Boolean)
+	}))
 });
 
-const StorageAccountsCacheEntrySchema = z.object({
-	cacheKey: z.string().min(1),
-	accounts: z.array(z.unknown()),
-	updatedAt: z.number()
+const StorageAccountsCacheEntrySchema = Schema.Struct({
+	cacheKey: Schema.String.pipe(Schema.minLength(1)),
+	accounts: Schema.Array(Schema.Unknown),
+	updatedAt: Schema.Number.pipe(Schema.int(), Schema.greaterThanOrEqualTo(0))
 });
 
 /**
  * Convert a serialized storage row back to proper types (strings -> bigints)
  */
 function deserializeStorageRow(data: { [key: string]: unknown }): CachedStorageRow | null {
-	const result = StorageRowSchema.safeParse(data);
+	const result = Schema.validateEither(StorageRowSchema)(data);
 
-	if (!result.success) {
-		secureLogger.warn('StorageCache.deserializationFailed', { error: result.error });
-		return(null);
+	if (Either.isLeft(result)) {
+		secureLogger.warn('StorageCache.deserializationFailed', { error: result.left });
+		return (null);
 	}
 
-	return(result.data);
+	const validated = result.right;
+	return ({
+		address: validated.address,
+		name: validated.name,
+		description: validated.description,
+		metadata: validated.metadata,
+		supply: validated.supply ? BigInt(validated.supply) : undefined,
+		distributed: validated.distributed ? BigInt(validated.distributed) : undefined,
+		held: validated.held ? BigInt(validated.held) : undefined,
+		permissions: validated.permissions
+	});
 }
 
 /**
@@ -105,34 +113,34 @@ export async function hydrateStorageAccountsFromCache(cacheKey: string): Promise
 	const memoryCache = storageAccountsMemoryCache.get(cacheKey);
 	if (memoryCache) {
 		secureLogger.debug('StorageCache.memoryHit', { cacheKey, count: memoryCache.length });
-		return(memoryCache);
+		return (memoryCache);
 	}
 
 	try {
 		// Fall back to IndexedDB
 		const entry = await db.storageAccountsCache.get(cacheKey);
 		if (!entry) {
-			return([]);
+			return ([]);
 		}
 
-		const parsedEntry = StorageAccountsCacheEntrySchema.safeParse(entry);
-		if (!parsedEntry.success) {
-			secureLogger.warn('StorageCache.invalidEntry', { error: parsedEntry.error });
+		const parsedEntry = Schema.validateEither(StorageAccountsCacheEntrySchema)(entry);
+		if (Either.isLeft(parsedEntry)) {
+			secureLogger.warn('StorageCache.invalidEntry', { error: parsedEntry.left });
 			await db.storageAccountsCache.delete(cacheKey);
-			return([]);
+			return ([]);
 		}
 
 		// Check if cache is too old (1 hour TTL for IndexedDB)
 		const ONE_HOUR_MS = 60 * 60 * 1000;
-		if (Date.now() - parsedEntry.data.updatedAt > ONE_HOUR_MS) {
-			secureLogger.debug('StorageCache.staleEntry', { cacheKey, age: Date.now() - parsedEntry.data.updatedAt });
+		if (Date.now() - parsedEntry.right.updatedAt > ONE_HOUR_MS) {
+			secureLogger.debug('StorageCache.staleEntry', { cacheKey, age: Date.now() - parsedEntry.right.updatedAt });
 			// Don't delete, return stale data but caller should refresh
 			// This allows showing something immediately while fetching fresh data
 		}
 
-		const rawAccounts = parsedEntry.data.accounts;
+		const rawAccounts = parsedEntry.right.accounts;
 		if (!Array.isArray(rawAccounts)) {
-			return([]);
+			return ([]);
 		}
 
 		// Deserialize and validate each entry
@@ -207,11 +215,11 @@ export async function isStorageCacheStale(cacheKey: string, maxAgeMs: number = 5
 		if (!entry) {
 			return(true);
 		}
-		const parsedEntry = StorageAccountsCacheEntrySchema.safeParse(entry);
-		if (!parsedEntry.success) {
+		const parsedEntry = Schema.validateEither(StorageAccountsCacheEntrySchema)(entry);
+		if (Either.isLeft(parsedEntry)) {
 			return(true);
 		}
-		return(Date.now() - parsedEntry.data.updatedAt > maxAgeMs);
+		return(Date.now() - parsedEntry.right.updatedAt > maxAgeMs);
 	} catch {
 		return(true);
 	}

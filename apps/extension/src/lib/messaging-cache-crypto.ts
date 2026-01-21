@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import { secureLogger } from './secure-logger';
 
 const CACHE_KEY_STORAGE_KEY = 'keeta.session.messaging-cache-key';
@@ -10,14 +10,14 @@ const CACHE_ENVELOPE_PREFIX = 'mcache_v1:';
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-const CacheKeyEnvelopeSchema = z.object({
-	version: z.literal(CACHE_KEY_VERSION),
-	keyId: z.string().min(1),
-	keyB64: z.string().min(1),
-	createdAt: z.number().int()
+const CacheKeyEnvelopeSchema = Schema.Struct({
+	version: Schema.Literal(CACHE_KEY_VERSION),
+	keyId: Schema.String.pipe(Schema.minLength(1)),
+	keyB64: Schema.String.pipe(Schema.minLength(1)),
+	createdAt: Schema.Number.pipe(Schema.int())
 });
 
-type CacheKeyEnvelope = z.infer<typeof CacheKeyEnvelopeSchema>;
+type CacheKeyEnvelope = Schema.Schema.Type<typeof CacheKeyEnvelopeSchema>;
 
 type CacheKeyState = {
 	key: CryptoKey;
@@ -98,13 +98,13 @@ const readCacheKeyEnvelope = async (): Promise<CacheKeyEnvelope | null> => {
 			return (null);
 		}
 
-		const parsed = CacheKeyEnvelopeSchema.safeParse(candidate);
-		if (!parsed.success) {
+		const parsed = Schema.validateEither(CacheKeyEnvelopeSchema)(candidate);
+		if (Either.isLeft(parsed)) {
 			await sessionArea.remove([CACHE_KEY_STORAGE_KEY]);
 			return (null);
 		}
 
-		return (parsed.data);
+		return (parsed.right);
 	} catch {
 		secureLogger.warn('Messaging cache key: failed to read session storage');
 		return (null);

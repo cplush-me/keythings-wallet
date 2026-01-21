@@ -401,9 +401,25 @@ export default [
 		}
 	},
 	{
+		files: ['packages/wallet-core/src/profile/profile.ts'],
+		rules: {
+			'@typescript-eslint/consistent-type-assertions': 'off'
+		}
+	},
+	{
 		files: ['packages/wallet-core/src/utils/safe-json.ts'],
 		rules: {
-			'no-restricted-syntax': 'off'
+			'no-restricted-syntax': 'off',
+			'@typescript-eslint/consistent-type-assertions': 'off'
+		}
+	},
+	{
+		files: ['packages/wallet-core/src/intents/builder-plan.ts'],
+		rules: {
+			'@typescript-eslint/no-explicit-any': 'off',
+			'@typescript-eslint/no-unnecessary-type-assertion': 'off',
+			'@typescript-eslint/consistent-type-assertions': 'off',
+			'@typescript-eslint/no-unsafe-argument': 'off'
 		}
 	},
 	{

@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 
 import {
 	Account,
@@ -20,7 +20,7 @@ export type UpdatePermissionsIntent = {
 	targetAddress?: string;
 };
 
-const MethodSchema = z.enum(['ADD', 'SUBTRACT', 'SET']);
+const MethodSchema = Schema.Union(Schema.Literal('ADD'), Schema.Literal('SUBTRACT'), Schema.Literal('SET'));
 
 export type BuildUpdatePermissionsInput = {
 	principalAddress: string;
@@ -36,13 +36,13 @@ export function buildUpdatePermissionsBundle(input: BuildUpdatePermissionsInput)
 } {
 	const principalAddress = input.principalAddress.trim();
 	if (!principalAddress) {
-		throw(new Error('Principal address is required'));
+		throw (new Error('Principal address is required'));
 	}
 
 	try {
 		Account.fromPublicKeyString(principalAddress);
 	} catch {
-		throw(new Error('Principal address is invalid'));
+		throw (new Error('Principal address is invalid'));
 	}
 
 	const permissionArray = Array.from(input.permissions);
@@ -50,16 +50,16 @@ export function buildUpdatePermissionsBundle(input: BuildUpdatePermissionsInput)
 	const normalizedPermissions = permissionArray.length ? toPermissionFlagNames(permissionArray) : emptyPermissions;
 
 	if (permissionArray.length > 0 && !normalizedPermissions) {
-		throw(new Error('Invalid permissions supplied'));
+		throw (new Error('Invalid permissions supplied'));
 	}
 
 	const permissions = normalizedPermissions ?? emptyPermissions;
-	const methodParsed = MethodSchema.safeParse(input.method ?? 'ADD');
-	if (!methodParsed.success) {
-		throw(new Error('Invalid permission adjust method'));
+	const methodResult = Schema.decodeUnknownEither(MethodSchema)(input.method ?? 'ADD');
+	if (Either.isLeft(methodResult)) {
+		throw (new Error('Invalid permission adjust method'));
 	}
 
-	const method = methodParsed.data;
+	const method = methodResult.right;
 	const includeTarget = Boolean(input.targetAddress && input.targetAddress.trim().length > 0);
 
 	const intent: UpdatePermissionsIntent = {
@@ -88,5 +88,5 @@ export function buildUpdatePermissionsBundle(input: BuildUpdatePermissionsInput)
 		]
 	};
 
-	return({ intent, plan });
+	return ({ intent, plan });
 }

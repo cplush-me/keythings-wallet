@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import { Button, Input } from '@keythings/extension-ui';
 import { AlertCircle } from 'lucide-react';
+import { Either, Schema } from 'effect';
 import { sanitizeAndReportInput } from '~/lib/ui-security';
 import { KeetaAddressSchema } from '~/lib/input-validation';
 import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
@@ -31,12 +32,12 @@ export const ComposeMessage: React.FC<ComposeMessageProps> = ({ onBack, onStartC
 		const normalized =
 			normalizeAccountPublicKey(sanitized)?.trim().toLowerCase() ??
 			sanitized.trim().toLowerCase();
-		const parsed = KeetaAddressSchema.safeParse(normalized);
-		if (!parsed.success) {
-			setError(parsed.error.issues[0]?.message ?? 'Invalid address');
+		const parsed = Schema.validateEither(KeetaAddressSchema)(normalized);
+		if (Either.isLeft(parsed)) {
+			setError(String(parsed.left));
 			return;
 		}
-		onStartConversation(parsed.data);
+		onStartConversation(parsed.right);
 	};
 
 	return (

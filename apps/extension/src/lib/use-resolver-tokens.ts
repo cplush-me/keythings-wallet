@@ -1,20 +1,18 @@
-
 /**
  * Hook for fetching resolver supported tokens using TanStack Query with Effect TS.
  * Replaces manual loading effects in Swap.tsx.
  */
 import { useQuery } from '@tanstack/react-query';
-import { Effect } from 'effect';
 import type { UserClient } from '~/lib/platform/keetanet-client';
 import { lib as AnchorLib, getDefaultResolverConfig } from '~/lib/platform/keeta-anchor';
 import { effectQueryFn } from '~/lib/query-effect';
 import { queryKeys } from '~/lib/query-keys';
 import { secureLogger } from '~/lib/secure-logger';
-import { z } from 'zod';
+import { Schema, Either, Effect } from 'effect';
 
-const ResolverTokensSchema = z.array(
-	z.object({
-		token: z.string().min(1)
+const ResolverTokensSchema = Schema.Array(
+	Schema.Struct({
+		token: Schema.String.pipe(Schema.minLength(1))
 	})
 );
 
@@ -42,11 +40,11 @@ const fetchResolverTokensEffect = (
 				// List tokens without explicit casting/annotation
 				const tokens = await resolver.listTokens();
 
-				const parsed = ResolverTokensSchema.safeParse(tokens);
+				const result = Schema.decodeUnknownEither(ResolverTokensSchema)(tokens);
 				const tokenSet = new Set<string>();
 
-				if (parsed.success) {
-					for (const entry of parsed.data) {
+				if (Either.isRight(result)) {
+					for (const entry of result.right) {
 						tokenSet.add(entry.token);
 					}
 				}

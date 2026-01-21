@@ -1,82 +1,82 @@
-import { z } from 'zod';
+import { Schema } from 'effect';
 import { KeetaAddressSchema } from './input-validation';
 import { MessageCacheSchema, ConversationCacheSchema } from './messaging-cache';
 import { ENCRYPTED_MEMO_MAX_PLAINTEXT } from './p2p-memo';
 
 export const HIDDEN_MESSAGE_MARKER = '__hidden__';
 
-export const RuntimeConversationListSchema = z.object({
-	type: z.literal('CONVERSATION_LIST')
+export const RuntimeConversationListSchema = Schema.Struct({
+	type: Schema.Literal('CONVERSATION_LIST')
 });
 
-export const RuntimeMessageListSchema = z.object({
-	type: z.literal('MESSAGE_LIST'),
+export const RuntimeMessageListSchema = Schema.Struct({
+	type: Schema.Literal('MESSAGE_LIST'),
 	participantAddress: KeetaAddressSchema
 });
 
-export const RuntimeMessageMarkReadSchema = z.object({
-	type: z.literal('MESSAGE_MARK_READ'),
+export const RuntimeMessageMarkReadSchema = Schema.Struct({
+	type: Schema.Literal('MESSAGE_MARK_READ'),
 	participantAddress: KeetaAddressSchema
 });
 
-export const RuntimeMessageToggleHiddenSchema = z.object({
-	type: z.literal('MESSAGE_TOGGLE_HIDDEN'),
-	txHash: z.string().min(1)
+export const RuntimeMessageToggleHiddenSchema = Schema.Struct({
+	type: Schema.Literal('MESSAGE_TOGGLE_HIDDEN'),
+	txHash: Schema.String.pipe(Schema.minLength(1))
 });
 
-export const RuntimeMessageSetReactionSchema = z.object({
-	type: z.literal('MESSAGE_SET_REACTION'),
-	txHash: z.string().min(1),
-	reaction: z.string().min(1).max(16).nullable()
+export const RuntimeMessageSetReactionSchema = Schema.Struct({
+	type: Schema.Literal('MESSAGE_SET_REACTION'),
+	txHash: Schema.String.pipe(Schema.minLength(1)),
+	reaction: Schema.optional(Schema.Union(Schema.String.pipe(Schema.minLength(1), Schema.maxLength(16)), Schema.Null))
 });
 
-export const RuntimeMessageTogglePinSchema = z.object({
-	type: z.literal('MESSAGE_TOGGLE_PIN'),
-	txHash: z.string().min(1)
+export const RuntimeMessageTogglePinSchema = Schema.Struct({
+	type: Schema.Literal('MESSAGE_TOGGLE_PIN'),
+	txHash: Schema.String.pipe(Schema.minLength(1))
 });
 
-export const RuntimeMessageDeleteSchema = z.object({
-	type: z.literal('MESSAGE_DELETE'),
-	txHash: z.string().min(1)
+export const RuntimeMessageDeleteSchema = Schema.Struct({
+	type: Schema.Literal('MESSAGE_DELETE'),
+	txHash: Schema.String.pipe(Schema.minLength(1))
 });
 
-const OutgoingStatusSchema = z.enum(['sending', 'sent', 'failed']);
+const OutgoingStatusSchema = Schema.Union(Schema.Literal('sending'), Schema.Literal('sent'), Schema.Literal('failed'));
 
-export const RuntimeMessageStoreOutgoingSchema = z.object({
-	type: z.literal('MESSAGE_STORE_OUTGOING'),
-	txHash: z.string().min(1),
+export const RuntimeMessageStoreOutgoingSchema = Schema.Struct({
+	type: Schema.Literal('MESSAGE_STORE_OUTGOING'),
+	txHash: Schema.String.pipe(Schema.minLength(1)),
 	participantAddress: KeetaAddressSchema,
-	content: z.string().min(1).max(ENCRYPTED_MEMO_MAX_PLAINTEXT),
-	timestamp: z.number().int().nonnegative(),
-	replyTo: z.string().min(1).optional(),
-	status: OutgoingStatusSchema.optional(),
-	isEncrypted: z.boolean().optional()
+	content: Schema.String.pipe(Schema.minLength(1), Schema.maxLength(ENCRYPTED_MEMO_MAX_PLAINTEXT)),
+	timestamp: Schema.Number.pipe(Schema.int(), Schema.greaterThanOrEqualTo(0)),
+	replyTo: Schema.optional(Schema.String.pipe(Schema.minLength(1))),
+	status: Schema.optional(OutgoingStatusSchema),
+	isEncrypted: Schema.optional(Schema.Boolean)
 });
 
-const ErrorResponseSchema = z.object({
-	ok: z.literal(false),
-	error: z.string().optional()
-}).strip();
+const ErrorResponseSchema = Schema.Struct({
+	ok: Schema.Literal(false),
+	error: Schema.optional(Schema.String)
+});
 
-export const ConversationListResponseSchema = z.union([
-	z.object({
-		ok: z.literal(true),
-		conversations: z.array(ConversationCacheSchema)
-	}).strip(),
+export const ConversationListResponseSchema = Schema.Union(
+	Schema.Struct({
+		ok: Schema.Literal(true),
+		conversations: Schema.Array(ConversationCacheSchema)
+	}),
 	ErrorResponseSchema
-]);
+);
 
-export const MessageListResponseSchema = z.union([
-	z.object({
-		ok: z.literal(true),
-		messages: z.array(MessageCacheSchema)
-	}).strip(),
+export const MessageListResponseSchema = Schema.Union(
+	Schema.Struct({
+		ok: Schema.Literal(true),
+		messages: Schema.Array(MessageCacheSchema)
+	}),
 	ErrorResponseSchema
-]);
+);
 
-export const MutationResponseSchema = z.union([
-	z.object({
-		ok: z.literal(true)
-	}).strip(),
+export const MutationResponseSchema = Schema.Union(
+	Schema.Struct({
+		ok: Schema.Literal(true)
+	}),
 	ErrorResponseSchema
-]);
+);

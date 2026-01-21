@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { Schema } from 'effect';
 
 export type StorageAccessMode = 'public' | 'private';
 
@@ -7,16 +7,16 @@ export interface StorageAccessInfo {
 	description: string;
 }
 
-export const StorageAccountSchema = z.object({
-	address: z.string(),
-	name: z.string(),
-	description: z.string(),
-	metadata: z.string().optional(),
-	permissions: z.array(z.string()).optional(),
-	createdAt: z.number().optional()
+export const StorageAccountSchema = Schema.Struct({
+	address: Schema.String,
+	name: Schema.String,
+	description: Schema.String,
+	metadata: Schema.optional(Schema.String),
+	permissions: Schema.optional(Schema.Array(Schema.String)),
+	createdAt: Schema.optional(Schema.Number)
 });
 
-export type StorageAccount = z.infer<typeof StorageAccountSchema>;
+export type StorageAccount = Schema.Schema.Type<typeof StorageAccountSchema>;
 
 export type StorageCreateParams = {
 	name: string;

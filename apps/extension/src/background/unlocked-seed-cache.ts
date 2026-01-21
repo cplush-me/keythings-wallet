@@ -9,7 +9,7 @@ import {
 import { UNLOCKED_SEED_SESSION_KEY } from '../lib/session-keys';
 import { safeParseJson } from '../lib/safe-json';
 import { secureLogger } from '../lib/secure-logger';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 
 const SESSION_WRAP_KEY_ID = 'keeta.session.wrap-key';
 const SESSION_WRAP_KEY_SECRET_VERSION = 1;
@@ -23,31 +23,31 @@ const fromBase64 = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCode
 
 const toCryptoBuffer = (view: Uint8Array): ArrayBuffer => {
 	if (view.buffer instanceof ArrayBuffer && view.byteOffset === 0 && view.byteLength === view.buffer.byteLength) {
-		return(view.buffer);
+		return (view.buffer);
 	}
 
-	return(view.slice().buffer);
+	return (view.slice().buffer);
 };
 
-const WrapKeySchema = z.object({
-	keyB64: z.string().min(1),
-	createdAt: z.number().int()
+const WrapKeySchema = Schema.Struct({
+	keyB64: Schema.String.pipe(Schema.minLength(1)),
+	createdAt: Schema.Number.pipe(Schema.int())
 });
 
-type WrapKeyPayload = z.infer<typeof WrapKeySchema>;
+type WrapKeyPayload = Schema.Schema.Type<typeof WrapKeySchema>;
 
-const SeedEnvelopeSchema = z.object({
-	version: z.literal(UNLOCKED_SEED_ENVELOPE_VERSION),
-	keyId: z.literal(SESSION_WRAP_KEY_ID),
-	ivB64: z.string().min(1),
-	ciphertextB64: z.string().min(1),
-	createdAt: z.number().int(),
-	expiresAt: z.number().int().nullable()
+const SeedEnvelopeSchema = Schema.Struct({
+	version: Schema.Literal(UNLOCKED_SEED_ENVELOPE_VERSION),
+	keyId: Schema.Literal(SESSION_WRAP_KEY_ID),
+	ivB64: Schema.String.pipe(Schema.minLength(1)),
+	ciphertextB64: Schema.String.pipe(Schema.minLength(1)),
+	createdAt: Schema.Number.pipe(Schema.int()),
+	expiresAt: Schema.NullOr(Schema.Number.pipe(Schema.int()))
 });
 
-type SeedEnvelope = z.infer<typeof SeedEnvelopeSchema>;
+type SeedEnvelope = Schema.Schema.Type<typeof SeedEnvelopeSchema>;
 
-const LegacySeedArraySchema = z.array(z.number().int().min(0).max(255));
+const LegacySeedArraySchema = Schema.Array(Schema.Number.pipe(Schema.int(), Schema.between(0, 255)));
 
 type StorageArea = chrome.storage.StorageArea;
 
@@ -55,7 +55,7 @@ type ChromeStorageWithSession = typeof chrome.storage & { session?: StorageArea 
 
 const normaliseSessionArea = (): StorageArea | null => {
 	const storage: ChromeStorageWithSession = chrome.storage;
-	return(storage.session ?? null);
+	return (storage.session ?? null);
 };
 
 const createStoredSecretFromPayload = (payload: unknown): StoredSecret => {
@@ -63,7 +63,7 @@ const createStoredSecretFromPayload = (payload: unknown): StoredSecret => {
 	const iv = crypto.getRandomValues(new Uint8Array(12));
 	const bytes = encoder.encode(JSON.stringify(payload));
 
-	return({
+	return ({
 		version: SESSION_WRAP_KEY_SECRET_VERSION,
 		saltB64: toBase64(salt),
 		ivB64: toBase64(iv),
@@ -71,15 +71,15 @@ const createStoredSecretFromPayload = (payload: unknown): StoredSecret => {
 	} satisfies StoredSecret);
 };
 
-const decodeStoredSecretPayload = <T>(secret: NormalisedStoredSecret, schema: z.ZodType<T>, context: string): T | null => {
+const decodeStoredSecretPayload = <A, I>(secret: NormalisedStoredSecret, schema: Schema.Schema<A, I>, context: string): A | null => {
 	const rawBytes = fromBase64(secret.dataB64);
 	const decoded = decoder.decode(rawBytes);
-	const parsed = safeParseJson(decoded, schema, context);
-	if (!parsed.success) {
-		return(null);
+	const result = safeParseJson(decoded, schema, context);
+	if (Either.isLeft(result)) {
+		return (null);
 	}
 
-	return(parsed.data);
+	return (result.right);
 };
 
 const storeWrapKey = async (keyBytes: Uint8Array): Promise<void> => {
@@ -94,22 +94,22 @@ const storeWrapKey = async (keyBytes: Uint8Array): Promise<void> => {
 const getWrapKey = async (): Promise<CryptoKey | null> => {
 	const stored = await runSecureStoreEffect(secureStoreGetEffect(SESSION_WRAP_KEY_ID));
 	if (!stored) {
-		return(null);
+		return (null);
 	}
 
 	const payload = decodeStoredSecretPayload(stored, WrapKeySchema, 'UnlockedSeedCache.getWrapKey');
 	if (!payload) {
 		await runSecureStoreEffect(secureStoreRemoveEffect(SESSION_WRAP_KEY_ID));
-		return(null);
+		return (null);
 	}
 
 	const keyBytes = fromBase64(payload.keyB64);
 	try {
-		return(await crypto.subtle.importKey('raw', toCryptoBuffer(keyBytes), 'AES-GCM', false, ['encrypt', 'decrypt']));
+		return (await crypto.subtle.importKey('raw', toCryptoBuffer(keyBytes), 'AES-GCM', false, ['encrypt', 'decrypt']));
 	} catch {
 		secureLogger.warn('[KeetaWallet] Failed to import session wrap key');
 		await runSecureStoreEffect(secureStoreRemoveEffect(SESSION_WRAP_KEY_ID));
-		return(null);
+		return (null);
 	} finally {
 		keyBytes.fill(0);
 	}
@@ -144,14 +144,14 @@ export const clearUnlockedSeedCache = async (): Promise<void> => {
 const writeEnvelopeToStorage = async (envelope: SeedEnvelope): Promise<void> => {
 	const sessionArea = normaliseSessionArea();
 	if (!sessionArea) {
-		throw(new Error('Session storage unavailable'));
+		throw (new Error('Session storage unavailable'));
 	}
 
 	try {
 		await sessionArea.set({ [UNLOCKED_SEED_SESSION_KEY]: envelope });
 	} catch (error) {
 		secureLogger.warn('[KeetaWallet] Failed to persist unlocked seed envelope in session storage');
-		throw(error instanceof Error ? error : new Error('Failed to persist unlocked seed envelope'));
+		throw (error instanceof Error ? error : new Error('Failed to persist unlocked seed envelope'));
 	}
 };
 
@@ -175,37 +175,37 @@ const readEnvelopeFromArea = async (
 		const candidate = result[UNLOCKED_SEED_SESSION_KEY];
 
 		if (candidate === undefined) {
-			return(null);
+			return (null);
 		}
 
 		if (Array.isArray(candidate)) {
-			const legacy = LegacySeedArraySchema.safeParse(candidate);
-			if (legacy.success) {
+			const legacyResult = Schema.decodeUnknownEither(LegacySeedArraySchema)(candidate);
+			if (Either.isRight(legacyResult)) {
 				await clearInvalidEnvelope(area, label);
 			}
-			return(null);
+			return (null);
 		}
 
-		const parsed = SeedEnvelopeSchema.safeParse(candidate);
-		if (!parsed.success) {
+		const envelopeResult = Schema.decodeUnknownEither(SeedEnvelopeSchema)(candidate);
+		if (Either.isLeft(envelopeResult)) {
 			await clearInvalidEnvelope(area, label);
-			return(null);
+			return (null);
 		}
 
-		return(parsed.data);
+		return (envelopeResult.right);
 	} catch {
 		secureLogger.warn(`[KeetaWallet] Failed to read unlocked seed envelope from ${label} storage`);
-		return(null);
+		return (null);
 	}
 };
 
 const readEnvelopeFromStorage = async (): Promise<SeedEnvelope | null> => {
 	const sessionArea = normaliseSessionArea();
 	if (!sessionArea) {
-		return(null);
+		return (null);
 	}
 
-	return(await readEnvelopeFromArea(sessionArea, 'session'));
+	return (await readEnvelopeFromArea(sessionArea, 'session'));
 };
 
 export const persistUnlockedSeedCache = async (
@@ -236,7 +236,7 @@ export const persistUnlockedSeedCache = async (
 		await writeEnvelopeToStorage(envelope);
 	} catch (error) {
 		await clearWrapKey();
-		throw(error);
+		throw (error);
 	} finally {
 		wrapKeyBytes.fill(0);
 	}
@@ -245,12 +245,12 @@ export const persistUnlockedSeedCache = async (
 export const restoreUnlockedSeedCache = async (): Promise<{ seed: Uint8Array; expiresAt: number | null } | null> => {
 	const envelope = await readEnvelopeFromStorage();
 	if (!envelope) {
-		return(null);
+		return (null);
 	}
 
 	const wrapKey = await getWrapKey();
 	if (!wrapKey) {
-		return(null);
+		return (null);
 	}
 
 	const iv = fromBase64(envelope.ivB64);
@@ -259,9 +259,9 @@ export const restoreUnlockedSeedCache = async (): Promise<{ seed: Uint8Array; ex
 	try {
 		const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, wrapKey, ciphertext);
 		const seed = new Uint8Array(plaintext);
-		return({ seed, expiresAt: envelope.expiresAt });
+		return ({ seed, expiresAt: envelope.expiresAt });
 	} catch {
 		secureLogger.warn('[KeetaWallet] Failed to decrypt unlocked seed envelope');
-		return(null);
+		return (null);
 	}
 };

@@ -1,31 +1,27 @@
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import { base64ToBytes, calculateAvatarBudget as calculateAvatarBudgetCore } from '@keetanetwork/wallet-core';
 import type { ProfileAvatar, ProfileInfo } from '@keetanetwork/wallet-core';
 
 export const PROFILE_DISPLAY_NAME_MAX = 50;
 export const PROFILE_BIO_MAX = 280;
 
-const DisplayNameSchema = z.string().trim().max(PROFILE_DISPLAY_NAME_MAX);
-const BioSchema = z.string().trim().max(PROFILE_BIO_MAX);
+const DisplayNameSchema = Schema.String.pipe(Schema.trimmed(), Schema.maxLength(PROFILE_DISPLAY_NAME_MAX));
+const BioSchema = Schema.String.pipe(Schema.trimmed(), Schema.maxLength(PROFILE_BIO_MAX));
 
-const EncryptionKeySchema = z.string().min(1);
+const EncryptionKeySchema = Schema.String.pipe(Schema.minLength(1));
 
-export const ProfileAvatarSchema = z
-	.object({
-		format: z.enum(['svg', 'webp']),
-		data: z.string().min(1)
-	})
-	.strip();
+export const ProfileAvatarSchema = Schema.Struct({
+	format: Schema.Union(Schema.Literal('svg'), Schema.Literal('webp')),
+	data: Schema.String.pipe(Schema.minLength(1))
+});
 
-export const ProfileInfoSchema = z
-	.object({
-		displayName: DisplayNameSchema.catch(''),
-		bio: BioSchema.catch(''),
-		avatar: ProfileAvatarSchema.optional().catch(undefined),
-		encryptionKey: z.string().optional(),
-		rawMetadata: z.string().optional()
-	})
-	.strip();
+export const ProfileInfoSchema = Schema.Struct({
+	displayName: Schema.optional(DisplayNameSchema),
+	bio: Schema.optional(BioSchema),
+	avatar: Schema.optional(ProfileAvatarSchema),
+	encryptionKey: Schema.optional(Schema.String),
+	rawMetadata: Schema.optional(Schema.String)
+});
 
 export const DEFAULT_PROFILE_INFO: ProfileInfo = {
 	displayName: '',
@@ -36,25 +32,25 @@ export const DEFAULT_PROFILE_INFO: ProfileInfo = {
 };
 
 const validateEncryptionKey = (value: unknown): string | undefined => {
-	const parsed = EncryptionKeySchema.safeParse(value);
-	if (!parsed.success) {
+	const parsed = Schema.validateEither(EncryptionKeySchema)(value);
+	if (Either.isLeft(parsed)) {
 		return (undefined);
 	}
 	try {
-		const bytes = base64ToBytes(parsed.data);
-		return (bytes.length === 32 ? parsed.data : undefined);
+		const bytes = base64ToBytes(parsed.right);
+		return (bytes.length === 32 ? parsed.right : undefined);
 	} catch {
 		return (undefined);
 	}
 };
 
 const sanitizeAvatar = (displayName: string, value: unknown): ProfileAvatar | undefined => {
-	const parsed = ProfileAvatarSchema.safeParse(value);
-	if (!parsed.success) {
+	const parsed = Schema.validateEither(ProfileAvatarSchema)(value);
+	if (Either.isLeft(parsed)) {
 		return (undefined);
 	}
 
-	const avatar = parsed.data;
+	const avatar = parsed.right;
 	if (avatar.format === 'svg') {
 		// SVGs are not sanitized; reject to avoid injection surface.
 		return (undefined);
@@ -69,15 +65,18 @@ const sanitizeAvatar = (displayName: string, value: unknown): ProfileAvatar | un
 };
 
 export const normalizeProfileInfo = (value: unknown): ProfileInfo => {
-	const parsed = ProfileInfoSchema.safeParse(value);
-	if (!parsed.success) {
+	const parsed = Schema.validateEither(ProfileInfoSchema)(value);
+	if (Either.isLeft(parsed)) {
 		return ({ ...DEFAULT_PROFILE_INFO });
 	}
 
-	const data = parsed.data;
+	const data = parsed.right;
 	return ({
-		...data,
-		avatar: sanitizeAvatar(data.displayName, data.avatar),
-		encryptionKey: validateEncryptionKey(data.encryptionKey)
+		...DEFAULT_PROFILE_INFO,
+		displayName: data.displayName ?? DEFAULT_PROFILE_INFO.displayName,
+		bio: data.bio ?? DEFAULT_PROFILE_INFO.bio,
+		avatar: sanitizeAvatar(data.displayName ?? '', data.avatar),
+		encryptionKey: validateEncryptionKey(data.encryptionKey),
+		rawMetadata: data.rawMetadata
 	});
 };

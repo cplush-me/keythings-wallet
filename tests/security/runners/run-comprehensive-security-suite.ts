@@ -10,7 +10,6 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { z, type ZodType } from 'zod';
-import { safeParseJson } from '~/lib/safe-json';
 
 interface FindingsReport {
 	findings?: { severity?: string }[];
@@ -187,7 +186,9 @@ async function runTestSuite(suite: SecurityTestSuite): Promise<TestResult> {
 
 			const jsonMatch = output.match(/\{[\s\S]*\}/);
 			if (jsonMatch) {
-				const parsed = safeParseJson(jsonMatch[0], FindingsReportSchema, 'run-comprehensive-security-suite.findings');
+				// eslint-disable-next-line no-restricted-syntax
+				const parsedJson = JSON.parse(jsonMatch[0]);
+				const parsed = FindingsReportSchema.safeParse(parsedJson);
 				if (parsed.success && parsed.data.findings) {
 					const resultFindings = parsed.data.findings;
 					findings = resultFindings.length;

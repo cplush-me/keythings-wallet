@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 
 import { Account } from '../keeta-sdk.js';
 
@@ -20,8 +20,12 @@ export type TokenSupplyDeltaIntent = {
 	delta: string;
 };
 
-const AmountStringSchema = z.string().regex(/^\d+$/, 'Amount must be a base-10 integer string');
-const DeltaStringSchema = z.string().regex(/^-?\d+$/, 'Amount must be a base-10 integer string');
+const AmountStringSchema = Schema.String.pipe(
+	Schema.pattern(/^\d+$/, { message: () => 'Amount must be a base-10 integer string' })
+);
+const DeltaStringSchema = Schema.String.pipe(
+	Schema.pattern(/^-?\d+$/, { message: () => 'Amount must be a base-10 integer string' })
+);
 
 export type BuildTokenSupplyInput = {
 	tokenAddress: string;
@@ -32,31 +36,31 @@ export type BuildTokenSupplyInput = {
 export function buildTokenSupplyBundle(input: BuildTokenSupplyInput): { intent: TokenSupplyIntent; plan: BuilderPlan } {
 	const tokenAddress = input.tokenAddress.trim();
 	if (!tokenAddress) {
-		throw(new Error('Token address is required'));
+		throw (new Error('Token address is required'));
 	}
 	if (input.amount <= 0n) {
-		throw(new Error('Amount must be greater than 0'));
+		throw (new Error('Amount must be greater than 0'));
 	}
 
 	try {
 		const token = Account.fromPublicKeyString(tokenAddress);
 		if (token.keyType !== Account.AccountKeyAlgorithm.TOKEN) {
-			throw(new Error('Provided token identifier is not a token account'));
+			throw (new Error('Provided token identifier is not a token account'));
 		}
 	} catch (error) {
 		const message = error instanceof Error ? error.message : 'Token address is invalid';
-		throw(new Error(message));
+		throw (new Error(message));
 	}
 
 	const action = input.action;
 	if (action !== 'mint' && action !== 'burn') {
-		throw(new Error('Invalid supply action'));
+		throw (new Error('Invalid supply action'));
 	}
 
 	const amount = input.amount.toString();
-	const parsed = AmountStringSchema.safeParse(amount);
-	if (!parsed.success) {
-		throw(new Error('Amount is invalid'));
+	const parsed = Schema.decodeUnknownEither(AmountStringSchema)(amount);
+	if (Either.isLeft(parsed)) {
+		throw (new Error('Amount is invalid'));
 	}
 
 	const delta = action === 'burn' ? `-${amount}` : amount;
@@ -77,7 +81,7 @@ export function buildTokenSupplyBundle(input: BuildTokenSupplyInput): { intent: 
 		]
 	};
 
-	return({ intent, plan });
+	return ({ intent, plan });
 }
 
 export type BuildTokenSupplyDeltaInput = {
@@ -90,26 +94,26 @@ export function buildTokenSupplyDeltaBundle(
 ): { intent: TokenSupplyDeltaIntent; plan: BuilderPlan } {
 	const tokenAddress = input.tokenAddress.trim();
 	if (!tokenAddress) {
-		throw(new Error('Token address is required'));
+		throw (new Error('Token address is required'));
 	}
 	if (input.delta === 0n) {
-		throw(new Error('Amount must be non-zero'));
+		throw (new Error('Amount must be non-zero'));
 	}
 
 	try {
 		const token = Account.fromPublicKeyString(tokenAddress);
 		if (token.keyType !== Account.AccountKeyAlgorithm.TOKEN) {
-			throw(new Error('Provided token identifier is not a token account'));
+			throw (new Error('Provided token identifier is not a token account'));
 		}
 	} catch (error) {
 		const message = error instanceof Error ? error.message : 'Token address is invalid';
-		throw(new Error(message));
+		throw (new Error(message));
 	}
 
 	const delta = input.delta.toString();
-	const parsed = DeltaStringSchema.safeParse(delta);
-	if (!parsed.success) {
-		throw(new Error('Amount is invalid'));
+	const parsed = Schema.decodeUnknownEither(DeltaStringSchema)(delta);
+	if (Either.isLeft(parsed)) {
+		throw (new Error('Amount is invalid'));
 	}
 
 	const intent: TokenSupplyDeltaIntent = {
@@ -125,5 +129,5 @@ export function buildTokenSupplyDeltaBundle(
 		]
 	};
 
-	return({ intent, plan });
+	return ({ intent, plan });
 }

@@ -1,4 +1,5 @@
 import { CapabilityTokenSchema, type CapabilityToken, type KeetaCapability } from '../lib/wallet-provider';
+import { Schema, Either } from 'effect';
 
 const isFiniteNumber = (value: unknown): value is number =>
 	typeof value === 'number' && Number.isFinite(value);
@@ -57,8 +58,8 @@ export const normaliseCapabilityTokens = (
 					grantedAt,
 					expiresAt: null
 				};
-				const result = CapabilityTokenSchema.safeParse(candidate);
-				return (result.success ? result.data : null);
+				const result = Schema.validateEither(CapabilityTokenSchema)(candidate);
+				return (Either.isRight(result) ? result.right : null);
 			}
 
 			const expiresAt = toTimestamp(rawExpiresAt);
@@ -73,8 +74,8 @@ export const normaliseCapabilityTokens = (
 				grantedAt,
 				expiresAt
 			};
-			const result = CapabilityTokenSchema.safeParse(candidate);
-			return (result.success ? result.data : null);
+			const result = Schema.validateEither(CapabilityTokenSchema)(candidate);
+			return (Either.isRight(result) ? result.right : null);
 		})
 		.filter((entry): entry is CapabilityToken => entry !== null));
 };

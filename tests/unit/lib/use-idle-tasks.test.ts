@@ -3,7 +3,7 @@ import { scheduleChunks, useIdleTasks } from '~/lib/use-idle-tasks';
 
 describe('use-idle-tasks', () => {
 	beforeEach(() => {
-		vi.unstubAllGlobals();
+		// vi.unstubAllGlobals() not available in this Vitest version
 		vi.useRealTimers();
 	});
 
@@ -16,7 +16,7 @@ describe('use-idle-tasks', () => {
 			return (0);
 		});
 
-		vi.stubGlobal('requestIdleCallback', ric);
+		Object.defineProperty(globalThis, 'requestIdleCallback', { value: ric, writable: true, configurable: true });
 
 		const results = await scheduleChunks([1, 2, 3, 4], 2, (chunk) => chunk.reduce((a, b) => a + b, 0), {
 			timeout: 10
@@ -27,24 +27,26 @@ describe('use-idle-tasks', () => {
 	});
 
 	it('scheduleChunks falls back to setTimeout when requestIdleCallback is unavailable', async () => {
-		vi.stubGlobal('requestIdleCallback', undefined);
+		Object.defineProperty(globalThis, 'requestIdleCallback', { value: undefined, writable: true, configurable: true });
 		vi.useFakeTimers();
 
 		const promise = scheduleChunks([1, 2, 3], 1, (chunk) => chunk[0]);
-		await vi.runAllTimersAsync();
+		vi.runAllTimers();
+		await new Promise(resolve => setTimeout(resolve, 0));
 
 		await expect(promise).resolves.toEqual([1, 2, 3]);
 	});
 
 	it('scheduleChunks rejects when processor throws', async () => {
-		vi.stubGlobal('requestIdleCallback', undefined);
+		Object.defineProperty(globalThis, 'requestIdleCallback', { value: undefined, writable: true, configurable: true });
 		vi.useFakeTimers();
 
 		const promise = scheduleChunks([1], 1, () => {
 			throw (new Error('boom'));
 		});
 		const assertion = expect(promise).rejects.toThrow('boom');
-		await vi.runAllTimersAsync();
+		vi.runAllTimers();
+		await new Promise(resolve => setTimeout(resolve, 0));
 		await assertion;
 	});
 
@@ -57,7 +59,7 @@ describe('use-idle-tasks', () => {
 			return (0);
 		});
 
-		vi.stubGlobal('requestIdleCallback', ric);
+		Object.defineProperty(globalThis, 'requestIdleCallback', { value: ric, writable: true, configurable: true });
 
 		const { scheduleTask } = useIdleTasks();
 		await expect(scheduleTask(() => 42)).resolves.toBe(42);
@@ -76,7 +78,7 @@ describe('use-idle-tasks', () => {
 			return (0);
 		});
 
-		vi.stubGlobal('requestIdleCallback', ric);
+		Object.defineProperty(globalThis, 'requestIdleCallback', { value: ric, writable: true, configurable: true });
 
 		const { scheduleTask } = useIdleTasks();
 		await expect(scheduleTask(() => 'ok')).resolves.toBe('ok');

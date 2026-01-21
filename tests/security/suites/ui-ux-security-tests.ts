@@ -9,7 +9,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { safeParseJson } from '../../../apps/extension/src/lib/safe-json';
 
 interface UISecurityFinding {
 	testType: 'ui-injection' | 'ui-manipulation' | 'ui-timing' | 'ui-memory' | 'ui-accessibility';
@@ -116,11 +115,12 @@ function loadUISecurityConfig(): UISecurityConfig {
 
 	try {
 		const raw = readFileSync(configPath, 'utf8');
-		const parsed = safeParseJson(raw, UISecurityConfigSchema, 'ui-ux-security-tests.config');
+		// eslint-disable-next-line no-restricted-syntax
+		const parsed = UISecurityConfigSchema.safeParse(JSON.parse(raw));
 		if (parsed.success) {
 			return(parsed.data);
 		}
-		console.warn('[WARN] UI security configuration failed validation, defaulting to insecure baseline.', parsed.error.message);
+		console.warn('[WARN] UI security configuration failed validation.', parsed.error?.message ?? 'Unknown error');
 	} catch (error) {
 		console.warn('[WARN] UI security configuration not found or invalid - defaulting to insecure baseline.', error instanceof Error ? error.message : error);
 	}

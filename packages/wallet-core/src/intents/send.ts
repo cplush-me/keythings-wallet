@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 
 import { Account, type GenericAccount, type TokenAddress } from '../keeta-sdk.js';
 
@@ -13,7 +13,9 @@ export type SendIntent = {
 	external?: string;
 };
 
-const AmountStringSchema = z.string().regex(/^\d+$/, 'Amount must be a base-10 integer string');
+const AmountStringSchema = Schema.String.pipe(
+	Schema.pattern(/^\d+$/, { message: () => 'Amount must be a base-10 integer string' })
+);
 
 export type BuildSendInput = {
 	toAddress: string;
@@ -89,14 +91,14 @@ export function resolveSendPlanAccounts(plan: {
 	tokenAddress: string;
 	amount: string;
 }): { recipient: GenericAccount; token: TokenAddress; amount: bigint } {
-	const amountParsed = AmountStringSchema.safeParse(plan.amount);
-	if (!amountParsed.success) {
+	const amountResult = Schema.decodeUnknownEither(AmountStringSchema)(plan.amount);
+	if (Either.isLeft(amountResult)) {
 		throw (new Error('Amount is invalid'));
 	}
 
 	let amount: bigint;
 	try {
-		amount = BigInt(amountParsed.data);
+		amount = BigInt(amountResult.right);
 	} catch {
 		throw (new Error('Amount is invalid'));
 	}

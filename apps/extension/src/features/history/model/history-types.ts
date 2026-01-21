@@ -1,28 +1,26 @@
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import type { HistoryEntryDB } from '~/lib/db';
 
-export const HistoryRecordSchema = z
-	.object({
-		id: z.string().optional(),
-		block: z.string().optional(),
-		to: z.unknown().optional(),
-		from: z.unknown().optional(),
-		amount: z.union([z.string(), z.number(), z.bigint()]).optional(),
-		token: z.unknown().optional(),
-		tokenAddress: z.unknown().optional(),
-		target: z.unknown().optional(),
-		account: z.unknown().optional(),
-		identifier: z.unknown().optional(),
-		method: z.unknown().optional(),
-		memo: z.unknown().optional(),
-		external: z.unknown().optional(),
-		timestamp: z.union([z.number(), z.string(), z.bigint()]).optional(),
-		operationType: z.union([z.string(), z.number()]).optional(),
-		type: z.union([z.string(), z.number()]).optional(),
-		voteStaple: z.unknown().optional(),
-		effects: z.unknown().optional()
-	})
-	.strip();
+export const HistoryRecordSchema = Schema.Struct({
+	id: Schema.optional(Schema.String),
+	block: Schema.optional(Schema.String),
+	to: Schema.optional(Schema.Unknown),
+	from: Schema.optional(Schema.Unknown),
+	amount: Schema.optional(Schema.Union(Schema.String, Schema.Number, Schema.BigInt)),
+	token: Schema.optional(Schema.Unknown),
+	tokenAddress: Schema.optional(Schema.Unknown),
+	target: Schema.optional(Schema.Unknown),
+	account: Schema.optional(Schema.Unknown),
+	identifier: Schema.optional(Schema.Unknown),
+	method: Schema.optional(Schema.Unknown),
+	memo: Schema.optional(Schema.Unknown),
+	external: Schema.optional(Schema.Unknown),
+	timestamp: Schema.optional(Schema.Union(Schema.Number, Schema.String, Schema.BigInt)),
+	operationType: Schema.optional(Schema.Union(Schema.String, Schema.Number)),
+	type: Schema.optional(Schema.Union(Schema.String, Schema.Number)),
+	voteStaple: Schema.optional(Schema.Unknown),
+	effects: Schema.optional(Schema.Unknown)
+});
 
 export const normalizeHistoryTimestamp = (value: unknown): number | null => {
 	if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
@@ -51,61 +49,55 @@ export const normalizeHistoryTimestamp = (value: unknown): number | null => {
 
 export const safeParseHistoryRecord = (
 	value: unknown
-): { ok: true; data: HistoryRecordData } | { ok: false; issues: z.ZodError['issues'] } => {
-	const parsed = HistoryRecordSchema.safeParse(value);
-	if (!parsed.success) {
-		return ({ ok: false, issues: parsed.error.issues });
+): { ok: true; data: HistoryRecordData } | { ok: false; issues: unknown } => {
+	const result = Schema.decodeUnknownEither(HistoryRecordSchema)(value);
+	if (Either.isLeft(result)) {
+		return ({ ok: false, issues: result.left });
 	}
-	return ({ ok: true, data: parsed.data });
+	return ({ ok: true, data: result.right });
 };
 
-export const HistoryEntryDbSchema: z.ZodType<HistoryEntryDB> = z
-	.object({
-		id: z.number().int().optional(),
-		network: z.enum(['test', 'main']),
-		accountAddress: z.string().min(1),
-		tokenAddress: z.string().optional(),
-		timestamp: z.number().int(),
-		data: z.any(),
-		fingerprint: z.string().min(1)
-	})
-	.strip();
+export const HistoryEntryDbSchema: Schema.Schema<HistoryEntryDB, any, any> = Schema.Struct({
+	id: Schema.optional(Schema.Number.pipe(Schema.int())),
+	network: Schema.Union(Schema.Literal('test'), Schema.Literal('main')),
+	accountAddress: Schema.String.pipe(Schema.minLength(1)),
+	tokenAddress: Schema.optional(Schema.String),
+	timestamp: Schema.Number.pipe(Schema.int()),
+	data: Schema.Any,
+	fingerprint: Schema.String.pipe(Schema.minLength(1))
+});
 
-export const AnchorOutboundStatusSchema = z
-	.object({
-		kind: z.literal('anchor-outbound-status'),
-		transferId: z.string(),
-		status: z.string(),
-		asset: z.string().optional(),
-		displayAmount: z.string().optional(),
-		ticker: z.string().optional(),
-		recipient: z.string().optional(),
-		evmTxHash: z.string().optional(),
-		from: z.unknown().optional(),
-		to: z.unknown().optional(),
-		fee: z.unknown().optional(),
-		updatedAt: z.number()
-	})
-	.strip();
+export const AnchorOutboundStatusSchema = Schema.Struct({
+	kind: Schema.Literal('anchor-outbound-status'),
+	transferId: Schema.String,
+	status: Schema.String,
+	asset: Schema.optional(Schema.String),
+	displayAmount: Schema.optional(Schema.String),
+	ticker: Schema.optional(Schema.String),
+	recipient: Schema.optional(Schema.String),
+	evmTxHash: Schema.optional(Schema.String),
+	from: Schema.optional(Schema.Unknown),
+	to: Schema.optional(Schema.Unknown),
+	fee: Schema.optional(Schema.Unknown),
+	updatedAt: Schema.Number
+});
 
-export const AnchorFxSwapStatusSchema = z
-	.object({
-		kind: z.literal('anchor-fx-swap-status'),
-		exchangeId: z.string(),
-		status: z.string(),
-		fromToken: z.string(),
-		toToken: z.string(),
-		sendAmount: z.string(),
-		sendTicker: z.string().optional(),
-		receiveAmount: z.string(),
-		receiveTicker: z.string().optional(),
-		updatedAt: z.number()
-	})
-	.strip();
+export const AnchorFxSwapStatusSchema = Schema.Struct({
+	kind: Schema.Literal('anchor-fx-swap-status'),
+	exchangeId: Schema.String,
+	status: Schema.String,
+	fromToken: Schema.String,
+	toToken: Schema.String,
+	sendAmount: Schema.String,
+	sendTicker: Schema.optional(Schema.String),
+	receiveAmount: Schema.String,
+	receiveTicker: Schema.optional(Schema.String),
+	updatedAt: Schema.Number
+});
 
-export type HistoryRecordData = z.infer<typeof HistoryRecordSchema>;
-export type AnchorOutboundStatus = z.infer<typeof AnchorOutboundStatusSchema>;
-export type AnchorFxSwapStatus = z.infer<typeof AnchorFxSwapStatusSchema>;
+export type HistoryRecordData = Schema.Schema.Type<typeof HistoryRecordSchema>;
+export type AnchorOutboundStatus = Schema.Schema.Type<typeof AnchorOutboundStatusSchema>;
+export type AnchorFxSwapStatus = Schema.Schema.Type<typeof AnchorFxSwapStatusSchema>;
 
 export interface ValidatedHistoryEntry extends HistoryEntryDB {
 	data: HistoryRecordData;

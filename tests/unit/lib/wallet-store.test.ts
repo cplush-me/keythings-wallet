@@ -12,12 +12,12 @@ const ACTIVE_KEY = 'keeta.wallet.activeId';
 
 describe('wallet-store', () => {
 	beforeEach(() => {
-		vi.unstubAllGlobals();
+		// Each test sets up its own global mocks as needed
 	});
 
 	it('returns empty list when no storage is available', async () => {
-		vi.stubGlobal('chrome', undefined);
-		vi.stubGlobal('browser', undefined);
+		Object.defineProperty(globalThis, 'chrome', { value: undefined, writable: true, configurable: true });
+		Object.defineProperty(globalThis, 'browser', { value: undefined, writable: true, configurable: true });
 		await expect(loadWallets()).resolves.toEqual([]);
 	});
 
@@ -35,7 +35,7 @@ describe('wallet-store', () => {
 			remove: vi.fn(async () => undefined)
 		};
 
-		vi.stubGlobal('chrome', { storage: { local }});
+		Object.defineProperty(globalThis, 'chrome', { value: { storage: { local }}, writable: true, configurable: true });
 
 		const wallets = await loadWallets();
 		expect(wallets).toEqual([
@@ -47,12 +47,12 @@ describe('wallet-store', () => {
 	it('returns empty list when storage throws', async () => {
 		const local: LocalStorageAreaLike = {
 			get: vi.fn(async (_ignoreKey: string | string[]) => {
-				throw(new Error('boom'));
+				throw (new Error('boom'));
 			}),
 			set: vi.fn(async () => undefined),
 			remove: vi.fn(async () => undefined)
 		};
-		vi.stubGlobal('chrome', { storage: { local }});
+		Object.defineProperty(globalThis, 'chrome', { value: { storage: { local }}, writable: true, configurable: true });
 		await expect(loadWallets()).resolves.toEqual([]);
 	});
 
@@ -62,15 +62,15 @@ describe('wallet-store', () => {
 			set: vi.fn(async () => undefined),
 			remove: vi.fn(async () => undefined)
 		};
-		vi.stubGlobal('chrome', { storage: { local }});
+		Object.defineProperty(globalThis, 'chrome', { value: { storage: { local }}, writable: true, configurable: true });
 
 		await expect(saveWallets([{ id: 'w1', name: 'One', address: 'addr1' }])).resolves.toBeUndefined();
 		expect(local.set).toHaveBeenCalledTimes(1);
 	});
 
 	it('throws when saving without storage', async () => {
-		vi.stubGlobal('chrome', undefined);
-		vi.stubGlobal('browser', undefined);
+		Object.defineProperty(globalThis, 'chrome', { value: undefined, writable: true, configurable: true });
+		Object.defineProperty(globalThis, 'browser', { value: undefined, writable: true, configurable: true });
 		await expect(saveWallets([])).rejects.toThrow('Wallet storage is unavailable');
 	});
 
@@ -80,7 +80,7 @@ describe('wallet-store', () => {
 			set: vi.fn(async () => undefined),
 			remove: vi.fn(async () => undefined)
 		};
-		vi.stubGlobal('chrome', { storage: { local }});
+		Object.defineProperty(globalThis, 'chrome', { value: { storage: { local }}, writable: true, configurable: true });
 		await expect(getActiveId()).resolves.toBe('abc');
 	});
 
@@ -90,7 +90,7 @@ describe('wallet-store', () => {
 			set: vi.fn(async () => undefined),
 			remove: vi.fn(async () => undefined)
 		};
-		vi.stubGlobal('chrome', { storage: { local }});
+		Object.defineProperty(globalThis, 'chrome', { value: { storage: { local }}, writable: true, configurable: true });
 		await expect(getActiveId()).resolves.toBeNull();
 	});
 
@@ -100,7 +100,7 @@ describe('wallet-store', () => {
 			set: vi.fn(async () => undefined),
 			remove: vi.fn(async () => undefined)
 		};
-		vi.stubGlobal('chrome', { storage: { local }});
+		Object.defineProperty(globalThis, 'chrome', { value: { storage: { local }}, writable: true, configurable: true });
 
 		await expect(setActiveId('id1')).resolves.toBeUndefined();
 		expect(local.set).toHaveBeenCalledTimes(1);
@@ -110,8 +110,8 @@ describe('wallet-store', () => {
 	});
 
 	it('throws when setting active id without storage', async () => {
-		vi.stubGlobal('chrome', undefined);
-		vi.stubGlobal('browser', undefined);
+		Object.defineProperty(globalThis, 'chrome', { value: undefined, writable: true, configurable: true });
+		Object.defineProperty(globalThis, 'browser', { value: undefined, writable: true, configurable: true });
 		await expect(setActiveId('id')).rejects.toThrow('Wallet storage is unavailable');
 	});
 });

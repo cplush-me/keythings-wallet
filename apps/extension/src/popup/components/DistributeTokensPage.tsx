@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { Send, Loader2, UserRoundPlus, ChevronDown, ArrowLeft, Plus } from 'lucide-react';
+import { Either, Schema } from 'effect';
 import { Button, Input } from '@keythings/extension-ui';
 import ActionButton from './ActionButton';
 import { formatSupplyAmount } from '~/lib/token-supply';
@@ -242,26 +243,32 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
 		}
 
 		try {
-			const result = distributionSchema.safeParse(sanitizedForm);
+			const result = Schema.validateEither(distributionSchema)(sanitizedForm);
 
-			if (!result.success) {
-				const firstIssue = result.error.issues[0];
-				if (firstIssue) {
-					const field = firstIssue.path[0];
-					if (field === 'recipient') {
-						setFormErrors({ recipient: firstIssue.message });
-					} else if (field === 'amount') {
-						setFormErrors({ amount: firstIssue.message });
+			if (Either.isLeft(result)) {
+				const firstIssue = result.left;
+				if (firstIssue instanceof Error && 'issues' in firstIssue) {
+					const issues = (firstIssue as { issues?: Array<{ path: Array<string | number>; message: string }> }).issues;
+					const issue = issues?.[0];
+					if (issue) {
+						const field = issue.path[0];
+						if (field === 'recipient') {
+							setFormErrors({ recipient: issue.message });
+						} else if (field === 'amount') {
+							setFormErrors({ amount: issue.message });
+						} else {
+							setFormErrors({ general: issue.message });
+						}
 					} else {
-						setFormErrors({ general: firstIssue.message });
+						setFormErrors({ general: 'Unable to validate form input.' });
 					}
 				} else {
-					setFormErrors({ general: 'Unable to validate form input.' });
+					setFormErrors({ general: String(firstIssue) });
 				}
 				return;
 			}
 
-			const { recipient: safeRecipient, amount: rawAmount } = result.data;
+			const { recipient: safeRecipient, amount: rawAmount } = result.right;
 			setRecipient(safeRecipient);
 			setAmount(sanitizedForm.amount);
 			setFormErrors({});

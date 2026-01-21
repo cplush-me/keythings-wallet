@@ -3,14 +3,13 @@
  * Replaces the large useEffect in Swap.tsx with cached, auto-managed queries.
  */
 import { useQuery } from '@tanstack/react-query';
-import { Effect } from 'effect';
+import { Schema, Either, Effect } from 'effect';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 import type { UserClient } from '~/lib/platform/keetanet-client';
 import { lib as AnchorLib, getDefaultResolverConfig } from '~/lib/platform/keeta-anchor';
 import { effectQueryFn } from '~/lib/query-effect';
 import { queryKeys } from '~/lib/query-keys';
 import { secureLogger } from '~/lib/secure-logger';
-import { z } from 'zod';
 import { createFxClient, asFxToken } from '~/lib/swap-utils';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -26,10 +25,10 @@ export type TradeableTokensResult = {
 const emptyTokensArray: string[] = [];
 const emptySetOfStrings: Set<string> = new Set<string>();
 
-const ResolverTokensSchema = z.array(
-	z.object({
-		token: z.string().min(1),
-		currency: z.string().min(1)
+const ResolverTokensSchema = Schema.Array(
+	Schema.Struct({
+		token: Schema.String.pipe(Schema.minLength(1)),
+		currency: Schema.optional(Schema.String)
 	})
 );
 
@@ -91,9 +90,9 @@ const fetchTradeableTokensEffect = (
 			})
 		);
 
-		const parsedTokens = ResolverTokensSchema.safeParse(resolverTokens);
-		if (parsedTokens.success) {
-			for (const entry of parsedTokens.data) {
+		const result = Schema.decodeUnknownEither(ResolverTokensSchema)(resolverTokens);
+		if (Either.isRight(result)) {
+			for (const entry of result.right) {
 				union.add(entry.token);
 			}
 		}

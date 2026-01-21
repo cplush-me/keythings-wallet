@@ -14,16 +14,18 @@ import {
 } from './keeta-amount-utils';
 import { mergeTokenMetadata } from '@keetanetwork/wallet-core';
 import { secureLogger } from './secure-logger';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import { LRUCache } from './cache/lru-cache';
 import { db, type TokenInfoCacheEntryDB } from './db';
+
+import { normalizeAccountPublicKey } from './public-key-utils';
 
 /**
  * Shorten a string for display
  */
 function short(s: string): string {
-	if (!s) { return(''); }
-	return(s.length <= 10 ? s : `${s.slice(0, 6)}...${s.slice(-6)}`);
+	if (!s) { return (''); }
+	return (s.length <= 10 ? s : `${s.slice(0, 6)}...${s.slice(-6)}`);
 }
 
 export type TokenFieldType = 'decimalPlaces';
@@ -62,14 +64,14 @@ const tokenInfoMemoryCache = new LRUCache<string, TokenInfoMap>({
 export function createDefaultTokenInfo(tokenAddress?: string): TokenInfo {
 	if (!tokenAddress) {
 		// Generic placeholder – no hardcoded assumptions
-		return({
+		return ({
 			ticker: '',
 			decimalPlaces: 0,
 			fieldType: 'decimalPlaces'
 		});
 	}
 
-	return({
+	return ({
 		ticker: short(tokenAddress),
 		decimalPlaces: 0,
 		fieldType: 'decimalPlaces'
@@ -84,36 +86,33 @@ export function createDefaultTokenInfo(tokenAddress?: string): TokenInfo {
  * Process token metadata from balance entry and fetched metadata
  * This is the single source of truth for token metadata processing
  */
-const TokenMetadataSchema = z
-	.object({
-		decimalPlaces: z.number().optional(),
-		fieldType: z.literal('decimalPlaces').optional(),
-		name: z.string().optional(),
-		ticker: z.string().optional(),
-		currencyCode: z.string().optional(),
-		fullMetadata: z.string().optional()
-	})
-	.strip()
-	.partial();
+const TokenMetadataSchema = Schema.Struct({
+	decimalPlaces: Schema.optional(Schema.Number),
+	fieldType: Schema.optional(Schema.Literal('decimalPlaces')),
+	name: Schema.optional(Schema.String),
+	ticker: Schema.optional(Schema.String),
+	currencyCode: Schema.optional(Schema.String),
+	fullMetadata: Schema.optional(Schema.String)
+});
 
-type ParsedTokenMetadata = z.infer<typeof TokenMetadataSchema>;
+type ParsedTokenMetadata = Schema.Schema.Type<typeof TokenMetadataSchema>;
 
 const extractTokenMetadata = (metadata: unknown): ParsedTokenMetadata => {
 	if (!metadata) {
-		return({});
+		return ({});
 	}
 
 	if (typeof metadata === 'string') {
-		return({ fullMetadata: metadata });
+		return ({ fullMetadata: metadata });
 	}
 
-	const result = TokenMetadataSchema.safeParse(metadata);
-	if (!result.success) {
-		secureLogger.warn('TokenService.invalidMetadataShape', { issues: result.error.issues });
-		return({});
+	const result = Schema.decodeUnknownEither(TokenMetadataSchema)(metadata);
+	if (Either.isLeft(result)) {
+		secureLogger.warn('TokenService.invalidMetadataShape', { issues: result.left });
+		return ({});
 	}
 
-	return(result.data);
+	return (result.right);
 };
 
 export async function processTokenMetadata(
@@ -141,7 +140,7 @@ export async function processTokenMetadata(
 			const name = getTokenDisplayName(balanceEntryMetadata) || undefined;
 			const ticker = getTokenTicker(balanceEntryMetadata) || undefined;
 
-			return({
+			return ({
 				decimalPlaces: decimalsAndFieldType.decimalPlaces,
 				fieldType: decimalsAndFieldType.fieldType,
 				name,
@@ -155,7 +154,7 @@ export async function processTokenMetadata(
 		? (() => {
 			const parsed = extractTokenMetadata(resolvedFetched);
 
-			return({
+			return ({
 				decimalPlaces: parsed.decimalPlaces,
 				fieldType: parsed.fieldType,
 				name: parsed.name,
@@ -173,7 +172,7 @@ export async function processTokenMetadata(
 		fetchedMetadata: fetchedSource
 	});
 
-	return({
+	return ({
 		ticker: summary.ticker,
 		currencyCode: summary.currencyCode,
 		decimalPlaces: summary.decimalPlaces,
@@ -190,60 +189,60 @@ export async function processTokenMetadata(
  * This is the single source of truth for amount formatting
  */
 export function formatTokenAmount(amount: bigint, tokenInfo: TokenInfo): string {
-	return(formatTokenAmountWithCommas(amount, tokenInfo.decimalPlaces));
+	return (formatTokenAmountWithCommas(amount, tokenInfo.decimalPlaces));
 }
 
 /**
  * Build a cache key for token metadata
  */
 export function buildTokenCacheKey(accountPublicKey: string, network: string): string {
-	return(`keeta.tokenMetadata.${accountPublicKey.toLowerCase()}.${network}`);
+	return (`keeta.tokenMetadata.${accountPublicKey.toLowerCase()}.${network}`);
 }
 
 /**
  * Hydrate token info from cache
  */
-const TokenInfoSchema = z.object({
-	ticker: z.string(),
-	currencyCode: z.string().optional(),
-	decimalPlaces: z.number(),
-	fieldType: z.literal('decimalPlaces'),
-	name: z.string().optional(),
-	metadata: z.string().optional()
+const TokenInfoSchema = Schema.Struct({
+	ticker: Schema.String,
+	currencyCode: Schema.optional(Schema.String),
+	decimalPlaces: Schema.Number,
+	fieldType: Schema.Literal('decimalPlaces'),
+	name: Schema.optional(Schema.String),
+	metadata: Schema.optional(Schema.String)
 });
 
-const TokenInfoMapSchema = z.object({
-	infoMap: z.record(z.string(), TokenInfoSchema).optional()
+const TokenInfoMapSchema = Schema.Struct({
+	infoMap: Schema.optional(Schema.Record({ key: Schema.String, value: TokenInfoSchema }))
 });
 
 export async function hydrateTokenInfoFromCache(cacheKey: string): Promise<TokenInfoMap> {
 	// Check memory cache first
 	const memoryCache = tokenInfoMemoryCache.get(cacheKey);
 	if (memoryCache) {
-		return(memoryCache);
+		return (memoryCache);
 	}
 
 	try {
 		const entry = await db.tokenInfoCache.get(cacheKey);
 		if (!entry) {
-			return({});
+			return ({});
 		}
 
-		const result = TokenInfoMapSchema.safeParse(entry.infoMap);
-		if (!result.success) {
-			return({});
+		const result = Schema.decodeUnknownEither(TokenInfoMapSchema)(entry.infoMap);
+		if (Either.isLeft(result)) {
+			return ({});
 		}
 
-		const infoMap = result.data.infoMap;
+		const infoMap = result.right.infoMap;
 		const hydrated = infoMap && typeof infoMap === 'object' ? infoMap : {};
 
 		// Store in memory cache
 		tokenInfoMemoryCache.set(cacheKey, hydrated);
 
-		return(hydrated);
+		return (hydrated);
 	} catch (error) {
 		secureLogger.warn('TokenService.cacheHydrationFailed', error);
-		return({});
+		return ({});
 	}
 }
 
@@ -271,10 +270,10 @@ export function persistTokenInfoToCache(cacheKey: string, infoMap: TokenInfoMap)
 export function useTokenService() {
 	const { account, network, getTokenMetadata, client } = useKeeta();
 
-	const accountPublicKey = account?.publicKeyString?.toString?.() ?? '';
-	const baseTokenAddress = client?.baseToken?.publicKeyString?.toString() ?? '';
+	const accountPublicKey = normalizeAccountPublicKey(account) ?? '';
+	const baseTokenAddress = normalizeAccountPublicKey(client?.baseToken) ?? '';
 
-	return({
+	return ({
 		accountPublicKey,
 		baseTokenAddress,
 		network,
@@ -319,8 +318,8 @@ export function useBaseTokenInfo(): { decimalPlaces: number; fieldType: TokenFie
 			}
 		};
 		void load();
-		return(() => { cancelled = true; });
+		return (() => { cancelled = true; });
 	}, [baseTokenAddress, getTokenMetadata]);
 
-	return(info);
+	return (info);
 }

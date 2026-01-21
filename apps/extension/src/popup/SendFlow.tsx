@@ -29,7 +29,7 @@ import {
 	lib as AnchorLib,
 	getDefaultResolverConfig
 } from '~/lib/platform/keeta-anchor';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import { keccak_256 } from '@noble/hashes/sha3.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { useKeeta } from '~/lib/keeta-provider';
@@ -112,24 +112,28 @@ const ASSET_MOVEMENT_KEETA_MAINNET_ID = 21378n;
 const ASSET_MOVEMENT_KEETA_TESTNET_ID = 1413829460n;
 const ASSET_MOVEMENT_BASE_CHAIN_ID = 8453n;
 
-const SupportedAssetsSchema = z.array(
-	z.object({
-		asset: z.union([z.string(), z.array(z.string())]).optional(),
-		paths: z.array(
-			z.object({
-				pair: z.array(
-					z.object({
-						id: z.string(),
-						location: z.string().optional(),
-						rails: z.object({
-							inbound: z.array(z.string()).optional(),
-							outbound: z.array(z.string()).optional(),
-							common: z.array(z.string()).optional()
-						}).optional()
-					})
-				).length(2)
-			})
-		).optional()
+const SupportedAssetsSchema = Schema.Array(
+	Schema.Struct({
+		asset: Schema.optional(Schema.Union(Schema.String, Schema.Array(Schema.String))),
+		paths: Schema.optional(
+			Schema.Array(
+				Schema.Struct({
+					pair: Schema.Array(
+						Schema.Struct({
+							id: Schema.String,
+							location: Schema.optional(Schema.String),
+							rails: Schema.optional(
+								Schema.Struct({
+									inbound: Schema.optional(Schema.Array(Schema.String)),
+									outbound: Schema.optional(Schema.Array(Schema.String)),
+									common: Schema.optional(Schema.Array(Schema.String))
+								})
+							)
+						})
+					).pipe(Schema.filter((a) => a.length === 2))
+				})
+			)
+		)
 	})
 );
 
@@ -265,25 +269,19 @@ const isValidEvmAddress = (value: string): boolean => {
 	return value === getEip55ChecksumAddress(value);
 };
 
-const EvmAddressSchema = z
-	.string()
-	.trim()
-	.superRefine((value, ctx) => {
-		if (!isValidEvmAddress(value)) {
-			ctx.addIssue({
-				code: z.ZodIssueCode.custom,
-				message: 'Enter a valid Base address.'
-			});
-		}
-	});
+const EvmAddressSchema = Schema.Trim.pipe(
+	Schema.filter((value): value is string => isValidEvmAddress(value), {
+		message: () => 'Enter a valid Base address.'
+	})
+);
 
-const BeneficiaryNameSchema = z.string().trim().min(1, 'Beneficiary name is required.');
-const BankNameSchema = z.string().trim().min(1, 'Bank name is required.');
-const DigitsSchema = z.string().trim().regex(/^\d+$/, 'Enter digits only.');
-const UsRoutingNumberSchema = DigitsSchema.min(9, 'Routing number is required.');
-const UsAccountNumberSchema = DigitsSchema.min(4, 'Account number is required.');
-const IbanSchema = z.string().trim().min(8, 'IBAN is required.');
-const BicSchema = z.string().trim().min(8, 'BIC is required.');
+const BeneficiaryNameSchema = Schema.Trim.pipe(Schema.minLength(1));
+const BankNameSchema = Schema.Trim.pipe(Schema.minLength(1));
+const DigitsSchema = Schema.Trim.pipe(Schema.pattern(/^\d+$/));
+const UsRoutingNumberSchema = DigitsSchema.pipe(Schema.minLength(9));
+const UsAccountNumberSchema = DigitsSchema.pipe(Schema.minLength(4));
+const IbanSchema = Schema.Trim.pipe(Schema.minLength(8));
+const BicSchema = Schema.Trim.pipe(Schema.minLength(8));
 
 export type SendStep = 'payout' | 'form' | 'review' | 'password' | 'processing' | 'result';
 
@@ -609,10 +607,10 @@ const SendFlow: React.FC<SendFlowProps> = ({
 				nextMethods.set('keeta-internal', DEFAULT_PAYOUT_METHODS[0]);
 
 				for (const provider of providers ?? []) {
-					const parsed = SupportedAssetsSchema.safeParse(provider.serviceInfo.supportedAssets ?? []);
-					if (!parsed.success) continue;
+					const result = Schema.decodeUnknownEither(SupportedAssetsSchema)(provider.serviceInfo.supportedAssets ?? []);
+					if (Either.isLeft(result)) continue;
 
-					for (const supported of parsed.data) {
+					for (const supported of result.right) {
 						for (const path of supported.paths ?? []) {
 							for (const asset of path.pair ?? []) {
 								const location = asset.location;
@@ -1766,10 +1764,9 @@ const SendFlow: React.FC<SendFlowProps> = ({
 					nextErrors.to = 'Enter a valid Keeta address.';
 				}
 			} else if (payoutMethod.id === 'base-anchor') {
-				const result = EvmAddressSchema.safeParse(recipient);
-				if (!result.success) {
-					const issue = result.error.issues[0];
-					nextErrors.to = issue?.message ?? 'Enter a valid Base address.';
+				const result = Schema.decodeUnknownEither(EvmAddressSchema)(recipient);
+				if (Either.isLeft(result)) {
+					nextErrors.to = 'Enter a valid Base address.';
 				}
 			}
 		} else {
@@ -1793,37 +1790,37 @@ const SendFlow: React.FC<SendFlowProps> = ({
 				}
 			}
 
-			const beneficiaryResult = BeneficiaryNameSchema.safeParse(state.bankDestination.beneficiaryName);
-			if (!beneficiaryResult.success) {
-				nextErrors.bankBeneficiaryName = beneficiaryResult.error.issues[0]?.message ?? 'Beneficiary name is required.';
+			const beneficiaryResult = Schema.decodeUnknownEither(BeneficiaryNameSchema)(state.bankDestination.beneficiaryName);
+			if (Either.isLeft(beneficiaryResult)) {
+				nextErrors.bankBeneficiaryName = 'Beneficiary name is required.';
 			}
 
-			const bankNameResult = BankNameSchema.safeParse(state.bankDestination.bankName);
-			if (!bankNameResult.success) {
-				nextErrors.bankName = bankNameResult.error.issues[0]?.message ?? 'Bank name is required.';
+			const bankNameResult = Schema.decodeUnknownEither(BankNameSchema)(state.bankDestination.bankName);
+			if (Either.isLeft(bankNameResult)) {
+				nextErrors.bankName = 'Bank name is required.';
 			}
 
 			if (config?.bankAccountType === 'us') {
 				if (state.bankDestination.accountTypeDetail !== 'checking' && state.bankDestination.accountTypeDetail !== 'savings') {
 					nextErrors.bankAccountTypeDetail = 'Select an account type.';
 				}
-				const routingResult = UsRoutingNumberSchema.safeParse(state.bankDestination.routingNumber);
-				if (!routingResult.success) {
-					nextErrors.bankRoutingNumber = routingResult.error.issues[0]?.message ?? 'Routing number is required.';
+				const routingResult = Schema.decodeUnknownEither(UsRoutingNumberSchema)(state.bankDestination.routingNumber);
+				if (Either.isLeft(routingResult)) {
+					nextErrors.bankRoutingNumber = 'Routing number is required.';
 				}
-				const accountResult = UsAccountNumberSchema.safeParse(state.bankDestination.accountNumber);
-				if (!accountResult.success) {
-					nextErrors.bankAccountNumber = accountResult.error.issues[0]?.message ?? 'Account number is required.';
+				const accountResult = Schema.decodeUnknownEither(UsAccountNumberSchema)(state.bankDestination.accountNumber);
+				if (Either.isLeft(accountResult)) {
+					nextErrors.bankAccountNumber = 'Account number is required.';
 				}
 			} else if (config?.bankAccountType === 'iban-swift') {
-				const ibanResult = IbanSchema.safeParse(state.bankDestination.iban);
-				if (!ibanResult.success) {
-					nextErrors.bankIban = ibanResult.error.issues[0]?.message ?? 'IBAN is required.';
+				const ibanResult = Schema.decodeUnknownEither(IbanSchema)(state.bankDestination.iban);
+				if (Either.isLeft(ibanResult)) {
+					nextErrors.bankIban = 'IBAN is required.';
 				}
 				if (state.bankDestination.bic.trim()) {
-					const bicResult = BicSchema.safeParse(state.bankDestination.bic);
-					if (!bicResult.success) {
-						nextErrors.bankBic = bicResult.error.issues[0]?.message ?? 'BIC is required.';
+					const bicResult = Schema.decodeUnknownEither(BicSchema)(state.bankDestination.bic);
+					if (Either.isLeft(bicResult)) {
+						nextErrors.bankBic = 'BIC is required.';
 					}
 				}
 			}

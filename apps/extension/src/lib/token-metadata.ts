@@ -8,7 +8,7 @@ import {
 	buildTokenUpdateInfoBundle,
 	parseTokenMetadataV2
 } from '@keetanetwork/wallet-core';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 
 /**
  * Parsed token metadata structure - V2 aligned with KeetaNet SDK.
@@ -35,25 +35,25 @@ export type ParsedTokenMetadata = {
 	[key: string]: unknown;
 };
 
-const ParsedTokenMetadataSchema: z.ZodType<ParsedTokenMetadata> = z.object({
-	v: z.literal('2').optional(),
-	name: z.string().optional(),
-	ticker: z.string().optional(),
-	decimalPlaces: z.number().int().optional(),
-	accessMode: z.enum(['private', 'public']).optional(),
-	iconSvg: z.string().optional(),
-	icon: z.string().optional(),
-	iconType: z.string().optional()
-}).catchall(z.unknown());
+const ParsedTokenMetadataSchema = Schema.Struct({
+	v: Schema.optional(Schema.Literal('2')),
+	name: Schema.optional(Schema.String),
+	ticker: Schema.optional(Schema.String),
+	decimalPlaces: Schema.optional(Schema.Number.pipe(Schema.int())),
+	accessMode: Schema.optional(Schema.Union(Schema.Literal('private'), Schema.Literal('public'))),
+	iconSvg: Schema.optional(Schema.String),
+	icon: Schema.optional(Schema.String),
+	iconType: Schema.optional(Schema.String)
+});
 
 export function parseTokenMetadata(metadataBase64?: string | null): ParsedTokenMetadata | null {
 	const parsed = parseTokenMetadataV2(metadataBase64 ?? undefined);
 	if (!parsed) {
-		return(null);
+		return (null);
 	}
 
-	const validated = ParsedTokenMetadataSchema.safeParse(parsed);
-	return(validated.success ? validated.data : null);
+	const validated = Schema.validateEither(ParsedTokenMetadataSchema)(parsed);
+	return (Either.isRight(validated) ? validated.right : null);
 }
 
 /**

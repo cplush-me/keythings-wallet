@@ -5,7 +5,7 @@
  * extension APIs.
  */
 
-import { z } from '~/lib/zod-config';
+import { Schema } from 'effect';
 import type { KeetaNetworkName as WalletCoreKeetaNetworkName } from '@keetanetwork/wallet-core';
 
 export type KeetaNetworkName = WalletCoreKeetaNetworkName;
@@ -61,11 +61,16 @@ export interface CapabilityToken {
 }
 
 export const CAPABILITY_TOKEN_REFRESH_WINDOW_MS = 3_600_000; // 1 hour
-export const CapabilityTokenSchema = z.object({
-	capability: z.enum(['read', 'sign', 'transact', 'network']),
-	token: z.string().min(1),
-	grantedAt: z.number().int(),
-	expiresAt: z.number().int().nullable()
+export const CapabilityTokenSchema = Schema.Struct({
+	capability: Schema.Union(
+		Schema.Literal('read'),
+		Schema.Literal('sign'),
+		Schema.Literal('transact'),
+		Schema.Literal('network')
+	),
+	token: Schema.String.pipe(Schema.minLength(1)),
+	grantedAt: Schema.Number.pipe(Schema.int()),
+	expiresAt: Schema.NullOr(Schema.Number.pipe(Schema.int()))
 });
 
 /**
@@ -194,61 +199,66 @@ export type ContentToInpageMessage =
 		payload?: unknown;
 	};
 
-export const InpageToContentMessageSchema = z.union([
-	z.object({
-		target: z.literal(KEYTHINGS_CONTENT_BRIDGE_TARGET),
-		type: z.literal('init'),
-		id: z.number().int().optional()
+export const InpageToContentMessageSchema = Schema.Union(
+	Schema.Struct({
+		target: Schema.Literal(KEYTHINGS_CONTENT_BRIDGE_TARGET),
+		type: Schema.Literal('init'),
+		id: Schema.optional(Schema.Number.pipe(Schema.int()))
 	}),
-	z.object({
-		target: z.literal(KEYTHINGS_CONTENT_BRIDGE_TARGET),
-		type: z.literal('request'),
-		id: z.number().int(),
-		method: z.string().min(1),
-		params: z.array(z.unknown()).optional()
+	Schema.Struct({
+		target: Schema.Literal(KEYTHINGS_CONTENT_BRIDGE_TARGET),
+		type: Schema.Literal('request'),
+		id: Schema.Number.pipe(Schema.int()),
+		method: Schema.String.pipe(Schema.minLength(1)),
+		params: Schema.optional(Schema.Array(Schema.Unknown))
 	})
-]);
+);
 
-export const ContentToInpageMessageSchema = z.union([
-	z.object({
-		target: z.literal(KEYTHINGS_INPAGE_BRIDGE_TARGET),
-		type: z.literal('state'),
-		state: z.object({
-			isConnected: z.boolean(),
-			isUnlocked: z.boolean(),
-			isLocked: z.boolean(),
-			chainId: z.string(),
-			selectedAddress: z.string().nullable(),
-			network: z.enum(['test', 'main'])
+export const ContentToInpageMessageSchema = Schema.Union(
+	Schema.Struct({
+		target: Schema.Literal(KEYTHINGS_INPAGE_BRIDGE_TARGET),
+		type: Schema.Literal('state'),
+		state: Schema.Struct({
+			isConnected: Schema.Boolean,
+			isUnlocked: Schema.Boolean,
+			isLocked: Schema.Boolean,
+			chainId: Schema.String,
+			selectedAddress: Schema.NullOr(Schema.String),
+			network: Schema.Union(Schema.Literal('test'), Schema.Literal('main'))
 		})
 	}),
-	z.object({
-		target: z.literal(KEYTHINGS_INPAGE_BRIDGE_TARGET),
-		type: z.literal('response'),
-		id: z.number().int(),
-		result: z.unknown().optional(),
-		error: z
-			.object({
-				name: z.string().default('Error'),
-				code: z.number(),
-				message: z.string(),
-				data: z.unknown().optional()
+	Schema.Struct({
+		target: Schema.Literal(KEYTHINGS_INPAGE_BRIDGE_TARGET),
+		type: Schema.Literal('response'),
+		id: Schema.Number.pipe(Schema.int()),
+		result: Schema.optional(Schema.Unknown),
+		error: Schema.optional(
+			Schema.Struct({
+				name: Schema.optional(Schema.String),
+				code: Schema.Number,
+				message: Schema.String,
+				data: Schema.optional(Schema.Unknown)
 			})
-			.optional()
+		)
 	}),
-	z.object({
-		target: z.literal(KEYTHINGS_INPAGE_BRIDGE_TARGET),
-		type: z.literal('event'),
-		event: z.enum(['accountsChanged', 'chainChanged', 'disconnect', 'lockChanged']),
-		payload: z.unknown().optional()
+	Schema.Struct({
+		target: Schema.Literal(KEYTHINGS_INPAGE_BRIDGE_TARGET),
+		type: Schema.Literal('event'),
+		event: Schema.Union(
+			Schema.Literal('accountsChanged'),
+			Schema.Literal('chainChanged'),
+			Schema.Literal('disconnect'),
+			Schema.Literal('lockChanged')
+		),
+		payload: Schema.optional(Schema.Unknown)
 	})
-]);
+);
 
 export type BridgeMessage = InpageToContentMessage | ContentToInpageMessage;
 
 export function isSerializedError(value: unknown): value is SerializedKeetaError {
-	if (!isRecord(value)) { return(false); }
-	return(typeof value.code === 'number' &&
+	if (!isRecord(value)) { return (false); }
+	return (typeof value.code === 'number' &&
 		typeof value.message === 'string' &&
 		(value.data === undefined || typeof value.data !== 'function'));
 }
@@ -264,11 +274,11 @@ export function makeSerializedError(code: number, message: string, data?: unknow
 	if (data !== undefined) {
 		error.data = data;
 	}
-	return(error);
+	return (error);
 }
 
 export function assertNever(value: never): never {
-	throw(new Error(`Unexpected value: ${String(value)}`));
+	throw (new Error(`Unexpected value: ${String(value)}`));
 }
 
 declare global {

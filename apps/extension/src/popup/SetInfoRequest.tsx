@@ -3,7 +3,6 @@ import type { FC } from 'react';
 import ActionButton from './components/ActionButton';
 import type { ApprovalDecision } from '~/types/approvals';
 import type { PendingSetInfoRequest } from '~/types/dapp-requests';
-import { safeParseJson } from '~/lib/safe-json';
 import { z } from 'zod';
 
 const extractHost = (origin: string): string => {
@@ -93,7 +92,8 @@ const SetInfoRequest: FC<SetInfoRequestProps> = ({
 				}).optional()
 			}).loose();
 
-			const parseResult = safeParseJson(base64Decoded, MetadataSchema, 'SetInfoRequest.metadata');
+			const parsedJson = JSON.parse(base64Decoded);
+			const parseResult = MetadataSchema.safeParse(parsedJson);
 			if (parseResult.success) {
 				const decoded = parseResult.data;
 				if (decoded.icon && decoded.icon.imageData) {

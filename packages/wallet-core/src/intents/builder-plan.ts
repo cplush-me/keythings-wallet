@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 
 import {
 	Account,
@@ -28,7 +28,7 @@ export type BuilderPlanSetInfoOp = {
 		name: string;
 		description: string;
 		metadata: string;
-		defaultPermissionInput?: PermissionFlagNames | z.infer<typeof PermissionsAcceptedInputSchema>;
+		defaultPermissionInput?: PermissionFlagNames | Schema.Schema.Type<typeof PermissionsAcceptedInputSchema>;
 	};
 };
 
@@ -81,63 +81,63 @@ export type BuilderPlan = {
 	ops: BuilderPlanOp[];
 };
 
-const BuilderPlanUpdateAccountsOpSchema = z.object({
-	op: z.literal('updateAccounts'),
-	accountRef: z.literal('account'),
-	signerRef: z.literal('signer').optional()
+const BuilderPlanUpdateAccountsOpSchema = Schema.Struct({
+	op: Schema.Literal('updateAccounts'),
+	accountRef: Schema.Literal('account'),
+	signerRef: Schema.optional(Schema.Literal('signer'))
 });
 
-const BuilderPlanSetInfoOpSchema = z.object({
-	op: z.literal('setInfo'),
-	accountRef: z.enum(['account', 'target']),
-	signerRef: z.literal('signer').optional(),
-	info: z.object({
-		name: z.string(),
-		description: z.string(),
-		metadata: z.string(),
-		defaultPermissionInput: z.union([
-			z.array(z.string()),
+const BuilderPlanSetInfoOpSchema = Schema.Struct({
+	op: Schema.Literal('setInfo'),
+	accountRef: Schema.Union(Schema.Literal('account'), Schema.Literal('target')),
+	signerRef: Schema.optional(Schema.Literal('signer')),
+	info: Schema.Struct({
+		name: Schema.String,
+		description: Schema.String,
+		metadata: Schema.String,
+		defaultPermissionInput: Schema.optional(Schema.Union(
+			Schema.Array(Schema.String),
 			PermissionsAcceptedInputSchema
-		]).optional()
+		))
 	})
 });
 
-const BuilderPlanSendOpSchema = z.object({
-	op: z.literal('send'),
-	toAddress: z.string(),
-	tokenAddress: z.string(),
-	amount: z.string(),
-	memo: z.string().optional(),
-	external: z.string().optional()
+const BuilderPlanSendOpSchema = Schema.Struct({
+	op: Schema.Literal('send'),
+	toAddress: Schema.String,
+	tokenAddress: Schema.String,
+	amount: Schema.String,
+	memo: Schema.optional(Schema.String),
+	external: Schema.optional(Schema.String)
 });
 
-const BuilderPlanUpdatePermissionsOpSchema = z.object({
-	op: z.literal('updatePermissions'),
-	principalAddress: z.string().optional(),
-	principalRef: z.literal('signer').optional(),
-	permissions: z.array(z.string()),
-	method: z.enum(['ADD', 'SUBTRACT', 'SET']).optional(),
-	includeTarget: z.boolean().optional(),
-	targetAddress: z.string().optional(),
-	accountRef: z.enum(['account', 'target'])
+const BuilderPlanUpdatePermissionsOpSchema = Schema.Struct({
+	op: Schema.Literal('updatePermissions'),
+	principalAddress: Schema.optional(Schema.String),
+	principalRef: Schema.optional(Schema.Literal('signer')),
+	permissions: Schema.Array(Schema.String),
+	method: Schema.optional(Schema.Union(Schema.Literal('ADD'), Schema.Literal('SUBTRACT'), Schema.Literal('SET'))),
+	includeTarget: Schema.optional(Schema.Boolean),
+	targetAddress: Schema.optional(Schema.String),
+	accountRef: Schema.Union(Schema.Literal('account'), Schema.Literal('target'))
 });
 
-const BuilderPlanGenerateIdentifierOpSchema = z.object({
-	op: z.literal('generateIdentifier'),
-	algorithm: z.enum(['TOKEN', 'STORAGE'])
+const BuilderPlanGenerateIdentifierOpSchema = Schema.Struct({
+	op: Schema.Literal('generateIdentifier'),
+	algorithm: Schema.Union(Schema.Literal('TOKEN'), Schema.Literal('STORAGE'))
 });
 
-const BuilderPlanComputeBlocksOpSchema = z.object({
-	op: z.literal('computeBlocks')
+const BuilderPlanComputeBlocksOpSchema = Schema.Struct({
+	op: Schema.Literal('computeBlocks')
 });
 
-const BuilderPlanModifyTokenSupplyOpSchema = z.object({
-	op: z.literal('modifyTokenSupply'),
-	amount: z.string(),
-	accountRef: z.enum(['account', 'target'])
+const BuilderPlanModifyTokenSupplyOpSchema = Schema.Struct({
+	op: Schema.Literal('modifyTokenSupply'),
+	amount: Schema.String,
+	accountRef: Schema.Union(Schema.Literal('account'), Schema.Literal('target'))
 });
 
-const BuilderPlanOpSchema = z.discriminatedUnion('op', [
+const BuilderPlanOpSchema = Schema.Union(
 	BuilderPlanUpdateAccountsOpSchema,
 	BuilderPlanSetInfoOpSchema,
 	BuilderPlanSendOpSchema,
@@ -145,11 +145,11 @@ const BuilderPlanOpSchema = z.discriminatedUnion('op', [
 	BuilderPlanGenerateIdentifierOpSchema,
 	BuilderPlanComputeBlocksOpSchema,
 	BuilderPlanModifyTokenSupplyOpSchema
-]);
+);
 
-export const BuilderPlanSchema = z.object({
-	v: z.literal(1),
-	ops: z.array(BuilderPlanOpSchema)
+export const BuilderPlanSchema = Schema.Struct({
+	v: Schema.Literal(1),
+	ops: Schema.Array(BuilderPlanOpSchema)
 });
 
 export type BuilderPlanContext<TAccount, TSigner = TAccount> = {
@@ -188,15 +188,15 @@ export interface BuilderPlanApplier<TAccount, TSigner = TAccount> {
 	) => void;
 };
 
-const AmountStringSchema = z.string().regex(/^-?\d+$/, 'Amount must be a base-10 integer string');
+const AmountStringSchema = Schema.String.pipe(Schema.pattern(/^-?\d+$/));
 
 const resolveAmountBigInt = (value: string): bigint => {
-	const parsed = AmountStringSchema.safeParse(value);
-	if (!parsed.success) {
+	const parsed = Schema.decodeUnknownEither(AmountStringSchema)(value);
+	if (Either.isLeft(parsed)) {
 		throw (new Error('Amount is invalid'));
 	}
 	try {
-		return (BigInt(parsed.data));
+		return (BigInt(parsed.right));
 	} catch {
 		throw (new Error('Amount is invalid'));
 	}
@@ -229,12 +229,12 @@ export function applyBuilderPlan<TAccount, TSigner = TAccount>(
 	plan: BuilderPlan,
 	context: BuilderPlanContext<TAccount, TSigner>
 ): void {
-	const validated = BuilderPlanSchema.safeParse(plan);
-	if (!validated.success) {
+	const validated = Schema.decodeUnknownEither(BuilderPlanSchema)(plan);
+	if (Either.isLeft(validated)) {
 		throw (new Error('Invalid builder plan'));
 	}
 
-	for (const operation of validated.data.ops) {
+	for (const operation of validated.right.ops) {
 		switch (operation.op) {
 			case 'updateAccounts': {
 				if (typeof builder.updateAccounts !== 'function') {
@@ -266,20 +266,20 @@ export function applyBuilderPlan<TAccount, TSigner = TAccount>(
 					}
 
 					const fallbackFlags: PermissionFlagNames = ['ACCESS'];
-					const tupleParsed = PermissionsAcceptedInputSchema.safeParse(operation.info.defaultPermissionInput);
-					if (tupleParsed.success) {
-						const tupleFlags = tupleParsed.data[0];
-						const offsets = tupleParsed.data[1];
+					const tupleParsed = Schema.decodeUnknownEither(PermissionsAcceptedInputSchema)(operation.info.defaultPermissionInput);
+					if (Either.isRight(tupleParsed)) {
+						const tupleFlags = tupleParsed.right[0];
+						const offsets = tupleParsed.right[1];
 						const emptyFlags: PermissionFlagNames = [];
 						const flags = tupleFlags.length === 0
 							? emptyFlags
 							: (toPermissionFlagNames(tupleFlags) ?? fallbackFlags);
-						return (ensurePermissions([flags, offsets]));
+						return (ensurePermissions([flags, offsets] as any));
 					}
 
-					const flagsParsed = z.array(z.string()).safeParse(operation.info.defaultPermissionInput);
-					if (flagsParsed.success) {
-						const rawFlags = flagsParsed.data;
+					const flagsParsed = Schema.decodeUnknownEither(Schema.Array(Schema.String))(operation.info.defaultPermissionInput);
+					if (Either.isRight(flagsParsed)) {
+						const rawFlags = flagsParsed.right;
 						if (rawFlags.length === 0) {
 							const emptyFlags: PermissionFlagNames = [];
 							return (ensurePermissions(emptyFlags));
@@ -418,15 +418,15 @@ export async function applyBuilderPlanAsync<TSigner = GenericAccount>(
 	plan: BuilderPlan,
 	context: BuilderPlanContext<GenericAccount, TSigner>
 ): Promise<BuilderPlanContext<GenericAccount, TSigner>> {
-	const validated = BuilderPlanSchema.safeParse(plan);
-	if (!validated.success) {
+	const decoded = Schema.decodeUnknownEither(BuilderPlanSchema)(plan);
+	if (Either.isLeft(decoded)) {
 		throw (new Error('Invalid builder plan'));
 	}
 
 	const state: BuilderPlanContext<GenericAccount, TSigner> = { ...context };
 	let pendingGenerated: unknown = null;
 
-	for (const operation of validated.data.ops) {
+	for (const operation of decoded.right.ops) {
 		switch (operation.op) {
 			case 'updateAccounts': {
 				if (typeof builder.updateAccounts !== 'function') {
@@ -480,20 +480,20 @@ export async function applyBuilderPlanAsync<TSigner = GenericAccount>(
 					}
 
 					const fallbackFlags: PermissionFlagNames = ['ACCESS'];
-					const tupleParsed = PermissionsAcceptedInputSchema.safeParse(operation.info.defaultPermissionInput);
-					if (tupleParsed.success) {
-						const tupleFlags = tupleParsed.data[0];
-						const offsets = tupleParsed.data[1];
+					const tupleParsed = Schema.decodeUnknownEither(PermissionsAcceptedInputSchema)(operation.info.defaultPermissionInput);
+					if (Either.isRight(tupleParsed)) {
+						const tupleFlags = tupleParsed.right[0];
+						const offsets = tupleParsed.right[1];
 						const emptyFlags: PermissionFlagNames = [];
 						const flags = tupleFlags.length === 0
 							? emptyFlags
 							: (toPermissionFlagNames(tupleFlags) ?? fallbackFlags);
-						return (ensurePermissions([flags, offsets]));
+						return (ensurePermissions([flags, offsets] as any));
 					}
 
-					const flagsParsed = z.array(z.string()).safeParse(operation.info.defaultPermissionInput);
-					if (flagsParsed.success) {
-						const rawFlags = flagsParsed.data;
+					const flagsParsed = Schema.decodeUnknownEither(Schema.Array(Schema.String))(operation.info.defaultPermissionInput);
+					if (Either.isRight(flagsParsed)) {
+						const rawFlags = flagsParsed.right;
 						if (rawFlags.length === 0) {
 							const emptyFlags: PermissionFlagNames = [];
 							return (ensurePermissions(emptyFlags));

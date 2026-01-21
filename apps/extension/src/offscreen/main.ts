@@ -12,7 +12,7 @@ import {
 	type NormalisedStoredSecret,
 	type StoredSecret
 } from '../lib/secure-store';
-import { z } from '~/lib/zod-config';
+import { Schema, Either } from 'effect';
 
 const SECURE_STORE_MESSAGE = 'keeta:secure-store:request';
 const SECURE_STORE_PING_MESSAGE = 'keeta:secure-store:ping';
@@ -50,16 +50,25 @@ type SecureStoreRequestAction = {
 const isRecord = (value: unknown): value is { [key: string]: unknown } =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const SecureStoreRequestSchema = z.object({
-	type: z.string(),
-	requestId: z.string(),
-	operation: z.enum(['secureStoreGet', 'secureStoreSet', 'secureStoreRemove', 'encryptSeed', 'decryptSeed', 'migrateStoredSecret']),
-	payload: z.unknown()
+const SecureStoreOperationSchema = Schema.Union(
+	Schema.Literal('secureStoreGet'),
+	Schema.Literal('secureStoreSet'),
+	Schema.Literal('secureStoreRemove'),
+	Schema.Literal('encryptSeed'),
+	Schema.Literal('decryptSeed'),
+	Schema.Literal('migrateStoredSecret')
+);
+
+const SecureStoreRequestSchema = Schema.Struct({
+	type: Schema.String,
+	requestId: Schema.String,
+	operation: SecureStoreOperationSchema,
+	payload: Schema.Unknown
 });
 
 const isSecureStoreRequest = (value: unknown): value is SecureStoreRequest => {
-	const result = SecureStoreRequestSchema.safeParse(value);
-	return (result.success && result.data.type === SECURE_STORE_MESSAGE);
+	const result = Schema.decodeUnknownEither(SecureStoreRequestSchema)(value);
+	return (Either.isRight(result) && result.right.type === SECURE_STORE_MESSAGE);
 };
 
 type SecureStorePingMessage = { type: typeof SECURE_STORE_PING_MESSAGE };
@@ -151,18 +160,19 @@ const normalisePayload = (
 			if (typeof key !== 'string' || !isRecord(secret)) {
 				throw (new Error('Invalid secure store set payload'));
 			}
-			// Validate with Zod instead of assertion
-			const StoredSecretSchema = z.object({
-				saltB64: z.string().min(1),
-				ivB64: z.string().min(1),
-				dataB64: z.string().min(1),
-				version: z.number().int().optional()
+			// Validate with Effect Schema instead of assertion
+			const StoredSecretSchema = Schema.Struct({
+				saltB64: Schema.String.pipe(Schema.minLength(1)),
+				ivB64: Schema.String.pipe(Schema.minLength(1)),
+				dataB64: Schema.String.pipe(Schema.minLength(1)),
+				version: Schema.optional(Schema.Number.pipe(Schema.int()))
 			});
-			const secretParse = StoredSecretSchema.safeParse(secret);
-			if (!secretParse.success) {
+			const secretResult = Schema.decodeUnknownEither(StoredSecretSchema)(secret);
+			if (Either.isLeft(secretResult)) {
 				throw (new Error('Invalid secret format'));
 			}
-			return ({ operation: 'secureStoreSet', payload: { key, secret: secretParse.data }});
+			const validatedSecret: StoredSecret = secretResult.right;
+			return ({ operation: 'secureStoreSet', payload: { key, secret: validatedSecret }});
 		}
 		case 'encryptSeed': {
 			const { seed, password, mnemonic } = payload;
@@ -178,35 +188,36 @@ const normalisePayload = (
 			if (!isRecord(secret) || typeof password !== 'string') {
 				throw (new Error('Invalid decrypt payload'));
 			}
-			const NormalisedStoredSecretSchema = z.object({
-				saltB64: z.string().min(1),
-				ivB64: z.string().min(1),
-				dataB64: z.string().min(1),
-				version: z.number().int().optional(),
-				legacyMnemonic: z.string().optional()
+			const NormalisedStoredSecretSchema = Schema.Struct({
+				saltB64: Schema.String.pipe(Schema.minLength(1)),
+				ivB64: Schema.String.pipe(Schema.minLength(1)),
+				dataB64: Schema.String.pipe(Schema.minLength(1)),
+				version: Schema.optional(Schema.Number.pipe(Schema.int())),
+				legacyMnemonic: Schema.optional(Schema.String)
 			});
-			const secretParse = NormalisedStoredSecretSchema.safeParse(secret);
-			if (!secretParse.success) {
+			const secretResult = Schema.decodeUnknownEither(NormalisedStoredSecretSchema)(secret);
+			if (Either.isLeft(secretResult)) {
 				throw (new Error('Invalid secret format'));
 			}
-			return ({ operation: 'decryptSeed', payload: { secret: secretParse.data, password }});
+			const validatedSecret: NormalisedStoredSecret = secretResult.right;
+			return ({ operation: 'decryptSeed', payload: { secret: validatedSecret, password }});
 		}
 		case 'migrateStoredSecret': {
 			const { key, password, secret } = payload;
 			if (typeof key !== 'string' || typeof password !== 'string' || !isRecord(secret)) {
 				throw (new Error('Invalid migrate payload'));
 			}
-			const StructuredDecryptedSecretSchema = z.object({
-				seed: z.union([z.instanceof(Uint8Array), z.array(z.number())]),
-				seedHex: z.string(),
-				mnemonic: z.string().optional(),
-				needsMigration: z.boolean()
+			const StructuredDecryptedSecretSchema = Schema.Struct({
+				seed: Schema.Union(Schema.instanceOf(Uint8Array), Schema.Array(Schema.Number)),
+				seedHex: Schema.String,
+				mnemonic: Schema.optional(Schema.String),
+				needsMigration: Schema.Boolean
 			});
-			const secretParse = StructuredDecryptedSecretSchema.safeParse(secret);
-			if (!secretParse.success) {
+			const secretResult = Schema.decodeUnknownEither(StructuredDecryptedSecretSchema)(secret);
+			if (Either.isLeft(secretResult)) {
 				throw (new Error('Invalid decrypted secret format'));
 			}
-			const decrypted = secretParse.data;
+			const decrypted = secretResult.right;
 			return ({
 				operation: 'migrateStoredSecret',
 				payload: {
@@ -214,7 +225,8 @@ const normalisePayload = (
 					password,
 					secret: {
 						...decrypted,
-						seed: toUint8Array(decrypted.seed, 'secret.seed')
+						seed: toUint8Array(decrypted.seed, 'secret.seed'),
+						mnemonic: decrypted.mnemonic
 					}
 				}
 			});
@@ -253,17 +265,18 @@ const handleRequest = async (
 		}
 		case 'migrateStoredSecret': {
 			const { key, password, secret } = request.payload;
-			const DecryptedSecretSchema = z.object({
-				seed: z.instanceof(Uint8Array),
-				seedHex: z.string(),
-				mnemonic: z.string().optional(),
-				needsMigration: z.boolean()
+			const DecryptedSecretSchema = Schema.Struct({
+				seed: Schema.instanceOf(Uint8Array),
+				seedHex: Schema.String,
+				mnemonic: Schema.optional(Schema.String),
+				needsMigration: Schema.Boolean
 			});
-			const secretParse = DecryptedSecretSchema.safeParse(secret);
-			if (!secretParse.success) {
+			const secretResult = Schema.decodeUnknownEither(DecryptedSecretSchema)(secret);
+			if (Either.isLeft(secretResult)) {
 				throw (new Error('Invalid decrypted secret format'));
 			}
-			await runSecureStoreEffect(migrateStoredSecretEffect(key, password, secretParse.data));
+			const decrypted: DecryptedSecret = secretResult.right;
+			await runSecureStoreEffect(migrateStoredSecretEffect(key, password, decrypted));
 			return (undefined);
 		}
 		default: {

@@ -1,19 +1,12 @@
-import { z } from 'zod';
+import { Schema } from 'effect';
 
-// z.number() already disallows infinite values in Zod v4+
-const finiteNumberSchema = z.number();
-
-export const CoinGeckoSimplePriceResponseSchema = z
-	.object({
-		keeta: z
-			.object({
-				usd: finiteNumberSchema,
-				usd_24h_change: finiteNumberSchema.optional(),
-				usd_24h_vol: finiteNumberSchema.optional(),
-				usd_market_cap: finiteNumberSchema.optional()
-			})
-			.strict()
+export const CoinGeckoSimplePriceResponseSchema = Schema.Struct({
+	keeta: Schema.Struct({
+		usd: Schema.Number,
+		usd_24h_change: Schema.optional(Schema.Number),
+		usd_24h_vol: Schema.optional(Schema.Number),
+		usd_market_cap: Schema.optional(Schema.Number)
 	})
-	.strict();
+});
 
-export type CoinGeckoSimplePriceResponse = z.infer<typeof CoinGeckoSimplePriceResponseSchema>;
+export type CoinGeckoSimplePriceResponse = Schema.Schema.Type<typeof CoinGeckoSimplePriceResponseSchema>;

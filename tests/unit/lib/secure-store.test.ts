@@ -176,26 +176,58 @@ describe('secure-store', { timeout: 60000 }, () => {
 	});
 
 
+	let originalIndexedDB: unknown;
+	let originalChrome: unknown;
+
 	beforeEach(async () => {
-		vi.stubGlobal('indexedDB', mockIndexedDB);
-		vi.stubGlobal('chrome', {
-			storage: {
-				local: {
-					get: vi.fn((_ignoreKey: string, callback: (items: { [key: string]: unknown }) => void) => {
-						callback({});
-						return (undefined);
-					}),
-					remove: vi.fn((_ignoreKey: string, callback: () => void) => {
-						callback();
-						return (undefined);
-					})
+		// Store originals
+		originalIndexedDB = (globalThis as any).indexedDB;
+		originalChrome = (globalThis as any).chrome;
+
+		// Mock indexedDB
+		Object.defineProperty(globalThis, 'indexedDB', {
+			value: mockIndexedDB,
+			writable: true,
+			configurable: true
+		});
+
+		// Mock chrome
+		Object.defineProperty(globalThis, 'chrome', {
+			value: {
+				storage: {
+					local: {
+						get: vi.fn((_ignoreKey: string, callback: (items: { [key: string]: unknown }) => void) => {
+							callback({});
+							return (undefined);
+						}),
+						remove: vi.fn((_ignoreKey: string, callback: () => void) => {
+							callback();
+							return (undefined);
+						})
+					}
 				}
-			}
+			},
+			writable: true,
+			configurable: true
 		});
 	});
 
 	afterEach(() => {
-		vi.unstubAllGlobals();
+		// Restore originals
+		if (originalIndexedDB !== undefined) {
+			Object.defineProperty(globalThis, 'indexedDB', {
+				value: originalIndexedDB,
+				writable: true,
+				configurable: true
+			});
+		}
+		if (originalChrome !== undefined) {
+			Object.defineProperty(globalThis, 'chrome', {
+				value: originalChrome,
+				writable: true,
+				configurable: true
+			});
+		}
 		// Clear data after each test for isolation
 		globalMockData.clear();
 	});
@@ -309,19 +341,23 @@ describe('secure-store', { timeout: 60000 }, () => {
 			};
 
 			// Setup legacy mock
-			vi.stubGlobal('chrome', {
-				storage: {
-					local: {
-						get: vi.fn((_ignoreKey: string, callback: (items: { [key: string]: unknown }) => void) => {
-							callback({ [`keeta.secret.${key}`]: legacySecret });
-							return (undefined);
-						}),
-						remove: vi.fn((_ignoreKey: string, callback: () => void) => {
-							callback();
-							return (undefined);
-						})
+			Object.defineProperty(globalThis, 'chrome', {
+				value: {
+					storage: {
+						local: {
+							get: vi.fn((_ignoreKey: string, callback: (items: { [key: string]: unknown }) => void) => {
+								callback({ [`keeta.secret.${key}`]: legacySecret });
+								return (undefined);
+							}),
+							remove: vi.fn((_ignoreKey: string, callback: () => void) => {
+								callback();
+								return (undefined);
+							})
+						}
 					}
-				}
+				},
+				writable: true,
+				configurable: true
 			});
 
 			// Should find legacy, migrate (store in IDB), and return it
@@ -351,7 +387,7 @@ describe('secure-store', { timeout: 60000 }, () => {
 			expect(stored).toBeDefined();
 			expect(stored).not.toBeNull();
 			if (!stored) {
-				throw(new Error('Expected secureStoreGet to return a stored secret'));
+				throw (new Error('Expected secureStoreGet to return a stored secret'));
 			}
 
 			// 3. Decrypt
@@ -368,7 +404,7 @@ describe('secure-store', { timeout: 60000 }, () => {
 			expect(updated).toBeDefined();
 			expect(updated).not.toBeNull();
 			if (!updated) {
-				throw(new Error('Expected secureStoreGet to return an updated secret'));
+				throw (new Error('Expected secureStoreGet to return an updated secret'));
 			}
 			// Re-decrypt to ensure integrity
 			const reDecrypted = await decryptSeed(updated, password);

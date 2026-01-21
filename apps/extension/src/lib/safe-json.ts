@@ -1,47 +1,25 @@
+import { Schema, Either } from 'effect';
 import { secureLogger } from './secure-logger';
 
-export type SafeParseSchema<T> = {
-	safeParse: (value: unknown) =>
-		| { success: true; data: T }
-		| { success: false; error: unknown };
-};
-
-type ParseSuccess<T> = {
-	success: true;
-	data: T;
-};
-
-type ParseFailure = {
-	success: false;
-	error: Error;
-};
-
-export type SafeJsonParseResult<T> = ParseSuccess<T> | ParseFailure;
-
-const safeParseJsonCore = <T>(
+const safeParseJsonCore = <A, I>(
 	raw: string,
-	schema: SafeParseSchema<T>,
+	schema: Schema.Schema<A, I>,
 	context: string
-): SafeJsonParseResult<T> => {
+): Either.Either<A, Error> => {
 	let parsed: unknown;
 	try {
 		parsed = JSON.parse(raw);
 	} catch (error) {
 		const message = error instanceof Error ? error.message : 'Invalid JSON payload';
-		return ({ success: false, error: new Error(`${context}: failed to parse JSON: ${message}`) });
+		return (Either.left(new Error(`${context}: failed to parse JSON: ${message}`)));
 	}
 
-	const validation = schema.safeParse(parsed);
-	if (!validation.success) {
-		const validationError = validation.error;
-		const validationMessage =
-			validationError instanceof Error
-				? validationError.message
-				: 'failed to validate parsed JSON';
-		return ({ success: false, error: new Error(`${context}: ${validationMessage}`) });
+	const validation = Schema.validateEither(schema)(parsed);
+	if (Either.isLeft(validation)) {
+		return (Either.left(new Error(`${context}: failed to validate parsed JSON`)));
 	}
 
-	return ({ success: true, data: validation.data });
+	return (Either.right(validation.right));
 };
 
 const safeParseJsonSimpleCore = (raw: string): unknown => {
@@ -60,23 +38,22 @@ const safeSerializeCore = (obj: unknown): unknown => {
 	}
 };
 
-export function safeParseJson<T>(
+export function safeParseJson<A, I>(
 	raw: string,
-	schema: SafeParseSchema<T>,
+	schema: Schema.Schema<A, I>,
 	context: string,
 	options: { suppressLog?: boolean } = {}
-): SafeJsonParseResult<T> {
-	const parsed = safeParseJsonCore(raw, schema, context);
-	if (!parsed.success) {
+): Either.Either<A, Error> {
+	const result = safeParseJsonCore(raw, schema, context);
+	if (Either.isLeft(result)) {
 		if (!options.suppressLog) {
 			secureLogger.warn(
 				`${context}: failed to parse JSON`,
-				parsed.error instanceof Error ? parsed.error.message : String(parsed.error)
+				result.left.message
 			);
 		}
-		return ({ success: false, error: parsed.error });
 	}
-	return ({ success: true, data: parsed.data });
+	return (result);
 }
 
 /**

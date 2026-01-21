@@ -5,7 +5,7 @@
  * using the KeetaNet SDK and Anchor KYC services.
  */
 import { KeetaNet, UserClient } from '~/lib/platform/keetanet-client';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import { secureLogger } from './secure-logger';
 
 // Define a compatible Certificate interface that matches UI needs
@@ -27,44 +27,43 @@ export interface Certificate {
 export async function fetchAccountCertificates(
 	client: UserClient
 ): Promise<Certificate[]> {
-	const CertificateResponseSchema = z.object({
-		certificate: z.instanceof(KeetaNet.lib.Utils.Certificate.Certificate)
+	const CertificateResponseSchema = Schema.Struct({
+		certificate: Schema.instanceOf(KeetaNet.lib.Utils.Certificate.Certificate)
 	});
 
-  type CertificateResponse = z.infer<typeof CertificateResponseSchema>;
+	type CertificateResponse = Schema.Schema.Type<typeof CertificateResponseSchema>;
 
-  try {
-  	const rawCertificates = await client.getCertificates(undefined);
+	try {
+		const rawCertificates = await client.getCertificates(undefined);
 
-  	if (!rawCertificates) {
-  		return([]);
-  	}
+		if (!rawCertificates) {
+			return ([]);
+		}
 
-  	const certificateList = Array.isArray(rawCertificates) ? rawCertificates : [rawCertificates];
+		const certificateList = Array.isArray(rawCertificates) ? rawCertificates : [rawCertificates];
 
-  	const parsed = certificateList.map((item) => CertificateResponseSchema.safeParse(item));
+		const parsed = certificateList.map((item) => Schema.validateEither(CertificateResponseSchema)(item));
 
-  	const successes = parsed.filter(
-  		(result): result is { success: true; data: CertificateResponse } => result.success
-  	);
+		const normalized: Certificate[] = [];
 
-  	const normalized = successes.map(({ data }) => {
-  		const cert = data.certificate;
-  		const certificate: Certificate = {
-  			issuerDN: cert.issuer,
-  			subjectDN: cert.subject,
-  			notBefore: cert.notBefore,
-  			notAfter: cert.notAfter,
-  			isValid: () => cert.checkValid()
-  		};
-  		return(certificate);
-  	});
+		for (const result of parsed) {
+			if (Either.isRight(result)) {
+				const cert = result.right.certificate;
+				normalized.push({
+					issuerDN: cert.issuer,
+					subjectDN: cert.subject,
+					notBefore: cert.notBefore,
+					notAfter: cert.notAfter,
+					isValid: () => cert.checkValid()
+				});
+			}
+		}
 
-  	return(normalized.sort((a, b) => b.notBefore.getTime() - a.notBefore.getTime()));
-  } catch (error) {
-  	secureLogger.error('[CertificateService] Failed to fetch certificates:', error);
-  	return([]);
-  }
+		return (normalized.sort((a, b) => b.notBefore.getTime() - a.notBefore.getTime()));
+	} catch (error) {
+		secureLogger.error('[CertificateService] Failed to fetch certificates:', error);
+		return ([]);
+	}
 }
 
 /**
@@ -87,10 +86,10 @@ export async function fetchCertificatesForAccount(
 		client = UserClient.fromNetwork(network, null, { account });
 
 		const certificates = await fetchAccountCertificates(client);
-		return(certificates);
+		return (certificates);
 	} catch (error) {
 		secureLogger.error('[CertificateService] Failed to fetch certificates for account:', error);
-		return([]);
+		return ([]);
 	} finally {
 		if (client) {
 			try {
@@ -127,13 +126,13 @@ export interface KYCProvider {
 export function parseIssuerName(issuerDN: string): string {
 	// Extract CN (Common Name) from DN
 	const cnMatch = issuerDN.match(/CN=([^,]+)/i);
-	if (cnMatch) { return(cnMatch[1].trim()); }
+	if (cnMatch) { return (cnMatch[1].trim()); }
 
 	// Extract O (Organization) as fallback
 	const oMatch = issuerDN.match(/O=([^,]+)/i);
-	if (oMatch) { return(oMatch[1].trim()); }
+	if (oMatch) { return (oMatch[1].trim()); }
 
-	return(issuerDN);
+	return (issuerDN);
 }
 
 /**
@@ -150,7 +149,7 @@ export function parseSubjectInfo(subjectDN: string): { name?: string; email?: st
 	const emailMatch = subjectDN.match(/(?:EMAIL|E)=([^,]+)/i);
 	if (emailMatch) { info.email = emailMatch[1].trim(); }
 
-	return(info);
+	return (info);
 }
 
 /**
@@ -166,7 +165,7 @@ export function formatCertificateValidity(notBefore: Date, notAfter: Date): stri
 	const from = notBefore.toLocaleDateString(undefined, options);
 	const to = notAfter.toLocaleDateString(undefined, options);
 
-	return(`${from} - ${to}`);
+	return (`${from} - ${to}`);
 }
 
 /**
@@ -175,5 +174,5 @@ export function formatCertificateValidity(notBefore: Date, notAfter: Date): stri
 export function isCertificateExpiringSoon(notAfter: Date, daysThreshold = 30): boolean {
 	const now = new Date();
 	const threshold = new Date(now.getTime() + daysThreshold * 24 * 60 * 60 * 1000);
-	return(notAfter <= threshold && notAfter > now);
+	return (notAfter <= threshold && notAfter > now);
 }

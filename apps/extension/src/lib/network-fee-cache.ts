@@ -1,7 +1,7 @@
 import { db, type NetworkFeeQuoteDB } from './db';
 import type { BuilderNetworkFeeSummary } from '~/types/dapp-requests';
 import { secureLogger } from './secure-logger';
-import { z } from '~/lib/zod-config';
+import { Schema, Either } from 'effect';
 
 const NETWORK_FEE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -9,15 +9,15 @@ type NetworkKey = 'test' | 'main';
 
 const memoryCache = new Map<NetworkKey, NetworkFeeQuoteDB>();
 
-const NetworkFeeQuoteSchema = z.object({
-	network: z.enum(['test', 'main']),
-	amount: z.string(),
-	formatted: z.string(),
-	token: z.string().nullable(),
-	decimalPlaces: z.number(),
-	fieldType: z.literal('decimalPlaces').default('decimalPlaces'),
-	ticker: z.string(),
-	updatedAt: z.number()
+const NetworkFeeQuoteSchema = Schema.Struct({
+	network: Schema.Union(Schema.Literal('test'), Schema.Literal('main')),
+	amount: Schema.String,
+	formatted: Schema.String,
+	token: Schema.NullOr(Schema.String),
+	decimalPlaces: Schema.Number,
+	fieldType: Schema.optional(Schema.Literal('decimalPlaces')),
+	ticker: Schema.String,
+	updatedAt: Schema.Number
 });
 
 const isExpired = (entry: Pick<NetworkFeeQuoteDB, 'updatedAt'>): boolean =>
@@ -54,33 +54,38 @@ export async function getCachedNetworkFee(
 		if (isExpired(memoryEntry)) {
 			memoryCache.delete(network);
 		} else {
-			return(toSummary(memoryEntry));
+			return (toSummary(memoryEntry));
 		}
 	}
 
 	try {
 		const entry = await db.networkFees.get(network);
 		if (!entry) {
-			return(null);
+			return (null);
 		}
 
-		const parsed = NetworkFeeQuoteSchema.safeParse(entry);
-		if (!parsed.success) {
-			secureLogger.warn('networkFeeCache.invalidEntry', { error: parsed.error });
+		const result = Schema.decodeUnknownEither(NetworkFeeQuoteSchema)(entry);
+		if (Either.isLeft(result)) {
+			secureLogger.warn('networkFeeCache.invalidEntry', { error: result.left });
 			await db.networkFees.delete(network);
-			return(null);
+			return (null);
 		}
 
-		if (isExpired(parsed.data)) {
+		const data: NetworkFeeQuoteDB = {
+			...result.right,
+			fieldType: result.right.fieldType ?? 'decimalPlaces'
+		};
+
+		if (isExpired(data)) {
 			await db.networkFees.delete(network);
-			return(null);
+			return (null);
 		}
 
-		memoryCache.set(network, parsed.data);
-		return(toSummary(parsed.data));
+		memoryCache.set(network, data);
+		return (toSummary(data));
 	} catch (error) {
 		secureLogger.warn('networkFeeCache.readFailed', error);
-		return(null);
+		return (null);
 	}
 }
 
