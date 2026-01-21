@@ -1,14 +1,13 @@
-/* eslint-disable @typescript-eslint/no-deprecated */
-import type { z } from 'zod';
+import { Schema, Either } from 'effect';
 
-export const safeParseJson = <T>(json: string, schema: z.ZodSchema<T>): { success: true; data: T } | { success: false; error: unknown } => {
+export const safeParseJson = <A>(json: string, schema: Schema.Schema<A, unknown>): { success: true; data: A } | { success: false; error: unknown } => {
 	try {
 		const parsed: unknown = JSON.parse(json);
-		const result = schema.safeParse(parsed);
-		if (result.success) {
-			return ({ success: true, data: result.data });
+		const result = Schema.validateEither(schema)(parsed);
+		if (Either.isRight(result)) {
+			return ({ success: true, data: result.right });
 		}
-		return ({ success: false, error: result.error });
+		return ({ success: false, error: result.left });
 	} catch (error) {
 		return ({ success: false, error });
 	}
@@ -48,4 +47,3 @@ export const isValidUrl = (url: string): boolean => {
 		return (false);
 	}
 };
-/* eslint-enable @typescript-eslint/no-deprecated */

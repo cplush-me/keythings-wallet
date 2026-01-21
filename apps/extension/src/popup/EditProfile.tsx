@@ -6,7 +6,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Camera, CheckCircle2, Loader2, Trash2, User } from 'lucide-react';
-import { z } from 'zod';
+import { Schema, Either, ParseResult } from 'effect';
 import { Input, Textarea } from '@keythings/extension-ui';
 import { PopupShellAction } from './components/PopupShellAction';
 import { PopupPageHeader } from './components/PopupPageHeader';
@@ -34,17 +34,9 @@ type AvatarPayload = {
 	data: string;
 };
 
-const ProfileFormSchema = z.object({
-	displayName: z
-		.string()
-		.trim()
-		.min(1, 'Display name is required.')
-		.max(50, 'Display name must be 50 characters or less.'),
-	bio: z
-		.string()
-		.trim()
-		.max(280, 'Bio must be 280 characters or less.')
-		.optional()
+const ProfileFormSchema = Schema.Struct({
+	displayName: Schema.String.pipe(Schema.minLength(1, { message: () => 'Display name is required.' }), Schema.maxLength(50, { message: () => 'Display name must be 50 characters or less.' })),
+	bio: Schema.optional(Schema.String.pipe(Schema.maxLength(280, { message: () => 'Bio must be 280 characters or less.' })))
 });
 
 import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL } from './lib/assets';
@@ -296,10 +288,11 @@ export const EditProfile: React.FC<EditProfileProps> = ({ onBack, onSuccess }) =
 		}
 
 		// Validate form
-		const validation = ProfileFormSchema.safeParse({ displayName, bio });
-		if (!validation.success) {
+		const validation = Schema.validateEither(ProfileFormSchema)({ displayName, bio });
+		if (Either.isLeft(validation)) {
 			const fieldErrors: { displayName?: string; bio?: string } = {};
-			for (const issue of validation.error.issues) {
+			const issues = ParseResult.ArrayFormatter.formatIssueSync(validation.left.issue);
+			for (const issue of issues) {
 				const field = issue.path[0];
 				if (field === 'displayName' || field === 'bio') {
 					fieldErrors[field] = issue.message;
@@ -316,8 +309,8 @@ export const EditProfile: React.FC<EditProfileProps> = ({ onBack, onSuccess }) =
 
 			await updateProfile({
 				client,
-				displayName: validation.data.displayName,
-				bio: validation.data.bio,
+				displayName: validation.right.displayName,
+				bio: validation.right.bio,
 				avatar: avatarPayload ?? undefined,
 				encryptionKey: encryptionKey ?? undefined
 			});

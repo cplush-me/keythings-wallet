@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import {
 	User,
 	Settings as SettingsIcon,
@@ -27,21 +27,19 @@ import { secureLogger } from '~/lib/secure-logger';
 const PROFILE_CACHE_VERSION = 1;
 const PROFILE_CACHE_TTL_MS = 1000 * 60 * 5;
 
-const ProfileInfoSchema = z.object({
-	displayName: z.string(),
-	bio: z.string(),
-	avatar: z
-		.object({
-			format: z.enum(['svg', 'webp']),
-			data: z.string()
-		})
-		.optional(),
-	rawMetadata: z.string().optional()
+const ProfileInfoSchema = Schema.Struct({
+	displayName: Schema.String,
+	bio: Schema.String,
+	avatar: Schema.optional(Schema.Struct({
+		format: Schema.Union(Schema.Literal('svg'), Schema.Literal('webp')),
+		data: Schema.String
+	})),
+	rawMetadata: Schema.optional(Schema.String)
 });
 
-const CachedProfileSchema = z.object({
-	v: z.literal(PROFILE_CACHE_VERSION),
-	cachedAt: z.number().int().nonnegative(),
+const CachedProfileSchema = Schema.Struct({
+	v: Schema.Literal(PROFILE_CACHE_VERSION),
+	cachedAt: Schema.Number.pipe(Schema.filter((n) => Number.isInteger(n) && n >= 0, { message: () => 'Invalid cache timestamp' })),
 	info: ProfileInfoSchema
 });
 
@@ -88,18 +86,18 @@ export default function Profile({
 			}
 
 			const parsedJson = JSON.parse(cached);
-			const parsed = CachedProfileSchema.safeParse(parsedJson);
-			if (!parsed.success) {
+			const parsed = Schema.validateEither(CachedProfileSchema)(parsedJson);
+			if (Either.isLeft(parsed)) {
 				localStorage.removeItem(cacheKey);
 				return (null);
 			}
 
-			if (Date.now() - parsed.data.cachedAt > PROFILE_CACHE_TTL_MS) {
+			if (Date.now() - parsed.right.cachedAt > PROFILE_CACHE_TTL_MS) {
 				localStorage.removeItem(cacheKey);
 				return (null);
 			}
 
-			return (normalizeProfileInfo(parsed.data.info));
+			return (normalizeProfileInfo(parsed.right.info));
 		} catch {
 			return null;
 		}
