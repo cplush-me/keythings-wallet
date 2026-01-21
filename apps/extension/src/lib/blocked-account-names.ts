@@ -4,7 +4,7 @@
  * Keeps local names for blocked addresses to avoid network lookups.
  */
 
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import { secureLogger } from './secure-logger';
 import { db, type AccountNameDB } from './db';
 
@@ -14,10 +14,10 @@ export interface BlockedAccountName {
 	createdAt: number;
 }
 
-const BlockedAccountNameSchema = z.object({
-	address: z.string(),
-	name: z.string(),
-	createdAt: z.number()
+const BlockedAccountNameSchema = Schema.Struct({
+	address: Schema.String,
+	name: Schema.String,
+	createdAt: Schema.Number
 });
 
 const mapDb = (record: AccountNameDB): BlockedAccountName => ({
@@ -49,10 +49,10 @@ export async function saveBlockedAccountName(address: string, name: string): Pro
 		createdAt: Date.now()
 	};
 
-	const validation = BlockedAccountNameSchema.safeParse(record);
-	if (!validation.success) {
-		secureLogger.error('Invalid blocked account name payload', { issues: validation.error.issues });
-		throw(new Error('Invalid blocked account name input'));
+	const validation = Schema.validateEither(BlockedAccountNameSchema)(record);
+	if (Either.isLeft(validation)) {
+		secureLogger.error('Invalid blocked account name payload', { issues: String(validation.left) });
+		throw (new Error('Invalid blocked account name input'));
 	}
 
 	try {

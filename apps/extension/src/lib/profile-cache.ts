@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Effect } from 'effect';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import { getProfileInfoForAddress as getProfileInfoForAddressCore } from '@keetanetwork/wallet-core';
 import type { UserClient } from '~/lib/platform/keetanet-client';
 import { effectQueryFn } from './query-effect';
@@ -15,15 +15,15 @@ const PROFILE_CACHE_TTL_MS = 5 * 60 * 1000;
 const PROFILE_CACHE_GC_MS = PROFILE_CACHE_TTL_MS * 2;
 const PROFILE_QUERY_TIMEOUT = '10 seconds';
 
-const AddressSchema = z.string().min(1);
+const AddressSchema = Schema.String.pipe(Schema.minLength(1));
 
 const normalizeProfileAddress = (value: string): string | null => {
-	const parsed = AddressSchema.safeParse(value);
-	if (!parsed.success) {
+	const parsed = Schema.validateEither(AddressSchema)(value);
+	if (Either.isLeft(parsed)) {
 		return (null);
 	}
 
-	const normalized = normalizeAccountPublicKey(parsed.data);
+	const normalized = normalizeAccountPublicKey(parsed.right);
 	if (!normalized) {
 		return (null);
 	}
@@ -34,8 +34,18 @@ const normalizeProfileAddress = (value: string): string | null => {
 
 const normalizeProfileResult = (value: unknown): ProfileInfo => {
 	const normalized = normalizeProfileInfo(value);
-	const parsed = ProfileInfoSchema.safeParse(normalized);
-	return (parsed.success ? parsed.data : { ...DEFAULT_PROFILE_INFO });
+	const parsed = Schema.validateEither(ProfileInfoSchema)(normalized);
+	if (Either.isLeft(parsed)) {
+		return ({ ...DEFAULT_PROFILE_INFO });
+	}
+	const data = parsed.right;
+	return ({
+		displayName: data.displayName ?? '',
+		bio: data.bio ?? '',
+		avatar: data.avatar,
+		encryptionKey: data.encryptionKey,
+		rawMetadata: data.rawMetadata
+	});
 };
 
 const fetchProfileInfoEffect = (

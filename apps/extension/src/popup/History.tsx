@@ -14,6 +14,7 @@ import {
 	Check,
 	Mail
 } from 'lucide-react';
+import { Schema, Either } from 'effect';
 import { useTokenService, useBaseTokenInfo, processTokenMetadata, hydrateTokenInfoFromCache, persistTokenInfoToCache, type TokenInfoMap } from '~/lib/token-service';
 
 import { useTokenBalance } from '~/lib/use-token-balance';
@@ -335,17 +336,17 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 			try {
 				chrome.storage.local.get(['lastAnchorOutboundStatus', 'lastAnchorFxSwapStatus'], (result) => {
 					const outboundCandidate = (result as { lastAnchorOutboundStatus?: unknown })?.lastAnchorOutboundStatus;
-					const outboundParsed = AnchorOutboundStatusSchema.safeParse(outboundCandidate);
-					if (outboundParsed.success) {
-						setAnchorStatus(outboundParsed.data);
+					const outboundParsed = Schema.validateEither(AnchorOutboundStatusSchema)(outboundCandidate);
+					if (Either.isRight(outboundParsed)) {
+						setAnchorStatus(outboundParsed.right);
 					} else {
 						setAnchorStatus(null);
 					}
 
 					const fxCandidate = (result as { lastAnchorFxSwapStatus?: unknown })?.lastAnchorFxSwapStatus;
-					const fxParsed = AnchorFxSwapStatusSchema.safeParse(fxCandidate);
-					if (fxParsed.success) {
-						setAnchorFxStatus(fxParsed.data);
+					const fxParsed = Schema.validateEither(AnchorFxSwapStatusSchema)(fxCandidate);
+					if (Either.isRight(fxParsed)) {
+						setAnchorFxStatus(fxParsed.right);
 					} else {
 						setAnchorFxStatus(null);
 					}
@@ -367,9 +368,9 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 
 			if (changes.lastAnchorOutboundStatus) {
 				const candidate = changes.lastAnchorOutboundStatus.newValue as unknown;
-				const parsed = AnchorOutboundStatusSchema.safeParse(candidate);
-				if (parsed.success) {
-					setAnchorStatus(parsed.data);
+				const parsed = Schema.validateEither(AnchorOutboundStatusSchema)(candidate);
+				if (Either.isRight(parsed)) {
+					setAnchorStatus(parsed.right);
 				} else {
 					setAnchorStatus(null);
 				}
@@ -377,9 +378,9 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 
 			if (changes.lastAnchorFxSwapStatus) {
 				const fxCandidate = changes.lastAnchorFxSwapStatus.newValue as unknown;
-				const fxParsed = AnchorFxSwapStatusSchema.safeParse(fxCandidate);
-				if (fxParsed.success) {
-					setAnchorFxStatus(fxParsed.data);
+				const fxParsed = Schema.validateEither(AnchorFxSwapStatusSchema)(fxCandidate);
+				if (Either.isRight(fxParsed)) {
+					setAnchorFxStatus(fxParsed.right);
 				} else {
 					setAnchorFxStatus(null);
 				}
@@ -595,20 +596,22 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 		const entries: ValidatedHistoryEntry[] = [];
 
 		for (const entry of rawHistory) {
-			const parsedEntry = HistoryEntryDbSchema.safeParse(entry);
-			if (!parsedEntry.success) {
-				secureLogger.warn('HistoryTab.invalidHistoryEntry', { issues: parsedEntry.error.issues });
+			const parsedEntry = Schema.validateEither(HistoryEntryDbSchema)(entry);
+			if (Either.isLeft(parsedEntry)) {
+				secureLogger.warn('HistoryTab.invalidHistoryEntry', { issues: parsedEntry.left });
 				continue;
 			}
 
-			const parsedRecord = HistoryRecordSchema.safeParse(parsedEntry.data.data);
-			if (!parsedRecord.success) {
-				secureLogger.warn('HistoryTab.invalidHistoryRecord', { issues: parsedRecord.error.issues });
+			const parsedRecord = Schema.validateEither(HistoryRecordSchema)(parsedEntry.right.data);
+			if (Either.isLeft(parsedRecord)) {
+				secureLogger.warn('HistoryTab.invalidHistoryRecord', { issues: parsedRecord.left });
 				continue;
 			}
 
-			entries.push({ ...parsedEntry.data, data: parsedRecord.data });
+			entries.push({ ...parsedEntry.right, data: parsedRecord.right });
 		}
+
+		return entries;
 
 		return entries;
 	}, [rawHistory]);

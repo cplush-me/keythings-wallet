@@ -13,6 +13,7 @@ import type { ContentToInpageMessage, KeetaProviderState, SerializedKeetaError }
 import { secureLogger } from '../lib/secure-logger';
 import { safeSerialize } from '../lib/safe-json';
 import { isSupportedOrigin, isBlockedExecutionContext } from '../lib/origin-policy';
+import { Schema, Either } from 'effect';
 
 type RpcResponsePayload = {
 	id: number;
@@ -382,11 +383,11 @@ function setupBridge(): void {
 			return;
 		}
 
-		const parseResult = InpageToContentMessageSchema.safeParse(event.data);
-		if (!parseResult.success) {
+		const parseResult = Schema.validateEither(InpageToContentMessageSchema)(event.data);
+		if (Either.isLeft(parseResult)) {
 			return;
 		}
-		const message = parseResult.data;
+		const message = parseResult.right;
 
 		if (message.type === 'init') {
 			sendRuntimeMessage<BackgroundResponse | undefined>({
@@ -464,12 +465,12 @@ function setupBridge(): void {
 			return;
 		}
 
-		const parsed = ContentToInpageMessageSchema.safeParse(message);
-		if (!parsed.success || parsed.data.target !== KEYTHINGS_INPAGE_BRIDGE_TARGET) {
+		const parsed = Schema.validateEither(ContentToInpageMessageSchema)(message);
+		if (Either.isLeft(parsed) || parsed.right.target !== KEYTHINGS_INPAGE_BRIDGE_TARGET) {
 			return;
 		}
 
-		const trustedMessage = parsed.data;
+		const trustedMessage = parsed.right;
 		switch (trustedMessage.type) {
 			case 'state': {
 				const isKeetaProviderState = (v: unknown): v is KeetaProviderState =>

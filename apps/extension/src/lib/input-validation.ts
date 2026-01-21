@@ -10,7 +10,7 @@
  */
 
 import { makeSerializedError, KETA_ERROR_CODES, isSerializedError } from './wallet-provider';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 
 // ============================================================================
 // Constants
@@ -65,45 +65,34 @@ export const MAX_ADDRESS_LENGTH = 100;
 // Schemas
 // ============================================================================
 
-export const KeetaAddressSchema = z.string()
-	.min(1, 'Address must be a non-empty string')
-	.refine(
-		val => VALID_ADDRESS_PREFIXES.some(prefix => val.startsWith(prefix)),
-		{ message: `Invalid address format. Expected prefix: ${VALID_ADDRESS_PREFIXES.join(' or ')}` }
-	)
-	.superRefine((val, ctx) => {
+export const KeetaAddressSchema = Schema.String.pipe(
+	Schema.minLength(1, { message: () => 'Address must be a non-empty string' }),
+	Schema.filter((val: string) => {
+		if (!VALID_ADDRESS_PREFIXES.some((prefix) => val.startsWith(prefix))) {
+			return (`Invalid address format. Expected prefix: ${VALID_ADDRESS_PREFIXES.join(' or ')}`);
+		}
 		const prefixIndex = val.indexOf('_');
-		// Should be guaranteed by previous refine, but safe check
-		if (prefixIndex === -1) { return; }
-
+		if (prefixIndex === -1) {
+			return ('Invalid address format');
+		}
 		const addressBody = val.slice(prefixIndex + 1);
-
 		if (!/^[a-z2-7]+$/.test(addressBody)) {
-			ctx.addIssue({
-				code: "custom",
-				message: 'Invalid address encoding. Must be base32 (lowercase a-z, 2-7)'
-			});
-			return;
+			return ('Invalid address encoding. Must be base32 (lowercase a-z, 2-7)');
 		}
-
 		if (addressBody.length < MIN_ADDRESS_LENGTH) {
-			ctx.addIssue({
-				code: "custom",
-				message: `Address too short. Minimum length: ${MIN_ADDRESS_LENGTH} characters`
-			});
+			return (`Address too short. Minimum length: ${MIN_ADDRESS_LENGTH} characters`);
 		}
-
 		if (addressBody.length > MAX_ADDRESS_LENGTH) {
-			ctx.addIssue({
-				code: "custom",
-				message: `Address too long. Maximum length: ${MAX_ADDRESS_LENGTH} characters`
-			});
+			return (`Address too long. Maximum length: ${MAX_ADDRESS_LENGTH} characters`);
 		}
-	});
+		return (undefined);
+	})
+);
 
-export const SafeAmountSchema = z.bigint()
-	.min(MIN_SAFE_AMOUNT, 'Amount cannot be negative')
-	.max(MAX_SAFE_AMOUNT, `Amount exceeds maximum safe value (${MAX_SAFE_AMOUNT.toString()})`);
+export const SafeAmountSchema = Schema.BigInt.pipe(
+	Schema.greaterThanOrEqualToBigInt(MIN_SAFE_AMOUNT, { message: () => 'Amount cannot be negative' }),
+	Schema.lessThanOrEqualToBigInt(MAX_SAFE_AMOUNT, { message: () => `Amount exceeds maximum safe value (${MAX_SAFE_AMOUNT.toString()})` })
+);
 
 // ============================================================================
 // Address Validation
@@ -126,11 +115,11 @@ export const SafeAmountSchema = z.bigint()
  * // Throws: Invalid address format
  */
 export function validateKeetaAddress(address: string): void {
-	const result = KeetaAddressSchema.safeParse(address);
-	if (!result.success) {
-		throw(makeSerializedError(
+	const result = Schema.validateEither(KeetaAddressSchema)(address);
+	if (Either.isLeft(result)) {
+		throw (makeSerializedError(
 			KETA_ERROR_CODES.UNKNOWN_ERROR,
-			result.error.issues[0].message
+			String(result.left)
 		));
 	}
 }
@@ -171,7 +160,7 @@ export function detectPhishingPatterns(message: string): string | null {
 
 	for (const { pattern, warning } of phishingPatterns) {
 		if (pattern.test(message)) {
-			return(`WARNING: ${warning}`);
+			return (`WARNING: ${warning}`);
 		}
 	}
 
@@ -179,16 +168,16 @@ export function detectPhishingPatterns(message: string): string | null {
 	for (let i = 0; i < message.length; i += 1) {
 		const code = message.charCodeAt(i);
 		if (code > 0x7f) {
-			return('WARNING: Message contains non-ASCII characters (possible homograph attack)');
+			return ('WARNING: Message contains non-ASCII characters (possible homograph attack)');
 		}
 	}
 
 	// Check for excessive length (might be trying to hide content)
 	if (message.length > 1000) {
-		return('WARNING: Message is unusually long');
+		return ('WARNING: Message is unusually long');
 	}
 
-	return(null);
+	return (null);
 }
 
 // ============================================================================
@@ -219,11 +208,11 @@ export function detectPhishingPatterns(message: string): string | null {
  * NOTE: Use SafeAmountSchema.parse() instead
  */
 export function validateAmount(amount: bigint): void {
-	const result = SafeAmountSchema.safeParse(amount);
-	if (!result.success) {
-		throw(makeSerializedError(
+	const result = Schema.decodeUnknownEither(SafeAmountSchema)(amount);
+	if (Either.isLeft(result)) {
+		throw (makeSerializedError(
 			KETA_ERROR_CODES.UNKNOWN_ERROR,
-			result.error.issues[0].message
+			'Invalid amount value'
 		));
 	}
 }
@@ -243,7 +232,7 @@ export function validateAmount(amount: bigint): void {
  */
 export function parseAndValidateAmount(amount: string, decimals = 9): bigint {
 	if (typeof amount !== 'string') {
-		throw(makeSerializedError(
+		throw (makeSerializedError(
 			KETA_ERROR_CODES.UNKNOWN_ERROR,
 			'Amount must be a string'
 		));
@@ -251,21 +240,21 @@ export function parseAndValidateAmount(amount: string, decimals = 9): bigint {
 
 	const trimmed = amount.trim();
 	if (!trimmed) {
-		throw(makeSerializedError(
+		throw (makeSerializedError(
 			KETA_ERROR_CODES.UNKNOWN_ERROR,
 			'Amount cannot be empty'
 		));
 	}
 
 	if (!Number.isFinite(decimals) || !Number.isInteger(decimals) || decimals < 0) {
-		throw(makeSerializedError(
+		throw (makeSerializedError(
 			KETA_ERROR_CODES.UNKNOWN_ERROR,
 			'Decimal precision must be a non-negative integer'
 		));
 	}
 
 	if (decimals > MAX_DECIMAL_PRECISION) {
-		throw(makeSerializedError(
+		throw (makeSerializedError(
 			KETA_ERROR_CODES.UNKNOWN_ERROR,
 			`Decimal precision exceeds supported maximum (${MAX_DECIMAL_PRECISION})`
 		));
@@ -290,7 +279,7 @@ export function parseAndValidateAmount(amount: string, decimals = 9): bigint {
 			} else {
 				// Pad or truncate fractional part to match decimal places
 				if (fractional.length > decimals) {
-					throw(makeSerializedError(
+					throw (makeSerializedError(
 						KETA_ERROR_CODES.UNKNOWN_ERROR,
 						`Amount has more decimal places (${fractional.length}) than supported (${decimals})`
 					));
@@ -307,11 +296,11 @@ export function parseAndValidateAmount(amount: string, decimals = 9): bigint {
 		}
 		// Invalid format
 		else {
-			throw(new Error('Invalid amount format'));
+			throw (new Error('Invalid amount format'));
 		}
 	} catch (error) {
 		if (isSerializedError(error)) {
-			throw(error);
+			throw (error);
 		}
 
 		const isErrorWithMessage = (v: unknown): v is { message: string } => {
@@ -334,20 +323,16 @@ export function parseAndValidateAmount(amount: string, decimals = 9): bigint {
 	}
 
 	// Validate bounds
-	const boundsResult = SafeAmountSchema.safeParse(value);
-	if (!boundsResult.success) {
-		throw(makeSerializedError(
+	const boundsResult = Schema.decodeUnknownEither(SafeAmountSchema)(value);
+	if (Either.isLeft(boundsResult)) {
+		throw (makeSerializedError(
 			KETA_ERROR_CODES.UNKNOWN_ERROR,
-			boundsResult.error.issues[0].message
+			'Amount out of safe bounds'
 		));
 	}
 
-	return(value);
+	return (value);
 }
-
-// ============================================================================
-// Message Validation
-// ============================================================================
 
 /**
  * Validates a message for signing
@@ -365,21 +350,21 @@ export function parseAndValidateAmount(amount: string, decimals = 9): bigint {
  */
 export function validateSignMessage(message: string, checkPhishing = true): string | null {
 	if (typeof message !== 'string') {
-		throw(makeSerializedError(
+		throw (makeSerializedError(
 			KETA_ERROR_CODES.UNKNOWN_ERROR,
 			'Message must be a string'
 		));
 	}
 
 	if (message.length === 0) {
-		throw(makeSerializedError(
+		throw (makeSerializedError(
 			KETA_ERROR_CODES.UNKNOWN_ERROR,
 			'Message cannot be empty'
 		));
 	}
 
 	if (message.length > MAX_MESSAGE_LENGTH) {
-		throw(makeSerializedError(
+		throw (makeSerializedError(
 			KETA_ERROR_CODES.UNKNOWN_ERROR,
 			`Message too long (max ${MAX_MESSAGE_LENGTH} characters, got ${message.length})`
 		));
@@ -389,7 +374,7 @@ export function validateSignMessage(message: string, checkPhishing = true): stri
 	try {
 		new TextEncoder().encode(message);
 	} catch {
-		throw(makeSerializedError(
+		throw (makeSerializedError(
 			KETA_ERROR_CODES.UNKNOWN_ERROR,
 			'Message contains invalid UTF-8 characters'
 		));
@@ -397,10 +382,10 @@ export function validateSignMessage(message: string, checkPhishing = true): stri
 
 	// Check for phishing patterns
 	if (checkPhishing) {
-		return(detectPhishingPatterns(message));
+		return (detectPhishingPatterns(message));
 	}
 
-	return(null);
+	return (null);
 }
 
 /**
@@ -432,14 +417,14 @@ export function validateSignMessage(message: string, checkPhishing = true): stri
  */
 export function validateTransactionData(data: string): void {
 	if (typeof data !== 'string') {
-		throw(makeSerializedError(
+		throw (makeSerializedError(
 			KETA_ERROR_CODES.UNKNOWN_ERROR,
 			'Transaction data must be a string'
 		));
 	}
 
 	if (data.length > MAX_TX_DATA_LENGTH) {
-		throw(makeSerializedError(
+		throw (makeSerializedError(
 			KETA_ERROR_CODES.UNKNOWN_ERROR,
 			`Transaction data too large (max ${MAX_TX_DATA_LENGTH} bytes, got ${data.length})`
 		));
@@ -449,7 +434,7 @@ export function validateTransactionData(data: string): void {
 	if (data.length > 0) {
 		const hexPattern = /^(0x)?[0-9a-fA-F]*$/;
 		if (!hexPattern.test(data)) {
-			throw(makeSerializedError(
+			throw (makeSerializedError(
 				KETA_ERROR_CODES.UNKNOWN_ERROR,
 				'Transaction data must be hex-encoded'
 			));
@@ -457,14 +442,14 @@ export function validateTransactionData(data: string): void {
 
 		const payload = data.startsWith('0x') || data.startsWith('0X') ? data.slice(2) : data;
 		if (payload.length % 2 !== 0) {
-			throw(makeSerializedError(
+			throw (makeSerializedError(
 				KETA_ERROR_CODES.UNKNOWN_ERROR,
 				'Transaction data hex payload must have an even length'
 			));
 		}
 
 		if (payload.length > 0 && /^0+$/i.test(payload)) {
-			throw(makeSerializedError(
+			throw (makeSerializedError(
 				KETA_ERROR_CODES.UNKNOWN_ERROR,
 				'Transaction data cannot be entirely zeroed'
 			));
@@ -489,7 +474,7 @@ export function validateTransactionData(data: string): void {
  */
 export function validateNonce(nonce: string): void {
 	if (typeof nonce !== 'string') {
-		throw(makeSerializedError(
+		throw (makeSerializedError(
 			KETA_ERROR_CODES.UNKNOWN_ERROR,
 			'Nonce must be a string'
 		));
@@ -504,14 +489,14 @@ export function validateNonce(nonce: string): void {
 			nonceValue = parseInt(nonce, 10);
 		}
 	} catch {
-		throw(makeSerializedError(
+		throw (makeSerializedError(
 			KETA_ERROR_CODES.UNKNOWN_ERROR,
 			'Invalid nonce format'
 		));
 	}
 
 	if (!Number.isFinite(nonceValue) || nonceValue < 0) {
-		throw(makeSerializedError(
+		throw (makeSerializedError(
 			KETA_ERROR_CODES.UNKNOWN_ERROR,
 			'Nonce must be a non-negative number'
 		));
@@ -520,7 +505,7 @@ export function validateNonce(nonce: string): void {
 	// Reasonable upper bound (prevent overflow)
 	const MAX_NONCE = Number.MAX_SAFE_INTEGER;
 	if (nonceValue > MAX_NONCE) {
-		throw(makeSerializedError(
+		throw (makeSerializedError(
 			KETA_ERROR_CODES.UNKNOWN_ERROR,
 			'Nonce exceeds maximum safe value'
 		));

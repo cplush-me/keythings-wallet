@@ -1,44 +1,44 @@
-import { z } from 'zod';
+import { Schema } from 'effect';
 
-const ManifestSchema = z.object({
-	name: z.string(),
-	description: z.string(),
-	manifest_version: z.literal(3),
-	version: z.string(),
-	action: z.object({
-		default_popup: z.string(),
-		default_title: z.string()
+const ManifestSchema = Schema.Struct({
+	name: Schema.String,
+	description: Schema.String,
+	manifest_version: Schema.Literal(3),
+	version: Schema.String,
+	action: Schema.Struct({
+		default_popup: Schema.String,
+		default_title: Schema.String
 	}),
-	background: z.object({
-		service_worker: z.string(),
-		type: z.literal('module')
+	background: Schema.Struct({
+		service_worker: Schema.String,
+		type: Schema.Literal('module')
 	}),
-	permissions: z.array(z.string()),
-	side_panel: z.object({
-		default_path: z.string()
+	permissions: Schema.Array(Schema.String),
+	side_panel: Schema.Struct({
+		default_path: Schema.String
 	}),
-	host_permissions: z.array(z.string()),
-	content_scripts: z.array(
-		z.object({
-			matches: z.array(z.string()),
-			js: z.array(z.string()),
-			run_at: z.enum(['document_start', 'document_end', 'document_idle']),
-			all_frames: z.boolean().optional()
+	host_permissions: Schema.Array(Schema.String),
+	content_scripts: Schema.Array(
+		Schema.Struct({
+			matches: Schema.Array(Schema.String),
+			js: Schema.Array(Schema.String),
+			run_at: Schema.Union(Schema.Literal('document_start'), Schema.Literal('document_end'), Schema.Literal('document_idle')),
+			all_frames: Schema.optional(Schema.Boolean)
 		})
 	),
-	web_accessible_resources: z.array(
-		z.object({
-			resources: z.array(z.string()),
-			matches: z.array(z.string())
+	web_accessible_resources: Schema.Array(
+		Schema.Struct({
+			resources: Schema.Array(Schema.String),
+			matches: Schema.Array(Schema.String)
 		})
 	),
-	icons: z.record(z.string(), z.string()),
-	content_security_policy: z.object({
-		extension_pages: z.string()
+	icons: Schema.Record({ key: Schema.String, value: Schema.String }),
+	content_security_policy: Schema.Struct({
+		extension_pages: Schema.String
 	})
 });
 
-export const manifestJson = ManifestSchema.parse({
+export const manifestJson = Schema.decodeSync(ManifestSchema)({
 	name: 'Keythings Wallet - Keeta Extension Wallet',
 	description: 'Secure Keeta wallet: Encrypted messaging, native swaps, ID management, and dApp connection.',
 	manifest_version: 3,
@@ -123,4 +123,4 @@ export const manifestJson = ManifestSchema.parse({
 	}
 });
 
-export type ManifestJson = z.infer<typeof ManifestSchema>;
+export type ManifestJson = Schema.Schema.Type<typeof ManifestSchema>;

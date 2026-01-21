@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Effect } from 'effect';
-import { z } from 'zod';
+import { Schema, Either, Effect } from 'effect';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { quoteOperationFee } from '@keetanetwork/wallet-core';
 import type { UseOperationFeeProps } from './use-operation-fee';
@@ -27,18 +26,20 @@ const FEE_QUERY_STALE_MS = 5 * 1000;
 const FEE_QUERY_DEBOUNCE_MS = 250;
 const FEE_QUERY_TIMEOUT = '10 seconds';
 
-const NonEmptyStringSchema = z.string().min(1);
-const TokenAddressSchema = NonEmptyStringSchema.refine(isTokenPublicKeyString, {
-	message: 'Invalid token address'
-});
+const NonEmptyStringSchema = Schema.String.pipe(Schema.minLength(1));
+const TokenAddressSchema = NonEmptyStringSchema.pipe(
+	Schema.filter((s): s is string => isTokenPublicKeyString(s), {
+		message: () => 'Invalid token address'
+	})
+);
 
 const parseNonEmptyString = (value: unknown): string | null => {
 	if (typeof value !== 'string') {
 		return (null);
 	}
 	const trimmed = value.trim();
-	const parsed = NonEmptyStringSchema.safeParse(trimmed);
-	return (parsed.success ? parsed.data : null);
+	const result = Schema.decodeUnknownEither(NonEmptyStringSchema)(trimmed);
+	return (Either.isRight(result) ? result.right : null);
 };
 
 const parseTokenAccount = (value: string): TokenAddress | undefined =>
@@ -55,11 +56,11 @@ const parseTokenAddress = (value: unknown): TokenAddress | undefined => {
 	if (!trimmed) {
 		return (undefined);
 	}
-	const parsed = TokenAddressSchema.safeParse(trimmed);
-	if (!parsed.success) {
+	const result = Schema.decodeUnknownEither(TokenAddressSchema)(trimmed);
+	if (Either.isLeft(result)) {
 		return (undefined);
 	}
-	return (parseTokenAccount(parsed.data));
+	return (parseTokenAccount(result.right));
 };
 
 const getErrorMessage = (error: unknown): string => {

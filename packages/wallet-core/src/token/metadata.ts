@@ -3,9 +3,8 @@
  * Functions for parsing and extracting token metadata from on-chain data
  */
 
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import { decodeBase64 } from '../utils/base64.js';
-import { safeParseJson } from '../utils/safe-json.js';
 
 export type MetadataRecord = { [key: string]: unknown };
 
@@ -13,7 +12,7 @@ export type TokenFieldType = 'decimalPlaces';
 
 const MAX_DECIMAL_PLACES = 100;
 
-const MetadataRecordSchema = z.record(z.string(), z.unknown());
+const MetadataRecordSchema = Schema.Record({ key: Schema.String, value: Schema.Unknown });
 
 const isRecord = (value: unknown): value is MetadataRecord =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -54,11 +53,23 @@ export function parseTokenMetadata(metadata?: string | null): MetadataRecord | n
 	try {
 		metadataJson = decodeBase64(metadata);
 	} catch {
-		return(null);
+		return (null);
 	}
 
-	const parsed = safeParseJson(metadataJson, MetadataRecordSchema, 'parseTokenMetadata');
-	return (parsed.success && isRecord(parsed.data) ? parsed.data : null);
+	let parsed: unknown;
+	try {
+		// eslint-disable-next-line no-restricted-syntax
+		parsed = JSON.parse(metadataJson);
+	} catch {
+		return (null);
+	}
+
+	const validation = Schema.validateEither(MetadataRecordSchema)(parsed);
+	if (Either.isLeft(validation) || !isRecord(validation.right)) {
+		return (null);
+	}
+
+	return (validation.right);
 }
 
 /**

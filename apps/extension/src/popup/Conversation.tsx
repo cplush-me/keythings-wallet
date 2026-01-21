@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { MessageCacheDB } from '../lib/db';
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
@@ -7,6 +7,7 @@ import { useUserClient } from '../lib/use-user-client';
 import { base64ToBytes } from '@keetanetwork/wallet-core';
 import { queryKeys } from '../lib/query-keys';
 import { z } from 'zod';
+import { Either, Schema } from 'effect';
 import {
 	Button,
 	Dialog,
@@ -273,8 +274,8 @@ export const Conversation: React.FC<ConversationProps> = ({
 				type: 'MESSAGE_MARK_READ',
 				participantAddress: normalizedAddress
 			});
-			const parsed = MutationResponseSchema.safeParse(response);
-			if (!parsed.success || !parsed.data.ok) {
+			const parsed = Schema.validateEither(MutationResponseSchema)(response);
+			if (Either.isLeft(parsed) || !parsed.right.ok) {
 				return;
 			}
 		} catch {
@@ -355,8 +356,8 @@ export const Conversation: React.FC<ConversationProps> = ({
 				type: 'MESSAGE_TOGGLE_HIDDEN',
 				txHash: message.txHash
 			});
-			const parsed = MutationResponseSchema.safeParse(response);
-			if (!parsed.success || !parsed.data.ok) {
+			const parsed = Schema.validateEither(MutationResponseSchema)(response);
+			if (Either.isLeft(parsed) || !parsed.right.ok) {
 				return;
 			}
 			updateMessageState(message.txHash, { isHidden: nextHidden });
@@ -376,8 +377,8 @@ export const Conversation: React.FC<ConversationProps> = ({
 				txHash: message.txHash,
 				reaction: nextReaction
 			});
-			const parsed = MutationResponseSchema.safeParse(response);
-			if (!parsed.success || !parsed.data.ok) {
+			const parsed = Schema.validateEither(MutationResponseSchema)(response);
+			if (Either.isLeft(parsed) || !parsed.right.ok) {
 				return;
 			}
 			updateMessageState(message.txHash, { reaction: nextReaction });
@@ -397,8 +398,8 @@ export const Conversation: React.FC<ConversationProps> = ({
 				type: 'MESSAGE_TOGGLE_PIN',
 				txHash: message.txHash
 			});
-			const parsed = MutationResponseSchema.safeParse(response);
-			if (!parsed.success || !parsed.data.ok) {
+			const parsed = Schema.validateEither(MutationResponseSchema)(response);
+			if (Either.isLeft(parsed) || !parsed.right.ok) {
 				return;
 			}
 
@@ -430,9 +431,9 @@ export const Conversation: React.FC<ConversationProps> = ({
 				type: 'MESSAGE_LIST',
 				participantAddress: normalizedAddress
 			});
-			const parsed = MessageListResponseSchema.safeParse(response);
-			if (parsed.success && parsed.data.ok) {
-				const nextMessages = parsed.data.messages;
+			const parsed = Schema.validateEither(MessageListResponseSchema)(response);
+			if (Either.isRight(parsed) && parsed.right.ok) {
+				const nextMessages = [...parsed.right.messages] as MessageCacheDB[];
 				setMessages(nextMessages);
 				setOptimisticMessages((prev) => reconcileOptimisticMessages(prev, nextMessages));
 			} else {
@@ -463,12 +464,12 @@ export const Conversation: React.FC<ConversationProps> = ({
 
 			try {
 				const resp = await sendRuntimeMessage({ type: 'MESSAGE_SYNC' });
-				const parsed = MutationResponseSchema.safeParse(resp);
-				if (parsed.success) {
-					if (parsed.data.ok) {
+				const parsed = Schema.validateEither(MutationResponseSchema)(resp);
+				if (Either.isRight(parsed)) {
+					if (parsed.right.ok) {
 						return 'ok';
 					}
-					if (parsed.data.error === 'rate-limited') {
+					if ('error' in parsed.right && parsed.right.error === 'rate-limited') {
 						return 'rate-limited';
 					}
 				}
@@ -596,12 +597,12 @@ export const Conversation: React.FC<ConversationProps> = ({
 		const replyToHash = replyTargetId && !isPendingTxHash(replyTargetId) ? replyTargetId : undefined;
 
 		// 1. Validate Recipient Address
-		const recipientValidation = KeetaAddressSchema.safeParse(normalizedAddress);
-		if (!recipientValidation.success) {
+		const recipientValidation = Schema.validateEither(KeetaAddressSchema)(normalizedAddress);
+		if (Either.isLeft(recipientValidation)) {
 			secureLogger.warn('Invalid recipient address');
 			return;
 		}
-		const recipientAddress = recipientValidation.data;
+		const recipientAddress = recipientValidation.right;
 
 		// Note: If encryption is not available, we still allow sending as plaintext
 		// The createP2PMemo function will handle the fallback automatically
@@ -641,8 +642,8 @@ export const Conversation: React.FC<ConversationProps> = ({
 					status,
 					isEncrypted
 				});
-				const parsed = MutationResponseSchema.safeParse(response);
-				if (!parsed.success || !parsed.data.ok) {
+				const parsed = Schema.validateEither(MutationResponseSchema)(response);
+				if (Either.isLeft(parsed) || !parsed.right.ok) {
 					return;
 				}
 			} catch {
@@ -739,8 +740,8 @@ export const Conversation: React.FC<ConversationProps> = ({
 				type: 'MESSAGE_DELETE',
 				txHash: message.txHash
 			});
-			const parsed = MutationResponseSchema.safeParse(response);
-			if (!parsed.success || !parsed.data.ok) {
+			const parsed = Schema.validateEither(MutationResponseSchema)(response);
+			if (Either.isLeft(parsed) || !parsed.right.ok) {
 				return;
 			}
 			setMessages((prev) => prev.filter((m) => m.txHash !== message.txHash));
@@ -783,8 +784,8 @@ export const Conversation: React.FC<ConversationProps> = ({
 				type: 'MESSAGE_DELETE',
 				txHash: deleteTarget.txHash
 			});
-			const parsed = MutationResponseSchema.safeParse(response);
-			if (!parsed.success || !parsed.data.ok) {
+			const parsed = Schema.validateEither(MutationResponseSchema)(response);
+			if (Either.isLeft(parsed) || !parsed.right.ok) {
 				return;
 			}
 

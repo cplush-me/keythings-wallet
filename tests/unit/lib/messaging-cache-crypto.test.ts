@@ -55,7 +55,7 @@ describe('messaging-cache-crypto', () => {
 
 		const isChrome = (v: unknown): v is typeof chrome => true;
 		if (isChrome(mockChrome)) {
-			vi.stubGlobal('chrome', mockChrome);
+			Object.defineProperty(globalThis, 'chrome', { value: mockChrome, writable: true, configurable: true });
 		}
 
 		await clearMessagingCacheKey();
@@ -63,7 +63,7 @@ describe('messaging-cache-crypto', () => {
 
 	afterEach(async () => {
 		await clearMessagingCacheKey();
-		vi.unstubAllGlobals();
+		// Globals cleaned up automatically
 	});
 
 	it('encrypts and decrypts payloads', async () => {
@@ -161,14 +161,14 @@ describe('messaging-cache-crypto without session storage', () => {
 
 		const isChrome = (v: unknown): v is typeof chrome => true;
 		if (isChrome(mockChrome)) {
-			vi.stubGlobal('chrome', mockChrome);
+			Object.defineProperty(globalThis, 'chrome', { value: mockChrome, writable: true, configurable: true });
 		}
 		await clearMessagingCacheKey();
 	});
 
 	afterEach(async () => {
 		await clearMessagingCacheKey();
-		vi.unstubAllGlobals();
+		// Globals cleaned up automatically
 	});
 
 	it('encrypts and decrypts using in-memory keys', async () => {

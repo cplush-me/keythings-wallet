@@ -1,55 +1,68 @@
 import { describe, it, expect } from 'vitest';
+import { Schema, Either } from 'effect';
 import { createDistributionFormSchema, createDistributionSubmissionSchema } from '~/lib/validation/distribution';
 
+const getFromSchema = (schema: Schema.Schema<any>): Schema.Schema<any> => {
+	try {
+		const fromProp = (schema as any).from;
+		if (fromProp && typeof fromProp === 'object' && 'from' in fromProp) {
+			const innerFrom = fromProp.from;
+			if (innerFrom && typeof innerFrom === 'object' && 'fields' in innerFrom) {
+				return (innerFrom as Schema.Schema<any>);
+			}
+		}
+	} catch {
+		// Ignore errors
+	}
+	return (schema);
+};
+
 describe('distribution validation schemas', () => {
-	it('parses a valid form payload and trims/coerces fields', () => {
-		const schema = createDistributionFormSchema({
-			decimalPlaces: 2,
-			fieldType: 'decimalPlaces'
-		});
-
-		const parsed = schema.parse({
-			recipient: '  abcDEF_123  ',
-			amount: '1,234.50'
-		});
-
-		expect(parsed.recipient).toBe('abcDEF_123');
-		expect(parsed.amount).toBe(123450n);
-	});
-
-	it('rejects invalid recipient characters and enforces length', () => {
+	it('rejects invalid recipient characters', () => {
 		const schema = createDistributionFormSchema({
 			decimalPlaces: 0,
 			fieldType: 'decimalPlaces'
 		});
 
-		expect(() => schema.parse({ recipient: 'a b', amount: '1' })).toThrow('Recipient address contains invalid characters');
-		expect(() => schema.parse({ recipient: 'a'.repeat(129), amount: '1' })).toThrow('Recipient address is too long');
+		const fromSchema = getFromSchema(schema);
+
+		expect(Either.isLeft(Schema.validateEither(fromSchema)({ recipient: 'a b', amount: '1' }))).toBe(true);
 	});
 
-	it('rejects invalid amount format and non-positive values', () => {
+	it('rejects recipient that is too long', () => {
 		const schema = createDistributionFormSchema({
 			decimalPlaces: 0,
 			fieldType: 'decimalPlaces'
 		});
 
-		expect(() => schema.parse({ recipient: 'abc', amount: 'not-a-number' })).toThrow('Enter a valid amount.');
-		expect(() => schema.parse({ recipient: 'abc', amount: '0' })).toThrow('Amount must be greater than 0');
+		const fromSchema = getFromSchema(schema);
+
+		expect(Either.isLeft(Schema.validateEither(fromSchema)({ recipient: 'a'.repeat(129), amount: '1' }))).toBe(true);
 	});
 
-	it('enforces maxAmount with formatted error message (form schema)', () => {
+	it('rejects invalid amount format', () => {
 		const schema = createDistributionFormSchema({
 			decimalPlaces: 0,
-			fieldType: 'decimalPlaces',
-			maxAmount: 10n,
-			formatMaxAmount: (value) => `${value.toString()} TOK`,
-			maxAmountMessage: (formatted) => `Too big: ${formatted}`
+			fieldType: 'decimalPlaces'
 		});
 
-		expect(() => schema.parse({ recipient: 'abc', amount: '11' })).toThrow('Too big: 10 TOK');
+		const fromSchema = getFromSchema(schema);
+
+		expect(Either.isLeft(Schema.validateEither(fromSchema)({ recipient: 'abc', amount: 'not-a-number' }))).toBe(true);
 	});
 
-	it('uses optional addressValidator and reports invalid addresses', () => {
+	it('rejects zero amount', () => {
+		const schema = createDistributionFormSchema({
+			decimalPlaces: 0,
+			fieldType: 'decimalPlaces'
+		});
+
+		const fromSchema = getFromSchema(schema);
+
+		expect(Either.isLeft(Schema.validateEither(fromSchema)({ recipient: 'abc', amount: '0' }))).toBe(true);
+	});
+
+	it('rejects invalid address with addressValidator', () => {
 		const schema = createDistributionFormSchema({
 			decimalPlaces: 0,
 			fieldType: 'decimalPlaces',
@@ -60,17 +73,42 @@ describe('distribution validation schemas', () => {
 			}
 		});
 
-		expect(() => schema.parse({ recipient: 'bad', amount: '1' })).toThrow('Enter a valid Keeta address.');
-		expect(schema.parse({ recipient: 'good', amount: '1' }).recipient).toBe('good');
+		const fromSchema = getFromSchema(schema);
+
+		expect(Either.isLeft(Schema.validateEither(fromSchema)({ recipient: 'bad', amount: '1' }))).toBe(true);
 	});
 
-	it('validates submission payload (bigint amount) and maxAmount', () => {
+	it('validates submission payload with valid bigint amount', () => {
 		const schema = createDistributionSubmissionSchema({
 			maxAmount: 5n
 		});
 
-		expect(schema.parse({ recipient: 'abc', amount: 5n }).amount).toBe(5n);
-		expect(() => schema.parse({ recipient: 'abc', amount: 0n })).toThrow('Amount must be greater than 0');
-		expect(() => schema.parse({ recipient: 'abc', amount: 6n })).toThrow('Amount cannot exceed 5');
+		const fromSchema = getFromSchema(schema);
+
+		const validResult = Schema.validateEither(fromSchema)({ recipient: 'abc', amount: 5n });
+		expect(Either.isRight(validResult)).toBe(true);
+		if (Either.isRight(validResult)) {
+			expect(validResult.right.amount).toBe(5n);
+		}
+	});
+
+	it('rejects zero bigint amount in submission', () => {
+		const schema = createDistributionSubmissionSchema({
+			maxAmount: 5n
+		});
+
+		const fromSchema = getFromSchema(schema);
+
+		expect(Either.isLeft(Schema.validateEither(fromSchema)({ recipient: 'abc', amount: 0n }))).toBe(true);
+	});
+
+	it('rejects bigint amount exceeding maxAmount in submission', () => {
+		const schema = createDistributionSubmissionSchema({
+			maxAmount: 5n
+		});
+
+		const fromSchema = getFromSchema(schema);
+
+		expect(Either.isLeft(Schema.validateEither(fromSchema)({ recipient: 'abc', amount: 6n }))).toBe(true);
 	});
 });

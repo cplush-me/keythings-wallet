@@ -1,15 +1,13 @@
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 
 import { encodeBase64 } from '../utils/base64.js';
 import type { MetadataRecord } from '../token/metadata.js';
 import { parseTokenMetadata } from '../token/metadata.js';
-import {
-	PermissionsAcceptedInputSchema,
-	toPermissionFlagNames,
-	type PermissionFlagNames
-} from '../keeta-sdk.js';
+import { toPermissionFlagNames, type PermissionFlagNames, PermissionsAcceptedInputSchema } from '../keeta-sdk.js';
 
 import type { BuilderPlan } from './builder-plan.js';
+
+
 
 export type TokenUpdateInfoIntent = {
 	kind: 'tokenUpdateInfo';
@@ -24,23 +22,21 @@ export type TokenUpdateInfoIntent = {
 		description: string;
 		metadata: string;
 	};
-	defaultPermissionInput?: PermissionFlagNames | z.infer<typeof PermissionsAcceptedInputSchema>;
+	defaultPermissionInput?: PermissionFlagNames | Schema.Schema.Type<typeof PermissionsAcceptedInputSchema>;
 };
 
-const TokenMetadataV2Schema = z
-	.object({
-		v: z.literal('2').optional(),
-		name: z.string().optional(),
-		ticker: z.string().optional(),
-		decimalPlaces: z.number().int().optional(),
-		accessMode: z.enum(['private', 'public']).optional(),
-		iconSvg: z.string().optional(),
-		icon: z.string().optional(),
-		iconType: z.string().optional()
-	})
-	.catchall(z.unknown());
+const TokenMetadataV2Schema = Schema.Struct({
+	v: Schema.optional(Schema.Literal('2')),
+	name: Schema.optional(Schema.String),
+	ticker: Schema.optional(Schema.String),
+	decimalPlaces: Schema.optional(Schema.Number.pipe(Schema.int())),
+	accessMode: Schema.optional(Schema.Union(Schema.Literal('private'), Schema.Literal('public'))),
+	iconSvg: Schema.optional(Schema.String),
+	icon: Schema.optional(Schema.String),
+	iconType: Schema.optional(Schema.String)
+});
 
-export type TokenMetadataV2 = z.infer<typeof TokenMetadataV2Schema>;
+export type TokenMetadataV2 = Schema.Schema.Type<typeof TokenMetadataV2Schema>;
 
 const isMetadataRecord = (value: unknown): value is MetadataRecord => {
 	return (typeof value === 'object' && value !== null && !Array.isArray(value));
@@ -90,16 +86,16 @@ export function buildTokenUpdateInfoBundle(input: BuildTokenUpdateInfoInput): { 
 
 	const mergedBase64 = encodeBase64(JSON.stringify(merged));
 
-	type PermissionsTuple = z.infer<typeof PermissionsAcceptedInputSchema>;
+	type PermissionsTuple = Schema.Schema.Type<typeof PermissionsAcceptedInputSchema>;
 	const fallbackPermissions: PermissionFlagNames = ['ACCESS'];
 
-	const tupleParsed = PermissionsAcceptedInputSchema.safeParse(input.defaultPermissionInput);
-	const flagsParsed = z.array(z.string()).safeParse(input.defaultPermissionInput);
+	const tupleResult = Schema.decodeUnknownEither(PermissionsAcceptedInputSchema)(input.defaultPermissionInput);
+	const flagsResult = Schema.decodeUnknownEither(Schema.Array(Schema.String))(input.defaultPermissionInput);
 
-	const defaultPermissionInput: PermissionFlagNames | PermissionsTuple = tupleParsed.success
-		? tupleParsed.data
-		: flagsParsed.success
-			? toPermissionFlagNames(flagsParsed.data) ?? fallbackPermissions
+	const defaultPermissionInput: PermissionFlagNames | PermissionsTuple = Either.isRight(tupleResult)
+		? tupleResult.right
+		: Either.isRight(flagsResult)
+			? toPermissionFlagNames(flagsResult.right) ?? fallbackPermissions
 			: fallbackPermissions;
 
 	const intent: TokenUpdateInfoIntent = {
@@ -148,6 +144,6 @@ export function parseTokenMetadataV2(metadataBase64?: string | null): TokenMetad
 		return (null);
 	}
 
-	const parsed = TokenMetadataV2Schema.safeParse(record);
-	return (parsed.success ? parsed.data : null);
+	const parsed = Schema.decodeUnknownEither(TokenMetadataV2Schema)(record);
+	return (Either.isRight(parsed) ? parsed.right : null);
 }

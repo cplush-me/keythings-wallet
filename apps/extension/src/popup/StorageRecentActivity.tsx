@@ -1,6 +1,6 @@
 import React, { useMemo, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Effect } from 'effect';
+import { Effect, Either, Schema } from 'effect';
 import {
 	Info,
 	Loader2,
@@ -261,14 +261,14 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 		// Process local history first
 		if (localHistory && localHistory.length) {
 			for (const entry of localHistory) {
-				const parsedEntry = HistoryEntryDbSchema.safeParse(entry);
-				if (!parsedEntry.success) continue;
+				const parsedEntryResult = Schema.validateEither(HistoryEntryDbSchema)(entry);
+				if (Either.isLeft(parsedEntryResult)) continue;
 
-				const parsedRecord = HistoryRecordSchema.safeParse(parsedEntry.data.data);
-				if (!parsedRecord.success) continue;
+				const parsedRecordResult = Schema.validateEither(HistoryRecordSchema)(parsedEntryResult.right.data);
+				if (Either.isLeft(parsedRecordResult)) continue;
 
 				const fingerprint = entry.fingerprint || `${entry.timestamp}-${entry.id}`;
-				combined.set(fingerprint, { ...parsedEntry.data, data: parsedRecord.data });
+				combined.set(fingerprint, { ...parsedEntryResult.right, data: parsedRecordResult.right });
 			}
 		}
 
@@ -281,8 +281,8 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 					? record.id
 					: `${record.timestamp}-${record.type}-${(record.amount || '').toString()}`; // Added toString for BigInt safety
 
-				const parsedRecord = HistoryRecordSchema.safeParse(record);
-				if (!parsedRecord.success) continue;
+				const parsedRecordResult = Schema.validateEither(HistoryRecordSchema)(record);
+				if (Either.isLeft(parsedRecordResult)) continue;
 
 				const entry: ValidatedHistoryEntry = {
 					id: typeof record.id === 'number' ? record.id : undefined,
@@ -290,7 +290,7 @@ export const StorageRecentActivity: React.FC<StorageRecentActivityProps> = ({ st
 					accountAddress: storageAddress, // The "owner" of this record is the storage account
 					tokenAddress: typeof record.token === 'string' ? record.token : undefined,
 					timestamp: typeof record.timestamp === 'number' ? record.timestamp : Date.now(),
-					data: parsedRecord.data,
+					data: parsedRecordResult.right,
 					fingerprint
 				};
 

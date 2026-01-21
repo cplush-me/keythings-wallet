@@ -7,7 +7,7 @@
 
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { applyBuilderPlan, buildUpdatePermissionsBundle } from '@keetanetwork/wallet-core';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 
 import { secureLogger } from './secure-logger';
 import { generateSecureIdentifier } from './secure-random';
@@ -23,20 +23,16 @@ export interface ApprovedAccountRecord {
 	createdAt: number;
 }
 
-const ApprovedAccountRecordSchema: z.ZodType<ApprovedAccountRecord> = z.object({
-	id: z.string().min(1),
-	name: z.string(),
-	address: z.string().min(1),
-	createdAt: z.number().int()
+const ApprovedAccountRecordSchema = Schema.Struct({
+	id: Schema.String.pipe(Schema.minLength(1)),
+	name: Schema.String,
+	address: Schema.String.pipe(Schema.minLength(1)),
+	createdAt: Schema.Number.pipe(Schema.int())
 });
 
-const ApprovedAccountInputSchema = z.object({
-	name: z.string().trim().min(1, 'Account name is required').transform(value => value.trim()),
-	address: z
-		.string()
-		.trim()
-		.min(1, 'Account address is required')
-		.transform(value => value.trim())
+const ApprovedAccountInputSchema = Schema.Struct({
+	name: Schema.String.pipe(Schema.trimmed(), Schema.minLength(1)),
+	address: Schema.String.pipe(Schema.trimmed(), Schema.minLength(1))
 });
 
 const mapDbRecord = (record: ApprovedAccountDB): ApprovedAccountRecord => ({
@@ -49,25 +45,25 @@ const mapDbRecord = (record: ApprovedAccountDB): ApprovedAccountRecord => ({
 async function readApprovedAccounts(): Promise<ApprovedAccountRecord[]> {
 	try {
 		const records = await db.approvedAccounts.toArray();
-		return(records.map(mapDbRecord));
+		return (records.map(mapDbRecord));
 	} catch (error) {
 		secureLogger.error('ApprovedAccounts.readFailed', error);
-		return([]);
+		return ([]);
 	}
 }
 
 async function writeApprovedAccount(record: ApprovedAccountRecord): Promise<void> {
-	const validation = ApprovedAccountRecordSchema.safeParse(record);
-	if (!validation.success) {
-		secureLogger.error('ApprovedAccounts.writeValidationFailed', { issues: validation.error.issues });
-		throw(new Error('Invalid approved account record'));
+	const validation = Schema.validateEither(ApprovedAccountRecordSchema)(record);
+	if (Either.isLeft(validation)) {
+		secureLogger.error('ApprovedAccounts.writeValidationFailed', { issues: String(validation.left) });
+		throw (new Error('Invalid approved account record'));
 	}
 
 	try {
 		await db.approvedAccounts.put(record);
 	} catch (error) {
 		secureLogger.error('ApprovedAccounts.writeFailed', error);
-		throw(error);
+		throw (error);
 	}
 }
 
@@ -207,16 +203,18 @@ export async function addApprovedAccount(
 	userClient?: KeetaNet.UserClient,
 	tokenAddress?: KeetaAccount
 ): Promise<void> {
-	const validation = ApprovedAccountInputSchema.safeParse(account);
-	if (!validation.success) {
-		throw(new Error(validation.error.issues[0]?.message ?? 'Invalid approved account input'));
+	const validation = Schema.validateEither(ApprovedAccountInputSchema)(account);
+	if (Either.isLeft(validation)) {
+		const issue = validation.left;
+		const message = typeof issue === 'string' ? issue : 'Invalid approved account input';
+		throw (new Error(message));
 	}
 
-	const normalizedAccount = validation.data;
+	const normalizedAccount = validation.right;
 
 	const duplicate = await getApprovedAccountByAddressInternal(normalizedAccount.address);
 	if (duplicate) {
-		throw(new Error('Account is already approved'));
+		throw (new Error('Account is already approved'));
 	}
 
 	let normalizedTargetAccount: KeetaAccount | null = null;

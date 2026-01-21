@@ -1,6 +1,5 @@
-import { Data, Effect } from 'effect';
+import { Schema, Either, Data, Effect } from 'effect';
 import { safeParseJson } from '../lib/safe-json';
-import type { ZodIssue, ZodType } from 'zod';
 
 type ValidationErrorKind = 'schema' | 'json';
 
@@ -8,30 +7,30 @@ export class BackgroundValidationError extends Data.TaggedError('BackgroundValid
 	context: string;
 	kind: ValidationErrorKind;
 	message: string;
-	issues?: ZodIssue[];
-}> {}
+	issues?: unknown;
+}> { }
 
-export const effectSafeParse = <T>(
-	schema: ZodType<T>,
+export const effectSafeParse = <A, I>(
+	schema: Schema.Schema<A, I>,
 	value: unknown,
 	context: string
-): Effect.Effect<T, BackgroundValidationError> => {
-	const parsed = schema.safeParse(value);
-	if (parsed.success) {
-		return (Effect.succeed(parsed.data));
+): Effect.Effect<A, BackgroundValidationError> => {
+	const result = Schema.decodeUnknownEither(schema)(value);
+	if (Either.isRight(result)) {
+		return (Effect.succeed(result.right));
 	}
 
 	return (Effect.fail(new BackgroundValidationError({
 		context,
 		kind: 'schema',
-		message: parsed.error.message,
-		issues: parsed.error.issues
+		message: 'Validation failed',
+		issues: result.left
 	})));
 };
 
 export const effectSafeParseJson = <T>(
 	raw: string,
-	schema: ZodType<T>,
+	schema: Schema.Schema<T>,
 	context: string,
 	options: { suppressLog?: boolean } = {}
 ): Effect.Effect<T, BackgroundValidationError> => {
@@ -39,13 +38,13 @@ export const effectSafeParseJson = <T>(
 		suppressLog: options.suppressLog ?? true
 	});
 
-	if (!parsed.success) {
+	if (Either.isLeft(parsed)) {
 		return (Effect.fail(new BackgroundValidationError({
 			context,
 			kind: 'json',
-			message: parsed.error.message
+			message: 'Invalid JSON payload'
 		})));
 	}
 
-	return (Effect.succeed(parsed.data));
+	return (Effect.succeed(parsed.right));
 };

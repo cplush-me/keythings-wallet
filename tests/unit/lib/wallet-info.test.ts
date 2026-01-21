@@ -7,11 +7,11 @@ type LocalStorageAreaLike = {
 
 describe('wallet-info', () => {
 	beforeEach(() => {
-		vi.unstubAllGlobals();
+		// vi.unstubAllGlobals() not available in this Vitest version
 	});
 
 	it('returns default when chrome storage is unavailable', async () => {
-		vi.stubGlobal('chrome', undefined);
+		Object.defineProperty(globalThis, 'chrome', { value: undefined, writable: true, configurable: true });
 		await expect(getActiveWalletName()).resolves.toBe('Account 1');
 	});
 
@@ -20,7 +20,7 @@ describe('wallet-info', () => {
 			get: vi.fn(async () => ({}))
 		};
 
-		vi.stubGlobal('chrome', { storage: { local }});
+		Object.defineProperty(globalThis, 'chrome', { value: { storage: { local }}, writable: true, configurable: true });
 		await expect(getActiveWalletName()).resolves.toBe('Account 1');
 	});
 
@@ -35,7 +35,7 @@ describe('wallet-info', () => {
 			}))
 		};
 
-		vi.stubGlobal('chrome', { storage: { local }});
+		Object.defineProperty(globalThis, 'chrome', { value: { storage: { local }}, writable: true, configurable: true });
 		await expect(getActiveWalletName()).resolves.toBe('Second');
 	});
 
@@ -50,7 +50,7 @@ describe('wallet-info', () => {
 			}))
 		};
 
-		vi.stubGlobal('chrome', { storage: { local }});
+		Object.defineProperty(globalThis, 'chrome', { value: { storage: { local }}, writable: true, configurable: true });
 		await expect(getActiveWalletName()).resolves.toBe('First');
 	});
 
@@ -61,7 +61,7 @@ describe('wallet-info', () => {
 			})
 		};
 
-		vi.stubGlobal('chrome', { storage: { local }});
+		Object.defineProperty(globalThis, 'chrome', { value: { storage: { local }}, writable: true, configurable: true });
 		await expect(getActiveWalletName()).resolves.toBe('Account 1');
 	});
 });

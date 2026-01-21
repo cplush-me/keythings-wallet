@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { Effect } from 'effect';
+import { Effect, Either, Schema } from 'effect';
 import {
 	recordSecurityEvent,
 	loadSecurityEventLog,
@@ -93,8 +93,8 @@ describe('Security Events', () => {
 				}
 			};
 
-			const result = SecurityEventInputSchema.safeParse(input);
-			expect(result.success).toBe(true);
+			const result = Schema.validateEither(SecurityEventInputSchema)(input);
+			expect(Either.isRight(result)).toBe(true);
 		});
 
 		it('should reject invalid event name', () => {
@@ -103,8 +103,8 @@ describe('Security Events', () => {
 				details: {}
 			};
 
-			const result = SecurityEventInputSchema.safeParse(input);
-			expect(result.success).toBe(false);
+			const result = Schema.validateEither(SecurityEventInputSchema)(input);
+			expect(Either.isLeft(result)).toBe(true);
 		});
 
 		it('allows excessive details (sanitization truncates)', () => {
@@ -118,8 +118,8 @@ describe('Security Events', () => {
 				details
 			};
 
-			const result = SecurityEventInputSchema.safeParse(input);
-			expect(result.success).toBe(true);
+			const result = Schema.validateEither(SecurityEventInputSchema)(input);
+			expect(Either.isRight(result)).toBe(true);
 		});
 
 		it('should allow optional details', () => {
@@ -127,8 +127,8 @@ describe('Security Events', () => {
 				event: 'wallet:logout'
 			};
 
-			const result = SecurityEventInputSchema.safeParse(input);
-			expect(result.success).toBe(true);
+			const result = Schema.validateEither(SecurityEventInputSchema)(input);
+			expect(Either.isRight(result)).toBe(true);
 		});
 	});
 

@@ -1,23 +1,18 @@
-import { z } from 'zod';
+import { Schema } from 'effect';
 
 export const HISTORY_UNSEEN_STORAGE_KEY = 'keythings:history:unseen';
 
-export const HistoryUnseenStateSchema = z
-	.object({
-		v: z.literal(1),
-		stateByScope: z.record(
-			z.string(),
-			z
-				.object({
-					count: z.number().int().nonnegative(),
-					lastSeenTimestamp: z.number().int().nonnegative().nullable().optional()
-				})
-				.strip()
-		)
-	})
-	.strip();
+const HistoryUnseenCountSchema = Schema.Struct({
+	count: Schema.Number.pipe(Schema.int(), Schema.greaterThanOrEqualTo(0)),
+	lastSeenTimestamp: Schema.optional(Schema.Union(Schema.Number.pipe(Schema.int(), Schema.greaterThanOrEqualTo(0)), Schema.Null))
+});
 
-export type HistoryUnseenState = z.infer<typeof HistoryUnseenStateSchema>;
+export const HistoryUnseenStateSchema = Schema.Struct({
+	v: Schema.Literal(1),
+	stateByScope: Schema.Record({ key: Schema.String, value: HistoryUnseenCountSchema })
+});
+
+export type HistoryUnseenState = Schema.Schema.Type<typeof HistoryUnseenStateSchema>;
 
 export type HistoryUnseenScope = {
 	network: 'test' | 'main';

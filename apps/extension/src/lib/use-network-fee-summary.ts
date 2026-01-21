@@ -1,7 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Effect } from 'effect';
-import { z } from 'zod';
+import { Schema, Either, Effect } from 'effect';
 import type { BuilderNetworkFeeSummary } from '~/types/dapp-requests';
 import { getCachedNetworkFeeEffect, provideNetworkFeeCache } from './network-fee-cache-effect';
 import { useUserClient } from './use-user-client';
@@ -15,35 +14,37 @@ const NETWORK_FEE_STALE_MS = 5 * 60 * 1000;
 const hasRuntimeMessaging = (): boolean =>
 	typeof chrome !== 'undefined' && typeof chrome.runtime?.onMessage?.addListener === 'function';
 
-const NetworkFeeEventSchema = z.object({
-	type: z.enum(['NETWORK_FEE_UPDATED', 'NETWORK_FEE_INVALIDATED']),
-	payload: z.object({
-		network: z.enum(['test', 'main']).optional()
-	}).optional()
-}).strip();
+const NetworkFeeEventSchema = Schema.Struct({
+	type: Schema.Union(Schema.Literal('NETWORK_FEE_UPDATED'), Schema.Literal('NETWORK_FEE_INVALIDATED')),
+	payload: Schema.optional(
+		Schema.Struct({
+			network: Schema.optional(Schema.Union(Schema.Literal('test'), Schema.Literal('main')))
+		})
+	)
+});
 
-const NetworkFeeSummarySchema = z.object({
-	amount: z.string(),
-	formatted: z.string(),
-	token: z.string().nullable(),
-	decimalPlaces: z.number(),
-	fieldType: z.literal('decimalPlaces'),
-	ticker: z.string()
-}).strip();
+const NetworkFeeSummarySchema = Schema.Struct({
+	amount: Schema.String,
+	formatted: Schema.String,
+	token: Schema.NullOr(Schema.String),
+	decimalPlaces: Schema.Number,
+	fieldType: Schema.Literal('decimalPlaces'),
+	ticker: Schema.String
+});
 
-type NetworkFeeEventMessage = z.infer<typeof NetworkFeeEventSchema>;
+type NetworkFeeEventMessage = Schema.Schema.Type<typeof NetworkFeeEventSchema>;
 
 const parseNetworkFeeEventMessage = (value: unknown): NetworkFeeEventMessage | null => {
-	const parsed = NetworkFeeEventSchema.safeParse(value);
-	return(parsed.success ? parsed.data : null);
+	const result = Schema.decodeUnknownEither(NetworkFeeEventSchema)(value);
+	return (Either.isRight(result) ? result.right : null);
 };
 
 const resolveExtensionOrigin = (): string | null => {
 	try {
 		const runtimeUrl = chrome.runtime.getURL('/');
-		return(new URL(runtimeUrl).origin);
+		return (new URL(runtimeUrl).origin);
 	} catch {
-		return(null);
+		return (null);
 	}
 };
 
@@ -51,27 +52,27 @@ const extensionOrigin = resolveExtensionOrigin();
 
 const isTrustedRuntimeSender = (sender?: chrome.runtime.MessageSender): boolean => {
 	if (!sender || sender.id !== chrome.runtime.id) {
-		return(false);
+		return (false);
 	}
 
 	if (!extensionOrigin) {
-		return(true);
+		return (true);
 	}
 
 	if (typeof sender.origin === 'string') {
-		return(sender.origin === extensionOrigin);
+		return (sender.origin === extensionOrigin);
 	}
 
 	if (typeof sender.url === 'string') {
-		return(sender.url.startsWith(extensionOrigin));
+		return (sender.url.startsWith(extensionOrigin));
 	}
 
-	return(false);
+	return (false);
 };
 
 const loadNetworkFeeSummaryEffect = (network: NetworkKey | null) => {
 	if (!network) {
-		return(Effect.succeed<BuilderNetworkFeeSummary | null>(null));
+		return (Effect.succeed<BuilderNetworkFeeSummary | null>(null));
 	}
 
 	const effect = provideNetworkFeeCache(getCachedNetworkFeeEffect(network)).pipe(
@@ -82,23 +83,23 @@ const loadNetworkFeeSummaryEffect = (network: NetworkKey | null) => {
 		)
 	);
 
-	return(effect);
+	return (effect);
 };
 
 const validateNetworkFeeSummary = (
 	summary: BuilderNetworkFeeSummary | null
 ): BuilderNetworkFeeSummary | null => {
 	if (!summary) {
-		return(null);
+		return (null);
 	}
 
-	const parsed = NetworkFeeSummarySchema.safeParse(summary);
-	if (!parsed.success) {
+	const result = Schema.decodeUnknownEither(NetworkFeeSummarySchema)(summary);
+	if (Either.isLeft(result)) {
 		secureLogger.debug('useNetworkFeeSummary.cacheValidationFailed');
-		return(null);
+		return (null);
 	}
 
-	return(parsed.data);
+	return (result.right);
 };
 
 export function useNetworkFeeSummary(networkOverride?: NetworkKey | null): BuilderNetworkFeeSummary | null {
@@ -167,10 +168,10 @@ export function useNetworkFeeSummary(networkOverride?: NetworkKey | null): Build
 		};
 
 		chrome.runtime.onMessage.addListener(listener);
-		return(() => {
+		return (() => {
 			chrome.runtime.onMessage.removeListener(listener);
 		});
 	}, [isEnabled, queryClient, queryKey, targetNetwork]);
 
-	return(data ?? null);
+	return (data ?? null);
 }

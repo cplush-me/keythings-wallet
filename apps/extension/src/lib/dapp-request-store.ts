@@ -6,6 +6,7 @@
 import { secureLogger } from './secure-logger';
 import type { PendingDappRequest } from '../types/dapp-requests';
 import { PendingDappRequestSchema } from './dapp-request-schema';
+import { Schema, Either } from 'effect';
 
 const isObject = (v: unknown): v is { [key: string]: unknown } =>
 	typeof v === 'object' && v !== null;
@@ -14,12 +15,16 @@ const parsePendingDappRequest = (value: unknown): PendingDappRequest | null => {
 	if (value === null || value === undefined) {
 		return (null);
 	}
-	const parsed = PendingDappRequestSchema.safeParse(value);
-	if (!parsed.success) {
-		secureLogger.warn('DappRequestStore.invalidPayload', { error: parsed.error });
+	const parsed = Schema.validateEither(PendingDappRequestSchema)(value);
+	if (Either.isLeft(parsed)) {
+		secureLogger.warn('DappRequestStore.invalidPayload', { error: parsed.left });
 		return (null);
 	}
-	return (parsed.data);
+	const result = parsed.right;
+	if ('pageUrl' in result && result.pageUrl === undefined) {
+		(result as PendingDappRequest & { pageUrl?: string | null }).pageUrl = null;
+	}
+	return (result);
 };
 
 class DAppRequestStore {
@@ -68,9 +73,9 @@ class DAppRequestStore {
 			throw(new Error('DApp request store not initialized'));
 		}
 
-		const parsed = PendingDappRequestSchema.safeParse(request);
-		if (!parsed.success) {
-			secureLogger.warn('DappRequestStore.invalidRequest', { error: parsed.error });
+		const parsed = Schema.validateEither(PendingDappRequestSchema)(request);
+		if (Either.isLeft(parsed)) {
+			secureLogger.warn('DappRequestStore.invalidRequest', { error: parsed.left });
 			throw(new Error('Invalid pending dapp request payload'));
 		}
 
@@ -78,7 +83,7 @@ class DAppRequestStore {
 		const store = transaction.objectStore(this.STORE_NAME);
 
 		await new Promise<void>((resolve, reject) => {
-			const requestPut = store.put(parsed.data);
+			const requestPut = store.put(parsed.right as PendingDappRequest);
 			requestPut.onsuccess = () => resolve();
 			requestPut.onerror = () => reject(requestPut.error ?? new Error('IndexedDB put failed'));
 		});

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Effect } from 'effect';
+import { Either, Effect, Schema } from 'effect';
 import {
 	HISTORY_UNSEEN_STORAGE_KEY,
 	HistoryUnseenStateSchema,
@@ -64,13 +64,13 @@ const loadHistoryUnseenScope = async (scopeKey: string): Promise<HistoryUnseenSc
 		});
 	});
 
-	const parsed = HistoryUnseenStateSchema.safeParse(raw ?? defaultHistoryUnseenState());
-	if (!parsed.success) {
+	const parsed = Schema.validateEither(HistoryUnseenStateSchema)(raw ?? defaultHistoryUnseenState());
+	if (Either.isLeft(parsed)) {
 		secureLogger.debug('HistoryUnseen.invalidState');
-		return(DEFAULT_SCOPE_STATE);
+		return (DEFAULT_SCOPE_STATE);
 	}
 
-	return(resolveScopeState(parsed.data, scopeKey));
+	return (resolveScopeState(parsed.right, scopeKey));
 };
 
 const loadHistoryUnseenScopeEffect = (scopeKey: string): Effect.Effect<HistoryUnseenScopeState, never> =>
@@ -167,15 +167,15 @@ export function useHistoryUnseenQuery(
 				return;
 			}
 
-			const parsed = HistoryUnseenStateSchema.safeParse(change.newValue ?? defaultHistoryUnseenState());
-			if (!parsed.success) {
+			const parsed = Schema.validateEither(HistoryUnseenStateSchema)(change.newValue ?? defaultHistoryUnseenState());
+			if (Either.isLeft(parsed)) {
 				queryClient.setQueryData(queryKey, DEFAULT_SCOPE_STATE);
 				return;
 			}
 
 			queryClient.setQueryData(
 				queryKey,
-				resolveScopeState(parsed.data, scopeKey)
+				resolveScopeState(parsed.right, scopeKey)
 			);
 		};
 

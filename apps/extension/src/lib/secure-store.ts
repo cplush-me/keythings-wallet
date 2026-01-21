@@ -1,9 +1,8 @@
 import { argon2idAsync } from '@noble/hashes/argon2.js';
-import { Context, Data, Effect } from 'effect';
+import { Schema, Either, Context, Data, Effect } from 'effect';
 import { hexStringToBytes, normaliseMnemonic, normaliseSeedString, seedBytesToString } from './keeta-utils';
 import { secureLogger } from './secure-logger';
 import { safeParseJson } from './safe-json';
-import { z } from 'zod';
 
 export type StoredSecret = {
 	saltB64: string;
@@ -32,7 +31,7 @@ export class SecureStoreOperationError extends Data.TaggedError('SecureStoreOper
 	operation: string;
 	kind: SecureStoreErrorKind;
 	cause?: unknown;
-}> {}
+}> { }
 
 export type SecureStoreEffectError = SecureStoreOperationError;
 
@@ -195,10 +194,10 @@ const runRequest = (request: IDBRequest<unknown>): Promise<unknown> =>
 		request.onsuccess = () => resolve(request.result);
 	});
 
-const MasterKeyRecordSchema = z.object({
-	id: z.string(),
-	key: z.instanceof(CryptoKey),
-	createdAt: z.number()
+const MasterKeyRecordSchema = Schema.Struct({
+	id: Schema.String,
+	key: Schema.instanceOf(CryptoKey),
+	createdAt: Schema.Number
 });
 
 const getMasterKey = async (): Promise<CryptoKey> => {
@@ -208,8 +207,8 @@ const getMasterKey = async (): Promise<CryptoKey> => {
 		db.transaction(KEYS_STORE, 'readonly').objectStore(KEYS_STORE).get(MASTER_KEY_ID)
 	);
 
-	const existingParse = MasterKeyRecordSchema.safeParse(existingRaw);
-	const existing = existingParse.success ? existingParse.data : null;
+	const existingResult = Schema.decodeUnknownEither(MasterKeyRecordSchema)(existingRaw);
+	const existing = Either.isRight(existingResult) ? existingResult.right : null;
 
 	if (existing?.key) {
 		return (existing.key);
@@ -236,11 +235,11 @@ const getMasterKey = async (): Promise<CryptoKey> => {
 	return (key);
 };
 
-const StoredSecretSchema: z.ZodType<StoredSecret> = z.object({
-	saltB64: z.string().min(1),
-	ivB64: z.string().min(1),
-	dataB64: z.string().min(1),
-	version: z.number().int().optional()
+export const StoredSecretSchema = Schema.Struct({
+	saltB64: Schema.String.pipe(Schema.minLength(1)),
+	ivB64: Schema.String.pipe(Schema.minLength(1)),
+	dataB64: Schema.String.pipe(Schema.minLength(1)),
+	version: Schema.optional(Schema.Number.pipe(Schema.int()))
 });
 
 const serializeSecret = (secret: StoredSecret): Uint8Array => {
@@ -250,18 +249,18 @@ const serializeSecret = (secret: StoredSecret): Uint8Array => {
 
 const deserializeSecret = (data: Uint8Array): StoredSecret | null => {
 	const decoded = decoder.decode(data);
-	const parsed = safeParseJson(decoded, StoredSecretSchema, 'SecureStore.deserializeSecret');
-	if (!parsed.success) {
+	const result = safeParseJson(decoded, StoredSecretSchema, 'SecureStore.deserializeSecret');
+	if (Either.isLeft(result)) {
 		return (null);
 	}
 
-	return (parsed.data);
+	return (result.right);
 };
 
-const SecretPayloadSchema: z.ZodType<SecretPayloadV2> = z.object({
-	seedHex: z.string().min(1),
-	mnemonic: z.string().optional(),
-	createdAt: z.number().int().optional()
+const SecretPayloadSchema = Schema.Struct({
+	seedHex: Schema.String.pipe(Schema.minLength(1)),
+	mnemonic: Schema.optional(Schema.String),
+	createdAt: Schema.optional(Schema.Number.pipe(Schema.int()))
 });
 
 const legacyStorageAvailable = () => typeof chrome !== 'undefined' && !!chrome.storage?.local;
@@ -309,28 +308,28 @@ const storeSecretRecord = async (record: SecretRecord): Promise<void> => {
 	});
 };
 
-const bufferSchema = z.custom<ArrayBuffer>((val) => {
-	return (val instanceof ArrayBuffer || (val && typeof val === 'object' && val.constructor && val.constructor.name === 'ArrayBuffer'));
-}, 'Must be an ArrayBuffer');
+const bufferSchema = Schema.instanceOf(ArrayBuffer);
 
-const SecretRecordSchema = z.object({
-	keyId: z.string(),
+const SecretRecordSchema = Schema.Struct({
+	keyId: Schema.String,
 	iv: bufferSchema,
 	ciphertext: bufferSchema,
-	createdAt: z.number(),
-	metadata: z.object({
-		version: z.number().optional()
-	}).optional()
+	createdAt: Schema.Number,
+	metadata: Schema.optional(
+		Schema.Struct({
+			version: Schema.optional(Schema.Number)
+		})
+	)
 });
 
 const getSecretRecord = async (keyId: string): Promise<SecretRecord | undefined> => {
 	const db = await openDatabase();
-	const result = await runRequest(
+	const rawResult = await runRequest(
 		db.transaction(SECRETS_STORE, 'readonly').objectStore(SECRETS_STORE).get(keyId)
 	);
 
-	const resultParse = SecretRecordSchema.safeParse(result);
-	return (resultParse.success ? resultParse.data : undefined);
+	const result = Schema.decodeUnknownEither(SecretRecordSchema)(rawResult);
+	return (Either.isRight(result) ? result.right : undefined);
 };
 
 const deleteSecretRecord = async (keyId: string): Promise<void> => {
@@ -426,11 +425,12 @@ async function decryptSeedInternal(
 	const view = new Uint8Array(pt);
 
 	const decoded = decoder.decode(view);
-	const parsed = safeParseJson(decoded, SecretPayloadSchema, 'SecureStore.decryptSeed');
-	if (parsed.success) {
-		const normalisedSeed = normaliseSeedString(parsed.data.seedHex);
+	const result = safeParseJson(decoded, SecretPayloadSchema, 'SecureStore.decryptSeed');
+	if (Either.isRight(result)) {
+		const payload = result.right;
+		const normalisedSeed = normaliseSeedString(payload.seedHex);
 		const seedBytes = hexStringToBytes(normalisedSeed);
-		const mnemonic = parsed.data.mnemonic ? normaliseMnemonic(parsed.data.mnemonic) : undefined;
+		const mnemonic = payload.mnemonic ? normaliseMnemonic(payload.mnemonic) : undefined;
 		view.fill(0);
 		return ({
 			seed: seedBytes,

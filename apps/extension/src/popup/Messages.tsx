@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import type { UserClient } from '~/lib/platform/keetanet-client';
 import type { ConversationCacheDB } from '../lib/db';
 import { Search, MessageSquare, Users, Loader2 } from 'lucide-react';
+import { Schema, Either } from 'effect';
 import { Button } from '@keythings/extension-ui';
 import { getContacts, type ContactRecord } from '~/features/contacts/model';
 import { useContactProfile } from '~/lib/profile-cache';
@@ -260,16 +261,16 @@ export const Messages: React.FC<MessagesProps> = ({
 			if (activeTab === 'chats') {
 				const response = await sendRuntimeMessage({ type: 'CONVERSATION_LIST' });
 				logInboxDebug('Messages:loadData:raw', describeRuntimeResponse(response));
-				const parsed = ConversationListResponseSchema.safeParse(response);
+				const parsed = Schema.validateEither(ConversationListResponseSchema)(response);
 				let ok = false;
 				let conversations: ConversationCacheDB[] = [];
 				let error: string | undefined = undefined;
-				if (parsed.success) {
-					if (parsed.data.ok) {
+				if (Either.isRight(parsed)) {
+					if (parsed.right.ok) {
 						ok = true;
-						conversations = parsed.data.conversations;
+						conversations = [...parsed.right.conversations];
 					} else {
-						error = parsed.data.error ?? 'unknown';
+						error = parsed.right.error ?? 'unknown';
 					}
 				} else {
 					error = 'parse-failed';
@@ -330,10 +331,10 @@ export const Messages: React.FC<MessagesProps> = ({
 		try {
 			const response = await sendRuntimeMessage({ type: 'MESSAGE_SYNC' });
 			logInboxDebug('Messages:syncMessages:raw', describeRuntimeResponse(response));
-			const parsed = MutationResponseSchema.safeParse(response);
-			const ok = parsed.success && parsed.data.ok;
-			syncError = parsed.success
-				? (parsed.data.ok ? undefined : (parsed.data.error ?? 'unknown'))
+			const parsed = Schema.validateEither(MutationResponseSchema)(response);
+			const ok = Either.isRight(parsed) && parsed.right.ok;
+			syncError = Either.isRight(parsed)
+				? (parsed.right.ok ? undefined : (parsed.right.error ?? 'unknown'))
 				: 'parse-failed';
 			logInboxDebug('Messages:syncMessages:response', { ok, error: syncError });
 		} catch (error) {
@@ -356,16 +357,16 @@ export const Messages: React.FC<MessagesProps> = ({
 					attempt,
 					...describeRuntimeResponse(listResponse)
 				});
-				const listParsed = ConversationListResponseSchema.safeParse(listResponse);
+				const listParsed = Schema.validateEither(ConversationListResponseSchema)(listResponse);
 				let listOk = false;
 				let listConversations: ConversationCacheDB[] = [];
 				let listError: string | undefined = undefined;
-				if (listParsed.success) {
-					if (listParsed.data.ok) {
+				if (Either.isRight(listParsed)) {
+					if (listParsed.right.ok) {
 						listOk = true;
-						listConversations = listParsed.data.conversations;
+						listConversations = [...listParsed.right.conversations];
 					} else {
-						listError = listParsed.data.error ?? 'unknown';
+						listError = listParsed.right.error ?? 'unknown';
 					}
 				} else {
 					listError = 'parse-failed';

@@ -1,5 +1,4 @@
-import { Effect, Data } from 'effect';
-import type * as z from 'zod';
+import { Schema, Either, Effect, Data } from 'effect';
 
 export const MAX_MESSAGE_SIZE = 1024 * 1024;
 export const MAX_CONVERSATION_SIZE = 1024 * 1024 * 10;
@@ -56,37 +55,23 @@ export const validateMessageParams = (
 	return (validateMessageSize(params, MAX_PARAMS_SIZE, context));
 };
 
-export const safeParseWithValidation = <T>(
-	schema: z.ZodType<T>,
+export const safeParseWithValidation = <A, I>(
+	schema: Schema.Schema<A, I, never>,
 	raw: unknown,
 	context: string
-): Effect.Effect<T, MessageValidationError> =>
+): Effect.Effect<A, MessageValidationError> =>
 	Effect.gen(function* () {
 		const validated = yield* validateIncomingMessage(raw, context);
-		const parsed = schema.safeParse(validated);
-		if (!parsed.success) {
-			const error = parsed.error;
+		const result = Schema.decodeUnknownEither(schema)(validated);
+		if (Either.isLeft(result)) {
+			const error = result.left;
 			let errorMessage = 'validation failed';
-			if (error && typeof error === 'object' && 'issues' in error) {
-				// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-				const zodError = error as { issues: { message: string }[] };
-				const messages: string[] = [];
-				for (const issue of zodError.issues) {
-					if (issue && typeof issue === 'object') {
-						// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-						const msg = (issue as { message?: unknown }).message;
-						if (typeof msg === 'string') {
-							messages.push(msg);
-						}
-					}
-				}
-				if (messages.length > 0) {
-					errorMessage = `validation failed - ${messages.join(', ')}`;
-				}
+			if (error && typeof error === 'object' && 'message' in error) {
+				errorMessage = `validation failed - ${String(error.message)}`;
 			}
 			return (yield* Effect.fail(new MessageValidationError(context, errorMessage)));
 		}
-		return (parsed.data);
+		return (result.right);
 	});
 
 export const validateSenderOrigin = (sender: chrome.runtime.MessageSender): Effect.Effect<chrome.runtime.MessageSender, MessageValidationError> =>

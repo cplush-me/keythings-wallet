@@ -5,7 +5,7 @@
  * Associates names with account addresses for display purposes.
  */
 
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import { secureLogger } from './secure-logger';
 import { db, type AccountNameDB } from './db';
 
@@ -15,10 +15,10 @@ export interface ApprovedAccountName {
 	createdAt: number;
 }
 
-const ApprovedAccountNameSchema = z.object({
-	address: z.string(),
-	name: z.string(),
-	createdAt: z.number()
+const ApprovedAccountNameSchema = Schema.Struct({
+	address: Schema.String,
+	name: Schema.String,
+	createdAt: Schema.Number
 });
 
 const mapDb = (record: AccountNameDB): ApprovedAccountName => ({
@@ -50,10 +50,10 @@ export async function saveApprovedAccountName(address: string, name: string): Pr
 		createdAt: Date.now()
 	};
 
-	const validation = ApprovedAccountNameSchema.safeParse(record);
-	if (!validation.success) {
-		secureLogger.error('Invalid approved account name payload', { issues: validation.error.issues });
-		throw(new Error('Invalid approved account name input'));
+	const validation = Schema.validateEither(ApprovedAccountNameSchema)(record);
+	if (Either.isLeft(validation)) {
+		secureLogger.error('Invalid approved account name payload', { issues: String(validation.left) });
+		throw (new Error('Invalid approved account name input'));
 	}
 
 	try {

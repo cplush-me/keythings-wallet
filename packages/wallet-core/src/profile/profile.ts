@@ -1,5 +1,5 @@
 import type { UserClient } from '@keetanetwork/keetanet-client';
-import { z } from 'zod';
+import { Schema } from 'effect';
 
 import { Account, type GenericAccount } from '../keeta-sdk.js';
 import { METADATA_CHAR_LIMIT } from '../token/metadata-budget.js';
@@ -28,16 +28,16 @@ export type ProfileMetadata = {
 	encryptionKey?: string;
 };
 
-const ProfileMetadataSchema = z.object({
-	v: z.literal('1'),
-	displayName: z.string(),
-	avatar: z
-		.object({
-			format: z.enum(['svg', 'webp']),
-			data: z.string()
-		})
-		.optional(),
-	encryptionKey: z.string().optional()
+const ProfileAvatarSchema = Schema.Struct({
+	format: Schema.Union(Schema.Literal('svg'), Schema.Literal('webp')),
+	data: Schema.String
+});
+
+const ProfileMetadataSchema = Schema.Struct({
+	v: Schema.Literal('1'),
+	displayName: Schema.String,
+	avatar: Schema.optional(ProfileAvatarSchema),
+	encryptionKey: Schema.optional(Schema.String)
 });
 
 export type ProfileInfo = {
@@ -126,9 +126,9 @@ export function parseProfileMetadata(metadataStr?: string | null): ProfileMetada
 		return (null);
 	}
 
-	const strict = ProfileMetadataSchema.safeParse(parsed);
-	if (strict.success) {
-		return (strict.data);
+	const strict = Schema.validateEither(ProfileMetadataSchema)(parsed);
+	if (strict._tag === 'Right') {
+		return (strict.right);
 	}
 
 	// Fallback for legacy format
@@ -282,7 +282,7 @@ export function buildProfileUpdateIntent(input: BuildProfileUpdateInput & { acco
 	});
 }
 
-const ProfileMetadataRecordSchema = z.object({}).catchall(z.unknown());
+const ProfileMetadataRecordSchema = Schema.Record({ key: Schema.String, value: Schema.Unknown });
 
 export function parseProfileMetadataFromChain(metadataStr?: string | null): ProfileMetadata | null {
 	if (!metadataStr) {
@@ -298,11 +298,15 @@ export function parseProfileMetadataFromChain(metadataStr?: string | null): Prof
 		}
 	}
 
-	const parsed = safeParseJson(jsonStr, ProfileMetadataRecordSchema, 'parseProfileMetadataFromChain');
+	const parsed = safeParseJson(jsonStr, ProfileMetadataRecordSchema as Schema.Schema<{ [key: string]: unknown }, unknown>, 'parseProfileMetadataFromChain');
 	if (!parsed.success || !parsed.data || typeof parsed.data !== 'object' || Array.isArray(parsed.data)) {
 		return (null);
 	}
 
-	const normalized = ProfileMetadataSchema.safeParse(parsed.data);
-	return (normalized.success ? normalized.data : null);
+	const normalized = Schema.validateEither(ProfileMetadataSchema)(parsed.data);
+	if (normalized._tag === 'Right') {
+		return (normalized.right);
+	}
+
+	return (null);
 }

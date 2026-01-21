@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import { NETWORK_ICONS } from './network-icons';
 import { secureLogger } from './secure-logger';
 import { generateSecureIdentifier } from './secure-random';
@@ -56,14 +56,14 @@ const isChromeStorageAvailable = (): chrome.storage.LocalStorageArea | null => {
 	return (storageObj.local);
 };
 
-const ContactRecordSchema = z.object({
-	id: z.string(),
-	name: z.string(),
-	address: z.string(),
-	note: z.string().optional(),
-	network: z.enum(['keeta', 'base', 'ethereum']).optional(),
-	createdAt: z.string().optional(),
-	updatedAt: z.string().optional()
+const ContactRecordSchema = Schema.Struct({
+	id: Schema.String,
+	name: Schema.String,
+	address: Schema.String,
+	note: Schema.optional(Schema.String),
+	network: Schema.optional(Schema.Union(Schema.Literal('keeta'), Schema.Literal('base'), Schema.Literal('ethereum'))),
+	createdAt: Schema.optional(Schema.String),
+	updatedAt: Schema.optional(Schema.String)
 });
 
 const normaliseContact = (candidate: unknown): ContactRecord | null => {
@@ -71,12 +71,12 @@ const normaliseContact = (candidate: unknown): ContactRecord | null => {
 		return (null);
 	}
 
-	const validation = ContactRecordSchema.safeParse(candidate);
-	if (!validation.success) {
+	const validation = Schema.validateEither(ContactRecordSchema)(candidate);
+	if (Either.isLeft(validation)) {
 		return (null);
 	}
 
-	const record = validation.data;
+	const record = validation.right;
 
 	const note = record.note && record.note.trim().length > 0 ? record.note.trim() : undefined;
 	const createdAt = record.createdAt ?? new Date().toISOString();

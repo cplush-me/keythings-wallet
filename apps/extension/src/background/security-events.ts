@@ -8,7 +8,7 @@ import {
 	type NormalisedStoredSecret,
 	type StoredSecret
 } from '../lib/secure-store';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 
 const SECURITY_EVENTS_KEY = 'keeta.security.events';
 const MAX_SECURITY_EVENTS = 50;
@@ -29,41 +29,43 @@ const toHex = (view: Uint8Array) =>
 
 // See docs/security/security-event-logging.md for a contributor-facing
 // description of the security event pipeline and its privacy constraints.
-export const SecurityEventInputSchema = z.object({
-	event: z
-		.string()
-		.trim()
-		.min(1)
-		.max(64)
-		.regex(/^[a-z0-9][a-z0-9:.-]*$/i),
-	details: z
-		.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))
-		.optional()
+export const SecurityEventInputSchema = Schema.Struct({
+	event: Schema.Trim.pipe(
+		Schema.minLength(1),
+		Schema.maxLength(64),
+		Schema.pattern(/^[a-z0-9][a-z0-9:.-]*$/i)
+	),
+	details: Schema.optional(
+		Schema.Record({
+			key: Schema.String,
+			value: Schema.Union(Schema.String, Schema.Number, Schema.Boolean, Schema.Null)
+		})
+	)
 });
 
-const SanitizedDetailValueSchema = z.union([
-	z.string().max(80),
-	z.number(),
-	z.boolean()
-]);
-const SanitizedDetailsSchema = z
-	.record(z.string(), SanitizedDetailValueSchema)
-	.optional();
+const SanitizedDetailValueSchema = Schema.Union(
+	Schema.String.pipe(Schema.maxLength(80)),
+	Schema.Number,
+	Schema.Boolean
+);
+const SanitizedDetailsSchema = Schema.optional(
+	Schema.Record({ key: Schema.String, value: SanitizedDetailValueSchema })
+);
 
-const SanitizedSecurityEventSchema = z.object({
-	event: z.string().min(1),
-	timestamp: z.number().int(),
+const SanitizedSecurityEventSchema = Schema.Struct({
+	event: Schema.String.pipe(Schema.minLength(1)),
+	timestamp: Schema.Number.pipe(Schema.int()),
 	details: SanitizedDetailsSchema
 });
 
-export type SanitizedSecurityEvent = z.infer<typeof SanitizedSecurityEventSchema>;
+export type SanitizedSecurityEvent = Schema.Schema.Type<typeof SanitizedSecurityEventSchema>;
 
-const SecurityEventLogSchema = z.object({
-	version: z.literal(SECURITY_EVENT_LOG_VERSION),
-	events: z.array(SanitizedSecurityEventSchema).max(MAX_SECURITY_EVENTS)
+const SecurityEventLogSchema = Schema.Struct({
+	version: Schema.Literal(SECURITY_EVENT_LOG_VERSION),
+	events: Schema.Array(SanitizedSecurityEventSchema).pipe(Schema.filter((events: readonly unknown[]) => events.length <= MAX_SECURITY_EVENTS))
 });
 
-export type SecurityEventLog = z.infer<typeof SecurityEventLogSchema>;
+export type SecurityEventLog = Schema.Schema.Type<typeof SecurityEventLogSchema>;
 
 const createSecurityEventSecret = (log: SecurityEventLog): StoredSecret => {
 	const salt = crypto.getRandomValues(new Uint8Array(16));
@@ -83,15 +85,15 @@ const parseSecurityEventSecret = (
 ): SecurityEventLog | null => {
 	const payloadBytes = fromBase64(secret.dataB64);
 	const decoded = securityEventDecoder.decode(payloadBytes);
-	const parsed = safeParseJson(
+	const result = safeParseJson(
 		decoded,
 		SecurityEventLogSchema,
 		'SecurityEvents.parseSecurityEventLog'
 	);
-	if (!parsed.success) {
+	if (Either.isLeft(result)) {
 		return (null);
 	}
-	return (parsed.data);
+	return (result.right);
 };
 
 const normaliseDetailKey = (key: string): string | null => {
@@ -198,19 +200,21 @@ export const recordSecurityEvent = async (
 	event: string,
 	details?: { [key: string]: unknown }
 ): Promise<void> => {
-	const validation = SecurityEventInputSchema.safeParse({ event, details });
-	if (!validation.success) {
+	const result = Schema.decodeUnknownEither(SecurityEventInputSchema)({ event, details });
+	if (Either.isLeft(result)) {
 		secureLogger.warn('[KeetaWallet] Dropped invalid security event payload', {
-			issues: validation.error.issues
+			issues: result.left
 		});
 		return;
 	}
 
+	const validated = result.right;
+
 	try {
-		const sanitizedDetails = await sanitizeEventDetails(validation.data.details);
+		const sanitizedDetails = await sanitizeEventDetails(validated.details);
 		const log = await loadSecurityEventLog();
 		const entry: SanitizedSecurityEvent = {
-			event: validation.data.event,
+			event: validated.event,
 			timestamp: Date.now(),
 			details: sanitizedDetails
 		};

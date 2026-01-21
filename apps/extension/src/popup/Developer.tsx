@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { Button, Input } from '@keythings/extension-ui';
 import { z } from 'zod';
+import { Either, Schema } from 'effect';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { applyBuilderPlanAsync, buildTokenDistributeBundle, buildTokenSupplyBundle } from '@keetanetwork/wallet-core';
 import type { TokenAddress } from '~/lib/keeta-account-types';
@@ -874,10 +875,8 @@ const Developer: React.FC<DeveloperProps> = ({
 			return null;
 		}
 
-		const parsed = safeParseJson(
-			pendingTokenCreation.tokenInfo.metadata,
-			TokenCreationMetadataSchema,
-			'Developer.pendingTokenMetadata'
+		const parsed = TokenCreationMetadataSchema.safeParse(
+			JSON.parse(pendingTokenCreation.tokenInfo.metadata)
 		);
 
 		if (!parsed.success) {
@@ -1940,11 +1939,10 @@ const Developer: React.FC<DeveloperProps> = ({
 			}
 		});
 
-		const validationResult = submissionSchema.safeParse({ recipient: sanitizedRecipient, amount });
+		const validationResult = Schema.validateEither(submissionSchema)({ recipient: sanitizedRecipient, amount });
 
-		if (!validationResult.success) {
-			const firstIssue = validationResult.error.issues[0];
-			const message = firstIssue?.message ?? 'Invalid distribution parameters';
+		if (Either.isLeft(validationResult)) {
+			const message = 'Invalid distribution parameters';
 			securityMonitor.logEvent('unauthorized_access', 'high', 'Distribution validation failed before publishing', {
 				context: 'developer.distribute',
 				message
@@ -1952,7 +1950,7 @@ const Developer: React.FC<DeveloperProps> = ({
 			throw new Error(message);
 		}
 
-		const { recipient: validatedRecipient, amount: validatedAmount } = validationResult.data;
+		const { recipient: validatedRecipient, amount: validatedAmount } = validationResult.right;
 
 		try {
 			setIsRefreshingSupply(true);

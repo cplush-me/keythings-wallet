@@ -5,7 +5,7 @@ import alpacaLogo from '../../../../icons/alpaca-logo.png';
 import murphyLogo from '../../../../icons/murphy-logo.png';
 import { FX, lib as AnchorLib, getDefaultResolverConfig } from '~/lib/platform/keeta-anchor';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import { Button, Input, SwapCard, BackButton } from '@keythings/extension-ui';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import ActionButton from './components/ActionButton';
@@ -123,41 +123,37 @@ const _formatTokenLabel = (token: TokenRow): string => {
 };
 
 const createAmountSchema = (decimalPlaces: number) =>
-	z
-		.string()
-		.min(1)
-		.regex(/^\d+(?:\.\d+)?$/, 'Enter a valid amount.')
-		.superRefine((value, ctx) => {
+	Schema.String.pipe(
+		Schema.minLength(1),
+		Schema.pattern(/^\d+(?:\.\d+)?$/, { message: () => 'Enter a valid amount.' }),
+		Schema.filter((value: string) => {
 			const trimmed = value.trim();
-			if (!trimmed) {
-				ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Amount is required.' });
-				return;
-			}
+			if (!trimmed) return 'Amount is required.';
 			const parts = trimmed.split('.', 2);
 			const fractionalPart = parts[1] ?? '';
 			if (decimalPlaces >= 0) {
 				const overflow = fractionalPart.slice(decimalPlaces);
 				const hasPrecisionOverflow = overflow.replace(/0+$/u, '').length > 0;
-				if (hasPrecisionOverflow) {
-					ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Input exceeds token precision.' });
-				}
+				if (hasPrecisionOverflow) return 'Input exceeds token precision.';
 			}
-		});
+			return undefined;
+		})
+	);
 
-const SwapExecutionSchema = z.object({
-	fromTokenAddress: z.string().min(1),
-	toTokenAddress: z.string().min(1),
-	amount: z.string().min(1)
+const SwapExecutionSchema = Schema.Struct({
+	fromTokenAddress: Schema.String.pipe(Schema.minLength(1)),
+	toTokenAddress: Schema.String.pipe(Schema.minLength(1)),
+	amount: Schema.String.pipe(Schema.minLength(1))
 });
 
-const ResolverTokensSchema = z.array(
-	z.object({
-		token: z.string().min(1),
-		currency: z.string().min(1)
+const ResolverTokensSchema = Schema.Array(
+	Schema.Struct({
+		token: Schema.String.pipe(Schema.minLength(1)),
+		currency: Schema.String.pipe(Schema.minLength(1))
 	})
 );
 
-type SwapExecutionInput = z.infer<typeof SwapExecutionSchema>;
+type SwapExecutionInput = Schema.Schema.Type<typeof SwapExecutionSchema>;
 
 type SwapStep = 'form' | 'review' | 'password' | 'processing' | 'result';
 
@@ -630,7 +626,8 @@ export default function Swap({
 		// Basic validation before parsing
 		const decimals = fromTokenRow.decimalPlaces ?? 0;
 		const amountSchema = createAmountSchema(decimals);
-		if (!amountSchema.safeParse(trimmed).success) return null;
+		const amountResult = Schema.decodeUnknownEither(amountSchema)(trimmed);
+		if (Either.isLeft(amountResult)) return null;
 
 		try {
 			const parsed = parseDecimalStringToBigInt(trimmed, decimals);
@@ -733,31 +730,30 @@ export default function Swap({
 				amount: amount.trim()
 			};
 
-			const baseValidation = SwapExecutionSchema.safeParse(executionCandidate);
-			if (!baseValidation.success) {
-				const issue = baseValidation.error.issues[0];
+			const baseValidation = Schema.decodeUnknownEither(SwapExecutionSchema)(executionCandidate);
+			if (Either.isLeft(baseValidation)) {
 				return {
 					parsedAmount: null,
 					from: null,
 					to: null,
-					error: issue?.message ?? 'Invalid swap details.'
+					error: 'Invalid swap details.'
 				};
 			}
 
+			const validatedData = baseValidation.right;
 			const decimals = fromTokenRow.decimalPlaces ?? 0;
 			const amountSchema = createAmountSchema(decimals);
-			const amountResult = amountSchema.safeParse(baseValidation.data.amount);
-			if (!amountResult.success) {
-				const issue = amountResult.error.issues[0];
+			const amountResult = Schema.decodeUnknownEither(amountSchema)(validatedData.amount);
+			if (Either.isLeft(amountResult)) {
 				return {
 					parsedAmount: null,
 					from: null,
 					to: null,
-					error: issue?.message ?? 'Enter a valid amount.'
+					error: 'Enter a valid amount.'
 				};
 			}
 
-			const amountValue = amountResult.data;
+			const amountValue = amountResult.right;
 			const fieldType = fromTokenRow.fieldType ?? 'decimalPlaces';
 			let parsedAmount: bigint;
 			try {

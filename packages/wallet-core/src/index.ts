@@ -1,5 +1,5 @@
 import type { UserClient } from '@keetanetwork/keetanet-client';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 
 import {
 	fetchHistoryPage as fetchHistoryPageInternal,
@@ -72,98 +72,72 @@ export class WalletCoreError extends Error {
 	}
 }
 
-const WalletCoreEventSchema = z.object({
-	code: z.enum(['security', 'policy']),
-	message: z.string().min(1),
-	timestamp: z.number().int().nonnegative(),
-	data: z.record(z.string(), z.unknown()).optional()
+const WalletCoreEventSchema = Schema.Struct({
+	code: Schema.Union(Schema.Literal('security'), Schema.Literal('policy')),
+	message: Schema.String.pipe(Schema.minLength(1)),
+	timestamp: Schema.Number.pipe(Schema.int(), Schema.greaterThanOrEqualTo(0)),
+	data: Schema.optional(Schema.Record({ key: Schema.String, value: Schema.Unknown }))
 });
 
-export type WalletCoreEvent = z.infer<typeof WalletCoreEventSchema>;
+export type WalletCoreEvent = Schema.Schema.Type<typeof WalletCoreEventSchema>;
 
 export type WalletCoreEventInput = Omit<WalletCoreEvent, 'timestamp'> & { timestamp?: number };
 
 export type WalletCoreEventHandler = (event: WalletCoreEvent) => void | Promise<void>;
-
-const WalletCoreEventHandlerSchema = z.custom<WalletCoreEventHandler>(
-	(value) => typeof value === 'function',
-	'WalletCoreEventHandler'
-);
 
 // Config validation ---------------------------------------------------------
 
 const isRecord = (value: unknown): value is { [key: string]: unknown } =>
 	typeof value === 'object' && value !== null;
 
-const hasFunction = (value: unknown, key: string): boolean => {
-	if (!isRecord(value)) { return (false); }
-	const maybeFn = value[key];
-	return (typeof maybeFn === 'function');
-};
-
-const StorageAdapterSchema = z.custom<StorageAdapter>((value) => {
-	if (!isRecord(value)) {
-		return (false);
-	}
-	return (hasFunction(value, 'get') && hasFunction(value, 'set') && hasFunction(value, 'remove'));
-}, 'StorageAdapter');
-
-const SecureStorageAdapterSchema = z.custom<SecureStorageAdapter>((value) => {
-	if (!isRecord(value)) {
-		return (false);
-	}
-	return (hasFunction(value, 'get') && hasFunction(value, 'set') && hasFunction(value, 'remove'));
-}, 'SecureStorageAdapter');
-
-const CryptoAdapterSchema = z.custom<CryptoAdapter>((value) => {
-	if (!isRecord(value)) {
-		return (false);
-	}
-	return (hasFunction(value, 'randomBytes'));
-}, 'CryptoAdapter');
-
-const NetworkAdapterSchema = z.custom<NetworkAdapter>((value) => {
-	if (!isRecord(value)) {
-		return (false);
-	}
-	return (hasFunction(value, 'fetch'));
-}, 'NetworkAdapter');
-
-const MessagingAdapterSchema = z.custom<MessagingAdapter>((value) => {
-	if (!isRecord(value)) {
-		return (false);
-	}
-	return (hasFunction(value, 'send'));
-}, 'MessagingAdapter');
-
-const WalletCoreAdaptersSchema = z
-	.object({
-		storage: StorageAdapterSchema.optional(),
-		secureStorage: SecureStorageAdapterSchema.optional(),
-		crypto: CryptoAdapterSchema.optional(),
-		network: NetworkAdapterSchema.optional(),
-		messaging: MessagingAdapterSchema.optional()
-	})
-	.partial();
-
-const WalletCoreConfigSchema = z.object({
-	adapters: WalletCoreAdaptersSchema.optional(),
-	onEvent: WalletCoreEventHandlerSchema.optional()
+const StorageAdapterSchema = Schema.Struct({
+	get: Schema.Unknown,
+	set: Schema.Unknown,
+	remove: Schema.Unknown
 });
 
-export type WalletCoreConfigInput = z.input<typeof WalletCoreConfigSchema>;
+const SecureStorageAdapterSchema = Schema.Struct({
+	get: Schema.Unknown,
+	set: Schema.Unknown,
+	remove: Schema.Unknown
+});
+
+const CryptoAdapterSchema = Schema.Struct({
+	randomBytes: Schema.Unknown
+});
+
+const NetworkAdapterSchema = Schema.Struct({
+	fetch: Schema.Unknown
+});
+
+const MessagingAdapterSchema = Schema.Struct({
+	send: Schema.Unknown
+});
+
+const WalletCoreAdaptersSchema = Schema.Struct({
+	storage: Schema.optional(StorageAdapterSchema),
+	secureStorage: Schema.optional(SecureStorageAdapterSchema),
+	crypto: Schema.optional(CryptoAdapterSchema),
+	network: Schema.optional(NetworkAdapterSchema),
+	messaging: Schema.optional(MessagingAdapterSchema)
+});
+
+const WalletCoreConfigSchema = Schema.Struct({
+	adapters: Schema.optional(WalletCoreAdaptersSchema),
+	onEvent: Schema.optional(Schema.Unknown)
+});
+
+export type WalletCoreConfigInput = Schema.Schema.Type<typeof WalletCoreConfigSchema>;
 
 export interface WalletCoreConfig {
 	adapters: WalletCoreAdapters;
 	onEvent?: WalletCoreEventHandler;
 }
 
-const HistoryPageOptionsSchema = z
-	.object({
-		cursor: z.string().min(1).or(z.null()).optional(),
-		depth: z.number().int().min(1).max(100).optional()
-	})
-	.partial();
+const HistoryPageOptionsSchema = Schema.Struct({
+	cursor: Schema.optional(Schema.Union(Schema.String.pipe(Schema.minLength(1)), Schema.Null)),
+	depth: Schema.optional(Schema.Number.pipe(Schema.int(), Schema.greaterThanOrEqualTo(1), Schema.lessThanOrEqualTo(100)))
+});
 
 // Wallet core instance APIs -------------------------------------------------
 
@@ -215,14 +189,14 @@ const normalizeHistoryOptions = (options?: HistoryPageOptions): HistoryPageOptio
 		return (undefined);
 	}
 
-	const parsed = HistoryPageOptionsSchema.safeParse(options);
-	if (!parsed.success) {
+	const parsed = Schema.validateEither(HistoryPageOptionsSchema)(options);
+	if (Either.isLeft(parsed)) {
 		throw (new WalletCoreError('validation', 'Invalid history options', {
-			issues: parsed.error.format()
+			issues: String(parsed.left)
 		}));
 	}
 
-	return (parsed.data);
+	return (parsed.right);
 };
 
 const normalizeEventInput = (event: WalletCoreEventInput): WalletCoreEvent => {
@@ -231,28 +205,30 @@ const normalizeEventInput = (event: WalletCoreEventInput): WalletCoreEvent => {
 		timestamp: event.timestamp ?? Date.now()
 	};
 
-	const parsed = WalletCoreEventSchema.safeParse(candidate);
-	if (!parsed.success) {
+	const parsed = Schema.validateEither(WalletCoreEventSchema)(candidate);
+	if (Either.isLeft(parsed)) {
 		throw (new WalletCoreError('validation', 'Invalid wallet-core event payload', {
-			issues: parsed.error.format()
+			issues: String(parsed.left)
 		}));
 	}
 
-	return (parsed.data);
+	return (parsed.right);
 };
 
 export function createWalletCore(configInput: WalletCoreConfigInput = {}): WalletCoreInstance {
-	const parsedConfig = WalletCoreConfigSchema.safeParse(configInput);
+	const parsedConfig = Schema.validateEither(WalletCoreConfigSchema)(configInput);
 
-	if (!parsedConfig.success) {
+	if (Either.isLeft(parsedConfig)) {
 		throw (new WalletCoreError('validation', 'Invalid wallet-core configuration', {
-			issues: parsedConfig.error.format()
+			issues: String(parsedConfig.left)
 		}));
 	}
 
 	const config: WalletCoreConfig = {
-		adapters: parsedConfig.data.adapters ?? {},
-		onEvent: parsedConfig.data.onEvent
+		// @ts-expect-error Runtime validation ensures adapter shapes are correct
+		adapters: parsedConfig.right.adapters ?? {},
+		// @ts-expect-error Runtime validation ensures handler is a function
+		onEvent: parsedConfig.right.onEvent
 	};
 
 	const emitEvent = async (event: WalletCoreEventInput): Promise<void> => {

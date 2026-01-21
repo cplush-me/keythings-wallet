@@ -1,6 +1,6 @@
 import type * as KeetaNet from '~/lib/platform/keetanet-client';
 import type { TokenAddress } from './keeta-account-types';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import { normalizeAccountPublicKey } from './public-key-utils';
 
 export type TokenPermissionSummary = {
@@ -12,26 +12,20 @@ export type TokenPermissionSummary = {
 	error?: string;
 };
 
-const TokenAclSchema = z.object({
-	principal: z.object({
-		// We only care that publicKeyString is present; the concrete
-		// function shape is validated at runtime via type guards below.
-		publicKeyString: z.unknown()
+const TokenAclSchema = Schema.Struct({
+	principal: Schema.Struct({
+		publicKeyString: Schema.Unknown
 	}),
-	permissions: z
-		.object({
-			base: z
-				.object({
-					flags: z.array(z.string()).optional()
-				})
-				.optional()
-		})
-		.optional()
+	permissions: Schema.optional(Schema.Struct({
+		base: Schema.optional(Schema.Struct({
+			flags: Schema.optional(Schema.Array(Schema.String))
+		}))
+	}))
 });
 
-type TokenAcl = z.infer<typeof TokenAclSchema>;
+type TokenAcl = Schema.Schema.Type<typeof TokenAclSchema>;
 
-const PermissionFlagsArraySchema = z.array(z.string());
+const PermissionFlagsArraySchema = Schema.Array(Schema.String);
 
 export async function getTokenPermissionSummary(params: {
 	client: KeetaNet.UserClient;
@@ -44,18 +38,18 @@ export async function getTokenPermissionSummary(params: {
 		const acls = await client.listACLsByEntity({ account: token });
 		const parsedAcls: TokenAcl[] = [];
 		for (const acl of acls) {
-			const result = TokenAclSchema.safeParse(acl);
-			if (result.success) {
-				parsedAcls.push(result.data);
+			const result = Schema.validateEither(TokenAclSchema)(acl);
+			if (Either.isRight(result)) {
+				parsedAcls.push(result.right);
 			}
 		}
 
 		const accountACL = parsedAcls.find((acl: TokenAcl) => {
 			try {
 				const pkString = normalizeAccountPublicKey(acl.principal.publicKeyString);
-				return(pkString === accountAddress);
+				return (pkString === accountAddress);
 			} catch {
-				return(false);
+				return (false);
 			}
 		});
 
@@ -70,8 +64,8 @@ export async function getTokenPermissionSummary(params: {
 			});
 		}
 
-		const flagsResult = PermissionFlagsArraySchema.safeParse(accountACL.permissions?.base?.flags ?? []);
-		const permissions = flagsResult.success ? flagsResult.data : [];
+		const flagsResult = Schema.validateEither(PermissionFlagsArraySchema)(accountACL.permissions?.base?.flags ?? []);
+		const permissions = Either.isRight(flagsResult) ? flagsResult.right : [];
 
 		if (permissions.length === 0) {
 			return({
@@ -90,7 +84,7 @@ export async function getTokenPermissionSummary(params: {
 
 		return({
 			hasPermissions: true,
-			permissions,
+			permissions: [...permissions],
 			isOwner,
 			isAdmin,
 			canUpdateInfo

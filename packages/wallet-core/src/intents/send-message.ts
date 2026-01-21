@@ -1,16 +1,16 @@
 
-import { z } from 'zod';
+import { Schema } from 'effect';
 import { Account } from '../keeta-sdk.js';
 import type { BuilderPlan } from './builder-plan.js';
 
-export const SendMessageIntentSchema = z.object({
-	kind: z.literal('sendMessage'),
-	recipientAddress: z.string(),
-	tokenAddress: z.string().optional(), // Defaults to base token
-	memoOverride: z.string().min(1)
+export const SendMessageIntentSchema = Schema.Struct({
+	kind: Schema.Literal('sendMessage'),
+	recipientAddress: Schema.String,
+	tokenAddress: Schema.optional(Schema.String),
+	memoOverride: Schema.String.pipe(Schema.minLength(1))
 });
 
-export type SendMessageIntent = z.infer<typeof SendMessageIntentSchema>;
+export type SendMessageIntent = Schema.Schema.Type<typeof SendMessageIntentSchema>;
 
 interface BuildSendMessageInput {
 	recipientAddress: string;

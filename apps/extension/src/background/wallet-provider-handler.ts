@@ -18,7 +18,7 @@ import {
 } from '../lib/wallet-provider';
 import { sendRuntimeMessage } from '../lib/runtime-messaging';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import { CoinGeckoSimplePriceResponseSchema } from '../lib/coingecko-schemas';
 import type {
 	ApprovalDecision,
@@ -66,7 +66,7 @@ import {
 } from '../lib/input-validation';
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
 import { secureLogger } from '../lib/secure-logger';
-import { safeParseJson, safeSerialize } from '../lib/safe-json';
+import { safeSerialize } from '../lib/safe-json';
 import {
 	extractDecimalsAndFieldTypeFromMetadata,
 	getTokenDisplayName,
@@ -308,23 +308,27 @@ type ExtendedSetInfoParams = BuilderSetInfoParams[0] & {
 	metadata?: string;
 };
 
-const DecimalPlacesSchema = z
-	.union([z.number(), z.string()])
-	.transform((value) => {
-		if (typeof value !== 'string') {
-			return (value);
-		}
+const DecimalPlacesSchema = Schema.transform(
+	Schema.Union(Schema.Number, Schema.String),
+	Schema.Number.pipe(Schema.int(), Schema.nonNegative()),
+	{
+		decode: (value: string | number) => {
+			if (typeof value === 'number') {
+				return (value);
+			}
 
-		const trimmed = value.trim();
-		if (!trimmed) {
-			return (Number.NaN);
-		}
+			const trimmed = value.trim();
+			if (!trimmed) {
+				return (Number.NaN);
+			}
 
-		return (Number(trimmed));
-	})
-	.pipe(z.number().int().min(0));
+			return (Number(trimmed));
+		},
+		encode: (n: number) => n
+	}
+);
 
-const AmountStringSchema = z.string().trim().regex(/^\d+$/);
+const AmountStringSchema = Schema.String.pipe(Schema.trimmed(), Schema.pattern(/^\d+$/));
 
 const isPermissionFlagArray = (value: unknown): value is PermissionFlagNames =>
 	Array.isArray(value) && value.every((flag) => typeof flag === 'string');
@@ -374,13 +378,11 @@ type BuilderWarningCode = (typeof BUILDER_WARNING_CODES)[number];
 const isBuilderWarningCode = (value: unknown): value is BuilderWarningCode =>
 	typeof value === 'string' && BUILDER_WARNING_CODES.some((code) => code === value);
 
-const BuilderOperationSchema = z
-	.object({
-		type: z.string().min(1)
-	})
-	.loose();
+const BuilderOperationSchema = Schema.Struct({
+	type: Schema.String.pipe(Schema.minLength(1))
+});
 
-const BuilderOperationsSchema = z.array(BuilderOperationSchema).max(BUILDER_MAX_OPERATION_COUNT);
+const BuilderOperationsSchema = Schema.Array(BuilderOperationSchema).pipe(Schema.filter((a: readonly unknown[]) => a.length <= BUILDER_MAX_OPERATION_COUNT));
 
 const isSupportedBuilderOperationType = (value: unknown): value is SupportedBuilderOperationType =>
 	typeof value === 'string' && BUILDER_OPERATION_TYPES.some((type) => type === value);
@@ -824,184 +826,165 @@ const toAccountInfo = (value: unknown): ExtendedSetInfoParams | null => {
 	return (info);
 };
 
-const CapabilityTokenSecretSchema = z.object({
-	token: z.string().min(1)
+const CapabilityTokenSecretSchema = Schema.Struct({
+	token: Schema.String.pipe(Schema.minLength(1))
 });
 
-const KeetaAddressSchema = z.string().superRefine((value, ctx) => {
-	if (value.trim() === '') {
-		ctx.addIssue({ code: "custom", message: 'Address must be a non-empty string' });
-		return;
-	}
+const KeetaAddressSchema = Schema.String.pipe(
+	Schema.filter((value) => value.trim() !== '', { message: () => 'Address must be a non-empty string' }),
+	Schema.filter(
+		(value) => VALID_ADDRESS_PREFIXES.some((prefix) => value.startsWith(prefix)),
+		{ message: () => `Invalid address format. Expected prefix: ${VALID_ADDRESS_PREFIXES.join(' or ')}` }
+	),
+	Schema.filter(
+		(value: string) => {
+			const prefixIndex = value.indexOf('_');
+			return (prefixIndex !== -1 && prefixIndex !== value.length - 1);
+		},
+		{ message: () => 'Invalid address encoding. Must include prefix separator' }
+	),
+	Schema.filter(
+		(value: string) => {
+			const prefixIndex = value.indexOf('_');
+			const addressBody = value.slice(prefixIndex + 1);
+			return (ADDRESS_BODY_PATTERN.test(addressBody));
+		},
+		{ message: () => 'Invalid address encoding. Must be base32 (lowercase a-z, 2-7)' }
+	),
+	Schema.filter(
+		(value: string) => {
+			const prefixIndex = value.indexOf('_');
+			const addressBody = value.slice(prefixIndex + 1);
+			return (addressBody.length >= MIN_ADDRESS_LENGTH);
+		},
+		{ message: () => `Address too short. Minimum length: ${MIN_ADDRESS_LENGTH} characters` }
+	),
+	Schema.filter(
+		(value: string) => {
+			const prefixIndex = value.indexOf('_');
+			const addressBody = value.slice(prefixIndex + 1);
+			return (addressBody.length <= MAX_ADDRESS_LENGTH);
+		},
+		{ message: () => `Address too long. Maximum length: ${MAX_ADDRESS_LENGTH} characters` }
+	)
+);
 
-	if (!VALID_ADDRESS_PREFIXES.some((prefix) => value.startsWith(prefix))) {
-		ctx.addIssue({
-			code: "custom",
-			message: `Invalid address format. Expected prefix: ${VALID_ADDRESS_PREFIXES.join(' or ')}`
-		});
-		return;
-	}
+const TransactionAmountSchema = Schema.String.pipe(
+	Schema.filter((value: string) => value.trim() !== '', { message: () => 'Amount cannot be empty' }),
+	Schema.filter(
+		(value: string) => {
+			const trimmed = value.trim();
+			if (HEX_AMOUNT_PATTERN.test(trimmed)) {return (true);}
+			if (DECIMAL_AMOUNT_PATTERN.test(trimmed)) {
+				const fractional = trimmed.split('.')[1] ?? '';
+				if (TRANSACTION_AMOUNT_DECIMALS > MAX_DECIMAL_PRECISION) {return (false);}
+				if (fractional.length > TRANSACTION_AMOUNT_DECIMALS) {return (false);}
+				return (true);
+			}
+			if (INTEGER_AMOUNT_PATTERN.test(trimmed)) {return (true);}
+			return (false);
+		},
+		{ message: () => 'Invalid amount format' }
+	),
+	Schema.filter(
+		(value) => {
+			const trimmed = value.trim();
+			let parsedAmount: bigint | null = null;
+			if (HEX_AMOUNT_PATTERN.test(trimmed)) {
+				parsedAmount = BigInt(trimmed);
+			} else if (DECIMAL_AMOUNT_PATTERN.test(trimmed)) {
+				const [whole, fractional = ''] = trimmed.split('.');
+				const scale = 10n ** BigInt(TRANSACTION_AMOUNT_DECIMALS);
+				const base = BigInt(whole) * scale;
+				const normalizedFractional = fractional.padEnd(TRANSACTION_AMOUNT_DECIMALS, '0');
+				parsedAmount = base + (normalizedFractional ? BigInt(normalizedFractional) : 0n);
+			} else if (INTEGER_AMOUNT_PATTERN.test(trimmed)) {
+				parsedAmount = BigInt(trimmed);
+			}
+			return (parsedAmount !== null && parsedAmount >= MIN_SAFE_AMOUNT);
+		},
+		{ message: () => 'Amount cannot be negative' }
+	),
+	Schema.filter(
+		(value) => {
+			const trimmed = value.trim();
+			let parsedAmount: bigint | null = null;
+			if (HEX_AMOUNT_PATTERN.test(trimmed)) {
+				parsedAmount = BigInt(trimmed);
+			} else if (DECIMAL_AMOUNT_PATTERN.test(trimmed)) {
+				const [whole, fractional = ''] = trimmed.split('.');
+				const scale = 10n ** BigInt(TRANSACTION_AMOUNT_DECIMALS);
+				const base = BigInt(whole) * scale;
+				const normalizedFractional = fractional.padEnd(TRANSACTION_AMOUNT_DECIMALS, '0');
+				parsedAmount = base + (normalizedFractional ? BigInt(normalizedFractional) : 0n);
+			} else if (INTEGER_AMOUNT_PATTERN.test(trimmed)) {
+				parsedAmount = BigInt(trimmed);
+			}
+			return (parsedAmount !== null && parsedAmount <= MAX_SAFE_AMOUNT);
+		},
+		{ message: () => `Amount exceeds maximum safe value` }
+	)
+);
 
-	const prefixIndex = value.indexOf('_');
-	if (prefixIndex === -1 || prefixIndex === value.length - 1) {
-		ctx.addIssue({ code: "custom", message: 'Invalid address encoding. Must include prefix separator' });
-		return;
-	}
+const TransactionDataSchema = Schema.String.pipe(
+	Schema.filter((value) => value.length <= MAX_TX_DATA_LENGTH, { message: () => `Transaction data too large` }),
+	Schema.filter((value) => value.length === 0 || HEX_DATA_PATTERN.test(value), { message: () => 'Transaction data must be hex-encoded' }),
+	Schema.filter((value) => {
+		if (value.length === 0) {return (true);}
+		const payload = value.startsWith('0x') || value.startsWith('0X') ? value.slice(2) : value;
+		return (payload.length % 2 === 0);
+	}, { message: () => 'Transaction data hex payload must have an even length' }),
+	Schema.filter((value) => {
+		if (value.length === 0) {return (true);}
+		const payload = value.startsWith('0x') || value.startsWith('0X') ? value.slice(2) : value;
+		return (payload.length === 0 || !/^0+$/i.test(payload));
+	}, { message: () => 'Transaction data cannot be entirely zeroed' })
+);
 
-	const addressBody = value.slice(prefixIndex + 1);
-	if (!ADDRESS_BODY_PATTERN.test(addressBody)) {
-		ctx.addIssue({
-			code: "custom",
-			message: 'Invalid address encoding. Must be base32 (lowercase a-z, 2-7)'
-		});
-		return;
-	}
-
-	if (addressBody.length < MIN_ADDRESS_LENGTH) {
-		ctx.addIssue({
-			code: "custom",
-			message: `Address too short. Minimum length: ${MIN_ADDRESS_LENGTH} characters`
-		});
-		return;
-	}
-
-	if (addressBody.length > MAX_ADDRESS_LENGTH) {
-		ctx.addIssue({
-			code: "custom",
-			message: `Address too long. Maximum length: ${MAX_ADDRESS_LENGTH} characters`
-		});
-	}
-});
-
-const TransactionAmountSchema = z.string().superRefine((value, ctx) => {
-	const trimmed = value.trim();
-	if (trimmed === '') {
-		ctx.addIssue({ code: "custom", message: 'Amount cannot be empty' });
-		return;
-	}
-
-	let parsedAmount: bigint | null = null;
-
-	if (HEX_AMOUNT_PATTERN.test(trimmed)) {
-		parsedAmount = BigInt(trimmed);
-	} else if (DECIMAL_AMOUNT_PATTERN.test(trimmed)) {
-		const [whole, fractional = ''] = trimmed.split('.');
-
-		if (TRANSACTION_AMOUNT_DECIMALS > MAX_DECIMAL_PRECISION) {
-			ctx.addIssue({
-				code: "custom",
-				message: `Decimal precision exceeds supported maximum (${MAX_DECIMAL_PRECISION})`
-			});
-			return;
+const TransactionNonceSchema = Schema.String.pipe(
+	Schema.filter((value) => value.trim() !== '', { message: () => 'Nonce must be a string' }),
+	Schema.filter((value) => {
+		const trimmed = value.trim();
+		let nonceValue: number | null = null;
+		if (HEX_NONCE_PATTERN.test(trimmed)) {
+			nonceValue = Number.parseInt(trimmed, 16);
+		} else if (DECIMAL_NONCE_PATTERN.test(trimmed)) {
+			nonceValue = Number.parseInt(trimmed, 10);
 		}
-
-		if (fractional.length > TRANSACTION_AMOUNT_DECIMALS) {
-			ctx.addIssue({
-				code: "custom",
-				message: `Amount has more decimal places (${fractional.length}) than supported (${TRANSACTION_AMOUNT_DECIMALS})`
-			});
-			return;
+		return (nonceValue !== null && !Number.isNaN(nonceValue));
+	}, { message: () => 'Invalid nonce format' }),
+	Schema.filter((value) => {
+		const trimmed = value.trim();
+		let nonceValue: number | null = 0;
+		if (HEX_NONCE_PATTERN.test(trimmed)) {
+			nonceValue = Number.parseInt(trimmed, 16);
+		} else if (DECIMAL_NONCE_PATTERN.test(trimmed)) {
+			nonceValue = Number.parseInt(trimmed, 10);
 		}
+		return (Number.isFinite(nonceValue) && nonceValue >= 0);
+	}, { message: () => 'Nonce must be a non-negative number' }),
+	Schema.filter((value) => {
+		const trimmed = value.trim();
+		let nonceValue: number | null = 0;
+		if (HEX_NONCE_PATTERN.test(trimmed)) {
+			nonceValue = Number.parseInt(trimmed, 16);
+		} else if (DECIMAL_NONCE_PATTERN.test(trimmed)) {
+			nonceValue = Number.parseInt(trimmed, 10);
+		}
+		return (nonceValue <= Number.MAX_SAFE_INTEGER);
+	}, { message: () => 'Nonce exceeds maximum safe value' })
+);
 
-		const decimalsBigInt = BigInt(TRANSACTION_AMOUNT_DECIMALS);
-		const scale = 10n ** decimalsBigInt;
-		const base = BigInt(whole) * scale;
-		const normalizedFractional = fractional.padEnd(TRANSACTION_AMOUNT_DECIMALS, '0');
-		const fraction = normalizedFractional ? BigInt(normalizedFractional) : 0n;
-		parsedAmount = base + fraction;
-	} else if (INTEGER_AMOUNT_PATTERN.test(trimmed)) {
-		parsedAmount = BigInt(trimmed);
-	} else {
-		ctx.addIssue({ code: "custom", message: 'Invalid amount format' });
-		return;
-	}
-
-	if (parsedAmount < MIN_SAFE_AMOUNT) {
-		ctx.addIssue({ code: "custom", message: 'Amount cannot be negative' });
-		return;
-	}
-
-	if (parsedAmount > MAX_SAFE_AMOUNT) {
-		ctx.addIssue({
-			code: "custom",
-			message: `Amount exceeds maximum safe value (${MAX_SAFE_AMOUNT.toString()})`
-		});
-	}
+const TransactionPayloadSchema = Schema.Struct({
+	to: KeetaAddressSchema,
+	amount: TransactionAmountSchema,
+	from: Schema.optional(KeetaAddressSchema),
+	token: Schema.optional(KeetaAddressSchema),
+	data: Schema.optional(TransactionDataSchema),
+	gasLimit: Schema.optional(Schema.String),
+	nonce: Schema.optional(TransactionNonceSchema),
+	operations: Schema.optional(Schema.Array(Schema.Unknown))
 });
-
-const TransactionDataSchema = z.string().superRefine((value, ctx) => {
-	if (value.length > MAX_TX_DATA_LENGTH) {
-		ctx.addIssue({
-			code: "custom",
-			message: `Transaction data too large (max ${MAX_TX_DATA_LENGTH} bytes, got ${value.length})`
-		});
-		return;
-	}
-
-	if (value.length === 0) {
-		return;
-	}
-
-	if (!HEX_DATA_PATTERN.test(value)) {
-		ctx.addIssue({ code: "custom", message: 'Transaction data must be hex-encoded' });
-		return;
-	}
-
-	const payload = value.startsWith('0x') || value.startsWith('0X') ? value.slice(2) : value;
-	if (payload.length % 2 !== 0) {
-		ctx.addIssue({
-			code: "custom",
-			message: 'Transaction data hex payload must have an even length'
-		});
-		return;
-	}
-
-	if (payload.length > 0 && /^0+$/i.test(payload)) {
-		ctx.addIssue({ code: "custom", message: 'Transaction data cannot be entirely zeroed' });
-	}
-});
-
-const TransactionNonceSchema = z.string().superRefine((value, ctx) => {
-	const trimmed = value.trim();
-	if (trimmed === '') {
-		ctx.addIssue({ code: "custom", message: 'Nonce must be a string' });
-		return;
-	}
-
-	let nonceValue: number | null = null;
-	if (HEX_NONCE_PATTERN.test(trimmed)) {
-		nonceValue = Number.parseInt(trimmed, 16);
-	} else if (DECIMAL_NONCE_PATTERN.test(trimmed)) {
-		nonceValue = Number.parseInt(trimmed, 10);
-	}
-
-	if (nonceValue === null || Number.isNaN(nonceValue)) {
-		ctx.addIssue({ code: "custom", message: 'Invalid nonce format' });
-		return;
-	}
-
-	if (!Number.isFinite(nonceValue) || nonceValue < 0) {
-		ctx.addIssue({ code: "custom", message: 'Nonce must be a non-negative number' });
-		return;
-	}
-
-	if (nonceValue > Number.MAX_SAFE_INTEGER) {
-		ctx.addIssue({ code: "custom", message: 'Nonce exceeds maximum safe value' });
-	}
-});
-
-const TransactionPayloadSchema = z
-	.object({
-		to: KeetaAddressSchema,
-		amount: TransactionAmountSchema,
-		from: KeetaAddressSchema.optional(),
-		token: KeetaAddressSchema.optional(),
-		data: TransactionDataSchema.optional(),
-		gasLimit: z.string().optional(),
-		nonce: TransactionNonceSchema.optional(),
-		operations: z.array(z.unknown()).optional()
-	})
-	.loose();
 
 type RpcRequestMessage = {
 	source: typeof KEYTHINGS_CONTENT_BRIDGE_TARGET;
@@ -1026,23 +1009,19 @@ type BackgroundResponse = {
 	error?: SerializedKeetaError;
 };
 
-const SerializedKeetaErrorSchema = z
-	.object({
-		name: z.string(),
-		message: z.string(),
-		stack: z.string().optional(),
-		code: z.number(),
-		data: z.unknown().optional()
-	})
-	.loose();
+const SerializedKeetaErrorSchema = Schema.Struct({
+	name: Schema.String,
+	message: Schema.String,
+	stack: Schema.optional(Schema.String),
+	code: Schema.Number,
+	data: Schema.optional(Schema.Unknown)
+});
 
-const BackgroundResponseSchema = z
-	.object({
-		id: z.number(),
-		result: z.unknown().optional(),
-		error: SerializedKeetaErrorSchema.optional()
-	})
-	.loose();
+const BackgroundResponseSchema = Schema.Struct({
+	id: Schema.Number,
+	result: Schema.optional(Schema.Unknown),
+	error: Schema.optional(SerializedKeetaErrorSchema)
+});
 
 type BackgroundStateMessage = {
 	target: typeof KEYTHINGS_CONTENT_BRIDGE_TARGET;
@@ -1138,42 +1117,42 @@ const CAPABILITY_TOKEN_TTL_MS = 86_400_000; // 24 hours
 const SUPPORTED_CAPABILITIES: readonly KeetaCapability[] = ['read', 'sign', 'transact', 'network'];
 
 
-const RpcRequestMessageSchema = z.object({
-	source: z.literal(KEYTHINGS_CONTENT_BRIDGE_TARGET),
-	type: z.literal('keeta:rpc-request'),
-	id: z.number(),
-	method: z.string(),
-	params: z.array(z.unknown()).optional(),
-	origin: z.string().optional(),
-	pageUrl: z.string().optional()
-}).loose();
+const RpcRequestMessageSchema = Schema.Struct({
+	source: Schema.Literal(KEYTHINGS_CONTENT_BRIDGE_TARGET),
+	type: Schema.Literal('keeta:rpc-request'),
+	id: Schema.Number,
+	method: Schema.String,
+	params: Schema.optional(Schema.Array(Schema.Unknown)),
+	origin: Schema.optional(Schema.String),
+	pageUrl: Schema.optional(Schema.String)
+});
 
-const SiteStatusRequestMessageSchema = z.object({
-	source: z.literal(KEYTHINGS_CONTENT_BRIDGE_TARGET),
-	type: z.literal('keeta:get-site-status'),
-	origin: z.string().optional(),
-	pageUrl: z.string().optional()
-}).loose();
+const SiteStatusRequestMessageSchema = Schema.Struct({
+	source: Schema.Literal(KEYTHINGS_CONTENT_BRIDGE_TARGET),
+	type: Schema.Literal('keeta:get-site-status'),
+	origin: Schema.optional(Schema.String),
+	pageUrl: Schema.optional(Schema.String)
+});
 
-const ExtensionControlMessageSchema = z.discriminatedUnion('type', [
-	z.object({ type: z.literal('keeta:getPendingApprovals') }),
-	z.object({ type: z.literal('keeta:respondPendingApproval'), approvalId: z.unknown().optional(), decision: z.unknown().optional() }),
-	z.object({ type: z.literal('keeta:getPendingRequests') }),
-	z.object({ type: z.literal('keeta:respondPendingRequest'), requestId: z.unknown().optional(), decision: z.unknown().optional(), payload: z.unknown().optional() }),
-	z.object({ type: z.literal('keeta:listConnectedOrigins') }),
-	z.object({ type: z.literal('keeta:disconnectOrigin'), origin: z.unknown().optional() })
-]);
+const ExtensionControlMessageSchema = Schema.Union(
+	Schema.Struct({ type: Schema.Literal('keeta:getPendingApprovals') }),
+	Schema.Struct({ type: Schema.Literal('keeta:respondPendingApproval'), approvalId: Schema.optional(Schema.Unknown), decision: Schema.optional(Schema.Unknown) }),
+	Schema.Struct({ type: Schema.Literal('keeta:getPendingRequests') }),
+	Schema.Struct({ type: Schema.Literal('keeta:respondPendingRequest'), requestId: Schema.optional(Schema.Unknown), decision: Schema.optional(Schema.Unknown), payload: Schema.optional(Schema.Unknown) }),
+	Schema.Struct({ type: Schema.Literal('keeta:listConnectedOrigins') }),
+	Schema.Struct({ type: Schema.Literal('keeta:disconnectOrigin'), origin: Schema.optional(Schema.Unknown) })
+);
 
 function isRpcRequestMessage(value: unknown): value is RpcRequestMessage {
-	return (RpcRequestMessageSchema.safeParse(value).success);
+	return (Either.isRight(Schema.decodeUnknownEither(RpcRequestMessageSchema)(value)));
 }
 
 function isSiteStatusRequestMessage(value: unknown): value is SiteStatusRequestMessage {
-	return (SiteStatusRequestMessageSchema.safeParse(value).success);
+	return (Either.isRight(Schema.decodeUnknownEither(SiteStatusRequestMessageSchema)(value)));
 }
 
 function isExtensionControlMessage(value: unknown): value is ExtensionControlMessage {
-	return (ExtensionControlMessageSchema.safeParse(value).success);
+	return (Either.isRight(Schema.decodeUnknownEither(ExtensionControlMessageSchema)(value)));
 }
 
 const isCapability = (value: unknown): value is KeetaCapability => {
@@ -1241,12 +1220,12 @@ function ensureString(value: unknown, errorMessage: string): string {
 }
 
 const parseDecimalPlaces = (value: unknown): number | null => {
-	const parsed = DecimalPlacesSchema.safeParse(value);
-	return (parsed.success ? parsed.data : null);
+	const result = Schema.decodeUnknownEither(DecimalPlacesSchema)(value);
+	return (Either.isRight(result) ? result.right : null);
 };
 
 const isAmountString = (value: unknown): value is string =>
-	AmountStringSchema.safeParse(value).success;
+	Either.isRight(Schema.decodeUnknownEither(AmountStringSchema)(value));
 
 function ensureStringArray(value: unknown, errorMessage: string): string[] {
 	if (!Array.isArray(value)) {
@@ -1329,44 +1308,21 @@ function ensureTransaction(value: unknown): KeetaTransaction {
 }
 
 function parseTransactionPayload(value: unknown): KeetaTransaction | null {
-	const result = TransactionPayloadSchema.safeParse(value);
-	if (!result.success) {
+	const result = Schema.decodeUnknownEither(TransactionPayloadSchema)(value);
+	if (Either.isLeft(result)) {
 		return (null);
 	}
-
-	const { operations, ...payload } = result.data;
-	const transaction: KeetaTransaction = {
-		to: payload.to,
-		amount: payload.amount
-	};
-
-	if (payload.from) {
-		transaction.from = payload.from;
-	}
-	if (payload.token) {
-		transaction.token = payload.token;
-	}
-	if (payload.data) {
-		transaction.data = payload.data;
-	}
-	if (payload.gasLimit) {
-		transaction.gasLimit = payload.gasLimit;
-	}
-	if (payload.nonce) {
-		transaction.nonce = payload.nonce;
-	}
-
-	if (operations && Array.isArray(operations)) {
-		const parsedOperations = operations
-			.map(parseTransactionOperation)
-			.filter((operation): operation is KeetaTransactionOperation => operation !== null);
-
-		if (parsedOperations.length > 0) {
-			transaction.operations = parsedOperations;
-		}
-	}
-
-	return (transaction);
+	const data = result.right;
+	return ({
+		to: data.to,
+		amount: data.amount,
+		from: data.from,
+		token: data.token,
+		data: data.data,
+		gasLimit: data.gasLimit,
+		nonce: data.nonce,
+		operations: data.operations as KeetaTransactionOperation[] | undefined
+	});
 }
 
 function parseTransactionRisk(value: unknown): TransactionRiskAssessment | null {
@@ -1960,10 +1916,10 @@ class WalletProviderHandler {
 					return;
 				}
 
-				const validation = BackgroundResponseSchema.safeParse(serialized);
-				if (!validation.success) {
+				const validation = Schema.decodeUnknownEither(BackgroundResponseSchema)(serialized);
+				if (Either.isLeft(validation)) {
 					secureLogger.error('Failed to validate serialized RPC response', {
-						issues: validation.error.issues
+						issues: validation.left
 					});
 					sendResponse({
 						id: message.id,
@@ -1971,8 +1927,7 @@ class WalletProviderHandler {
 					});
 					return;
 				}
-
-				sendResponse(validation.data);
+				sendResponse(validation.right);
 				return;
 			}
 
@@ -2435,8 +2390,8 @@ class WalletProviderHandler {
 			operations: PendingBuilderPublishRequest['operations'];
 			summary: PendingBuilderPublishRequest['summary'];
 		}> {
-		const validated = BuilderOperationsSchema.safeParse(operations);
-		if (!validated.success) {
+		const validatedResult = Schema.decodeUnknownEither(BuilderOperationsSchema)(operations);
+		if (Either.isLeft(validatedResult)) {
 			const error = new Error('Invalid builder operations payload');
 			Object.defineProperty(error, 'code', {
 				value: KETA_ERROR_CODES.UNKNOWN_ERROR,
@@ -2445,12 +2400,13 @@ class WalletProviderHandler {
 			throw (error);
 		}
 
-		const normalisedOperations = parseBuilderOperations(validated.data);
+		const validated = validatedResult.right;
+		const normalisedOperations = parseBuilderOperations(validated);
 		const warnings: BuilderSummaryWarning[] = [];
 
-		const sendSummary = parseBuilderSendSummary(validated.data);
-		const receiveSummary = parseBuilderReceiveSummary(validated.data);
-		const otherSummary = parseBuilderOtherSummary(validated.data);
+		const sendSummary = parseBuilderSendSummary(validated);
+		const receiveSummary = parseBuilderReceiveSummary(validated);
+		const otherSummary = parseBuilderOtherSummary(validated);
 
 		const metadataCache = new Map<string, BuilderTokenMetadata | null>();
 		const ensureTokenMetadata = async (
@@ -2517,7 +2473,7 @@ class WalletProviderHandler {
 			});
 		});
 
-		for (const operation of validated.data) {
+		for (const operation of validated) {
 			if (!isSupportedBuilderOperationType(operation.type)) {
 				addBuilderWarning(warnings, {
 					code: 'UNSUPPORTED_OPERATION',
@@ -2526,7 +2482,7 @@ class WalletProviderHandler {
 			}
 		}
 
-		const networkFee = await this.estimateBuilderNetworkFee(validated.data, warnings);
+		const networkFee = await this.estimateBuilderNetworkFee([...validated], warnings);
 
 		return ({
 			operations: normalisedOperations,
@@ -6102,14 +6058,14 @@ class WalletProviderHandler {
 			}
 
 			const data: unknown = await response.json();
-			const parsed = CoinGeckoSimplePriceResponseSchema.safeParse(data);
+			const parsed = Schema.decodeUnknownEither(CoinGeckoSimplePriceResponseSchema)(data);
 
-			if (!parsed.success) {
-				secureLogger.warn('Invalid CoinGecko price response', JSON.stringify(parsed.error));
+			if (Either.isLeft(parsed)) {
+				secureLogger.warn('Invalid CoinGecko price response', JSON.stringify(parsed.left));
 				return (null);
 			}
 
-			const priceData = parsed.data.keeta;
+			const priceData = parsed.right.keeta;
 
 			ktaPriceCache = {
 				usd: priceData.usd,
@@ -6690,16 +6646,18 @@ class WalletProviderHandler {
 	private parseCapabilityTokenSecret(secret: NormalisedStoredSecret): string | null {
 		const payloadBytes = fromBase64(secret.dataB64);
 		const decoded = capabilityTokenDecoder.decode(payloadBytes);
-		const parsed = safeParseJson(
-			decoded,
-			CapabilityTokenSecretSchema,
-			'WalletProviderHandler.parseCapabilityTokenSecret'
-		);
-		if (!parsed.success) {
+		let payloadData: unknown;
+		try {
+			payloadData = JSON.parse(decoded);
+		} catch {
 			return (null);
 		}
 
-		return (parsed.data.token);
+		const parsed = Schema.decodeUnknownEither(CapabilityTokenSecretSchema)(payloadData);
+		if (Either.isLeft(parsed)) {
+			return (null);
+		}
+		return (parsed.right.token);
 	}
 
 	private async storeCapabilityTokenSecret(secretKey: string, token: string): Promise<void> {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import { RuntimeMessagingUnavailableError, sendRuntimeMessage } from '~/lib/runtime-messaging';
 import type {
 	BuilderNetworkFeeSummary,
@@ -26,25 +26,30 @@ import type {
 import type { SerializedKeetaError } from '~/lib/wallet-provider';
 import type { ApprovalDecision } from '~/types/approvals';
 import { secureLogger } from '~/lib/secure-logger';
+import { PendingRequestBaseSchema } from '~/lib/dapp-request-schema';
 
 const PENDING_REQUESTS_UPDATE_MESSAGE = 'keeta:pending-requests-updated';
 const DEFAULT_DECIMAL_PLACES = 9;
 
-const DecimalPlacesSchema = z
-	.union([z.number(), z.string()])
-	.transform((value) => {
-		if (typeof value !== 'string') {
-			return (value);
-		}
+const DecimalPlacesSchema = Schema.transform(
+	Schema.Union(Schema.Number, Schema.String),
+	Schema.Number.pipe(Schema.int(), Schema.nonNegative()),
+	{
+		decode: (value: string | number) => {
+			if (typeof value === 'number') {
+				return (value);
+			}
 
-		const trimmed = value.trim();
-		if (!trimmed) {
-			return (Number.NaN);
-		}
+			const trimmed = value.trim();
+			if (!trimmed) {
+				return (Number.NaN);
+			}
 
-		return (Number(trimmed));
-	})
-	.pipe(z.number().int().min(0));
+			return (Number(trimmed));
+		},
+		encode: (n: number) => n
+	}
+);
 
 type PendingRequestsResponse = {
 	type: 'keeta:pending-requests';
@@ -67,41 +72,41 @@ type RuntimeMessageListener = (
 	sendResponse: (response?: unknown) => void,
 ) => void;
 
-const PendingRequestsResponseSchema = z.object({
-	type: z.literal('keeta:pending-requests'),
-	requests: z.array(z.unknown())
-}).loose();
+const PendingRequestsResponseSchema = Schema.Struct({
+	type: Schema.Literal('keeta:pending-requests'),
+	requests: Schema.Array(Schema.Unknown)
+});
 
-const RequestProcessedResponseSchema = z.object({
-	type: z.literal('keeta:request-processed'),
-	requestId: z.string()
-}).loose();
+const RequestProcessedResponseSchema = Schema.Struct({
+	type: Schema.Literal('keeta:request-processed'),
+	requestId: Schema.String
+});
 
-const ExtensionErrorResponseSchema = z.object({
-	type: z.literal('keeta:error'),
-	error: z.object({
-		message: z.string()
-	}).loose()
-}).loose();
+const ExtensionErrorResponseSchema = Schema.Struct({
+	type: Schema.Literal('keeta:error'),
+	error: Schema.Struct({
+		message: Schema.String
+	})
+});
 
-const PendingRequestsUpdateMessageSchema = z.object({
-	type: z.literal(PENDING_REQUESTS_UPDATE_MESSAGE)
-}).loose();
+const PendingRequestsUpdateMessageSchema = Schema.Struct({
+	type: Schema.Literal(PENDING_REQUESTS_UPDATE_MESSAGE)
+});
 
 const isObject = (value: unknown): value is { [key: string]: unknown } =>
 	typeof value === 'object' && value !== null;
 
 const isPendingRequestsResponse = (value: unknown): value is PendingRequestsResponse =>
-	PendingRequestsResponseSchema.safeParse(value).success;
+	Either.isRight(Schema.decodeUnknownEither(PendingRequestsResponseSchema)(value));
 
 const isRequestProcessedResponse = (value: unknown): value is RequestProcessedResponse =>
-	RequestProcessedResponseSchema.safeParse(value).success;
+	Either.isRight(Schema.decodeUnknownEither(RequestProcessedResponseSchema)(value));
 
 const isErrorResponse = (value: unknown): value is ExtensionErrorResponse =>
-	ExtensionErrorResponseSchema.safeParse(value).success;
+	Either.isRight(Schema.decodeUnknownEither(ExtensionErrorResponseSchema)(value));
 
 const isUpdateMessage = (value: unknown): boolean =>
-	PendingRequestsUpdateMessageSchema.safeParse(value).success;
+	Either.isRight(Schema.decodeUnknownEither(PendingRequestsUpdateMessageSchema)(value));
 
 const BUILDER_WARNING_CODES: BuilderSummaryWarning['code'][] = [
 	'TOKEN_METADATA_MISSING',
@@ -327,9 +332,9 @@ const parseCreateTokenRequest = (
 	const name = typeof value.name === 'string' && value.name.trim().length > 0 ? value.name : null;
 	const ticker = typeof value.ticker === 'string' ? value.ticker : '';
 	const decimalsValue = value.decimalPlaces;
-	const decimalPlacesResult = DecimalPlacesSchema.safeParse(decimalsValue);
+	const decimalPlacesResult = Schema.decodeUnknownEither(DecimalPlacesSchema)(decimalsValue);
 	const hasDecimalPlaces = Object.prototype.hasOwnProperty.call(value, 'decimalPlaces');
-	const decimalPlaces = decimalPlacesResult.success ? decimalPlacesResult.data : DEFAULT_DECIMAL_PLACES;
+	const decimalPlaces = Either.isRight(decimalPlacesResult) ? decimalPlacesResult.right : DEFAULT_DECIMAL_PLACES;
 
 	const initialSupply = typeof value.initialSupply === 'string'
 		? value.initialSupply
@@ -339,7 +344,7 @@ const parseCreateTokenRequest = (
 
 	const accessMode = typeof value.accessMode === 'string' ? value.accessMode : 'public';
 
-	if (!name || !initialSupply || (!decimalPlacesResult.success && hasDecimalPlaces)) {
+	if (!name || !initialSupply || (Either.isLeft(decimalPlacesResult) && hasDecimalPlaces)) {
 		return (null);
 	}
 
@@ -712,22 +717,14 @@ const parseBuilderPublishRequest = (
 	});
 };
 
-const PendingRequestBaseSchema = z.object({
-	id: z.string(),
-	origin: z.string(),
-	pageUrl: z.string().nullable().optional(),
-	createdAt: z.number(),
-	requestType: z.string()
-}).loose();
-
 const parsePendingRequest = (value: unknown): PendingDappRequest | null => {
-	const baseResult = PendingRequestBaseSchema.safeParse(value);
-	if (!baseResult.success) {
+	const baseResult = Schema.decodeUnknownEither(PendingRequestBaseSchema)(value);
+	if (Either.isLeft(baseResult)) {
 		secureLogger.warn('[PENDING_REQUESTS] Invalid pending request payload');
 		return (null);
 	}
 
-	const base = baseResult.data;
+	const base = baseResult.right;
 	const baseRecord: { [key: string]: unknown } = isObject(value) ? value : {};
 
 	const common = {
@@ -808,7 +805,7 @@ const parsePendingRequest = (value: unknown): PendingDappRequest | null => {
 	}
 
 	return (null);
-};
+}
 
 const normaliseRequests = (requests: unknown[]): PendingDappRequest[] =>
 	requests

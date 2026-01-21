@@ -1,6 +1,6 @@
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { applyBuilderPlan, buildUpdatePermissionsBundle } from '@keetanetwork/wallet-core';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 
 import { NetworkErrorHandler, retryNetworkOperation } from './network-error-handler';
 import { secureLogger } from './secure-logger';
@@ -17,14 +17,14 @@ export interface BlockedAccountRecord {
 
 const STORAGE_KEY = 'blocked-accounts';
 
-const BlockedAccountRecordSchema = z.object({
-	id: z.string(),
-	name: z.string(),
-	address: z.string(),
-	createdAt: z.number()
+const BlockedAccountRecordSchema = Schema.Struct({
+	id: Schema.String,
+	name: Schema.String,
+	address: Schema.String,
+	createdAt: Schema.Number
 });
 
-const BlockedAccountListSchema = z.array(BlockedAccountRecordSchema);
+const BlockedAccountListSchema = Schema.Array(BlockedAccountRecordSchema);
 
 /**
  * Block an account by revoking ACCESS permissions
@@ -134,19 +134,19 @@ export async function getBlockedAccounts(): Promise<BlockedAccountRecord[]> {
 		const rawValue = result[STORAGE_KEY];
 
 		if (rawValue === undefined) {
-			return([]);
+			return ([]);
 		}
 
-		const parsed = BlockedAccountListSchema.safeParse(rawValue);
-		if (!parsed.success) {
-			secureLogger.error('Failed to parse blocked accounts from storage', parsed.error);
-			return([]);
+		const parsed = Schema.validateEither(BlockedAccountListSchema)(rawValue);
+		if (Either.isLeft(parsed)) {
+			secureLogger.error('Failed to parse blocked accounts from storage', parsed.left);
+			return ([]);
 		}
 
-		return(parsed.data);
+		return ([...parsed.right]);
 	} catch (error) {
 		secureLogger.error('Failed to load blocked accounts', error);
-		return([]);
+		return ([]);
 	}
 }
 

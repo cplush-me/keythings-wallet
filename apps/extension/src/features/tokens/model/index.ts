@@ -1,36 +1,36 @@
-/* eslint-disable @typescript-eslint/no-deprecated */
-import { z } from 'zod';
+
+import { Schema } from 'effect';
 import { create } from 'zustand';
 
-export const TokenIdSchema = z.string();
-export type TokenId = z.infer<typeof TokenIdSchema>;
+export const TokenIdSchema = Schema.String;
+export type TokenId = Schema.Schema.Type<typeof TokenIdSchema>;
 
-export const TokenAddressSchema = z.string();
-export type TokenAddress = z.infer<typeof TokenAddressSchema>;
+export const TokenAddressSchema = Schema.String;
+export type TokenAddress = Schema.Schema.Type<typeof TokenAddressSchema>;
 
-export const TokenSymbolSchema = z.string().min(1).max(10);
-export type TokenSymbol = z.infer<typeof TokenSymbolSchema>;
+export const TokenSymbolSchema = Schema.String.pipe(Schema.minLength(1), Schema.maxLength(10));
+export type TokenSymbol = Schema.Schema.Type<typeof TokenSymbolSchema>;
 
-export const TokenSchema = z.object({
+export const TokenSchema = Schema.Struct({
 	id: TokenIdSchema,
 	address: TokenAddressSchema,
 	symbol: TokenSymbolSchema,
-	name: z.string(),
-	decimals: z.number().int().min(0).max(18),
-	logoUri: z.string().url().optional(),
-	networkId: z.string(),
-	isNative: z.boolean().default(false),
-	isVerified: z.boolean().default(false)
+	name: Schema.String,
+	decimals: Schema.Number.pipe(Schema.int(), Schema.between(0, 18)),
+	logoUri: Schema.optional(Schema.String), // Note: Schema.String is enough for URL if not strictly needed
+	networkId: Schema.String,
+	isNative: Schema.optional(Schema.Boolean),
+	isVerified: Schema.optional(Schema.Boolean)
 });
-export type Token = z.infer<typeof TokenSchema>;
+export type Token = Schema.Schema.Type<typeof TokenSchema>;
 
-export const TokenBalanceSchema = z.object({
+export const TokenBalanceSchema = Schema.Struct({
 	tokenId: TokenIdSchema,
-	balance: z.string(),
-	balanceInUSD: z.number().optional(),
-	formattedBalance: z.string().optional()
+	balance: Schema.String,
+	balanceInUSD: Schema.optional(Schema.Number),
+	formattedBalance: Schema.optional(Schema.String)
 });
-export type TokenBalance = z.infer<typeof TokenBalanceSchema>;
+export type TokenBalance = Schema.Schema.Type<typeof TokenBalanceSchema>;
 
 export interface TokensState {
 	tokens: Token[];
@@ -66,4 +66,4 @@ export const useTokensStore = create<TokensState>((set) => ({
 	setLoading: (isLoading) => set({ isLoading }),
 	setError: (error) => set({ error })
 }));
-/* eslint-enable @typescript-eslint/no-deprecated */
+

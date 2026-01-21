@@ -19,11 +19,15 @@ const mockSendMessage = vi.fn(
 	(_ignoreMessage: SessionControlRequest, _ignoreCallback: (response: SessionControlResponse | null | undefined) => void) => undefined
 );
 
-vi.stubGlobal('chrome', {
-	runtime: {
-		sendMessage: mockSendMessage,
-		get lastError() { return (runtimeLastError); }
-	}
+Object.defineProperty(globalThis, 'chrome', {
+	value: {
+		runtime: {
+			sendMessage: mockSendMessage,
+			get lastError() { return (runtimeLastError); }
+		}
+	},
+	writable: true,
+	configurable: true
 });
 
 // Mock dependencies
@@ -72,16 +76,20 @@ describe('session-manager', () => {
 	let sessionManager: SessionManager;
 
 	beforeEach(async () => {
-		vi.unstubAllGlobals();
+		// Reset mocks
 		mockSendMessage.mockReset();
 		runtimeLastError = undefined;
 
-		// Re-stub chrome global
-		vi.stubGlobal('chrome', {
-			runtime: {
-				sendMessage: mockSendMessage,
-				get lastError() { return (runtimeLastError); }
-			}
+		// Re-setup chrome global
+		Object.defineProperty(globalThis, 'chrome', {
+			value: {
+				runtime: {
+					sendMessage: mockSendMessage,
+					get lastError() { return (runtimeLastError); }
+				}
+			},
+			writable: true,
+			configurable: true
 		});
 
 		// By default, return a valid initial state so constructor doesn't hang or fail
@@ -124,7 +132,8 @@ describe('session-manager', () => {
 		const loadPromise = mod.sessionManager.waitForInitialLoad();
 
 		// Fast-forward past the retry delay
-		await vi.runAllTimersAsync();
+		vi.runAllTimers();
+		await new Promise(resolve => setTimeout(resolve, 0));
 		await loadPromise;
 
 		vi.useRealTimers();
@@ -468,7 +477,7 @@ describe('session-manager', () => {
 
 	describe('Error Handling & Edge Cases', () => {
 		it('handles chrome runtime undefined', async () => {
-			vi.stubGlobal('chrome', undefined);
+			Object.defineProperty(globalThis, 'chrome', { value: undefined, writable: true, configurable: true });
 			const result = await sessionManager.unlockSession('pw');
 			expect(result.success).toBe(false);
 			expect(result.error).toContain('runtime is unavailable');
@@ -505,7 +514,8 @@ describe('session-manager', () => {
 			const mod = await import('~/lib/session-manager');
 			const loadPromise = mod.sessionManager.waitForInitialLoad();
 
-			await vi.advanceTimersByTimeAsync(8000); // 1000ms is enough for 200*3
+			vi.advanceTimersByTime(8000); // 1000ms is enough for 200*3
+			await new Promise(resolve => setTimeout(resolve, 0));
 			await loadPromise;
 
 			vi.useRealTimers();

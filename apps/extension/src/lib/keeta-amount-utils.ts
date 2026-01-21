@@ -40,6 +40,7 @@ import baseTokenIconDataUrl from '../../../../icons/keeta-logo.jpg?inline';
 import { secureLogger } from './secure-logger';
 import { CoinGeckoSimplePriceResponseSchema } from './coingecko-schemas';
 import type { TokenFieldType } from '~/types/token';
+import { Schema, Either } from 'effect';
 
 export type MetadataRecord = WalletCoreMetadataRecord;
 
@@ -381,14 +382,14 @@ export async function fetchKtaPriceData(): Promise<KtaPriceData | null> {
 		}
 
 		const payload: unknown = await response.json();
-		const parsed = CoinGeckoSimplePriceResponseSchema.safeParse(payload);
+		const parsed = Schema.validateEither(CoinGeckoSimplePriceResponseSchema)(payload);
 
-		if (!parsed.success) {
-			secureLogger.warn('Invalid CoinGecko price payload for KTA data', JSON.stringify(parsed.error));
+		if (Either.isLeft(parsed)) {
+			secureLogger.warn('Invalid CoinGecko price payload for KTA data', JSON.stringify(parsed.left));
 			return (null);
 		}
 
-		const priceData = parsed.data.keeta;
+		const priceData = parsed.right.keeta;
 
 		return ({
 			price: priceData.usd,

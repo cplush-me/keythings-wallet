@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import { secureLogger } from './secure-logger';
 import { generateSecureIdentifier } from './secure-random';
 import { lib as AnchorLib, getDefaultResolverConfig } from '~/lib/platform/keeta-anchor';
@@ -31,14 +31,14 @@ type StoredResolversShape = {
 	[RESOLVERS_KEY]?: unknown;
 };
 
-const ResolverRecordSchema = z.object({
-	id: z.string().min(1),
-	name: z.string().min(1),
-	address: z.string().min(1),
-	tradeableTokens: z.array(z.string()).optional(),
-	note: z.string().optional(),
-	createdAt: z.string(),
-	updatedAt: z.string().optional()
+const ResolverRecordSchema = Schema.Struct({
+	id: Schema.String.pipe(Schema.minLength(1)),
+	name: Schema.String.pipe(Schema.minLength(1)),
+	address: Schema.String.pipe(Schema.minLength(1)),
+	tradeableTokens: Schema.optional(Schema.Array(Schema.String)),
+	note: Schema.optional(Schema.String),
+	createdAt: Schema.String,
+	updatedAt: Schema.optional(Schema.String)
 });
 
 const isChromeStorageAvailable = (): chrome.storage.LocalStorageArea | null => {
@@ -65,24 +65,24 @@ const readResolversRaw = async (): Promise<ResolverRecord[]> => {
 		const resolvers: ResolverRecord[] = [];
 
 		for (const entry of rawList) {
-			const parsed = ResolverRecordSchema.safeParse(entry);
-			if (!parsed.success) {
+			const parsed = Schema.validateEither(ResolverRecordSchema)(entry);
+			if (Either.isLeft(parsed)) {
 				continue;
 			}
 
-			const tradeableTokens = Array.isArray(parsed.data.tradeableTokens)
-				? parsed.data.tradeableTokens
+			const tradeableTokens = Array.isArray(parsed.right.tradeableTokens)
+				? parsed.right.tradeableTokens
 					.map((value) => (typeof value === 'string' ? value.trim() : ''))
 					.filter((value) => value.length > 0)
 				: undefined;
 
-			const noteRaw = parsed.data.note?.trim();
+			const noteRaw = parsed.right.note?.trim();
 			const note = noteRaw && noteRaw.length > 0 ? noteRaw : undefined;
 
 			const normalised: ResolverRecord = {
-				...parsed.data,
-				name: parsed.data.name.trim(),
-				address: parsed.data.address.trim(),
+				...parsed.right,
+				name: parsed.right.name.trim(),
+				address: parsed.right.address.trim(),
 				note,
 				tradeableTokens
 			};

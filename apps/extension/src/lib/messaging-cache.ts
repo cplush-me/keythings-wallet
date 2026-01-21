@@ -1,48 +1,44 @@
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import type { ConversationCacheDB, MessageCacheDB } from './db';
 import { db } from './db';
 
-const NetworkSchema = z.enum(['test', 'main']);
-const MessageStatusSchema = z.enum(['sending', 'sent', 'delivered', 'failed']);
+const NetworkSchema = Schema.Union(Schema.Literal('test'), Schema.Literal('main'));
+const MessageStatusSchema = Schema.Union(Schema.Literal('sending'), Schema.Literal('sent'), Schema.Literal('delivered'), Schema.Literal('failed'));
 
-export const MessageCacheSchema = z
-	.object({
-		txHash: z.string().min(1),
-		network: NetworkSchema,
-		participantAddress: z.string().min(1),
-		senderAddress: z.string().min(1),
-		content: z.string(),
-		timestamp: z.number().nonnegative(),
-		replyTo: z.string().min(1).optional(),
-		reaction: z.string().min(1).nullable().optional(),
-		isHidden: z.boolean().optional(),
-		pinnedAt: z.number().nonnegative().nullable().optional(),
-		isOwn: z.boolean(),
-		status: MessageStatusSchema,
-		isEncrypted: z.boolean().optional()
-	})
-	.strip();
+export const MessageCacheSchema = Schema.Struct({
+	txHash: Schema.String.pipe(Schema.minLength(1)),
+	network: NetworkSchema,
+	participantAddress: Schema.String.pipe(Schema.minLength(1)),
+	senderAddress: Schema.String.pipe(Schema.minLength(1)),
+	content: Schema.String,
+	timestamp: Schema.Number.pipe(Schema.greaterThanOrEqualTo(0)),
+	replyTo: Schema.optional(Schema.String.pipe(Schema.minLength(1))),
+	reaction: Schema.optional(Schema.Union(Schema.String.pipe(Schema.minLength(1)), Schema.Null)),
+	isHidden: Schema.optional(Schema.Boolean),
+	pinnedAt: Schema.optional(Schema.Union(Schema.Number.pipe(Schema.greaterThanOrEqualTo(0)), Schema.Null)),
+	isOwn: Schema.Boolean,
+	status: MessageStatusSchema,
+	isEncrypted: Schema.optional(Schema.Boolean)
+});
 
-export const ConversationCacheSchema = z
-	.object({
-		network: NetworkSchema,
-		participantAddress: z.string().min(1),
-		participantName: z.string().min(1).optional(),
-		lastMessage: z.string(),
-		lastTimestamp: z.number().nonnegative(),
-		unreadCount: z.number().int().nonnegative(),
-		updatedAt: z.number().nonnegative()
-	})
-	.strip();
+export const ConversationCacheSchema = Schema.Struct({
+	network: NetworkSchema,
+	participantAddress: Schema.String.pipe(Schema.minLength(1)),
+	participantName: Schema.optional(Schema.String.pipe(Schema.minLength(1))),
+	lastMessage: Schema.String,
+	lastTimestamp: Schema.Number.pipe(Schema.greaterThanOrEqualTo(0)),
+	unreadCount: Schema.Number.pipe(Schema.int(), Schema.greaterThanOrEqualTo(0)),
+	updatedAt: Schema.Number.pipe(Schema.greaterThanOrEqualTo(0))
+});
 
 const parseMessageCacheEntry = (value: unknown): MessageCacheDB | null => {
-	const parsed = MessageCacheSchema.safeParse(value);
-	return (parsed.success ? parsed.data : null);
+	const parsed = Schema.decodeUnknownEither(MessageCacheSchema)(value);
+	return (Either.isRight(parsed) ? parsed.right : null);
 };
 
 const parseConversationCacheEntry = (value: unknown): ConversationCacheDB | null => {
-	const parsed = ConversationCacheSchema.safeParse(value);
-	return (parsed.success ? parsed.data : null);
+	const parsed = Schema.decodeUnknownEither(ConversationCacheSchema)(value);
+	return (Either.isRight(parsed) ? parsed.right : null);
 };
 
 export const safeParseMessageCacheEntries = (values: unknown[]): MessageCacheDB[] =>

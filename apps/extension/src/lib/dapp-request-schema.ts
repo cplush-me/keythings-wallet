@@ -1,198 +1,254 @@
-import { z } from '~/lib/zod-config';
+import { Schema } from 'effect';
 
-const TransactionRiskAssessmentSchema = z.object({
-	level: z.enum(['low', 'medium', 'high']),
-	message: z.string()
-}).loose();
+const TransactionRiskAssessmentSchema = Schema.Struct({
+	level: Schema.Union(Schema.Literal('low'), Schema.Literal('medium'), Schema.Literal('high')),
+	message: Schema.String
+});
 
-const KeetaTransactionOperationSchema = z.object({
-	type: z.string().min(1),
-	tokenAddress: z.string().optional(),
-	amount: z.string().optional(),
-	info: z.record(z.string(), z.unknown()).optional()
-}).loose();
+const KeetaTransactionOperationSchema = Schema.Struct({
+	type: Schema.String.pipe(Schema.minLength(1)),
+	tokenAddress: Schema.optional(Schema.String),
+	amount: Schema.optional(Schema.String),
+	info: Schema.optional(Schema.Record({ key: Schema.String, value: Schema.Unknown }))
+});
 
-const KeetaTransactionSchema = z.object({
-	to: z.string().min(1),
-	from: z.string().optional(),
-	amount: z.string().min(1),
-	token: z.string().optional(),
-	data: z.string().optional(),
-	gasLimit: z.string().optional(),
-	nonce: z.string().optional(),
-	operations: z.array(KeetaTransactionOperationSchema).optional()
-}).loose();
+const KeetaTransactionSchema = Schema.Struct({
+	to: Schema.String.pipe(Schema.minLength(1)),
+	from: Schema.optional(Schema.String),
+	amount: Schema.String.pipe(Schema.minLength(1)),
+	token: Schema.optional(Schema.String),
+	data: Schema.optional(Schema.String),
+	gasLimit: Schema.optional(Schema.String),
+	nonce: Schema.optional(Schema.String),
+	operations: Schema.optional(Schema.Array(KeetaTransactionOperationSchema))
+});
 
-const TokenMetadataSchema = z.object({
-	decimalPlaces: z.number(),
-	fieldType: z.literal('decimalPlaces').default('decimalPlaces'),
-	name: z.string(),
-	ticker: z.string(),
-	fullMetadata: z.string().optional(),
-	metadata: z.string().nullable().optional()
-}).loose();
+const TokenMetadataSchema = Schema.Struct({
+	decimalPlaces: Schema.Number,
+	fieldType: Schema.optional(Schema.Literal('decimalPlaces')),
+	name: Schema.String,
+	ticker: Schema.String,
+	fullMetadata: Schema.optional(Schema.String),
+	metadata: Schema.optional(Schema.NullOr(Schema.String))
+});
 
-const BuilderTransferSummarySchema = z.object({
-	id: z.number(),
-	type: z.enum(['send', 'receive']),
-	amount: z.string(),
-	token: z.string().optional(),
-	from: z.string().nullable().optional(),
-	to: z.string().nullable().optional(),
-	tokenMetadata: TokenMetadataSchema.nullable().optional()
-}).loose();
+const BuilderTransferSummarySchema = Schema.Struct({
+	id: Schema.Number,
+	type: Schema.Union(Schema.Literal('send'), Schema.Literal('receive')),
+	amount: Schema.String,
+	token: Schema.optional(Schema.String),
+	from: Schema.optional(Schema.NullOr(Schema.String)),
+	to: Schema.optional(Schema.NullOr(Schema.String)),
+	tokenMetadata: Schema.optional(Schema.NullOr(TokenMetadataSchema))
+});
 
-const BuilderNetworkFeeSummarySchema = z.object({
-	amount: z.string(),
-	formatted: z.string(),
-	token: z.string().nullable(),
-	decimalPlaces: z.number(),
-	fieldType: z.literal('decimalPlaces').default('decimalPlaces'),
-	ticker: z.string()
-}).loose();
+const DecimalPlacesSchema = Schema.transform(
+	Schema.Union(Schema.Number, Schema.String),
+	Schema.Number.pipe(Schema.int(), Schema.nonNegative()),
+	{
+		decode: (value: string | number) => {
+			if (typeof value === 'number') {
+				return (value);
+			}
 
-const BuilderWarningCodeSchema = z.enum([
-	'TOKEN_METADATA_MISSING',
-	'TOKEN_METADATA_MALFORMED',
-	'UNSUPPORTED_OPERATION',
-	'FEE_ESTIMATION_FAILED'
-]);
+			const trimmed = value.trim();
+			if (!trimmed) {
+				return (Number.NaN);
+			}
 
-const BuilderSummaryWarningSchema = z.object({
+			return (Number(trimmed));
+		},
+		encode: (n: number) => n
+	}
+);
+
+const BuilderNetworkFeeSummarySchema = Schema.Struct({
+	amount: Schema.String,
+	formatted: Schema.String,
+	token: Schema.NullOr(Schema.String),
+	decimalPlaces: Schema.Number,
+	fieldType: Schema.optional(Schema.Literal('decimalPlaces')),
+	ticker: Schema.String
+});
+
+const BuilderWarningCodeSchema = Schema.Union(
+	Schema.Literal('TOKEN_METADATA_MISSING'),
+	Schema.Literal('TOKEN_METADATA_MALFORMED'),
+	Schema.Literal('UNSUPPORTED_OPERATION'),
+	Schema.Literal('FEE_ESTIMATION_FAILED')
+);
+
+const BuilderSummaryWarningSchema = Schema.Struct({
 	code: BuilderWarningCodeSchema,
-	message: z.string(),
-	token: z.string().optional()
-}).loose();
-
-const BuilderOperationSchema = z.object({
-	type: z.string().min(1),
-	to: z.string().optional(),
-	amount: z.string().optional(),
-	token: z.string().optional()
-}).loose();
-
-const BuilderSendOperationSchema = z.object({
-	to: z.string(),
-	amount: z.string(),
-	token: z.string().optional(),
-	tokenMetadata: TokenMetadataSchema.nullable().optional()
-}).loose();
-
-const BuilderReceiveOperationSchema = z.object({
-	from: z.string(),
-	amount: z.string(),
-	token: z.string().optional(),
-	tokenMetadata: TokenMetadataSchema.nullable().optional(),
-	to: z.string().optional()
-}).loose();
-
-const BuilderOtherOperationSchema = z.object({
-	type: z.string(),
-	description: z.string()
-}).loose();
-
-const BuilderPublishSummarySchema = z.object({
-	hasSendOperations: z.boolean().default(false),
-	hasReceiveOperations: z.boolean().default(false),
-	totalOperations: z.number().default(0),
-	sendOperations: z.array(BuilderSendOperationSchema).default([]),
-	receiveOperations: z.array(BuilderReceiveOperationSchema).default([]),
-	otherOperations: z.array(BuilderOtherOperationSchema).default([]),
-	transfers: z.array(BuilderTransferSummarySchema).default([]),
-	networkFee: BuilderNetworkFeeSummarySchema.nullable().default(null),
-	warnings: z.array(BuilderSummaryWarningSchema).default([])
-}).loose();
-
-const PendingRequestBaseSchema = z.object({
-	id: z.string().min(1),
-	origin: z.string().min(1),
-	pageUrl: z.string().nullable().default(null),
-	createdAt: z.number(),
-	requestType: z.string()
-}).loose();
-
-const PendingTransactionRequestSchema = PendingRequestBaseSchema.extend({
-	requestType: z.literal('transaction'),
-	transaction: KeetaTransactionSchema,
-	risk: TransactionRiskAssessmentSchema.nullable().optional()
+	message: Schema.String,
+	token: Schema.optional(Schema.String)
 });
 
-const PendingSignMessageRequestSchema = PendingRequestBaseSchema.extend({
-	requestType: z.literal('signMessage'),
-	message: z.string()
+const BuilderOperationSchema = Schema.Struct({
+	type: Schema.String.pipe(Schema.minLength(1)),
+	to: Schema.optional(Schema.String),
+	amount: Schema.optional(Schema.String),
+	token: Schema.optional(Schema.String)
 });
 
-const PendingSendTokensRequestSchema = PendingRequestBaseSchema.extend({
-	requestType: z.literal('sendTokens'),
-	recipient: z.string(),
-	amount: z.string(),
-	token: z.string()
+const BuilderSendOperationSchema = Schema.Struct({
+	to: Schema.String,
+	amount: Schema.String,
+	token: Schema.optional(Schema.String),
+	tokenMetadata: Schema.optional(Schema.NullOr(TokenMetadataSchema))
 });
 
-const PendingReceiveTokensRequestSchema = PendingRequestBaseSchema.extend({
-	requestType: z.literal('receiveTokens'),
-	sender: z.string(),
-	amount: z.string(),
-	token: z.string()
+const BuilderReceiveOperationSchema = Schema.Struct({
+	from: Schema.String,
+	amount: Schema.String,
+	token: Schema.optional(Schema.String),
+	tokenMetadata: Schema.optional(Schema.NullOr(TokenMetadataSchema)),
+	to: Schema.optional(Schema.String)
 });
 
-const PendingCreateTokenRequestSchema = PendingRequestBaseSchema.extend({
-	requestType: z.literal('createToken'),
-	name: z.string(),
-	ticker: z.string(),
-	decimalPlaces: z.number(),
-	initialSupply: z.string(),
-	accessMode: z.string()
+const BuilderOtherOperationSchema = Schema.Struct({
+	type: Schema.String,
+	description: Schema.String
 });
 
-const PendingModifyTokenSupplyRequestSchema = PendingRequestBaseSchema.extend({
-	requestType: z.literal('modifyTokenSupply'),
-	tokenAddress: z.string(),
-	amount: z.string(),
-	operation: z.string()
+const BuilderPublishSummarySchema = Schema.Struct({
+	hasSendOperations: Schema.optional(Schema.Boolean),
+	hasReceiveOperations: Schema.optional(Schema.Boolean),
+	totalOperations: Schema.optional(Schema.Number),
+	sendOperations: Schema.optional(Schema.Array(BuilderSendOperationSchema)),
+	receiveOperations: Schema.optional(Schema.Array(BuilderReceiveOperationSchema)),
+	otherOperations: Schema.optional(Schema.Array(BuilderOtherOperationSchema)),
+	transfers: Schema.optional(Schema.Array(BuilderTransferSummarySchema)),
+	networkFee: Schema.optional(Schema.NullOr(BuilderNetworkFeeSummarySchema)),
+	warnings: Schema.optional(Schema.Array(BuilderSummaryWarningSchema))
 });
 
-const PendingModifyTokenBalanceRequestSchema = PendingRequestBaseSchema.extend({
-	requestType: z.literal('modifyTokenBalance'),
-	account: z.string(),
-	amount: z.string(),
-	tokenAddress: z.string()
+export const PendingRequestBaseSchema = Schema.Struct({
+	id: Schema.String.pipe(Schema.minLength(1)),
+	origin: Schema.String.pipe(Schema.minLength(1)),
+	pageUrl: Schema.optional(Schema.NullOr(Schema.String)),
+	createdAt: Schema.Number,
+	requestType: Schema.String
 });
 
-const PendingUpdatePermissionsRequestSchema = PendingRequestBaseSchema.extend({
-	requestType: z.literal('updatePermissions'),
-	account: z.string(),
-	permissions: z.array(z.string()),
-	target: z.string().optional()
-});
+const PendingTransactionRequestSchema = Schema.extend(
+	PendingRequestBaseSchema,
+	Schema.Struct({
+		requestType: Schema.Literal('transaction'),
+		transaction: KeetaTransactionSchema,
+		risk: Schema.optional(Schema.NullOr(TransactionRiskAssessmentSchema))
+	})
+);
 
-const PendingSetInfoRequestSchema = PendingRequestBaseSchema.extend({
-	requestType: z.literal('setInfo'),
-	info: z.record(z.string(), z.unknown()),
-	account: z.string()
-});
+const PendingSignMessageRequestSchema = Schema.extend(
+	PendingRequestBaseSchema,
+	Schema.Struct({
+		requestType: Schema.Literal('signMessage'),
+		message: Schema.String
+	})
+);
 
-const PendingCreateStorageAccountRequestSchema = PendingRequestBaseSchema.extend({
-	requestType: z.literal('createStorageAccount'),
-	name: z.string(),
-	description: z.string(),
-	metadata: z.string(),
-	permissions: z.array(z.string())
-});
+const PendingSendTokensRequestSchema = Schema.extend(
+	PendingRequestBaseSchema,
+	Schema.Struct({
+		requestType: Schema.Literal('sendTokens'),
+		recipient: Schema.String,
+		amount: Schema.String,
+		token: Schema.String
+	})
+);
 
-const PendingSwitchNetworkRequestSchema = PendingRequestBaseSchema.extend({
-	requestType: z.literal('switchNetwork'),
-	network: z.enum(['test', 'main']),
-	chainId: z.string()
-});
+const PendingReceiveTokensRequestSchema = Schema.extend(
+	PendingRequestBaseSchema,
+	Schema.Struct({
+		requestType: Schema.Literal('receiveTokens'),
+		sender: Schema.String,
+		amount: Schema.String,
+		token: Schema.String
+	})
+);
 
-const PendingBuilderPublishRequestSchema = PendingRequestBaseSchema.extend({
-	requestType: z.literal('builderPublish'),
-	operations: z.array(BuilderOperationSchema),
-	summary: BuilderPublishSummarySchema
-});
+const PendingCreateTokenRequestSchema = Schema.extend(
+	PendingRequestBaseSchema,
+	Schema.Struct({
+		requestType: Schema.Literal('createToken'),
+		name: Schema.String,
+		ticker: Schema.String,
+		decimalPlaces: Schema.Number,
+		initialSupply: Schema.String,
+		accessMode: Schema.String
+	})
+);
 
-export const PendingDappRequestSchema = z.union([
+const PendingModifyTokenSupplyRequestSchema = Schema.extend(
+	PendingRequestBaseSchema,
+	Schema.Struct({
+		requestType: Schema.Literal('modifyTokenSupply'),
+		tokenAddress: Schema.String,
+		amount: Schema.String,
+		operation: Schema.String
+	})
+);
+
+const PendingModifyTokenBalanceRequestSchema = Schema.extend(
+	PendingRequestBaseSchema,
+	Schema.Struct({
+		requestType: Schema.Literal('modifyTokenBalance'),
+		account: Schema.String,
+		amount: Schema.String,
+		tokenAddress: Schema.String
+	})
+);
+
+const PendingUpdatePermissionsRequestSchema = Schema.extend(
+	PendingRequestBaseSchema,
+	Schema.Struct({
+		requestType: Schema.Literal('updatePermissions'),
+		account: Schema.String,
+		permissions: Schema.Array(Schema.String),
+		target: Schema.optional(Schema.String)
+	})
+);
+
+const PendingSetInfoRequestSchema = Schema.extend(
+	PendingRequestBaseSchema,
+	Schema.Struct({
+		requestType: Schema.Literal('setInfo'),
+		info: Schema.Record({ key: Schema.String, value: Schema.Unknown }),
+		account: Schema.String
+	})
+);
+
+const PendingCreateStorageAccountRequestSchema = Schema.extend(
+	PendingRequestBaseSchema,
+	Schema.Struct({
+		requestType: Schema.Literal('createStorageAccount'),
+		name: Schema.String,
+		description: Schema.String,
+		metadata: Schema.String,
+		permissions: Schema.Array(Schema.String)
+	})
+);
+
+const PendingSwitchNetworkRequestSchema = Schema.extend(
+	PendingRequestBaseSchema,
+	Schema.Struct({
+		requestType: Schema.Literal('switchNetwork'),
+		network: Schema.Union(Schema.Literal('test'), Schema.Literal('main')),
+		chainId: Schema.String
+	})
+);
+
+const PendingBuilderPublishRequestSchema = Schema.extend(
+	PendingRequestBaseSchema,
+	Schema.Struct({
+		requestType: Schema.Literal('builderPublish'),
+		operations: Schema.Array(BuilderOperationSchema),
+		summary: BuilderPublishSummarySchema
+	})
+);
+
+export const PendingDappRequestSchema = Schema.Union(
 	PendingTransactionRequestSchema,
 	PendingSignMessageRequestSchema,
 	PendingSendTokensRequestSchema,
@@ -205,4 +261,6 @@ export const PendingDappRequestSchema = z.union([
 	PendingCreateStorageAccountRequestSchema,
 	PendingSwitchNetworkRequestSchema,
 	PendingBuilderPublishRequestSchema
-]);
+);
+
+export type PendingDappRequest = Schema.Schema.Type<typeof PendingDappRequestSchema>;

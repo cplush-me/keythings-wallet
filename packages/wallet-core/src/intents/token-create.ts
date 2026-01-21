@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 
 import { Account, toPermissionFlagNames, type PermissionFlagNames } from '../keeta-sdk.js';
 import { METADATA_CHAR_LIMIT } from '../token/metadata-budget.js';
@@ -49,11 +49,13 @@ export type BuildTokenCreateInput = {
 	icon?: TokenCreateIcon;
 };
 
-const AccessModeSchema = z.enum(['private', 'public']);
+const AccessModeSchema = Schema.Union(Schema.Literal('private'), Schema.Literal('public'));
 
-const DecimalPlacesSchema = z.number().int().min(0).max(100);
+const DecimalPlacesSchema = Schema.Number.pipe(Schema.int(), Schema.greaterThanOrEqualTo(0), Schema.lessThanOrEqualTo(100));
 
-const AmountStringSchema = z.string().regex(/^\d+$/, 'Amount must be a base-10 integer string');
+const AmountStringSchema = Schema.String.pipe(
+	Schema.pattern(/^\d+$/, { message: () => 'Amount must be a base-10 integer string' })
+);
 
 const parseDataUrl = (value: string): { base64: string; mimeType: string } | null => {
 	if (!value.startsWith('data:')) {
@@ -130,13 +132,13 @@ export function buildTokenCreateBundle(input: BuildTokenCreateInput): {
 		throw (new Error('Token ticker is required'));
 	}
 
-	const decimalPlaces = DecimalPlacesSchema.safeParse(input.decimalPlaces ?? 9);
-	if (!decimalPlaces.success) {
+	const decimalPlacesResult = Schema.decodeUnknownEither(DecimalPlacesSchema)(input.decimalPlaces ?? 9);
+	if (Either.isLeft(decimalPlacesResult)) {
 		throw (new Error('Invalid decimal places'));
 	}
 
-	const accessModeParsed = AccessModeSchema.safeParse(input.accessMode ?? 'public');
-	if (!accessModeParsed.success) {
+	const accessModeResult = Schema.decodeUnknownEither(AccessModeSchema)(input.accessMode ?? 'public');
+	if (Either.isLeft(accessModeResult)) {
 		throw (new Error('Invalid access mode'));
 	}
 
@@ -145,8 +147,8 @@ export function buildTokenCreateBundle(input: BuildTokenCreateInput): {
 	}
 
 	const initialSupply = input.initialSupply.toString();
-	const amountParsed = AmountStringSchema.safeParse(initialSupply);
-	if (!amountParsed.success) {
+	const amountResult = Schema.decodeUnknownEither(AmountStringSchema)(initialSupply);
+	if (Either.isLeft(amountResult)) {
 		throw (new Error('Initial supply is invalid'));
 	}
 
@@ -163,15 +165,15 @@ export function buildTokenCreateBundle(input: BuildTokenCreateInput): {
 	const { metadata, metadataBase64, metadataSize } = buildTokenMetadata({
 		name,
 		ticker: tickerRaw,
-		decimalPlaces: decimalPlaces.data,
-		accessMode: accessModeParsed.data,
+		decimalPlaces: decimalPlacesResult.right,
+		accessMode: accessModeResult.right,
 		icon: input.icon
 	});
 
 	const emptyPermissions: PermissionFlagNames = [];
 	const accessPermissions: PermissionFlagNames = ['ACCESS'];
 
-	const defaultPermissionInput: PermissionFlagNames = accessModeParsed.data === 'private'
+	const defaultPermissionInput: PermissionFlagNames = accessModeResult.right === 'private'
 		? emptyPermissions
 		: (toPermissionFlagNames(['ACCESS']) ?? accessPermissions);
 
@@ -193,8 +195,8 @@ export function buildTokenCreateBundle(input: BuildTokenCreateInput): {
 		kind: 'tokenCreate',
 		name,
 		ticker: tickerRaw,
-		decimalPlaces: decimalPlaces.data,
-		accessMode: accessModeParsed.data,
+		decimalPlaces: decimalPlacesResult.right,
+		accessMode: accessModeResult.right,
 		initialSupply,
 		adminAddress,
 		metadata,
