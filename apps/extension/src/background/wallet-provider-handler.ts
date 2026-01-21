@@ -379,8 +379,13 @@ const isBuilderWarningCode = (value: unknown): value is BuilderWarningCode =>
 	typeof value === 'string' && BUILDER_WARNING_CODES.some((code) => code === value);
 
 const BuilderOperationSchema = Schema.Struct({
-	type: Schema.String.pipe(Schema.minLength(1))
-});
+	type: Schema.String.pipe(Schema.minLength(1)),
+	to: Schema.optional(Schema.Unknown),
+	amount: Schema.optional(Schema.Unknown),
+	token: Schema.optional(Schema.Unknown)
+}).pipe(
+	Schema.extend(Schema.Record({ key: Schema.String, value: Schema.Unknown }))
+);
 
 const BuilderOperationsSchema = Schema.Array(BuilderOperationSchema).pipe(Schema.filter((a: readonly unknown[]) => a.length <= BUILDER_MAX_OPERATION_COUNT));
 
@@ -2392,7 +2397,7 @@ class WalletProviderHandler {
 		}> {
 		const validatedResult = Schema.decodeUnknownEither(BuilderOperationsSchema)(operations);
 		if (Either.isLeft(validatedResult)) {
-			const error = new Error('Invalid builder operations payload');
+			const error = new Error(`Invalid builder operations payload: ${JSON.stringify(validatedResult.left)}`);
 			Object.defineProperty(error, 'code', {
 				value: KETA_ERROR_CODES.UNKNOWN_ERROR,
 				enumerable: true

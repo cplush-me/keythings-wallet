@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckCircle2, HardDrive, Loader2 } from 'lucide-react';
-import { z } from 'zod';
+import { Schema, Either, ParseResult } from 'effect';
 import { Button, Checkbox, Input } from '@keythings/extension-ui';
 import { useUserClient } from '~/lib/use-user-client';
 import { useMountedRef } from '~/lib/use-mounted-ref';
@@ -12,25 +12,19 @@ import { formatTokenAmountWithCommas } from '~/lib/keeta-amount-utils';
 import { useBaseTokenInfo } from '~/lib/token-service';
 import './styles/pages/create-storage.css';
 
-const StoragePermissionSchema = z.enum(['ACCESS', 'STORAGE_DEPOSIT', 'STORAGE_CAN_HOLD']);
+const StoragePermissionSchema = Schema.Union(
+	Schema.Literal('ACCESS'),
+	Schema.Literal('STORAGE_DEPOSIT'),
+	Schema.Literal('STORAGE_CAN_HOLD')
+);
 
-type StoragePermission = z.infer<typeof StoragePermissionSchema>;
+type StoragePermission = Schema.Schema.Type<typeof StoragePermissionSchema>;
 
-const CreateStorageFormSchema = z.object({
-	name: z.string().trim().min(1, 'Storage name is required.').max(120, 'Storage name is too long.'),
-	description: z
-		.string()
-		.trim()
-		.max(280, 'Description must be 280 characters or less.')
-		.optional()
-		.transform((value) => (value && value.length > 0 ? value : undefined)),
-	metadata: z
-		.string()
-		.trim()
-		.max(1024, 'Metadata must be 1024 characters or less.')
-		.optional()
-		.transform((value) => (value && value.length > 0 ? value : undefined)),
-	permissions: z.array(StoragePermissionSchema).min(1, 'Select at least one permission.')
+const CreateStorageFormSchema = Schema.Struct({
+	name: Schema.String.pipe(Schema.minLength(1, { message: () => 'Storage name is required.' }), Schema.maxLength(120, { message: () => 'Storage name is too long.' })),
+	description: Schema.optional(Schema.String.pipe(Schema.maxLength(280, { message: () => 'Description must be 280 characters or less.' }))),
+	metadata: Schema.optional(Schema.String.pipe(Schema.maxLength(1024, { message: () => 'Metadata must be 1024 characters or less.' }))),
+	permissions: Schema.Array(StoragePermissionSchema).pipe(Schema.filter((arr) => arr.length > 0, { message: () => 'Select at least one permission.' }))
 });
 
 type CreateStorageFormState = {
@@ -143,16 +137,17 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 			setCreatedAddress(null);
 			setErrors({});
 
-			const validationResult = CreateStorageFormSchema.safeParse({
+			const validationResult = Schema.validateEither(CreateStorageFormSchema)({
 				name: formState.name,
 				description: formState.description,
 				metadata: formState.metadata,
 				permissions: selectedPermissions
 			});
 
-			if (!validationResult.success) {
+			if (Either.isLeft(validationResult)) {
 				const nextErrors: FormErrors = {};
-				for (const issue of validationResult.error.issues) {
+				const issues = ParseResult.ArrayFormatter.formatIssueSync(validationResult.left.issue);
+				for (const issue of issues) {
 					const field = issue.path[0];
 					if (field === 'name' || field === 'description' || field === 'metadata' || field === 'permissions') {
 						nextErrors[field] = issue.message;
@@ -170,15 +165,15 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 			setIsSubmitting(true);
 
 			try {
-				const { name, description, metadata, permissions } = validationResult.data;
+				const { name, description, metadata, permissions } = validationResult.right;
 				const hasPublicAccess = permissions.includes('ACCESS');
-				const effectivePermissions: StoragePermission[] = hasPublicAccess ? permissions : [];
+				const effectivePermissions: readonly StoragePermission[] = hasPublicAccess ? permissions : [];
 				const storageAddress = await createStorageAccount({
 					client,
 					name,
 					description: description ?? '',
 					metadata: metadata ?? '',
-					permissions: effectivePermissions
+					permissions: [...effectivePermissions]
 				});
 
 				secureLogger.info('Storage account created', { storageAddress });

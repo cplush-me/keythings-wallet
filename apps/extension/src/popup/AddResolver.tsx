@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Loader2, Plus, Server } from 'lucide-react';
 import { Button, Input, Textarea } from '@keythings/extension-ui';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
-import { z } from 'zod';
+import { Schema, Either, ParseResult } from 'effect';
 import { secureLogger } from '~/lib/secure-logger';
 import { addResolver, type ResolverRecord } from '~/lib/resolvers';
 import {
@@ -31,28 +31,27 @@ const defaultFormState = (initialAddress?: string | null): ResolverFormState => 
 	tokens: ''
 });
 
-const KeetaAddressSchema = z
-	.string()
-	.trim()
-	.min(1, 'Address is required.')
-	.superRefine((value, ctx) => {
+const KeetaAddressSchema = Schema.String.pipe(
+	Schema.minLength(1, { message: () => 'Address is required.' }),
+	Schema.filter((value) => {
+		const trimmed = value.trim();
+		if (trimmed.length === 0) return false;
 		try {
-			KeetaNet.lib.Account.fromPublicKeyString(value);
+			KeetaNet.lib.Account.fromPublicKeyString(trimmed);
+			return true;
 		} catch {
-			ctx.addIssue({
-				code: z.ZodIssueCode.custom,
-				message: 'Enter a valid Keeta public address.'
-			});
+			return false;
 		}
-	});
+	}, { message: () => 'Enter a valid Keeta public address.' })
+);
 
-const ResolverFormSchema = z.object({
-	name: z.string().trim().min(1, 'Name is required.'),
-	address: z.string().trim().min(1, 'Address is required.'),
-	tokens: z.string().optional()
+const ResolverFormSchema = Schema.Struct({
+	name: Schema.String.pipe(Schema.minLength(1, { message: () => 'Name is required.' })),
+	address: Schema.String.pipe(Schema.minLength(1, { message: () => 'Address is required.' })),
+	tokens: Schema.optional(Schema.String)
 });
 
-type ResolverFormInput = z.infer<typeof ResolverFormSchema>;
+type ResolverFormInput = Schema.Schema.Type<typeof ResolverFormSchema>;
 
 const splitTokenList = (value: string): string[] =>
 	value
@@ -61,11 +60,12 @@ const splitTokenList = (value: string): string[] =>
 		.filter((entry) => entry.length > 0);
 
 const validateResolverForm = (state: ResolverFormState): ResolverFormErrors => {
-	const result = ResolverFormSchema.safeParse(state as ResolverFormInput);
+	const result = Schema.validateEither(ResolverFormSchema)(state as ResolverFormInput);
 	const newErrors: ResolverFormErrors = {};
 
-	if (!result.success) {
-		for (const issue of result.error.issues) {
+	if (Either.isLeft(result)) {
+		const issues = ParseResult.ArrayFormatter.formatIssueSync(result.left.issue);
+		for (const issue of issues) {
 			const field = issue.path[0];
 			if (field === 'name' || field === 'address' || field === 'tokens') {
 				if (!newErrors[field]) {
@@ -76,21 +76,21 @@ const validateResolverForm = (state: ResolverFormState): ResolverFormErrors => {
 		return newErrors;
 	}
 
-	const { address, tokens } = result.data;
-	const addressResult = KeetaAddressSchema.safeParse(address);
-	if (!addressResult.success) {
-		newErrors.address =
-			addressResult.error.issues[0]?.message ?? 'Enter a valid Keeta public address.';
+	const { address, tokens } = result.right;
+	const addressResult = Schema.validateEither(KeetaAddressSchema)(address);
+	if (Either.isLeft(addressResult)) {
+		const issues = ParseResult.ArrayFormatter.formatIssueSync(addressResult.left.issue);
+		newErrors.address = issues[0]?.message ?? 'Enter a valid Keeta public address.';
 	}
 
 	if (tokens && tokens.trim().length > 0) {
 		const entries = splitTokenList(tokens);
 		for (let index = 0; index < entries.length; index += 1) {
-			const tokenResult = KeetaAddressSchema.safeParse(entries[index]);
-			if (!tokenResult.success) {
-				newErrors.tokens =
-					tokenResult.error.issues[0]?.message ??
-					`Enter a valid Keeta token address on line ${index + 1}.`;
+			const tokenResult = Schema.validateEither(KeetaAddressSchema)(entries[index]);
+			if (Either.isLeft(tokenResult)) {
+				const issues = ParseResult.ArrayFormatter.formatIssueSync(tokenResult.left.issue);
+				newErrors.address =
+					issues[0]?.message ?? `Enter a valid Keeta token address on line ${index + 1}.`;
 				break;
 			}
 		}

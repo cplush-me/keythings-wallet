@@ -3,7 +3,7 @@ import type { FC } from 'react';
 import ActionButton from './components/ActionButton';
 import type { ApprovalDecision } from '~/types/approvals';
 import type { PendingSetInfoRequest } from '~/types/dapp-requests';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 
 const extractHost = (origin: string): string => {
 	try {
@@ -82,20 +82,21 @@ const SetInfoRequest: FC<SetInfoRequestProps> = ({
 		infoFields.push({ label: 'Description', value: request.info.description });
 	}
 
-	if (request.info.metadata && typeof request.info.metadata === 'string') {
+		if (request.info.metadata && typeof request.info.metadata === 'string') {
 		// Metadata is base64-encoded JSON, show a truncated version
 		try {
 			const base64Decoded = atob(request.info.metadata);
-			const MetadataSchema = z.object({
-				icon: z.object({
-					imageData: z.string().optional()
-				}).optional()
-			}).loose();
+			type MetadataType = { icon?: { imageData?: string } };
+			const MetadataSchema: Schema.Schema<MetadataType, MetadataType> = Schema.Struct({
+				icon: Schema.optional(Schema.Struct({
+					imageData: Schema.optional(Schema.String)
+				}))
+			});
 
 			const parsedJson = JSON.parse(base64Decoded);
-			const parseResult = MetadataSchema.safeParse(parsedJson);
-			if (parseResult.success) {
-				const decoded = parseResult.data;
+			const parseResult = Schema.validateEither(MetadataSchema)(parsedJson);
+			if (Either.isRight(parseResult)) {
+				const decoded = parseResult.right;
 				if (decoded.icon && decoded.icon.imageData) {
 					infoFields.push({ label: 'Icon', value: 'Image data included' });
 				} else {

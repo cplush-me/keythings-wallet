@@ -5,7 +5,7 @@ import ActionButton from './components/ActionButton';
 import { PopupShellAction } from './components/PopupShellAction';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import { FromSelector } from './components/FromSelector';
-import { z } from 'zod';
+import { Schema, Either, ParseResult } from 'effect';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { Button, Input } from '@keythings/extension-ui';
 import { useUserClient } from '../lib/use-user-client';
@@ -24,17 +24,16 @@ type StorageWithdrawProps = {
 	onNavigateToAddContact?: () => void;
 };
 
-const WithdrawFormSchema = z.object({
-	tokenAddress: z.string().trim().min(1, 'Token address is required.'),
-	recipient: z.string().trim().min(1, 'Recipient address is required.'),
-	amount: z
-		.string()
-		.trim()
-		.regex(/^\d*\.?\d*$/, 'Amount must be a valid number.')
-		.refine((val) => {
+const WithdrawFormSchema = Schema.Struct({
+	tokenAddress: Schema.String.pipe(Schema.minLength(1, { message: () => 'Token address is required.' })),
+	recipient: Schema.String.pipe(Schema.minLength(1, { message: () => 'Recipient address is required.' })),
+	amount: Schema.String.pipe(
+		Schema.filter((val) => /^\d*\.?\d*$/.test(val.trim()), { message: () => 'Amount must be a valid number.' }),
+		Schema.filter((val) => {
 			const num = parseFloat(val);
 			return !isNaN(num) && num > 0;
-		}, 'Amount must be greater than 0.')
+		}, { message: () => 'Amount must be greater than 0.' })
+	)
 });
 
 type AssetRow = {
@@ -242,10 +241,11 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 			return;
 		}
 
-		const validation = WithdrawFormSchema.safeParse(withdrawForm);
-		if (!validation.success) {
+		const validation = Schema.validateEither(WithdrawFormSchema)(withdrawForm);
+		if (Either.isLeft(validation)) {
 			const fieldErrors: { tokenAddress?: string; recipient?: string; amount?: string; form?: string } = {};
-			for (const issue of validation.error.issues) {
+			const issues = ParseResult.ArrayFormatter.formatIssueSync(validation.left.issue);
+			for (const issue of issues) {
 				const field = issue.path[0];
 				if (field === 'tokenAddress' || field === 'recipient' || field === 'amount') {
 					fieldErrors[field] = issue.message;
@@ -256,11 +256,11 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 		}
 
 		// Additional balance check
-		const selectedAsset = assets.find(a => a.tokenAddress === validation.data.tokenAddress);
+		const selectedAsset = assets.find(a => a.tokenAddress === validation.right.tokenAddress);
 		const decimals = selectedAsset?.decimalPlaces ?? 0;
 		let amountBigInt: bigint;
 		try {
-			amountBigInt = parseDecimalStringToBigInt(validation.data.amount, decimals);
+			amountBigInt = parseDecimalStringToBigInt(validation.right.amount, decimals);
 		} catch {
 			setWithdrawErrors({ amount: 'Invalid amount.' });
 			return;
@@ -283,14 +283,14 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 			setWithdrawErrors({});
 
 			// Re-validate just in case
-			const validation = WithdrawFormSchema.safeParse(withdrawForm);
-			if (!validation.success) {
+			const validation = Schema.validateEither(WithdrawFormSchema)(withdrawForm);
+			if (Either.isLeft(validation)) {
 				setStep('form');
 				return;
 			}
 
 			const storageAccount = KeetaNet.lib.Account.fromPublicKeyString(storageAddress);
-			const recipientAccount = KeetaNet.lib.Account.fromPublicKeyString(validation.data.recipient);
+			const recipientAccount = KeetaNet.lib.Account.fromPublicKeyString(validation.right.recipient);
 
 			const builder = client.initBuilder();
 			const signerAccount = client.signer ?? undefined;
@@ -302,12 +302,12 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 				account: storageAccount
 			});
 
-			const selectedAsset = assets.find(a => a.tokenAddress === validation.data.tokenAddress);
+			const selectedAsset = assets.find(a => a.tokenAddress === validation.right.tokenAddress);
 			const decimals = selectedAsset?.decimalPlaces ?? 0;
-			const amountBigInt = parseDecimalStringToBigInt(validation.data.amount, decimals);
+			const amountBigInt = parseDecimalStringToBigInt(validation.right.amount, decimals);
 
 			const tokenAccount = KeetaNet.lib.Account.fromPublicKeyString(
-				validation.data.tokenAddress.trim()
+				validation.right.tokenAddress.trim()
 			) as unknown as Parameters<typeof builder.send>[2];
 
 			builder.send(recipientAccount, amountBigInt, tokenAccount);

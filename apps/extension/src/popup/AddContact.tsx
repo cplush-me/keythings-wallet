@@ -5,7 +5,7 @@ import { PopupShellAction } from '~/popup/components/PopupShellAction';
 import { PopupPageHeader } from '~/popup/components/PopupPageHeader';
 import ActionButton from './components/ActionButton';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
-import { z } from 'zod';
+import { Schema, Either, ParseResult } from 'effect';
 import { addContact, type ContactRecord } from '~/features/contacts/model';
 import { secureLogger } from '~/lib/secure-logger';
 import {
@@ -46,60 +46,67 @@ const defaultFormState = (initialAddress?: string | null): ContactFormState => (
 	address: initialAddress?.trim() ?? ''
 });
 
-const BaseEvmAddressSchema = z
-	.string()
-	.trim()
-	.regex(/^0x[0-9a-fA-F]{40}$/, 'Enter a valid EVM address.');
+const BaseEvmAddressSchema = Schema.String.pipe(
+	Schema.filter((value) => /^0x[0-9a-fA-F]{40}$/.test(value.trim()), { message: () => 'Enter a valid EVM address.' })
+);
 
-const KeetaAddressSchema = z
-	.string()
-	.trim()
-	.min(1, 'Address is required.')
-	.superRefine((value, ctx) => {
+const KeetaAddressSchema = Schema.String.pipe(
+	Schema.filter((value) => {
+		const trimmed = value.trim();
+		if (trimmed.length === 0) return false;
 		try {
-			KeetaNet.lib.Account.fromPublicKeyString(value);
+			KeetaNet.lib.Account.fromPublicKeyString(trimmed);
+			return true;
 		} catch {
-			ctx.addIssue({
-				code: z.ZodIssueCode.custom,
-				message: 'Enter a valid Keeta public address.'
-			});
+			return false;
 		}
-	});
+	}, { message: () => 'Enter a valid Keeta public address.' })
+);
 
-const ContactFormSchema = z.object({
-	name: z.string().trim().min(1, 'Name is required.'),
-	network: z.enum(['keeta', 'base', 'ethereum']),
-	address: z.string().trim().min(1, 'Address is required.')
+const ContactFormSchema = Schema.Struct({
+	name: Schema.String.pipe(Schema.minLength(1, { message: () => 'Name is required.' })),
+	network: Schema.Union(
+		Schema.Literal('keeta'),
+		Schema.Literal('base'),
+		Schema.Literal('ethereum')
+	),
+	address: Schema.String.pipe(Schema.minLength(1, { message: () => 'Address is required.' }))
 });
 
-type ContactFormInput = z.infer<typeof ContactFormSchema>;
+type ContactFormInput = Schema.Schema.Type<typeof ContactFormSchema>;
 
 const validateContactForm = (state: ContactFormState): ContactFormErrors => {
-	const result = ContactFormSchema.safeParse(state as ContactFormInput);
+	const result = Schema.validateEither(ContactFormSchema)(state);
 	const newErrors: ContactFormErrors = {};
 
-	if (!result.success) {
-		for (const issue of result.error.issues) {
-			const field = issue.path[0];
-			if (field === 'name' || field === 'network' || field === 'address') {
-				if (!newErrors[field]) {
-					newErrors[field] = issue.message;
+	if (Either.isLeft(result)) {
+		const issues = ParseResult.ArrayFormatter.formatIssueSync(result.left.issue);
+		for (const issue of issues) {
+			const path = issue.path;
+			if (path.length > 0) {
+				const field = path[0] as string;
+				if (field === 'name' || field === 'network' || field === 'address') {
+					if (!newErrors[field]) {
+						newErrors[field] = issue.message;
+					}
 				}
 			}
 		}
 		return newErrors;
 	}
 
-	const { network, address } = result.data;
+	const { network, address } = result.right;
 
 	if (network === 'keeta') {
-		const addrResult = KeetaAddressSchema.safeParse(address);
-		if (!addrResult.success) {
-			newErrors.address = addrResult.error.issues[0]?.message ?? 'Enter a valid Keeta public address.';
+		const addrResult = Schema.validateEither(KeetaAddressSchema)(address);
+		if (Either.isLeft(addrResult)) {
+			const issues = ParseResult.ArrayFormatter.formatIssueSync(addrResult.left.issue);
+			const firstIssue = issues[0];
+			newErrors.address = firstIssue?.message ?? 'Enter a valid Keeta public address.';
 		}
 	} else {
-		const addrResult = BaseEvmAddressSchema.safeParse(address);
-		if (!addrResult.success) {
+		const addrResult = Schema.validateEither(BaseEvmAddressSchema)(address);
+		if (Either.isLeft(addrResult)) {
 			newErrors.address =
 				network === 'base' ? 'Enter a valid Base address.' : 'Enter a valid Ethereum address.';
 		}
