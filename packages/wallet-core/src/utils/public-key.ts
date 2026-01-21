@@ -25,6 +25,21 @@ export function normalizeAccountPublicKey(value: unknown): AccountPublicKeyStrin
 		}
 	}
 
+	// Handle objects with .get() method (common SDK pattern for publicKeyString)
+	if (isRecord(value) && 'get' in value && typeof value.get === 'function') {
+		try {
+			const candidate = value.get;
+			if (typeof candidate === 'function') {
+				const got: unknown = candidate.call(value);
+				if (typeof got === 'string') {
+					return (normalizeAccountPublicKey(got));
+				}
+			}
+		} catch {
+			// fall through
+		}
+	}
+
 	try {
 		if (Account.isInstance?.(value)) {
 			const resolved = Account.toPublicKeyString(value);

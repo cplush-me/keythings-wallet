@@ -103,6 +103,8 @@ import { safeParseJsonSimple } from '~/lib/safe-json';
 import { useHistoryUnseenQuery } from '~/lib/use-history-unseen';
 import { z } from 'zod';
 
+import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
+
 type InboxDebugDetails = { [key: string]: unknown };
 type InboxDebugEntry = { ts: number; label: string; details?: InboxDebugDetails };
 const inboxDebugSink = globalThis as typeof globalThis & { __inboxDebug?: InboxDebugEntry[] };
@@ -482,9 +484,9 @@ export default function Dashboard() {
 	const [inboxSyncing, setInboxSyncing] = useState(false);
 
 	const activeAccountKey = React.useMemo(() => {
-		const accountKey = account?.publicKeyString?.toString?.() ?? 'anonymous';
+		const accountKey = normalizeAccountPublicKey(account) ?? 'anonymous';
 		return `${accountKey}:${network ?? 'unknown'}`;
-	}, [account?.publicKeyString, network]);
+	}, [account, network]);
 
 	const handleRecoverFromVotingConflict = useCallback(async () => {
 		if (!recoverFromVotingConflict) {
@@ -521,7 +523,7 @@ export default function Dashboard() {
 	);
 
 	// Get address early to avoid hoisting issues
-	const address = account?.publicKeyString?.toString?.() ?? '';
+	const address = normalizeAccountPublicKey(account) ?? '';
 	const normalizedNetwork = network === 'test' || network === 'main' ? network : null;
 	const historyUnseenQuery = useHistoryUnseenQuery({
 		network: normalizedNetwork,
@@ -620,7 +622,7 @@ export default function Dashboard() {
 					}
 				}
 
-				if (getBalance) {
+				if (getBalance && baseTokenAddress) {
 					const baseBalance = await getBalance();
 					if (baseBalance !== null && baseBalance !== undefined) {
 						const cachedMetadata = baseTokenMetadataCacheRef.current.get(metadataKey);
@@ -636,13 +638,30 @@ export default function Dashboard() {
 							});
 						}
 
+						const processedBase = await processTokenMetadata(
+							baseTokenAddress,
+							undefined,
+							undefined,
+							baseTokenAddress,
+							fetchTokenMetadata
+						);
+
+						const decimalPlaces =
+							typeof processedBase.decimalPlaces === 'number' && processedBase.decimalPlaces >= 0
+								? processedBase.decimalPlaces
+								: 0;
+						const fieldType: TokenFieldType = processedBase.fieldType || 'decimalPlaces';
+						const ticker = processedBase.ticker || 'KTA';
+
+						baseTokenMetadataCacheRef.current.set(metadataKey, { decimalPlaces, fieldType, ticker });
+
 						return ({
-							formatted: formatBalance(baseBalance, 0, 'decimalPlaces', ''),
+							formatted: formatBalance(baseBalance, decimalPlaces, fieldType, ticker),
 							info: {
 								amount: baseBalance,
-								decimalPlaces: 0,
-								fieldType: 'decimalPlaces',
-								ticker: ''
+								decimalPlaces,
+								fieldType,
+								ticker
 							}
 						});
 					}

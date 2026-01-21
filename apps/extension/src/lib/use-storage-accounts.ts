@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Data, Effect } from 'effect';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import type { UserClient } from '~/lib/platform/keetanet-client';
 import { decodeBase64 } from './base64';
 import { safeParseJsonSimple } from './safe-json';
@@ -19,6 +19,7 @@ import {
 	persistStorageAccountsToCacheEffect,
 	provideStorageCache
 } from './storage-cache-effect';
+import { normalizeAccountPublicKey } from './public-key-utils';
 
 export type StorageAccountRow = CachedStorageRow;
 
@@ -64,139 +65,115 @@ const STORAGE_ACCOUNTS_STALE_MS = 5 * 60 * 1000;
 export class StorageAccountsQueryError extends Data.TaggedError('StorageAccountsQueryError')<{
 	operation: 'fetch';
 	cause?: unknown;
-}> {}
+}> { }
 
-const StorageAccountSchema = z.object({
-	address: z.string().min(1),
-	name: z.string().optional(),
-	description: z.string().optional(),
-	metadata: z.string().optional(),
-	supply: z.bigint().optional(),
-	distributed: z.bigint().optional(),
-	held: z.bigint().optional(),
-	permissions: z.object({
-		allowDeposits: z.boolean().optional(),
-		allowHolding: z.boolean().optional()
-	}).optional()
-}).strip();
+const StorageAccountSchema = Schema.Struct({
+	address: Schema.String.pipe(Schema.minLength(1)),
+	name: Schema.optional(Schema.String),
+	description: Schema.optional(Schema.String),
+	metadata: Schema.optional(Schema.String),
+	supply: Schema.Any, // SDK returns native bigint
+	distributed: Schema.Any, // SDK returns native bigint
+	held: Schema.Any, // SDK returns native bigint
+	permissions: Schema.optional(Schema.Struct({
+		allowDeposits: Schema.optional(Schema.Boolean),
+		allowHolding: Schema.optional(Schema.Boolean)
+	}))
+});
 
-const StorageAccountsSchema = z.array(StorageAccountSchema);
+const StorageAccountsSchema = Schema.Array(StorageAccountSchema);
 
-const StorageInfoSchema = z.object({
-	name: z.string().optional(),
-	description: z.string().optional(),
-	metadata: z.string().optional()
-}).loose();
+const StorageInfoSchema = Schema.Struct({
+	name: Schema.optional(Schema.String),
+	description: Schema.optional(Schema.String),
+	metadata: Schema.optional(Schema.String)
+});
 
 const looksLikeJson = (value: string): boolean => {
 	const candidate = value.trim();
 	if (!candidate) {
-		return(false);
+		return (false);
 	}
 	const first = candidate[0];
 	if (first === '{' || first === '[' || first === '"') {
-		return(true);
+		return (true);
 	}
-	return(/^[+-]?[0-9.eE\s]+$/.test(candidate));
+	return (/^[+-]?[0-9.eE\s]+$/.test(candidate));
 };
 
 const tryParseMetadata = (value: string): string | undefined => {
 	if (!looksLikeJson(value)) {
-		return(undefined);
+		return (undefined);
 	}
 	const parsed = safeParseJsonSimple(value);
 	if (typeof parsed === 'string') {
-		return(parsed);
+		return (parsed);
 	}
 	if (parsed && typeof parsed === 'object') {
-		return(JSON.stringify(parsed));
+		return (JSON.stringify(parsed));
 	}
-	return(undefined);
+	return (undefined);
 };
 
 const isPrintable = (value: string): boolean => {
 	for (const char of value) {
 		const code = char.charCodeAt(0);
 		if (code < 32 && code !== 9 && code !== 10 && code !== 13) {
-			return(false);
+			return (false);
 		}
 	}
-	return(true);
+	return (true);
 };
 
 const deriveMetadata = (raw?: string): string | undefined => {
 	if (!raw || typeof raw !== 'string') {
-		return(undefined);
+		return (undefined);
 	}
 	const trimmed = raw.trim();
 	if (!trimmed) {
-		return(undefined);
+		return (undefined);
 	}
 
 	const decoded = (() => {
 		try {
-			return(decodeBase64(trimmed));
+			return (decodeBase64(trimmed));
 		} catch {
-			return(undefined);
+			return (undefined);
 		}
 	})();
 
 	const decodedJson = decoded ? tryParseMetadata(decoded) : undefined;
 	if (decodedJson) {
-		return(decodedJson);
+		return (decodedJson);
 	}
 
 	if (decoded && decoded !== trimmed && isPrintable(decoded)) {
-		return(decoded);
+		return (decoded);
 	}
 
 	const parsed = tryParseMetadata(trimmed);
-	return(parsed ?? trimmed);
+	return (parsed ?? trimmed);
 };
 
 const resolveInfoText = (value: unknown): string | null => {
 	if (typeof value !== 'string') {
-		return(null);
+		return (null);
 	}
 	const trimmed = value.trim();
-	return(trimmed ? trimmed : null);
+	return (trimmed ? trimmed : null);
 };
 
 const resolveEntityAddress = (entity: unknown): string => {
-	if (typeof entity === 'string') {
-		return (entity);
-	}
-
-	const isWithAddress = (v: unknown): v is {
-		publicKeyString?: { toString?: () => string };
-		toString?: () => string;
-	} => typeof v === 'object' && v !== null;
-
-	if (isWithAddress(entity)) {
-		const publicKey = entity.publicKeyString?.toString?.();
-		if (typeof publicKey === 'string' && publicKey.trim()) {
-			return (publicKey);
-		}
-
-		const stringified = entity.toString?.();
-		if (typeof stringified === 'string') {
-			const trimmed = stringified.trim();
-			if (trimmed && trimmed !== '[object Object]') {
-				return (trimmed);
-			}
-		}
-	}
-
-	return ('');
+	return (normalizeAccountPublicKey(entity) ?? '');
 };
 
 const validateStorageAccounts = (rows: StorageAccountRow[]): StorageAccountRow[] => {
-	const parsed = StorageAccountsSchema.safeParse(rows);
-	if (!parsed.success) {
+	const parsed = Schema.decodeUnknownEither(StorageAccountsSchema)(rows);
+	if (Either.isLeft(parsed)) {
 		secureLogger.debug('storageAccounts.validationFailed');
 		return ([]);
 	}
-	return (parsed.data);
+	return (parsed.right as any);
 };
 
 const fetchStorageAccounts = async (
@@ -284,8 +261,8 @@ const fetchStorageAccounts = async (
 
 		const rawInfo = isHasInfo(entity) ? entity.info : undefined;
 
-		const parsedInfo = StorageInfoSchema.safeParse(rawInfo ?? {});
-		const info = parsedInfo.success ? parsedInfo.data : {};
+		const parsedInfo = Schema.decodeUnknownEither(StorageInfoSchema)(rawInfo ?? {});
+		const info = Either.isRight(parsedInfo) ? parsedInfo.right : {};
 
 		const isWithName = (v: unknown): v is { name: unknown } =>
 			typeof v === 'object' && v !== null && 'name' in v;
@@ -327,7 +304,7 @@ const fetchStorageAccountsEffect = (
 ): Effect.Effect<StorageAccountRow[], StorageAccountsQueryError> =>
 	Effect.gen(function* () {
 		if (!client || !accountAddress) {
-			return([]);
+			return ([]);
 		}
 
 		const rows = yield* Effect.tryPromise({
@@ -349,7 +326,7 @@ const fetchStorageAccountsEffect = (
 			);
 		}
 
-		return(validated);
+		return (validated);
 	});
 
 const hydrateStorageAccountsEffect = (
@@ -410,7 +387,7 @@ export function useStorageAccountsQuery(options: UseStorageAccountsQueryOptions 
 		void runUiEffect(effect);
 	}, [cacheKey, isEnabled, queryClient, queryKey]);
 
-	return(useQuery({
+	return (useQuery({
 		queryKey,
 		queryFn: effectQueryFn(
 			() => fetchStorageAccountsEffect(client, accountAddress, cacheKey),

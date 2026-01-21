@@ -6,8 +6,7 @@
 
 import { useCallback, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Data, Effect } from 'effect';
-import { z } from 'zod';
+import { Schema, Either, Data, Effect } from 'effect';
 import { formatTokenAmountWithCommas } from './keeta-amount-utils';
 import { useKeeta } from './keeta-provider';
 import type { NormalizedBalance } from './keeta-provider';
@@ -29,16 +28,17 @@ export const TOKEN_BALANCES_STALE_MS = 5 * 1000;
 
 export class TokenBalancesQueryError extends Data.TaggedError('TokenBalancesQueryError')<{
 	operation: 'fetch' | 'parse';
-}> {}
+}> { }
 
-const NormalizedBalanceSchema = z.object({
-	token: z.string().min(1),
-	balance: z.bigint(),
-	metadata: z.string().optional(),
-	raw: z.record(z.string(), z.unknown())
-}).strip();
+const NormalizedBalanceSchema = Schema.Struct({
+	token: Schema.String.pipe(Schema.minLength(1)),
+	balance: Schema.Any, // SDK returns native bigint, not string
+	metadata: Schema.optional(Schema.String),
+	tokenAccount: Schema.optional(Schema.Any),
+	raw: Schema.Record({ key: Schema.String, value: Schema.Unknown })
+});
 
-const NormalizedBalancesSchema = z.array(NormalizedBalanceSchema);
+const NormalizedBalancesSchema = Schema.Array(NormalizedBalanceSchema);
 
 const fetchTokenBalancesEffect = (
 	allBalances: () => Promise<NormalizedBalance[]>
@@ -47,12 +47,13 @@ const fetchTokenBalancesEffect = (
 		try: allBalances,
 		catch: () => new TokenBalancesQueryError({ operation: 'fetch' })
 	}).pipe(Effect.flatMap((balances) => {
-		const parsed = NormalizedBalancesSchema.safeParse(balances);
-		if (!parsed.success) {
-			return(Effect.fail(new TokenBalancesQueryError({ operation: 'parse' })));
+		const result = Schema.decodeUnknownEither(NormalizedBalancesSchema)(balances);
+		if (Either.isLeft(result)) {
+			return (Effect.fail(new TokenBalancesQueryError({ operation: 'parse' })));
 		}
 
-		return(Effect.succeed(parsed.data));
+		// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+		return (Effect.succeed(result.right as NormalizedBalance[]));
 	}));
 
 export type UseTokenBalancesQueryOptions = {
@@ -61,21 +62,21 @@ export type UseTokenBalancesQueryOptions = {
 
 export function useTokenBalancesQuery(options: UseTokenBalancesQueryOptions = {}) {
 	const { accountAddress, network } = useUserClient();
-	const { allBalances } = useKeeta(state => ({ allBalances: state.allBalances }), shallow);
+	const { allBalances, client } = useKeeta(state => ({ allBalances: state.allBalances, client: state.client }), shallow);
 	const queryKey = useMemo(
 		() => queryKeys.tokenBalances({ network, accountAddress }),
 		[accountAddress, network]
 	);
-	const isEnabled = Boolean(options.enabled !== false && accountAddress && allBalances);
+	const isEnabled = Boolean(options.enabled !== false && accountAddress && allBalances && client);
 
-	return(useQuery({
+	return (useQuery({
 		queryKey,
 		queryFn: effectQueryFn(() => {
 			if (!allBalances) {
-				return(Effect.succeed<NormalizedBalance[]>([]));
+				return (Effect.succeed<NormalizedBalance[]>([]));
 			}
 
-			return(fetchTokenBalancesEffect(allBalances));
+			return (fetchTokenBalancesEffect(allBalances));
 		}, { operation: 'tokenBalances' }),
 		enabled: isEnabled,
 		staleTime: TOKEN_BALANCES_STALE_MS
@@ -102,13 +103,13 @@ export function useTokenBalance() {
 		ticker?: string
 	): string => {
 		try {
-			return(formatTokenAmountWithCommas(amount, decimalPlaces));
+			return (formatTokenAmountWithCommas(amount, decimalPlaces));
 		} catch (error) {
 			secureLogger.warn(
 				`Failed to format token balance${ticker ? ` for ${ticker}` : ''}`,
 				error
 			);
-			return('0');
+			return ('0');
 		}
 	}, []);
 
@@ -118,10 +119,10 @@ export function useTokenBalance() {
    * @returns Formatted string with commas and proper decimal handling
    */
 	const formatBalanceFromInfo = useCallback((info: TokenBalanceInfo): string => {
-		return(formatBalance(info.amount, info.decimalPlaces, info.fieldType, info.ticker));
+		return (formatBalance(info.amount, info.decimalPlaces, info.fieldType, info.ticker));
 	}, [formatBalance]);
 
-	return({
+	return ({
 		formatBalance,
 		formatBalanceFromInfo
 	});
