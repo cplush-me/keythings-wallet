@@ -1,41 +1,41 @@
 /* eslint-disable @typescript-eslint/no-deprecated */
-import { z } from 'zod';
+import { Schema } from 'effect';
 
-export const TokenIdSchema = z.string();
-export type TokenId = z.infer<typeof TokenIdSchema>;
+export const TokenIdSchema = Schema.String;
+export type TokenId = Schema.Schema.Type<typeof TokenIdSchema>;
 
-export const TokenAddressSchema = z.string();
-export type TokenAddress = z.infer<typeof TokenAddressSchema>;
+export const TokenAddressSchema = Schema.String;
+export type TokenAddress = Schema.Schema.Type<typeof TokenAddressSchema>;
 
-export const TokenSymbolSchema = z.string().min(1).max(10);
-export type TokenSymbol = z.infer<typeof TokenSymbolSchema>;
+export const TokenSymbolSchema = Schema.String.pipe(Schema.minLength(1), Schema.maxLength(10));
+export type TokenSymbol = Schema.Schema.Type<typeof TokenSymbolSchema>;
 
-export const TokenNameSchema = z.string().min(1).max(100);
-export type TokenName = z.infer<typeof TokenNameSchema>;
+export const TokenNameSchema = Schema.String.pipe(Schema.minLength(1), Schema.maxLength(100));
+export type TokenName = Schema.Schema.Type<typeof TokenNameSchema>;
 
-export const TokenLogoUriSchema = z.string().url().optional();
-export type TokenLogoUri = z.infer<typeof TokenLogoUriSchema>;
+export const TokenLogoUriSchema = Schema.String;
+export type TokenLogoUri = Schema.Schema.Type<typeof TokenLogoUriSchema>;
 
-export const TokenSchema = z.object({
+export const TokenSchema = Schema.Struct({
 	id: TokenIdSchema,
 	address: TokenAddressSchema,
 	symbol: TokenSymbolSchema,
 	name: TokenNameSchema,
-	decimals: z.number().int().min(0).max(18),
-	logoUri: TokenLogoUriSchema.optional(),
-	networkId: z.string(),
-	isNative: z.boolean().default(false),
-	isVerified: z.boolean().default(false)
+	decimals: Schema.Number.pipe(Schema.int(), Schema.greaterThanOrEqualTo(0), Schema.lessThanOrEqualTo(18)),
+	logoUri: Schema.optional(TokenLogoUriSchema),
+	networkId: Schema.String,
+	isNative: Schema.Boolean,
+	isVerified: Schema.Boolean
 });
-export type Token = z.infer<typeof TokenSchema>;
+export type Token = Schema.Schema.Type<typeof TokenSchema>;
 
-export const TokenBalanceSchema = z.object({
+export const TokenBalanceSchema = Schema.Struct({
 	tokenId: TokenIdSchema,
-	balance: z.string(),
-	balanceInUSD: z.number().optional(),
-	formattedBalance: z.string().optional()
+	balance: Schema.String,
+	balanceInUSD: Schema.optional(Schema.Number),
+	formattedBalance: Schema.optional(Schema.String)
 });
-export type TokenBalance = z.infer<typeof TokenBalanceSchema>;
+export type TokenBalance = Schema.Schema.Type<typeof TokenBalanceSchema>;
 
 export interface TokenState {
 	tokens: Token[];

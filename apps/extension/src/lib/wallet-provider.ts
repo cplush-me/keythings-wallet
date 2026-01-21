@@ -53,11 +53,15 @@ export type KeetaTransactionOperation = {
 	info?: { [key: string]: unknown };
 };
 
-export interface CapabilityToken {
-	capability: KeetaCapability;
-	token: string;
-	grantedAt: number;
-	expiresAt: number | null;
+export interface KeetaTransaction {
+	to: string;
+	from?: string;
+	amount: string;
+	token?: string;
+	data?: string;
+	gasLimit?: string;
+	nonce?: string;
+	operations?: KeetaTransactionOperation[];
 }
 
 export const CAPABILITY_TOKEN_REFRESH_WINDOW_MS = 3_600_000; // 1 hour
@@ -72,6 +76,7 @@ export const CapabilityTokenSchema = Schema.Struct({
 	grantedAt: Schema.Number.pipe(Schema.int()),
 	expiresAt: Schema.NullOr(Schema.Number.pipe(Schema.int()))
 });
+export type CapabilityToken = Schema.Schema.Type<typeof CapabilityTokenSchema>;
 
 /**
  * Request arguments for the provider.

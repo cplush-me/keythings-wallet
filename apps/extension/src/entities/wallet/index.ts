@@ -1,10 +1,10 @@
-import { z } from 'zod';
+import { Schema } from 'effect';
 
-export const WalletIdSchema = z.string().min(1);
-export type WalletId = z.infer<typeof WalletIdSchema>;
+export const WalletIdSchema = Schema.String.pipe(Schema.minLength(1));
+export type WalletId = Schema.Schema.Type<typeof WalletIdSchema>;
 
-export const WalletNameSchema = z.string().min(1).max(50);
-export type WalletName = z.infer<typeof WalletNameSchema>;
+export const WalletNameSchema = Schema.String.pipe(Schema.minLength(1), Schema.maxLength(50));
+export type WalletName = Schema.Schema.Type<typeof WalletNameSchema>;
 
 export interface Wallet {
 	id: WalletId;

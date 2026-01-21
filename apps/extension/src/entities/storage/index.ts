@@ -1,31 +1,36 @@
 
-import { z } from 'zod';
+import { Schema } from 'effect';
 
-export const StorageIdSchema = z.string();
-export type StorageId = z.infer<typeof StorageIdSchema>;
+export const StorageIdSchema = Schema.String;
+export type StorageId = Schema.Schema.Type<typeof StorageIdSchema>;
 
-export const StorageNameSchema = z.string().min(1).max(100);
-export type StorageName = z.infer<typeof StorageNameSchema>;
+export const StorageNameSchema = Schema.String.pipe(Schema.minLength(1), Schema.maxLength(100));
+export type StorageName = Schema.Schema.Type<typeof StorageNameSchema>;
 
-export const StorageSchema = z.object({
+export const StorageSchema = Schema.Struct({
 	id: StorageIdSchema,
 	name: StorageNameSchema,
-	ownerId: z.string(),
-	metadata: z.record(z.string(), z.unknown()).optional(),
-	createdAt: z.number(),
-	updatedAt: z.number(),
-	isPublic: z.boolean().default(false)
+	ownerId: Schema.String,
+	metadata: Schema.optional(Schema.Record({ key: Schema.String, value: Schema.Unknown })),
+	createdAt: Schema.Number,
+	updatedAt: Schema.Number,
+	isPublic: Schema.Boolean
 });
-export type Storage = z.infer<typeof StorageSchema>;
+export type Storage = Schema.Schema.Type<typeof StorageSchema>;
 
-export const StorageAccountSchema = z.object({
+export const StorageAccountSchema = Schema.Struct({
 	storageId: StorageIdSchema,
-	accountId: z.string(),
-	role: z.enum(['owner', 'admin', 'approved', 'blocked']),
-	permissions: z.array(z.string()),
-	addedAt: z.number()
+	accountId: Schema.String,
+	role: Schema.Union(
+		Schema.Literal('owner'),
+		Schema.Literal('admin'),
+		Schema.Literal('approved'),
+		Schema.Literal('blocked')
+	),
+	permissions: Schema.Array(Schema.String),
+	addedAt: Schema.Number
 });
-export type StorageAccount = z.infer<typeof StorageAccountSchema>;
+export type StorageAccount = Schema.Schema.Type<typeof StorageAccountSchema>;
 
 export interface StorageState {
 	storages: Storage[];
