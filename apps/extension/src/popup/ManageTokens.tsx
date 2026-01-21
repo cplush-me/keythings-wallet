@@ -22,6 +22,8 @@ import { useTokenBalance } from '~/lib/use-token-balance';
 import type { TokenInfo } from '~/types/token';
 import { secureLogger } from '~/lib/secure-logger';
 
+import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
+
 type ManageTokensProps = {
 	onTokenSelect?: (token: TokenInfo) => void;
 	onNavigateToTokenDetail?: (token: TokenInfo) => void;
@@ -48,7 +50,7 @@ export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, o
 	const mountedRef = React.useRef(true);
 	const initialTokenAddressRef = React.useRef<string | null>(null);
 
-	const adminAddress = account?.publicKeyString?.toString?.() ?? '';
+	const adminAddress = normalizeAccountPublicKey(account) ?? '';
 
 	const cacheKey = React.useMemo(() => {
 		const normalizedNetwork = network === 'test' || network === 'main' ? network : null;

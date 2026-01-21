@@ -1,11 +1,13 @@
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import type { UserClient } from '@keetanetwork/keetanet-client';
 import type { Networks as KeetaSdkNetworkConfig } from '@keetanetwork/keetanet-client/config';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import { encodeBase64 } from './utils/base64.js';
 
 const { Account, Permissions } = KeetaNet.lib;
 const { Block } = KeetaNet.lib;
+
+import { normalizeAccountPublicKey } from './utils/public-key.js';
 
 /** Class type alias for the Keeta Account implementation. */
 export type AccountClass = typeof Account;
@@ -102,10 +104,10 @@ export type PermissionsInput =
  * Exported to give integrators a clear contract when constructing permission
  * tuples, without changing any existing behavior.
  */
-export const PermissionsAcceptedInputSchema = z.tuple([
-	z.array(z.string()),
-	z.array(z.number().int())
-]);
+export const PermissionsAcceptedInputSchema = Schema.Tuple(
+	Schema.Array(Schema.String),
+	Schema.Array(Schema.Number.pipe(Schema.int()))
+);
 
 const EMPTY_NUMBER_ARRAY: number[] = [];
 const DEFAULT_ACCESS_PERMISSION_INPUT: PermissionsAcceptedInput = [['ACCESS'], EMPTY_NUMBER_ARRAY];
@@ -241,29 +243,27 @@ interface _HistoryRecordBase {
  * Zod schema used internally to validate HistoryRecord objects produced by
  * fetchHistoryPage.
  */
-const HistoryRecordSchema: z.ZodType<HistoryRecord> = z
-	.object({
-		id: z.string().optional(),
-		block: z.string().optional(),
-		to: z.unknown().optional(),
-		from: z.unknown().optional(),
-		amount: z.union([z.string(), z.number(), z.bigint()]).optional(),
-		token: z.unknown().optional(),
-		tokenAddress: z.unknown().optional(),
-		target: z.unknown().optional(),
-		account: z.unknown().optional(),
-		identifier: z.unknown().optional(),
-		method: z.unknown().optional(),
-		timestamp: z.number().optional(),
-		operationType: z.string().optional(),
-		type: z.unknown().optional(),
-		voteStaple: z.unknown().optional(),
-		effects: z.unknown().optional(),
-		blockPurpose: z.string().optional(),
-		memo: z.string().optional(),
-		external: z.string().optional()
-	})
-	.strip();
+const HistoryRecordSchema = Schema.Struct({
+	id: Schema.optional(Schema.String),
+	block: Schema.optional(Schema.String),
+	to: Schema.optional(Schema.Unknown),
+	from: Schema.optional(Schema.Unknown),
+	amount: Schema.optional(Schema.Union(Schema.String, Schema.Number, Schema.BigInt)),
+	token: Schema.optional(Schema.Unknown),
+	tokenAddress: Schema.optional(Schema.Unknown),
+	target: Schema.optional(Schema.Unknown),
+	account: Schema.optional(Schema.Unknown),
+	identifier: Schema.optional(Schema.Unknown),
+	method: Schema.optional(Schema.Unknown),
+	timestamp: Schema.optional(Schema.Number),
+	operationType: Schema.optional(Schema.String),
+	type: Schema.optional(Schema.Unknown),
+	voteStaple: Schema.optional(Schema.Unknown),
+	effects: Schema.optional(Schema.Unknown),
+	blockPurpose: Schema.optional(Schema.String),
+	memo: Schema.optional(Schema.String),
+	external: Schema.optional(Schema.String)
+});
 
 /** Options for fetching a page of history records. */
 export interface HistoryPageOptions {
@@ -314,26 +314,24 @@ export interface MergeTokenMetadataOptions {
 	fetchedMetadata?: TokenMetadataSource | null | undefined;
 }
 
-const TokenMetadataSourceSchema = z
-	.object({
-		decimalPlaces: z.number().optional(),
-		fieldType: z.literal('decimalPlaces').optional(),
-		name: z.string().optional(),
-		ticker: z.string().optional(),
-		currencyCode: z.string().optional(),
-		metadata: z.string().optional()
-	})
-	.partial();
+const TokenMetadataSourceSchema = Schema.Struct({
+	decimalPlaces: Schema.optional(Schema.Number),
+	fieldType: Schema.optional(Schema.Literal('decimalPlaces')),
+	name: Schema.optional(Schema.String),
+	ticker: Schema.optional(Schema.String),
+	currencyCode: Schema.optional(Schema.String),
+	metadata: Schema.optional(Schema.String)
+});
 
 export function mergeTokenMetadata(options: MergeTokenMetadataOptions): TokenMetadataSummary {
 	const { tokenAddress, baseTokenAddress, balanceMetadata, fetchedMetadata } = options;
 
-	const baseToken = (baseTokenAddress ?? '').toString();
-	const token = tokenAddress.toString();
+	const baseToken = normalizeAccountPublicKey(baseTokenAddress) ?? '';
+	const token = normalizeAccountPublicKey(tokenAddress) ?? '';
 	const isBaseToken = Boolean(baseToken) && token === baseToken;
 
-	const balance = balanceMetadata ? TokenMetadataSourceSchema.parse(balanceMetadata) : {};
-	const fetched = fetchedMetadata ? TokenMetadataSourceSchema.parse(fetchedMetadata) : {};
+	const balance = balanceMetadata ? Schema.decodeUnknownSync(TokenMetadataSourceSchema)(balanceMetadata) : {};
+	const fetched = fetchedMetadata ? Schema.decodeUnknownSync(TokenMetadataSourceSchema)(fetchedMetadata) : {};
 
 	let decimalPlaces = 0;
 	let fieldType = 'decimalPlaces' as const;
@@ -367,14 +365,6 @@ export function mergeTokenMetadata(options: MergeTokenMetadataOptions): TokenMet
 	let finalTicker = ticker || (isBaseToken ? '' : fallbackTicker);
 
 	if (isBaseToken) {
-		if (!Number.isFinite(decimalPlaces) || decimalPlaces < 0) {
-			decimalPlaces = 0;
-		}
-		// Default KTA formatting: 9 decimalPlaces
-		if (!decimalPlaces || decimalPlaces < 0) {
-			decimalPlaces = 9;
-			fieldType = 'decimalPlaces';
-		}
 		// Ensure ticker is present for display (e.g., operation fee rows)
 		if (!finalTicker) {
 			finalTicker = 'KTA';
@@ -406,75 +396,20 @@ const toBigIntSafe = (value: unknown): bigint | null => {
 	return (null);
 };
 
-const normalisePublicKeyValue = (value: unknown): string | null => {
-	if (typeof value === 'string') {
-		const trimmed = value.trim();
-		return (trimmed && trimmed !== '[object Object]' ? trimmed : null);
-	}
-
-	if (isRecord(value)) {
-		const toStringFn = value['toString'];
-		if (isFunction(toStringFn)) {
-			try {
-				const str = toStringFn.call(value);
-				if (typeof str === 'string') {
-					const trimmed = str.trim();
-					if (trimmed && trimmed !== '[object Object]') {
-						return (trimmed);
-					}
-				}
-			} catch {
-				return (null);
-			}
-		}
-	}
-
-	return (null);
-};
-
 const extractPublicKeyString = (
 	candidate: unknown
 ): { token: string; account?: GenericAccount } | null => {
-	if (!candidate) { return (null); }
-
-	if (typeof candidate === 'string') {
-		const normalised = normalisePublicKeyValue(candidate);
-		return (normalised ? { token: normalised } : null);
+	const token = normalizeAccountPublicKey(candidate);
+	if (!token) {
+		return (null);
 	}
 
-	if (KeetaNet.lib.Account.isInstance?.(candidate)) {
-		const account = candidate;
-		const pkSource = account.publicKeyString;
-		let pkVal: unknown = pkSource;
-
-		if (isRecord(pkSource)) {
-			const getFn = pkSource['get'];
-			if (isFunction(getFn)) {
-				pkVal = getFn.call(pkSource);
-			}
-		}
-
-		const direct = normalisePublicKeyValue(pkVal);
-		if (direct) {
-			return ({ token: direct, account });
-		}
-
-		const fallback = normalisePublicKeyValue(candidate);
-		return (fallback ? { token: fallback, account } : null);
+	let account: GenericAccount | undefined;
+	if (Account.isInstance?.(candidate)) {
+		account = candidate;
 	}
 
-	if (isRecord(candidate)) {
-		const fromField = normalisePublicKeyValue(candidate.publicKeyString);
-		if (fromField) {
-			return ({ token: fromField });
-		}
-
-		const fallback = normalisePublicKeyValue(candidate);
-		return (fallback ? { token: fallback } : null);
-	}
-
-	const fallback = normalisePublicKeyValue(candidate);
-	return (fallback ? { token: fallback } : null);
+	return ({ token, account });
 };
 
 const assignOperationField = (
@@ -1065,9 +1000,9 @@ export async function fetchHistoryPage(
 					}
 				}
 
-				const parsedRecord = HistoryRecordSchema.safeParse(record);
-				if (parsedRecord.success) {
-					historyRecords.push(parsedRecord.data);
+				const parsedRecord = Schema.validateEither(HistoryRecordSchema)(record);
+				if (Either.isRight(parsedRecord)) {
+					historyRecords.push(parsedRecord.right);
 				} else {
 					// Keep this warning local to wallet-core so consumers can correlate
 					// malformed history entries with specific SDK versions.

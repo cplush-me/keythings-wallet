@@ -1,5 +1,5 @@
 import * as KeetaNet from '~/lib/platform/keetanet-client';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import {
 	extractDecimalsAndFieldTypeFromMetadata,
 	getTokenAccessModeFromMetadata,
@@ -13,33 +13,33 @@ import { db, type CreatedTokensCacheEntryDB } from './db';
 // Runtime validation helpers for ACL rows. These schemas validate shape but we
 // continue to use the original SDK objects for methods to preserve `this`
 // binding (for helpers like `isKeyType` used inside the SDK).
-const ACLEntitySchema = z.object({
-	isToken: z.function(),
-	publicKeyString: z.object({
-		get: z.function()
-	}).loose()
-}).loose();
+const ACLEntitySchema = Schema.Struct({
+	isToken: Schema.Any,
+	publicKeyString: Schema.Struct({
+		get: Schema.Any
+	})
+});
 
-const ACLBalanceSchema = z.object({
-	token: z.object({
-		publicKeyString: z.object({
-			get: z.function()
-		}).loose()
-	}).loose(),
-	balance: z.bigint()
-}).loose();
+const ACLBalanceSchema = Schema.Struct({
+	token: Schema.Struct({
+		publicKeyString: Schema.Struct({
+			get: Schema.Any
+		})
+	}),
+	balance: Schema.Any // SDK returns native bigint
+});
 
-const CreatedTokenInfoSchema = z.object({
-	name: z.string(),
-	address: z.string(),
-	supply: z.bigint(),
-	distributed: z.bigint(),
-	ticker: z.string().optional(),
-	admins: z.number().optional(),
-	decimalPlaces: z.number().optional(),
-	fieldType: z.literal('decimalPlaces').optional(),
-	accessMode: z.enum(['private', 'public']).optional(),
-	metadata: z.string().optional()
+const CreatedTokenInfoSchema = Schema.Struct({
+	name: Schema.String,
+	address: Schema.String,
+	supply: Schema.Any, // SDK returns native bigint
+	distributed: Schema.Any, // SDK returns native bigint
+	ticker: Schema.optional(Schema.String),
+	admins: Schema.optional(Schema.Number),
+	decimalPlaces: Schema.optional(Schema.Number),
+	fieldType: Schema.optional(Schema.Literal('decimalPlaces')),
+	accessMode: Schema.optional(Schema.Union(Schema.Literal('private'), Schema.Literal('public'))),
+	metadata: Schema.optional(Schema.String)
 });
 
 export function buildCreatedTokensCacheKey(network: 'test' | 'main', adminAddress: string): string {
@@ -53,15 +53,15 @@ export async function hydrateCreatedTokensFromCache(cacheKey: string): Promise<T
 			return ([]);
 		}
 
-		const parsed = z.array(CreatedTokenInfoSchema).safeParse(entry.tokens);
-		if (!parsed.success) {
+		const parsed = Schema.decodeUnknownEither(Schema.Array(CreatedTokenInfoSchema))(entry.tokens);
+		if (Either.isLeft(parsed)) {
 			secureLogger.warn('listCreatedTokens.cacheHydrationFailed', {
 				cacheKey,
-				issues: parsed.error.issues
+				issues: parsed.left
 			});
 			return ([]);
 		}
-		const maybeTokens: TokenInfo[] = parsed.data;
+		const maybeTokens: TokenInfo[] = parsed.right as any;
 
 		const filtered: TokenInfo[] = [];
 		for (const token of maybeTokens) {
@@ -106,20 +106,20 @@ export async function persistCreatedTokensToCache(cacheKey: string, tokens: Toke
 // Zod does not clone the underlying SDK instances (which would break their
 // prototype methods). We validate those parts separately with the helper
 // schemas above while continuing to call methods on the original SDK objects.
-const ACLWithInfoRowSchema = z.object({
-	entity: z.unknown(),
-	info: z.object({
-		name: z.string().optional(),
-		supply: z.bigint().optional(),
-		metadata: z.string().optional(),
-		description: z.string().optional()
+const ACLWithInfoRowSchema = Schema.Struct({
+	entity: Schema.Unknown,
+	info: Schema.Struct({
+		name: Schema.optional(Schema.String),
+		supply: Schema.optional(Schema.Any), // SDK returns native bigint
+		metadata: Schema.optional(Schema.String),
+		description: Schema.optional(Schema.String)
 	}),
-	balances: z.array(z.unknown()),
-	permissions: z.object({
-		base: z.object({
-			flags: z.array(z.string()).optional()
-		}).optional()
-	}).optional()
+	balances: Schema.Array(Schema.Unknown),
+	permissions: Schema.optional(Schema.Struct({
+		base: Schema.optional(Schema.Struct({
+			flags: Schema.optional(Schema.Array(Schema.String))
+		}))
+	}))
 });
 
 type UserClientWithPrincipalInfo = KeetaNet.UserClient & {
@@ -132,7 +132,7 @@ type AclEntityLike = {
 };
 
 const isAclEntityLike = (value: unknown): value is AclEntityLike =>
-	ACLEntitySchema.safeParse(value).success;
+	Either.isRight(Schema.decodeUnknownEither(ACLEntitySchema)(value));
 
 export async function listCreatedTokens(client: UserClientWithPrincipalInfo, accountAddress: string): Promise<TokenInfo[]> {
 	// Check if client is properly initialized
@@ -164,16 +164,14 @@ export async function listCreatedTokens(client: UserClientWithPrincipalInfo, acc
 		}
 
 		const rawRows = await method.call(client, accountAddress);
-		const rowsParse = z.array(ACLWithInfoRowSchema).safeParse(rawRows);
+		const rowsParse = Schema.decodeUnknownEither(Schema.Array(ACLWithInfoRowSchema))(rawRows);
 
-		if (!rowsParse.success) {
-			secureLogger.error('Failed to parse ACL rows:', rowsParse.error.message, {
-				issues: rowsParse.error.issues
-			});
+		if (Either.isLeft(rowsParse)) {
+			secureLogger.warn('listCreatedTokens.schemaValidationFailed', { rowsParse });
 			return ([]);
 		}
 
-		const rows = rowsParse.data;
+		const rows = rowsParse.right;
 
 		return (rows
 			.map((row, index) => {
@@ -187,13 +185,11 @@ export async function listCreatedTokens(client: UserClientWithPrincipalInfo, acc
 
 				try {
 					// Use the original SDK entity for address resolution
-					const entity = row.entity;
+					const entity = row.entity as any as AclEntityLike;
 
 					const address = entity.publicKeyString.get();
 
-					// Reconstruct a proper Account instance so SDK helpers like isToken()
-					// use the correct internal context. This avoids the `this.isKeyType is
-					// not a function` issue caused by calling detached methods.
+					// Reconstruct a proper Account instance so SDK helpers like isToken() use the correct internal context
 					let isTokenAccount = false;
 					try {
 						const account = KeetaNet.lib.Account.fromPublicKeyString(address);
@@ -211,18 +207,19 @@ export async function listCreatedTokens(client: UserClientWithPrincipalInfo, acc
 						// Skip non-token entities such as storage accounts
 						return (null);
 					}
+
 					const supply = row.info.supply ?? 0n;
 
 					// Safely compute held balance from balances array while validating shape
 					const balancesArray = Array.isArray(row.balances) ? row.balances : [];
 					let held = 0n;
 					for (const candidate of balancesArray) {
-						const balanceValidation = ACLBalanceSchema.safeParse(candidate);
-						if (!balanceValidation.success) {
+						const balanceValidation = Schema.decodeUnknownEither(ACLBalanceSchema)(candidate);
+						if (Either.isLeft(balanceValidation)) {
 							continue;
 						}
 						try {
-							const { token, balance } = balanceValidation.data;
+							const { token, balance } = balanceValidation.right as any;
 							if (balance !== undefined && token.publicKeyString.get() === address) {
 								held = balance;
 								break;

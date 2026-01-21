@@ -22,10 +22,11 @@ const withDefectLogging = <A, E>(effect: Effect.Effect<A, E>): Effect.Effect<A, 
 		)
 	);
 
-const defaultErrorMessage = 'Effect query failed';
-
 const defaultErrorMapper = <E>(operation?: string) =>
-	(_ignore: E) => new EffectQueryError({ operation, message: defaultErrorMessage });
+	(error: E) => new EffectQueryError({
+		operation,
+		message: error instanceof Error ? error.message : String(error)
+	});
 
 export const runUiEffect = <A, E>(
 	effect: Effect.Effect<A, E, never>,
@@ -37,8 +38,8 @@ export const effectQueryFn = <A, E, TQueryKey extends QueryKey = QueryKey>(
 	options: EffectQueryOptions<E> = {}
 ): ((context: QueryFunctionContext<TQueryKey>) => Promise<A>) => {
 	const mapError = options.mapError ?? defaultErrorMapper(options.operation);
-	return((context) => {
+	return(async (context) => {
 		const effect = makeEffect(context).pipe(Effect.mapError(mapError));
-		return(runUiEffect(effect, context.signal));
+		return (await runUiEffect(effect, context.signal));
 	});
 };

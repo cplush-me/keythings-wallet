@@ -558,9 +558,13 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 	}, []);
 
 	const allBalances = useCallback(async (): Promise<NormalizedBalance[]> => {
+		const client = clientRef.current;
+		if (!client) {
+			return [];
+		}
+
 		try {
-			if (!clientRef.current) return [];
-			return await getNormalizedBalances(clientRef.current);
+			return await getNormalizedBalances(client);
 		} catch (e) {
 			secureLogger.warn('allBalances error', e);
 			return [];
