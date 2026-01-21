@@ -20,11 +20,8 @@ const parsePendingDappRequest = (value: unknown): PendingDappRequest | null => {
 		secureLogger.warn('DappRequestStore.invalidPayload', { error: parsed.left });
 		return (null);
 	}
-	const result = parsed.right;
-	if ('pageUrl' in result && result.pageUrl === undefined) {
-		(result as PendingDappRequest & { pageUrl?: string | null }).pageUrl = null;
-	}
-	return (result);
+	// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+	return (parsed.right as PendingDappRequest);
 };
 
 class DAppRequestStore {
@@ -83,6 +80,7 @@ class DAppRequestStore {
 		const store = transaction.objectStore(this.STORE_NAME);
 
 		await new Promise<void>((resolve, reject) => {
+			// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
 			const requestPut = store.put(parsed.right as PendingDappRequest);
 			requestPut.onsuccess = () => resolve();
 			requestPut.onerror = () => reject(requestPut.error ?? new Error('IndexedDB put failed'));

@@ -1,33 +1,33 @@
 /* eslint-disable @typescript-eslint/no-deprecated */
-import { z } from 'zod';
+import { Schema } from 'effect';
 
-export const ProfileIdSchema = z.string();
-export type ProfileId = z.infer<typeof ProfileIdSchema>;
+export const ProfileIdSchema = Schema.String;
+export type ProfileId = Schema.Schema.Type<typeof ProfileIdSchema>;
 
-export const ProfileNameSchema = z.string().min(1).max(50);
-export type ProfileName = z.infer<typeof ProfileNameSchema>;
+export const ProfileNameSchema = Schema.String.pipe(Schema.minLength(1), Schema.maxLength(50));
+export type ProfileName = Schema.Schema.Type<typeof ProfileNameSchema>;
 
-export const ProfileMetadataSchema = z.object({
-	displayName: ProfileNameSchema.optional(),
-	bio: z.string().max(280).optional(),
-	avatarUri: z.string().url().optional(),
-	bannerUri: z.string().url().optional(),
-	links: z.array(z.object({
-		label: z.string(),
-		url: z.string().url()
-	})).optional()
+export const ProfileMetadataSchema = Schema.Struct({
+	displayName: Schema.optional(ProfileNameSchema),
+	bio: Schema.optional(Schema.String.pipe(Schema.maxLength(280))),
+	avatarUri: Schema.optional(Schema.String),
+	bannerUri: Schema.optional(Schema.String),
+	links: Schema.optional(Schema.Array(Schema.Struct({
+		label: Schema.String,
+		url: Schema.String
+	})))
 });
-export type ProfileMetadata = z.infer<typeof ProfileMetadataSchema>;
+export type ProfileMetadata = Schema.Schema.Type<typeof ProfileMetadataSchema>;
 
-export const ProfileSchema = z.object({
+export const ProfileSchema = Schema.Struct({
 	id: ProfileIdSchema,
-	ownerId: z.string(),
-	username: z.string().optional(),
-	metadata: ProfileMetadataSchema.optional(),
-	createdAt: z.number(),
-	updatedAt: z.number()
+	ownerId: Schema.String,
+	username: Schema.optional(Schema.String),
+	metadata: Schema.optional(ProfileMetadataSchema),
+	createdAt: Schema.Number,
+	updatedAt: Schema.Number
 });
-export type Profile = z.infer<typeof ProfileSchema>;
+export type Profile = Schema.Schema.Type<typeof ProfileSchema>;
 
 export interface ProfileState {
 	profiles: { [key: ProfileId]: Profile };

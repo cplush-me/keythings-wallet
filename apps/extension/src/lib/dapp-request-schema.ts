@@ -126,7 +126,7 @@ const BuilderPublishSummarySchema = Schema.Struct({
 export const PendingRequestBaseSchema = Schema.Struct({
 	id: Schema.String.pipe(Schema.minLength(1)),
 	origin: Schema.String.pipe(Schema.minLength(1)),
-	pageUrl: Schema.optional(Schema.NullOr(Schema.String)),
+	pageUrl: Schema.NullOr(Schema.String),
 	createdAt: Schema.Number,
 	requestType: Schema.String
 });

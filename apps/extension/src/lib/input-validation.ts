@@ -62,41 +62,52 @@ export const MAX_ADDRESS_LENGTH = 100;
 
 
 // ============================================================================
-// Schemas
+// Amount Validation
 // ============================================================================
-
-export const KeetaAddressSchema = Schema.String.pipe(
-	Schema.minLength(1, { message: () => 'Address must be a non-empty string' }),
-	Schema.filter((val: string) => {
-		if (!VALID_ADDRESS_PREFIXES.some((prefix) => val.startsWith(prefix))) {
-			return (`Invalid address format. Expected prefix: ${VALID_ADDRESS_PREFIXES.join(' or ')}`);
-		}
-		const prefixIndex = val.indexOf('_');
-		if (prefixIndex === -1) {
-			return ('Invalid address format');
-		}
-		const addressBody = val.slice(prefixIndex + 1);
-		if (!/^[a-z2-7]+$/.test(addressBody)) {
-			return ('Invalid address encoding. Must be base32 (lowercase a-z, 2-7)');
-		}
-		if (addressBody.length < MIN_ADDRESS_LENGTH) {
-			return (`Address too short. Minimum length: ${MIN_ADDRESS_LENGTH} characters`);
-		}
-		if (addressBody.length > MAX_ADDRESS_LENGTH) {
-			return (`Address too long. Maximum length: ${MAX_ADDRESS_LENGTH} characters`);
-		}
-		return (undefined);
-	})
-);
-
-export const SafeAmountSchema = Schema.BigInt.pipe(
-	Schema.greaterThanOrEqualToBigInt(MIN_SAFE_AMOUNT, { message: () => 'Amount cannot be negative' }),
-	Schema.lessThanOrEqualToBigInt(MAX_SAFE_AMOUNT, { message: () => `Amount exceeds maximum safe value (${MAX_SAFE_AMOUNT.toString()})` })
-);
 
 // ============================================================================
 // Address Validation
 // ============================================================================
+
+export const KeetaAddressSchema = Schema.String.pipe(
+	Schema.filter((value) => value.trim() !== '', { message: () => 'Address must be a non-empty string' }),
+	Schema.filter(
+		(value) => VALID_ADDRESS_PREFIXES.some((prefix) => value.startsWith(prefix)),
+		{ message: () => `Invalid address format. Expected prefix: ${VALID_ADDRESS_PREFIXES.join(' or ')}` }
+	),
+	Schema.filter(
+		(value: string) => {
+			const prefixIndex = value.indexOf('_');
+			return (prefixIndex !== -1 && prefixIndex !== value.length - 1);
+		},
+		{ message: () => 'Invalid address encoding. Must include prefix separator' }
+	),
+	Schema.filter(
+		(value: string) => {
+			const ADDRESS_BODY_PATTERN = /^[a-z2-7]+$/;
+			const prefixIndex = value.indexOf('_');
+			const addressBody = value.slice(prefixIndex + 1);
+			return (ADDRESS_BODY_PATTERN.test(addressBody));
+		},
+		{ message: () => 'Invalid address encoding. Must be base32 (lowercase a-z, 2-7)' }
+	),
+	Schema.filter(
+		(value: string) => {
+			const prefixIndex = value.indexOf('_');
+			const addressBody = value.slice(prefixIndex + 1);
+			return (addressBody.length >= MIN_ADDRESS_LENGTH);
+		},
+		{ message: () => `Address too short. Minimum length: ${MIN_ADDRESS_LENGTH} characters` }
+	),
+	Schema.filter(
+		(value: string) => {
+			const prefixIndex = value.indexOf('_');
+			const addressBody = value.slice(prefixIndex + 1);
+			return (addressBody.length <= MAX_ADDRESS_LENGTH);
+		},
+		{ message: () => `Address too long. Maximum length: ${MAX_ADDRESS_LENGTH} characters` }
+	)
+);
 
 /**
  * Validates a Keeta address format
@@ -208,11 +219,17 @@ export function detectPhishingPatterns(message: string): string | null {
  * NOTE: Use SafeAmountSchema.parse() instead
  */
 export function validateAmount(amount: bigint): void {
-	const result = Schema.decodeUnknownEither(SafeAmountSchema)(amount);
-	if (Either.isLeft(result)) {
+	let message = '';
+	if (amount < MIN_SAFE_AMOUNT) {
+		message = 'Amount cannot be negative';
+	} else if (amount > MAX_SAFE_AMOUNT) {
+		message = `Amount exceeds maximum safe value (${MAX_SAFE_AMOUNT.toString()})`;
+	}
+
+	if (message) {
 		throw (makeSerializedError(
 			KETA_ERROR_CODES.UNKNOWN_ERROR,
-			'Invalid amount value'
+			message
 		));
 	}
 }
@@ -323,11 +340,15 @@ export function parseAndValidateAmount(amount: string, decimals = 9): bigint {
 	}
 
 	// Validate bounds
-	const boundsResult = Schema.decodeUnknownEither(SafeAmountSchema)(value);
-	if (Either.isLeft(boundsResult)) {
+	if (value < MIN_SAFE_AMOUNT) {
 		throw (makeSerializedError(
 			KETA_ERROR_CODES.UNKNOWN_ERROR,
-			'Amount out of safe bounds'
+			'Amount cannot be negative'
+		));
+	} else if (value > MAX_SAFE_AMOUNT) {
+		throw (makeSerializedError(
+			KETA_ERROR_CODES.UNKNOWN_ERROR,
+			`Amount exceeds maximum safe value (${MAX_SAFE_AMOUNT.toString()})`
 		));
 	}
 

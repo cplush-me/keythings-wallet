@@ -1,37 +1,49 @@
 
-import { z } from 'zod';
+import { Schema } from 'effect';
 
-export const MessageIdSchema = z.string();
-export type MessageId = z.infer<typeof MessageIdSchema>;
+export const MessageIdSchema = Schema.String;
+export type MessageId = Schema.Schema.Type<typeof MessageIdSchema>;
 
-export const ConversationIdSchema = z.string();
-export type ConversationId = z.infer<typeof ConversationIdSchema>;
+export const ConversationIdSchema = Schema.String;
+export type ConversationId = Schema.Schema.Type<typeof ConversationIdSchema>;
 
-export const MessageStatusSchema = z.enum(['pending', 'sent', 'delivered', 'read', 'failed']);
-export type MessageStatus = z.infer<typeof MessageStatusSchema>;
+export const MessageStatusSchema = Schema.Union(
+	Schema.Literal('pending'),
+	Schema.Literal('sent'),
+	Schema.Literal('delivered'),
+	Schema.Literal('read'),
+	Schema.Literal('failed')
+);
+export type MessageStatus = Schema.Schema.Type<typeof MessageStatusSchema>;
 
-export const MessageSchema = z.object({
+export const MessageSchema = Schema.Struct({
 	id: MessageIdSchema,
 	conversationId: ConversationIdSchema,
-	senderId: z.string(),
-	recipientId: z.string(),
-	content: z.string(),
-	type: z.enum(['text', 'image', 'file', 'token', 'storage']),
-	timestamp: z.number(),
-	status: MessageStatusSchema.optional(),
-	metadata: z.record(z.string(), z.unknown()).optional()
+	senderId: Schema.String,
+	recipientId: Schema.String,
+	content: Schema.String,
+	type: Schema.Union(
+		Schema.Literal('text'),
+		Schema.Literal('image'),
+		Schema.Literal('file'),
+		Schema.Literal('token'),
+		Schema.Literal('storage')
+	),
+	timestamp: Schema.Number,
+	status: Schema.optional(MessageStatusSchema),
+	metadata: Schema.optional(Schema.Record({ key: Schema.String, value: Schema.Unknown }))
 });
-export type Message = z.infer<typeof MessageSchema>;
+export type Message = Schema.Schema.Type<typeof MessageSchema>;
 
-export const ConversationSchema = z.object({
+export const ConversationSchema = Schema.Struct({
 	id: ConversationIdSchema,
-	participants: z.array(z.string()),
-	lastMessage: MessageSchema.optional(),
-	unreadCount: z.number().default(0),
-	createdAt: z.number(),
-	updatedAt: z.number()
+	participants: Schema.Array(Schema.String),
+	lastMessage: Schema.optional(MessageSchema),
+	unreadCount: Schema.Number,
+	createdAt: Schema.Number,
+	updatedAt: Schema.Number
 });
-export type Conversation = z.infer<typeof ConversationSchema>;
+export type Conversation = Schema.Schema.Type<typeof ConversationSchema>;
 
 export interface MessagingState {
 	conversations: Conversation[];

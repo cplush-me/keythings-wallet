@@ -36,7 +36,7 @@ export function sendRuntimeMessage<Response = unknown>(
 		let settled = false;
 		let abortListener: (() => void) | null = null;
 
-		const cleanup = () => {
+		const cleanup = (): void => {
 			if (timeoutId !== null) {
 				clearTimeout(timeoutId);
 				timeoutId = null;
@@ -46,7 +46,7 @@ export function sendRuntimeMessage<Response = unknown>(
 			}
 		};
 
-		const rejectOnce = (error: unknown) => {
+		const rejectOnce = (error: unknown): void => {
 			if (settled) {return;}
 			settled = true;
 			cleanup();
@@ -57,14 +57,14 @@ export function sendRuntimeMessage<Response = unknown>(
 			reject(new Error(typeof error === 'string' ? error : 'Runtime messaging failed'));
 		};
 
-		const resolveOnce = (value: Response | undefined) => {
+		const resolveOnce = (value: Response | undefined): void => {
 			if (settled) {return;}
 			settled = true;
 			cleanup();
 			resolve(value);
 		};
 
-		abortListener = () => {
+		abortListener = (): void => {
 			const reason: unknown = signal?.reason;
 			if (reason instanceof Error) {
 				rejectOnce(reason);
@@ -94,7 +94,7 @@ export function sendRuntimeMessage<Response = unknown>(
 					rejectOnce(new RuntimeMessagingUnavailableError());
 					return;
 				}
-				const { lastError } = runtime;
+				const lastError = runtime.lastError;
 				if (lastError) {
 					rejectOnce(new Error(lastError.message));
 					return;

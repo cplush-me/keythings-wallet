@@ -1,27 +1,27 @@
-import { z } from 'zod';
+import { Schema } from 'effect';
 
-export const UserIdSchema = z.string();
-export type UserId = z.infer<typeof UserIdSchema>;
+export const UserIdSchema = Schema.String;
+export type UserId = Schema.Schema.Type<typeof UserIdSchema>;
 
-export const UserPublicKeySchema = z.string();
-export type UserPublicKey = z.infer<typeof UserPublicKeySchema>;
+export const UserPublicKeySchema = Schema.String;
+export type UserPublicKey = Schema.Schema.Type<typeof UserPublicKeySchema>;
 
-export const UserSchema = z.object({
+export const UserSchema = Schema.Struct({
 	id: UserIdSchema,
 	publicKey: UserPublicKeySchema,
-	username: z.string().optional(),
-	createdAt: z.number()
+	username: Schema.optional(Schema.String),
+	createdAt: Schema.Number
 });
-export type User = z.infer<typeof UserSchema>;
+export type User = Schema.Schema.Type<typeof UserSchema>;
 
-export const ContactSchema = z.object({
+export const ContactSchema = Schema.Struct({
 	userId: UserIdSchema,
-	name: z.string().optional(),
-	note: z.string().optional(),
-	addedAt: z.number(),
-	isBlocked: z.boolean().default(false)
+	name: Schema.optional(Schema.String),
+	note: Schema.optional(Schema.String),
+	addedAt: Schema.Number,
+	isBlocked: Schema.Boolean
 });
-export type Contact = z.infer<typeof ContactSchema>;
+export type Contact = Schema.Schema.Type<typeof ContactSchema>;
 
 export interface UserState {
 	users: { [key: UserId]: User };

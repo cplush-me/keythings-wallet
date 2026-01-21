@@ -1,16 +1,25 @@
-import { z } from 'zod';
+import { Schema } from 'effect';
 
-export const NetworkIdSchema = z.string();
-export type NetworkId = z.infer<typeof NetworkIdSchema>;
+export const NetworkIdSchema = Schema.String;
+export type NetworkId = Schema.Schema.Type<typeof NetworkIdSchema>;
 
-export const NetworkNameSchema = z.string();
-export type NetworkName = z.infer<typeof NetworkNameSchema>;
+export const NetworkNameSchema = Schema.String;
+export type NetworkName = Schema.Schema.Type<typeof NetworkNameSchema>;
 
-export const NetworkTypeSchema = z.enum(['mainnet', 'testnet', 'devnet']);
-export type NetworkType = z.infer<typeof NetworkTypeSchema>;
+export const NetworkTypeSchema = Schema.Union(
+	Schema.Literal('mainnet'),
+	Schema.Literal('testnet'),
+	Schema.Literal('devnet')
+);
+export type NetworkType = Schema.Schema.Type<typeof NetworkTypeSchema>;
 
-export const NetworkStatusSchema = z.enum(['connected', 'disconnected', 'connecting', 'error']);
-export type NetworkStatus = z.infer<typeof NetworkStatusSchema>;
+export const NetworkStatusSchema = Schema.Union(
+	Schema.Literal('connected'),
+	Schema.Literal('disconnected'),
+	Schema.Literal('connecting'),
+	Schema.Literal('error')
+);
+export type NetworkStatus = Schema.Schema.Type<typeof NetworkStatusSchema>;
 
 export interface Network {
 	id: NetworkId;
