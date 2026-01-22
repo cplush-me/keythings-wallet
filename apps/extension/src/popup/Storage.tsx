@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Database, ExternalLink, FileText } from 'lucide-react';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import { SkeletonCard } from './components/SkeletonCard';
@@ -48,17 +48,11 @@ const Storage = React.memo(function Storage() {
 	const accountAddress = account?.publicKeyString?.toString?.() ?? '';
 	const cacheKey = accountAddress ? `${network}:${accountAddress}` : null;
 
-	const StorageInfoSchema = useMemo(
-		() =>
-			z
-				.object({
-					name: z.string().optional(),
-					description: z.string().optional(),
-					metadata: z.string().optional()
-				})
-				.loose(),
-		[]
-	);
+	const StorageInfoSchema = Schema.Struct({
+		name: Schema.optional(Schema.String),
+		description: Schema.optional(Schema.String),
+		metadata: Schema.optional(Schema.String)
+	});
 
 	const isPrintable = useCallback((value: string): boolean => {
 		for (const char of value) {
@@ -180,8 +174,8 @@ const Storage = React.memo(function Storage() {
 									? acl.permissions?.base?.flags
 									: [];
 
-								const parsedInfo = StorageInfoSchema.safeParse(acl.info ?? {});
-								const info = parsedInfo.success ? parsedInfo.data : {};
+								const parsedInfo = Schema.validateEither(StorageInfoSchema)(acl.info ?? {});
+								const info = Either.isRight(parsedInfo) ? parsedInfo.right : {};
 
 								const infoName = info.name?.trim?.() ?? '';
 								const infoDescription = info.description?.trim?.() ?? '';
@@ -231,8 +225,8 @@ const Storage = React.memo(function Storage() {
 							? (acl.entity as { info?: unknown }).info
 							: undefined) ?? {};
 
-					const parsedInfo = StorageInfoSchema.safeParse(rawInfo);
-					const info = parsedInfo.success ? parsedInfo.data : {};
+					const parsedInfo = Schema.validateEither(StorageInfoSchema)(rawInfo);
+					const info = Either.isRight(parsedInfo) ? parsedInfo.right : {};
 
 					const infoName =
 						(info.name && typeof info.name === 'string' && info.name.trim()) ||

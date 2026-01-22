@@ -3,7 +3,7 @@ import { HardDrive, Loader2, Save } from 'lucide-react';
 import { PopupShellAction } from './components/PopupShellAction';
 import { Banner, Button, Input, Textarea } from '@keythings/extension-ui';
 import ActionButton from './components/ActionButton';
-import { z } from 'zod';
+import { Schema, Either, ParseResult } from 'effect';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
@@ -45,22 +45,10 @@ const normalizeStorageName = (input: string): string => {
 	return result.slice(0, 50);
 };
 
-const InfoFormSchema = z.object({
-	name: z
-		.string()
-		.trim()
-		.max(50, 'Name must be 50 characters or less.')
-		.optional(),
-	description: z
-		.string()
-		.trim()
-		.max(280, 'Description must be 280 characters or less.')
-		.optional(),
-	metadata: z
-		.string()
-		.trim()
-		.max(1024, 'Metadata must be 1024 characters or less.')
-		.optional()
+const InfoFormSchema = Schema.Struct({
+	name: Schema.optional(Schema.String.pipe(Schema.trimmed(), Schema.maxLength(50))),
+	description: Schema.optional(Schema.String.pipe(Schema.trimmed(), Schema.maxLength(280))),
+	metadata: Schema.optional(Schema.String.pipe(Schema.trimmed(), Schema.maxLength(1024)))
 });
 
 export const StorageUpdateMetadata: React.FC<StorageUpdateMetadataProps> = ({ storageAddress, onBack }) => {
@@ -191,13 +179,17 @@ export const StorageUpdateMetadata: React.FC<StorageUpdateMetadataProps> = ({ st
 			return;
 		}
 
-		const validation = InfoFormSchema.safeParse({ name, description, metadata });
-		if (!validation.success) {
+		const validation = Schema.validateEither(InfoFormSchema)({ name, description, metadata });
+		if (Either.isLeft(validation)) {
 			const fieldErrors: { name?: string; description?: string; metadata?: string; form?: string } = {};
-			for (const issue of validation.error.issues) {
-				const field = issue.path[0];
-				if (field === 'name' || field === 'description' || field === 'metadata') {
-					fieldErrors[field] = issue.message;
+			const formatted = ParseResult.ArrayFormatter.formatErrorSync(validation.left);
+			for (const issue of formatted) {
+				const path = issue.path;
+				if (path.length > 0) {
+					const field = String(path[0]);
+					if (field === 'name' || field === 'description' || field === 'metadata') {
+						fieldErrors[field] = issue.message;
+					}
 				}
 			}
 			setErrors(fieldErrors);
@@ -239,11 +231,11 @@ export const StorageUpdateMetadata: React.FC<StorageUpdateMetadataProps> = ({ st
 			);
 
 			// Normalize name to UPPER_SNAKE_CASE format required by SDK for actual account name
-			const displayMixedName = validation.data.name ?? name ?? '';
+			const displayMixedName = validation.right.name ?? name ?? '';
 			const normalizedName = normalizeStorageName(displayMixedName);
 
 			// Handle Metadata: Inject mixed-case name into metadata JSON
-			let finalMetadata = validation.data.metadata ?? metadata ?? '';
+			let finalMetadata = validation.right.metadata ?? metadata ?? '';
 
 			// Strategy:
 			// 1. If metadata is empty, create JSON with name: { name: "Mixed Name" }
@@ -271,7 +263,7 @@ export const StorageUpdateMetadata: React.FC<StorageUpdateMetadataProps> = ({ st
 			secureLogger.info('StorageUpdateMetadata: Saving info', {
 				originalName: displayMixedName,
 				normalizedName,
-				description: validation.data.description ?? description,
+				description: validation.right.description ?? description,
 				metadata: finalMetadata,
 				flags
 			});
@@ -288,7 +280,7 @@ export const StorageUpdateMetadata: React.FC<StorageUpdateMetadataProps> = ({ st
 			builder.setInfo(
 				{
 					name: normalizedName,
-					description: validation.data.description ?? description ?? '',
+					description: validation.right.description ?? description ?? '',
 					metadata: finalMetadata,
 					defaultPermission: defaultPerm
 				},
