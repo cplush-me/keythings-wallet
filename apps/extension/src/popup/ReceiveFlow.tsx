@@ -13,7 +13,7 @@ import { createFallbackTokenIcon, getTokenIconDataUrl, getTokenIconFromMetadata 
 import { processTokenMetadata, useTokenService } from '~/lib/token-service';
 import { AssetMovement, getDefaultResolverConfig, lib as AnchorLib, AssetMovementErrors } from '~/lib/platform/keeta-anchor';
 import type { AssetLocationLike, MovableAsset } from '~/lib/platform/keeta-anchor';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 
 import { NETWORK_ICONS, getCryptoIconUrl } from './lib/assets';
 import { resolveAnchorToken } from './lib/anchor-token-registry';
@@ -49,32 +49,33 @@ type ReceiveFlowProps = {
 	onBackHandlerChange?: (handler: () => void) => void;
 };
 
-const SupportedAssetsSchema = z.array(
-	z.object({
-		asset: z.union([z.string(), z.array(z.string())]).optional(),
-		paths: z.array(
-			z.object({
-				pair: z.array(
-					z.object({
-						id: z.string(),
-						location: z.string().optional()
-					})
-				).length(2)
-			})
-		).optional()
-	})
-);
+const AssetPairSchema = Schema.Struct({
+	id: Schema.String,
+	location: Schema.optional(Schema.String)
+});
 
-const ResolverTokensSchema = z.array(
-	z.object({
-		token: z.string().min(1),
-		currency: z.string().min(1)
-	})
-);
+const AssetPathSchema = Schema.Struct({
+	pair: Schema.Array(AssetPairSchema),
+	rails: Schema.optional(Schema.Array(Schema.Unknown))
+});
 
-const AnchorCacheEntrySchema = z.object({
-	address: z.string().min(1),
-	timestamp: z.number()
+const SupportedAssetSchema = Schema.Struct({
+	asset: Schema.optional(Schema.Union(Schema.String, Schema.Array(Schema.String))),
+	paths: Schema.optional(Schema.Array(AssetPathSchema))
+});
+
+const SupportedAssetsSchema = Schema.Array(SupportedAssetSchema);
+
+const ResolverTokenEntrySchema = Schema.Struct({
+	token: Schema.String.pipe(Schema.minLength(1)),
+	currency: Schema.String.pipe(Schema.minLength(1))
+});
+
+const ResolverTokensSchema = Schema.Array(ResolverTokenEntrySchema);
+
+const AnchorCacheEntrySchema = Schema.Struct({
+	address: Schema.String.pipe(Schema.minLength(1)),
+	timestamp: Schema.Number
 });
 
 const EVM_CHAIN_LABELS: Record<string, { name: string; iconUrl?: string }> = {
@@ -290,8 +291,8 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({
 				const resolver = new AnchorLib.Resolver(config);
 				const tokens = await resolver.listTokens();
 
-				const parsed = ResolverTokensSchema.safeParse(tokens);
-				if (!parsed.success) {
+				const parsed = Schema.validateEither(ResolverTokensSchema)(tokens);
+				if (Either.isLeft(parsed)) {
 					if (!cancelled) {
 						setResolverTokenLabels({});
 					}
@@ -300,7 +301,7 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({
 				}
 
 				const nextLabels: Record<string, string> = {};
-				for (const entry of parsed.data) {
+				for (const entry of parsed.right) {
 					const label = normalizeResolverCurrency(entry.currency);
 					if (label) {
 						nextLabels[entry.token] = label;
@@ -382,12 +383,12 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({
 				const assetMap: Record<string, string> = {};
 
 				for (const provider of providers ?? []) {
-					const parsed = SupportedAssetsSchema.safeParse(provider.serviceInfo.supportedAssets ?? []);
-					if (!parsed.success) {
+					const parsed = Schema.validateEither(SupportedAssetsSchema)(provider.serviceInfo.supportedAssets ?? []);
+					if (Either.isLeft(parsed)) {
 						continue;
 					}
 
-					for (const supported of parsed.data) {
+					for (const supported of parsed.right) {
 						// Extract keeta asset ID - handle string or array (fiat/crypto pair)
 						let keetaAssetId: string | undefined;
 						if (typeof supported.asset === 'string') {
@@ -610,12 +611,12 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({
 		try {
 			const cachedData = localStorage.getItem(cacheKey);
 			if (cachedData) {
-				const parsed = AnchorCacheEntrySchema.safeParse(safeParseJsonSimple(cachedData));
-				if (parsed.success) {
-					const ageMs = Date.now() - parsed.data.timestamp;
+				const parsed = Schema.validateEither(AnchorCacheEntrySchema)(safeParseJsonSimple(cachedData));
+				if (Either.isRight(parsed)) {
+					const ageMs = Date.now() - parsed.right.timestamp;
 					const oneDayMs = 24 * 60 * 60 * 1000;
 					if (ageMs < oneDayMs) {
-						setAnchorDepositAddress(parsed.data.address);
+						setAnchorDepositAddress(parsed.right.address);
 						setAnchorLoading(false);
 						return;
 					}
@@ -712,12 +713,12 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({
 				return;
 			}
 
-			const parsedResponse = AnchorCacheEntrySchema.safeParse({
+			const parsedResponse = Schema.validateEither(AnchorCacheEntrySchema)({
 				address: response?.address,
 				timestamp: Date.now()
 			});
 
-			if (!parsedResponse.success) {
+			if (Either.isLeft(parsedResponse)) {
 				setAnchorError('Invalid anchor deposit address received.');
 				setAnchorDepositAddress(null);
 				return;
@@ -725,12 +726,12 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({
 
 			// Cache the address in localStorage
 			try {
-				localStorage.setItem(cacheKey, JSON.stringify(parsedResponse.data));
+				localStorage.setItem(cacheKey, JSON.stringify(parsedResponse.right));
 			} catch {
 				// Ignore cache write errors
 			}
 
-			setAnchorDepositAddress(parsedResponse.data.address);
+			setAnchorDepositAddress(parsedResponse.right.address);
 		} catch (error) {
 			secureLogger.error('Failed to create anchor deposit address', error);
 			const errorMessage = error instanceof Error ? error.message : 'Unable to contact anchor service.';
