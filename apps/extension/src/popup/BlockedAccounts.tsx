@@ -9,6 +9,7 @@ import { NetworkErrorHandler } from '~/lib/network-error-handler';
 import type { UserClient } from '~/lib/platform/keetanet-client';
 import type { TokenAddress } from '~/lib/keeta-account-types';
 import { applyBuilderPlan, buildUpdatePermissionsBundle } from '@keetanetwork/wallet-core';
+import { showToast } from '~/lib/ui-store';
 
 const short = (value: string): string => (value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value);
 
@@ -172,6 +173,7 @@ const BlockedAccounts: React.FC<BlockedAccountsProps> = ({ onAddBlockedAccount, 
 			await removeBlockedAccountName(account.account);
 
 			secureLogger.info('Blocked account removed from blockchain ACL', { account: account.account });
+			showToast('Account unblocked successfully!', 'success');
 
 			// Reload the list to reflect changes
 			await loadAccounts();
@@ -182,6 +184,7 @@ const BlockedAccounts: React.FC<BlockedAccountsProps> = ({ onAddBlockedAccount, 
 			}
 		} catch (error) {
 			secureLogger.error('Failed to remove blocked account from blockchain ACL', error);
+			showToast('Failed to unblock account. Please try again.', 'error');
 		} finally {
 			setRemoveState({ accountId: null, processing: false });
 		}

@@ -7,6 +7,7 @@ import { secureLogger } from '~/lib/secure-logger';
 import { useUserClient } from '../lib/use-user-client';
 import { toBaseFlagNames, type BaseFlagName, type BaseFlagNames } from '~/lib/permissions-utils';
 import { applyBuilderPlan, buildUpdatePermissionsBundle } from '@keetanetwork/wallet-core';
+import { showToast } from '~/lib/ui-store';
 
 const short = (value: string): string => (value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value);
 
@@ -234,6 +235,7 @@ export const StorageAdmins: React.FC<StorageAdminsProps> = ({
 				await client.publishBuilder(builder);
 
 				secureLogger.info('Removed OWNER permission', { account: admin.account });
+				showToast('Admin removed successfully!', 'success');
 
 				if (onAccountChange) {
 					onAccountChange();
@@ -288,6 +290,7 @@ export const StorageAdmins: React.FC<StorageAdminsProps> = ({
 			await client.publishBuilder(builder);
 
 			secureLogger.info('Removed admin permissions', { account: admin.account, removedOwner: admin.permissions.includes('OWNER') });
+			showToast('Admin permissions removed successfully!', 'success');
 
 			if (onAccountChange) {
 				onAccountChange();
@@ -297,14 +300,13 @@ export const StorageAdmins: React.FC<StorageAdminsProps> = ({
 		} catch (error) {
 			const errorMessage = error instanceof Error ? error.message : String(error);
 			secureLogger.error('Failed to remove admin account', errorMessage);
+			showToast(`Failed to remove admin: ${errorMessage}`, 'error');
 
 			if (errorMessage.includes('Invalid number of owners') || errorMessage.includes('Got 0/1')) {
 				alert(
 					'Cannot remove ownership: The network currently enforces "exactly 1 owner" validation.\n\n' +
 					'Error: ' + errorMessage
 				);
-			} else {
-				alert(`Failed to remove admin account: ${errorMessage}`);
 			}
 		} finally {
 			setRemoveState({ accountId: null, processing: false });

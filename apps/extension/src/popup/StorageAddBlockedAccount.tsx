@@ -13,6 +13,7 @@ import {
 	sanitizeAndReportInput,
 	sanitizeUserInput
 } from '~/lib/ui-security';
+import { showToast } from '~/lib/ui-store';
 
 
 type StorageAddBlockedAccountProps = {
@@ -149,10 +150,12 @@ export const StorageAddBlockedAccount: React.FC<StorageAddBlockedAccountProps> =
 				address: sanitizedForm.address.trim(),
 				name: sanitizedForm.name.trim()
 			});
+			showToast('Account blocked successfully!', 'success');
 			onComplete();
 		} catch (error) {
 			secureLogger.error('Failed to add blocked account via storage UI', error);
 			const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+			showToast(`Failed to block account: ${errorMessage}`, 'error');
 			setErrors({ form: `Failed to add blocked account: ${errorMessage}` });
 		} finally {
 			setIsSubmitting(false);

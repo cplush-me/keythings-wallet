@@ -14,6 +14,7 @@ import {
 	sanitizeUserInput
 } from '~/lib/ui-security';
 import { PopupShellAction } from './components/PopupShellAction';
+import { showToast } from '~/lib/ui-store';
 
 const shortAddress = (value: string): string =>
 	value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
@@ -288,6 +289,7 @@ const AddStorageAdmin: React.FC<AddStorageAdminProps> = ({
 				permissions: selectedPermissions.map(p => p.id),
 				keetaPermissions
 			});
+			showToast('Storage admin added successfully!', 'success');
 
 			if (onAdminAdded) {
 				onAdminAdded();
@@ -299,6 +301,7 @@ const AddStorageAdmin: React.FC<AddStorageAdminProps> = ({
 			secureLogger.error('Failed to add storage admin account', error);
 			// Improve error display
 			const errorMsg = error instanceof Error ? error.message : typeof error === 'object' ? JSON.stringify(error) : String(error);
+			showToast(`Failed to add admin: ${errorMsg}`, 'error');
 			setError(`Failed to add admin: ${errorMsg}`);
 		} finally {
 			setLoading(false);

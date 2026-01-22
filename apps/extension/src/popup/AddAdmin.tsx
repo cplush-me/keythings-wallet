@@ -16,6 +16,7 @@ import {
 	sanitizeAndReportInput,
 	sanitizeUserInput
 } from '~/lib/ui-security';
+import { showToast } from '~/lib/ui-store';
 
 const shortAddress = (value: string): string =>
 	value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
@@ -278,6 +279,7 @@ const AddAdmin: React.FC<AddAdminProps> = ({
 				permissions: selectedPermissions.map(p => p.id),
 				keetaPermissions
 			});
+			showToast('Admin added successfully!', 'success');
 
 			if (onAdminAdded) {
 				onAdminAdded();
@@ -286,6 +288,7 @@ const AddAdmin: React.FC<AddAdminProps> = ({
 			onClose();
 		} catch (error) {
 			secureLogger.error('Failed to add admin account', error);
+			showToast('Failed to add admin. Please try again.', 'error');
 			setError('Failed to add admin. Please try again.');
 		} finally {
 			setLoading(false);
