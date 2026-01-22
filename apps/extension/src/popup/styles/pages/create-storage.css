@@ -2,35 +2,52 @@
 .permissions-list {
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    padding: 16px;
+    gap: 0;
+    padding: 0;
     border: 1px solid var(--glass-border);
     border-radius: 12px;
     background: var(--glass-bg);
+    overflow: hidden;
 }
 
 .permission-item {
     display: flex;
     align-items: flex-start;
-    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--glass-border);
+    transition: background-color 0.2s ease;
+    cursor: pointer;
 }
 
+.permission-item:last-child {
+    border-bottom: none;
+}
+
+.permission-item:hover {
+    background: var(--glass-highlight);
+}
+
+.permission-item .keeta-checkbox {
+    width: 100%;
+    margin: 0;
+}
 
 .permission-description {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 4px;
+    margin-left: 4px;
 }
 
 .permission-title {
     font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-semibold);
     color: var(--text);
-    line-height: 1.4;
+    line-height: 1.2;
 }
 
 .permission-subtitle {
     font-size: var(--font-size-xs);
-    color: var(--muted);
+    color: var(--muted-light);
     line-height: 1.4;
 }

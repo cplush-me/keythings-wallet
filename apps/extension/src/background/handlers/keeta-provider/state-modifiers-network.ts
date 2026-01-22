@@ -21,9 +21,6 @@ interface SwitchNetworkParams {
 	network: KeetaNetworkName;
 }
 
-const isObject = (value: unknown): value is { [key: string]: unknown } =>
-	typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const parseNetworkName = (value: unknown): KeetaNetworkName => {
 	if (value === 'main' || value === 'test') {
 		return (value);
@@ -43,12 +40,12 @@ const buildNetworkInfo = (network: KeetaNetworkName): NetworkInfo => ({
 
 const getErrorMessage = (error: unknown): string => {
 	if (error instanceof Error) {
-		return error.message;
+		return (error.message);
 	}
 	if (typeof error === 'string') {
-		return error;
+		return (error);
 	}
-	return 'Unknown error';
+	return ('Unknown error');
 };
 
 // ============================================================================
@@ -85,16 +82,6 @@ const switchNetworkEffect = (
 		if (currentNetwork === networkName) {
 			return (null);
 		}
-
-		const networkInfo = buildNetworkInfo(networkName);
-
-		yield* Effect.sync(() => {
-			console.log('[NetworkHandler] Network switch requested:', {
-				from: currentNetwork,
-				to: networkName,
-				chainId: networkInfo.chainId
-			});
-		});
 
 		return (null);
 	}).pipe(
