@@ -39,6 +39,8 @@ bun run clean:all         # Remove all generated files
 - **Trailing commas**: Never
 - **Quotes**: Single quotes
 - **Arrow functions**: Parentheses around parameters
+- **Curly braces**: Always use for conditionals/loops
+- **Return await**: Always await in async functions
 
 ### Imports
 - Use TypeScript `import type` for type-only imports
@@ -56,6 +58,7 @@ import { Button, Input } from '@keythings/extension-ui';
 - **No type assertions**: Use `as const`, type guards, or Effect Schema validation
 - **Array types**: Use `Array<T>` syntax, not `T[]`
 - **Index signatures**: Use `Record<K, V>` or index signatures, not plain objects
+- **BigInt literals**: Use `0n` instead of `BigInt(0)`
 
 ```typescript
 const user = { id: '1', name: 'Alice' } as const;
@@ -108,7 +111,7 @@ if (!result.success) {
 ### React Components
 - **Use shared primitives** from `@keythings/extension-ui`
 - **No raw `<button>`/`<input>`/`<textarea>`** in popup code
-- **Use Tailwind tokens** (`text-text`, `bg-surface`)
+- **Use Tailwind tokens** (`text-text`, `bg-surface`) instead of `var(--...)`
 - **Prefer Zustand** over `useState` for shared state
 
 ## Effect TS v3 Patterns

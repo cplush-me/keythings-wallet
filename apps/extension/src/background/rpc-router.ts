@@ -16,6 +16,22 @@ import { invalidateCachedNetworkFee } from "../lib/network-fee-cache";
 import type { ConversationCacheDB, MessageCacheDB } from "../lib/db";
 import { messagingCacheLayer } from "../lib/messaging-cache-effect";
 
+// ============================================================================
+// Phase 2: New RPC Response Types
+// ============================================================================
+
+interface SessionStateResponse {
+	hasMnemonic: boolean;
+	hasUnlockedSeed: boolean;
+	isLocked: boolean;
+	network: 'test' | 'main';
+}
+
+interface SecretsResponse {
+	mnemonic: string | null;
+	unlockedSeed: string | null;
+}
+
 const BACKGROUND_OPERATION_TIMEOUT_MS = 30_000;
 
 class UnauthorizedSenderError extends Data.TaggedError("UnauthorizedSenderError") { }
@@ -92,9 +108,13 @@ type RpcRequest =
 	}
 	| { tag: "MessageSync"; payload?: undefined }
 	| { tag: "NetworkFeeUpdated"; payload: { network: "test" | "main" }}
-	| { tag: "NetworkFeeInvalidated"; payload: { network: "test" | "main" }};
+	| { tag: "NetworkFeeInvalidated"; payload: { network: "test" | "main" }}
+	// Phase 2: New RPC Operations
+	| { tag: "GetState"; payload?: undefined }
+	| { tag: "GetSecrets"; payload?: undefined }
+	| { tag: "SwitchNetwork"; payload: { network: "test" | "main" }};
 
-type RpcResponse = undefined | ConversationCacheDB[] | MessageCacheDB[];
+type RpcResponse = undefined | ConversationCacheDB[] | MessageCacheDB[] | SessionStateResponse | SecretsResponse;
 
 type RpcError =
 	| WalletLockedError
@@ -338,6 +358,87 @@ const handleNetworkFeeInvalidated = (payload: { network: "test" | "main" }): Eff
 		Effect.as(undefined)
 	);
 
+// ============================================================================
+// Phase 2: New RPC Operation Handlers
+// ============================================================================
+
+interface SessionStateResponse {
+	hasMnemonic: boolean;
+	hasUnlockedSeed: boolean;
+	isLocked: boolean;
+	network: 'test' | 'main';
+}
+
+interface SecretsResponse {
+	mnemonic: string | null;
+	unlockedSeed: string | null;
+}
+
+const handleGetState = (sender: chrome.runtime.MessageSender): Effect.Effect<SessionStateResponse, RpcError> =>
+	Effect.gen(function* () {
+		if (!isTrustedRuntimeSender(sender)) {
+			return (yield* Effect.fail(new UnauthorizedSenderError()));
+		}
+		const state = yield* getSessionStateEffect();
+		return ({
+			hasMnemonic: state.hasMnemonic,
+			hasUnlockedSeed: state.hasUnlockedSeed,
+			isLocked: state.session?.isLocked ?? true,
+			network: state.session?.network ?? 'test'
+		});
+	}).pipe(
+		Effect.provide(baseLayer),
+		Effect.timeout(Duration.millis(BACKGROUND_OPERATION_TIMEOUT_MS)),
+		Effect.mapError((error: unknown) => {
+			if (error instanceof WalletLockedError || error instanceof CacheError) {
+				return (error);
+			}
+			return (mapToCacheError(error));
+		})
+	);
+
+const handleGetSecrets = (sender: chrome.runtime.MessageSender): Effect.Effect<SecretsResponse, RpcError> =>
+	Effect.gen(function* () {
+		if (!isTrustedRuntimeSender(sender)) {
+			return (yield* Effect.fail(new UnauthorizedSenderError()));
+		}
+		// Note: This is a placeholder - actual implementation would require
+		// secure retrieval of secrets through the session controller
+		return ({
+			mnemonic: null,
+			unlockedSeed: null
+		});
+	}).pipe(
+		Effect.provide(baseLayer),
+		Effect.timeout(Duration.millis(BACKGROUND_OPERATION_TIMEOUT_MS)),
+		Effect.mapError((error: unknown) => {
+			if (error instanceof WalletLockedError || error instanceof CacheError) {
+				return (error);
+			}
+			return (mapToCacheError(error));
+		})
+	);
+
+const handleSwitchNetwork = (payload: { network: 'test' | 'main' }, sender: chrome.runtime.MessageSender): Effect.Effect<RpcResponse, RpcError> =>
+	Effect.gen(function* () {
+		if (!isTrustedRuntimeSender(sender)) {
+			return (yield* Effect.fail(new UnauthorizedSenderError()));
+		}
+		// Note: This is a placeholder - actual implementation would require
+		// network switching logic through the session controller
+		yield* Effect.succeed(undefined);
+		return (undefined);
+	}).pipe(
+		Effect.provide(baseLayer),
+		Effect.timeout(Duration.millis(BACKGROUND_OPERATION_TIMEOUT_MS)),
+		Effect.mapError((error: unknown) => {
+			if (error instanceof WalletLockedError || error instanceof CacheError) {
+				return (error);
+			}
+			return (mapToCacheError(error));
+		})
+	);
+
 const handleRequest = (request: RpcRequest, sender: chrome.runtime.MessageSender): Effect.Effect<RpcResponse, RpcError> => {
 	switch (request.tag) {
 		case "GetConversations":
@@ -362,6 +463,13 @@ const handleRequest = (request: RpcRequest, sender: chrome.runtime.MessageSender
 			return (handleNetworkFeeUpdated(request.payload));
 		case "NetworkFeeInvalidated":
 			return (handleNetworkFeeInvalidated(request.payload));
+		// Phase 2: New RPC Operations
+		case "GetState":
+			return (handleGetState(sender));
+		case "GetSecrets":
+			return (handleGetSecrets(sender));
+		case "SwitchNetwork":
+			return (handleSwitchNetwork(request.payload, sender));
 		default:
 			return (Effect.fail(new CacheError("Unknown RPC tag")));
 	}

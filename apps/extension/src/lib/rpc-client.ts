@@ -1,8 +1,9 @@
-import type { RpcRequest } from "../background/rpc-router";
-import type { ConversationCacheDB, MessageCacheDB } from "./db";
+import { Schema, Effect } from 'effect';
+import type { RpcRequest } from '../background/rpc-router';
+import type { ConversationCacheDB, MessageCacheDB } from './db';
 
 const isRuntimeMessagingAvailable =
-	typeof chrome !== "undefined" && typeof chrome.runtime?.sendMessage === "function";
+	typeof chrome !== 'undefined' && typeof chrome.runtime?.sendMessage === 'function';
 
 interface RpcClientOptions {
 	timeoutMs?: number;
@@ -11,87 +12,89 @@ interface RpcClientOptions {
 class RpcClientError extends Error {
 	constructor(message: string, public readonly code?: string) {
 		super(message);
-		this.name = "RpcClientError";
+		this.name = 'RpcClientError';
 	}
 }
 
-const isObject = (value: unknown): value is { [key: string]: unknown } =>
-	typeof value === "object" && value !== null;
+// ============================================================================
+// Effect Schema Definitions for Response Validation
+// ============================================================================
 
-const hasStringProperty = (obj: { [key: string]: unknown }, prop: string): boolean => {
-	const value = obj[prop];
-	return (typeof value === "string");
-};
+const MessageCacheDBSchema = Schema.Struct({
+	txHash: Schema.String,
+	network: Schema.Union(Schema.Literal('test'), Schema.Literal('main')),
+	participantAddress: Schema.String,
+	senderAddress: Schema.String,
+	content: Schema.String,
+	timestamp: Schema.Number,
+	replyTo: Schema.optional(Schema.String),
+	reaction: Schema.optional(Schema.NullOr(Schema.String)),
+	isHidden: Schema.optional(Schema.Boolean),
+	pinnedAt: Schema.optional(Schema.NullOr(Schema.Number)),
+	isOwn: Schema.Boolean,
+	status: Schema.Union(
+		Schema.Literal('sending'),
+		Schema.Literal('sent'),
+		Schema.Literal('delivered'),
+		Schema.Literal('failed')
+	),
+	isEncrypted: Schema.optional(Schema.Boolean)
+});
 
-const hasNumberProperty = (obj: { [key: string]: unknown }, prop: string): boolean => {
-	const value = obj[prop];
-	return (typeof value === "number");
-};
+const ConversationCacheDBSchema = Schema.Struct({
+	network: Schema.Union(Schema.Literal('test'), Schema.Literal('main')),
+	participantAddress: Schema.String,
+	participantName: Schema.optional(Schema.String),
+	lastMessage: Schema.String,
+	lastTimestamp: Schema.Number,
+	unreadCount: Schema.Number,
+	updatedAt: Schema.Number
+});
 
-const hasBooleanProperty = (obj: { [key: string]: unknown }, prop: string): boolean => {
-	const value = obj[prop];
-	return (typeof value === "boolean");
-};
+const MessageArraySchema = Schema.Array(MessageCacheDBSchema);
+const ConversationArraySchema = Schema.Array(ConversationCacheDBSchema);
 
-const hasArrayProperty = (obj: { [key: string]: unknown }, prop: string): boolean => {
-	const value = obj[prop];
-	return (Array.isArray(value));
-};
+const ConversationsResponseSchema = Schema.Struct({
+	ok: Schema.Literal(true),
+	conversations: ConversationArraySchema
+});
 
-const isValidConversationArray = (data: unknown): data is ConversationCacheDB[] => {
-	if (!Array.isArray(data)) {
-		return (false);
-	}
-	for (const item of data) {
-		if (!isObject(item)) {
-			return (false);
-		}
-		const conv = item;
-		if (
-			!hasStringProperty(conv, "network") ||
-			!hasStringProperty(conv, "participantAddress") ||
-			!hasStringProperty(conv, "lastMessage") ||
-			!hasNumberProperty(conv, "lastTimestamp") ||
-			!hasNumberProperty(conv, "unreadCount") ||
-			!hasNumberProperty(conv, "updatedAt")
-		) {
-			return (false);
-		}
-	}
-	return (true);
-};
+const MessagesResponseSchema = Schema.Struct({
+	ok: Schema.Literal(true),
+	messages: MessageArraySchema
+});
 
-const isValidMessageArray = (data: unknown): data is MessageCacheDB[] => {
-	if (!Array.isArray(data)) {
-		return (false);
-	}
-	for (const item of data) {
-		if (!isObject(item)) {
-			return (false);
-		}
-		const msg = item;
-		if (
-			!hasStringProperty(msg, "txHash") ||
-			!hasStringProperty(msg, "network") ||
-			!hasStringProperty(msg, "participantAddress") ||
-			!hasStringProperty(msg, "senderAddress") ||
-			!hasStringProperty(msg, "content") ||
-			!hasNumberProperty(msg, "timestamp") ||
-			!hasBooleanProperty(msg, "isOwn") ||
-			!hasStringProperty(msg, "status")
-		) {
-			return (false);
-		}
-	}
-	return (true);
-};
+const OkResponseSchema = Schema.Struct({
+	ok: Schema.Literal(true)
+});
 
-const getErrorFromResponse = (response: { [key: string]: unknown }): string | undefined => {
+// Phase 2: New Response Schemas
+const SessionStateResponseSchema = Schema.Struct({
+	ok: Schema.Literal(true),
+	hasMnemonic: Schema.Boolean,
+	hasUnlockedSeed: Schema.Boolean,
+	isLocked: Schema.Boolean,
+	network: Schema.Union(Schema.Literal('test'), Schema.Literal('main'))
+});
+
+const SecretsResponseSchema = Schema.Struct({
+	ok: Schema.Literal(true),
+	mnemonic: Schema.NullOr(Schema.String),
+	unlockedSeed: Schema.NullOr(Schema.String)
+});
+
+type ConversationsResponse = Schema.Schema.Type<typeof ConversationsResponseSchema>;
+type MessagesResponse = Schema.Schema.Type<typeof MessagesResponseSchema>;
+type OkResponse = Schema.Schema.Type<typeof OkResponseSchema>;
+type SessionStateResponse = Schema.Schema.Type<typeof SessionStateResponseSchema>;
+type SecretsResponse = Schema.Schema.Type<typeof SecretsResponseSchema>;
+
+const getErrorFromResponse = (response: { error?: unknown }): string | undefined => {
 	const error = response.error;
-	if (typeof error === "string") {
-		return (error);
+	if (typeof error === 'string') {
+		return error;
 	}
-	return (undefined);
+	return undefined;
 };
 
 const sendRpcRequest = async <T>(
@@ -99,12 +102,12 @@ const sendRpcRequest = async <T>(
 	options?: RpcClientOptions
 ): Promise<T> => {
 	if (!isRuntimeMessagingAvailable) {
-		throw (new RpcClientError("Chrome runtime messaging is not available", "UNAVAILABLE"));
+		throw new RpcClientError('Chrome runtime messaging is not available', 'UNAVAILABLE');
 	}
 
 	const { timeoutMs } = options ?? {};
 
-	return (await new Promise((resolve, reject) => {
+	return await new Promise((resolve, reject) => {
 		let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
 		const cleanup = (): void => {
@@ -119,21 +122,21 @@ const sendRpcRequest = async <T>(
 			if (error instanceof Error) {
 				reject(new RpcClientError(error.message));
 			} else {
-				reject(new RpcClientError("Unknown error", "UNKNOWN"));
+				reject(new RpcClientError('Unknown error', 'UNKNOWN'));
 			}
 		};
 
-		if (typeof timeoutMs === "number" && timeoutMs > 0) {
+		if (typeof timeoutMs === 'number' && timeoutMs > 0) {
 			timeoutId = setTimeout(() => {
-				rejectWithError(new Error("Request timed out"));
+				rejectWithError(new Error('Request timed out'));
 			}, timeoutMs);
 		}
 
 		try {
-			chrome.runtime.sendMessage({ type: "__EFFECT_RPC__", request }, (response) => {
-				const runtime = typeof chrome !== "undefined" ? chrome.runtime : undefined;
+			chrome.runtime.sendMessage({ type: '__EFFECT_RPC__', request }, (response) => {
+				const runtime = typeof chrome !== 'undefined' ? chrome.runtime : undefined;
 				if (!runtime) {
-					rejectWithError(new RpcClientError("Chrome runtime unavailable", "UNAVAILABLE"));
+					rejectWithError(new RpcClientError('Chrome runtime unavailable', 'UNAVAILABLE'));
 					return;
 				}
 
@@ -144,145 +147,155 @@ const sendRpcRequest = async <T>(
 				}
 
 				if (response === null || response === undefined) {
-					rejectWithError(new RpcClientError("No response received", "NO_RESPONSE"));
+					rejectWithError(new RpcClientError('No response received', 'NO_RESPONSE'));
 					return;
 				}
 
-				if (!isObject(response)) {
-					rejectWithError(new RpcClientError("Invalid response format", "INVALID_RESPONSE"));
+				if (typeof response !== 'object' || response === null) {
+					rejectWithError(new RpcClientError('Invalid response format', 'INVALID_RESPONSE'));
 					return;
 				}
 
-				const okValue = response.ok;
-				if (typeof okValue !== "boolean") {
-					rejectWithError(new RpcClientError("Invalid response format: missing ok", "INVALID_RESPONSE"));
+				const okValue = (response as { ok?: unknown }).ok;
+				if (typeof okValue !== 'boolean') {
+					rejectWithError(new RpcClientError('Invalid response format: missing ok', 'INVALID_RESPONSE'));
 					return;
 				}
 
 				if (!okValue) {
-					const errorMessage = getErrorFromResponse(response) ?? "Request failed";
+					const errorMessage = getErrorFromResponse(response as { error?: unknown }) ?? 'Request failed';
 					rejectWithError(new RpcClientError(errorMessage, errorMessage));
 					return;
 				}
 
 				cleanup();
-				// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-				resolve(response as unknown as T);
+				resolve(response as T);
 			});
 		} catch (error) {
 			rejectWithError(error);
 		}
-	}));
+	});
 };
 
+// ============================================================================
+// Validated RPC Client using Effect Schema
+// ============================================================================
+
 export const messagingClient = {
-	GetConversations: (options?: RpcClientOptions): Promise<{ ok: true; conversations: ConversationCacheDB[] }> =>
-		sendRpcRequest({ tag: "GetConversations" }, options).then((resp) => {
-			if (!isObject(resp)) {
-				throw (new RpcClientError("Invalid response format", "INVALID_RESPONSE"));
-			}
-			if (!hasArrayProperty(resp, "conversations") || !isValidConversationArray(resp.conversations)) {
-				throw (new RpcClientError("Invalid conversations format", "INVALID_RESPONSE"));
-			}
-			return ({ ok: true as const, conversations: resp.conversations });
-		}),
+	GetConversations: async (options?: RpcClientOptions): Promise<ConversationsResponse> => {
+		const response = await sendRpcRequest<ConversationsResponse>({ tag: 'GetConversations' }, options);
+		return await Effect.runPromise(Schema.decodeUnknown(ConversationsResponseSchema)(response));
+	},
 
-	GetMessages: (payload: { participantAddress: string }, options?: RpcClientOptions): Promise<{ ok: true; messages: MessageCacheDB[] }> =>
-		sendRpcRequest({ tag: "GetMessages", payload }, options).then((resp) => {
-			if (!isObject(resp)) {
-				throw (new RpcClientError("Invalid response format", "INVALID_RESPONSE"));
-			}
-			if (!hasArrayProperty(resp, "messages") || !isValidMessageArray(resp.messages)) {
-				throw (new RpcClientError("Invalid messages format", "INVALID_RESPONSE"));
-			}
-			return ({ ok: true as const, messages: resp.messages });
-		}),
+	GetMessages: async (payload: { participantAddress: string }, options?: RpcClientOptions): Promise<MessagesResponse> => {
+		const response = await sendRpcRequest<MessagesResponse>({ tag: 'GetMessages', payload }, options);
+		return await Effect.runPromise(Schema.decodeUnknown(MessagesResponseSchema)(response));
+	},
 
-	MarkRead: (payload: { participantAddress: string }, options?: RpcClientOptions): Promise<{ ok: true }> =>
-		sendRpcRequest({ tag: "MarkRead", payload }, options).then((resp) => {
-			if (!isObject(resp)) {
-				throw (new RpcClientError("Invalid response format", "INVALID_RESPONSE"));
-			}
-			return ({ ok: true as const });
-		}),
+	MarkRead: async (payload: { participantAddress: string }, options?: RpcClientOptions): Promise<OkResponse> => {
+		const response = await sendRpcRequest<OkResponse>({ tag: 'MarkRead', payload }, options);
+		return await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response));
+	},
 
-	ToggleHidden: (payload: { txHash: string }, options?: RpcClientOptions): Promise<{ ok: true }> =>
-		sendRpcRequest({ tag: "ToggleHidden", payload }, options).then((resp) => {
-			if (!isObject(resp)) {
-				throw (new RpcClientError("Invalid response format", "INVALID_RESPONSE"));
-			}
-			return ({ ok: true as const });
-		}),
+	ToggleHidden: async (payload: { txHash: string }, options?: RpcClientOptions): Promise<OkResponse> => {
+		const response = await sendRpcRequest<OkResponse>({ tag: 'ToggleHidden', payload }, options);
+		return await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response));
+	},
 
-	SetReaction: (payload: { txHash: string; reaction: string | null }, options?: RpcClientOptions): Promise<{ ok: true }> =>
-		sendRpcRequest({ tag: "SetReaction", payload }, options).then((resp) => {
-			if (!isObject(resp)) {
-				throw (new RpcClientError("Invalid response format", "INVALID_RESPONSE"));
-			}
-			return ({ ok: true as const });
-		}),
+	SetReaction: async (payload: { txHash: string; reaction: string | null }, options?: RpcClientOptions): Promise<OkResponse> => {
+		const response = await sendRpcRequest<OkResponse>({ tag: 'SetReaction', payload }, options);
+		return await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response));
+	},
 
-	TogglePin: (payload: { txHash: string }, options?: RpcClientOptions): Promise<{ ok: true }> =>
-		sendRpcRequest({ tag: "TogglePin", payload }, options).then((resp) => {
-			if (!isObject(resp)) {
-				throw (new RpcClientError("Invalid response format", "INVALID_RESPONSE"));
-			}
-			return ({ ok: true as const });
-		}),
+	TogglePin: async (payload: { txHash: string }, options?: RpcClientOptions): Promise<OkResponse> => {
+		const response = await sendRpcRequest<OkResponse>({ tag: 'TogglePin', payload }, options);
+		return await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response));
+	},
 
-	DeleteMessage: (payload: { txHash: string }, options?: RpcClientOptions): Promise<{ ok: true }> =>
-		sendRpcRequest({ tag: "DeleteMessage", payload }, options).then((resp) => {
-			if (!isObject(resp)) {
-				throw (new RpcClientError("Invalid response format", "INVALID_RESPONSE"));
-			}
-			return ({ ok: true as const });
-		}),
+	DeleteMessage: async (payload: { txHash: string }, options?: RpcClientOptions): Promise<OkResponse> => {
+		const response = await sendRpcRequest<OkResponse>({ tag: 'DeleteMessage', payload }, options);
+		return await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response));
+	},
 
-	StoreOutgoing: (payload: {
+	StoreOutgoing: async (payload: {
 		txHash: string;
 		participantAddress: string;
 		content: string;
 		timestamp: number;
 		replyTo?: string;
-		status?: "sending" | "sent" | "delivered" | "failed";
+		status?: 'sending' | 'sent' | 'delivered' | 'failed';
 		isEncrypted?: boolean;
-	}, options?: RpcClientOptions): Promise<{ ok: true }> =>
-		sendRpcRequest({ tag: "StoreOutgoing", payload }, options).then((resp) => {
-			if (!isObject(resp)) {
-				throw (new RpcClientError("Invalid response format", "INVALID_RESPONSE"));
-			}
-			return ({ ok: true as const });
-		}),
+	}, options?: RpcClientOptions): Promise<OkResponse> => {
+		const response = await sendRpcRequest<OkResponse>({ tag: 'StoreOutgoing', payload }, options);
+		return await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response));
+	},
 
-	MessageSync: (options?: RpcClientOptions): Promise<{ ok: true }> =>
-		sendRpcRequest({ tag: "MessageSync" }, options).then((resp) => {
-			if (!isObject(resp)) {
-				throw (new RpcClientError("Invalid response format", "INVALID_RESPONSE"));
-			}
-			return ({ ok: true as const });
-		}),
+	MessageSync: async (options?: RpcClientOptions): Promise<OkResponse> => {
+		const response = await sendRpcRequest<OkResponse>({ tag: 'MessageSync' }, options);
+		return await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response));
+	},
 
-	NetworkFeeUpdated: (payload: { network: "test" | "main" }): void => {
+	NetworkFeeUpdated: (payload: { network: 'test' | 'main' }): void => {
 		if (!isRuntimeMessagingAvailable) {
 			return;
 		}
 		try {
-			void chrome.runtime.sendMessage({ type: "__EFFECT_RPC__", request: { tag: "NetworkFeeUpdated", payload }});
+			void chrome.runtime.sendMessage({ type: '__EFFECT_RPC__', request: { tag: 'NetworkFeeUpdated', payload } });
 		} catch {
 			// Ignore errors for fire-and-forget notifications
 		}
 	},
 
-	NetworkFeeInvalidated: (payload: { network: "test" | "main" }): void => {
+	NetworkFeeInvalidated: (payload: { network: 'test' | 'main' }): void => {
 		if (!isRuntimeMessagingAvailable) {
 			return;
 		}
 		try {
-			void chrome.runtime.sendMessage({ type: "__EFFECT_RPC__", request: { tag: "NetworkFeeInvalidated", payload }});
+			void chrome.runtime.sendMessage({ type: '__EFFECT_RPC__', request: { tag: 'NetworkFeeInvalidated', payload } });
 		} catch {
 			// Ignore errors for fire-and-forget notifications
 		}
+	},
+
+	// Phase 2: New RPC Operations
+	GetState: async (options?: RpcClientOptions): Promise<SessionStateResponse> => {
+		const response = await sendRpcRequest<SessionStateResponse>({ tag: 'GetState' }, options);
+		return await Effect.runPromise(Schema.decodeUnknown(SessionStateResponseSchema)(response));
+	},
+
+	GetSecrets: async (options?: RpcClientOptions): Promise<SecretsResponse> => {
+		const response = await sendRpcRequest<SecretsResponse>({ tag: 'GetSecrets' }, options);
+		return await Effect.runPromise(Schema.decodeUnknown(SecretsResponseSchema)(response));
+	},
+
+	SwitchNetwork: async (payload: { network: 'test' | 'main' }, options?: RpcClientOptions): Promise<OkResponse> => {
+		const response = await sendRpcRequest<OkResponse>({ tag: 'SwitchNetwork', payload }, options);
+		return await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response));
 	}
 };
 
-export type { RpcClientOptions, RpcClientError };
+// ============================================================================
+// Schema Exports for Reuse
+// ============================================================================
+
+export {
+	MessageCacheDBSchema,
+	ConversationCacheDBSchema,
+	MessageArraySchema,
+	ConversationArraySchema,
+	ConversationsResponseSchema,
+	MessagesResponseSchema,
+	OkResponseSchema,
+	SessionStateResponseSchema,
+	SecretsResponseSchema
+};
+
+export type {
+	ConversationsResponse,
+	MessagesResponse,
+	OkResponse,
+	SessionStateResponse,
+	SecretsResponse,
+	RpcClientOptions,
+	RpcClientError
+};
