@@ -128,7 +128,7 @@ export interface HistoryRow {
 export const timeAgo = (ts: number): string => {
 	const diff = Date.now() - ts;
 	const sec = Math.floor(diff / 1000);
-	if (sec < 60) { return (`${sec}s`); }
+	if (sec < 60) { return ('now'); }
 	const min = Math.floor(sec / 60);
 	if (min < 60) { return (`${min}m`); }
 	const hr = Math.floor(min / 60);
