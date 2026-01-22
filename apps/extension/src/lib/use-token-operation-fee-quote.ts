@@ -1,3 +1,4 @@
+﻿/* eslint-disable @typescript-eslint/no-deprecated */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Schema, Either, Effect } from 'effect';
@@ -450,3 +451,4 @@ export function useTokenOperationFeeQuote({
 		isEnabled: shouldEnable
 	});
 }
+

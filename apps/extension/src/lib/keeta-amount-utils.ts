@@ -40,7 +40,7 @@ import baseTokenIconDataUrl from '../../../../icons/keeta-logo.jpg?inline';
 import { secureLogger } from './secure-logger';
 import { fetchKtaPriceEffect, HttpClientServiceLive } from './http-client';
 import type { TokenFieldType } from '~/types/token';
-import { Effect, ManagedRuntime } from 'effect';
+import { ManagedRuntime } from 'effect';
 
 export type MetadataRecord = WalletCoreMetadataRecord;
 

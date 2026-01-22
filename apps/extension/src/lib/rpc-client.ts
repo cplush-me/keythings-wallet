@@ -1,6 +1,5 @@
 import { Schema, Effect } from 'effect';
 import type { RpcRequest } from '../background/rpc-router';
-import type { ConversationCacheDB, MessageCacheDB } from './db';
 
 const isRuntimeMessagingAvailable =
 	typeof chrome !== 'undefined' && typeof chrome.runtime?.sendMessage === 'function';
@@ -68,7 +67,6 @@ const OkResponseSchema = Schema.Struct({
 	ok: Schema.Literal(true)
 });
 
-// Phase 2: New Response Schemas
 const SessionStateResponseSchema = Schema.Struct({
 	ok: Schema.Literal(true),
 	hasMnemonic: Schema.Boolean,
@@ -96,6 +94,14 @@ const getErrorFromResponse = (response: { error?: unknown }): string | undefined
 	}
 	return (undefined);
 };
+
+interface RpcResponseObject {
+	ok?: unknown;
+	error?: unknown;
+}
+
+const isRpcResponseObject = (value: unknown): value is RpcResponseObject =>
+	typeof value === 'object' && value !== null && 'ok' in value;
 
 const sendRpcRequest = async <T>(
 	request: RpcRequest,
@@ -151,24 +157,25 @@ const sendRpcRequest = async <T>(
 					return;
 				}
 
-				if (typeof response !== 'object' || response === null) {
+				if (!isRpcResponseObject(response)) {
 					rejectWithError(new RpcClientError('Invalid response format', 'INVALID_RESPONSE'));
 					return;
 				}
 
-				const okValue = (response as { ok?: unknown }).ok;
+				const okValue = response.ok;
 				if (typeof okValue !== 'boolean') {
 					rejectWithError(new RpcClientError('Invalid response format: missing ok', 'INVALID_RESPONSE'));
 					return;
 				}
 
 				if (!okValue) {
-					const errorMessage = getErrorFromResponse(response as { error?: unknown }) ?? 'Request failed';
+					const errorMessage = getErrorFromResponse(response) ?? 'Request failed';
 					rejectWithError(new RpcClientError(errorMessage, errorMessage));
 					return;
 				}
 
 				cleanup();
+				// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
 				resolve(response as T);
 			});
 		} catch (error) {
@@ -257,7 +264,6 @@ export const messagingClient = {
 		}
 	},
 
-	// Phase 2: New RPC Operations
 	GetState: async (options?: RpcClientOptions): Promise<SessionStateResponse> => {
 		const response = await sendRpcRequest<SessionStateResponse>({ tag: 'GetState' }, options);
 		return (await Effect.runPromise(Schema.decodeUnknown(SessionStateResponseSchema)(response)));

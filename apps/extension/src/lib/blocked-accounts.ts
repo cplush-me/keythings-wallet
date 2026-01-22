@@ -1,3 +1,4 @@
+﻿/* eslint-disable @typescript-eslint/no-deprecated */
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { applyBuilderPlan, buildUpdatePermissionsBundle } from '@keetanetwork/wallet-core';
 import { Schema, Either } from 'effect';
@@ -366,3 +367,4 @@ export async function getAccountsWithAccess(
 		throw(new Error(reason));
 	}
 }
+

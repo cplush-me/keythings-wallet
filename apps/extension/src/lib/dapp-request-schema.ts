@@ -12,6 +12,8 @@ const KeetaTransactionOperationSchema = Schema.Struct({
 	info: Schema.optional(Schema.Record({ key: Schema.String, value: Schema.Unknown }))
 });
 
+export { KeetaTransactionOperationSchema };
+
 const KeetaTransactionSchema = Schema.Struct({
 	to: Schema.String.pipe(Schema.minLength(1)),
 	from: Schema.optional(Schema.String),
@@ -41,26 +43,6 @@ const BuilderTransferSummarySchema = Schema.Struct({
 	to: Schema.optional(Schema.NullOr(Schema.String)),
 	tokenMetadata: Schema.optional(Schema.NullOr(TokenMetadataSchema))
 });
-
-const DecimalPlacesSchema = Schema.transform(
-	Schema.Union(Schema.Number, Schema.String),
-	Schema.Number.pipe(Schema.int(), Schema.nonNegative()),
-	{
-		decode: (value: string | number) => {
-			if (typeof value === 'number') {
-				return (value);
-			}
-
-			const trimmed = value.trim();
-			if (!trimmed) {
-				return (Number.NaN);
-			}
-
-			return (Number(trimmed));
-		},
-		encode: (n: number) => n
-	}
-);
 
 const BuilderNetworkFeeSummarySchema = Schema.Struct({
 	amount: Schema.String,

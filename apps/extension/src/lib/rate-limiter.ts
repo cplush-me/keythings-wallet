@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-deprecated */
 /**
  * Rate Limiting Utilities for Keeta Wallet API
  *
@@ -105,7 +106,7 @@ export class RateLimiter {
 
 			record.resetAt = now + backoffMs;
 
-			throw(makeSerializedError(
+			throw (makeSerializedError(
 				KETA_ERROR_CODES.RATE_LIMITED,
 				`Rate limit exceeded. Too many requests. Please try again in ${Math.ceil(backoffMs / 1000)} seconds.`
 			));
@@ -124,9 +125,9 @@ export class RateLimiter {
    */
 	getUsage(origin: string): { count: number; limit: number; resetAt: number } | null {
 		const record = this.requestCounts.get(origin);
-		if (!record) {return(null);}
+		if (!record) { return (null); }
 
-		return({
+		return ({
 			count: record.count,
 			limit: this.config.maxRequests,
 			resetAt: record.resetAt
@@ -188,7 +189,7 @@ export class BalanceQueryThrottler {
 
 	constructor(
 		private minIntervalMs = 1000 // 1 second between queries
-	) {}
+	) { }
 
 	/**
    * Check if a balance query is allowed
@@ -201,7 +202,7 @@ export class BalanceQueryThrottler {
 		const last = this.lastQuery.get(origin);
 
 		if (last && now - last < this.minIntervalMs) {
-			return({
+			return ({
 				allowed: false,
 				waitTimeMs: this.minIntervalMs - (now - last)
 			});
@@ -209,7 +210,7 @@ export class BalanceQueryThrottler {
 
 		this.lastQuery.set(origin, now);
 
-		return({
+		return ({
 			allowed: true,
 			waitTimeMs: 0
 		});
@@ -225,12 +226,12 @@ export class BalanceQueryThrottler {
 		const now = Date.now();
 		const last = this.lastQuery.get(origin);
 
-		if (!last) {return(0);}
+		if (!last) { return (0); }
 
 		const elapsed = now - last;
-		if (elapsed >= this.minIntervalMs) {return(0);}
+		if (elapsed >= this.minIntervalMs) { return (0); }
 
-		return(this.minIntervalMs - elapsed);
+		return (this.minIntervalMs - elapsed);
 	}
 
 	/**
@@ -275,7 +276,7 @@ export class BalanceQueryThrottler {
 export class PendingRequestLimiter {
 	constructor(
 		private maxPendingPerOrigin = 10
-	) {}
+	) { }
 
 	/**
    * Check if adding another pending request is allowed
@@ -286,7 +287,7 @@ export class PendingRequestLimiter {
    */
 	checkLimit(origin: string, currentCount: number): void {
 		if (currentCount >= this.maxPendingPerOrigin) {
-			throw(makeSerializedError(
+			throw (makeSerializedError(
 				KETA_ERROR_CODES.RATE_LIMITED,
 				`Too many pending requests for ${origin}. Please complete or cancel existing requests before submitting more. (Max: ${this.maxPendingPerOrigin}, Current: ${currentCount})`
 			));
@@ -297,7 +298,7 @@ export class PendingRequestLimiter {
    * Get the configured limit
    */
 	getLimit(): number {
-		return(this.maxPendingPerOrigin);
+		return (this.maxPendingPerOrigin);
 	}
 }
 
@@ -329,7 +330,7 @@ export class SlidingWindowLimiter {
 			windowMs: number;
 			maxRequests: number;
 		}
-	) {}
+	) { }
 
 	/**
    * Check if request is allowed and record it if so
@@ -349,14 +350,14 @@ export class SlidingWindowLimiter {
 
 		// Check if limit exceeded
 		if (log.length >= this.config.maxRequests) {
-			return(false);
+			return (false);
 		}
 
 		// Record this request
 		log.push(now);
 		this.requestLog.set(origin, log);
 
-		return(true);
+		return (true);
 	}
 
 	/**
@@ -370,7 +371,7 @@ export class SlidingWindowLimiter {
 		const windowStart = now - this.config.windowMs;
 		const log = this.requestLog.get(origin) ?? [];
 
-		return(log.filter(timestamp => timestamp > windowStart).length);
+		return (log.filter(timestamp => timestamp > windowStart).length);
 	}
 
 	/**
@@ -458,7 +459,7 @@ export class CombinedRateLimiter {
    * @returns Result indicating if the request is allowed and remaining wait time
    */
 	checkBalanceQuery(origin: string): { allowed: boolean; waitTimeMs: number } {
-		return(this.balanceThrottler.checkLimit(origin));
+		return (this.balanceThrottler.checkLimit(origin));
 	}
 
 	/**
@@ -472,14 +473,14 @@ export class CombinedRateLimiter {
    * Get API usage statistics
    */
 	getApiUsage(origin: string) {
-		return(this.apiLimiter.getUsage(origin));
+		return (this.apiLimiter.getUsage(origin));
 	}
 
 	/**
    * Get balance query wait time
    */
 	getBalanceWaitTime(origin: string): number {
-		return(this.balanceThrottler.getWaitTime(origin));
+		return (this.balanceThrottler.getWaitTime(origin));
 	}
 
 	/**
@@ -499,8 +500,8 @@ export class CombinedRateLimiter {
 	}
 
 	/**
-    * Destroy and clean up resources
-    */
+	* Destroy and clean up resources
+	*/
 	destroy(): void {
 		this.apiLimiter.destroy();
 	}

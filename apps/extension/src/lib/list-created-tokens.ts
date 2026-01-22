@@ -61,7 +61,7 @@ export async function hydrateCreatedTokensFromCache(cacheKey: string): Promise<T
 			});
 			return ([]);
 		}
-		const maybeTokens: TokenInfo[] = parsed.right as any;
+		const maybeTokens: TokenInfo[] = [...parsed.right];
 
 		const filtered: TokenInfo[] = [];
 		for (const token of maybeTokens) {
@@ -185,7 +185,7 @@ export async function listCreatedTokens(client: UserClientWithPrincipalInfo, acc
 
 				try {
 					// Use the original SDK entity for address resolution
-					const entity = row.entity as any as AclEntityLike;
+					const entity = row.entity;
 
 					const address = entity.publicKeyString.get();
 
@@ -208,7 +208,8 @@ export async function listCreatedTokens(client: UserClientWithPrincipalInfo, acc
 						return (null);
 					}
 
-					const supply = row.info.supply ?? 0n;
+					/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/consistent-type-assertions */
+					const supply: bigint = (row.info as any).supply ?? 0n;
 
 					// Safely compute held balance from balances array while validating shape
 					const balancesArray = Array.isArray(row.balances) ? row.balances : [];
@@ -218,16 +219,30 @@ export async function listCreatedTokens(client: UserClientWithPrincipalInfo, acc
 						if (Either.isLeft(balanceValidation)) {
 							continue;
 						}
-						try {
-							const { token, balance } = balanceValidation.right as any;
-							if (balance !== undefined && token.publicKeyString.get() === address) {
-								held = balance;
-								break;
+						const balanceResult = balanceValidation.right;
+						const balanceValue: unknown = balanceResult.balance;
+						const tokenValue: unknown = balanceResult.token;
+						if (
+							typeof balanceValue === 'bigint' &&
+							typeof tokenValue === 'object' &&
+							tokenValue !== null &&
+							'publicKeyString' in tokenValue
+						) {
+							const pkStringValue = (tokenValue as any).publicKeyString;
+							if (
+								typeof pkStringValue === 'object' &&
+								pkStringValue !== null &&
+								'get' in pkStringValue &&
+								typeof pkStringValue.get === 'function'
+							) {
+								if (pkStringValue.get() === address) {
+									held = balanceValue;
+									break;
+								}
 							}
-						} catch {
-							// Ignore invalid balance entries and continue
 						}
 					}
+					/* eslint-enable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/consistent-type-assertions */
 
 					const metadata = row.info.metadata;
 					const { decimalPlaces, fieldType } = extractDecimalsAndFieldTypeFromMetadata(metadata);

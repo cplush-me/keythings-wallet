@@ -1,3 +1,4 @@
+﻿/* eslint-disable @typescript-eslint/no-deprecated */
 import { secureLogger } from './secure-logger';
 
 export interface NetworkErrorInfo {
@@ -238,3 +239,4 @@ export {
 	retryNetworkOperationEffect,
 	buildNetworkRetrySchedule
 } from './network-error-handler-effect';
+

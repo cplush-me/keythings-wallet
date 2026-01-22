@@ -1,3 +1,4 @@
+﻿/* eslint-disable @typescript-eslint/no-deprecated */
 import assert from 'node:assert/strict';
 import fc from 'fast-check';
 import { entropyToMnemonic, validateMnemonic } from '@scure/bip39';
@@ -106,7 +107,7 @@ async function runProperty<T>(
 	property: fc.IAsyncPropertyWithHooks<T> | fc.IPropertyWithHooks<T>
 ): Promise<void> {
 	await fc.assert(property, { seed: 42, numRuns: 200 });
-	console.log(`✅ ${name}`);
+	console.log(`âœ… ${name}`);
 }
 
 async function main() {
@@ -205,3 +206,4 @@ async function main() {
 }
 
 void main();
+

@@ -61,7 +61,7 @@ export interface KeetaTransaction {
 	data?: string;
 	gasLimit?: string;
 	nonce?: string;
-	operations?: KeetaTransactionOperation[];
+	operations?: readonly KeetaTransactionOperation[];
 }
 
 export const CAPABILITY_TOKEN_REFRESH_WINDOW_MS = 3_600_000; // 1 hour
@@ -94,7 +94,7 @@ export interface KeetaTransaction {
 	data?: string;
 	gasLimit?: string;
 	nonce?: string;
-	operations?: KeetaTransactionOperation[];
+	operations?: readonly KeetaTransactionOperation[];
 }
 
 export interface KeetaNetwork {

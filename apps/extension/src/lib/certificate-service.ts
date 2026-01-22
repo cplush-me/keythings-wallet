@@ -31,8 +31,6 @@ export async function fetchAccountCertificates(
 		certificate: Schema.instanceOf(KeetaNet.lib.Utils.Certificate.Certificate)
 	});
 
-	type CertificateResponse = Schema.Schema.Type<typeof CertificateResponseSchema>;
-
 	try {
 		const rawCertificates = await client.getCertificates(undefined);
 

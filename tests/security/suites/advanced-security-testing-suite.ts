@@ -1,4 +1,4 @@
-#!/usr/bin/env bun
+/* eslint-disable @typescript-eslint/no-deprecated */
 /**
  * Advanced Security Testing Suite for Keythings Wallet
  *
@@ -989,3 +989,4 @@ async function main() {
 
 // Run the suite
 void main();
+

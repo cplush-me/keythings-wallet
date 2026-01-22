@@ -1,3 +1,4 @@
+﻿/* eslint-disable @typescript-eslint/no-deprecated */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
 	CircuitBreaker,
@@ -122,3 +123,4 @@ describe('EnhancedNetworkErrorHandler', () => {
 		)).rejects.toThrow('Normal Error');
 	});
 });
+
