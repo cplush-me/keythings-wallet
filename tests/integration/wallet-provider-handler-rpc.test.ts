@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import type { PendingDappRequest } from '~/types/dapp-requests';
-import type { SessionStateSnapshot } from '~/lib/session-types';
+import type { PendingDappRequest } from '../../apps/extension/src/types/dapp-requests';
+import type { SessionStateSnapshot } from '../../apps/extension/src/lib/session-types';
 
 const ORIGIN = 'http://localhost:3000';
 const PAGE_URL = `${ORIGIN}/`;
@@ -116,7 +116,7 @@ describe('WalletProviderHandler RPC methods', () => {
 		deleteChromeGlobal();
 		setupChromeForHandler();
 
-		const dappStoreModule = await import('~/lib/dapp-request-store');
+		const dappStoreModule = await import('../../apps/extension/src/lib/dapp-request-store');
 		const dappStore = dappStoreModule.dappRequestStore;
 
 		inMemoryRequests = [];
@@ -133,7 +133,7 @@ describe('WalletProviderHandler RPC methods', () => {
 			inMemoryRequests = [];
 		});
 
-		const mod = await import('~/background/wallet-provider-handler');
+		const mod = await import('../../apps/extension/src/background/wallet-provider-handler');
 		const isHandler = (v: unknown): v is Handler => true;
 		if (isHandler(mod.walletProviderHandler)) {
 			handler = mod.walletProviderHandler;

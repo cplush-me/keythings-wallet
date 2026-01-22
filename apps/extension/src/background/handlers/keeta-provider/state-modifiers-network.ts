@@ -48,6 +48,17 @@ const getErrorMessage = (error: unknown): string => {
 	return ('Unknown error');
 };
 
+const isKeetaNetworkName = (value: string): value is KeetaNetworkName => {
+	return (value === 'test' || value === 'main');
+};
+
+const toKeetaNetworkName = (value: string): KeetaNetworkName => {
+	if (isKeetaNetworkName(value)) {
+		return (value);
+	}
+	return ('test');
+};
+
 // ============================================================================
 // Network Handler Effects - Pure Effect definitions
 // ============================================================================
@@ -60,7 +71,7 @@ const getNetworkEffect = (): Effect.Effect<KeetaNetworkName, NetworkHandlerError
 			return ('test');
 		}
 
-		return (state.session.network as KeetaNetworkName);
+		return (toKeetaNetworkName(state.session.network));
 	}).pipe(
 		Effect.mapError((error) =>
 			new NetworkHandlerError({

@@ -12,3 +12,10 @@ export {
 	type NetworkInfo,
 	type SwitchNetworkParams
 } from './state-modifiers-network';
+export {
+	sendTokensAsync,
+	receiveTokensAsync,
+	type SendTokensParams,
+	type ReceiveTokensParams,
+	type TokenOperationResult
+} from './state-modifiers-token-ops';

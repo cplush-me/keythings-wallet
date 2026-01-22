@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { KEYTHINGS_CONTENT_BRIDGE_TARGET } from '~/lib/wallet-provider';
+import { KEYTHINGS_CONTENT_BRIDGE_TARGET } from '../../apps/extension/src/lib/wallet-provider';
 import type {
 	BuilderNetworkFeeSummary,
 	BuilderSummaryWarning,
 	PendingBuilderPublishRequest,
 	PendingDappRequest
-} from '~/types/dapp-requests';
-import type { SessionStateSnapshot } from '~/lib/session-types';
+} from '../../apps/extension/src/types/dapp-requests';
+import type { SessionStateSnapshot } from '../../apps/extension/src/lib/session-types';
 
 const ORIGIN = 'http://localhost:3000';
 const PAGE_URL = `${ORIGIN}/`;

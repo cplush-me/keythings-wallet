@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { KeetaCapability, CapabilityToken, KeetaNetwork, KeetaNetworkName } from '~/lib/wallet-provider';
+import type { KeetaCapability, CapabilityToken, KeetaNetwork, KeetaNetworkName } from '../../apps/extension/src/lib/wallet-provider';
 import {
 	createChromeRuntimeHarness,
 	parseJsonRpcResponse

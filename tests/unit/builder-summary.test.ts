@@ -5,7 +5,7 @@ import type {
 	BuilderSummaryWarning,
 	BuilderTokenMetadata,
 	PendingBuilderPublishRequest
-} from '~/types/dapp-requests';
+} from '../../apps/extension/src/types/dapp-requests';
 
 interface BuilderTestHarness {
 	buildBuilderPendingRequestPayload(operations: { [key: string]: unknown }[]): Promise<{
@@ -100,7 +100,7 @@ beforeAll(async () => {
 
 	vi.stubGlobal('chrome', mockChrome);
 
-	const module = await import('~/background/wallet-provider-handler');
+	const module = await import('../../apps/extension/src/background/wallet-provider-handler');
 
 	// Type guard to satisfy linter without "as" assertions
 	const asBuilderTestHarness = (v: unknown): v is BuilderTestHarness => true;
