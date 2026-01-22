@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { KEYTHINGS_CONTENT_BRIDGE_TARGET } from '~/lib/wallet-provider';
-import type { SessionStateSnapshot } from '~/lib/session-types';
+import { KEYTHINGS_CONTENT_BRIDGE_TARGET } from '../../apps/extension/src/lib/wallet-provider';
+import type { SessionStateSnapshot } from '../../apps/extension/src/lib/session-types';
 
 type RpcErrorResponse = { id: number; error: { code: number; message: string }};
 

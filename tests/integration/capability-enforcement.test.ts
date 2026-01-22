@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SessionStateSnapshot } from '~/lib/session-types';
+import type { SessionStateSnapshot } from '../../apps/extension/src/lib/session-types';
 
 const ORIGIN = 'http://localhost:3000';
 const ORIGIN_PERMISSIONS_KEY = 'keetaOriginPermissions';

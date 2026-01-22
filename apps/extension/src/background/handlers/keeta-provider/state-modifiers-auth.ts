@@ -86,6 +86,17 @@ const getErrorMessage = (error: unknown): string => {
 	return ('Unknown error');
 };
 
+const isKeetaNetworkName = (value: string): value is KeetaNetworkName => {
+	return (value === 'test' || value === 'main');
+};
+
+const toKeetaNetworkName = (value: string): KeetaNetworkName => {
+	if (isKeetaNetworkName(value)) {
+		return (value);
+	}
+	return ('test');
+};
+
 // ============================================================================
 // Auth Handler Effects - Pure Effect definitions
 // ============================================================================
@@ -100,7 +111,7 @@ const getAccountsEffect = (): Effect.Effect<AccountInfo[], AuthHandlerError, Ses
 
 		return ([{
 			address: state.session.account.publicKeyString,
-			network: state.session.network as KeetaNetworkName
+			network: toKeetaNetworkName(state.session.network)
 		}]);
 	}).pipe(
 		Effect.mapError((error) =>
