@@ -376,14 +376,14 @@ const httpRuntime = ManagedRuntime.make(HttpClientServiceLive);
 export async function fetchKtaPriceData(): Promise<KtaPriceData | null> {
 	try {
 		const result = await httpRuntime.runPromise(fetchKtaPriceEffect);
-		return {
+		return ({
 			price: result.price,
 			change24h: result.change24h,
 			lastUpdated: Date.now()
-		};
+		});
 	} catch (error) {
 		secureLogger.warn('Failed to fetch KTA price data:', error);
-		return null;
+		return (null);
 	}
 }
 

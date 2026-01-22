@@ -81,15 +81,15 @@ const rateLimitedFetch = (url: string): Effect.Effect<Response, HttpClientError>
 
 		lastFetchTime = Date.now();
 
-		return yield* Effect.tryPromise({
-			try: () => fetch(url, { headers: { accept: 'application/json' } }),
+		return (yield* Effect.tryPromise({
+			try: () => fetch(url, { headers: { accept: 'application/json' }}),
 			catch: (cause) =>
 				new RequestError({
 					request: null as unknown as import('@effect/platform').HttpClientRequest.HttpClientRequest,
 					reason: 'Transport' as const,
 					cause
 				})
-		});
+		}));
 	});
 
 const fetchKtaPriceFromApi: Effect.Effect<KtaPriceCache, HttpClientError | TimeoutException> =
@@ -108,13 +108,13 @@ const fetchKtaPriceFromApi: Effect.Effect<KtaPriceCache, HttpClientError | Timeo
 		const response = yield* rateLimitedFetch(url.toString());
 
 		if (!response.ok) {
-			return yield* Effect.fail(
+			return (yield* Effect.fail(
 				new ResponseError({
 					request: null as unknown as import('@effect/platform').HttpClientRequest.HttpClientRequest,
 					response: null as unknown as import('@effect/platform').HttpClientResponse.HttpClientResponse,
 					reason: 'StatusCode' as const
 				})
-			);
+			));
 		}
 
 		const payload: unknown = yield* Effect.tryPromise({
@@ -130,13 +130,13 @@ const fetchKtaPriceFromApi: Effect.Effect<KtaPriceCache, HttpClientError | Timeo
 
 		const result = Schema.decodeUnknownEither(CoinGeckoMarketsResponseSchema)(payload);
 		if (Either.isLeft(result)) {
-			return yield* Effect.fail(
+			return (yield* Effect.fail(
 				new ResponseError({
 					request: null as unknown as import('@effect/platform').HttpClientRequest.HttpClientRequest,
 					response: null as unknown as import('@effect/platform').HttpClientResponse.HttpClientResponse,
 					reason: 'Decode' as const
 				})
-			);
+			));
 		}
 
 		const data = result.right;
@@ -154,7 +154,7 @@ const fetchKtaPriceFromApi: Effect.Effect<KtaPriceCache, HttpClientError | Timeo
 		};
 
 		cachedPrice = cacheEntry;
-		return cacheEntry;
+		return (cacheEntry);
 	}).pipe(Effect.timeout(30 * 1000));
 
 const fetchKtaPriceWithCache: Effect.Effect<{ price: number; change24h: number }, HttpClientError | TimeoutException> =
@@ -163,7 +163,7 @@ const fetchKtaPriceWithCache: Effect.Effect<{ price: number; change24h: number }
 		const isCacheValid = cachedPrice && (now - cachedPrice.cachedAt) < COINGECKO_CACHE_TTL_MS;
 
 		if (isCacheValid && cachedPrice) {
-			return { price: cachedPrice.price, change24h: cachedPrice.change24h };
+			return ({ price: cachedPrice.price, change24h: cachedPrice.change24h });
 		}
 
 		if (!fetchInProgress) {
@@ -173,7 +173,7 @@ const fetchKtaPriceWithCache: Effect.Effect<{ price: number; change24h: number }
 		const result = yield* fetchInProgress;
 		fetchInProgress = null;
 
-		return { price: result.price, change24h: result.change24h };
+		return ({ price: result.price, change24h: result.change24h });
 	});
 
 const fetchKtaPriceExtendedWithCache: Effect.Effect<{
@@ -188,13 +188,13 @@ const fetchKtaPriceExtendedWithCache: Effect.Effect<{
 		const isCacheValid = cachedPrice && (now - cachedPrice.cachedAt) < COINGECKO_CACHE_TTL_MS;
 
 		if (isCacheValid && cachedPrice) {
-			return {
+			return ({
 				usd: cachedPrice.usd,
 				usd_24h_change: cachedPrice.usd_24h_change,
 				usd_24h_vol: cachedPrice.usd_24h_vol,
 				usd_market_cap: cachedPrice.usd_market_cap,
 				lastUpdated: cachedPrice.lastUpdated
-			};
+			});
 		}
 
 		if (!fetchInProgress) {
@@ -204,29 +204,29 @@ const fetchKtaPriceExtendedWithCache: Effect.Effect<{
 		const result = yield* fetchInProgress;
 		fetchInProgress = null;
 
-		return {
+		return ({
 			usd: result.usd,
 			usd_24h_change: result.usd_24h_change,
 			usd_24h_vol: result.usd_24h_vol,
 			usd_market_cap: result.usd_market_cap,
 			lastUpdated: result.lastUpdated
-		};
+		});
 	});
 
 export const fetchKtaPriceEffect = Effect.gen(function* () {
 	const service = yield* HttpClientService;
-	return yield* service.fetchKtaPrice();
+	return (yield* service.fetchKtaPrice());
 });
 
 export const fetchKtaPriceExtendedEffect = Effect.gen(function* () {
 	const service = yield* HttpClientService;
-	return yield* service.fetchKtaPriceExtended();
+	return (yield* service.fetchKtaPriceExtended());
 });
 
 export const HttpClientServiceLive: Layer.Layer<HttpClientService, never> = Layer.effect(
 	HttpClientService,
 	Effect.gen(function* () {
-		return {
+		return ({
 			fetchKtaPrice: () => fetchKtaPriceWithCache,
 			fetchKtaPriceExtended: () => fetchKtaPriceExtendedWithCache,
 			getCachedKtaPrice: () => cachedPrice,
@@ -234,7 +234,7 @@ export const HttpClientServiceLive: Layer.Layer<HttpClientService, never> = Laye
 				cachedPrice = null;
 				fetchInProgress = null;
 			}
-		};
+		});
 	})
 );
 

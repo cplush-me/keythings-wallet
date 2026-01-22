@@ -26,9 +26,11 @@ import BuilderPublishRequest from './BuilderPublishRequest';
 import NetworkSwitchRequest from './NetworkSwitchRequest';
 import SetInfoRequest from './SetInfoRequest';
 import NetworkStatusBanner from './components/NetworkStatusBanner';
+import ToastContainer from './components/ToastContainer';
 import { Button, Input } from '@keythings/extension-ui';
 import { usePendingApprovals } from './usePendingApprovals';
 import { usePendingRequests } from './usePendingRequests';
+import { showToast } from '~/lib/ui-store';
 import type { ApprovalDecision } from '~/types/approvals';
 import type { PendingDappRequest, PendingTransactionRequest } from '~/types/dapp-requests';
 import { secureLogger } from '~/lib/secure-logger';
@@ -183,6 +185,7 @@ const AppContent: React.FC = () => {
 				if (decision === 'approve') {
 					setTransactionResult('Transaction submitted successfully.');
 					setTransactionProcessingState('complete');
+					showToast('Transaction submitted successfully', 'success');
 					setTimeout(() => {
 						setTransactionProcessingState('idle');
 						setRequestProcessingDecision(null);
@@ -197,6 +200,7 @@ const AppContent: React.FC = () => {
 							? 'Failed to approve transaction'
 							: 'Failed to reject request';
 				setRequestError(message);
+				showToast(message, 'error');
 				setTransactionProcessingState('idle');
 				setRequestProcessingDecision(null);
 				setIsProcessingRequest(false);
@@ -1244,6 +1248,7 @@ const App: React.FC = () => (
 	<AppErrorBoundary>
 		<KeetaProvider>
 			<AppContent />
+			<ToastContainer />
 		</KeetaProvider>
 	</AppErrorBoundary>
 );

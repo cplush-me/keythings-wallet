@@ -92,9 +92,9 @@ type SecretsResponse = Schema.Schema.Type<typeof SecretsResponseSchema>;
 const getErrorFromResponse = (response: { error?: unknown }): string | undefined => {
 	const error = response.error;
 	if (typeof error === 'string') {
-		return error;
+		return (error);
 	}
-	return undefined;
+	return (undefined);
 };
 
 const sendRpcRequest = async <T>(
@@ -102,12 +102,12 @@ const sendRpcRequest = async <T>(
 	options?: RpcClientOptions
 ): Promise<T> => {
 	if (!isRuntimeMessagingAvailable) {
-		throw new RpcClientError('Chrome runtime messaging is not available', 'UNAVAILABLE');
+		throw (new RpcClientError('Chrome runtime messaging is not available', 'UNAVAILABLE'));
 	}
 
 	const { timeoutMs } = options ?? {};
 
-	return await new Promise((resolve, reject) => {
+	return (await new Promise((resolve, reject) => {
 		let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
 		const cleanup = (): void => {
@@ -174,7 +174,7 @@ const sendRpcRequest = async <T>(
 		} catch (error) {
 			rejectWithError(error);
 		}
-	});
+	}));
 };
 
 // ============================================================================
@@ -184,37 +184,37 @@ const sendRpcRequest = async <T>(
 export const messagingClient = {
 	GetConversations: async (options?: RpcClientOptions): Promise<ConversationsResponse> => {
 		const response = await sendRpcRequest<ConversationsResponse>({ tag: 'GetConversations' }, options);
-		return await Effect.runPromise(Schema.decodeUnknown(ConversationsResponseSchema)(response));
+		return (await Effect.runPromise(Schema.decodeUnknown(ConversationsResponseSchema)(response)));
 	},
 
 	GetMessages: async (payload: { participantAddress: string }, options?: RpcClientOptions): Promise<MessagesResponse> => {
 		const response = await sendRpcRequest<MessagesResponse>({ tag: 'GetMessages', payload }, options);
-		return await Effect.runPromise(Schema.decodeUnknown(MessagesResponseSchema)(response));
+		return (await Effect.runPromise(Schema.decodeUnknown(MessagesResponseSchema)(response)));
 	},
 
 	MarkRead: async (payload: { participantAddress: string }, options?: RpcClientOptions): Promise<OkResponse> => {
 		const response = await sendRpcRequest<OkResponse>({ tag: 'MarkRead', payload }, options);
-		return await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response));
+		return (await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response)));
 	},
 
 	ToggleHidden: async (payload: { txHash: string }, options?: RpcClientOptions): Promise<OkResponse> => {
 		const response = await sendRpcRequest<OkResponse>({ tag: 'ToggleHidden', payload }, options);
-		return await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response));
+		return (await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response)));
 	},
 
 	SetReaction: async (payload: { txHash: string; reaction: string | null }, options?: RpcClientOptions): Promise<OkResponse> => {
 		const response = await sendRpcRequest<OkResponse>({ tag: 'SetReaction', payload }, options);
-		return await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response));
+		return (await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response)));
 	},
 
 	TogglePin: async (payload: { txHash: string }, options?: RpcClientOptions): Promise<OkResponse> => {
 		const response = await sendRpcRequest<OkResponse>({ tag: 'TogglePin', payload }, options);
-		return await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response));
+		return (await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response)));
 	},
 
 	DeleteMessage: async (payload: { txHash: string }, options?: RpcClientOptions): Promise<OkResponse> => {
 		const response = await sendRpcRequest<OkResponse>({ tag: 'DeleteMessage', payload }, options);
-		return await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response));
+		return (await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response)));
 	},
 
 	StoreOutgoing: async (payload: {
@@ -227,12 +227,12 @@ export const messagingClient = {
 		isEncrypted?: boolean;
 	}, options?: RpcClientOptions): Promise<OkResponse> => {
 		const response = await sendRpcRequest<OkResponse>({ tag: 'StoreOutgoing', payload }, options);
-		return await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response));
+		return (await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response)));
 	},
 
 	MessageSync: async (options?: RpcClientOptions): Promise<OkResponse> => {
 		const response = await sendRpcRequest<OkResponse>({ tag: 'MessageSync' }, options);
-		return await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response));
+		return (await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response)));
 	},
 
 	NetworkFeeUpdated: (payload: { network: 'test' | 'main' }): void => {
@@ -240,7 +240,7 @@ export const messagingClient = {
 			return;
 		}
 		try {
-			void chrome.runtime.sendMessage({ type: '__EFFECT_RPC__', request: { tag: 'NetworkFeeUpdated', payload } });
+			void chrome.runtime.sendMessage({ type: '__EFFECT_RPC__', request: { tag: 'NetworkFeeUpdated', payload }});
 		} catch {
 			// Ignore errors for fire-and-forget notifications
 		}
@@ -251,7 +251,7 @@ export const messagingClient = {
 			return;
 		}
 		try {
-			void chrome.runtime.sendMessage({ type: '__EFFECT_RPC__', request: { tag: 'NetworkFeeInvalidated', payload } });
+			void chrome.runtime.sendMessage({ type: '__EFFECT_RPC__', request: { tag: 'NetworkFeeInvalidated', payload }});
 		} catch {
 			// Ignore errors for fire-and-forget notifications
 		}
@@ -260,17 +260,17 @@ export const messagingClient = {
 	// Phase 2: New RPC Operations
 	GetState: async (options?: RpcClientOptions): Promise<SessionStateResponse> => {
 		const response = await sendRpcRequest<SessionStateResponse>({ tag: 'GetState' }, options);
-		return await Effect.runPromise(Schema.decodeUnknown(SessionStateResponseSchema)(response));
+		return (await Effect.runPromise(Schema.decodeUnknown(SessionStateResponseSchema)(response)));
 	},
 
 	GetSecrets: async (options?: RpcClientOptions): Promise<SecretsResponse> => {
 		const response = await sendRpcRequest<SecretsResponse>({ tag: 'GetSecrets' }, options);
-		return await Effect.runPromise(Schema.decodeUnknown(SecretsResponseSchema)(response));
+		return (await Effect.runPromise(Schema.decodeUnknown(SecretsResponseSchema)(response)));
 	},
 
 	SwitchNetwork: async (payload: { network: 'test' | 'main' }, options?: RpcClientOptions): Promise<OkResponse> => {
 		const response = await sendRpcRequest<OkResponse>({ tag: 'SwitchNetwork', payload }, options);
-		return await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response));
+		return (await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response)));
 	}
 };
 

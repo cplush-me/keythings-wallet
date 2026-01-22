@@ -86,6 +86,7 @@ import { createDistributionSubmissionSchema } from '~/lib/validation/distributio
 import { securityMonitor } from '~/lib/security-monitor';
 import { PopupShellAction } from './components/PopupShellAction';
 import { PopupShell } from './components/PopupShell';
+import { showToast } from '~/lib/ui-store';
 
 import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL } from './lib/assets';
 
@@ -1799,7 +1800,7 @@ const Developer: React.FC<DeveloperProps> = ({
 
 			await client.publishBuilder(builder);
 			secureLogger.info('Mint operation completed successfully');
-
+			showToast('Tokens minted successfully!', 'success');
 			await refreshSupplyState({ withHistory: true });
 		} catch (error) {
 			secureLogger.error('Failed to mint tokens', error);
@@ -1818,7 +1819,7 @@ const Developer: React.FC<DeveloperProps> = ({
 				}
 			}
 
-			alert(`Mint failed: ${errorMessage}`);
+			showToast(`Mint failed: ${errorMessage}`, 'error');
 		} finally {
 			setIsRefreshingSupply(false);
 		}
@@ -1871,6 +1872,7 @@ const Developer: React.FC<DeveloperProps> = ({
 
 			await client.publishBuilder(builder);
 			secureLogger.info('Burn operation completed successfully');
+			showToast('Tokens burned successfully!', 'success');
 
 			await refreshSupplyState({ withHistory: true });
 		} catch (error) {
@@ -1890,7 +1892,7 @@ const Developer: React.FC<DeveloperProps> = ({
 				}
 			}
 
-			alert(`Burn failed: ${errorMessage}`);
+			showToast(`Burn failed: ${errorMessage}`, 'error');
 		} finally {
 			setIsRefreshingSupply(false);
 		}
@@ -1981,7 +1983,7 @@ const Developer: React.FC<DeveloperProps> = ({
 
 			await client.publishBuilder(builder);
 			secureLogger.info('Distribution operation completed successfully');
-
+			showToast('Tokens distributed successfully!', 'success');
 			await refreshSupplyState({ withHistory: true });
 		} catch (error) {
 			secureLogger.error('Failed to distribute tokens', error);
@@ -2000,7 +2002,7 @@ const Developer: React.FC<DeveloperProps> = ({
 				}
 			}
 
-			alert(`Distribution failed: ${errorMessage}`);
+			showToast(`Distribution failed: ${errorMessage}`, 'error');
 		} finally {
 			setIsRefreshingSupply(false);
 		}

@@ -80,16 +80,16 @@ const runSessionCommand = <T>(message: object): Effect.Effect<T, SessionManagerE
 	sendSessionRequest(message).pipe(
 		Effect.flatMap((response) => {
 			if (!response || typeof response !== 'object' || !('ok' in response)) {
-				return Effect.fail(new SessionManagerError({ message: 'Invalid response format' }));
+				return (Effect.fail(new SessionManagerError({ message: 'Invalid response format' })));
 			}
 
 			const ok = (response as { ok?: unknown }).ok;
 			if (ok !== true) {
 				const errorMessage = (response as { error?: string }).error ?? 'Command failed';
-				return Effect.fail(new SessionManagerError({ message: errorMessage }));
+				return (Effect.fail(new SessionManagerError({ message: errorMessage })));
 			}
 
-			return Effect.succeed(response as T);
+			return (Effect.succeed(response as T));
 		})
 	);
 
@@ -101,7 +101,7 @@ export const makeSessionManagerService = (): Effect.Effect<SessionManagerService
 					type: 'keeta:session:get-state'
 				});
 				const state = response.state;
-				return state.session !== null && !state.session.isLocked && state.hasUnlockedSeed;
+				return (state.session !== null && !state.session.isLocked && state.hasUnlockedSeed);
 			}),
 
 		getSessionData: () =>
@@ -109,7 +109,7 @@ export const makeSessionManagerService = (): Effect.Effect<SessionManagerService
 				const response = yield* runSessionCommand<{ ok: true; state: SessionStateSnapshot }>({
 					type: 'keeta:session:get-state'
 				});
-				return response.state.session;
+				return (response.state.session);
 			}),
 
 		getState: () =>
@@ -118,10 +118,10 @@ export const makeSessionManagerService = (): Effect.Effect<SessionManagerService
 					type: 'keeta:session:get-state'
 				});
 				const state = response.state;
-				return {
+				return ({
 					hasMnemonic: state.hasMnemonic,
 					hasUnlockedSeed: state.hasUnlockedSeed
-				};
+				});
 			}),
 
 		saveSession: (publicKey, seedHex, network, mnemonic, walletId) =>
@@ -142,9 +142,9 @@ export const makeSessionManagerService = (): Effect.Effect<SessionManagerService
 			}).pipe(
 				Effect.map((response) => {
 					if ('unlock' in response) {
-						return response.unlock as SessionUnlockResult;
+						return (response.unlock);
 					}
-					return { success: false, error: 'Unexpected unlock response' };
+					return ({ success: false, error: 'Unexpected unlock response' });
 				})
 			),
 
@@ -164,9 +164,9 @@ export const makeSessionManagerService = (): Effect.Effect<SessionManagerService
 					type: 'keeta:session:get-state'
 				});
 				const state = response.state;
-				if (!state.session) return false;
-				if (state.session.isLocked) return true;
-				return state.hasUnlockedSeed && state.lockTimeoutMs > 0;
+				if (!state.session) {return (false);}
+				if (state.session.isLocked) {return (true);}
+				return (state.hasUnlockedSeed && state.lockTimeoutMs > 0);
 			}),
 
 		isLockedOut: () =>
@@ -175,8 +175,8 @@ export const makeSessionManagerService = (): Effect.Effect<SessionManagerService
 					type: 'keeta:session:get-state'
 				});
 				const lockoutUntil = response.state.session?.lockoutUntil;
-				if (!lockoutUntil) return false;
-				return Date.now() < lockoutUntil;
+				if (!lockoutUntil) {return (false);}
+				return (Date.now() < lockoutUntil);
 			}),
 
 		getRemainingLockoutTime: () =>
@@ -185,8 +185,8 @@ export const makeSessionManagerService = (): Effect.Effect<SessionManagerService
 					type: 'keeta:session:get-state'
 				});
 				const lockoutUntil = response.state.session?.lockoutUntil;
-				if (!lockoutUntil) return 0;
-				return Math.max(0, lockoutUntil - Date.now());
+				if (!lockoutUntil) {return (0);}
+				return (Math.max(0, lockoutUntil - Date.now()));
 			}),
 
 		getSessionSecrets: () =>
@@ -200,10 +200,10 @@ export const makeSessionManagerService = (): Effect.Effect<SessionManagerService
 				const unlockedSeedSource = response.secrets.unlockedSeed ?? null;
 				const unlockedSeed = unlockedSeedSource ? new Uint8Array(unlockedSeedSource) : null;
 
-				return {
+				return ({
 					mnemonic: response.secrets.mnemonic,
 					unlockedSeed
-				};
+				});
 			}),
 
 		getUnlockedSeedBytes: () =>
@@ -215,7 +215,7 @@ export const makeSessionManagerService = (): Effect.Effect<SessionManagerService
 				}>({ type: 'keeta:session:get-secrets' });
 
 				const unlockedSeedSource = response.secrets.unlockedSeed ?? null;
-				return unlockedSeedSource ? new Uint8Array(unlockedSeedSource) : null;
+				return (unlockedSeedSource ? new Uint8Array(unlockedSeedSource) : null);
 			}),
 
 		getMnemonic: () =>
@@ -226,7 +226,7 @@ export const makeSessionManagerService = (): Effect.Effect<SessionManagerService
 					secrets: { mnemonic: string | null; unlockedSeed: number[] | null };
 				}>({ type: 'keeta:session:get-secrets' });
 
-				return response.secrets.mnemonic;
+				return (response.secrets.mnemonic);
 			}),
 
 		setLockTimeoutMinutes: (minutes) =>

@@ -26,6 +26,7 @@ import type { TokenMetadataV2 } from "~/types/token";
 import { formatTokenAmountWithCommas } from "~/lib/keeta-amount-utils";
 import { useBaseTokenInfo } from "~/lib/token-service";
 import { shallow } from "zustand/vanilla/shallow";
+import { showToast } from "~/lib/ui-store";
 
 type TokenCreationMetadataDraft = TokenMetadataV2;
 
@@ -672,6 +673,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 
 				setResultTokenAddress(result.tokenAddress);
 				setResultMessage("Token created successfully.");
+				showToast("Token created successfully!", "success");
 				goToStep("success");
 			} catch (error) {
 				secureLogger.error("Error creating token", error);
@@ -679,6 +681,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 					error instanceof Error && error.message
 						? error.message
 						: "Failed to create token. Please try again.";
+				showToast(message, "error");
 				setErrors({ form: message });
 				goToStep("review");
 			} finally {

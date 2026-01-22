@@ -57,7 +57,7 @@ export const safeParseHistoryRecord = (
 	return ({ ok: true, data: result.right });
 };
 
-export const HistoryEntryDbSchema: Schema.Schema<HistoryEntryDB, any, any> = Schema.Struct({
+export const HistoryEntryDbSchema: Schema.Schema<HistoryEntryDB, HistoryEntryDB, never> = Schema.Struct({
 	id: Schema.optional(Schema.Number.pipe(Schema.int())),
 	network: Schema.Union(Schema.Literal('test'), Schema.Literal('main')),
 	accountAddress: Schema.String.pipe(Schema.minLength(1)),

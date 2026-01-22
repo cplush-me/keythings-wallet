@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-deprecated */
+
 import { Schema } from 'effect';
 
 export const TokenIdSchema = Schema.String;
@@ -48,4 +48,4 @@ export const TOKEN_INITIAL_STATE: TokenState = {
 	balances: {},
 	favorites: []
 };
-/* eslint-enable @typescript-eslint/no-deprecated */
+
