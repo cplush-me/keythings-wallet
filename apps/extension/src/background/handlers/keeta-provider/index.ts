@@ -25,6 +25,16 @@ export {
 	type PreviewResult
 } from './state-modifiers-token-create';
 export {
+	modifyTokenSupplyPreviewAsync,
+	modifyTokenSupplyDeltaPreviewAsync,
+	modifyTokenSupplyAsync,
+	modifyTokenSupplyDeltaAsync,
+	type ModifyTokenSupplyParams,
+	type ModifyTokenSupplyDeltaParams,
+	type TokenSupplyPreviewResult,
+	type TokenSupplyResult
+} from './state-modifiers-token-mod';
+export {
 	previewTransactionAsync,
 	type TransactionPreviewParams,
 	type TransactionPreviewResult
