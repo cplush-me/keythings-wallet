@@ -370,11 +370,16 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 					<label>Default permissions</label>
 					<div className="permissions-list">
 						{PERMISSION_OPTIONS.map((permission) => (
-							<div key={permission.id} className="permission-item">
+							<div
+								key={permission.id}
+								className="permission-item"
+								onClick={() => togglePermission(permission.id, !selectedPermissions.includes(permission.id))}
+							>
 								<Checkbox
 									checked={selectedPermissions.includes(permission.id)}
 									onCheckedChange={(value) => togglePermission(permission.id, value)}
 									disabled={isSubmitting}
+									onClick={(e) => e.stopPropagation()}
 									label={
 										<div className="permission-description">
 											<div className="permission-title">{permission.label}</div>
