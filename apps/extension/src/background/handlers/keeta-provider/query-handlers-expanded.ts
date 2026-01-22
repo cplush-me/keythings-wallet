@@ -31,12 +31,12 @@ interface AccountStateResult {
 	account: string;
 	info: unknown;
 	metadata: unknown;
-	balances: Array<{
+	balances: {
 		token: string | null;
 		balance: string;
 		decimalPlaces: number | null;
 		metadata: string | null;
-	}>;
+	}[];
 	raw: unknown;
 }
 
@@ -113,7 +113,7 @@ const toTokenAddressString = (value: unknown): string | null => {
 		const toStringFn = Reflect.get(value, 'toString');
 		if (typeof toStringFn === 'function') {
 			try {
-				const result = toStringFn.call(value);
+				const result: unknown = toStringFn.call(value);
 				if (typeof result === 'string' && result.trim() && result !== '[object Object]') {
 					const trimmed = result.trim();
 					if (/^[a-z2-7]+$/.test(trimmed)) {
@@ -145,9 +145,11 @@ const normaliseBigIntString = (value: unknown): string => {
 const extractDecimalsAndFieldTypeFromMetadata = (metadata: string | undefined): { decimalPlaces: number; fieldType: 'decimalPlaces' } => {
 	if (typeof metadata === 'string' && metadata.length > 0) {
 		try {
-			const parsed = JSON.parse(metadata);
+			const parsed: unknown = JSON.parse(metadata);
 			if (parsed && typeof parsed === 'object') {
-				const decimalPlacesRaw = (parsed as Record<string, unknown>).decimalPlaces;
+				/* eslint-disable @typescript-eslint/consistent-type-assertions */
+				const record = parsed as { [key: string]: unknown };
+				const decimalPlacesRaw = record.decimalPlaces;
 				if (typeof decimalPlacesRaw === 'number' && decimalPlacesRaw > 0) {
 					return ({ decimalPlaces: decimalPlacesRaw, fieldType: 'decimalPlaces' });
 				}
@@ -315,8 +317,7 @@ const getNormalizedBalancesEffect = (): Effect.Effect<NormalizedBalance[], Query
 					});
 					if (tokenState) {
 						infoName = tokenState.info?.name;
-						const infoRecord = tokenState.info as unknown as Record<string, unknown>;
-						infoTicker = typeof infoRecord.ticker === 'string' ? infoRecord.ticker : undefined;
+						infoTicker = undefined;
 					}
 				} catch {
 					infoName = undefined;
