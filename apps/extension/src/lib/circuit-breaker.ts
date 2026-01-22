@@ -1,3 +1,4 @@
+﻿/* eslint-disable @typescript-eslint/no-deprecated */
 import { secureLogger } from './secure-logger';
 
 const IS_DEVELOPMENT = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'dev';
@@ -320,3 +321,4 @@ export class EnhancedNetworkErrorHandler {
 		}
 	}
 }
+

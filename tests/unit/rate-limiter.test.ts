@@ -1,3 +1,4 @@
+﻿/* eslint-disable @typescript-eslint/no-deprecated */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type {
 	RateLimiterConfig
@@ -151,3 +152,4 @@ describe('CombinedRateLimiter', () => {
 		combined.destroy();
 	});
 });
+

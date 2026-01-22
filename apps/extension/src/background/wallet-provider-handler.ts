@@ -20,6 +20,7 @@ import { sendRuntimeMessage } from '../lib/runtime-messaging';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { Schema, Either, Effect } from 'effect';
 import { fetchKtaPriceExtendedEffect, HttpClientServiceLive } from '../lib/http-client';
+import { KeetaTransactionOperationSchema } from '../lib/dapp-request-schema';
 import type {
 	ApprovalDecision,
 	PendingOriginApproval,
@@ -988,7 +989,7 @@ const TransactionPayloadSchema = Schema.Struct({
 	data: Schema.optional(TransactionDataSchema),
 	gasLimit: Schema.optional(Schema.String),
 	nonce: Schema.optional(TransactionNonceSchema),
-	operations: Schema.optional(Schema.Array(Schema.Unknown))
+	operations: Schema.optional(Schema.Array(KeetaTransactionOperationSchema))
 });
 
 type RpcRequestMessage = {
@@ -1326,7 +1327,7 @@ function parseTransactionPayload(value: unknown): KeetaTransaction | null {
 		data: data.data,
 		gasLimit: data.gasLimit,
 		nonce: data.nonce,
-		operations: data.operations as KeetaTransactionOperation[] | undefined
+		operations: data.operations
 	});
 }
 

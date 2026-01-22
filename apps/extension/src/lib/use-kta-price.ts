@@ -16,6 +16,7 @@ async function runHttpEffect<A>(effect: Effect.Effect<A, unknown, never>): Promi
 	try {
 		return (await httpRuntime.runPromise(effect));
 	} catch (error) {
+		// eslint-disable-next-line no-console
 		console.error('KTA price fetch error:', error);
 		return (null);
 	}

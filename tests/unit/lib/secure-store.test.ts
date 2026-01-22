@@ -13,12 +13,12 @@ let decryptSeed: (stored: NormalisedStoredSecret, password: string) => Promise<D
 let secureStoreGet: (key: string) => Promise<NormalisedStoredSecret | null>;
 
 // Variables for tests that still use IDB operations
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 let secureStoreSet: (key: string, secret: StoredSecret) => Promise<void>;
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 let secureStoreRemove: (key: string) => Promise<void>;
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 let migrateStoredSecret: (key: string, password: string, decrypted: DecryptedSecret) => Promise<void>;
-
-
-// ========== Custom IndexedDB Mock ==========
 // We implement a minimal in-memory IndexedDB mock to handle CryptoKey storage
 // which some standard mocks struggle with (structured cloning issues).
 const isRecord = (value: unknown): value is { [key: string]: unknown } =>

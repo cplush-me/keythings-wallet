@@ -1,6 +1,7 @@
-import { Effect, Data, Layer } from 'effect';
+import { Effect, Data } from 'effect';
 import type { KeetaNetworkName } from '@keetanetwork/wallet-core';
-import { getSessionStateEffect, sessionControllerLayer, SessionControllerService } from '../../session-controller-effect';
+import type { SessionControllerService } from '../../session-controller-effect';
+import { getSessionStateEffect, sessionControllerLayer } from '../../session-controller-effect';
 import { runBackgroundEffect } from '../../effect-runtime';
 
 export class QueryHandlerError extends Data.TaggedError('QueryHandlerError')<{
@@ -26,18 +27,23 @@ interface LockedState {
 // Query Handler Effects - Pure Effect definitions
 // ============================================================================
 
-const getAccountsEffect = (): Effect.Effect<Array<AccountInfo>, QueryHandlerError, SessionControllerService> =>
+const getAccountsEffect = (): Effect.Effect<AccountInfo[], QueryHandlerError, SessionControllerService> =>
 	Effect.gen(function* () {
 		const state = yield* getSessionStateEffect();
 
 		if (!state.session || state.session.isLocked) {
-			return [];
+			return ([]);
 		}
 
-		return [{
+		const networkName = state.session.network;
+		if (networkName !== 'test' && networkName !== 'main') {
+			return ([]);
+		}
+
+		return ([{
 			address: state.session.account.publicKeyString,
-			network: state.session.network as NetworkName
-		}];
+			network: networkName
+		}]);
 	}).pipe(
 		Effect.mapError((error) =>
 			new QueryHandlerError({
@@ -53,17 +59,25 @@ const getKeetaAccountEffect = (): Effect.Effect<AccountInfo & { publicKey: strin
 		const state = yield* getSessionStateEffect();
 
 		if (!state.session || state.session.isLocked) {
-			return yield* Effect.fail(new QueryHandlerError({
+			return (yield* Effect.fail(new QueryHandlerError({
 				operation: 'getKeetaAccount',
 				message: 'Wallet is locked'
-			}));
+			})));
 		}
 
-		return {
+		const networkName = state.session.network;
+		if (networkName !== 'test' && networkName !== 'main') {
+			return (yield* Effect.fail(new QueryHandlerError({
+				operation: 'getKeetaAccount',
+				message: 'Invalid network'
+			})));
+		}
+
+		return ({
 			address: state.session.account.publicKeyString,
-			network: state.session.network as NetworkName,
+			network: networkName,
 			publicKey: state.session.account.publicKeyString
-		};
+		});
 	}).pipe(
 		Effect.mapError((error) =>
 			new QueryHandlerError({
@@ -78,11 +92,16 @@ const getWalletLockedStateEffect = (): Effect.Effect<LockedState, QueryHandlerEr
 	Effect.gen(function* () {
 		const state = yield* getSessionStateEffect();
 
-		return {
+		const networkValue = state.session?.network;
+		const network: NetworkName | null = (networkValue === 'test' || networkValue === 'main')
+			? networkValue
+			: null;
+
+		return ({
 			isLocked: !state.hasUnlockedSeed || (state.session?.isLocked ?? true),
 			hasSession: state.session !== null,
-			network: state.session ? (state.session.network as NetworkName) : null
-		};
+			network
+		});
 	}).pipe(
 		Effect.mapError((error) =>
 			new QueryHandlerError({
@@ -98,13 +117,21 @@ const getNetworkEffect = (): Effect.Effect<NetworkName, QueryHandlerError, Sessi
 		const state = yield* getSessionStateEffect();
 
 		if (!state.session) {
-			return yield* Effect.fail(new QueryHandlerError({
+			return (yield* Effect.fail(new QueryHandlerError({
 				operation: 'getNetwork',
 				message: 'No session available'
-			}));
+			})));
 		}
 
-		return state.session.network as NetworkName;
+		const networkName = state.session.network;
+		if (networkName !== 'test' && networkName !== 'main') {
+			return (yield* Effect.fail(new QueryHandlerError({
+				operation: 'getNetwork',
+				message: 'Invalid network'
+			})));
+		}
+
+		return (networkName);
 	}).pipe(
 		Effect.mapError((error) =>
 			new QueryHandlerError({
@@ -119,33 +146,33 @@ const getNetworkEffect = (): Effect.Effect<NetworkName, QueryHandlerError, Sessi
 // Async Wrapper Functions - Call from existing class methods
 // ============================================================================
 
-export const getAccountsAsync = async (): Promise<Array<AccountInfo>> => {
-	return runBackgroundEffect(
+export const getAccountsAsync = async (): Promise<AccountInfo[]> => {
+	return (await runBackgroundEffect(
 		getAccountsEffect().pipe(Effect.provide(sessionControllerLayer))
-	);
+	));
 };
 
 export const getKeetaAccountAsync = async (): Promise<AccountInfo & { publicKey: string }> => {
-	return runBackgroundEffect(
+	return (await runBackgroundEffect(
 		getKeetaAccountEffect().pipe(Effect.provide(sessionControllerLayer))
-	);
+	));
 };
 
 export const getWalletLockedStateAsync = async (): Promise<LockedState> => {
-	return runBackgroundEffect(
+	return (await runBackgroundEffect(
 		getWalletLockedStateEffect().pipe(Effect.provide(sessionControllerLayer))
-	);
+	));
 };
 
 export const getNetworkAsync = async (): Promise<NetworkName> => {
-	return runBackgroundEffect(
+	return (await runBackgroundEffect(
 		getNetworkEffect().pipe(Effect.provide(sessionControllerLayer))
-	);
+	));
 };
 
 export const isWalletLockedAsync = async (): Promise<boolean> => {
 	const state = await getWalletLockedStateAsync();
-	return state.isLocked;
+	return (state.isLocked);
 };
 
 export type { AccountInfo, LockedState, NetworkName };

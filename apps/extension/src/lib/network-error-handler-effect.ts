@@ -1,3 +1,4 @@
+﻿/* eslint-disable @typescript-eslint/no-deprecated */
 import { Duration, Effect, Schedule } from 'effect';
 import { NetworkErrorHandler } from './network-error-handler';
 
@@ -66,3 +67,4 @@ export const retryNetworkOperationEffect = <A>(
 		}),
 		options
 	);
+

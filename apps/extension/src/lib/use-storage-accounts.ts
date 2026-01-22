@@ -167,13 +167,13 @@ const resolveEntityAddress = (entity: unknown): string => {
 	return (normalizeAccountPublicKey(entity) ?? '');
 };
 
-const validateStorageAccounts = (rows: StorageAccountRow[]): StorageAccountRow[] => {
+const validateStorageAccounts = (rows: StorageAccountRow[]): readonly StorageAccountRow[] => {
 	const parsed = Schema.decodeUnknownEither(StorageAccountsSchema)(rows);
 	if (Either.isLeft(parsed)) {
 		secureLogger.debug('storageAccounts.validationFailed');
 		return ([]);
 	}
-	return (parsed.right as any);
+	return (parsed.right);
 };
 
 const fetchStorageAccounts = async (
@@ -301,7 +301,7 @@ const fetchStorageAccountsEffect = (
 	client: UserClient | null,
 	accountAddress: string | null,
 	cacheKey: string | null
-): Effect.Effect<StorageAccountRow[], StorageAccountsQueryError> =>
+): Effect.Effect<readonly StorageAccountRow[], StorageAccountsQueryError> =>
 	Effect.gen(function* () {
 		if (!client || !accountAddress) {
 			return ([]);
@@ -316,7 +316,7 @@ const fetchStorageAccountsEffect = (
 
 		if (cacheKey && validated.length > 0) {
 			yield* provideStorageCache(
-				persistStorageAccountsToCacheEffect(cacheKey, validated)
+				persistStorageAccountsToCacheEffect(cacheKey, [...validated])
 			).pipe(
 				Effect.catchAll(() =>
 					Effect.sync(() => {

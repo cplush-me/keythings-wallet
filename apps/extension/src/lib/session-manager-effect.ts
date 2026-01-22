@@ -76,19 +76,28 @@ const sendSessionRequest = <T>(message: object): Effect.Effect<T, SessionManager
 		catch: (cause) => new SessionManagerError({ message: 'Session request failed', cause })
 	});
 
+interface SessionResponseObject {
+	ok?: unknown;
+	error?: string;
+}
+
+const isSessionResponseObject = (value: unknown): value is SessionResponseObject =>
+	typeof value === 'object' && value !== null && 'ok' in value;
+
 const runSessionCommand = <T>(message: object): Effect.Effect<T, SessionManagerError> =>
 	sendSessionRequest(message).pipe(
 		Effect.flatMap((response) => {
-			if (!response || typeof response !== 'object' || !('ok' in response)) {
+			if (!isSessionResponseObject(response)) {
 				return (Effect.fail(new SessionManagerError({ message: 'Invalid response format' })));
 			}
 
-			const ok = (response as { ok?: unknown }).ok;
+			const ok = response.ok;
 			if (ok !== true) {
-				const errorMessage = (response as { error?: string }).error ?? 'Command failed';
+				const errorMessage = response.error ?? 'Command failed';
 				return (Effect.fail(new SessionManagerError({ message: errorMessage })));
 			}
 
+			// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
 			return (Effect.succeed(response as T));
 		})
 	);

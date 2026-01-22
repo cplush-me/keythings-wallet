@@ -61,7 +61,7 @@ export class HttpClientService extends Context.Tag('HttpClientService')<
 		readonly getCachedKtaPrice: () => KtaPriceCache | null;
 		readonly forceRefresh: () => void;
 	}
->() {}
+>() { }
 
 export { CoinGeckoMarketSchema, CoinGeckoMarketsResponseSchema };
 export type { CoinGeckoMarketResponse };
@@ -85,7 +85,8 @@ const rateLimitedFetch = (url: string): Effect.Effect<Response, HttpClientError>
 			try: () => fetch(url, { headers: { accept: 'application/json' }}),
 			catch: (cause) =>
 				new RequestError({
-					request: null as unknown as import('@effect/platform').HttpClientRequest.HttpClientRequest,
+					// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+					request: null!,
 					reason: 'Transport' as const,
 					cause
 				})
@@ -110,8 +111,10 @@ const fetchKtaPriceFromApi: Effect.Effect<KtaPriceCache, HttpClientError | Timeo
 		if (!response.ok) {
 			return (yield* Effect.fail(
 				new ResponseError({
-					request: null as unknown as import('@effect/platform').HttpClientRequest.HttpClientRequest,
-					response: null as unknown as import('@effect/platform').HttpClientResponse.HttpClientResponse,
+					// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+					request: null!,
+					// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+					response: null!,
 					reason: 'StatusCode' as const
 				})
 			));
@@ -121,8 +124,10 @@ const fetchKtaPriceFromApi: Effect.Effect<KtaPriceCache, HttpClientError | Timeo
 			try: () => response.json(),
 			catch: (cause) =>
 				new ResponseError({
-					request: null as unknown as import('@effect/platform').HttpClientRequest.HttpClientRequest,
-					response: null as unknown as import('@effect/platform').HttpClientResponse.HttpClientResponse,
+					// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+					request: null!,
+					// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+					response: null!,
 					reason: 'Decode' as const,
 					cause
 				})
@@ -132,8 +137,10 @@ const fetchKtaPriceFromApi: Effect.Effect<KtaPriceCache, HttpClientError | Timeo
 		if (Either.isLeft(result)) {
 			return (yield* Effect.fail(
 				new ResponseError({
-					request: null as unknown as import('@effect/platform').HttpClientRequest.HttpClientRequest,
-					response: null as unknown as import('@effect/platform').HttpClientResponse.HttpClientResponse,
+					// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+					request: null!,
+					// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+					response: null!,
 					reason: 'Decode' as const
 				})
 			));
@@ -225,16 +232,14 @@ export const fetchKtaPriceExtendedEffect = Effect.gen(function* () {
 
 export const HttpClientServiceLive: Layer.Layer<HttpClientService, never> = Layer.effect(
 	HttpClientService,
-	Effect.gen(function* () {
-		return ({
-			fetchKtaPrice: () => fetchKtaPriceWithCache,
-			fetchKtaPriceExtended: () => fetchKtaPriceExtendedWithCache,
-			getCachedKtaPrice: () => cachedPrice,
-			forceRefresh: () => {
-				cachedPrice = null;
-				fetchInProgress = null;
-			}
-		});
+	Effect.succeed({
+		fetchKtaPrice: () => fetchKtaPriceWithCache,
+		fetchKtaPriceExtended: () => fetchKtaPriceExtendedWithCache,
+		getCachedKtaPrice: () => cachedPrice,
+		forceRefresh: () => {
+			cachedPrice = null;
+			fetchInProgress = null;
+		}
 	})
 );
 
