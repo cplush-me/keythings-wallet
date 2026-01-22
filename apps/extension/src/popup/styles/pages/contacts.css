@@ -548,6 +548,7 @@
 /* Add small gap above every label in Create Token page */
 .developer-content--create-token .send-section-title {
   margin-top: var(--spacing-sm);
+  margin-bottom: 8px;
   font-size: var(--font-size-xs);
 }
 
