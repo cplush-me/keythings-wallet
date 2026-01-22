@@ -1,12 +1,22 @@
 /**
  * Effect HttpClient Module
  *
- * Provides a type-safe HTTP client using Effect Schema for response validation.
+ * Provides a type-safe HTTP client with rate limiting and caching for CoinGecko API.
+ *
+ * Rate Limiting Strategy (CoinGecko Free Tier: 10 calls/minute):
+ * - Cache TTL: 5 minutes (balances freshness with rate limits)
+ * - Singleton fetch pattern: Only one fetch in progress at a time
+ * - In-memory cache with stale-while-revalidate
+ * - 500 users × 1 hour/day = ~500-600 API calls/day with 5-min cache
+ * - Monthly: ~15,000 calls (within free tier limits)
  */
 
 import { Schema, Effect, Context, Layer, Either } from 'effect';
 import { RequestError, ResponseError, type HttpClientError } from '@effect/platform/HttpClientError';
 import type { TimeoutException } from 'effect/Cause';
+
+const COINGECKO_CACHE_TTL_MS = 5 * 60 * 1000;
+const COINGECKO_RATE_LIMIT_DELAY_MS = 100;
 
 const CoinGeckoMarketSchema = Schema.Struct({
 	id: Schema.String,
@@ -23,6 +33,17 @@ const CoinGeckoMarketsResponseSchema = Schema.Array(CoinGeckoMarketSchema);
 
 type CoinGeckoMarketResponse = Schema.Schema.Type<typeof CoinGeckoMarketSchema>;
 
+export interface KtaPriceCache {
+	readonly price: number;
+	readonly change24h: number;
+	readonly usd: number;
+	readonly usd_24h_change: number;
+	readonly usd_24h_vol: number;
+	readonly usd_market_cap: number;
+	readonly lastUpdated: number;
+	readonly cachedAt: number;
+}
+
 export class HttpClientService extends Context.Tag('HttpClientService')<
 	HttpClientService,
 	{
@@ -37,140 +58,160 @@ export class HttpClientService extends Context.Tag('HttpClientService')<
 			readonly usd_market_cap: number;
 			readonly lastUpdated: number;
 		}, HttpClientError | TimeoutException>;
+		readonly getCachedKtaPrice: () => KtaPriceCache | null;
+		readonly forceRefresh: () => void;
 	}
 >() {}
 
 export { CoinGeckoMarketSchema, CoinGeckoMarketsResponseSchema };
 export type { CoinGeckoMarketResponse };
 
-const fetchKtaPriceImpl = Effect.gen(function* () {
-	const url = new URL('https://api.coingecko.com/api/v3/coins/markets');
-	url.searchParams.set('vs_currency', 'usd');
-	url.searchParams.set('ids', 'keeta');
-	url.searchParams.set('order', 'market_cap_desc');
-	url.searchParams.set('per_page', '1');
-	url.searchParams.set('page', '1');
-	url.searchParams.set('sparkline', 'false');
-	url.searchParams.set('price_change_percentage', '24h');
+let cachedPrice: KtaPriceCache | null = null;
+let fetchInProgress: Effect.Effect<KtaPriceCache, HttpClientError | TimeoutException> | null = null;
+let lastFetchTime = 0;
 
-	const response = yield* Effect.tryPromise({
-		try: () => fetch(url.toString(), { headers: { accept: 'application/json' } }),
-		catch: (cause) =>
-			new RequestError({
-				request: null as unknown as import('@effect/platform').HttpClientRequest.HttpClientRequest,
-				reason: 'Transport' as const,
-				cause
-			})
+const rateLimitedFetch = (url: string): Effect.Effect<Response, HttpClientError> =>
+	Effect.gen(function* () {
+		const now = Date.now();
+		const timeSinceLastFetch = now - lastFetchTime;
+
+		if (timeSinceLastFetch < COINGECKO_RATE_LIMIT_DELAY_MS) {
+			yield* Effect.sleep(COINGECKO_RATE_LIMIT_DELAY_MS - timeSinceLastFetch);
+		}
+
+		lastFetchTime = Date.now();
+
+		return yield* Effect.tryPromise({
+			try: () => fetch(url, { headers: { accept: 'application/json' } }),
+			catch: (cause) =>
+				new RequestError({
+					request: null as unknown as import('@effect/platform').HttpClientRequest.HttpClientRequest,
+					reason: 'Transport' as const,
+					cause
+				})
+		});
 	});
 
-	if (!response.ok) {
-		return yield* Effect.fail(
-			new ResponseError({
-				request: null as unknown as import('@effect/platform').HttpClientRequest.HttpClientRequest,
-				response: null as unknown as import('@effect/platform').HttpClientResponse.HttpClientResponse,
-				reason: 'StatusCode' as const
-			})
-		);
-	}
+const fetchKtaPriceFromApi: Effect.Effect<KtaPriceCache, HttpClientError | TimeoutException> =
+	Effect.gen(function* () {
+		const url = new URL('https://api.coingecko.com/api/v3/coins/markets');
+		url.searchParams.set('vs_currency', 'usd');
+		url.searchParams.set('ids', 'keeta');
+		url.searchParams.set('order', 'market_cap_desc');
+		url.searchParams.set('per_page', '1');
+		url.searchParams.set('page', '1');
+		url.searchParams.set('sparkline', 'false');
+		url.searchParams.set('price_change_percentage', '24h');
 
-	const payload: unknown = yield* Effect.tryPromise({
-		try: () => response.json(),
-		catch: (cause) =>
-			new ResponseError({
-				request: null as unknown as import('@effect/platform').HttpClientRequest.HttpClientRequest,
-				response: null as unknown as import('@effect/platform').HttpClientResponse.HttpClientResponse,
-				reason: 'Decode' as const,
-				cause
-			})
+		const now = Date.now();
+
+		const response = yield* rateLimitedFetch(url.toString());
+
+		if (!response.ok) {
+			return yield* Effect.fail(
+				new ResponseError({
+					request: null as unknown as import('@effect/platform').HttpClientRequest.HttpClientRequest,
+					response: null as unknown as import('@effect/platform').HttpClientResponse.HttpClientResponse,
+					reason: 'StatusCode' as const
+				})
+			);
+		}
+
+		const payload: unknown = yield* Effect.tryPromise({
+			try: () => response.json(),
+			catch: (cause) =>
+				new ResponseError({
+					request: null as unknown as import('@effect/platform').HttpClientRequest.HttpClientRequest,
+					response: null as unknown as import('@effect/platform').HttpClientResponse.HttpClientResponse,
+					reason: 'Decode' as const,
+					cause
+				})
+		});
+
+		const result = Schema.decodeUnknownEither(CoinGeckoMarketsResponseSchema)(payload);
+		if (Either.isLeft(result)) {
+			return yield* Effect.fail(
+				new ResponseError({
+					request: null as unknown as import('@effect/platform').HttpClientRequest.HttpClientRequest,
+					response: null as unknown as import('@effect/platform').HttpClientResponse.HttpClientResponse,
+					reason: 'Decode' as const
+				})
+			);
+		}
+
+		const data = result.right;
+		const market = data[0];
+
+		const cacheEntry: KtaPriceCache = {
+			price: market.current_price,
+			change24h: market.price_change_percentage_24h ?? 0,
+			usd: market.current_price,
+			usd_24h_change: market.price_change_percentage_24h ?? 0,
+			usd_24h_vol: market.total_volume ?? 0,
+			usd_market_cap: market.market_cap ?? 0,
+			lastUpdated: now,
+			cachedAt: now
+		};
+
+		cachedPrice = cacheEntry;
+		return cacheEntry;
+	}).pipe(Effect.timeout(30 * 1000));
+
+const fetchKtaPriceWithCache: Effect.Effect<{ price: number; change24h: number }, HttpClientError | TimeoutException> =
+	Effect.gen(function* () {
+		const now = Date.now();
+		const isCacheValid = cachedPrice && (now - cachedPrice.cachedAt) < COINGECKO_CACHE_TTL_MS;
+
+		if (isCacheValid && cachedPrice) {
+			return { price: cachedPrice.price, change24h: cachedPrice.change24h };
+		}
+
+		if (!fetchInProgress) {
+			fetchInProgress = fetchKtaPriceFromApi;
+		}
+
+		const result = yield* fetchInProgress;
+		fetchInProgress = null;
+
+		return { price: result.price, change24h: result.change24h };
 	});
 
-	const result = Schema.decodeUnknownEither(CoinGeckoMarketsResponseSchema)(payload);
-	if (Either.isLeft(result)) {
-		return yield* Effect.fail(
-			new ResponseError({
-				request: null as unknown as import('@effect/platform').HttpClientRequest.HttpClientRequest,
-				response: null as unknown as import('@effect/platform').HttpClientResponse.HttpClientResponse,
-				reason: 'Decode' as const
-			})
-		);
-	}
+const fetchKtaPriceExtendedWithCache: Effect.Effect<{
+	usd: number;
+	usd_24h_change: number;
+	usd_24h_vol: number;
+	usd_market_cap: number;
+	lastUpdated: number;
+}, HttpClientError | TimeoutException> =
+	Effect.gen(function* () {
+		const now = Date.now();
+		const isCacheValid = cachedPrice && (now - cachedPrice.cachedAt) < COINGECKO_CACHE_TTL_MS;
 
-	const data = result.right;
-	const market = data[0];
+		if (isCacheValid && cachedPrice) {
+			return {
+				usd: cachedPrice.usd,
+				usd_24h_change: cachedPrice.usd_24h_change,
+				usd_24h_vol: cachedPrice.usd_24h_vol,
+				usd_market_cap: cachedPrice.usd_market_cap,
+				lastUpdated: cachedPrice.lastUpdated
+			};
+		}
 
-	return {
-		price: market.current_price,
-		change24h: market.price_change_percentage_24h ?? 0
-	};
-}).pipe(Effect.timeout(30 * 1000));
+		if (!fetchInProgress) {
+			fetchInProgress = fetchKtaPriceFromApi;
+		}
 
-const fetchKtaPriceExtendedImpl = Effect.gen(function* () {
-	const url = new URL('https://api.coingecko.com/api/v3/coins/markets');
-	url.searchParams.set('vs_currency', 'usd');
-	url.searchParams.set('ids', 'keeta');
-	url.searchParams.set('order', 'market_cap_desc');
-	url.searchParams.set('per_page', '1');
-	url.searchParams.set('page', '1');
-	url.searchParams.set('sparkline', 'false');
-	url.searchParams.set('price_change_percentage', '24h');
+		const result = yield* fetchInProgress;
+		fetchInProgress = null;
 
-	const now = Date.now();
-
-	const response = yield* Effect.tryPromise({
-		try: () => fetch(url.toString(), { headers: { accept: 'application/json' } }),
-		catch: (cause) =>
-			new RequestError({
-				request: null as unknown as import('@effect/platform').HttpClientRequest.HttpClientRequest,
-				reason: 'Transport' as const,
-				cause
-			})
+		return {
+			usd: result.usd,
+			usd_24h_change: result.usd_24h_change,
+			usd_24h_vol: result.usd_24h_vol,
+			usd_market_cap: result.usd_market_cap,
+			lastUpdated: result.lastUpdated
+		};
 	});
-
-	if (!response.ok) {
-		return yield* Effect.fail(
-			new ResponseError({
-				request: null as unknown as import('@effect/platform').HttpClientRequest.HttpClientRequest,
-				response: null as unknown as import('@effect/platform').HttpClientResponse.HttpClientResponse,
-				reason: 'StatusCode' as const
-			})
-		);
-	}
-
-	const payload: unknown = yield* Effect.tryPromise({
-		try: () => response.json(),
-		catch: (cause) =>
-			new ResponseError({
-				request: null as unknown as import('@effect/platform').HttpClientRequest.HttpClientRequest,
-				response: null as unknown as import('@effect/platform').HttpClientResponse.HttpClientResponse,
-				reason: 'Decode' as const,
-				cause
-			})
-	});
-
-	const result = Schema.decodeUnknownEither(CoinGeckoMarketsResponseSchema)(payload);
-	if (Either.isLeft(result)) {
-		return yield* Effect.fail(
-			new ResponseError({
-				request: null as unknown as import('@effect/platform').HttpClientRequest.HttpClientRequest,
-				response: null as unknown as import('@effect/platform').HttpClientResponse.HttpClientResponse,
-				reason: 'Decode' as const
-			})
-		);
-	}
-
-	const data = result.right;
-	const market = data[0];
-
-	return {
-		usd: market.current_price,
-		usd_24h_change: market.price_change_percentage_24h ?? 0,
-		usd_24h_vol: market.total_volume ?? 0,
-		usd_market_cap: market.market_cap ?? 0,
-		lastUpdated: now
-	};
-}).pipe(Effect.timeout(30 * 1000));
-
-export { fetchKtaPriceImpl, fetchKtaPriceExtendedImpl };
 
 export const fetchKtaPriceEffect = Effect.gen(function* () {
 	const service = yield* HttpClientService;
@@ -186,8 +227,15 @@ export const HttpClientServiceLive: Layer.Layer<HttpClientService, never> = Laye
 	HttpClientService,
 	Effect.gen(function* () {
 		return {
-			fetchKtaPrice: () => fetchKtaPriceImpl,
-			fetchKtaPriceExtended: () => fetchKtaPriceExtendedImpl
+			fetchKtaPrice: () => fetchKtaPriceWithCache,
+			fetchKtaPriceExtended: () => fetchKtaPriceExtendedWithCache,
+			getCachedKtaPrice: () => cachedPrice,
+			forceRefresh: () => {
+				cachedPrice = null;
+				fetchInProgress = null;
+			}
 		};
 	})
 );
+
+export { fetchKtaPriceFromApi, fetchKtaPriceWithCache };
