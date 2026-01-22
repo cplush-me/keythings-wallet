@@ -21,7 +21,7 @@ import { fetchAccountCertificates } from '~/lib/certificate-service';
 import { processTokenMetadata, useTokenService } from '~/lib/token-service';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import { sanitizeUserInput } from '~/lib/ui-security';
-import { z } from 'zod';
+import { Schema } from 'effect';
 import type {
 	AssetLocationLike,
 	MovableAsset,
@@ -85,28 +85,42 @@ type BuyOnRampProps = {
 };
 
 // Quote response schema
-const QuoteResponseSchema = z.object({
-	rate: z.string().optional(),
-	estimatedReceive: z.string().optional(),
-	fee: z.string().optional(),
-	expiresAt: z.number().optional()
+const QuoteResponseSchema = Schema.Struct({
+	rate: Schema.optional(Schema.String),
+	estimatedReceive: Schema.optional(Schema.String),
+	fee: Schema.optional(Schema.String),
+	expiresAt: Schema.optional(Schema.Number)
 });
 
-type QuoteData = z.infer<typeof QuoteResponseSchema>;
+type QuoteData = {
+	readonly rate?: string;
+	readonly estimatedReceive?: string;
+	readonly fee?: string;
+	readonly expiresAt?: number;
+};
 
 // Deposit instructions schema
-const DepositInstructionsSchema = z.object({
-	bankName: z.string().optional(),
-	accountName: z.string().optional(),
-	accountNumber: z.string().optional(),
-	routingNumber: z.string().optional(),
-	swiftCode: z.string().optional(),
-	iban: z.string().optional(),
-	reference: z.string().optional(),
-	memo: z.string().optional()
+const DepositInstructionsSchema = Schema.Struct({
+	bankName: Schema.optional(Schema.String),
+	accountName: Schema.optional(Schema.String),
+	accountNumber: Schema.optional(Schema.String),
+	routingNumber: Schema.optional(Schema.String),
+	swiftCode: Schema.optional(Schema.String),
+	iban: Schema.optional(Schema.String),
+	reference: Schema.optional(Schema.String),
+	memo: Schema.optional(Schema.String)
 });
 
-type DepositInstructions = z.infer<typeof DepositInstructionsSchema>;
+type DepositInstructions = {
+	readonly bankName?: string;
+	readonly accountName?: string;
+	readonly accountNumber?: string;
+	readonly routingNumber?: string;
+	readonly swiftCode?: string;
+	readonly iban?: string;
+	readonly reference?: string;
+	readonly memo?: string;
+};
 
 type SupportedBankConfig = {
 	bankLocation: AssetLocationLike;
