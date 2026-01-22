@@ -11,7 +11,6 @@ import { PopupPageHeader } from './components/PopupPageHeader';
 import { formatTokenAmountWithCommas } from '~/lib/keeta-amount-utils';
 import { useBaseTokenInfo } from '~/lib/token-service';
 import { showToast } from '~/lib/ui-store';
-import ActionButton from './components/ActionButton';
 import './styles/pages/create-storage.css';
 
 const StoragePermissionSchema = Schema.Union(
@@ -270,15 +269,17 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 					)}
 				</span>
 			</div>
-			<ActionButton
+			<Button
 				type="submit"
 				form="createStorageForm"
-				label={isSubmitting ? 'Creating...' : 'Create storage'}
-				icon={isSubmitting ? <Loader2 size={18} className="animate-spin" /> : <HardDrive size={18} />}
-				variant="primary"
-				fullWidth
+				className="w-full"
 				disabled={isSubmitting || !formState.name.trim()}
-			/>
+				variant="primary"
+				loading={isSubmitting}
+			>
+				<HardDrive size={18} className="mr-2" />
+				<span>Create storage</span>
+			</Button>
 		</>
 	), [isSubmitting, formState.name, feeLoading, formattedFee]);
 
@@ -364,19 +365,13 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 							<div
 								key={permission.id}
 								className="permission-item"
-								onClick={() => togglePermission(permission.id, !selectedPermissions.includes(permission.id))}
 							>
 								<Checkbox
 									checked={selectedPermissions.includes(permission.id)}
 									onCheckedChange={(value) => togglePermission(permission.id, value)}
 									disabled={isSubmitting}
-									onClick={(e) => e.stopPropagation()}
-									label={
-										<div className="permission-description">
-											<div className="permission-title">{permission.label}</div>
-											<div className="permission-subtitle">{permission.description}</div>
-										</div>
-									}
+									label={permission.label}
+									description={permission.description}
 								/>
 							</div>
 						))}
