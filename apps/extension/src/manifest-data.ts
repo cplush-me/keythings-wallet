@@ -89,7 +89,8 @@ export const manifestJson = Schema.decodeSync(ManifestSchema)({
 				'vendor/*.js',
 				'lru-cache.js',
 				'origin-policy.js',
-				'validation.js',
+				// NOTE: validation.js removed - Zod/Effect Schema JIT uses Function constructor
+				// which violates strict CSP on dapp pages. Validation remains in extension context only.
 				'keeta-sdk.js',
 				'vendor.js',
 				'indexeddb.js'

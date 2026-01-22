@@ -2,7 +2,7 @@ import React from 'react';
 import { generateMnemonic } from '@scure/bip39';
 import { wordlist as english } from '@scure/bip39/wordlists/english.js';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 
 import type { DecryptedSecret } from '~/lib/secure-store';
 import {
@@ -106,10 +106,12 @@ const PASSWORD_REQUIREMENTS: readonly PasswordRequirement[] = [
 	{ label: 'symbol', test: (value) => /[^A-Za-z0-9]/.test(value) }
 ];
 
-const PASSWORD_REQUIREMENTS_SCHEMA = PASSWORD_REQUIREMENTS.reduce<z.ZodType<string>>(
-	(schema, requirement) => schema.refine(requirement.test, { message: requirement.label }),
-	z.string()
-);
+const PasswordSchema = Schema.String;
+
+// Manual validation function (avoids CSP issues with Function constructor)
+const validatePasswordRequirements = (password: string): boolean => {
+	return PASSWORD_REQUIREMENTS.every((req) => req.test(password));
+};
 
 const PASSWORD_BONUS_REQUIREMENTS: readonly PasswordRequirement[] = [
 	{ label: '16+ chars', test: (value) => value.length >= 16 }
@@ -146,15 +148,14 @@ const getPasswordStrength = (password: string): { score: number; feedback: strin
 		0
 	);
 	const score = baseScore + bonusScore;
-	const validation = PASSWORD_REQUIREMENTS_SCHEMA.safeParse(password);
-	if (validation.success) {
+	const valid = validatePasswordRequirements(password);
+	if (valid) {
 		const strongFeedback = bonusScore > 0 ? 'Strong (16+ chars)' : 'Strong';
 		return { score, feedback: strongFeedback, valid: true };
 	}
 
-	const missing = validation.error.issues.map((issue) => issue.message);
-	const uniqueMissing = Array.from(new Set(missing));
-	return { score, feedback: uniqueMissing.join(', '), valid: false };
+	const missing = PASSWORD_REQUIREMENTS.filter((req) => !req.test(password)).map((req) => req.label);
+	return { score, feedback: missing.join(', '), valid: false };
 };
 
 /**
@@ -170,7 +171,7 @@ const getPasswordStrength = (password: string): { score: number; feedback: strin
  * @param password - Password to validate
  * @returns true if password meets all security requirements
  */
-const isPasswordStrong = (password: string): boolean => PASSWORD_REQUIREMENTS_SCHEMA.safeParse(password).success;
+const isPasswordStrong = (password: string): boolean => validatePasswordRequirements(password);
 
 // Password input component with visibility toggle and strength indicator
 const PasswordInput: React.FC<{

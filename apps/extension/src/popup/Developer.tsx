@@ -31,7 +31,6 @@ import {
 	Activity
 } from 'lucide-react';
 import { Button, Input } from '@keythings/extension-ui';
-import { z } from 'zod';
 import { Either, Schema } from 'effect';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { applyBuilderPlanAsync, buildTokenDistributeBundle, buildTokenSupplyBundle } from '@keetanetwork/wallet-core';
@@ -112,39 +111,35 @@ type DeveloperProps = {
 	onNavigateToAddContact?: (prefillAddress?: string) => void;
 };
 
-const TokenIconDataSchema = z
-	.object({
-		type: z.enum(['letter', 'image', 'svg']).optional(),
-		letter: z.string().optional(),
-		bgColor: z.string().optional(),
-		textColor: z.string().optional(),
-		shape: z.enum(['circle', 'square']).optional(),
-		imageData: z.string().optional(),
-		svgData: z.string().optional()
-	})
-	.loose();
+const TokenIconDataSchema = Schema.Struct({
+	type: Schema.optional(Schema.Union(Schema.Literal('letter'), Schema.Literal('image'), Schema.Literal('svg'))),
+	letter: Schema.optional(Schema.String),
+	bgColor: Schema.optional(Schema.String),
+	textColor: Schema.optional(Schema.String),
+	shape: Schema.optional(Schema.Union(Schema.Literal('circle'), Schema.Literal('square'))),
+	imageData: Schema.optional(Schema.String),
+	svgData: Schema.optional(Schema.String)
+});
 
-type TokenIconData = z.infer<typeof TokenIconDataSchema>;
+type TokenIconData = Schema.Schema.Type<typeof TokenIconDataSchema>;
 
 // V2 Token Creation Metadata Schema - aligned with KeetaNet SDK
 // Supports SVG icons (preferred) and raster fallback
-const TokenCreationMetadataSchema = z
-	.object({
-		v: z.literal('2').optional(),
-		ticker: z.string(),
-		decimalPlaces: z.number(),
-		accessMode: z.enum(['private', 'public']),
-		name: z.string().optional(),
-		// Optional local-only fields preserved for draft flows
-		supply: z.string().optional(),
-		// V2: SVG preferred, raster fallback
-		iconSvg: z.string().optional(),   // SVG string (most efficient)
-		icon: z.string().optional(),      // Base64 raster data (fallback)
-		iconType: z.string().optional()   // MIME type for raster
-	})
-	.loose();
+const TokenCreationMetadataSchema = Schema.Struct({
+	v: Schema.optional(Schema.Literal('2')),
+	ticker: Schema.String,
+	decimalPlaces: Schema.Number,
+	accessMode: Schema.Union(Schema.Literal('private'), Schema.Literal('public')),
+	name: Schema.optional(Schema.String),
+	// Optional local-only fields preserved for draft flows
+	supply: Schema.optional(Schema.String),
+	// V2: SVG preferred, raster fallback
+	iconSvg: Schema.optional(Schema.String),   // SVG string (most efficient)
+	icon: Schema.optional(Schema.String),      // Base64 raster data (fallback)
+	iconType: Schema.optional(Schema.String)   // MIME type for raster
+});
 
-type TokenCreationMetadata = z.infer<typeof TokenCreationMetadataSchema>;
+type TokenCreationMetadata = Schema.Schema.Type<typeof TokenCreationMetadataSchema>;
 
 type TokenIconPayload =
 	| { format: 'svg'; data: string }
@@ -875,15 +870,15 @@ const Developer: React.FC<DeveloperProps> = ({
 			return null;
 		}
 
-		const parsed = TokenCreationMetadataSchema.safeParse(
+		const parsed = Schema.validateEither(TokenCreationMetadataSchema)(
 			JSON.parse(pendingTokenCreation.tokenInfo.metadata)
 		);
 
-		if (!parsed.success) {
+		if (Either.isLeft(parsed)) {
 			return null;
 		}
 
-		return parsed.data;
+		return parsed.right;
 	}, [pendingTokenCreation]);
 
 	const handleCreateToken = React.useCallback(
