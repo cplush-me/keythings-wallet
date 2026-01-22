@@ -109,7 +109,7 @@ import {
 	type OriginRule
 } from '../lib/origin-policy';
 
-declare const process: { env?: { [key: string]: string | undefined } };
+declare const process: { env?: { [key: string]: string | undefined }};
 declare const chrome: typeof globalThis extends { chrome: infer Chrome } ? Chrome : never;
 
 const tokenDebug = (..._ignoreArgs: unknown[]): void => { };
@@ -2392,9 +2392,9 @@ class WalletProviderHandler {
 	private async buildBuilderPendingRequestPayload(
 		operations: { [key: string]: unknown }[]
 	): Promise<{
-		operations: PendingBuilderPublishRequest['operations'];
-		summary: PendingBuilderPublishRequest['summary'];
-	}> {
+			operations: PendingBuilderPublishRequest['operations'];
+			summary: PendingBuilderPublishRequest['summary'];
+		}> {
 		const validatedResult = Schema.decodeUnknownEither(BuilderOperationsSchema)(operations);
 		if (Either.isLeft(validatedResult)) {
 			const error = new Error(`Invalid builder operations payload: ${JSON.stringify(validatedResult.left)}`);
@@ -2657,10 +2657,10 @@ class WalletProviderHandler {
 		operations: { [key: string]: unknown }[],
 		options?: { computeBlocksAfterGenerateIdentifier?: boolean }
 	): Promise<{
-		client: UserClientInstance;
-		builder: BuilderInstance;
-		generatedAccount: AccountReferenceData | null;
-	}> {
+			client: UserClientInstance;
+			builder: BuilderInstance;
+			generatedAccount: AccountReferenceData | null;
+		}> {
 		const shouldComputeAfterGenerate = options?.computeBlocksAfterGenerateIdentifier ?? false;
 		const { client } = await this.getUserClient();
 		const builder = client.initBuilder();
@@ -4171,7 +4171,7 @@ class WalletProviderHandler {
 					// Return only plain JSON
 					const safeResponse = { success: true };
 					const serializedResponse = safeSerialize(safeResponse, 'getUserClient response');
-					return ({ id: message.id, result: serializedResponse ?? { success: true } });
+					return ({ id: message.id, result: serializedResponse ?? { success: true }});
 				}
 
 				case 'keeta_builder_generateIdentifier': {
@@ -7118,11 +7118,11 @@ class WalletProviderHandler {
 		value: unknown,
 		now: number
 	): {
-		map: { [key: string]: OriginPermission };
-		mutated: boolean;
-		capabilityRevocations: { origin: string; capabilities: KeetaCapability[] }[];
-		disallowedOrigins: { origin: string; capabilities: KeetaCapability[] }[];
-	} {
+			map: { [key: string]: OriginPermission };
+			mutated: boolean;
+			capabilityRevocations: { origin: string; capabilities: KeetaCapability[] }[];
+			disallowedOrigins: { origin: string; capabilities: KeetaCapability[] }[];
+		} {
 		let mutated = false;
 		const map: { [key: string]: OriginPermission } = {};
 		const capabilityRevocations: { origin: string; capabilities: KeetaCapability[] }[] = [];
@@ -7285,10 +7285,10 @@ class WalletProviderHandler {
 		value: unknown,
 		now: number
 	): {
-		grants: CapabilityGrantsMap | undefined;
-		mutated: boolean;
-		revoked: KeetaCapability[];
-	} {
+			grants: CapabilityGrantsMap | undefined;
+			mutated: boolean;
+			revoked: KeetaCapability[];
+		} {
 		if (!isObject(value)) {
 			return ({ grants: undefined, mutated: Boolean(value), revoked: [] });
 		}

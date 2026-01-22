@@ -6,6 +6,7 @@ import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { secureLogger } from '~/lib/secure-logger';
 import type { PermissionFlagNames } from '~/lib/keeta-sdk-service';
 import { applyBuilderPlan, buildUpdatePermissionsBundle } from '@keetanetwork/wallet-core';
+import { showToast } from '~/lib/ui-store';
 
 const short = (value: string): string => (value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value);
 
@@ -255,6 +256,7 @@ const Admins: React.FC<AdminsProps> = ({
 				await userClient.publishBuilder(builder);
 
 				secureLogger.info('Removed OWNER permission', { account: admin.account });
+				showToast('Admin removed successfully!', 'success');
 
 				if (onAccountChange) {
 					onAccountChange();
@@ -313,6 +315,7 @@ const Admins: React.FC<AdminsProps> = ({
 			await userClient.publishBuilder(builder);
 
 			secureLogger.info('Removed admin permissions', { account: admin.account, removedOwner: admin.permissions.includes('OWNER') });
+			showToast('Admin permissions removed successfully!', 'success');
 
 			if (onAccountChange) {
 				onAccountChange();
@@ -323,6 +326,7 @@ const Admins: React.FC<AdminsProps> = ({
 		} catch (error) {
 			const errorMessage = error instanceof Error ? error.message : String(error);
 			secureLogger.error('Failed to remove admin account', errorMessage);
+			showToast(`Failed to remove admin: ${errorMessage}`, 'error');
 
 			if (errorMessage.includes('Invalid number of owners') || errorMessage.includes('Got 0/1')) {
 				alert(
@@ -332,8 +336,6 @@ const Admins: React.FC<AdminsProps> = ({
 					'before ownership can be completely revoked.\n\n' +
 					'Error: ' + errorMessage
 				);
-			} else {
-				alert(`Failed to remove admin account: ${errorMessage}`);
 			}
 		} finally {
 			setRemoveState({ accountId: null, processing: false });
