@@ -1,6 +1,6 @@
 import React from "react";
 import { CheckCircle2, Eye, EyeOff, Loader2, LockKeyhole, Sparkles, Upload, Trash2, Wallet } from "lucide-react";
-import { z } from "zod";
+import { Schema, Either, ParseResult } from 'effect';
 import { useUserClient } from "~/lib/use-user-client";
 import { useKeeta } from "~/lib/keeta-provider";
 import { useMountedRef } from "~/lib/use-mounted-ref";
@@ -74,34 +74,50 @@ type CreateTokenProps = {
 	onSuccess?: (tokenAddress: string) => void;
 };
 
-const TokenCreationFormSchema = z.object({
-	name: z.string().trim().min(1, "Token name is required."),
-	ticker: z
-		.string()
-		.trim()
-		.min(1, "Token ticker is required.")
-		.max(4, "Token ticker must be between 1 and 4 characters.")
-		.regex(/^[A-Z]+$/, "Token ticker must be letters only (A-Z)."),
-	supply: z
-		.string()
-		.trim()
-		.regex(/^[0-9]+$/, "Token supply must be a positive integer.")
-		.refine((value) => {
-			try {
-				return BigInt(value) > 0n;
-			} catch {
-				return false;
-			}
-		}, "Token supply must be a positive integer."),
-	decimals: z
-		.string()
-		.trim()
-		.regex(
-			/^(?:[0-9]|1[0-8])$/,
-			"Token decimal places must be between 0 and 18."
-		)
-		.transform((value) => Number.parseInt(value, 10)),
-	access: z.enum(["private", "public"])
+const TokenNameSchema = Schema.String.pipe(
+	Schema.trimmed(),
+	Schema.minLength(1, { message: () => 'Token name is required.' })
+);
+
+const TokenTickerSchema = Schema.String.pipe(
+	Schema.trimmed(),
+	Schema.minLength(1, { message: () => 'Token ticker is required.' }),
+	Schema.maxLength(4, { message: () => 'Token ticker must be between 1 and 4 characters.' }),
+	Schema.filter((value: string) => /^[A-Z]+$/.test(value), { message: () => 'Token ticker must be letters only (A-Z).' })
+);
+
+const TokenSupplySchema = Schema.String.pipe(
+	Schema.trimmed(),
+	Schema.filter((value: string) => /^[0-9]+$/.test(value), { message: () => 'Token supply must be a positive integer.' }),
+	Schema.filter((value: string) => {
+		try {
+			return BigInt(value) > 0n;
+		} catch {
+			return false;
+		}
+	}, { message: () => 'Token supply must be a positive integer.' })
+);
+
+const TokenDecimalsSchema = Schema.String.pipe(
+	Schema.trimmed(),
+	Schema.filter((value: string) => /^(?:[0-9]|1[0-8])$/.test(value), { message: () => 'Token decimal places must be between 0 and 18.' }),
+	Schema.transform(
+		Schema.Number,
+		{
+			decode: (value: string) => Number.parseInt(value, 10),
+			encode: (value: number) => String(value)
+		}
+	)
+);
+
+const TokenAccessSchema = Schema.Union(Schema.Literal('private'), Schema.Literal('public'));
+
+const TokenCreationFormSchema = Schema.Struct({
+	name: TokenNameSchema,
+	ticker: TokenTickerSchema,
+	supply: TokenSupplySchema,
+	decimals: TokenDecimalsSchema,
+	access: TokenAccessSchema
 });
 
 /**
@@ -448,7 +464,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 			return null;
 		}
 
-		const validationResult = TokenCreationFormSchema.safeParse({
+		const validationResult = Schema.validateEither(TokenCreationFormSchema)({
 			name: tokenName,
 			ticker: tokenTicker,
 			supply: tokenSupply,
@@ -456,24 +472,28 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 			access: tokenAccess
 		});
 
-		if (!validationResult.success) {
+		if (Either.isLeft(validationResult)) {
 			const nextErrors: typeof errors = {};
-			for (const issue of validationResult.error.issues) {
-				const field = issue.path[0];
-				if (
-					field === "name" ||
-					field === "ticker" ||
-					field === "supply" ||
-					field === "decimals"
-				) {
-					nextErrors[field] = issue.message;
+			const formatted = ParseResult.ArrayFormatter.formatErrorSync(validationResult.left);
+			for (const issue of formatted) {
+				const path = issue.path;
+				if (path.length > 0) {
+					const field = String(path[0]);
+					if (
+						field === "name" ||
+						field === "ticker" ||
+						field === "supply" ||
+						field === "decimals"
+					) {
+						nextErrors[field] = issue.message;
+					}
 				}
 			}
 			setErrors(nextErrors);
 			return null;
 		}
 
-		const { name, ticker, supply, decimals, access } = validationResult.data;
+		const { name, ticker, supply, decimals, access } = validationResult.right;
 		const trimmedName = name.trim();
 		const tickerValue = ticker.trim();
 		const actualSupply = BigInt(supply) * BigInt(10) ** BigInt(decimals);
