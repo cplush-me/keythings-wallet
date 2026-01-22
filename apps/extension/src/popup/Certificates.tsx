@@ -17,7 +17,7 @@ import ActionButton from './components/ActionButton';
 import { PopupShellAction } from '~/popup/components/PopupShellAction';
 import { PopupPageHeader } from '~/popup/components/PopupPageHeader';
 import { Button, Input, Card } from '@keythings/extension-ui';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 import { useUserClient } from '~/lib/use-user-client';
 import {
 	fetchAccountCertificates,
@@ -59,20 +59,18 @@ type KYCProviderInstance = Awaited<
 type KYCVerificationInstance = Awaited<ReturnType<KYCProviderInstance['startVerification']>>;
 type GetCertificatesRequest = Parameters<InstanceType<typeof KYC.Client>['getCertificates']>[1];
 
-const KYCProviderCertificateSchema = z
-	.object({
-		issuerDN: z.string().optional(),
-		subjectDN: z.string().optional()
-	})
-	.loose();
+const KYCProviderCertificateSchema = Schema.Struct({
+	issuerDN: Schema.optional(Schema.String),
+	subjectDN: Schema.optional(Schema.String)
+});
 const PENDING_VERIFICATION_STORAGE_KEY = 'keythings:certificates:pending-verification';
-const PendingVerificationSchema = z.object({
-	providerId: z.string(),
-	regionCode: z.string(),
-	requestId: z.string(),
-	webURL: z.string().optional(),
-	timestamp: z.number(),
-	attemptCount: z.number().min(0).max(10)
+const PendingVerificationSchema = Schema.Struct({
+	providerId: Schema.String,
+	regionCode: Schema.String,
+	requestId: Schema.String,
+	webURL: Schema.optional(Schema.String),
+	timestamp: Schema.Number,
+	attemptCount: Schema.Number.pipe(Schema.clamp(0, 10))
 });
 
 /**
@@ -156,7 +154,14 @@ const CountryFlag: React.FC<{ code: ISOCountryCode; size?: number }> = ({ code, 
 const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 	const { client } = useUserClient();
 
-	const persistPendingVerification = React.useCallback((payload: z.infer<typeof PendingVerificationSchema>) => {
+	const persistPendingVerification = React.useCallback((payload: {
+		readonly providerId: string;
+		readonly regionCode: string;
+		readonly requestId: string;
+		readonly webURL?: string;
+		readonly timestamp: number;
+		readonly attemptCount: number;
+	}) => {
 		if (typeof window === 'undefined') {
 			return;
 		}
@@ -187,7 +192,14 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 		}
 	}, []);
 
-	const getPendingVerification = React.useCallback((): z.infer<typeof PendingVerificationSchema> | null => {
+	const getPendingVerification = React.useCallback((): {
+		readonly providerId: string;
+		readonly regionCode: string;
+		readonly requestId: string;
+		readonly webURL?: string;
+		readonly timestamp: number;
+		readonly attemptCount: number;
+	} | null => {
 		if (typeof window === 'undefined') {
 			return null;
 		}
@@ -198,14 +210,14 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 		}
 
 		const parsed = safeParseJsonSimple(raw);
-		const result = PendingVerificationSchema.safeParse(parsed);
+		const result = Schema.validateEither(PendingVerificationSchema)(parsed);
 
-		if (!result.success) {
-			secureLogger.debug('[Certificates] Ignoring invalid persisted verification payload', result.error);
+		if (Either.isLeft(result)) {
+			secureLogger.debug('[Certificates] Ignoring invalid persisted verification payload', result.left);
 			return null;
 		}
 
-		return result.data;
+		return result.right;
 	}, []);
 
 	// Certificate state
@@ -307,14 +319,12 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 	const verificationPollAttemptsRef = React.useRef(0);
 	const [verificationError, setVerificationError] = React.useState<string | null>(null);
 
-	const VerificationResultSchema = z.object({
-		certificate: z.instanceof(KeetaNet.lib.Utils.Certificate.Certificate),
-		intermediates: z
-			.set(z.instanceof(KeetaNet.lib.Utils.Certificate.Certificate))
-			.optional()
+	const VerificationResultSchema = Schema.Struct({
+		certificate: Schema.instanceOf(KeetaNet.lib.Utils.Certificate.Certificate),
+		intermediates: Schema.optional(Schema.Set(Schema.instanceOf(KeetaNet.lib.Utils.Certificate.Certificate)))
 	});
 
-	const VerificationResultsSchema = z.array(VerificationResultSchema);
+	const VerificationResultsSchema = Schema.Array(VerificationResultSchema);
 
 	const applyIssuedCertificates = React.useCallback(
 		async (results: unknown): Promise<boolean> => {
@@ -323,10 +333,10 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 				return (false);
 			}
 
-			const parsed = VerificationResultsSchema.safeParse(results);
+			const parsed = Schema.validateEither(VerificationResultsSchema)(results);
 
-			if (!parsed.success) {
-				secureLogger.error('[Certificates] Invalid certificate payload from verification provider', parsed.error);
+			if (Either.isLeft(parsed)) {
+				secureLogger.error('[Certificates] Invalid certificate payload from verification provider', parsed.left);
 				setVerificationError('Verification succeeded but returned an invalid certificate payload.');
 				return (false);
 			}
@@ -334,7 +344,7 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 			setPublishingCertificates(true);
 
 			try {
-				for (const entry of parsed.data) {
+				for (const entry of parsed.right) {
 					const bundle =
 						entry.intermediates && entry.intermediates.size > 0
 							? new KeetaNet.lib.Utils.Certificate.Certificate.Bundle(entry.intermediates)
@@ -470,15 +480,15 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 
 					try {
 						const caCertificate = await p.ca();
-						const parsed = KYCProviderCertificateSchema.safeParse(caCertificate);
+						const parsed = Schema.validateEither(KYCProviderCertificateSchema)(caCertificate);
 
-						if (parsed.success) {
-							const dn = parsed.data.issuerDN ?? parsed.data.subjectDN;
+						if (Either.isRight(parsed)) {
+							const dn = parsed.right.issuerDN ?? parsed.right.subjectDN;
 							if (dn) {
 								displayName = parseIssuerName(dn);
 							}
 						} else {
-							secureLogger.debug('[Certificates] Unexpected KYC provider CA format', parsed.error);
+							secureLogger.debug('[Certificates] Unexpected KYC provider CA format', parsed.left);
 						}
 					} catch (error) {
 						secureLogger.debug('[Certificates] Failed to resolve KYC provider CA for display name', error);
