@@ -1843,7 +1843,7 @@ const Developer: React.FC<DeveloperProps> = ({
 
 		try {
 			setIsRefreshingSupply(true);
-			secureLogger.info('Starting burn operation', {
+			globalThis.console.log('Burn operation starting', {
 				tokenAddress: selectedToken.address,
 				amount: amount.toString(),
 				network,
@@ -1851,7 +1851,7 @@ const Developer: React.FC<DeveloperProps> = ({
 			});
 
 			const tokenAccount = toTokenAddress(selectedToken.address);
-			secureLogger.debug('Derived token account for burn operation', {
+			globalThis.console.log('Token account derived', {
 				tokenAccount: tokenAccount.publicKeyString.get()
 			});
 
@@ -1864,19 +1864,21 @@ const Developer: React.FC<DeveloperProps> = ({
 				amount
 			});
 
+			globalThis.console.log('Built bundle', bundle);
+
 			await applyBuilderPlanAsync(builder, bundle.plan, {
 				account: tokenAccount,
 				signer: signerAccount
 			});
-			secureLogger.debug('Publishing burn transaction');
+			globalThis.console.log('Applied builder plan');
 
+			globalThis.console.log('Publishing burn transaction');
 			await client.publishBuilder(builder);
-			secureLogger.info('Burn operation completed successfully');
 			showToast('Tokens burned successfully!', 'success');
 
 			await refreshSupplyState({ withHistory: true });
 		} catch (error) {
-			secureLogger.error('Failed to burn tokens', error);
+			globalThis.console.error('Burn operation failed:', error);
 
 			// Provide more specific error messages based on error type
 			let errorMessage = 'Unknown error occurred';
@@ -1887,6 +1889,8 @@ const Developer: React.FC<DeveloperProps> = ({
 					errorMessage = 'Server error occurred. The Keeta network may be temporarily unavailable. Please try again later.';
 				} else if (error.message.includes('timeout')) {
 					errorMessage = 'Request timed out. Please check your connection and try again.';
+				} else if (error.message.includes('negative')) {
+					errorMessage = 'Insufficient balance. The unallocated supply may have changed.';
 				} else {
 					errorMessage = error.message;
 				}
