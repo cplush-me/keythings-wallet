@@ -914,16 +914,6 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 									className="hidden-file-input"
 									aria-label="Token icon image upload"
 								/>
-
-								{/* Upload info and metadata size below circle */}
-								<div className="upload-info-container">
-									{/* Upload error message under KIS size */}
-									{tokenImageError && (
-										<div className="upload-error" role="alert">
-											{tokenImageError}
-										</div>
-									)}
-								</div>
 							</div>
 
 							{/* Token Image Upload/Remove Button */}
@@ -932,93 +922,125 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 									SVG recommended. Max 5MB.
 								</p>
 							</div>
+
+							{/* Upload error message */}
+							{tokenImageError && (
+								<div className="upload-error" role="alert">
+									{tokenImageError}
+								</div>
+							)}
 						</div>
 
 						{/* Token Details Fields */}
 						<div className="token-details-grid">
-							{/* Token Name */}
-							<div className="token-detail-field">
-								<div className="token-detail-label">
+							{/* Token Name and Ticker Row */}
+							<div className="create-token-row">
+								{/* Token Name */}
+								<div className="token-detail-field create-token-field--name">
 									<h3 className="send-section-title">Token Name</h3>
-									<span className="token-detail-helper">Visible on dashboards and history</span>
+									<div className={`tip-input-wrapper ${errors.name ? "input-error" : ""}`}>
+										<input
+											type="text"
+											value={tokenName}
+											onChange={(e) => {
+												setTokenName(e.target.value);
+												clearFieldError("name");
+											}}
+											maxLength={32}
+											disabled={tokenLoading}
+											placeholder="Keeta Demo Token"
+											className={`tip-input ${errors.name ? "input-error-text" : ""}`}
+										/>
+									</div>
+									{errors.name && <p className="field-error">{errors.name}</p>}
 								</div>
-								<div className={`tip-input-wrapper ${errors.name ? "input-error" : ""}`}>
+
+								{/* Token Ticker */}
+								<div className="token-detail-field create-token-field--symbol">
+									<h3 className="send-section-title">Ticker</h3>
+									<div className={`tip-input-wrapper ${errors.ticker ? "input-error" : ""}`}>
+										<input
+											type="text"
+											value={tokenTicker}
+											onChange={(e) => {
+												const value = e.target.value.toUpperCase();
+												const filteredValue = value.replace(/[^A-Z0-9]/g, "");
+												if (filteredValue !== tokenTicker) {
+													setTokenTicker(filteredValue);
+												}
+												clearFieldError("ticker");
+											}}
+											maxLength={4}
+											disabled={tokenLoading}
+											placeholder="DEMO"
+											className={`tip-input ${errors.ticker ? "input-error-text" : ""}`}
+										/>
+									</div>
+									{errors.ticker && (
+										<p className="field-error">{errors.ticker}</p>
+									)}
+								</div>
+							</div>
+						</div>
+
+						{/* Supply and Decimals Row */}
+						<div className="create-token-row">
+							{/* Supply Field */}
+							<div className="token-detail-field create-token-field--supply">
+								<h3 className="send-section-title">Initial Supply</h3>
+								<div
+									className={`tip-input-wrapper ${errors.supply ? "input-error" : ""}`}
+								>
 									<input
 										type="text"
-										value={tokenName}
+										inputMode="decimal"
+										value={tokenSupply.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
 										onChange={(e) => {
-											setTokenName(e.target.value);
-											clearFieldError("name");
+											const rawValue = e.target.value
+												.replace(/,/g, "")
+												.replace(/[^0-9.]/g, "");
+											setTokenSupply(rawValue);
+											clearFieldError("supply");
 										}}
-										maxLength={32}
 										disabled={tokenLoading}
-										placeholder="Keeta Demo Token"
-										className={`tip-input ${errors.name ? "input-error-text" : ""}`}
+										placeholder="Amount"
+										className={`tip-input ${errors.supply ? "input-error-text" : ""}`}
 									/>
 								</div>
-								{errors.name && <p className="field-error">{errors.name}</p>}
+								{errors.supply && (
+									<p className="field-error">{errors.supply}</p>
+								)}
 							</div>
 
-							{/* Token Ticker */}
-							<div className="token-detail-field">
-								<div className="token-detail-label">
-									<h3 className="send-section-title">Ticker</h3>
-									<span className="token-detail-helper">Max 4 letters</span>
-								</div>
-								<div className={`tip-input-wrapper ${errors.ticker ? "input-error" : ""}`}>
+							{/* Decimals Field */}
+							<div className="token-detail-field create-token-field--decimals">
+								<h3 className="send-section-title">Decimals</h3>
+								<div
+									className={`tip-input-wrapper ${errors.decimals ? "input-error" : ""}`}
+								>
 									<input
 										type="text"
-										value={tokenTicker}
+										inputMode="numeric"
+										value={tokenDecimals}
 										onChange={(e) => {
-											const value = e.target.value.toUpperCase();
-											const filteredValue = value.replace(/[^A-Z0-9]/g, "");
-											if (filteredValue !== tokenTicker) {
-												setTokenTicker(filteredValue);
-											}
-											clearFieldError("ticker");
+											const val = e.target.value.replace(/[^0-9]/g, "");
+											setTokenDecimals(val);
+											clearFieldError("decimals");
 										}}
-										maxLength={4}
 										disabled={tokenLoading}
-										placeholder="DEMO"
-										className={`tip-input ${errors.ticker ? "input-error-text" : ""}`}
+										placeholder="9"
+										className={`tip-input ${errors.decimals ? "input-error-text" : ""}`}
 									/>
 								</div>
-								{errors.ticker && (
-									<p className="field-error">{errors.ticker}</p>
+								{errors.decimals && (
+									<p className="field-error">{errors.decimals}</p>
 								)}
 							</div>
 						</div>
 
-						{/* Supply Field */}
-						<div className="token-detail-field">
-							<h3 className="send-section-title">Supply</h3>
-							<div
-								className={`tip-input-wrapper ${errors.supply ? "input-error" : ""}`}
-							>
-								<input
-									type="text"
-									inputMode="decimal"
-									value={tokenSupply.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
-									onChange={(e) => {
-										const rawValue = e.target.value
-											.replace(/,/g, "")
-											.replace(/[^0-9.]/g, "");
-										setTokenSupply(rawValue);
-										clearFieldError("supply");
-									}}
-									disabled={tokenLoading}
-									placeholder="Total amount of tokens to create"
-									className={`tip-input ${errors.supply ? "input-error-text" : ""}`}
-								/>
-							</div>
-							{errors.supply && (
-								<p className="field-error">{errors.supply}</p>
-							)}
-						</div>
-
 						{/* Access Mode */}
 						<div className="access-mode-section">
-							<label className="access-mode-label">Access Mode</label>
+							<h3 className="send-section-title">Access Mode</h3>
 							<div className="access-mode-toggle">
 								<div
 									className={`toggle-background ${tokenAccess === "private" ? "toggle-left" : "toggle-right"}`}
@@ -1029,7 +1051,6 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 									disabled={tokenLoading}
 									className={`toggle-button ${tokenAccess === "private" ? "toggle-active" : "toggle-inactive"}`}
 									variant="surface"
-
 								>
 									Private
 								</Button>
@@ -1039,7 +1060,6 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 									disabled={tokenLoading}
 									className={`toggle-button ${tokenAccess === "public" ? "toggle-active" : "toggle-inactive"}`}
 									variant="surface"
-
 								>
 									Public
 								</Button>
