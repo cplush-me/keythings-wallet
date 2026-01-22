@@ -4,6 +4,15 @@ type Account = {
 	sign: (data: Uint8Array) => Promise<Uint8Array>;
 };
 
+/**
+ * Session Manager for Keeta Wallet
+ *
+ * @deprecated Use SessionManagerService from session-manager-effect.ts instead
+ *
+ * This class manages session state and communicates with the background script
+ * for wallet operations like lock/unlock, session persistence, etc.
+ */
+
 import { normalizeAccountPublicKey } from './public-key-utils';
 import type {
 	SessionControlRequest,
@@ -432,3 +441,14 @@ class SessionManagerProxy implements SessionManager {
 }
 
 export const sessionManager: SessionManager = new SessionManagerProxy();
+
+// ============================================================================
+// Effect-TS Exports (for backward compatibility)
+// ============================================================================
+
+export type { SessionManagerService, SessionManagerError, SessionData } from './session-manager-effect';
+export {
+	SessionManagerServiceTag,
+	makeSessionManagerService,
+	makeSessionManagerLayer
+} from './session-manager-effect';
