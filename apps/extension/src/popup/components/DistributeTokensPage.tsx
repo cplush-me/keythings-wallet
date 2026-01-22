@@ -209,11 +209,9 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
 	const handlePercentageClick = (percentage: number) => {
 		if (maxAmount === 0n) return;
 
-		const formattedAmount = formatSupplyAmount(maxAmount, decimals, supplyFieldType);
-		const numericAmount = parseFloat(formattedAmount.replace(/,/g, ''));
-		const percentageAmount = (numericAmount * percentage) / 100;
-
-		const sanitizedValue = sanitizeAmountValue(percentageAmount.toString());
+		const percentageBigInt = (maxAmount * BigInt(percentage)) / 100n;
+		const formattedAmount = formatSupplyAmount(percentageBigInt, decimals, supplyFieldType);
+		const sanitizedValue = sanitizeAmountValue(formattedAmount);
 		setAmount(sanitizedValue);
 		setFormErrors((prev) => ({ ...prev, amount: undefined, general: undefined }));
 	};
