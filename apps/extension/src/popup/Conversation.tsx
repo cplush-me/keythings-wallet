@@ -6,8 +6,7 @@ import { useKeeta } from '../lib/keeta-provider';
 import { useUserClient } from '../lib/use-user-client';
 import { base64ToBytes } from '@keetanetwork/wallet-core';
 import { queryKeys } from '../lib/query-keys';
-import { z } from 'zod';
-import { Either, Schema } from 'effect';
+import { Schema, Either } from 'effect';
 import {
 	Button,
 	Dialog,
@@ -54,11 +53,11 @@ const EMOJI_OPTIONS = [
 
 const REPLAY_WINDOW_MS = 300_000;
 
-const RecipientEncryptionKeySchema = z.string().min(1);
+const RecipientEncryptionKeySchema = Schema.String.pipe(Schema.minLength(1));
 
-const X25519PublicKeySchema = z
-	.instanceof(Uint8Array)
-	.refine((value) => value.length === 32);
+const X25519PublicKeySchema = Schema.instanceOf(Uint8Array).pipe(
+	Schema.filter((value: Uint8Array) => value.length === 32, { message: () => 'X25519 public key must be 32 bytes' })
+);
 
 type RecipientEncryptionResult =
 	| { status: 'ok'; key: Uint8Array }
@@ -70,18 +69,18 @@ const parseRecipientEncryptionKey = (raw: string | null | undefined): RecipientE
 		return ({ status: 'missing' });
 	}
 
-	const parsed = RecipientEncryptionKeySchema.safeParse(raw);
-	if (!parsed.success) {
+	const parsed = Schema.validateEither(RecipientEncryptionKeySchema)(raw);
+	if (Either.isLeft(parsed)) {
 		return ({ status: 'invalid' });
 	}
 
 	try {
-		const bytes = base64ToBytes(parsed.data);
-		const keyParsed = X25519PublicKeySchema.safeParse(bytes);
-		if (!keyParsed.success) {
+		const bytes = base64ToBytes(parsed.right);
+		const keyParsed = Schema.validateEither(X25519PublicKeySchema)(bytes);
+		if (Either.isLeft(keyParsed)) {
 			return ({ status: 'invalid' });
 		}
-		return ({ status: 'ok', key: keyParsed.data });
+		return ({ status: 'ok', key: keyParsed.right });
 	} catch {
 		return ({ status: 'invalid' });
 	}

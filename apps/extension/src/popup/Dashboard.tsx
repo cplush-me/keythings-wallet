@@ -101,7 +101,7 @@ import EditProfile from './EditProfile';
 import BottomNavbar, { type BottomNavView } from './components/BottomNavbar';
 import { safeParseJsonSimple } from '~/lib/safe-json';
 import { useHistoryUnseenQuery } from '~/lib/use-history-unseen';
-import { z } from 'zod';
+import { Schema, Either, ParseResult } from 'effect';
 
 import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
 
@@ -167,46 +167,47 @@ const DASHBOARD_VIEW_STORAGE_KEY = 'keythings:popup:last-view';
 const VIEW_PERSISTENCE_TTL_MS = 30_000; // 30 seconds - view persistence expires after this
 const PENDING_VERIFICATION_STORAGE_KEY = 'keythings:certificates:pending-verification';
 const LAST_CONVERSATION_STORAGE_KEY = 'keythings:popup:last-conversation';
-const StoredConversationSchema = z.object({
-	address: z.string().min(1),
-	timestamp: z.number().optional()
-});
-const StoredDashboardViewSchema = z.object({
-	view: z.enum([
-		'overview',
-		'manage-tokens',
-		'create-token',
-		'manage-storage',
-		'storage-detail',
-		'create-storage',
-		'certificates',
-		'contacts',
-		'connected-dapps',
-		'developer',
-		'add-contact',
-		'send',
-		'swap',
-		'add-resolver',
-		'settings',
-		'receive',
-		'inbox',
-		'history',
-		'buy-fiat',
-		'profile',
-		'edit-profile',
-		'supported-tokens',
-		'conversation',
-		'compose-message'
-	]),
-	timestamp: z.number().optional()
+const StoredConversationSchema = Schema.Struct({
+	address: Schema.String.pipe(Schema.minLength(1)),
+	timestamp: Schema.optional(Schema.Number)
 });
 
-const PendingCertificateSchema = z.object({
-	providerId: z.string(),
-	regionCode: z.string(),
-	requestId: z.string(),
-	timestamp: z.number().optional(),
-	attemptCount: z.number().optional()
+const StoredDashboardViewSchema = Schema.Struct({
+	view: Schema.Union(
+		Schema.Literal('overview'),
+		Schema.Literal('manage-tokens'),
+		Schema.Literal('create-token'),
+		Schema.Literal('manage-storage'),
+		Schema.Literal('storage-detail'),
+		Schema.Literal('create-storage'),
+		Schema.Literal('certificates'),
+		Schema.Literal('contacts'),
+		Schema.Literal('connected-dapps'),
+		Schema.Literal('developer'),
+		Schema.Literal('add-contact'),
+		Schema.Literal('send'),
+		Schema.Literal('swap'),
+		Schema.Literal('add-resolver'),
+		Schema.Literal('settings'),
+		Schema.Literal('receive'),
+		Schema.Literal('inbox'),
+		Schema.Literal('history'),
+		Schema.Literal('buy-fiat'),
+		Schema.Literal('profile'),
+		Schema.Literal('edit-profile'),
+		Schema.Literal('supported-tokens'),
+		Schema.Literal('conversation'),
+		Schema.Literal('compose-message')
+	),
+	timestamp: Schema.optional(Schema.Number)
+});
+
+const PendingCertificateSchema = Schema.Struct({
+	providerId: Schema.String,
+	regionCode: Schema.String,
+	requestId: Schema.String,
+	timestamp: Schema.optional(Schema.Number),
+	attemptCount: Schema.optional(Schema.Number)
 });
 const VIEW_HIERARCHY: readonly DashboardView[] = [
 	'overview',
@@ -284,19 +285,19 @@ export default function Dashboard() {
 		}
 
 		const parsed = safeParseJsonSimple(raw);
-		const result = StoredConversationSchema.safeParse(parsed);
-		if (!result.success) {
+		const result = Schema.validateEither(StoredConversationSchema)(parsed);
+		if (Either.isLeft(result)) {
 			window.localStorage.removeItem(LAST_CONVERSATION_STORAGE_KEY);
 			return null;
 		}
 
-		const ts = result.data.timestamp;
+		const ts = result.right.timestamp;
 		if (ts && Date.now() - ts > VIEW_PERSISTENCE_TTL_MS) {
 			window.localStorage.removeItem(LAST_CONVERSATION_STORAGE_KEY);
 			return null;
 		}
 
-		return result.data.address;
+		return result.right.address;
 	}, []);
 	const initialDashboardView = React.useMemo<DashboardView>(() => {
 		if (typeof window === 'undefined') {
@@ -305,8 +306,8 @@ export default function Dashboard() {
 
 		const pendingRaw = window.localStorage.getItem(PENDING_VERIFICATION_STORAGE_KEY);
 		if (pendingRaw) {
-			const pendingParsed = PendingCertificateSchema.safeParse(safeParseJsonSimple(pendingRaw));
-			if (pendingParsed.success) {
+			const pendingParsed = Schema.validateEither(PendingCertificateSchema)(safeParseJsonSimple(pendingRaw));
+			if (Either.isRight(pendingParsed)) {
 				return 'certificates';
 			}
 		}
@@ -322,14 +323,14 @@ export default function Dashboard() {
 		}
 
 		const parsed = safeParseJsonSimple(raw);
-		const result = StoredDashboardViewSchema.safeParse(parsed);
+		const result = Schema.validateEither(StoredDashboardViewSchema)(parsed);
 
-		if (!result.success) {
+		if (Either.isLeft(result)) {
 			return 'overview';
 		}
 
 		// Check if persistence has expired (30-second TTL)
-		const storedTimestamp = result.data.timestamp;
+		const storedTimestamp = result.right.timestamp;
 		if (!storedTimestamp || Date.now() - storedTimestamp > VIEW_PERSISTENCE_TTL_MS) {
 			// Clear expired persistence
 			window.localStorage.removeItem(DASHBOARD_VIEW_STORAGE_KEY);
@@ -338,11 +339,11 @@ export default function Dashboard() {
 		}
 
 		// Avoid landing on conversation without a selected thread
-		if (result.data.view === 'conversation') {
+		if (result.right.view === 'conversation') {
 			return initialConversation ? 'conversation' : 'inbox';
 		}
 
-		return result.data.view;
+		return result.right.view;
 	}, [initialConversation]);
 
 	const {
@@ -994,8 +995,8 @@ export default function Dashboard() {
 			return;
 		}
 
-		const pendingParsed = PendingCertificateSchema.safeParse(safeParseJsonSimple(pendingRaw));
-		if (!pendingParsed.success) {
+		const pendingParsed = Schema.validateEither(PendingCertificateSchema)(safeParseJsonSimple(pendingRaw));
+		if (Either.isLeft(pendingParsed)) {
 			return;
 		}
 
