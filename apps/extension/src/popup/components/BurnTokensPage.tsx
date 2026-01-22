@@ -3,6 +3,7 @@ import { Flame, Loader2 } from 'lucide-react';
 import { Button, Input } from '@keythings/extension-ui';
 import ActionButton from './ActionButton';
 import { formatSupplyAmount } from '~/lib/token-supply';
+import { parseDecimalStringToBigInt } from '~/lib/keeta-amount-utils';
 import type { TokenFieldType } from '~/types/token';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
 import type * as KeetaNet from '~/lib/platform/keetanet-client';
@@ -49,15 +50,14 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
 	const amountBigInt = useMemo(() => {
 		if (!amount) return undefined;
 
-		const userAmount = parseFloat(amount);
-		if (isNaN(userAmount) || userAmount <= 0) return undefined;
+		const sanitizedAmount = amount.replace(/,/g, '').trim();
+		if (!sanitizedAmount) return undefined;
 
-		// Convert to the smallest unit by multiplying by 10^decimals
-		const decimalMultiplier = BigInt(10) ** BigInt(decimals);
-		const parsed = BigInt(Math.floor(userAmount * Number(decimalMultiplier)));
-
-
-		return parsed;
+		try {
+			return parseDecimalStringToBigInt(sanitizedAmount, decimals);
+		} catch {
+			return undefined;
+		}
 	}, [amount, decimals]);
 
 	const { feeKta, loading: feeLoading, error: feeError, isEnabled: isFeeEnabled } = useTokenOperationFeeQuote({
@@ -86,27 +86,28 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
 	const handlePercentageClick = (percentage: number) => {
 		if (maxAmount === 0n) return;
 
-		const decimalMultiplier = BigInt(10) ** BigInt(decimals);
-		const percentageAmount = (maxAmount * BigInt(percentage)) / 100n;
-		const userAmount = Number(percentageAmount) / Number(decimalMultiplier);
-
-		setAmount(userAmount.toString());
+		const percentageBigInt = (maxAmount * BigInt(percentage)) / 100n;
+		const formattedAmount = formatSupplyAmount(percentageBigInt, decimals, fieldType);
+		setAmount(formattedAmount);
 		setError('');
 	};
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
 
-		// Parse the user input as a decimal number
-		const userAmount = parseFloat(amount);
-		if (isNaN(userAmount) || userAmount <= 0) {
-			setError('Amount must be greater than 0');
+		const sanitizedAmount = amount.replace(/,/g, '').trim();
+		if (!sanitizedAmount) {
+			setError('Amount is required');
 			return;
 		}
 
-		// Convert to the smallest unit by multiplying by 10^decimals
-		const decimalMultiplier = BigInt(10) ** BigInt(decimals);
-		const rawAmount = BigInt(Math.floor(userAmount * Number(decimalMultiplier)));
+		let rawAmount: bigint;
+		try {
+			rawAmount = parseDecimalStringToBigInt(sanitizedAmount, decimals);
+		} catch {
+			setError('Invalid amount format');
+			return;
+		}
 
 		if (rawAmount <= 0n) {
 			setError('Amount must be greater than 0');
@@ -114,18 +115,16 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
 		}
 
 		if (maxAmount && rawAmount > maxAmount) {
-			// Convert maxAmount back to user-friendly format for error message
-			const maxUserAmount = Number(maxAmount) / Number(decimalMultiplier);
-			setError(`Amount cannot exceed ${maxUserAmount.toFixed(decimals)} ${tokenSymbol}`);
+			const maxUserAmount = formatSupplyAmount(maxAmount, decimals, fieldType);
+			setError(`Amount cannot exceed ${maxUserAmount} ${tokenSymbol}`);
 			return;
 		}
 
 		setIsLoading(true);
 		try {
 			await onConfirm(rawAmount);
-			onBack(); // Go back to supply page after successful burn
+			onBack();
 		} catch (err) {
-			// Error is already handled by the parent component's alert
 			secureLogger.error('Burn operation error:', err);
 		} finally {
 			setIsLoading(false);
@@ -244,8 +243,8 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
 										<span
 											className="token-input-max-hint clickable-max"
 											onClick={() => {
-												const maxUserAmount = Number(maxAmount) / Number(BigInt(10) ** BigInt(decimals));
-												setAmount(maxUserAmount.toString());
+												const maxUserAmount = formatSupplyAmount(maxAmount, decimals, fieldType);
+												setAmount(maxUserAmount);
 												setError('');
 											}}
 										>
