@@ -1,6 +1,6 @@
 import { Effect, Data } from 'effect';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
-import type { UserClient } from '~/lib/platform/keetanet-client';
+import type { UserClient } from '@keetanetwork/keetanet-client';
 import type { SessionControllerService } from '../../session-controller-effect';
 import { getSessionStateEffect, sessionControllerLayer } from '../../session-controller-effect';
 import { runBackgroundEffect } from '../../effect-runtime';

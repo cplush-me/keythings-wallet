@@ -101,17 +101,18 @@ const TokenSupplySchema = Schema.String.pipe(
 
 const TokenDecimalsSchema = Schema.String.pipe(
 	Schema.trimmed(),
-	Schema.filter((value: string) => /^(?:[0-9]|1[0-8])$/.test(value), { message: () => 'Token decimal places must be between 0 and 18.' }),
-	Schema.transform(
-		Schema.Number,
-		{
-			decode: (value: string) => Number.parseInt(value, 10),
-			encode: (value: number) => String(value)
-		}
-	)
+	Schema.filter((value) => /^(?:[0-9]|1[0-8])$/.test(value), { message: () => 'Token decimal places must be between 0 and 18.' })
 );
 
 const TokenAccessSchema = Schema.Union(Schema.Literal('private'), Schema.Literal('public'));
+
+interface TokenCreationFormInput {
+	name: string;
+	ticker: string;
+	supply: string;
+	decimals: string;
+	access: 'private' | 'public';
+}
 
 const TokenCreationFormSchema = Schema.Struct({
 	name: TokenNameSchema,
@@ -494,7 +495,8 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 			return null;
 		}
 
-		const { name, ticker, supply, decimals, access } = validationResult.right;
+		const { name, ticker, supply, decimals: decimalsStr, access } = validationResult.right;
+		const decimals = Number.parseInt(decimalsStr, 10);
 		const trimmedName = name.trim();
 		const tickerValue = ticker.trim();
 		const actualSupply = BigInt(supply) * BigInt(10) ** BigInt(decimals);
