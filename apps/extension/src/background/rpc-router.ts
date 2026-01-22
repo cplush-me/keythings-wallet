@@ -10,7 +10,7 @@ import {
 	RateLimitError
 } from "../lib/rpc-schema";
 import * as Controller from "./messaging-controller";
-import { getSessionStateEffect, sessionControllerLayer } from "./session-controller-effect";
+import { getSessionStateEffect, exportSessionSecretsForSenderEffect, sessionControllerLayer } from "./session-controller-effect";
 import { runBackgroundMessageSync } from "./background-sync";
 import { invalidateCachedNetworkFee } from "../lib/network-fee-cache";
 import type { ConversationCacheDB, MessageCacheDB } from "../lib/db";
@@ -402,11 +402,16 @@ const handleGetSecrets = (sender: chrome.runtime.MessageSender): Effect.Effect<S
 		if (!isTrustedRuntimeSender(sender)) {
 			return (yield* Effect.fail(new UnauthorizedSenderError()));
 		}
-		// Note: This is a placeholder - actual implementation would require
-		// secure retrieval of secrets through the session controller
+		const secrets = yield* exportSessionSecretsForSenderEffect(sender);
+		if (!secrets) {
+			return ({
+				mnemonic: null,
+				unlockedSeed: null
+			});
+		}
 		return ({
-			mnemonic: null,
-			unlockedSeed: null
+			mnemonic: secrets.secrets.mnemonic,
+			unlockedSeed: secrets.secrets.unlockedSeed ? JSON.stringify(secrets.secrets.unlockedSeed) : null
 		});
 	}).pipe(
 		Effect.provide(baseLayer),
@@ -424,8 +429,8 @@ const handleSwitchNetwork = (payload: { network: 'test' | 'main' }, sender: chro
 		if (!isTrustedRuntimeSender(sender)) {
 			return (yield* Effect.fail(new UnauthorizedSenderError()));
 		}
-		// Note: This is a placeholder - actual implementation would require
-		// network switching logic through the session controller
+		// Note: Network switching requires session management
+		// This is a placeholder until the full implementation
 		yield* Effect.succeed(undefined);
 		return (undefined);
 	}).pipe(
