@@ -11,6 +11,7 @@ import { PopupPageHeader } from './components/PopupPageHeader';
 import { formatTokenAmountWithCommas } from '~/lib/keeta-amount-utils';
 import { useBaseTokenInfo } from '~/lib/token-service';
 import { showToast } from '~/lib/ui-store';
+import ActionButton from './components/ActionButton';
 import './styles/pages/create-storage.css';
 
 const StoragePermissionSchema = Schema.Union(
@@ -269,25 +270,15 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 					)}
 				</span>
 			</div>
-			<Button
+			<ActionButton
 				type="submit"
 				form="createStorageForm"
-				className="w-full"
-				disabled={isSubmitting || !formState.name.trim()}
+				label={isSubmitting ? 'Creating...' : 'Create storage'}
+				icon={isSubmitting ? <Loader2 size={18} className="animate-spin" /> : <HardDrive size={18} />}
 				variant="primary"
-			>
-				{isSubmitting ? (
-					<>
-						<Loader2 size={16} className="animate-spin mr-2" />
-						<span>Creating...</span>
-					</>
-				) : (
-					<>
-						<HardDrive size={16} className="mr-2" />
-						<span>Create storage</span>
-					</>
-				)}
-			</Button>
+				fullWidth
+				disabled={isSubmitting || !formState.name.trim()}
+			/>
 		</>
 	), [isSubmitting, formState.name, feeLoading, formattedFee]);
 
