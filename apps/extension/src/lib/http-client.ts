@@ -1,26 +1,27 @@
 /**
  * Effect HttpClient Module
  *
- * Provides a type-safe HTTP client using @effect/platform/HttpClient.
- * Integrates with Effect Schema for response validation.
+ * Provides a type-safe HTTP client using Effect Schema for response validation.
  */
 
 import { Schema, Effect, Context, Layer, Either } from 'effect';
 import { RequestError, ResponseError, type HttpClientError } from '@effect/platform/HttpClientError';
 import type { TimeoutException } from 'effect/Cause';
 
-const CoinGeckoPriceResponseSchema = Schema.Struct({
-	usd: Schema.Number,
-	usd_24h_change: Schema.optional(Schema.Number),
-	usd_24h_vol: Schema.optional(Schema.Number),
-	usd_market_cap: Schema.optional(Schema.Number)
+const CoinGeckoMarketSchema = Schema.Struct({
+	id: Schema.String,
+	symbol: Schema.String,
+	name: Schema.String,
+	current_price: Schema.Number,
+	price_change_percentage_24h: Schema.optional(Schema.Number),
+	market_cap: Schema.optional(Schema.Number),
+	total_volume: Schema.optional(Schema.Number),
+	last_updated: Schema.String
 });
 
-const CoinGeckoSimplePriceSchema = Schema.Struct({
-	keeta: CoinGeckoPriceResponseSchema
-});
+const CoinGeckoMarketsResponseSchema = Schema.Array(CoinGeckoMarketSchema);
 
-type CoinGeckoResponse = Schema.Schema.Type<typeof CoinGeckoSimplePriceSchema>;
+type CoinGeckoMarketResponse = Schema.Schema.Type<typeof CoinGeckoMarketSchema>;
 
 export class HttpClientService extends Context.Tag('HttpClientService')<
 	HttpClientService,
@@ -39,14 +40,18 @@ export class HttpClientService extends Context.Tag('HttpClientService')<
 	}
 >() {}
 
-export { CoinGeckoSimplePriceSchema };
-export type { CoinGeckoResponse };
+export { CoinGeckoMarketSchema, CoinGeckoMarketsResponseSchema };
+export type { CoinGeckoMarketResponse };
 
 const fetchKtaPriceImpl = Effect.gen(function* () {
-	const url = new URL('https://api.coingecko.com/api/v3/simple/price');
+	const url = new URL('https://api.coingecko.com/api/v3/coins/markets');
+	url.searchParams.set('vs_currency', 'usd');
 	url.searchParams.set('ids', 'keeta');
-	url.searchParams.set('vs_currencies', 'usd');
-	url.searchParams.set('include_24h_change', 'true');
+	url.searchParams.set('order', 'market_cap_desc');
+	url.searchParams.set('per_page', '1');
+	url.searchParams.set('page', '1');
+	url.searchParams.set('sparkline', 'false');
+	url.searchParams.set('price_change_percentage', '24h');
 
 	const response = yield* Effect.tryPromise({
 		try: () => fetch(url.toString(), { headers: { accept: 'application/json' } }),
@@ -79,7 +84,7 @@ const fetchKtaPriceImpl = Effect.gen(function* () {
 			})
 	});
 
-	const result = Schema.decodeUnknownEither(CoinGeckoSimplePriceSchema)(payload);
+	const result = Schema.decodeUnknownEither(CoinGeckoMarketsResponseSchema)(payload);
 	if (Either.isLeft(result)) {
 		return yield* Effect.fail(
 			new ResponseError({
@@ -91,20 +96,23 @@ const fetchKtaPriceImpl = Effect.gen(function* () {
 	}
 
 	const data = result.right;
+	const market = data[0];
 
 	return {
-		price: data.keeta.usd,
-		change24h: data.keeta.usd_24h_change ?? 0
+		price: market.current_price,
+		change24h: market.price_change_percentage_24h ?? 0
 	};
 }).pipe(Effect.timeout(30 * 1000));
 
 const fetchKtaPriceExtendedImpl = Effect.gen(function* () {
-	const url = new URL('https://api.coingecko.com/api/v3/simple/price');
+	const url = new URL('https://api.coingecko.com/api/v3/coins/markets');
+	url.searchParams.set('vs_currency', 'usd');
 	url.searchParams.set('ids', 'keeta');
-	url.searchParams.set('vs_currencies', 'usd');
-	url.searchParams.set('include_24h_change', 'true');
-	url.searchParams.set('include_24h_vol', 'true');
-	url.searchParams.set('include_market_cap', 'true');
+	url.searchParams.set('order', 'market_cap_desc');
+	url.searchParams.set('per_page', '1');
+	url.searchParams.set('page', '1');
+	url.searchParams.set('sparkline', 'false');
+	url.searchParams.set('price_change_percentage', '24h');
 
 	const now = Date.now();
 
@@ -139,7 +147,7 @@ const fetchKtaPriceExtendedImpl = Effect.gen(function* () {
 			})
 	});
 
-	const result = Schema.decodeUnknownEither(CoinGeckoSimplePriceSchema)(payload);
+	const result = Schema.decodeUnknownEither(CoinGeckoMarketsResponseSchema)(payload);
 	if (Either.isLeft(result)) {
 		return yield* Effect.fail(
 			new ResponseError({
@@ -151,27 +159,35 @@ const fetchKtaPriceExtendedImpl = Effect.gen(function* () {
 	}
 
 	const data = result.right;
+	const market = data[0];
 
 	return {
-		usd: data.keeta.usd,
-		usd_24h_change: data.keeta.usd_24h_change ?? 0,
-		usd_24h_vol: data.keeta.usd_24h_vol ?? 0,
-		usd_market_cap: data.keeta.usd_market_cap ?? 0,
+		usd: market.current_price,
+		usd_24h_change: market.price_change_percentage_24h ?? 0,
+		usd_24h_vol: market.total_volume ?? 0,
+		usd_market_cap: market.market_cap ?? 0,
 		lastUpdated: now
 	};
 }).pipe(Effect.timeout(30 * 1000));
 
-export const fetchKtaPriceEffect = Effect.provideService(fetchKtaPriceImpl, HttpClientService, {
-	fetchKtaPrice: () => fetchKtaPriceImpl,
-	fetchKtaPriceExtended: () => fetchKtaPriceExtendedImpl
+export { fetchKtaPriceImpl, fetchKtaPriceExtendedImpl };
+
+export const fetchKtaPriceEffect = Effect.gen(function* () {
+	const service = yield* HttpClientService;
+	return yield* service.fetchKtaPrice();
 });
 
-export const fetchKtaPriceExtendedEffect = Effect.provideService(fetchKtaPriceExtendedImpl, HttpClientService, {
-	fetchKtaPrice: () => fetchKtaPriceImpl,
-	fetchKtaPriceExtended: () => fetchKtaPriceExtendedImpl
+export const fetchKtaPriceExtendedEffect = Effect.gen(function* () {
+	const service = yield* HttpClientService;
+	return yield* service.fetchKtaPriceExtended();
 });
 
-export const HttpClientServiceLive = Layer.succeed(HttpClientService, {
-	fetchKtaPrice: () => fetchKtaPriceImpl,
-	fetchKtaPriceExtended: () => fetchKtaPriceExtendedImpl
-});
+export const HttpClientServiceLive: Layer.Layer<HttpClientService, never> = Layer.effect(
+	HttpClientService,
+	Effect.gen(function* () {
+		return {
+			fetchKtaPrice: () => fetchKtaPriceImpl,
+			fetchKtaPriceExtended: () => fetchKtaPriceExtendedImpl
+		};
+	})
+);

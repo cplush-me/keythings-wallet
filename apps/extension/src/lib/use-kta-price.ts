@@ -6,15 +6,16 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import { Effect, ManagedRuntime } from 'effect';
-import { fetchKtaPriceEffect, HttpClientServiceLive } from './http-client';
+import { Effect, ManagedRuntime, Layer } from 'effect';
+import { fetchKtaPriceImpl, HttpClientServiceLive } from './http-client';
 
 const httpRuntime = ManagedRuntime.make(HttpClientServiceLive);
 
-async function runHttpEffect<A, E>(effect: Effect.Effect<A, E, never>): Promise<A | null> {
+async function runHttpEffect<A>(effect: Effect.Effect<A, unknown, never>): Promise<A | null> {
 	try {
 		return await httpRuntime.runPromise(effect);
-	} catch {
+	} catch (error) {
+		console.error('KTA price fetch error:', error);
 		return null;
 	}
 }
@@ -25,7 +26,7 @@ export function useKtaPriceQuery() {
 	return useQuery({
 		queryKey,
 		queryFn: async () => {
-			const result = await runHttpEffect(Effect.provide(fetchKtaPriceEffect, HttpClientServiceLive));
+			const result = await runHttpEffect(fetchKtaPriceImpl);
 			if (!result) {
 				throw new Error('Failed to fetch KTA price');
 			}
