@@ -297,69 +297,55 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 				title="Create Storage"
 				subtitle="Provision a storage account using the KeetaNet SDK."
 			/>
-			<form className="page-form add-contact-form" id="createStorageForm" onSubmit={handleSubmit} noValidate>
+			<form className="page-form developer-form" id="createStorageForm" onSubmit={handleSubmit} noValidate>
 				{errors.form ? (
-					<div className="add-contact-form-error" role="alert">
+					<div className="send-form-error" role="alert">
 						{errors.form}
 					</div>
 				) : null}
 
-				<div className="add-contact-label">
-					<label htmlFor="storage-name">Storage name</label>
-					<Input
-						id="storage-name"
-						type="text"
-						className="add-contact-input"
-						value={formState.name}
-						onChange={(event) => updateField('name', event.target.value)}
-						placeholder="DEX Storage Account"
-						disabled={isSubmitting}
-					/>
+				<div className="token-detail-field">
+					<h3 className="send-section-title">Storage name</h3>
+					<div className={`tip-input-wrapper ${errors.name ? 'input-error' : ''}`}>
+						<input
+							id="storage-name"
+							type="text"
+							className={`tip-input ${errors.name ? 'input-error-text' : ''}`}
+							value={formState.name}
+							onChange={(event) => updateField('name', event.target.value)}
+							placeholder="DEX Storage Account"
+							disabled={isSubmitting}
+						/>
+					</div>
 					{errors.name ? (
-						<span className="add-contact-field-error" role="alert">
+						<p className="field-error" role="alert">
 							{errors.name}
-						</span>
+						</p>
 					) : null}
 				</div>
 
-				<div className="add-contact-label">
-					<label htmlFor="storage-description">Description</label>
-					<Input
-						id="storage-description"
-						type="text"
-						className="add-contact-input"
-						value={formState.description}
-						onChange={(event) => updateField('description', event.target.value)}
-						placeholder="Describe how this storage account will be used"
-						disabled={isSubmitting}
-					/>
+				<div className="token-detail-field">
+					<h3 className="send-section-title">Description</h3>
+					<div className={`tip-input-wrapper ${errors.description ? 'input-error' : ''}`}>
+						<input
+							id="storage-description"
+							type="text"
+							className={`tip-input ${errors.description ? 'input-error-text' : ''}`}
+							value={formState.description}
+							onChange={(event) => updateField('description', event.target.value)}
+							placeholder="Describe how this storage account will be used"
+							disabled={isSubmitting}
+						/>
+					</div>
 					{errors.description ? (
-						<span className="add-contact-field-error" role="alert">
+						<p className="field-error" role="alert">
 							{errors.description}
-						</span>
+						</p>
 					) : null}
 				</div>
 
-				{/* <div className="add-contact-label">
-							<label htmlFor="storage-metadata">Metadata (optional)</label>
-							<Textarea
-								id="storage-metadata"
-								className="add-contact-textarea"
-								value={formState.metadata}
-								onChange={(event) => updateField('metadata', event.target.value)}
-								placeholder="Add structured metadata for dApps"
-								disabled={isSubmitting}
-								rows={4}
-							/>
-							{errors.metadata ? (
-								<span className="add-contact-field-error" role="alert">
-									{errors.metadata}
-								</span>
-							) : null}
-						</div> */}
-
-				<div className="add-contact-label">
-					<label>Default permissions</label>
+				<div className="token-detail-field">
+					<h3 className="send-section-title">Default permissions</h3>
 					<div className="permissions-list">
 						{PERMISSION_OPTIONS.map((permission) => (
 							<div
@@ -377,9 +363,9 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 						))}
 					</div>
 					{errors.permissions ? (
-						<span className="add-contact-field-error" role="alert">
+						<p className="field-error" role="alert">
 							{errors.permissions}
-						</span>
+						</p>
 					) : null}
 				</div>
 
