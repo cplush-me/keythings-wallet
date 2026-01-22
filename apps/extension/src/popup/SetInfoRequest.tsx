@@ -82,11 +82,11 @@ const SetInfoRequest: FC<SetInfoRequestProps> = ({
 		infoFields.push({ label: 'Description', value: request.info.description });
 	}
 
-		if (request.info.metadata && typeof request.info.metadata === 'string') {
+	if (request.info.metadata && typeof request.info.metadata === 'string') {
 		// Metadata is base64-encoded JSON, show a truncated version
 		try {
 			const base64Decoded = atob(request.info.metadata);
-			type MetadataType = { icon?: { imageData?: string } };
+			type MetadataType = { icon?: { imageData?: string }};
 			const MetadataSchema: Schema.Schema<MetadataType, MetadataType> = Schema.Struct({
 				icon: Schema.optional(Schema.Struct({
 					imageData: Schema.optional(Schema.String)

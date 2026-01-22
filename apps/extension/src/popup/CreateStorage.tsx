@@ -10,6 +10,7 @@ import { secureLogger } from '~/lib/secure-logger';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import { formatTokenAmountWithCommas } from '~/lib/keeta-amount-utils';
 import { useBaseTokenInfo } from '~/lib/token-service';
+import { showToast } from '~/lib/ui-store';
 import './styles/pages/create-storage.css';
 
 const StoragePermissionSchema = Schema.Union(
@@ -177,6 +178,7 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 				});
 
 				secureLogger.info('Storage account created', { storageAddress });
+				showToast('Storage account created successfully!', 'success');
 
 				if (mountedRef.current) {
 					setCreatedAddress(storageAddress);
@@ -193,6 +195,7 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 							? error
 							: 'Failed to create storage account. Please try again.';
 				secureLogger.error('Storage creation failed', { message });
+				showToast(message, 'error');
 				if (mountedRef.current) {
 					setErrors({ form: message });
 				}

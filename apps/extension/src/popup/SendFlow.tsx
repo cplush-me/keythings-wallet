@@ -76,6 +76,7 @@ import { getProfileInfo, type ProfileInfo } from '~/lib/profile-update';
 import { useContactProfile } from '~/lib/profile-cache';
 import { fetchAccountCertificates } from '~/lib/certificate-service';
 import { getFlagSvg, type ISOCountryCode } from '@keetanetwork/currency-info';
+import { showToast } from '~/lib/ui-store';
 import type {
 	MovableAsset,
 	AssetPair,
@@ -2136,19 +2137,12 @@ const SendFlow: React.FC<SendFlowProps> = ({
 						})
 						.catch((error) => {
 							secureLogger.error('Background transaction failed', error);
-							// Show error toast via chrome message (non-blocking)
-							if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
-								try {
-									chrome.runtime.sendMessage(
-										{ type: 'SHOW_TOAST', message: 'Transaction failed. Please try again.', variant: 'error' },
-										() => { void chrome.runtime.lastError; }
-									);
-								} catch { /* ignore */ }
-							}
+							showToast('Transaction failed. Please try again.', 'error');
 						});
 
 					// Immediately show success (optimistic)
 					setResultMessage('Transaction submitted successfully.');
+					showToast('Transaction submitted successfully!', 'success');
 					if (lockAfter) {
 						setPassword('');
 					}
@@ -2473,12 +2467,14 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 				const successMessage = 'Transaction submitted successfully.';
 				setResultMessage(successMessage);
+				showToast('Transaction submitted successfully!', 'success');
 				if (lockAfter) {
 					setPassword('');
 				}
 				goToStep('result');
 			} catch (error) {
 				secureLogger.error('Failed to submit transaction', error);
+				showToast('Transaction failed. Please try again.', 'error');
 
 				if (error instanceof AssetMovementErrors.AdditionalKYCNeeded) {
 					setErrors({ form: 'Additional KYC information is required. Please check your email or Anchor dashboard.' });

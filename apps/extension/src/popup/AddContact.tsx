@@ -14,6 +14,7 @@ import {
 	sanitizeUserInput
 } from '~/lib/ui-security';
 import { useKeeta } from '~/lib/keeta-provider';
+import { showToast } from '~/lib/ui-store';
 
 
 type AddContactProps = {
@@ -200,9 +201,11 @@ const AddContact: React.FC<AddContactProps> = ({ onComplete, initialAddress, onB
 			};
 
 			await addContact(accountAddress, contact);
+			showToast('Contact added successfully!', 'success');
 			onComplete(contact.address, contact.name);
 		} catch (error) {
 			secureLogger.error('Failed to add contact:', error);
+			showToast('Failed to add contact. Please try again.', 'error');
 			setErrors({ form: 'Failed to add contact. Please try again.' });
 		} finally {
 			setIsSubmitting(false);

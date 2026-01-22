@@ -43,6 +43,7 @@ import {
 	usePossibleConversionsQuery,
 	useSwapEstimateQuery
 } from '~/lib/swap-hooks';
+import { showToast } from '~/lib/ui-store';
 
 
 const RECOMMENDED_RESOLVERS = [
@@ -951,6 +952,7 @@ export default function Swap({
 			}
 
 			setSwapResultMessage('Swap completed successfully.');
+			showToast('Swap completed successfully!', 'success');
 
 			const statusTimestamp = Date.now();
 
@@ -1007,6 +1009,7 @@ export default function Swap({
 		} catch (error) {
 			secureLogger.error('Swap: failed to execute swap', error);
 			setSwapError('Failed to submit swap. Please try again.');
+			showToast('Swap failed. Please try again.', 'error');
 		}
 	}, [client, reviewData, resolverAddress]);
 

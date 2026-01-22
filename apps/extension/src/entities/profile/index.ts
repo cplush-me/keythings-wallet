@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-deprecated */
+
 import { Schema } from 'effect';
 
 export const ProfileIdSchema = Schema.String;
@@ -40,4 +40,4 @@ export const PROFILE_INITIAL_STATE: ProfileState = {
 	resolvedProfiles: {},
 	isLoading: false
 };
-/* eslint-enable @typescript-eslint/no-deprecated */
+

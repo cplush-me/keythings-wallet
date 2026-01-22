@@ -8,6 +8,7 @@ import { secureLogger } from '~/lib/secure-logger';
 import { useUserClient } from '~/lib/use-user-client';
 import { useContactProfile } from '~/lib/profile-cache';
 import { useKeeta } from '~/lib/keeta-provider';
+import { showToast } from '~/lib/ui-store';
 
 const short = (value: string): string => (value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value);
 
@@ -152,9 +153,11 @@ const Contacts: React.FC<ContactsProps> = ({ onAddContact }) => {
 		setRemoveState({ contactId: contact.id, processing: true });
 		try {
 			await removeContact(accountAddress, contact.id);
+			showToast('Contact removed successfully!', 'success');
 			await loadContacts();
 		} catch (error) {
 			secureLogger.error('Failed to remove contact', error);
+			showToast('Failed to remove contact. Please try again.', 'error');
 		} finally {
 			setRemoveState({ contactId: null, processing: false });
 		}

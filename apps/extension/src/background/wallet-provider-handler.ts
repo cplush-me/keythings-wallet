@@ -18,7 +18,7 @@ import {
 } from '../lib/wallet-provider';
 import { sendRuntimeMessage } from '../lib/runtime-messaging';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
-import { Schema, Either, Effect, ManagedRuntime, Layer } from 'effect';
+import { Schema, Either, Effect } from 'effect';
 import { fetchKtaPriceExtendedEffect, HttpClientServiceLive } from '../lib/http-client';
 import type {
 	ApprovalDecision,
@@ -109,7 +109,7 @@ import {
 	type OriginRule
 } from '../lib/origin-policy';
 
-declare const process: { env?: { [key: string]: string | undefined }};
+declare const process: { env?: { [key: string]: string | undefined } };
 declare const chrome: typeof globalThis extends { chrome: infer Chrome } ? Chrome : never;
 
 const tokenDebug = (..._ignoreArgs: unknown[]): void => { };
@@ -251,7 +251,7 @@ const TRANSACTION_AMOUNT_DECIMALS = 9;
 
 // CoinGecko configuration for KTA pricing. When the official listing ID
 // changes, update COINGECKO_KTA_ID and nothing else.
-const COINGECKO_KTA_ID = 'keeta';
+// const COINGECKO_KTA_ID = 'keeta';
 const KTA_PRICE_CACHE_TTL_MS = 60 * 1000; // 60 seconds
 
 type KtaPriceSnapshot = {
@@ -879,14 +879,14 @@ const TransactionAmountSchema = Schema.String.pipe(
 	Schema.filter(
 		(value: string) => {
 			const trimmed = value.trim();
-			if (HEX_AMOUNT_PATTERN.test(trimmed)) {return (true);}
+			if (HEX_AMOUNT_PATTERN.test(trimmed)) { return (true); }
 			if (DECIMAL_AMOUNT_PATTERN.test(trimmed)) {
 				const fractional = trimmed.split('.')[1] ?? '';
-				if (TRANSACTION_AMOUNT_DECIMALS > MAX_DECIMAL_PRECISION) {return (false);}
-				if (fractional.length > TRANSACTION_AMOUNT_DECIMALS) {return (false);}
+				if (TRANSACTION_AMOUNT_DECIMALS > MAX_DECIMAL_PRECISION) { return (false); }
+				if (fractional.length > TRANSACTION_AMOUNT_DECIMALS) { return (false); }
 				return (true);
 			}
-			if (INTEGER_AMOUNT_PATTERN.test(trimmed)) {return (true);}
+			if (INTEGER_AMOUNT_PATTERN.test(trimmed)) { return (true); }
 			return (false);
 		},
 		{ message: () => 'Invalid amount format' }
@@ -935,12 +935,12 @@ const TransactionDataSchema = Schema.String.pipe(
 	Schema.filter((value) => value.length <= MAX_TX_DATA_LENGTH, { message: () => `Transaction data too large` }),
 	Schema.filter((value) => value.length === 0 || HEX_DATA_PATTERN.test(value), { message: () => 'Transaction data must be hex-encoded' }),
 	Schema.filter((value) => {
-		if (value.length === 0) {return (true);}
+		if (value.length === 0) { return (true); }
 		const payload = value.startsWith('0x') || value.startsWith('0X') ? value.slice(2) : value;
 		return (payload.length % 2 === 0);
 	}, { message: () => 'Transaction data hex payload must have an even length' }),
 	Schema.filter((value) => {
-		if (value.length === 0) {return (true);}
+		if (value.length === 0) { return (true); }
 		const payload = value.startsWith('0x') || value.startsWith('0X') ? value.slice(2) : value;
 		return (payload.length === 0 || !/^0+$/i.test(payload));
 	}, { message: () => 'Transaction data cannot be entirely zeroed' })
@@ -2392,9 +2392,9 @@ class WalletProviderHandler {
 	private async buildBuilderPendingRequestPayload(
 		operations: { [key: string]: unknown }[]
 	): Promise<{
-			operations: PendingBuilderPublishRequest['operations'];
-			summary: PendingBuilderPublishRequest['summary'];
-		}> {
+		operations: PendingBuilderPublishRequest['operations'];
+		summary: PendingBuilderPublishRequest['summary'];
+	}> {
 		const validatedResult = Schema.decodeUnknownEither(BuilderOperationsSchema)(operations);
 		if (Either.isLeft(validatedResult)) {
 			const error = new Error(`Invalid builder operations payload: ${JSON.stringify(validatedResult.left)}`);
@@ -2657,10 +2657,10 @@ class WalletProviderHandler {
 		operations: { [key: string]: unknown }[],
 		options?: { computeBlocksAfterGenerateIdentifier?: boolean }
 	): Promise<{
-			client: UserClientInstance;
-			builder: BuilderInstance;
-			generatedAccount: AccountReferenceData | null;
-		}> {
+		client: UserClientInstance;
+		builder: BuilderInstance;
+		generatedAccount: AccountReferenceData | null;
+	}> {
 		const shouldComputeAfterGenerate = options?.computeBlocksAfterGenerateIdentifier ?? false;
 		const { client } = await this.getUserClient();
 		const builder = client.initBuilder();
@@ -4171,7 +4171,7 @@ class WalletProviderHandler {
 					// Return only plain JSON
 					const safeResponse = { success: true };
 					const serializedResponse = safeSerialize(safeResponse, 'getUserClient response');
-					return ({ id: message.id, result: serializedResponse ?? { success: true }});
+					return ({ id: message.id, result: serializedResponse ?? { success: true } });
 				}
 
 				case 'keeta_builder_generateIdentifier': {
@@ -6049,7 +6049,7 @@ class WalletProviderHandler {
 		try {
 			const now = Date.now();
 			if (ktaPriceCache && now - ktaPriceCacheTimestamp < KTA_PRICE_CACHE_TTL_MS) {
-				return ktaPriceCache;
+				return (ktaPriceCache);
 			}
 
 			const result = await runBackgroundEffect(
@@ -6065,10 +6065,10 @@ class WalletProviderHandler {
 			};
 			ktaPriceCacheTimestamp = now;
 
-			return ktaPriceCache;
+			return (ktaPriceCache);
 		} catch (error) {
 			secureLogger.error('Failed to get KTA price from CoinGecko:', error);
-			return null;
+			return (null);
 		}
 	}
 
@@ -7118,11 +7118,11 @@ class WalletProviderHandler {
 		value: unknown,
 		now: number
 	): {
-			map: { [key: string]: OriginPermission };
-			mutated: boolean;
-			capabilityRevocations: { origin: string; capabilities: KeetaCapability[] }[];
-			disallowedOrigins: { origin: string; capabilities: KeetaCapability[] }[];
-		} {
+		map: { [key: string]: OriginPermission };
+		mutated: boolean;
+		capabilityRevocations: { origin: string; capabilities: KeetaCapability[] }[];
+		disallowedOrigins: { origin: string; capabilities: KeetaCapability[] }[];
+	} {
 		let mutated = false;
 		const map: { [key: string]: OriginPermission } = {};
 		const capabilityRevocations: { origin: string; capabilities: KeetaCapability[] }[] = [];
@@ -7285,10 +7285,10 @@ class WalletProviderHandler {
 		value: unknown,
 		now: number
 	): {
-			grants: CapabilityGrantsMap | undefined;
-			mutated: boolean;
-			revoked: KeetaCapability[];
-		} {
+		grants: CapabilityGrantsMap | undefined;
+		mutated: boolean;
+		revoked: KeetaCapability[];
+	} {
 		if (!isObject(value)) {
 			return ({ grants: undefined, mutated: Boolean(value), revoked: [] });
 		}
