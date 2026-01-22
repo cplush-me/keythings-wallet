@@ -10,6 +10,8 @@ export interface NetworkErrorInfo {
 /**
  * Network Error Handler for Keeta API connectivity issues
  *
+ * @deprecated Use retryNetworkEffect from network-error-handler-effect.ts instead
+ *
  * This utility helps identify and handle network-related errors
  * that occur when connecting to Keeta API endpoints.
  */
@@ -226,3 +228,13 @@ export class NetworkStatusChecker {
 		});
 	}
 }
+
+// ============================================================================
+// Effect-TS Exports (for backward compatibility)
+// ============================================================================
+
+export {
+	retryNetworkEffect,
+	retryNetworkOperationEffect,
+	buildNetworkRetrySchedule
+} from './network-error-handler-effect';

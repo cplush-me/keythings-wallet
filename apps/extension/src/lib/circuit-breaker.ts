@@ -19,11 +19,15 @@ export interface CircuitBreakerOptions {
 /**
  * Circuit Breaker implementation to prevent API request flooding
  *
- * This prevents the ERR_INSUFFICIENT_RESOURCES error by:
- * 1. Detecting when API calls are failing repeatedly
- * 2. Opening the circuit to stop new requests
- * 3. Allowing recovery attempts after a timeout
- * 4. Gradually resuming normal operation
+ * @deprecated Use CircuitBreakerService from circuit-breaker-effect.ts instead
+ * @example
+ * // New Effect-based usage
+ * const circuitBreaker = yield* CircuitBreakerService;
+ * yield* circuitBreaker.canExecute();
+ *
+ * // Legacy class usage (deprecated)
+ * const breaker = new CircuitBreaker('name');
+ * breaker.canExecute();
  */
 export class CircuitBreaker {
 	private state: CircuitBreakerState = {
@@ -119,6 +123,8 @@ export class CircuitBreaker {
 
 /**
  * Request throttler to limit concurrent API calls
+ *
+ * @deprecated Use RequestThrottlerService from circuit-breaker-effect.ts instead
  */
 export class RequestThrottler {
 	private readonly maxConcurrent: number;
@@ -208,6 +214,13 @@ if (IS_DEVELOPMENT && typeof window !== 'undefined') {
 	debugWindow.keetaApiCircuitBreaker = keetaApiCircuitBreaker;
 	debugWindow.keetaRequestThrottler = keetaRequestThrottler;
 }
+
+// ============================================================================
+// Effect-TS Exports (for backward compatibility)
+// ============================================================================
+
+export type { CircuitBreakerService } from './circuit-breaker-effect';
+export type { RequestThrottlerService } from './circuit-breaker-effect';
 
 /**
  * Enhanced network error handler with circuit breaker integration

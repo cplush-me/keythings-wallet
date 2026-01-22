@@ -1,6 +1,8 @@
 /**
  * Rate Limiting Utilities for Keeta Wallet API
  *
+ * @deprecated Use rate-limiter-effect.ts instead for Effect-TS integration
+ *
  * Provides DoS protection through:
  * - Request rate limiting per origin
  * - Pending request queue limits
@@ -40,6 +42,8 @@ interface RateLimitRecord {
 
 /**
  * General-purpose rate limiter using sliding window algorithm
+ *
+ * @deprecated Use RateLimiterService from rate-limiter-effect.ts instead
  *
  * Default: 100 requests per minute per origin
  *
@@ -169,6 +173,8 @@ export class RateLimiter {
 /**
  * Throttles balance queries to prevent polling abuse
  *
+ * @deprecated Use BalanceQueryThrottlerService from rate-limiter-effect.ts instead
+ *
  * Default: 1 query per second per origin
  *
  * @example
@@ -256,6 +262,8 @@ export class BalanceQueryThrottler {
 /**
  * Limits the number of pending requests per origin
  *
+ * @deprecated Use PendingRequestLimiterService from rate-limiter-effect.ts instead
+ *
  * Default: 10 pending requests per origin
  *
  * @example
@@ -299,6 +307,8 @@ export class PendingRequestLimiter {
 
 /**
  * Sliding window rate limiter for more precise rate limiting
+ *
+ * @deprecated Use SlidingWindowLimiterService from rate-limiter-effect.ts instead
  *
  * Uses a sliding log approach for accurate request tracking
  *
@@ -398,6 +408,8 @@ export class SlidingWindowLimiter {
 /**
  * Combines multiple rate limiting strategies
  *
+ * @deprecated Use CombinedRateLimiterService from rate-limiter-effect.ts instead
+ *
  * Provides:
  * - General API rate limiting (100 req/min)
  * - Balance query throttling (1 req/sec)
@@ -487,9 +499,28 @@ export class CombinedRateLimiter {
 	}
 
 	/**
-   * Destroy and clean up resources
-   */
+    * Destroy and clean up resources
+    */
 	destroy(): void {
 		this.apiLimiter.destroy();
 	}
 }
+
+// ============================================================================
+// Effect-TS Exports (for backward compatibility)
+// ============================================================================
+
+export type { RateLimiterService } from './rate-limiter-effect';
+export { RateLimiterServiceTag, makeRateLimiterService, makeRateLimiterLayer } from './rate-limiter-effect';
+
+export type { BalanceQueryThrottlerService } from './rate-limiter-effect';
+export { BalanceQueryThrottlerServiceTag, makeBalanceQueryThrottlerService, makeBalanceQueryThrottlerLayer } from './rate-limiter-effect';
+
+export type { PendingRequestLimiterService } from './rate-limiter-effect';
+export { PendingRequestLimiterServiceTag, makePendingRequestLimiterService, makePendingRequestLimiterLayer } from './rate-limiter-effect';
+
+export type { SlidingWindowLimiterService } from './rate-limiter-effect';
+export { SlidingWindowLimiterServiceTag, makeSlidingWindowLimiterService, makeSlidingWindowLimiterLayer } from './rate-limiter-effect';
+
+export type { CombinedRateLimiterService } from './rate-limiter-effect';
+export { CombinedRateLimiterServiceTag, makeCombinedRateLimiterService, makeCombinedRateLimiterLayer } from './rate-limiter-effect';
