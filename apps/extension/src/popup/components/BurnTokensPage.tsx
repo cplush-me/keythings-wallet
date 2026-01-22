@@ -7,7 +7,6 @@ import { parseDecimalStringToBigInt } from '~/lib/keeta-amount-utils';
 import type { TokenFieldType } from '~/types/token';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
 import type * as KeetaNet from '~/lib/platform/keetanet-client';
-import { secureLogger } from '~/lib/secure-logger';
 import { PopupShellAction } from './PopupShellAction';
 import { PopupPageHeader } from './PopupPageHeader';
 
@@ -45,6 +44,13 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
 	const selectedTokenAddress = selectedToken?.address;
 
 	const decimals = supplyState?.decimalPlaces || selectedToken?.decimalPlaces || 8;
+
+	globalThis.console.log('BurnTokensPage - supply state', {
+		total: supplyState?.total?.toString(),
+		unallocated: supplyState?.unallocated?.toString(),
+		decimalPlaces: decimals,
+		fieldType: supplyState?.fieldType
+	});
 
 	// Parse amount for fee calculation
 	const amountBigInt = useMemo(() => {
@@ -120,12 +126,19 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
 			return;
 		}
 
+		globalThis.console.log('Burn submission', {
+			displayAmount: amount,
+			rawAmount: rawAmount.toString(),
+			decimals,
+			maxAmount: maxAmount.toString()
+		});
+
 		setIsLoading(true);
 		try {
 			await onConfirm(rawAmount);
 			onBack();
 		} catch (err) {
-			secureLogger.error('Burn operation error:', err);
+			globalThis.console.error('Burn operation error:', err);
 		} finally {
 			setIsLoading(false);
 		}
