@@ -18,8 +18,8 @@ import {
 } from '../lib/wallet-provider';
 import { sendRuntimeMessage } from '../lib/runtime-messaging';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
-import { Schema, Either } from 'effect';
-import { CoinGeckoSimplePriceResponseSchema } from '../lib/coingecko-schemas';
+import { Schema, Either, Effect, ManagedRuntime, Layer } from 'effect';
+import { fetchKtaPriceExtendedEffect, HttpClientServiceLive } from '../lib/http-client';
 import type {
 	ApprovalDecision,
 	PendingOriginApproval,
@@ -6049,42 +6049,26 @@ class WalletProviderHandler {
 		try {
 			const now = Date.now();
 			if (ktaPriceCache && now - ktaPriceCacheTimestamp < KTA_PRICE_CACHE_TTL_MS) {
-				return (ktaPriceCache);
+				return ktaPriceCache;
 			}
 
-			// Fetch KTA price from CoinGecko API
-			const response = await fetch(
-				`https://api.coingecko.com/api/v3/simple/price?ids=${COINGECKO_KTA_ID}&vs_currencies=usd&include_24hr_change=true&include_24hr_vol=true&include_market_cap=true`
+			const result = await runBackgroundEffect(
+				Effect.provide(fetchKtaPriceExtendedEffect, HttpClientServiceLive)
 			);
 
-			if (!response.ok) {
-				secureLogger.warn('Failed to fetch KTA price from CoinGecko:', response.status);
-				return (null);
-			}
-
-			const data: unknown = await response.json();
-			const parsed = Schema.decodeUnknownEither(CoinGeckoSimplePriceResponseSchema)(data);
-
-			if (Either.isLeft(parsed)) {
-				secureLogger.warn('Invalid CoinGecko price response', JSON.stringify(parsed.left));
-				return (null);
-			}
-
-			const priceData = parsed.right.keeta;
-
 			ktaPriceCache = {
-				usd: priceData.usd,
-				usd_24h_change: priceData.usd_24h_change ?? 0,
-				usd_24h_vol: priceData.usd_24h_vol ?? 0,
-				usd_market_cap: priceData.usd_market_cap ?? 0,
-				lastUpdated: now
+				usd: result.usd,
+				usd_24h_change: result.usd_24h_change,
+				usd_24h_vol: result.usd_24h_vol,
+				usd_market_cap: result.usd_market_cap,
+				lastUpdated: result.lastUpdated
 			};
 			ktaPriceCacheTimestamp = now;
 
-			return (ktaPriceCache);
+			return ktaPriceCache;
 		} catch (error) {
 			secureLogger.error('Failed to get KTA price from CoinGecko:', error);
-			return (null);
+			return null;
 		}
 	}
 

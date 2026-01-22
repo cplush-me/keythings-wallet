@@ -38,9 +38,9 @@ import {
 
 import baseTokenIconDataUrl from '../../../../icons/keeta-logo.jpg?inline';
 import { secureLogger } from './secure-logger';
-import { CoinGeckoSimplePriceSchema } from './http-client';
+import { fetchKtaPriceEffect, HttpClientServiceLive } from './http-client';
 import type { TokenFieldType } from '~/types/token';
-import { Schema, Either } from 'effect';
+import { Effect, ManagedRuntime } from 'effect';
 
 export type MetadataRecord = WalletCoreMetadataRecord;
 
@@ -371,34 +371,19 @@ export interface KtaPriceData {
 /**
  * Fetches KTA price data from CoinGecko API
  */
+const httpRuntime = ManagedRuntime.make(HttpClientServiceLive);
+
 export async function fetchKtaPriceData(): Promise<KtaPriceData | null> {
 	try {
-		const response = await fetch(
-			'https://api.coingecko.com/api/v3/simple/price?ids=keeta&vs_currencies=usd&include_24hr_change=true'
-		);
-
-		if (!response.ok) {
-			throw (new Error(`CoinGecko API error: ${response.status}`));
-		}
-
-		const payload: unknown = await response.json();
-		const parsed = Schema.validateEither(CoinGeckoSimplePriceSchema)(payload);
-
-		if (Either.isLeft(parsed)) {
-			secureLogger.warn('Invalid CoinGecko price payload for KTA data', JSON.stringify(parsed.left));
-			return (null);
-		}
-
-		const priceData = parsed.right.keeta;
-
-		return ({
-			price: priceData.usd,
-			change24h: priceData.usd_24h_change ?? 0,
+		const result = await httpRuntime.runPromise(fetchKtaPriceEffect);
+		return {
+			price: result.price,
+			change24h: result.change24h,
 			lastUpdated: Date.now()
-		});
+		};
 	} catch (error) {
 		secureLogger.warn('Failed to fetch KTA price data:', error);
-		return (null);
+		return null;
 	}
 }
 
