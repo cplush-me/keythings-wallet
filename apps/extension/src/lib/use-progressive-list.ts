@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 type ProgressiveListOptions = {
 	/**
@@ -55,9 +55,9 @@ type ProgressiveListResult<T> = {
 
 const normaliseCount = (value: number | undefined, fallback: number, minimum: number): number => {
 	if (typeof value !== 'number' || Number.isNaN(value)) {
-		return(fallback);
+		return (fallback);
 	}
-	return(Math.max(minimum, Math.floor(value)));
+	return (Math.max(minimum, Math.floor(value)));
 };
 
 export function useProgressiveList<T>(
@@ -74,9 +74,9 @@ export function useProgressiveList<T>(
 
 	const [visibleCount, setVisibleCount] = useState(() => {
 		if (disabled) {
-			return(itemsLength);
+			return (itemsLength);
 		}
-		return(Math.min(itemsLength, initialCount));
+		return (Math.min(itemsLength, initialCount));
 	});
 
 	const lastResetKeyRef = useRef<typeof resetKey>(null);
@@ -98,38 +98,42 @@ export function useProgressiveList<T>(
 
 		setVisibleCount((prev) => {
 			if (itemsLength === 0) {
-				return(0);
+				return (0);
 			}
 			if (prev === 0) {
-				return(Math.min(itemsLength, initialCount));
+				return (Math.min(itemsLength, initialCount));
 			}
 			if (prev > itemsLength) {
-				return(itemsLength);
+				return (itemsLength);
 			}
-			return(prev);
+			return (prev);
 		});
 	}, [disabled, initialCount, itemsLength, resetKey]);
 
-	const [isLoadingMore, startTransition] = useTransition();
+	const [isLoadingMore, setIsLoadingMore] = useState(false);
 
 	const hasMore = !disabled && visibleCount < itemsLength;
 
 	const loadMore = useCallback(() => {
-		if (!hasMore || disabled) {
+		if (!hasMore || disabled || isLoadingMore) {
 			return;
 		}
 
+		setIsLoadingMore(true);
 		onLoadMore?.();
-		startTransition(() => {
+
+		// Small delay to ensure the UI state update is visible
+		setTimeout(() => {
 			setVisibleCount((prev) => Math.min(itemsLength, prev + batchSize));
-		});
-	}, [batchSize, disabled, hasMore, itemsLength, onLoadMore]);
+			setIsLoadingMore(false);
+		}, 100);
+	}, [batchSize, disabled, hasMore, isLoadingMore, itemsLength, onLoadMore]);
 
 	const visibleItems = useMemo(() => {
 		if (disabled) {
-			return(items.slice());
+			return (items.slice());
 		}
-		return(items.slice(0, visibleCount));
+		return (items.slice(0, visibleCount));
 	}, [disabled, items, visibleCount]);
 
 	const containerRef = useRef<HTMLDivElement | null>(null);
@@ -161,7 +165,7 @@ export function useProgressiveList<T>(
 
 	useEffect(() => {
 		if (disabled || !hasMore || !sentinelNode) {
-			return(disconnectObserver);
+			return (disconnectObserver);
 		}
 
 		const observer = new IntersectionObserver(
@@ -175,7 +179,7 @@ export function useProgressiveList<T>(
 			},
 			{
 				root: containerNode ?? null,
-				rootMargin: '25% 0px',
+				rootMargin: '100px 0px',
 				threshold: 0.1
 			}
 		);
@@ -183,12 +187,12 @@ export function useProgressiveList<T>(
 		observer.observe(sentinelNode);
 		observerRef.current = observer;
 
-		return(disconnectObserver);
+		return (disconnectObserver);
 	}, [containerNode, disabled, disconnectObserver, hasMore, loadMore, sentinelNode]);
 
 	useEffect(() => reset, [reset]);
 
-	return({
+	return ({
 		visibleItems,
 		hasMore,
 		loadMore,

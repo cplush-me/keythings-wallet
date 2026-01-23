@@ -1,6 +1,6 @@
 import React, { useCallback, useState, useMemo, useEffect } from 'react';
 import { Loader2, UserRoundPlus, ChevronDown, ArrowLeft, Plus } from 'lucide-react';
-import { Button, Checkbox, Input } from '@keythings/extension-ui';
+import { Button, Checkbox, Input, Label } from '@keythings/extension-ui';
 import { PopupShellAction } from '~/popup/components/PopupShellAction';
 import { PopupPageHeader } from '~/popup/components/PopupPageHeader';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
@@ -388,12 +388,24 @@ const AddAdmin: React.FC<AddAdminProps> = ({
 									<div className="permissions-list">
 										{permissions.map((permission) => (
 											<div key={permission.id} className="permission-item">
-												<Checkbox
-													checked={permission.checked}
-													onCheckedChange={(value) => handlePermissionChange(permission.id, value)}
-													disabled={loading}
-													label={<div className="permission-title">{permission.description}</div>}
-												/>
+												<label
+													htmlFor={`perm-${permission.id}`}
+													className="flex items-start gap-4 cursor-pointer w-full"
+												>
+													<div className="pt-0.5">
+														<Checkbox
+															id={`perm-${permission.id}`}
+															checked={permission.checked}
+															onCheckedChange={(value) => handlePermissionChange(permission.id, value === true)}
+															disabled={loading}
+														/>
+													</div>
+													<div className="flex flex-col gap-1">
+														<span className="text-sm font-semibold leading-none text-foreground">
+															{permission.description}
+														</span>
+													</div>
+												</label>
 											</div>
 										))}
 									</div>

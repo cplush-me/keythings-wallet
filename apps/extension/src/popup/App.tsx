@@ -23,6 +23,7 @@ import SignMessageRequest from './SignMessageRequest';
 import BuilderPublishRequest from './BuilderPublishRequest';
 import NetworkSwitchRequest from './NetworkSwitchRequest';
 import SetInfoRequest from './SetInfoRequest';
+import UpdatePermissionsRequest from './UpdatePermissionsRequest';
 import NetworkStatusBanner from './components/NetworkStatusBanner';
 import ToastContainer from './components/ToastContainer';
 import { Button, Input } from '@keythings/extension-ui';
@@ -414,6 +415,47 @@ const AppContent: React.FC = () => {
 		[pendingRequest, isProcessingRequest, respondRequest]
 	);
 
+	const handleUpdatePermissionsDecision = useCallback(
+		async (decision: ApprovalDecision) => {
+			if (!pendingRequest || pendingRequest.requestType !== 'updatePermissions' || isProcessingRequest) {
+				return;
+			}
+
+			if (decision === 'reject') {
+				setRequestError(null);
+				setRequestProcessingDecision('reject');
+				setIsProcessingRequest(true);
+				try {
+					await respondRequest(pendingRequest.id, 'reject');
+				} catch (error) {
+					const message =
+						error instanceof Error && error.message ? error.message : 'Failed to reject request';
+					setRequestError(message);
+				} finally {
+					setRequestProcessingDecision(null);
+					setIsProcessingRequest(false);
+				}
+				return;
+			}
+
+			setRequestError(null);
+			setRequestProcessingDecision('approve');
+			setIsProcessingRequest(true);
+
+			try {
+				await respondRequest(pendingRequest.id, 'approve');
+			} catch (error) {
+				const message =
+					error instanceof Error && error.message ? error.message : 'Failed to update permissions';
+				setRequestError(message);
+			} finally {
+				setRequestProcessingDecision(null);
+				setIsProcessingRequest(false);
+			}
+		},
+		[pendingRequest, isProcessingRequest, respondRequest]
+	);
+
 	const handleBuilderPublishDecision = useCallback(
 		async (decision: ApprovalDecision) => {
 			if (!pendingRequest || pendingRequest.requestType !== 'builderPublish' || isProcessingRequest) {
@@ -466,7 +508,6 @@ const AppContent: React.FC = () => {
 			'receiveTokens',
 			'modifyTokenSupply',
 			'modifyTokenBalance',
-			'updatePermissions',
 			'setInfo'
 		];
 
@@ -993,6 +1034,44 @@ const AppContent: React.FC = () => {
 						request={pendingRequest}
 						accountAddress={accountAddress}
 						onDecision={handleSetInfoDecision}
+						processingDecision={requestProcessingDecision}
+						isProcessing={isProcessingRequest}
+						errorMessage={requestError}
+						queueSize={requests.length}
+						queueIndex={queueIndex}
+					/>
+				</div>
+			</div>
+		);
+	}
+
+	if (pendingRequest?.requestType === 'updatePermissions') {
+		const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
+
+		// SECURITY: Block updatePermissions requests when no wallet is selected or wallet is locked
+		if (!account || isSessionLocked) {
+			return (
+				<div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
+					<NetworkStatusBanner />
+					<div className="app-shell">
+						{account ? (
+							<Dashboard />
+						) : (
+							<LoginJourney />
+						)}
+					</div>
+				</div>
+			);
+		}
+
+		return (
+			<div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
+				<NetworkStatusBanner />
+				<div className="app-shell">
+					<UpdatePermissionsRequest
+						request={pendingRequest}
+						accountAddress={accountAddress}
+						onDecision={handleUpdatePermissionsDecision}
 						processingDecision={requestProcessingDecision}
 						isProcessing={isProcessingRequest}
 						errorMessage={requestError}

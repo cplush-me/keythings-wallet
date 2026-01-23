@@ -11,6 +11,7 @@ import { PopupPageHeader } from './components/PopupPageHeader';
 import { formatTokenAmountWithCommas } from '~/lib/keeta-amount-utils';
 import { useBaseTokenInfo } from '~/lib/token-service';
 import { showToast } from '~/lib/ui-store';
+import ActionButton from './components/ActionButton';
 import './styles/pages/create-storage.css';
 
 const StoragePermissionSchema = Schema.Union(
@@ -269,17 +270,16 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 					)}
 				</span>
 			</div>
-			<Button
+			<ActionButton
 				type="submit"
 				form="createStorageForm"
-				className="w-full"
-				disabled={isSubmitting || !formState.name.trim()}
+				label="Create storage"
+				icon={<HardDrive size={18} />}
 				variant="primary"
+				fullWidth
+				disabled={isSubmitting || !formState.name.trim()}
 				loading={isSubmitting}
-			>
-				<HardDrive size={18} className="mr-2" />
-				<span>Create storage</span>
-			</Button>
+			/>
 		</>
 	), [isSubmitting, formState.name, feeLoading, formattedFee]);
 
@@ -296,27 +296,26 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 			<PopupPageHeader
 				title="Create Storage"
 				subtitle="Provision a storage account using the KeetaNet SDK."
+				className="px-3"
 			/>
-			<form className="page-form developer-form" id="createStorageForm" onSubmit={handleSubmit} noValidate>
+			<form className="page-form px-3" id="createStorageForm" onSubmit={handleSubmit} noValidate>
 				{errors.form ? (
-					<div className="send-form-error" role="alert">
+					<div className="form-error" role="alert">
 						{errors.form}
 					</div>
 				) : null}
 
-				<div className="token-detail-field">
-					<h3 className="send-section-title">Storage name</h3>
-					<div className={`tip-input-wrapper ${errors.name ? 'input-error' : ''}`}>
-						<input
-							id="storage-name"
-							type="text"
-							className={`tip-input ${errors.name ? 'input-error-text' : ''}`}
-							value={formState.name}
-							onChange={(event) => updateField('name', event.target.value)}
-							placeholder="DEX Storage Account"
-							disabled={isSubmitting}
-						/>
-					</div>
+				<div className="form-group">
+					<label htmlFor="storage-name" className="form-label">Storage name</label>
+					<Input
+						id="storage-name"
+						type="text"
+						value={formState.name}
+						onChange={(event) => updateField('name', event.target.value)}
+						placeholder="DEX Storage Account"
+						disabled={isSubmitting}
+						invalid={!!errors.name}
+					/>
 					{errors.name ? (
 						<p className="field-error" role="alert">
 							{errors.name}
@@ -324,19 +323,17 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 					) : null}
 				</div>
 
-				<div className="token-detail-field">
-					<h3 className="send-section-title">Description</h3>
-					<div className={`tip-input-wrapper ${errors.description ? 'input-error' : ''}`}>
-						<input
-							id="storage-description"
-							type="text"
-							className={`tip-input ${errors.description ? 'input-error-text' : ''}`}
-							value={formState.description}
-							onChange={(event) => updateField('description', event.target.value)}
-							placeholder="Describe how this storage account will be used"
-							disabled={isSubmitting}
-						/>
-					</div>
+				<div className="form-group">
+					<label htmlFor="storage-description" className="form-label">Description</label>
+					<Input
+						id="storage-description"
+						type="text"
+						value={formState.description}
+						onChange={(event) => updateField('description', event.target.value)}
+						placeholder="Describe how this storage account will be used"
+						disabled={isSubmitting}
+						invalid={!!errors.description}
+					/>
 					{errors.description ? (
 						<p className="field-error" role="alert">
 							{errors.description}
@@ -344,8 +341,8 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 					) : null}
 				</div>
 
-				<div className="token-detail-field">
-					<h3 className="send-section-title">Default permissions</h3>
+				<div className="form-group">
+					<h3 className="form-label">Default permissions</h3>
 					<div className="permissions-list">
 						{PERMISSION_OPTIONS.map((permission) => (
 							<div
@@ -370,7 +367,7 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 				</div>
 
 				{createdAddress ? (
-					<div className="journey-wallet-summary" role="status" aria-live="polite" style={{ marginTop: 16 }}>
+					<div className="journey-wallet-summary px-3" role="status" aria-live="polite" style={{ marginTop: 16 }}>
 						<div className="journey-wallet-address">
 							<CheckCircle2 size={16} className="mr-2" />
 							<span>Storage created:</span>
@@ -380,7 +377,6 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 							<Button
 								type="button"
 								variant="surface"
-
 								onClick={() => {
 									if (navigator?.clipboard?.writeText) {
 										void navigator.clipboard.writeText(createdAddress).catch(() => {
@@ -395,7 +391,6 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 							<Button
 								type="button"
 								variant="surface"
-
 								onClick={() => {
 									if (typeof window !== 'undefined') {
 										window.open(`${explorerBase}${createdAddress}`, '_blank', 'noopener,noreferrer');

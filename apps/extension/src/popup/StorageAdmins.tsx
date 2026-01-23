@@ -336,7 +336,7 @@ export const StorageAdmins: React.FC<StorageAdminsProps> = ({
 
 			<div className="virtualized-contacts-list">
 				<div className="contacts-list" aria-live="polite">
-					{loading ? (
+					{loading && admins.length === 0 ? (
 						<div className="contacts-empty">
 							<Loader2 size={18} className="animate-spin" />
 							<span>Loading admins...</span>
@@ -355,6 +355,12 @@ export const StorageAdmins: React.FC<StorageAdminsProps> = ({
 								removing={removeState.accountId === admin.account && removeState.processing}
 							/>
 						))
+					)}
+					{loading && admins.length > 0 && (
+						<div className="contacts-empty text-muted">
+							<Loader2 size={18} className="animate-spin" />
+							<span>Refreshing admin list...</span>
+						</div>
 					)}
 				</div>
 			</div>

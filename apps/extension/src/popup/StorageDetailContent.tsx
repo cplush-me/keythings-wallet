@@ -264,59 +264,48 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 					gap: '8px'
 				}}
 			>
-				{/* Edit Metadata Button - Upper Right Corner */}
-				{loading ? (
-					<div
-						className="profile-card-edit-button"
-						style={{ opacity: 0.5, pointerEvents: 'none' }}
-						aria-hidden="true"
-					>
-						<Skeleton className="w-[14px] h-[14px] rounded" />
-						<Skeleton className="h-[14px] w-[85px]" />
-					</div>
-				) : (
-					<button
-						type="button"
-						className="profile-card-edit-button"
-						onClick={() => onNavigate('storage-metadata', { storageAddress })}
-						aria-label="Edit Metadata"
-					>
-						<Settings size={14} />
-						<span>Edit Metadata</span>
-					</button>
-				)}
+				{/* Edit Metadata Button - Upper Right Corner - Always Visible */}
+				<button
+					type="button"
+					className="profile-card-edit-button"
+					onClick={() => onNavigate('storage-metadata', { storageAddress })}
+					aria-label="Edit Metadata"
+					disabled={loading}
+					style={{ opacity: loading ? 0.5 : 1 }}
+				>
+					<Settings size={14} />
+					<span>Edit Metadata</span>
+				</button>
 
-				{/* Avatar */}
-				{loading ? (
-					<Skeleton className="rounded-full" style={{ width: 80, height: 80 }} />
-				) : (
-					<div
-						className="bg-primary text-white"
-						style={{
-							width: '80px',
-							height: '80px',
-							borderRadius: '50%',
-							overflow: 'hidden',
-							boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-							display: 'flex',
-							alignItems: 'center',
-							justifyContent: 'center',
-							fontSize: '32px',
-							fontWeight: '700'
-						}}
-					>
-						{storageInfo?.name?.[0]?.toUpperCase() ?? 'S'}
-					</div>
-				)}
+				{/* Avatar - Always Visible */}
+				<div
+					className="bg-primary text-white"
+					style={{
+						width: '80px',
+						height: '80px',
+						borderRadius: '50%',
+						overflow: 'hidden',
+						boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+						display: 'flex',
+						alignItems: 'center',
+						justifyContent: 'center',
+						fontSize: '32px',
+						fontWeight: '700'
+					}}
+				>
+					{storageInfo?.name?.[0]?.toUpperCase() ?? 'S'}
+				</div>
 
-				{/* Name */}
-				{loading ? (
-					<Skeleton className="h-8 w-48 mb-2" />
-				) : (
-					<h1 className="text-xl font-bold mb-0 text-text">
-						{storageInfo?.name || 'Storage Account'}
-					</h1>
-				)}
+				{/* Name - Shows immediate text with loading indicator */}
+				<h1 className="text-xl font-bold mb-0 text-text">
+					{loading ? (
+						<span className="text-muted animate-pulse">
+							Loading storage...
+						</span>
+					) : (
+						storageInfo?.name || 'Storage Account'
+					)}
+				</h1>
 
 				{/* Address Chip - Copy Functionality */}
 				<button
@@ -342,11 +331,18 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 					Configuration
 				</h3>
 
-				{/* Access Control */}
+				{/* Access Control - Icon always visible, value shows loading state */}
 				<DetailCard
-					icon={loading ? <Skeleton className="w-4 h-4 rounded-full" /> : (storageInfo?.isPublic ? <Globe size={16} /> : <Lock size={16} />)}
+					icon={storageInfo?.isPublic ? <Globe size={16} /> : <Lock size={16} />}
 					title="Access Control"
-					value={loading ? <Skeleton className="h-4 w-16" /> : (storageInfo?.isPublic ? 'Public' : 'Private')}
+					value={loading ? (
+						<span className="text-muted animate-pulse inline-flex items-center gap-1">
+							<svg className="animate-spin" width="12" height="12" viewBox="0 0 12 12">
+								<circle cx="6" cy="6" r="5" stroke="currentColor" strokeWidth="2" fill="none" />
+							</svg>
+							Loading...
+						</span>
+					) : (storageInfo?.isPublic ? 'Public' : 'Private')}
 					onClick={() => onNavigate('storage-permissions', { storageAddress })}
 				/>
 			</div>
@@ -357,35 +353,52 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 					Manage Lists
 				</h3>
 
-				{/* Blocked Accounts (Visible only if Public) */}
-				{(loading || storageInfo?.isPublic) && (
+				{/* Blocked Accounts (Visible only if Public) - Icon always visible */}
+				{storageInfo?.isPublic && (
 					<DetailCard
-						icon={loading ? <Skeleton className="w-4 h-4 rounded-full" /> : <UserX size={16} />}
+						icon={<UserX size={16} />}
 						title="Blocked Accounts"
-						description={loading ? undefined : "Manage users restricted from this storage"}
-						value={loading ? <Skeleton className="h-4 w-8" /> : (storageInfo?.blockedCount !== undefined ? storageInfo.blockedCount.toString() : '0')}
-						onClick={loading ? undefined : () => onNavigate('storage-blocked-accounts', { storageAddress })}
-						className={loading && !storageInfo?.isPublic ? "hidden" : ""}
+						description="Manage users restricted from this storage"
+						value={loading ? (
+							<span className="text-muted animate-pulse inline-flex items-center gap-1">
+								<svg className="animate-spin" width="12" height="12" viewBox="0 0 12 12">
+									<circle cx="6" cy="6" r="5" stroke="currentColor" strokeWidth="2" fill="none" />
+								</svg>
+							</span>
+						) : (storageInfo?.blockedCount !== undefined ? storageInfo.blockedCount.toString() : '0')}
+						onClick={() => onNavigate('storage-blocked-accounts', { storageAddress })}
 					/>
 				)}
 
-				{/* Approved Accounts (Visible only if Private) */}
-				{(loading || !storageInfo?.isPublic) && (
+				{/* Approved Accounts (Visible only if Private) - Icon always visible */}
+				{!storageInfo?.isPublic && (
 					<DetailCard
-						icon={loading ? <Skeleton className="w-4 h-4 rounded-full" /> : <Check size={16} />}
+						icon={<Check size={16} />}
 						title="Approved Accounts"
-						description={loading ? undefined : "Manage users allowed to access this storage"}
-						onClick={loading ? undefined : () => onNavigate('storage-approved-accounts', { storageAddress })}
-						className={loading && storageInfo?.isPublic ? "hidden" : ""}
+						description="Manage users allowed to access this storage"
+						value={loading ? (
+							<span className="text-muted animate-pulse inline-flex items-center gap-1">
+								<svg className="animate-spin" width="12" height="12" viewBox="0 0 12 12">
+									<circle cx="6" cy="6" r="5" stroke="currentColor" strokeWidth="2" fill="none" />
+								</svg>
+							</span>
+						) : undefined}
+						onClick={() => onNavigate('storage-approved-accounts', { storageAddress })}
 					/>
 				)}
 
-				{/* Admins (Always Visible) */}
+				{/* Admins (Always Visible) - Icon always visible */}
 				<DetailCard
-					icon={loading ? <Skeleton className="w-4 h-4 rounded-full" /> : <Shield size={16} />}
+					icon={<Shield size={16} />}
 					title="Admins"
-					description={loading ? undefined : "Manage users with administrative privileges"}
-					value={loading ? <Skeleton className="h-4 w-8" /> : (storageInfo?.adminCount !== undefined ? storageInfo.adminCount.toString() : '0')}
+					description="Manage users with administrative privileges"
+					value={loading ? (
+						<span className="text-muted animate-pulse inline-flex items-center gap-1">
+							<svg className="animate-spin" width="12" height="12" viewBox="0 0 12 12">
+								<circle cx="6" cy="6" r="5" stroke="currentColor" strokeWidth="2" fill="none" />
+							</svg>
+						</span>
+					) : (storageInfo?.adminCount !== undefined ? storageInfo.adminCount.toString() : '0')}
 					onClick={() => onNavigate('storage-admins', { storageAddress })}
 				/>
 			</div>
