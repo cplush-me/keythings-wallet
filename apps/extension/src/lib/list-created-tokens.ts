@@ -208,7 +208,7 @@ export async function listCreatedTokens(client: UserClientWithPrincipalInfo, acc
 						return (null);
 					}
 
-					/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/consistent-type-assertions */
+					/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/consistent-type-assertions */
 					const supply: bigint = (row.info as any).supply ?? 0n;
 
 					// Safely compute held balance from balances array while validating shape
@@ -242,7 +242,7 @@ export async function listCreatedTokens(client: UserClientWithPrincipalInfo, acc
 							}
 						}
 					}
-					/* eslint-enable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/consistent-type-assertions */
+					/* eslint-enable @typescript-eslint/no-explicit-any, @typescript-eslint/consistent-type-assertions */
 
 					const metadata = row.info.metadata;
 					const { decimalPlaces, fieldType } = extractDecimalsAndFieldTypeFromMetadata(metadata);

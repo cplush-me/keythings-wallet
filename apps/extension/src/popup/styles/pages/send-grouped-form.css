@@ -1,0 +1,177 @@
+/* Grouped Form Style */
+.send-form-grouped-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--glass-overlay);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    gap: 0;
+    margin-bottom: var(--spacing-md);
+    margin-top: var(--spacing-sm);
+}
+
+.send-form-grouped-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    /* Space between label and content */
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-bottom: 1px solid var(--glass-border);
+    position: relative;
+    transition: background-color var(--anim-short) ease;
+    min-height: 56px;
+    justify-content: center;
+}
+
+.send-form-grouped-row:last-child {
+    border-bottom: none;
+}
+
+.send-form-grouped-row:hover,
+.send-form-grouped-row:focus-within {
+    background: var(--glass-surface);
+}
+
+.send-form-label {
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 20px;
+}
+
+/* Input Overrides for Grouped Context */
+.send-form-grouped-input {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    height: auto !important;
+    min-height: 24px !important;
+    border-radius: 0 !important;
+    backdrop-filter: none !important;
+    font-size: var(--font-size-md) !important;
+    color: var(--text) !important;
+    outline: none !important;
+    width: 100%;
+}
+
+/* Fix for FromSelector inside group */
+.send-from-card.send-form-grouped-input {
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    min-height: auto !important;
+}
+
+/* Fix for Amount Input - Removed Underline */
+.send-form-grouped-amount-container {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    flex: 1;
+}
+
+.send-amount-input.send-form-grouped-input {
+    text-align: right;
+    font-size: var(--font-size-xl) !important;
+    /* Larger amount font */
+    padding-right: 0 !important;
+    font-weight: var(--font-weight-bold);
+    border-bottom: none !important;
+    /* Removed underline */
+    min-height: 28px !important;
+    /* Slightly taller */
+}
+
+/* Token Selector in Group */
+.send-token-selector.send-form-grouped-selector {
+    position: static !important;
+    transform: none !important;
+    background: var(--surface-veil) !important;
+    border-radius: 99px !important;
+    padding: 6px 12px !important;
+    min-height: 32px !important;
+    height: 32px !important;
+    border: none !important;
+    min-width: auto !important;
+    flex-shrink: 0;
+}
+
+.send-token-selector.send-form-grouped-selector .send-token-symbol {
+    color: var(--text) !important;
+    font-size: var(--font-size-sm) !important;
+    font-weight: var(--font-weight-bold) !important;
+}
+
+.send-token-selector.send-form-grouped-selector .send-token-placeholder {
+    color: var(--text) !important;
+    font-size: var(--font-size-sm) !important;
+}
+
+
+.send-token-selector.send-form-grouped-selector svg {
+    width: 14px;
+    height: 14px;
+    color: var(--muted);
+}
+
+.send-token-selector.send-form-grouped-selector:hover {
+    background: var(--surface-veil-bold) !important;
+}
+
+/* Actions in labels */
+.send-form-label-action {
+    font-size: var(--font-size-xs);
+    color: var(--accent);
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.send-form-label-action:hover {
+    text-decoration: underline;
+}
+
+/* Contacts button override - Icon only style */
+.send-contacts-button-grouped {
+    font-size: 0;
+    /* Hide text fallback properly */
+    color: var(--muted);
+    padding: 6px;
+    /* Larger hit area */
+    height: auto;
+    min-height: auto;
+    gap: 0;
+    background: transparent;
+    border-radius: 99px;
+    transition: color var(--anim-short) ease, background-color var(--anim-short) ease;
+}
+
+.send-contacts-button-grouped:hover {
+    background: var(--glass-surface) !important;
+    color: var(--text) !important;
+    transform: none !important;
+}
+
+/* Single line input row with button */
+.send-form-grouped-input-row {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: var(--spacing-sm);
+}
+
+.send-form-grouped-input-wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}

@@ -1,95 +1,122 @@
 /* Storage Creation Form Styles - Standardized */
 .create-storage-subtitle {
-    font-size: var(--font-size-sm);
-    color: var(--muted);
-    margin-bottom: var(--spacing-sm);
+	font-size: var(--font-size-sm);
+	color: var(--muted);
+	margin-bottom: var(--spacing-sm);
 }
 
 .permissions-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    padding: var(--spacing-xs); /* 4px */
-    border: 1px solid var(--glass-border);
-    border-radius: var(--radius-md);
-    background: var(--glass-overlay);
-    overflow: hidden;
-    margin-top: var(--spacing-xs);
+	display: flex;
+	flex-direction: column;
+	gap: 0;
+	padding: var(--spacing-xs);
+	/* 4px */
+	border: 1px solid var(--glass-border);
+	border-radius: var(--radius-md);
+	background: var(--glass-overlay);
+	overflow: hidden;
+	margin-top: var(--spacing-xs);
 }
 
-	.permission-item {
-		padding: var(--spacing-xs) var(--spacing-sm); /* 4px 8px */
-		border-bottom: 1px solid var(--glass-border);
-		transition: background-color var(--anim-short) ease;
-		width: 100%;
-	}
+/* Specific class for create storage permissions to avoid conflicts */
+.create-storage-permission-item {
+	padding: var(--spacing-xs) var(--spacing-sm);
+	/* 4px 8px */
+	border-bottom: 1px solid var(--glass-border);
+	transition: background-color var(--anim-short) ease;
+	width: 100%;
+}
 
-	.permission-item:last-child {
-		border-bottom: none;
-	}
+.create-storage-permission-item:last-child {
+	border-bottom: none;
+}
 
-	.permission-item:hover {
-		background: var(--glass-surface);
-	}
+.create-storage-permission-item:hover {
+	background: var(--glass-surface);
+}
 
-	/* Use standard checkbox styling from extension-ui */
-	.permission-item .checkbox-wrapper {
-		width: 100%;
-		padding: var(--spacing-xs) 0;
-	}
+
 
 .operation-fee-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: var(--spacing-md);
-    padding: 0 var(--spacing-sm); /* 8px */
-    font-size: var(--font-size-sm);
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: var(--spacing-md);
+	padding: 0 var(--spacing-sm);
+	/* 8px */
+	font-size: var(--font-size-sm);
 }
 
 .operation-fee-label {
-    color: var(--muted);
+	color: var(--muted);
 }
 
 .operation-fee-value {
-    color: var(--text);
-    font-weight: var(--font-weight-medium);
+	color: var(--text);
+	font-weight: var(--font-weight-medium);
 }
 
-	/* Success state styles */
-	.created-success {
-		padding: var(--spacing-md);
-		background: var(--glass-surface);
-		border-radius: var(--radius-md);
-		margin-top: var(--spacing-md);
-	}
+/* Success state styles */
+.created-success {
+	padding: var(--spacing-md);
+	background: var(--glass-surface);
+	border-radius: var(--radius-md);
+	margin-top: var(--spacing-md);
+}
 
-	.success-header {
-		display: flex;
-		align-items: center;
-		gap: var(--spacing-xs);
-		margin-bottom: var(--spacing-sm);
-	}
+.success-header {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-xs);
+	margin-bottom: var(--spacing-sm);
+}
 
-	.success-icon {
-		color: var(--success);
-	}
+.success-icon {
+	color: var(--success);
+}
 
-	.success-label {
-		color: var(--text);
-		font-weight: var(--font-weight-medium);
-	}
+.success-label {
+	color: var(--text);
+	font-weight: var(--font-weight-medium);
+}
 
-	.success-address {
-		font-family: var(--font-mono);
-		font-size: var(--font-size-sm);
-		color: var(--muted);
-		word-break: break-all;
-		margin-bottom: var(--spacing-sm);
-	}
+.success-address {
+	font-family: var(--font-mono);
+	font-size: var(--font-size-sm);
+	color: var(--muted);
+	word-break: break-all;
+	margin-bottom: var(--spacing-sm);
+}
 
-	.success-actions {
-		display: flex;
-		gap: var(--spacing-sm);
-		flex-wrap: wrap;
-	}
+.success-actions {
+	display: flex;
+	gap: var(--spacing-sm);
+	flex-wrap: wrap;
+}
+
+/* Input styling matching SendFlow */
+.create-storage-input {
+	width: 100%;
+	background: var(--input-bg);
+	border: 1px solid var(--input-border);
+	border-radius: var(--radius);
+	color: var(--text);
+	font-size: var(--font-size-md);
+	min-height: var(--control-height);
+	height: var(--control-height);
+	padding: 0 var(--control-padding-inline);
+	-webkit-backdrop-filter: blur(12px);
+	backdrop-filter: blur(12px);
+	transition: border-color var(--anim-short) ease, background var(--anim-short) ease, box-shadow var(--anim-short) ease;
+	box-sizing: border-box;
+	box-shadow: none !important;
+}
+
+.create-storage-input::placeholder {
+	color: var(--muted);
+}
+
+.create-storage-input:focus {
+	border-color: var(--accent);
+	outline: none;
+}

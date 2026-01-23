@@ -68,6 +68,7 @@ import { PopupPageHeader } from './components/PopupPageHeader';
 import { FromSelector } from './components/FromSelector';
 
 import { PayoutMethodStep } from './components/PayoutMethodStep';
+import './styles/pages/send-grouped-form.css';
 import { PopupShellAction } from './components/PopupShellAction';
 import { SlideUpPanel } from './components/SlideUpPanel';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/useSlidingPanels';
@@ -561,7 +562,22 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}),
 		shallow
 	);
-	const [availablePayoutMethods, setAvailablePayoutMethods] = useState<PayoutMethod[]>([...DEFAULT_PAYOUT_METHODS]);
+	const CACHE_KEY = useMemo(() => `payout-methods-cache-${network}`, [network]);
+
+	const [availablePayoutMethods, setAvailablePayoutMethods] = useState<PayoutMethod[]>(() => {
+		try {
+			const cached = localStorage.getItem(`payout-methods-cache-${network}`);
+			if (cached) {
+				const parsed = JSON.parse(cached);
+				// Ensure default method is always present and first
+				const others = parsed.filter((m: any) => m.id !== 'keeta-internal');
+				return [...DEFAULT_PAYOUT_METHODS, ...others];
+			}
+		} catch {
+			// ignore
+		}
+		return [...DEFAULT_PAYOUT_METHODS];
+	});
 
 	const assetMovementClient = useMemo(() => {
 		if (!client) return null;
@@ -714,6 +730,10 @@ const SendFlow: React.FC<SendFlowProps> = ({
 				});
 
 				setAvailablePayoutMethods(sortedMethods);
+				// Cache valid results to prevent flicker on next load
+				if (sortedMethods.length > 1) {
+					localStorage.setItem(CACHE_KEY, JSON.stringify(sortedMethods));
+				}
 			} catch (error) {
 				secureLogger.warn('Failed to fetch send payout methods', error);
 			}
@@ -2777,9 +2797,9 @@ const SendFlow: React.FC<SendFlowProps> = ({
 						title="Send tokens"
 						subtitle="Send tokens from your wallet"
 					/>
-					<div className="token-form-fields">
-						<div className="token-field-section">
-							<h3 className="send-section-title">From</h3>
+					<div className="send-form-grouped-card">
+						<div className="send-form-grouped-row">
+							<label className="send-form-label">From</label>
 							<FromSelector
 								walletName={walletName}
 								address={shortAddress(accountAddress)}
@@ -2789,12 +2809,13 @@ const SendFlow: React.FC<SendFlowProps> = ({
 										? `data:image/svg+xml;utf8,${encodeURIComponent(profile.avatar.data)}`
 										: `data:image/webp;base64,${profile.avatar.data}`)
 									: undefined}
+								className="send-form-grouped-input"
 							/>
 						</div>
 
 						{isBankPayout ? (
-							<div className="token-field-section">
-								<h3 className="send-section-title">Bank destination</h3>
+							<div className="send-form-grouped-row" style={{ flexDirection: 'column', gap: 12 }}>
+								<h3 className="send-section-title" style={{ margin: 0 }}>Bank destination</h3>
 								{bankQuoteLoading ? (
 									<Banner variant="info" title="Calculating quote" description="Fetching estimated bank payout details." />
 								) : bankQuoteError ? (
@@ -2957,85 +2978,92 @@ const SendFlow: React.FC<SendFlowProps> = ({
 								</div>
 							</div>
 						) : (
-							<div className="token-field-section">
-								<div className="send-section-header">
-									<h3 className="send-section-title">To address</h3>
-									<Button type="button" className="send-contacts-button" onClick={toggleContactMenu} variant="ghost">
-										<UserRoundPlus size={16} />
-										<span>Contacts</span>
-										<ChevronDown size={14} />
-									</Button>
+							<div className="send-form-grouped-row">
+								<div className="send-form-label">
+									<span>To address</span>
 								</div>
-								<div className="send-input-wrapper">
-									{form.toName ? (
-										<div className="send-selected-card">
-											<div className="send-selected-card-content">
-												<ReviewAddressDisplay
-													client={client}
-													address={form.to}
-													fallbackName={form.toName}
-													network={selectedPayoutMethod.id === 'base-anchor' ? 'base' : 'keeta'}
-												/>
+								<div className="send-form-grouped-input-row">
+									<div className="send-input-wrapper send-form-grouped-input-wrapper" style={{ margin: 0, flex: 1 }}>
+										{form.toName ? (
+											<div className="send-selected-card" style={{ border: 'none', background: 'transparent', padding: 0 }}>
+												<div className="send-selected-card-content">
+													<ReviewAddressDisplay
+														client={client}
+														address={form.to}
+														fallbackName={form.toName}
+														network={selectedPayoutMethod.id === 'base-anchor' ? 'base' : 'keeta'}
+													/>
+												</div>
+												<Button
+													type="button"
+													className="send-selected-card-clear"
+													onClick={() => {
+														setForm((prev) =>
+															sanitizeFormState({ ...prev, to: '', toName: undefined })
+														);
+													}}
+													variant="ghost"
+													aria-label="Clear recipient"
+												>
+													<X size={16} />
+												</Button>
 											</div>
-											<Button
-												type="button"
-												className="send-selected-card-clear"
-												onClick={() => {
-													setForm((prev) =>
-														sanitizeFormState({ ...prev, to: '', toName: undefined })
-													);
-												}}
-												variant="ghost"
-												aria-label="Clear recipient"
-											>
-												<X size={16} />
-											</Button>
-										</div>
-									) : (
-										<Input
-											type="text"
-											className="send-input"
-											placeholder={toAddressPlaceholder}
-											value={form.to}
-											onChange={handleInputChange('to')}
-										/>
-									)}
-									{errors.to ? (
-										<span className="send-field-error" role="alert">
-											{errors.to}
-										</span>
-									) : null}
+										) : (
+											<Input
+												type="text"
+												className="send-form-grouped-input"
+												placeholder={toAddressPlaceholder}
+												value={form.to}
+												onChange={handleInputChange('to')}
+											/>
+										)}
+										{errors.to ? (
+											<span className="send-field-error" role="alert">
+												{errors.to}
+											</span>
+										) : null}
+									</div>
+									<Button
+										type="button"
+										className="send-contacts-button-grouped"
+										onClick={toggleContactMenu}
+										variant="ghost"
+										aria-label="Open Contacts"
+										title="Open Contacts"
+									>
+										<UserRoundPlus size={18} />
+									</Button>
 								</div>
 							</div>
 						)}
 
-						<div className="token-field-section">
-							<div className="send-section-header">
-								<h3 className="send-section-title">Amount (Token)</h3>
-								<Button type="button" className="send-max-button" onClick={handleUseMaxAmount} variant="ghost">
+						<div className="send-form-grouped-row">
+							<div className="send-form-label">
+								<span>Amount</span>
+								<Button type="button" className="send-form-label-action" onClick={handleUseMaxAmount} variant="ghost">
 									Available: {formattedAvailableBalance}
 								</Button>
 							</div>
-							<div className="send-amount-input-container">
+							<div className="send-form-grouped-amount-container">
 								<Input
 									type="text"
-									className="send-amount-input"
+									className="send-amount-input send-form-grouped-input"
 									value={form.amount}
 									onChange={handleInputChange('amount')}
 									placeholder="0.00"
 									inputMode="decimal"
 									autoComplete="off"
 								/>
-								<Button type="button" className="send-token-selector" onClick={toggleTokenMenu} variant="ghost">
+								<Button type="button" className="send-token-selector send-form-grouped-selector" onClick={toggleTokenMenu} variant="ghost">
 									{selectedToken ? (
 										<>
-											<div className="send-token-icon">{renderTokenIcon(selectedToken)}</div>
+											<div className="send-token-icon" style={{ width: 16, height: 16 }}>{renderTokenIcon(selectedToken)}</div>
 											<span className="send-token-symbol">{selectedToken.ticker || '—'}</span>
 										</>
 									) : (
 										<span className="send-token-placeholder">Select Token</span>
 									)}
-									<ChevronDown size={12} />
+									<ChevronDown size={14} />
 								</Button>
 							</div>
 							{errors.amount ? (
