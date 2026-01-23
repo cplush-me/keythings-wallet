@@ -127,35 +127,38 @@
     color: var(--muted);
 }
 
-/* SwapCard fixed dimensions to prevent layout shift */
+/* SwapCard aesthetics */
 .swap-card {
     min-height: 110px;
-    padding: 1rem;
-    border-radius: 1.5rem;
-    background: #EBE9E2;
-    border: 1px solid #e5e7eb;
-    /* Gray hairline */
+    padding: var(--spacing-md);
+    border-radius: var(--radius-md);
+    background: var(--glass-overlay);
+    border: 1px solid var(--glass-border);
     box-shadow: none;
+    transition: background-color var(--anim-short) ease, border-color var(--anim-short) ease;
+}
+
+.swap-card:focus-within {
+    background: var(--glass-surface);
+    border-color: var(--glass-border-bold);
 }
 
 .swap-card-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 0.25rem;
+    margin-bottom: var(--spacing-xs);
 }
 
 .swap-label {
-    font-size: 13px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    color: var(--muted);
 }
 
 .swap-balance {
-    font-size: 13px;
-    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    color: var(--muted);
 }
 
 .swap-balance--clickable {

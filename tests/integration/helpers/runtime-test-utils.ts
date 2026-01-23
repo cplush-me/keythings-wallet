@@ -92,6 +92,7 @@ const JsonRpcErrorSchema = z.object({
 	})
 });
 
+
 export type JsonRpcResponse =
 	| z.infer<typeof JsonRpcSuccessSchema>
 	| z.infer<typeof JsonRpcErrorSchema>;

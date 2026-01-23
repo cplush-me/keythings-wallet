@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUpDown, CheckCircle2, ChevronDown, Clock, LockKeyhole, Search, Settings, UserRoundPlus, Plus, Wallet, Globe, BadgeCheck } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, CheckCircle2, ChevronDown, Clock, LockKeyhole, Search, Settings, UserRoundPlus, Plus, Wallet, Globe, BadgeCheck, CreditCard } from 'lucide-react';
 import keetaLogo from '../../../../icons/keeta-logo.jpg';
 import alpacaLogo from '../../../../icons/alpaca-logo.png';
 import murphyLogo from '../../../../icons/murphy-logo.png';
@@ -9,6 +9,7 @@ import { Schema, Either } from 'effect';
 import { Button, Input, SwapCard, BackButton } from '@keythings/extension-ui';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import ActionButton from './components/ActionButton';
+import { ReviewAddressDisplay } from './components/ReviewAddressDisplay';
 import { secureLogger } from '~/lib/secure-logger';
 import { getResolvers, getDefaultResolverTokens, type ResolverRecord } from '~/lib/resolvers';
 import {
@@ -44,6 +45,8 @@ import {
 	useSwapEstimateQuery
 } from '~/lib/swap-hooks';
 import { showToast } from '~/lib/ui-store';
+import './styles/pages/send-grouped-review.css';
+import './styles/pages/send-grouped-form.css';
 
 
 const RECOMMENDED_RESOLVERS = [
@@ -1300,26 +1303,24 @@ export default function Swap({
 								subtitle="Exchange one token for another."
 								className="text-center"
 							/>
-							{/* Resolver Section - First Step */}
-							<div className="swap-resolver-section">
-								<div className="swap-resolver-header">
-									<h3 className="swap-section-title">Resolver</h3>
-									<Button
-										type="button"
-										className="swap-resolver-menu-button"
-										onClick={toggleResolverMenu}
-										variant="ghost"
-										size="default"
-									>
-										<UserRoundPlus size={14} className="swap-resolver-menu-icon" />
-										<span>Resolvers</span>
-										<ChevronDown size={12} className="swap-resolver-menu-chevron" />
-									</Button>
-								</div>
-								<div className="swap-resolver-field">
+							{/* Resolver Section - Grouped Card Style */}
+							<div className="send-form-grouped-card">
+								<div className="send-form-grouped-row">
+									<div className="send-form-label">
+										<span>Resolver</span>
+										<Button
+											type="button"
+											className="send-form-label-action"
+											onClick={toggleResolverMenu}
+											variant="ghost"
+										>
+											<UserRoundPlus size={14} />
+											<span>Resolvers</span>
+										</Button>
+									</div>
 									<Input
 										type="text"
-										className="swap-resolver-input"
+										className="send-form-grouped-input"
 										placeholder="Enter resolver address"
 										value={resolverAddress}
 										onChange={(e) => setResolverAddress(e.target.value)}
@@ -1390,58 +1391,75 @@ export default function Swap({
 
 		if (stepToRender === 'review' && reviewData) {
 			return (
-				<div className="token-form-layout">
-					<div className="token-form-body">
-						<div className="send-review">
-							<PopupPageHeader
-								title="Review Swap"
-								subtitle="Please review the details before signing."
-							/>
+				<div className="send-review">
+					<PopupPageHeader
+						title="Review Swap"
+						subtitle="Please review the details before signing."
+					/>
 
-							<div className="send-review-container">
-								<section className="send-review-section">
-									<div className="send-review-list">
-										{/* From */}
-										<div className="send-review-list-item">
-											<span className="send-review-label">From</span>
-											<div className="send-review-value-group">
-												<span className="send-review-value">Your wallet</span>
-												{accountAddress ? (
-													<div className="send-review-address">
-														<Wallet size={14} className="wallet-icon" />
-														<span className="send-review-subvalue">{shortAddress(accountAddress)}</span>
-													</div>
-												) : null}
-											</div>
-										</div>
+					<div className="send-review-grouped-card">
+						{/* From */}
+						<div className="send-review-grouped-row">
+							<div className="send-review-grouped-label">
+								<Wallet size={14} />
+								<span>From</span>
+							</div>
+							<div className="send-review-grouped-content">
+								<div className="send-review-address-box">
+									<ReviewAddressDisplay
+										client={client}
+										address={accountAddress}
+										fallbackName="Your Wallet"
+										network="keeta"
+									/>
+								</div>
+							</div>
+						</div>
 
-										{/* Swap Pair */}
-										<div className="send-review-list-item">
-											<span className="send-review-label">Swap Pair</span>
-											<div className="send-review-value-group">
-												<span className="send-review-value">
-													{reviewData.fromToken.ticker || 'Token'} → {reviewData.toToken.ticker || 'Token'}
-												</span>
-											</div>
-										</div>
+						{/* Swap Pair */}
+						<div className="send-review-grouped-row">
+							<div className="send-review-grouped-label">
+								<ArrowUpDown size={14} />
+								<span>Swap Pair</span>
+							</div>
+							<div className="send-review-grouped-content">
+								<span className="send-review-grouped-value">
+									{reviewData.fromToken.ticker || 'Token'} → {reviewData.toToken.ticker || 'Token'}
+								</span>
+							</div>
+						</div>
 
-										{/* You Pay */}
-										<div className="send-review-list-item">
-											<span className="send-review-label">You Pay</span>
-											<div className="send-review-value-group">
-												<span className="send-review-value">{reviewData.sendDisplay}</span>
-											</div>
-										</div>
+						{/* You Pay */}
+						<div className="send-review-grouped-row">
+							<div className="send-review-grouped-label">
+								<CreditCard size={14} />
+								<span>You Pay</span>
+							</div>
+							<div className="send-review-grouped-content">
+								<div className="send-review-grouped-value send-review-amount">
+									{reviewData.sendDisplay}
+									<span className="send-review-token-pill">
+										{reviewData.fromToken.ticker || ''}
+										{renderTokenIcon(reviewData.fromToken)}
+									</span>
+								</div>
+							</div>
+						</div>
 
-										{/* You Receive */}
-										<div className="send-review-list-item">
-											<span className="send-review-label">You Receive</span>
-											<div className="send-review-value-group">
-												<span className="send-review-value">{reviewData.receiveDisplay ?? estimatedReceive ?? 'Calculating…'}</span>
-											</div>
-										</div>
-									</div>
-								</section>
+						{/* You Receive */}
+						<div className="send-review-grouped-row">
+							<div className="send-review-grouped-label">
+								<BadgeCheck size={14} />
+								<span>You Receive</span>
+							</div>
+							<div className="send-review-grouped-content">
+								<div className="send-review-grouped-value send-review-amount send-review-value--success">
+									{reviewData.receiveDisplay ?? estimatedReceive ?? 'Calculating…'}
+									<span className="send-review-token-pill">
+										{reviewData.toToken.ticker || ''}
+										{renderTokenIcon(reviewData.toToken)}
+									</span>
+								</div>
 							</div>
 						</div>
 					</div>
