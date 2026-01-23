@@ -952,8 +952,8 @@ export default function Swap({
 			}
 
 			setSwapResultMessage('Swap completed successfully.');
-			showToast('Swap completed successfully!', 'success');
 
+			// Report transaction submission (non-critical - failures shouldn't show error toast)
 			const statusTimestamp = Date.now();
 
 			try {
@@ -962,54 +962,54 @@ export default function Swap({
 					transactionHash: null,
 					timestamp: statusTimestamp
 				});
-
-				try {
-					const fromDecimals = from.decimalPlaces ?? 0;
-					const fromFieldType = from.fieldType ?? 'decimalPlaces';
-					const sendDisplay = formatTokenAmountWithCommas(
-						parsedAmount,
-						fromDecimals
-					);
-
-					const toDecimals = to.decimalPlaces ?? 0;
-					const toFieldType = to.fieldType ?? 'decimalPlaces';
-					const receiveDisplay = formatTokenAmountWithCommas(
-						estimate.convertedAmount,
-						toDecimals
-					);
-
-					const sendTickerSafe =
-						typeof from.ticker === 'string' && from.ticker.trim().length > 0
-							? from.ticker.trim()
-							: undefined;
-
-					const receiveTickerSafe =
-						typeof to.ticker === 'string' && to.ticker.trim().length > 0
-							? to.ticker.trim()
-							: undefined;
-
-					await sendRuntimeMessage({
-						type: 'ANCHOR_FX_SWAP_STATUS',
-						exchangeId: exchangeWithProvider.exchange.exchangeID,
-						status: 'completed',
-						fromToken: from.token,
-						toToken: to.token,
-						sendAmount: sendDisplay,
-						sendTicker: sendTickerSafe,
-						receiveAmount: receiveDisplay,
-						receiveTicker: receiveTickerSafe,
-						updatedAt: statusTimestamp
-					});
-				} catch (fxError) {
-					secureLogger.warn('Swap: failed to record FX swap status', fxError);
-				}
 			} catch (error) {
 				secureLogger.warn('Swap: failed to notify transaction submission', error);
+			}
+
+			// Then report FX swap status (may fail, but shouldn't show error toast)
+			try {
+				const fromDecimals = from.decimalPlaces ?? 0;
+				const fromFieldType = from.fieldType ?? 'decimalPlaces';
+				const sendDisplay = formatTokenAmountWithCommas(
+					parsedAmount,
+					fromDecimals
+				);
+
+				const toDecimals = to.decimalPlaces ?? 0;
+				const toFieldType = to.fieldType ?? 'decimalPlaces';
+				const receiveDisplay = formatTokenAmountWithCommas(
+					estimate.convertedAmount,
+					toDecimals
+				);
+
+				const sendTickerSafe =
+					typeof from.ticker === 'string' && from.ticker.trim().length > 0
+						? from.ticker.trim()
+						: undefined;
+
+				const receiveTickerSafe =
+					typeof to.ticker === 'string' && to.ticker.trim().length > 0
+						? to.ticker.trim()
+						: undefined;
+
+				await sendRuntimeMessage({
+					type: 'ANCHOR_FX_SWAP_STATUS',
+					exchangeId: exchangeWithProvider.exchange.exchangeID,
+					status: 'completed',
+					fromToken: from.token,
+					toToken: to.token,
+					sendAmount: sendDisplay,
+					sendTicker: sendTickerSafe,
+					receiveAmount: receiveDisplay,
+					receiveTicker: receiveTickerSafe,
+					updatedAt: statusTimestamp
+				});
+			} catch (fxError) {
+				secureLogger.warn('Swap: failed to record FX swap status', fxError);
 			}
 		} catch (error) {
 			secureLogger.error('Swap: failed to execute swap', error);
 			setSwapError('Failed to submit swap. Please try again.');
-			showToast('Swap failed. Please try again.', 'error');
 		}
 	}, [client, reviewData, resolverAddress]);
 

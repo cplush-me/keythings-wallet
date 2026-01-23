@@ -105,6 +105,11 @@ import { Schema, Either, ParseResult } from 'effect';
 
 import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
 
+const canSendRuntimeMessage = (): boolean =>
+	typeof chrome !== 'undefined' && typeof chrome.runtime?.sendMessage === 'function';
+
+const HISTORY_SYNC_THROTTLE_MS = 10_000;
+
 type InboxDebugDetails = { [key: string]: unknown };
 type InboxDebugEntry = { ts: number; label: string; details?: InboxDebugDetails };
 const inboxDebugSink = globalThis as typeof globalThis & { __inboxDebug?: InboxDebugEntry[] };
@@ -531,6 +536,39 @@ export default function Dashboard() {
 		accountAddress: address
 	});
 	const historyUnseenCount = historyUnseenQuery.data?.count ?? 0;
+
+	const lastHistorySyncRef = useRef(0);
+
+	const requestHistorySync = useCallback(() => {
+		if (!address || !canSendRuntimeMessage()) {
+			return;
+		}
+
+		const now = Date.now();
+		if (now - lastHistorySyncRef.current < HISTORY_SYNC_THROTTLE_MS) {
+			return;
+		}
+
+		lastHistorySyncRef.current = now;
+
+		try {
+			chrome.runtime.sendMessage({ type: 'SYNC_HISTORY' }, () => {
+				void chrome.runtime.lastError;
+			});
+		} catch {
+			// ignore send failures
+		}
+	}, [address]);
+
+	useEffect(() => {
+		if (!address) return;
+
+		requestHistorySync();
+
+		const intervalId = setInterval(requestHistorySync, 15000); // 15 seconds polling
+
+		return () => clearInterval(intervalId);
+	}, [address, requestHistorySync]);
 
 	// Fetch KTA price data from CoinGecko
 	const fetchKtaPrice = useCallback(async () => {

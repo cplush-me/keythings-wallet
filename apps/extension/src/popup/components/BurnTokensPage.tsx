@@ -9,6 +9,7 @@ import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
 import type * as KeetaNet from '~/lib/platform/keetanet-client';
 import { PopupShellAction } from './PopupShellAction';
 import { PopupPageHeader } from './PopupPageHeader';
+import { showToast } from '~/lib/ui-store';
 
 interface BurnTokensPageProps {
 	selectedToken: {
@@ -25,6 +26,7 @@ interface BurnTokensPageProps {
 		fieldType: TokenFieldType;
 	} | null;
 	client?: KeetaNet.UserClient;
+	isNativeToken?: boolean;
 	onBack: () => void;
 	onConfirm: (amount: bigint) => Promise<void>;
 }
@@ -33,6 +35,7 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
 	selectedToken,
 	supplyState,
 	client,
+	isNativeToken,
 	onBack,
 	onConfirm
 }) => {
@@ -66,13 +69,22 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
 		}
 	}, [amount, decimals]);
 
-	const { feeKta, loading: feeLoading, error: feeError, isEnabled: isFeeEnabled } = useTokenOperationFeeQuote({
+	const { fee, feeKta, loading: feeLoading, error: feeError, isEnabled: isFeeEnabled } = useTokenOperationFeeQuote({
 		client,
 		operation: 'burn',
 		tokenAddress: selectedTokenAddress,
 		amount: amountBigInt
 	});
-	const maxAmount = supplyState?.unallocated || 0n;
+	
+	const rawMaxAmount = supplyState?.unallocated || 0n;
+	
+	// If native token, we must reserve balance for fee
+	const maxAmount = useMemo(() => {
+		if (!isNativeToken) return rawMaxAmount;
+		const feeAmount = BigInt(fee || '0');
+		return rawMaxAmount > feeAmount ? rawMaxAmount - feeAmount : 0n;
+	}, [rawMaxAmount, isNativeToken, fee]);
+
 	const fieldType: TokenFieldType = supplyState?.fieldType ?? selectedToken?.fieldType ?? 'decimalPlaces';
 	const tokenSymbol = selectedToken?.ticker?.toString() || 'tokens';
 	const _tokenName = selectedToken?.name || tokenSymbol.toUpperCase();
@@ -120,9 +132,14 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
 			return;
 		}
 
-		if (maxAmount && rawAmount > maxAmount) {
+		if (maxAmount !== undefined && rawAmount > maxAmount) {
 			const maxUserAmount = formatSupplyAmount(maxAmount, decimals, fieldType);
-			setError(`Amount cannot exceed ${maxUserAmount} ${tokenSymbol}`);
+			// For native token, explain why the max is lower (fee reservation)
+			const errorMessage = isNativeToken 
+				? `Amount cannot exceed ${maxUserAmount} ${tokenSymbol} (reserving fee)`
+				: `Amount cannot exceed ${maxUserAmount} ${tokenSymbol}`;
+			setError(errorMessage);
+			showToast(errorMessage, 'error');
 			return;
 		}
 
@@ -189,7 +206,7 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
 			<div className="token-form-layout">
 				<PopupPageHeader
 					title="Burn Tokens"
-					subtitle="Permanently destroy tokens from the supply"
+					subtitle="Permanently destroy tokens from the unallocated supply"
 				/>
 
 				{/* Token Supply Summary */}

@@ -8,8 +8,6 @@ import { shallow } from 'zustand/vanilla/shallow';
 import { useUserClient } from '~/lib/use-user-client';
 import { createStorageAccount } from '~/lib/storage-creation';
 import { createTokenWithMetadata } from '~/lib/token-creation';
-import * as KeetaNet from '~/lib/platform/keetanet-client';
-import { extractPublishIdentifier } from '~/lib/token-access-control';
 import { sessionManager } from '~/lib/session-manager';
 import LoginJourney from './LoginJourney';
 import Dashboard from './Dashboard';
@@ -36,9 +34,6 @@ import type { PendingDappRequest, PendingTransactionRequest } from '~/types/dapp
 import { secureLogger } from '~/lib/secure-logger';
 
 // Removed unused extractHost helper to satisfy lint rules
-
-type BuilderInstance = ReturnType<KeetaNet.UserClient['initBuilder']>;
-type BuilderSetInfoParams = Parameters<BuilderInstance['setInfo']>;
 
 const AppContent: React.FC = () => {
 	const {
@@ -414,57 +409,7 @@ const AppContent: React.FC = () => {
 			setIsProcessingRequest(true);
 
 			try {
-				if (!userClient) {
-					throw new Error('Unlock your wallet to update profile information.');
-				}
-
-				const builder = userClient.initBuilder();
-				if (!builder) {
-					throw new Error('Failed to initialize transaction builder.');
-				}
-
-				// Get the account reference
-				const accountRef = KeetaNet.lib.Account.fromPublicKeyString(pendingRequest.account);
-
-				// Set the signer account (required for setInfo operations)
-				const signerAccount = userClient.account;
-				if (signerAccount && typeof (builder as { updateAccounts?: unknown }).updateAccounts === 'function') {
-					(builder as { updateAccounts: (params: { signer: unknown; account: unknown }) => void }).updateAccounts({
-						signer: signerAccount,
-						account: signerAccount
-					});
-				}
-
-				// Build the info payload as a proper AccountInfo-compatible object
-				const infoSource = pendingRequest.info as {
-					name?: unknown;
-					description?: unknown;
-					metadata?: unknown;
-				};
-
-				const infoName: string = typeof infoSource.name === 'string' ? infoSource.name : '';
-				const infoDescription: string =
-					typeof infoSource.description === 'string' ? infoSource.description : '';
-				const infoMetadata: string =
-					typeof infoSource.metadata === 'string' ? infoSource.metadata : '';
-
-				const infoPayload: BuilderSetInfoParams[0] = {
-					name: infoName,
-					description: infoDescription,
-					metadata: infoMetadata
-				};
-
-				// Set the account info
-				builder.setInfo(infoPayload, { account: accountRef });
-
-				// Compute blocks and publish
-				await builder.computeBlocks();
-				const receipt = await userClient.publishBuilder(builder);
-
-				// Extract transaction hash from receipt using the standard extractor
-				const transactionHash = extractPublishIdentifier(receipt);
-
-				await respondRequest(pendingRequest.id, 'approve', transactionHash);
+				await respondRequest(pendingRequest.id, 'approve');
 			} catch (error) {
 				const message =
 					error instanceof Error && error.message ? error.message : 'Failed to update profile information';
@@ -474,7 +419,7 @@ const AppContent: React.FC = () => {
 				setIsProcessingRequest(false);
 			}
 		},
-		[pendingRequest, isProcessingRequest, respondRequest, userClient]
+		[pendingRequest, isProcessingRequest, respondRequest]
 	);
 
 	const handleBuilderPublishDecision = useCallback(

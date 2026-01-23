@@ -2,20 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { Schema, Either } from 'effect';
 import { createDistributionFormSchema, createDistributionSubmissionSchema } from '~/lib/validation/distribution';
 
-const getFromSchema = (schema: Schema.Schema<any>): Schema.Schema<any> => {
-	try {
-		const fromProp = (schema as any).from;
-		if (fromProp && typeof fromProp === 'object' && 'from' in fromProp) {
-			const innerFrom = fromProp.from;
-			if (innerFrom && typeof innerFrom === 'object' && 'fields' in innerFrom) {
-				return (innerFrom as Schema.Schema<any>);
-			}
-		}
-	} catch {
-		// Ignore errors
-	}
-	return (schema);
-};
+const getFromSchema = (schema: Schema.Schema<any>): Schema.Schema<any> => schema;
 
 describe('distribution validation schemas', () => {
 	it('rejects invalid recipient characters', () => {
@@ -76,6 +63,18 @@ describe('distribution validation schemas', () => {
 		const fromSchema = getFromSchema(schema);
 
 		expect(Either.isLeft(Schema.validateEither(fromSchema)({ recipient: 'bad', amount: '1' }))).toBe(true);
+	});
+
+	it('accepts bigint amounts in submission schema', () => {
+		const schema = createDistributionSubmissionSchema();
+
+		const fromSchema = getFromSchema(schema);
+
+		const result = Schema.validateEither(fromSchema)({ recipient: 'abc', amount: 150n });
+		expect(Either.isRight(result)).toBe(true);
+		if (Either.isRight(result)) {
+			expect(result.right.amount).toBe(150n);
+		}
 	});
 
 	it('validates submission payload with valid bigint amount', () => {

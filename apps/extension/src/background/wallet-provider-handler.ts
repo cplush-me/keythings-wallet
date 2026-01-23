@@ -89,6 +89,7 @@ import {
 } from '../lib/secure-store';
 import { applyBuilderPlan, applyBuilderPlanAsync, buildSendBundle, buildTokenSupplyDeltaBundle, quoteBuilderFee, resolveSendPlanAccounts, type PermissionFlagNames } from '@keetanetwork/wallet-core';
 import { runBackgroundEffect } from './effect-runtime';
+import { previewSetInfoAsync, setInfoAsync } from './handlers/keeta-provider'
 import {
 	getPendingDappRequest as fetchPendingDappRequest,
 	initializePendingDappRequestStore,
@@ -3775,6 +3776,28 @@ class WalletProviderHandler {
 		return (this.extractPublishIdentifierFromResult(publishResult));
 	}
 
+	private async executeApprovedSetInfo(request: PendingSetInfoRequest): Promise<string> {
+		const params = {
+			account: request.account,
+			info: request.info
+		}
+
+		const preview = await previewSetInfoAsync(params)
+		if (!preview.success) {
+			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Unable to preview metadata update'))
+		}
+
+		const result = await setInfoAsync(params, preview, true)
+		if (!result.success) {
+			const message = typeof result.error === 'string' && result.error.trim().length > 0
+				? result.error
+				: 'Unable to update metadata'
+			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, message))
+		}
+
+		return (result.transactionHash ?? 'pending')
+	}
+
 	private async handleRequestDecision(
 		requestId: string,
 		decision: ApprovalDecision,
@@ -3852,6 +3875,8 @@ class WalletProviderHandler {
 						amount: request.amount,
 						token: request.token
 					});
+				} else if (request.requestType === 'setInfo') {
+					result = await this.executeApprovedSetInfo(request);
 				} else {
 					result = this.extractRequestResultValue(request, payload);
 				}
