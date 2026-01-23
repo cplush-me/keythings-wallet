@@ -42,7 +42,17 @@ export {
 	type SetInfoResult
 } from './state-modifiers-metadata'
 export {
+	previewCreateStorageAsync,
+	createStorageAsync,
+	type CreateStorageParams,
+	type CreateStoragePreviewResult,
+	type CreateStorageResult
+} from './state-modifiers-storage'
+export {
 	previewTransactionAsync,
 	type TransactionPreviewParams,
 	type TransactionPreviewResult
 } from './transaction-preview';
+export {
+	signBlockAsync
+} from './transaction-signers-block';
