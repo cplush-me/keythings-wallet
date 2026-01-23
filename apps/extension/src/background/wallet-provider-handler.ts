@@ -89,14 +89,16 @@ import {
 	type NormalisedStoredSecret,
 	type StoredSecret
 } from '../lib/secure-store';
-import { applyBuilderPlan, applyBuilderPlanAsync, buildSendBundle, buildTokenSupplyDeltaBundle, quoteBuilderFee, resolveSendPlanAccounts, type PermissionFlagNames } from '@keetanetwork/wallet-core';
+import { applyBuilderPlanAsync, buildTokenSupplyDeltaBundle, quoteBuilderFee, resolveSendPlanAccounts, type PermissionFlagNames } from '@keetanetwork/wallet-core';
 import { runBackgroundEffect } from './effect-runtime';
 import {
 	previewSetInfoAsync,
 	setInfoAsync,
 	previewCreateStorageAsync,
 	createStorageAsync,
-	signBlockAsync
+	signBlockAsync,
+	signMessageAsync,
+	signAndSendTransactionAsync
 } from './handlers/keeta-provider'
 import {
 	getPendingDappRequest as fetchPendingDappRequest,
@@ -3623,85 +3625,6 @@ class WalletProviderHandler {
 		));
 	}
 
-	private decodeMessageInput(message: string): Uint8Array {
-		if (message.startsWith('0x') || message.startsWith('0X')) {
-			const hex = message.slice(2);
-			if (hex.length % 2 !== 0) {
-				throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Message hex payload must have an even length'));
-			}
-
-			const bytes = new Uint8Array(hex.length / 2);
-			for (let index = 0; index < hex.length; index += 2) {
-				const slice = hex.slice(index, index + 2);
-				const parsed = Number.parseInt(slice, 16);
-				if (Number.isNaN(parsed)) {
-					throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Message contains invalid hex characters'));
-				}
-				bytes[index / 2] = parsed;
-			}
-			return (bytes);
-		}
-
-		return (new TextEncoder().encode(message));
-	}
-
-	private toHexString(input: ArrayBuffer | Uint8Array): string {
-		const view = input instanceof Uint8Array ? input : new Uint8Array(input);
-		return (Array.from(view)
-			.map((byte) => byte.toString(16).padStart(2, '0'))
-			.join(''));
-	}
-
-	private extractHexString(value: unknown): string | null {
-		if (!value) {
-			return (null);
-		}
-
-		if (typeof value === 'string') {
-			const trimmed = value.trim();
-			return (trimmed.length > 0 ? trimmed : null);
-		}
-
-		if (value instanceof ArrayBuffer || value instanceof Uint8Array) {
-			return (this.toHexString(value));
-		}
-
-		if (isObject(value)) {
-			const maybeToString: unknown = Reflect.get(value, 'toString');
-			if (typeof maybeToString === 'function') {
-				try {
-					const hex: unknown = maybeToString.call(value, 'hex');
-					if (typeof hex === 'string' && hex.trim().length > 0) {
-						return (hex.trim());
-					}
-				} catch {
-					try {
-						const fallback: unknown = maybeToString.call(value);
-						if (typeof fallback === 'string' && fallback.trim().length > 0) {
-							return (fallback.trim());
-						}
-					} catch {
-						// ignore
-					}
-				}
-			}
-
-			const maybeGet: unknown = Reflect.get(value, 'get');
-			if (typeof maybeGet === 'function') {
-				try {
-					const buffer: unknown = maybeGet.call(value);
-					if (buffer instanceof ArrayBuffer || buffer instanceof Uint8Array) {
-						return (this.toHexString(buffer));
-					}
-				} catch {
-					// ignore
-				}
-			}
-		}
-
-		return (null);
-	}
-
 	private extractPublishIdentifierFromResult(result: unknown): string {
 		if (isObject(result)) {
 			const voteStaple: unknown = Reflect.get(result, 'voteStaple');
@@ -3750,26 +3673,11 @@ class WalletProviderHandler {
 	}
 
 	private async executeApprovedSignMessage(origin: string, message: string): Promise<string> {
-		const phishingWarning = validateSignMessage(message, true);
-		if (phishingWarning) {
-			secureLogger.warn(`[Security] Phishing warning detected for ${origin}`);
+		const signature = await signMessageAsync({ message, origin })
+		if (typeof signature !== 'string' || signature.trim().length === 0) {
+			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Unable to generate signature'))
 		}
-
-		const { account } = await this.getUserClient();
-		const bytes = this.decodeMessageInput(message);
-		const buffer = new ArrayBuffer(bytes.byteLength);
-		new Uint8Array(buffer).set(bytes);
-		const signFn: unknown = isObject(account) ? Reflect.get(account, 'sign') : undefined;
-		if (typeof signFn !== 'function') {
-			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Signer does not support signing'));
-		}
-
-		const signatureValue: unknown = await signFn.call(account, buffer);
-		const signatureHex = this.extractHexString(signatureValue);
-		if (!signatureHex) {
-			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Unable to generate signature'));
-		}
-		return (signatureHex);
+		return (signature)
 	}
 
 	private async executeApprovedSignBlock(request: PendingSignBlockRequest): Promise<string> {
@@ -3784,7 +3692,7 @@ class WalletProviderHandler {
 		let message = 'Block signing request'
 		let sanitized: unknown = null
 		try {
-			const serialized = JSON.stringify(payload, (_key, value) => {
+			const serialized = JSON.stringify(payload, (_key, value): unknown => {
 				if (typeof value === 'bigint') {
 					return (value.toString())
 				}
@@ -3824,42 +3732,22 @@ class WalletProviderHandler {
 		amount: string;
 		token?: string;
 		external?: string;
+		from?: string;
 	}): Promise<string> {
-		validateKeetaAddress(params.to);
-		if (typeof params.token === 'string' && params.token.trim().length > 0) {
-			validateKeetaAddress(params.token);
+		const result = await signAndSendTransactionAsync({
+			to: params.to,
+			amount: params.amount,
+			token: params.token,
+			data: params.external,
+			from: params.from,
+			userConfirmed: true
+		})
+
+		if (typeof result !== 'string' || result.trim().length === 0) {
+			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Unable to submit transaction'))
 		}
 
-		const amountValue = parseAndValidateAmount(params.amount, 9);
-		const { client, account } = await this.getUserClient();
-		const builder = client.initBuilder();
-		builder.updateAccounts({
-			account: client.account,
-			signer: account
-		});
-
-		const tokenAddress =
-			typeof params.token === 'string' && params.token.trim().length > 0
-				? params.token
-				: toTokenAddressString(client.baseToken);
-		if (!tokenAddress) {
-			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Unable to determine token for transfer'));
-		}
-
-		const bundle = buildSendBundle({
-			toAddress: params.to,
-			tokenAddress,
-			amount: amountValue,
-			external: typeof params.external === 'string' ? params.external : undefined
-		});
-
-		applyBuilderPlan(builder, bundle.plan, {
-			account: client.account,
-			signer: account
-		});
-
-		const publishResult = await client.publishBuilder(builder);
-		return (this.extractPublishIdentifierFromResult(publishResult));
+		return (result)
 	}
 
 	private async executeApprovedSetInfo(request: PendingSetInfoRequest): Promise<string> {
@@ -3979,7 +3867,8 @@ class WalletProviderHandler {
 						to: request.transaction.to,
 						amount: request.transaction.amount,
 						token: request.transaction.token,
-						external: request.transaction.data
+						external: request.transaction.data,
+						from: request.transaction.from
 					});
 				} else if (request.requestType === 'sendTokens') {
 					result = await this.executeApprovedTransfer({

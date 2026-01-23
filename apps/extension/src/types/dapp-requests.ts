@@ -35,6 +35,7 @@ export type BuilderSummaryWarning = {
 export type DappRequestType =
   | 'transaction'
   | 'signMessage'
+  | 'signBlock'
   | 'sendTokens'
   | 'receiveTokens'
   | 'createToken'
@@ -63,6 +64,16 @@ export type PendingSignMessageRequest = {
 	createdAt: number;
 	requestType: 'signMessage';
 	message: string;
+};
+
+export type PendingSignBlockRequest = {
+	id: string;
+	origin: string;
+	pageUrl: string | null;
+	createdAt: number;
+	requestType: 'signBlock';
+	message: string;
+	blockData: unknown;
 };
 
 export type PendingSendTokensRequest = {
@@ -210,6 +221,7 @@ export type PendingBuilderPublishRequest = {
 export type PendingDappRequest =
   | PendingTransactionRequest
   | PendingSignMessageRequest
+  | PendingSignBlockRequest
   | PendingSendTokensRequest
   | PendingReceiveTokensRequest
   | PendingCreateTokenRequest

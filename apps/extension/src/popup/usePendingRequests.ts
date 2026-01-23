@@ -16,6 +16,7 @@ import type {
 	PendingSendTokensRequest,
 	PendingSetInfoRequest,
 	PendingSwitchNetworkRequest,
+	PendingSignBlockRequest,
 	PendingUpdatePermissionsRequest
 } from '~/types/dapp-requests';
 import type {
@@ -761,6 +762,25 @@ const parsePendingRequest = (value: unknown): PendingDappRequest | null => {
 			requestType: 'signMessage',
 			message
 		});
+	}
+
+	if (type === 'signBlock') {
+		const message = typeof baseRecord.message === 'string' ? baseRecord.message : null;
+		if (!message) {
+			return (null);
+		}
+
+		const blockData = 'blockData' in baseRecord ? baseRecord.blockData : null;
+		if (!blockData) {
+			return (null);
+		}
+
+		return ({
+			...common,
+			requestType: 'signBlock',
+			message,
+			blockData
+		} satisfies PendingSignBlockRequest);
 	}
 
 	if (type === 'createToken') {

@@ -2,7 +2,7 @@ import { ClipboardList, Globe, Loader2, ShieldCheck, XCircle, Wallet, FileSignat
 import type { FC } from 'react';
 import ActionButton from './components/ActionButton';
 import type { ApprovalDecision } from '~/types/approvals';
-import type { PendingSignMessageRequest } from '~/types/dapp-requests';
+import type { PendingSignMessageRequest, PendingSignBlockRequest } from '~/types/dapp-requests';
 
 const NETWORK_LABELS: Record<'test' | 'main', string> = {
 	test: 'Keeta Test Network',
@@ -47,7 +47,7 @@ const summariseAddress = (address: string | null | undefined): { display: string
 };
 
 export type SignMessageRequestProps = {
-	request: PendingSignMessageRequest;
+	request: PendingSignMessageRequest | PendingSignBlockRequest;
 	network: 'test' | 'main';
 	accountAddress: string | null;
 	onDecision: (decision: ApprovalDecision) => void | Promise<void>;
@@ -73,6 +73,13 @@ const SignMessageRequest: FC<SignMessageRequestProps> = ({
 	const pagePath = extractPath(request.pageUrl);
 	const formattedAddress = summariseAddress(accountAddress);
 	const networkLabel = NETWORK_LABELS[network];
+	const isBlockRequest = request.requestType === 'signBlock';
+	const title = isBlockRequest ? 'Sign block' : 'Sign message';
+	const subtitle = isBlockRequest
+		? `Review the block provided by ${originHost} before signing.`
+		: `Review the message provided by ${originHost} before signing.`;
+	const messageLabel = isBlockRequest ? 'Block payload' : 'Message';
+	const approveLabel = isBlockRequest ? 'Sign block' : 'Sign message';
 
 	const approvePending = isProcessing && processingDecision === 'approve';
 	const rejectPending = isProcessing && processingDecision === 'reject';
@@ -105,8 +112,8 @@ const SignMessageRequest: FC<SignMessageRequestProps> = ({
 						<div className="connection-approval-layout">
 							<div className="connection-approval-content">
 								<div className="journey-header">
-									<h2 className="journey-title">Sign message</h2>
-									<p className="journey-subtitle">Review the message provided by {originHost} before signing.</p>
+									<h2 className="journey-title">{title}</h2>
+									<p className="journey-subtitle">{subtitle}</p>
 								</div>
 								<div className="connection-approval-card" role="group" aria-labelledby="signature-details-heading">
 									<h3 id="signature-details-heading" className="connection-approval-heading">
@@ -139,7 +146,7 @@ const SignMessageRequest: FC<SignMessageRequestProps> = ({
 									<div className="connection-approval-row connection-approval-row--stacked">
 										<div className="connection-approval-row-label">
 											<ClipboardList size={16} aria-hidden="true" />
-											<span>Message</span>
+											<span>{messageLabel}</span>
 										</div>
 										<div className="connection-approval-row-value connection-approval-row-value--message">
 											<pre className="signature-message" aria-label="Message to sign">
@@ -149,7 +156,7 @@ const SignMessageRequest: FC<SignMessageRequestProps> = ({
 									</div>
 								</div>
 								<p className="connection-approval-footnote">
-									Signing allows this website to prove ownership of your wallet address. Never sign messages you do not fully
+									Signing allows this website to prove ownership of your wallet address. Never sign payloads you do not fully
 									understand.
 								</p>
 							</div>
@@ -166,7 +173,7 @@ const SignMessageRequest: FC<SignMessageRequestProps> = ({
 										onClick={handleReject}
 									/>
 									<ActionButton
-										label={approvePending ? 'Signing…' : 'Sign message'}
+										label={approvePending ? 'Signing…' : approveLabel}
 										icon={approvePending ? <Loader2 size={18} className="animate-spin" /> : <ShieldCheck size={18} />}
 										variant="primary"
 										disabled={isProcessing}

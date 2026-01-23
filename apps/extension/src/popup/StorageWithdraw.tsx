@@ -298,9 +298,6 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 				account: client.account,
 				signer: signerAccount
 			});
-			builder.updateAccounts({
-				account: storageAccount
-			});
 
 			const selectedAsset = assets.find(a => a.tokenAddress === validation.right.tokenAddress);
 			const decimals = selectedAsset?.decimalPlaces ?? 0;
@@ -310,7 +307,9 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 				validation.right.tokenAddress.trim()
 			) as unknown as Parameters<typeof builder.send>[2];
 
-			builder.send(recipientAccount, amountBigInt, tokenAccount);
+			// Pass { account: storageAccount } as the 5th parameter to specify the sender context
+			// This tells the SDK that the transfer originates from the storage account
+			builder.send(recipientAccount, amountBigInt, tokenAccount, undefined, { account: storageAccount });
 
 			// Transition to processing state
 			setStep('processing');
