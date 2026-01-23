@@ -5,6 +5,7 @@
   margin: 0;
   padding: 0;
   overflow: hidden;
+  background-color: var(--bg, #0b0f16);
 }
 
 /* Reset any default margins and padding that might cause thick black padding */
@@ -13,6 +14,8 @@
   padding: 0;
   box-sizing: border-box;
   overflow: hidden;
+  background-color: var(--bg, #0b0f16);
+  color: var(--text, #e7ecf5);
   /* Prevent any overflow in the extension popup shell */
 }
 

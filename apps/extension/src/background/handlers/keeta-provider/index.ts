@@ -35,6 +35,13 @@ export {
 	type TokenSupplyResult
 } from './state-modifiers-token-mod';
 export {
+	previewSetInfoAsync,
+	setInfoAsync,
+	type SetInfoParams,
+	type SetInfoPreviewResult,
+	type SetInfoResult
+} from './state-modifiers-metadata'
+export {
 	previewTransactionAsync,
 	type TransactionPreviewParams,
 	type TransactionPreviewResult

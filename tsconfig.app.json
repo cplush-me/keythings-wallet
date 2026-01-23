@@ -16,6 +16,9 @@
       ],
       "~/*": [
         "apps/extension/src/*"
+      ],
+      "~background/*": [
+        "apps/extension/src/background/*"
       ]
     },
 

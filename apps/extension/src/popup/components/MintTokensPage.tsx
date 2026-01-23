@@ -158,7 +158,7 @@ export const MintTokensPage: React.FC<MintTokensPageProps> = ({
 			<div className="token-form-layout">
 				<PopupPageHeader
 					title="Mint Tokens"
-					subtitle="Create new tokens and add them to the supply"
+					subtitle="Create new tokens and add them to the unallocated supply"
 				/>
 
 				{/* Token Supply Summary */}

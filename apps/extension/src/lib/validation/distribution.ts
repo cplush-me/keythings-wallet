@@ -16,6 +16,7 @@ export interface DistributionSchemaConfig {
 }
 
 export interface DistributionSubmissionConfig {
+	decimalPlaces?: number;
 	maxAmount?: bigint;
 	formatMaxAmount?: (value: bigint) => string;
 	maxAmountMessage?: (formatted: string) => string;
@@ -70,7 +71,7 @@ export const createDistributionFormSchema = (config: DistributionSchemaConfig) =
 				);
 				return ({
 					recipient: data.recipient,
-					amount: amountBigInt
+					amount: amountBigInt.toString()
 				});
 			},
 			encode: (_toI: { readonly recipient: string; readonly amount: string }, data: { readonly recipient: string; readonly amount: bigint }) => ({
@@ -120,18 +121,44 @@ export const createDistributionSubmissionSchema = (config: DistributionSubmissio
 					encode: (s: string) => s
 				}
 			),
-			amount: Schema.BigInt
+			amount: Schema.Union(
+				Schema.BigInt,
+				Schema.String.pipe(
+					Schema.filter((val: string) => {
+						const trimmed = val.replace(/,/g, '').trim();
+						if (trimmed.length === 0) {return ('Amount is required');}
+						if (trimmed.length > 64) {return ('Amount is too long');}
+						if (!/^\d+(?:\.\d+)?$/.test(trimmed)) {return ('Enter a valid amount.');}
+						return (undefined);
+					})
+				)
+			)
 		}),
 		Schema.Struct({
 			recipient: Schema.String,
 			amount: Schema.BigInt
 		}),
 		{
-			decode: (data: { readonly recipient: string; readonly amount: bigint }) => ({
+			decode: (data: { readonly recipient: string; readonly amount: bigint | string }) => {
+				let amountBigInt: bigint;
+				if (typeof data.amount === 'bigint') {
+					amountBigInt = data.amount;
+				} else {
+					const decimals = config.decimalPlaces ?? 0;
+					amountBigInt = parseDecimalStringToBigInt(
+						data.amount.replace(/,/g, '').trim(),
+						decimals
+					);
+				}
+				return ({
+					recipient: data.recipient,
+					amount: amountBigInt.toString()
+				});
+			},
+			encode: (_toI: { readonly recipient: string; readonly amount: string }, data: { readonly recipient: string; readonly amount: bigint }) => ({
 				recipient: data.recipient,
 				amount: data.amount
 			}),
-			encode: (_toI: { readonly amount: string; readonly recipient: string }, data: { readonly amount: bigint; readonly recipient: string }) => data,
 			strict: false
 		}
 	).pipe(

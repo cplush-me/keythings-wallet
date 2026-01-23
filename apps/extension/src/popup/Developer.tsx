@@ -55,6 +55,7 @@ import { getBlockedAccountsFromSDK, getAccountsWithAccess } from '~/lib/blocked-
 import { updateTokenInfo as updateTokenInfoHelper } from '~/lib/token-metadata';
 import { createTokenWithMetadata } from '~/lib/token-creation';
 import { assertTokenPublicKeyString, isTokenPublicKeyString } from '~/lib/keeta-utils';
+import { parseDecimalStringToBigInt } from '~/lib/keeta-amount-utils';
 import { NetworkErrorHandler, retryNetworkOperation } from '~/lib/network-error-handler';
 import { safeParseJson } from '~/lib/safe-json';
 import { convertImageSmart, getIconUrlFromResult } from '~/lib/image-to-svg';
@@ -89,6 +90,7 @@ import { PopupShell } from './components/PopupShell';
 import { showToast } from '~/lib/ui-store';
 
 import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL } from './lib/assets';
+import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
 
 // Animation is now handled by Dashboard
 
@@ -324,16 +326,16 @@ const Developer: React.FC<DeveloperProps> = ({
 			const totalSupply = tokenInfo.info?.supply ?? token.supply ?? 0n;
 			const balances = tokenInfo.balances ?? [];
 
-			let distributed = 0n;
-			for (const balanceEntry of balances) {
-				const principal = balanceEntry.token.publicKeyString.get();
-				const amount = balanceEntry.balance ?? 0n;
-				if (principal !== tokenAccount.publicKeyString.get()) {
-					distributed += amount;
-				}
-			}
+			// Find the token's own balance (unallocated tokens)
+			const tokenBalance = balances.find(
+				(balanceEntry) => balanceEntry.token.publicKeyString.get() === tokenAccount.publicKeyString.get()
+			)?.balance ?? 0n;
 
-			const unallocated = totalSupply - distributed;
+			// Unallocated tokens are held by the token itself
+			const unallocated = tokenBalance;
+
+			// Distributed tokens = total supply - unallocated tokens
+			const distributed = totalSupply > unallocated ? totalSupply - unallocated : 0n;
 			const overviewSupply: TokenSupplyState = {
 				total: totalSupply,
 				distributed,
@@ -403,6 +405,7 @@ const Developer: React.FC<DeveloperProps> = ({
 			setSupplyState(overviewSupply);
 			setAdminCount(adminCount);
 			setAdminCountLoading(false);
+			setAdminCountReady(true);
 			setApprovedAccountsCount(accountsWithAccess.length);
 			setApprovedAccountsCountLoading(false);
 		} catch (error) {
@@ -430,6 +433,7 @@ const Developer: React.FC<DeveloperProps> = ({
 			setSupplyState(fallbackSupply);
 			setAdminCount(0); // Fallback to 0 if we can't fetch
 			setAdminCountLoading(false);
+			setAdminCountReady(true);
 			setApprovedAccountsCount(0); // Fallback to 0 if we can't fetch
 			setApprovedAccountsCountLoading(false);
 		}
@@ -477,6 +481,7 @@ const Developer: React.FC<DeveloperProps> = ({
 	const [adminsReloadKey, setAdminsReloadKey] = React.useState(0);
 	const [adminCount, setAdminCount] = React.useState(0);
 	const [adminCountLoading, setAdminCountLoading] = React.useState(false);
+	const [adminCountReady, setAdminCountReady] = React.useState(false);
 	const [approvedAccountsCount, setApprovedAccountsCount] = React.useState(0);
 	const [approvedAccountsCountLoading, setApprovedAccountsCountLoading] = React.useState(false);
 	const [approvedAccountsReloadKey, setApprovedAccountsReloadKey] = React.useState(0);
@@ -1640,7 +1645,7 @@ const Developer: React.FC<DeveloperProps> = ({
 							icon={<CheckCircle size={16} />}
 							title="Approved"
 							description="Manage users allowed to access this token"
-							value={approvedAccountsCountLoading ? '...' : `${approvedAccountsCount}`}
+							value={approvedAccountsCountLoading ? <Loader2 size={14} className="animate-spin" /> : `${approvedAccountsCount}`}
 							onClick={() => navigateTo('approved-accounts')}
 						/>
 					) : (
@@ -1658,7 +1663,7 @@ const Developer: React.FC<DeveloperProps> = ({
 						icon={<ShieldCheck size={16} />}
 						title="Admins"
 						description="Manage users with administrative privileges"
-						value={adminCountLoading ? '...' : `${adminCount}`}
+						value={adminCountReady ? `${adminCount}` : <Loader2 size={14} className="animate-spin" />}
 						onClick={() => navigateTo('admins')}
 					/>
 				</div>
@@ -1716,16 +1721,25 @@ const Developer: React.FC<DeveloperProps> = ({
 					const totalSupply = state.info?.supply ?? selectedToken.supply ?? 0n;
 					const balances = state.balances ?? [];
 
-					let distributed = 0n;
+					let distributedFromBalances = 0n;
+					let tokenAccountBalance = 0n;
 					for (const balanceEntry of balances) {
 						const principal = balanceEntry.token.publicKeyString.get();
 						const amount = balanceEntry.balance ?? 0n;
-						if (principal !== tokenAccount.publicKeyString.get()) {
-							distributed += amount;
+						if (principal === tokenAccount.publicKeyString.get()) {
+							tokenAccountBalance = amount;
+							continue;
 						}
+						distributedFromBalances += amount;
 					}
 
-					const unallocated = totalSupply - distributed;
+					const unallocated = tokenAccountBalance !== 0n
+						? tokenAccountBalance
+						: (() => {
+							const fallback = totalSupply - distributedFromBalances;
+							return fallback > 0n ? fallback : 0n;
+						})();
+					const distributed = totalSupply > unallocated ? totalSupply - unallocated : 0n;
 					const previousHistory = supplyStateRef.current?.history ?? [];
 
 					const quickState: TokenSupplyState = {
@@ -1855,6 +1869,17 @@ const Developer: React.FC<DeveloperProps> = ({
 				tokenAccount: tokenAccount.publicKeyString.get()
 			});
 
+			// Verify balance before attempting burn to avoid 500 errors from node
+			const state = await retryNetworkOperation(() => client.state({ account: tokenAccount }));
+			const balances = state.balances ?? [];
+			const currentBalance = balances.find(
+				(balanceEntry) => balanceEntry.token.publicKeyString.get() === tokenAccount.publicKeyString.get()
+			)?.balance ?? 0n;
+
+			if (amount > currentBalance) {
+				throw new Error(`Insufficient balance. Available: ${formatSupplyAmount(currentBalance, selectedToken.decimalPlaces ?? 8, selectedToken.fieldType ?? 'decimalPlaces')}, Attempted: ${formatSupplyAmount(amount, selectedToken.decimalPlaces ?? 8, selectedToken.fieldType ?? 'decimalPlaces')}`);
+			}
+
 			const builder = client.initBuilder();
 
 			const signerAccount = client.signer ?? undefined;
@@ -1889,8 +1914,8 @@ const Developer: React.FC<DeveloperProps> = ({
 					errorMessage = 'Server error occurred. The Keeta network may be temporarily unavailable. Please try again later.';
 				} else if (error.message.includes('timeout')) {
 					errorMessage = 'Request timed out. Please check your connection and try again.';
-				} else if (error.message.includes('negative')) {
-					errorMessage = 'Insufficient balance. The unallocated supply may have changed.';
+				} else if (error.message.includes('negative') || error.message.includes('Insufficient balance')) {
+					errorMessage = error.message.includes('Insufficient balance') ? error.message : 'Insufficient balance. The unallocated supply may have changed.';
 				} else {
 					errorMessage = error.message;
 				}
@@ -1916,7 +1941,7 @@ const Developer: React.FC<DeveloperProps> = ({
 		navigateTo('past-distribution', { duration: 0 });
 	}, [navigateTo, refreshSupplyState]);
 
-	const handleDistributeConfirm = React.useCallback(async (recipient: string, amount: bigint) => {
+	const handleDistributeConfirm = React.useCallback(async (recipient: string, amount: bigint | string) => {
 		if (!client || !selectedToken) return;
 
 		const supplyState = supplyStateRef.current;
@@ -1932,6 +1957,7 @@ const Developer: React.FC<DeveloperProps> = ({
 		}
 
 		const submissionSchema = createDistributionSubmissionSchema({
+			decimalPlaces,
 			maxAmount,
 			formatMaxAmount: (value) => formatSupplyAmount(value, decimalPlaces, fieldType),
 			maxAmountMessage: (formatted) => `Amount cannot exceed ${formatted} ${selectedToken.ticker ?? 'tokens'}`,
@@ -1940,20 +1966,28 @@ const Developer: React.FC<DeveloperProps> = ({
 			}
 		});
 
-		const validationResult = Schema.validateEither(submissionSchema)({ recipient: sanitizedRecipient, amount });
-
-		if (Either.isLeft(validationResult)) {
-			const message = 'Invalid distribution parameters';
-			securityMonitor.logEvent('unauthorized_access', 'high', 'Distribution validation failed before publishing', {
-				context: 'developer.distribute',
-				message
-			});
-			throw new Error(message);
-		}
-
-		const { recipient: validatedRecipient, amount: validatedAmount } = validationResult.right;
-
 		try {
+			const normalizedAmount: bigint = typeof amount === 'bigint'
+				? amount
+				: parseDecimalStringToBigInt(
+					sanitizeUserInput(String(amount), { mode: 'numeric', maxLength: 64 }).replace(/,/g, '').trim(),
+					decimalPlaces
+				);
+						
+			const validationResult = Schema.validateEither(submissionSchema)({
+				recipient: sanitizedRecipient,
+				amount: normalizedAmount
+			});			if (Either.isLeft(validationResult)) {
+				const message = 'Invalid distribution parameters';
+				securityMonitor.logEvent('unauthorized_access', 'high', 'Distribution validation failed before publishing', {
+					context: 'developer.distribute',
+					message
+				});
+				throw new Error(message);
+			}
+
+			const { recipient: validatedRecipient, amount: validatedAmount } = validationResult.right;
+
 			setIsRefreshingSupply(true);
 			secureLogger.info('Starting distribution operation', {
 				tokenAddress: selectedToken.address,
@@ -1969,6 +2003,17 @@ const Developer: React.FC<DeveloperProps> = ({
 				tokenAccount: tokenAccount.publicKeyString.get(),
 				recipientAccount: recipientAccount.publicKeyString.get()
 			});
+
+			// Verify balance before attempting distribution
+			const state = await retryNetworkOperation(() => client.state({ account: tokenAccount }));
+			const balances = state.balances ?? [];
+			const currentBalance = balances.find(
+				(balanceEntry) => balanceEntry.token.publicKeyString.get() === tokenAccount.publicKeyString.get()
+			)?.balance ?? 0n;
+
+			if (validatedAmount > currentBalance) {
+				throw new Error(`Insufficient balance. Available: ${formatSupplyAmount(currentBalance, selectedToken.decimalPlaces ?? 8, selectedToken.fieldType ?? 'decimalPlaces')}, Attempted: ${formatSupplyAmount(validatedAmount, selectedToken.decimalPlaces ?? 8, selectedToken.fieldType ?? 'decimalPlaces')}`);
+			}
 
 			const builder = client.initBuilder();
 
@@ -2051,7 +2096,7 @@ const Developer: React.FC<DeveloperProps> = ({
 									<span className="token-supply-summary-value">
 										{viewSupply
 											? formatSupplyAmount(viewSupply.total, viewSupply.decimalPlaces, viewSupply.fieldType)
-											: '—'}
+											: <Loader2 size={14} className="animate-spin" />}
 									</span>
 								</div>
 								<div className="token-supply-summary-divider"></div>
@@ -2066,7 +2111,7 @@ const Developer: React.FC<DeveloperProps> = ({
 													: '0%';
 												return `${formattedDistributed} (${distributedPercent})`;
 											})()
-											: '—'}
+											: <Loader2 size={14} className="animate-spin" />}
 									</span>
 								</div>
 								<div className="token-supply-summary-subrow">
@@ -2080,7 +2125,7 @@ const Developer: React.FC<DeveloperProps> = ({
 													: '0%';
 												return `${formattedUnallocated} (${unallocatedPercent})`;
 											})()
-											: '—'}
+											: <Loader2 size={14} className="animate-spin" />}
 									</span>
 								</div>
 							</div>
@@ -2819,11 +2864,14 @@ const Developer: React.FC<DeveloperProps> = ({
 	const renderBurnTokensView = () => {
 		if (!selectedToken || !supplyState) return null;
 
+		const isNativeToken = selectedToken.address === normalizeAccountPublicKey(client?.baseToken);
+
 		return (
 			<BurnTokensPage
 				selectedToken={selectedToken}
 				supplyState={supplyState}
 				client={client ?? undefined}
+				isNativeToken={isNativeToken}
 				onBack={() =>
 					navigateTo('token-supply', {
 						skipHistory: true,
@@ -2857,11 +2905,14 @@ const Developer: React.FC<DeveloperProps> = ({
 	const renderDistributeTokensView = () => {
 		if (!selectedToken || !supplyState) return null;
 
+		const isNativeToken = selectedToken.address === normalizeAccountPublicKey(client?.baseToken);
+
 		return (
 			<DistributeTokensPage
 				selectedToken={selectedToken}
 				supplyState={supplyState}
 				client={client ?? undefined}
+				isNativeToken={isNativeToken}
 				onBack={() =>
 					navigateTo('token-supply', {
 						skipHistory: true,

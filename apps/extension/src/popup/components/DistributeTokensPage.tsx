@@ -17,6 +17,7 @@ import { createDistributionFormSchema } from '~/lib/validation/distribution';
 import { securityMonitor } from '~/lib/security-monitor';
 import { PopupShellAction } from './PopupShellAction';
 import { PopupPageHeader } from './PopupPageHeader';
+import { showToast } from '~/lib/ui-store';
 
 interface DistributeTokensPageProps {
 	selectedToken: {
@@ -31,8 +32,9 @@ interface DistributeTokensPageProps {
 		fieldType: TokenFieldType;
 	} | null;
 	client?: KeetaNet.UserClient;
+	isNativeToken?: boolean;
 	onBack: () => void;
-	onConfirm: (recipient: string, amount: bigint) => Promise<void>;
+	onConfirm: (recipient: string, amount: bigint | string) => Promise<void>;
 	onNavigateToAddContact?: (prefillAddress?: string) => void;
 }
 
@@ -40,6 +42,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
 	selectedToken,
 	supplyState,
 	client,
+	isNativeToken,
 	onBack,
 	onConfirm,
 	onNavigateToAddContact
@@ -62,7 +65,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
 
 	const decimals = supplyState?.decimalPlaces || selectedToken?.decimalPlaces || 8;
 	const supplyFieldType: TokenFieldType = supplyState?.fieldType ?? 'decimalPlaces';
-	const maxAmount = supplyState?.unallocated || 0n;
+	const rawMaxAmount = supplyState?.unallocated || 0n;
 	const tokenSymbol = selectedToken?.ticker?.toString() || 'tokens';
 
 	const sanitizeRecipientValue = useCallback((value: string) => {
@@ -89,6 +92,21 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
 		}
 	}, [sanitizedAmount, decimals, supplyFieldType]);
 
+	const { fee, feeKta, loading: feeLoading, error: feeError, isEnabled: isFeeEnabled } = useTokenOperationFeeQuote({
+		client,
+		operation: 'distribute',
+		tokenAddress: selectedTokenAddress,
+		amount: amountBigInt,
+		recipient: sanitizedRecipient || undefined
+	});
+
+	// If native token, we must reserve balance for fee
+	const maxAmount = useMemo(() => {
+		if (!isNativeToken) return rawMaxAmount;
+		const feeAmount = BigInt(fee || '0');
+		return rawMaxAmount > feeAmount ? rawMaxAmount - feeAmount : 0n;
+	}, [rawMaxAmount, isNativeToken, fee]);
+
 	useFocusTrap(contactMenuRef, isContactMenuOpen, 'distribute-tokens.contact-menu');
 
 	const distributionSchema = useMemo(
@@ -98,21 +116,15 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
 				fieldType: supplyFieldType,
 				maxAmount,
 				formatMaxAmount: (value) => formatSupplyAmount(value, decimals, supplyFieldType),
-				maxAmountMessage: (formatted) => `Amount cannot exceed ${formatted} ${tokenSymbol}`,
+				maxAmountMessage: (formatted) => isNativeToken
+					? `Amount cannot exceed ${formatted} ${tokenSymbol} (reserving fee)`
+					: `Amount cannot exceed ${formatted} ${tokenSymbol}`,
 				addressValidator: (value) => {
 					KeetaNet.lib.Account.fromPublicKeyString(value);
 				}
 			}),
-		[decimals, supplyFieldType, maxAmount, tokenSymbol]
+		[decimals, supplyFieldType, maxAmount, tokenSymbol, isNativeToken]
 	);
-
-	const { fee, feeKta, loading: feeLoading, error: feeError, isEnabled: isFeeEnabled } = useTokenOperationFeeQuote({
-		client,
-		operation: 'distribute',
-		tokenAddress: selectedTokenAddress,
-		amount: amountBigInt,
-		recipient: sanitizedRecipient || undefined
-	});
 
 	// Load base token metadata for proper fee formatting
 	useEffect(() => {
@@ -257,11 +269,14 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
 						} else {
 							setFormErrors({ general: issue.message });
 						}
+						showToast(issue.message, 'error');
 					} else {
 						setFormErrors({ general: 'Unable to validate form input.' });
+						showToast('Unable to validate form input.', 'error');
 					}
 				} else {
 					setFormErrors({ general: String(firstIssue) });
+					showToast(String(firstIssue), 'error');
 				}
 				return;
 			}
@@ -354,7 +369,7 @@ export const DistributeTokensPage: React.FC<DistributeTokensPageProps> = ({
 			<div className="token-form-layout">
 				<PopupPageHeader
 					title="Distribute Tokens"
-					subtitle="Send tokens from the supply to a recipient address"
+					subtitle="Send tokens from the unallocated supply to a recipient"
 				/>
 
 				{/* Token Supply Summary */}
