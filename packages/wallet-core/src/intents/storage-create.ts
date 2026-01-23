@@ -70,6 +70,17 @@ export function buildStorageCreateBundle(input: BuildStorageCreateInput): {
 		permissions
 	};
 
+	const CREATOR_FLAGS: PermissionFlagNames = ['SEND_ON_BEHALF', 'ACCESS'];
+
+	try {
+		globalThis.console?.log?.('[storage-create] intent built', {
+			onChainName,
+			permissions: Array.from(permissions)
+		});
+	} catch {
+		// ignore logging failures
+	}
+
 	const plan: BuilderPlan = {
 		v: 1,
 		ops: [
@@ -86,9 +97,33 @@ export function buildStorageCreateBundle(input: BuildStorageCreateInput): {
 					metadata: intent.metadata,
 					defaultPermissionInput: Array.from(intent.permissions)
 				}
+			},
+			{
+				op: 'updatePermissions',
+				accountRef: 'target',
+				principalRef: 'signer',
+				permissions: Array.from(CREATOR_FLAGS),
+				method: 'ADD',
+				includeTarget: false
 			}
 		]
 	};
+
+	try {
+		globalThis.console?.log?.('[storage-create] plan built', {
+			ops: plan.ops.map((op) => op.op),
+			creatorFlags: Array.from(CREATOR_FLAGS),
+			updatePermissions: {
+				accountRef: 'target',
+				principalRef: 'signer',
+				method: 'ADD',
+				includeTarget: false,
+				permissions: Array.from(CREATOR_FLAGS)
+			}
+		});
+	} catch {
+		// ignore logging failures
+	}
 
 	return ({ intent, plan });
 }

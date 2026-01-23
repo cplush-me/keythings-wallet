@@ -13,6 +13,9 @@ import { secureLogger } from '../lib/secure-logger';
 import { sanitizeAndReportInput } from '../lib/ui-security';
 import { formatTokenAmountWithCommas, getTokenIconFromMetadata, getTokenIconDataUrl, createFallbackTokenIcon, getTokenTicker, getTokenDisplayName, extractDecimalsAndFieldTypeFromMetadata, getBaseTokenIcon, parseDecimalStringToBigInt } from '../lib/keeta-amount-utils';
 import { getContacts, type ContactRecord } from '../lib/contacts';
+import { assertSignerAccount } from '../lib/keeta-account-types';
+import { showToast } from '~/lib/ui-store';
+import { normalizeDefaultPermission } from '../lib/permissions-utils';
 
 import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL, getCryptoIconUrl } from './lib/assets';
 const SHORT_WAIT_TIME = 1500; // Time in ms to show processing state for better UX
@@ -47,6 +50,41 @@ type AssetRow = {
 	decimalPlaces: number;
 };
 
+export const REQUIRED_WITHDRAW_FLAGS = ['SEND_ON_BEHALF', 'ACCESS'] as const
+
+export const computeMissingWithdrawFlags = (params: {
+	signerAddress: string
+	aclEntries: Array<{ principal?: unknown; permissions?: unknown }>
+	defaultPermission?: unknown
+}): Array<string> => {
+	const resolvePrincipal = (principal: unknown): string | null => {
+		if (!principal) {
+			return (null);
+		}
+		if (typeof principal === 'string') {
+			return (principal);
+		}
+		if (typeof principal === 'object') {
+			const pk = Reflect.get(principal as Record<string, unknown>, 'publicKeyString');
+			if (typeof pk === 'string') {
+				return (pk);
+			}
+			if (pk && typeof pk === 'object' && typeof (pk as { get?: () => unknown }).get === 'function') {
+				const got = (pk as { get: () => unknown }).get();
+				return (typeof got === 'string' ? got : null);
+			}
+		}
+		return (null);
+	};
+
+	const signer = params.aclEntries.find((entry) => resolvePrincipal(entry.principal) === params.signerAddress);
+	const signerPermission = normalizeDefaultPermission(signer?.permissions) ?? new KeetaNet.lib.Permissions([])
+	const defaultPermission = normalizeDefaultPermission(params.defaultPermission) ?? new KeetaNet.lib.Permissions([])
+	const effectivePermissions = KeetaNet.lib.Permissions.combine(defaultPermission, signerPermission)
+
+	return (REQUIRED_WITHDRAW_FLAGS.filter((flag) => !effectivePermissions.has(new KeetaNet.lib.Permissions([flag]))))
+}
+
 export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress, onBack, onNavigateToAddContact }) => {
 	const { client, account } = useUserClient();
 
@@ -69,6 +107,8 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 
 	// Short address helper
 	const shortAddress = (addr: string) => `${addr.slice(0, 8)}...${addr.slice(-6)}`;
+	const isRecord = (value: unknown): value is Record<string, unknown> =>
+		typeof value === 'object' && value !== null;
 
 	// Load contacts on mount
 	const accountAddress = account?.publicKeyString?.toString() ?? '';
@@ -293,11 +333,60 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 			const recipientAccount = KeetaNet.lib.Account.fromPublicKeyString(validation.right.recipient);
 
 			const builder = client.initBuilder();
-			const signerAccount = client.signer ?? undefined;
+			const signerAccount = assertSignerAccount(client.account ?? client.signer ?? undefined);
 			builder.updateAccounts({
 				account: client.account,
 				signer: signerAccount
 			});
+
+			const signerAddress = signerAccount.publicKeyString?.get?.() ?? signerAccount.publicKeyString?.toString?.() ?? '';
+			if (!signerAddress) {
+				const message = 'Unable to resolve signer address for withdraw';
+				setWithdrawErrors({ form: message });
+				showToast(message, 'error');
+				setStep('review');
+				return;
+			}
+
+			try {
+				const [aclRaw, storageStateRaw] = await Promise.all([
+					client.listACLsByEntity({ account: storageAccount }),
+					client.state({ account: storageAccount })
+				]);
+
+				const aclEntries = Array.isArray(aclRaw) ? aclRaw : [];
+				const defaultPermission = isRecord(storageStateRaw) && isRecord(storageStateRaw.info)
+					? storageStateRaw.info.defaultPermission
+					: undefined;
+				const missingFlags = computeMissingWithdrawFlags({
+					signerAddress,
+					aclEntries,
+					defaultPermission
+				});
+
+				try {
+					globalThis.console?.log?.('[StorageWithdraw] permission precheck', {
+						storageAddress,
+						signerAddress,
+						aclCount: aclEntries.length,
+						defaultPermissionType: defaultPermission === null ? 'null' : typeof defaultPermission,
+						missingFlags
+					});
+				} catch {
+					// ignore logging failures
+				}
+
+				if (missingFlags.length > 0) {
+					const missingList = missingFlags.join(', ');
+					const message = `Missing storage permissions: ${missingList}. Ask the storage owner to grant access or enable public access.`;
+					setWithdrawErrors({ form: message });
+					showToast(message, 'error');
+					setStep('review');
+					return;
+				}
+			} catch (error) {
+				secureLogger.warn('StorageWithdraw: permission pre-check failed', error);
+			}
 
 			const selectedAsset = assets.find(a => a.tokenAddress === validation.right.tokenAddress);
 			const decimals = selectedAsset?.decimalPlaces ?? 0;
@@ -328,7 +417,26 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 			// onBack(); // Removed automatic close
 		} catch (e) {
 			secureLogger.error('StorageWithdraw: failed to withdraw from storage', e);
-			setWithdrawErrors({ form: 'Failed to withdraw from storage. Please check the details and try again.' });
+			const message = (() => {
+				if (e instanceof Error && e.message) {
+					return (`Failed to withdraw from storage: ${e.message}`);
+				}
+				if (typeof e === 'string' && e.trim().length > 0) {
+					return (`Failed to withdraw from storage: ${e}`);
+				}
+				return ('Failed to withdraw from storage. Please check the details and try again.');
+			})();
+
+			try {
+				globalThis.console?.log?.('[StorageWithdraw] publishBuilder failed', {
+					message
+				});
+			} catch {
+				// ignore logging failures
+			}
+
+			setWithdrawErrors({ form: message });
+			showToast(message, 'error');
 			setStep('review'); // Go back to review on error
 		} finally {
 			setWithdrawing(false);
