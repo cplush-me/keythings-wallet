@@ -66,9 +66,11 @@ import ActionButton from './components/ActionButton';
 import AutoFitText from './components/AutoFitText';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import { FromSelector } from './components/FromSelector';
+import { ReviewAddressDisplay } from './components/ReviewAddressDisplay';
 
 import { PayoutMethodStep } from './components/PayoutMethodStep';
 import './styles/pages/send-grouped-form.css';
+import './styles/pages/send-grouped-review.css';
 import { PopupShellAction } from './components/PopupShellAction';
 import { SlideUpPanel } from './components/SlideUpPanel';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/useSlidingPanels';
@@ -443,45 +445,7 @@ const isTokenRow = (token: TokenRow | null | undefined): token is TokenRow =>
 
 // Utility function to prepare review data for tip transactions
 
-const ReviewAddressDisplay: React.FC<{
-	client: KeetaNet.UserClient | null;
-	address: string;
-	fallbackName?: string;
-	network?: string;
-}> = ({ client, address, fallbackName, network }) => {
-	const profile = useContactProfile(client, address, network);
 
-	const displayName = (profile?.displayName && profile.displayName !== 'Anonymous')
-		? profile.displayName
-		: (fallbackName || shortAddress(address));
-
-	const avatarUrl = profile?.avatar
-		? (profile.avatar.format === 'svg'
-			? `data:image/svg+xml;utf8,${encodeURIComponent(profile.avatar.data)}`
-			: `data:image/webp;base64,${profile.avatar.data}`)
-		: null;
-
-	return (
-		<div className="send-review-address-row">
-			<div className="send-review-info">
-				<span className="send-review-name" title={displayName}>{displayName}</span>
-				<div className="send-review-short-address">
-					<Wallet size={12} className="send-review-address-icon" />
-					<span>{shortAddress(address)}</span>
-				</div>
-			</div>
-			<div className="send-review-avatar">
-				{avatarUrl ? (
-					<img src={avatarUrl} alt="" className="send-review-avatar-image" />
-				) : (
-					<div className="send-review-avatar-placeholder">
-						<Wallet size={16} />
-					</div>
-				)}
-			</div>
-		</div>
-	);
-};
 
 const CachedContactItem: React.FC<{
 	contact: ContactRecord;
@@ -1864,10 +1828,12 @@ const SendFlow: React.FC<SendFlowProps> = ({
 			} else if (token) {
 				try {
 					parsedAmount = parseDecimalStringToBigInt(numeric, decimals);
-					if (parsedAmount <= 0n) {
-						nextErrors.amount = 'Amount must be greater than zero.';
-					} else if (parsedAmount > (token.amount ?? 0n)) {
-						nextErrors.amount = 'Amount exceeds available balance.';
+					if (parsedAmount !== null) {
+						if (parsedAmount <= 0n) {
+							nextErrors.amount = 'Amount must be greater than zero.';
+						} else if (parsedAmount > (token.amount ?? 0n)) {
+							nextErrors.amount = 'Amount exceeds available balance.';
+						}
 					}
 				} catch (error) {
 					secureLogger.warn('Amount parsing error', error);
@@ -2748,7 +2714,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		const fallbackLabel = token.ticker?.slice(0, 2).toUpperCase() || 'T';
 
 		if (src) {
-			return <img src={src} alt={`${token.ticker || 'Token'} icon`} />;
+			return <img src={src} alt={`${token.ticker || 'Token'} icon`} className="send-token-icon-img" style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover', maxWidth: 'none' }} />;
 		}
 
 		return (
@@ -3057,7 +3023,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 								<Button type="button" className="send-token-selector send-form-grouped-selector" onClick={toggleTokenMenu} variant="ghost">
 									{selectedToken ? (
 										<>
-											<div className="send-token-icon" style={{ width: 16, height: 16 }}>{renderTokenIcon(selectedToken)}</div>
+											<div className="send-token-icon" style={{ width: 32, height: 32 }}>{renderTokenIcon(selectedToken)}</div>
 											<span className="send-token-symbol">{selectedToken.ticker || '—'}</span>
 										</>
 									) : (
@@ -3082,7 +3048,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 							{errors.form ?? ''}
 						</div>
 					</div>
-				</form>
+				</form >
 			);
 		}
 
@@ -3093,104 +3059,123 @@ const SendFlow: React.FC<SendFlowProps> = ({
 						title="Review Transaction"
 						subtitle="Double check the details before sending."
 					/>
-					<div className="send-review-container">
-						<section className="send-review-section">
-							<div className="send-review-list">
-								{/* From */}
-								<div className="send-review-list-item">
-									<span className="send-review-label"><Wallet size={14} />From</span>
-									<div className="send-review-value-group">
-										<ReviewAddressDisplay
-											client={client}
-											address={accountAddress}
-											fallbackName={walletName}
-											network="keeta" // Default to Keeta for own profile
-										/>
-									</div>
-								</div>
-
-								{/* To */}
-								<div className="send-review-list-item">
-									<span className="send-review-label"><SendIcon size={14} />To</span>
-									<div className="send-review-value-group">
-										<ReviewAddressDisplay
-											client={client}
-											address={reviewData.to}
-											fallbackName={reviewData.toName || (reviewData.to === accountAddress ? 'Self' : undefined)}
-											network={reviewData.payoutMethodId === 'base-anchor' ? 'base' : 'keeta'}
-										/>
-									</div>
-								</div>
-
-								{/* Token Name */}
-								<div className="send-review-list-item">
-									<span className="send-review-label"><Coins size={14} />Token Name</span>
-									<div className="send-review-value-group">
-										<AutoFitText className="send-review-value send-review-value--name">
-											{reviewData.token.name || 'Unknown token'}
-										</AutoFitText>
-									</div>
-								</div>
-
-								{/* Amount */}
-								<div className="send-review-list-item">
-									<span className="send-review-label"><CreditCard size={14} />Amount</span>
-									<div className="send-review-value-group">
-										<span className="send-review-value send-review-value--number">
-											{reviewData.displayAmount}
-										</span>
-										<div className="send-review-token-symbol">
-											<span>{reviewData.token.ticker || '\u2014'}</span>
-											<div className="send-review-token-icon">{renderTokenIcon(reviewData.token)}</div>
-										</div>
-										<span className="send-review-subvalue">Remaining: {reviewData.remainingDisplay}</span>
-									</div>
-								</div>
-
-								{/* Risk */}
-								<div className="send-review-list-item">
-									<span className="send-review-label"><ShieldAlert size={14} />Risk</span>
-									<div className="send-review-value-group">
-										<div>
-											<div className="send-risk-level">{reviewData.riskLevel.charAt(0).toUpperCase() + reviewData.riskLevel.slice(1)}</div>
-											<ul className="send-risk-messages">
-												{reviewData.riskMessages.map((message, index) => (
-													<li key={index}>{message}</li>
-												))}
-											</ul>
-										</div>
-									</div>
+					<div className="send-review-grouped-card">
+						{/* From */}
+						<div className="send-review-grouped-row">
+							<div className="send-review-grouped-label">
+								<Wallet size={14} />
+								<span>From</span>
+							</div>
+							<div className="send-review-grouped-content">
+								<div className="send-review-address-box">
+									<ReviewAddressDisplay
+										client={client}
+										address={accountAddress}
+										fallbackName={walletName}
+										network="keeta"
+									/>
 								</div>
 							</div>
+						</div>
 
-							{/* Bank Payout Quote */}
-							{isBankPayout && bankQuote && (
-								<div className="send-review-list-item send-review-list-item--quote">
-									<span className="send-review-label"><CreditCard size={14} />Bank Payout Quote</span>
-									<div className="send-review-value-group send-review-quote-details">
-										<div className="send-review-quote-row">
-											<span className="send-review-quote-label">Rate:</span>
-											<span className="send-review-value">{bankQuote.rate}</span>
-										</div>
-										<div className="send-review-quote-row">
-											<span className="send-review-quote-label">You'll receive:</span>
-											<span className="send-review-value send-review-value--highlight">{bankQuote.estimatedReceive}</span>
-										</div>
-										<div className="send-review-quote-row">
-											<span className="send-review-quote-label">Fee:</span>
-											<span className="send-review-subvalue">{bankQuote.fee}</span>
-										</div>
-										{bankQuote.expiresAt && (
-											<div className="send-review-quote-row send-review-quote-expiry">
-												<span className="send-review-quote-label">Quote refreshes automatically</span>
-											</div>
-										)}
+						{/* To */}
+						<div className="send-review-grouped-row">
+							<div className="send-review-grouped-label">
+								<SendIcon size={14} />
+								<span>To</span>
+							</div>
+							<div className="send-review-grouped-content">
+								<div className="send-review-address-box">
+									<ReviewAddressDisplay
+										client={client}
+										address={reviewData.to}
+										fallbackName={reviewData.toName || (reviewData.to === accountAddress ? 'Self' : undefined)}
+										network={reviewData.payoutMethodId === 'base-anchor' ? 'base' : 'keeta'}
+									/>
+								</div>
+							</div>
+						</div>
+
+						{/* Token Name */}
+						<div className="send-review-grouped-row">
+							<div className="send-review-grouped-label">
+								<Coins size={14} />
+								<span>Token</span>
+							</div>
+							<div className="send-review-grouped-content">
+								<span className="send-review-grouped-value">
+									{reviewData.token.name || 'Unknown token'}
+								</span>
+							</div>
+						</div>
+
+						{/* Amount */}
+						<div className="send-review-grouped-row">
+							<div className="send-review-grouped-label">
+								<CreditCard size={14} />
+								<span>Amount</span>
+							</div>
+							<div className="send-review-grouped-content">
+								<div className="send-review-grouped-value send-review-amount">
+									{reviewData.displayAmount}
+									<span className="send-review-token-pill">
+										{reviewData.token.ticker || ''}
+										{renderTokenIcon(reviewData.token)}
+									</span>
+								</div>
+								<span className="send-review-grouped-subvalue">
+									Remaining: {reviewData.remainingDisplay}
+								</span>
+							</div>
+						</div>
+
+						{/* Risk */}
+						<div className="send-review-grouped-row">
+							<div className="send-review-grouped-label">
+								<ShieldAlert size={14} />
+								<span>Risk</span>
+							</div>
+							<div className="send-review-grouped-content">
+								<div className={`send-review-grouped-value send-review-risk-${reviewData.riskLevel}`}>
+									{reviewData.riskLevel.charAt(0).toUpperCase() + reviewData.riskLevel.slice(1)}
+								</div>
+								{reviewData.riskMessages.length > 0 && (
+									<ul className="send-risk-messages">
+										{reviewData.riskMessages.map((msg, i) => (
+											<li key={i}>{msg}</li>
+										))}
+									</ul>
+								)}
+							</div>
+						</div>
+
+						{/* Bank Payout Quote */}
+						{isBankPayout && bankQuote && (
+							<>
+								<div className="send-review-grouped-row">
+									<div className="send-review-grouped-label">
+										<CreditCard size={14} />
+										<span>Payout Rate</span>
+									</div>
+									<div className="send-review-grouped-content">
+										<span className="send-review-grouped-value">{bankQuote.rate}</span>
 									</div>
 								</div>
-							)}
-						</section>
+								<div className="send-review-grouped-row">
+									<div className="send-review-grouped-label">
+										<CreditCard size={14} />
+										<span>You'll Receive</span>
+									</div>
+									<div className="send-review-grouped-content">
+										<span className="send-review-grouped-value send-review-value--success">
+											{bankQuote.estimatedReceive}
+										</span>
+										<span className="send-review-grouped-subvalue">Fee: {bankQuote.fee}</span>
+									</div>
+								</div>
+							</>
+						)}
 					</div>
-
 				</div>
 			);
 		}

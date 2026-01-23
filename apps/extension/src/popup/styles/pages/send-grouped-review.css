@@ -1,0 +1,123 @@
+/* Grouped Review Style - Matches Form Style */
+.send-review-grouped-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--glass-overlay);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    gap: 0;
+    margin-bottom: var(--spacing-md);
+    margin-top: var(--spacing-sm);
+}
+
+.send-review-grouped-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-bottom: 1px solid var(--glass-border);
+    min-height: 56px;
+}
+
+.send-review-grouped-row:last-child {
+    border-bottom: none;
+}
+
+.send-review-grouped-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    color: var(--muted);
+    flex-shrink: 0;
+}
+
+.send-review-grouped-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    flex: 1;
+    min-width: 0;
+    gap: 2px;
+}
+
+.send-review-grouped-value {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--text);
+    word-break: break-all;
+}
+
+.send-review-grouped-subvalue {
+    font-size: var(--font-size-xs);
+    color: var(--muted);
+}
+
+/* Specific styling for Address/Profile display in review */
+.send-review-address-box {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.send-review-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--glass-highlight);
+}
+
+.send-review-fallback-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--glass-highlight);
+    color: var(--muted);
+}
+
+/* Amount Highlighting */
+.send-review-grouped-value.send-review-amount {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    color: var(--text);
+}
+
+.send-review-token-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    background: transparent;
+    border-radius: 0;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+    color: var(--text);
+    margin-left: 8px;
+}
+
+/* Risk Level specific colors */
+.send-review-risk-low {
+    color: var(--success);
+}
+
+.send-review-risk-medium {
+    color: var(--warning);
+}
+
+.send-review-risk-high {
+    color: var(--error);
+}
+
+.send-review-value--success {
+    color: var(--success);
+}
