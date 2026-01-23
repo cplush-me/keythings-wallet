@@ -5,6 +5,7 @@ import type { SessionControllerService } from '../../session-controller-effect';
 import { getSessionStateEffect, sessionControllerLayer } from '../../session-controller-effect';
 import { runBackgroundEffect } from '../../effect-runtime';
 import { userClientRegistry } from '../../user-client-registry';
+import { extractDecimalsAndFieldTypeFromMetadata } from '~/lib/keeta-amount-utils';
 
 export class QueryExpandedError extends Data.TaggedError('QueryExpandedError')<{
 	operation: string;
@@ -140,25 +141,6 @@ const normaliseBigIntString = (value: unknown): string => {
 		return (String(value));
 	}
 	return ('0');
-};
-
-const extractDecimalsAndFieldTypeFromMetadata = (metadata: string | undefined): { decimalPlaces: number; fieldType: 'decimalPlaces' } => {
-	if (typeof metadata === 'string' && metadata.length > 0) {
-		try {
-			const parsed: unknown = JSON.parse(metadata);
-			if (parsed && typeof parsed === 'object') {
-				/* eslint-disable @typescript-eslint/consistent-type-assertions */
-				const record = parsed as { [key: string]: unknown };
-				const decimalPlacesRaw = record.decimalPlaces;
-				if (typeof decimalPlacesRaw === 'number' && decimalPlacesRaw > 0) {
-					return ({ decimalPlaces: decimalPlacesRaw, fieldType: 'decimalPlaces' });
-				}
-			}
-		} catch {
-			return ({ decimalPlaces: 9, fieldType: 'decimalPlaces' });
-		}
-	}
-	return ({ decimalPlaces: 9, fieldType: 'decimalPlaces' });
 };
 
 const normalizePermissionsFlags = (permissions: unknown): string[] => {

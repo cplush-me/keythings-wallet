@@ -1,9 +1,15 @@
-/* Storage Creation Form Styles */
+/* Storage Creation Form Styles - Standardized */
+.create-storage-subtitle {
+    font-size: var(--font-size-sm);
+    color: var(--muted);
+    margin-bottom: var(--spacing-sm);
+}
+
 .permissions-list {
     display: flex;
     flex-direction: column;
     gap: 0;
-    padding: 0;
+    padding: var(--spacing-xs); /* 4px */
     border: 1px solid var(--glass-border);
     border-radius: var(--radius-md);
     background: var(--glass-overlay);
@@ -11,28 +17,33 @@
     margin-top: var(--spacing-xs);
 }
 
-.permission-item {
-    display: flex;
-    align-items: flex-start;
-    padding: var(--spacing-md);
-    border-bottom: 1px solid var(--glass-border);
-    transition: background-color var(--anim-short) ease;
-}
+	.permission-item {
+		padding: var(--spacing-xs) var(--spacing-sm); /* 4px 8px */
+		border-bottom: 1px solid var(--glass-border);
+		transition: background-color var(--anim-short) ease;
+		width: 100%;
+	}
 
-.permission-item:last-child {
-    border-bottom: none;
-}
+	.permission-item:last-child {
+		border-bottom: none;
+	}
 
-.permission-item:hover {
-    background: var(--glass-surface);
-}
+	.permission-item:hover {
+		background: var(--glass-surface);
+	}
+
+	/* Use standard checkbox styling from extension-ui */
+	.permission-item .checkbox-wrapper {
+		width: 100%;
+		padding: var(--spacing-xs) 0;
+	}
 
 .operation-fee-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
     margin-bottom: var(--spacing-md);
-    padding: 0 var(--spacing-xs);
+    padding: 0 var(--spacing-sm); /* 8px */
     font-size: var(--font-size-sm);
 }
 
@@ -44,3 +55,41 @@
     color: var(--text);
     font-weight: var(--font-weight-medium);
 }
+
+	/* Success state styles */
+	.created-success {
+		padding: var(--spacing-md);
+		background: var(--glass-surface);
+		border-radius: var(--radius-md);
+		margin-top: var(--spacing-md);
+	}
+
+	.success-header {
+		display: flex;
+		align-items: center;
+		gap: var(--spacing-xs);
+		margin-bottom: var(--spacing-sm);
+	}
+
+	.success-icon {
+		color: var(--success);
+	}
+
+	.success-label {
+		color: var(--text);
+		font-weight: var(--font-weight-medium);
+	}
+
+	.success-address {
+		font-family: var(--font-mono);
+		font-size: var(--font-size-sm);
+		color: var(--muted);
+		word-break: break-all;
+		margin-bottom: var(--spacing-sm);
+	}
+
+	.success-actions {
+		display: flex;
+		gap: var(--spacing-sm);
+		flex-wrap: wrap;
+	}

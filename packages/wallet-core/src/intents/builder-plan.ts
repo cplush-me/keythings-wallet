@@ -362,11 +362,25 @@ export function applyBuilderPlan<TAccount, TSigner = TAccount>(
 					if (!operation.includeTarget) {
 						return (undefined);
 					}
-					if (!operation.targetAddress) {
+					const address = operation.targetAddress?.trim();
+					if (!address) {
+						// In sync mode, callers can still supply a target via the plan context.
+						if (context.target && (Account.isInstance?.(context.target) ?? false)) {
+							try {
+								globalThis.console?.log?.('[builder-plan] updatePermissions using context.target', {
+									accountRef: operation.accountRef,
+									principalRef: operation.principalRef,
+									permissions: operation.permissions
+								});
+							} catch {
+								// ignore logging failures
+							}
+							return (context.target as unknown as GenericAccount);
+						}
 						throw (new Error('Builder plan requires targetAddress but none provided'));
 					}
 
-					const account = Account.fromPublicKeyString(operation.targetAddress);
+					const account = Account.fromPublicKeyString(address);
 					const isGenericAccount = (v: unknown): v is GenericAccount => true;
 					if (isGenericAccount(account)) {
 						return (account);
@@ -589,15 +603,32 @@ export async function applyBuilderPlanAsync<TSigner = GenericAccount>(
 					if (!operation.includeTarget) {
 						return (undefined);
 					}
-					if (!operation.targetAddress) {
-						throw (new Error('Builder plan requires targetAddress but none provided'));
+					const address = operation.targetAddress?.trim();
+					if (address) {
+						const account = Account.fromPublicKeyString(address);
+						const isGenericAccount = (v: unknown): v is GenericAccount => true;
+						if (isGenericAccount(account)) {
+							return (account);
+						}
+						return (undefined);
 					}
-					const account = Account.fromPublicKeyString(operation.targetAddress);
-					const isGenericAccount = (v: unknown): v is GenericAccount => true;
-					if (isGenericAccount(account)) {
-						return (account);
+
+					// Allow callers to reference the generated target in the plan context.
+					// This is needed for flows that create an identifier and then update its permissions.
+					if (state.target) {
+						try {
+							globalThis.console?.log?.('[builder-plan] updatePermissions using state.target', {
+								accountRef: operation.accountRef,
+								principalRef: operation.principalRef,
+								permissions: operation.permissions
+							});
+						} catch {
+							// ignore logging failures
+						}
+						return (state.target);
 					}
-					return (undefined);
+
+					throw (new Error('Builder plan requires targetAddress or generated target but none provided'));
 				})();
 
 				const resolvedMethod = (() => {

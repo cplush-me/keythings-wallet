@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, HardDrive, Loader2 } from 'lucide-react';
 import { Schema, Either, ParseResult } from 'effect';
 import { Button, Checkbox, Input } from '@keythings/extension-ui';
@@ -7,11 +7,11 @@ import { useMountedRef } from '~/lib/use-mounted-ref';
 import { sanitizeAndReportInput } from '~/lib/ui-security';
 import { createStorageAccount, estimateCreateStorageFee } from '~/lib/storage-creation';
 import { secureLogger } from '~/lib/secure-logger';
-import { PopupPageHeader } from './components/PopupPageHeader';
 import { formatTokenAmountWithCommas } from '~/lib/keeta-amount-utils';
 import { useBaseTokenInfo } from '~/lib/token-service';
 import { showToast } from '~/lib/ui-store';
 import ActionButton from './components/ActionButton';
+import { PopupPageHeader } from './components/PopupPageHeader';
 import './styles/pages/create-storage.css';
 
 const StoragePermissionSchema = Schema.Union(
@@ -283,22 +283,20 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 		</>
 	), [isSubmitting, formState.name, feeLoading, formattedFee]);
 
+	// Pass footer to parent if onFooterChange is provided
 	React.useEffect(() => {
 		if (onFooterChange) {
 			onFooterChange(footerContent);
 		}
 	}, [onFooterChange, footerContent]);
 
-	// Footer rendered internally
-
 	return (
-		<>
+		<div className="create-storage-page">
 			<PopupPageHeader
-				title="Create Storage"
-				subtitle="Provision a storage account using the KeetaNet SDK."
-				className="px-3"
+				title="Create Storage Account"
+				subtitle="Provision a storage account using the KeetaNet SDK"
 			/>
-			<form className="page-form px-3" id="createStorageForm" onSubmit={handleSubmit} noValidate>
+			<form className="page-form" id="createStorageForm" onSubmit={handleSubmit} noValidate>
 				{errors.form ? (
 					<div className="form-error" role="alert">
 						{errors.form}
@@ -349,13 +347,15 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 								key={permission.id}
 								className="permission-item"
 							>
-								<Checkbox
-									checked={selectedPermissions.includes(permission.id)}
-									onCheckedChange={(value) => togglePermission(permission.id, value)}
-									disabled={isSubmitting}
-									label={permission.label}
-									description={permission.description}
-								/>
+								<div className="checkbox-wrapper">
+									<Checkbox
+										checked={selectedPermissions.includes(permission.id)}
+										onCheckedChange={(value) => togglePermission(permission.id, value)}
+										disabled={isSubmitting}
+										label={permission.label}
+										description={permission.description}
+									/>
+								</div>
 							</div>
 						))}
 					</div>
@@ -367,13 +367,13 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 				</div>
 
 				{createdAddress ? (
-					<div className="journey-wallet-summary px-3" role="status" aria-live="polite" style={{ marginTop: 16 }}>
-						<div className="journey-wallet-address">
-							<CheckCircle2 size={16} className="mr-2" />
-							<span>Storage created:</span>
+					<div className="created-success" role="status" aria-live="polite">
+						<div className="success-header">
+							<CheckCircle2 size={16} className="success-icon" />
+							<span className="success-label">Storage created:</span>
 						</div>
-						<div className="journey-wallet-address">{createdAddress}</div>
-						<div className="token-card-actions" style={{ marginTop: 8 }}>
+						<div className="success-address">{createdAddress}</div>
+						<div className="success-actions">
 							<Button
 								type="button"
 								variant="surface"
@@ -404,7 +404,7 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 					</div>
 				) : null}
 			</form>
-		</>
+		</div>
 	);
 };
 
