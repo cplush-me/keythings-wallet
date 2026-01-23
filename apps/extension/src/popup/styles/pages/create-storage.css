@@ -5,17 +5,18 @@
     gap: 0;
     padding: 0;
     border: 1px solid var(--glass-border);
-    border-radius: 12px;
-    background: var(--glass-bg);
+    border-radius: var(--radius-md);
+    background: var(--glass-overlay);
     overflow: hidden;
+    margin-top: var(--spacing-xs);
 }
 
 .permission-item {
     display: flex;
     align-items: flex-start;
-    padding: 14px 16px;
+    padding: var(--spacing-md);
     border-bottom: 1px solid var(--glass-border);
-    transition: background-color 0.2s ease;
+    transition: background-color var(--anim-short) ease;
 }
 
 .permission-item:last-child {
@@ -23,26 +24,20 @@
 }
 
 .permission-item:hover {
-    background: var(--glass-highlight);
-}
-
-.permission-item label {
-    width: 100%;
-    margin: 0;
-    cursor: pointer;
+    background: var(--glass-surface);
 }
 
 .operation-fee-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 16px;
-    padding: 0 4px;
+    margin-bottom: var(--spacing-md);
+    padding: 0 var(--spacing-xs);
     font-size: var(--font-size-sm);
 }
 
 .operation-fee-label {
-    color: var(--muted-light);
+    color: var(--muted);
 }
 
 .operation-fee-value {

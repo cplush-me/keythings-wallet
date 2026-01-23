@@ -11,6 +11,12 @@ Security-first browser extension wallet. Optimize for safety over convenience.
 5. **No remote code**: no `eval`, `new Function`, remote script loading, or HTML injection; keep CSP strict.
 6. **Validate untrusted data**: use Effect Schema for all external data (RPC/API responses, user input, storage reads, messages).
 
+## Required Skill Usage (Effect TS Standard)
+
+- **Default requirement**: use the `effect-ts-keythings` skill for any TypeScript/TSX changes, especially Effect migrations, background/service-worker handlers, cross-context messaging, storage/network/crypto flows, or schema validation work.
+- **Only skip** when the task is clearly non-code or unrelated to Effect/TypeScript (e.g., copy edits, images).
+- **When in doubt**: assume the skill applies and follow its guidance.
+
 ## Build, Lint, and Test Commands
 
 ```bash

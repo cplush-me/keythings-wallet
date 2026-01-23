@@ -331,86 +331,87 @@ export const StorageUpdateMetadata: React.FC<StorageUpdateMetadataProps> = ({ st
 				<h1>Storage Details</h1>
 				<p>Update the name and description of your storage account</p>
 			</div>
-			{loading ? (
-				<div className="storage-loading-state">
-					<Loader2 size={24} className="animate-spin text-muted" />
-					<span className="text-muted">Loading storage details...</span>
-				</div>
-			) : (
-				<form className="page-form token-detail-form token-detail-edit-form" onSubmit={(e) => e.preventDefault()}>
-					<div className="token-detail-form-fields">
-						{/* Success Message */}
-						{successMessage && (
-							<Banner variant="success" className="mb-4">
-								{successMessage}
-							</Banner>
-						)}
+			<form className="page-form token-detail-form token-detail-edit-form" onSubmit={(e) => e.preventDefault()}>
+				<div className="token-detail-form-fields">
+					{/* Success Message */}
+					{successMessage && (
+						<Banner variant="success" className="mb-4">
+							{successMessage}
+						</Banner>
+					)}
 
-						{/* Form Error */}
-						{errors.form && (
-							<Banner variant="danger" className="mb-4">
-								{errors.form}
-							</Banner>
-						)}
+					{/* Form Error */}
+					{errors.form && (
+						<Banner variant="danger" className="mb-4">
+							{errors.form}
+						</Banner>
+					)}
 
-						{/* Name Field */}
-						<div className="token-detail-form-group">
-							<label className="token-detail-form-label" htmlFor="storageName">
-								Storage Name
-							</label>
-							<Input
-								id="storageName"
-								type="text"
-								placeholder="Enter a name for your storage"
-								value={name}
-								onChange={(e) => handleNameChange(e.target.value)}
-								disabled={savingInfo}
-								className={errors.name ? 'input-error-text' : ''}
-								maxLength={64}
-							/>
-							{errors.name && <span className="field-error">{errors.name}</span>}
+					{/* Loading Indicator */}
+					{loading && (
+						<div className="flex items-center justify-center gap-2 text-muted text-sm animate-pulse mb-4">
+							<Loader2 size={16} className="animate-spin" />
+							<span>Loading storage details...</span>
 						</div>
+					)}
 
-						{/* Description Field */}
-						<div className="token-detail-form-group">
-							<label className="token-detail-form-label" htmlFor="storageDescription">
-								Description
-								<span className="token-detail-input-hint">Optional</span>
-							</label>
-							<Input
-								id="storageDescription"
-								type="text"
-								placeholder="Describe the purpose of this storage"
-								value={description}
-								onChange={(e) => handleDescriptionChange(e.target.value)}
-								disabled={savingInfo}
-								className={errors.description ? 'input-error-text' : ''}
-								maxLength={280}
-							/>
-							{errors.description && <span className="field-error">{errors.description}</span>}
-						</div>
-
-						{/* Metadata Field */}
-						<div className="token-detail-form-group">
-							<label className="token-detail-form-label" htmlFor="storageMetadata">
-								Metadata
-								<span className="token-detail-input-hint">Optional, max 1024 chars</span>
-							</label>
-							<Textarea
-								id="storageMetadata"
-								className={`add-contact-textarea ${errors.metadata ? 'input-error-text' : ''}`}
-								placeholder="Additional structured metadata (JSON, etc.)"
-								value={metadata}
-								onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleMetadataChange(e.target.value)}
-								disabled={savingInfo}
-								rows={3}
-								maxLength={1024}
-							/>
-							{errors.metadata && <span className="field-error">{errors.metadata}</span>}
-						</div>
+					{/* Name Field */}
+					<div className="token-detail-form-group">
+						<label className="token-detail-form-label" htmlFor="storageName">
+							Storage Name
+						</label>
+						<Input
+							id="storageName"
+							type="text"
+							placeholder="Enter a name for your storage"
+							value={name}
+							onChange={(e) => handleNameChange(e.target.value)}
+							disabled={savingInfo}
+							className={errors.name ? 'input-error-text' : ''}
+							maxLength={64}
+						/>
+						{errors.name && <span className="field-error">{errors.name}</span>}
 					</div>
-				</form>
-			)}
+
+					{/* Description Field */}
+					<div className="token-detail-form-group">
+						<label className="token-detail-form-label" htmlFor="storageDescription">
+							Description
+							<span className="token-detail-input-hint">Optional</span>
+						</label>
+						<Input
+							id="storageDescription"
+							type="text"
+							placeholder="Describe the purpose of this storage"
+							value={description}
+							onChange={(e) => handleDescriptionChange(e.target.value)}
+							disabled={savingInfo}
+							className={errors.description ? 'input-error-text' : ''}
+							maxLength={280}
+						/>
+						{errors.description && <span className="field-error">{errors.description}</span>}
+					</div>
+
+					{/* Metadata Field */}
+					<div className="token-detail-form-group">
+						<label className="token-detail-form-label" htmlFor="storageMetadata">
+							Metadata
+							<span className="token-detail-input-hint">Optional, max 1024 chars</span>
+						</label>
+						<Textarea
+							id="storageMetadata"
+							className={`add-contact-textarea ${errors.metadata ? 'input-error-text' : ''}`}
+							placeholder="Additional structured metadata (JSON, etc.)"
+							value={metadata}
+							onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleMetadataChange(e.target.value)}
+							disabled={savingInfo}
+							rows={3}
+							maxLength={1024}
+						/>
+						{errors.metadata && <span className="field-error">{errors.metadata}</span>}
+					</div>
+				</div>
+			</form>
 		</PopupShellAction >
 	);
 };

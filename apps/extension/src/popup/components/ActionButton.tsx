@@ -1,16 +1,14 @@
 import React, { useEffect, useRef } from 'react';
 import { enforceActionButtonSecurity } from '~/lib/ui-security';
 import { cn } from '~/lib/utils';
-import { Button } from '@keythings/extension-ui';
+import { Button, type ButtonProps } from '@keythings/extension-ui';
 
-export type ActionButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
+export type ActionButtonProps = ButtonProps & {
 	label: string;
 	description?: string;
 	icon?: React.ReactNode;
-	variant?: 'primary' | 'surface' | 'ghost' | 'danger' | 'outline';
 	fullWidth?: boolean;
 	align?: 'center' | 'start';
-	size?: 'default' | 'compact';
 	layout?: 'row' | 'stacked';
 };
 
