@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, HardDrive, Loader2 } from 'lucide-react';
 import { Schema, Either, ParseResult } from 'effect';
-import { Button, Checkbox, Input } from '@keythings/extension-ui';
+import { Button, Input } from '@keythings/extension-ui';
+import { PremiumCheckbox } from './components/PremiumCheckbox';
 import { useUserClient } from '~/lib/use-user-client';
 import { useMountedRef } from '~/lib/use-mounted-ref';
 import { sanitizeAndReportInput } from '~/lib/ui-security';
@@ -313,6 +314,7 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 						placeholder="DEX Storage Account"
 						disabled={isSubmitting}
 						invalid={!!errors.name}
+						className="create-storage-input"
 					/>
 					{errors.name ? (
 						<p className="field-error" role="alert">
@@ -331,6 +333,7 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 						placeholder="Describe how this storage account will be used"
 						disabled={isSubmitting}
 						invalid={!!errors.description}
+						className="create-storage-input"
 					/>
 					{errors.description ? (
 						<p className="field-error" role="alert">
@@ -345,17 +348,15 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 						{PERMISSION_OPTIONS.map((permission) => (
 							<div
 								key={permission.id}
-								className="permission-item"
+								className="create-storage-permission-item"
 							>
-								<div className="checkbox-wrapper">
-									<Checkbox
-										checked={selectedPermissions.includes(permission.id)}
-										onCheckedChange={(value) => togglePermission(permission.id, value)}
-										disabled={isSubmitting}
-										label={permission.label}
-										description={permission.description}
-									/>
-								</div>
+								<PremiumCheckbox
+									checked={selectedPermissions.includes(permission.id)}
+									onCheckedChange={(value) => togglePermission(permission.id, value)}
+									disabled={isSubmitting}
+									label={permission.label}
+									description={permission.description}
+								/>
 							</div>
 						))}
 					</div>

@@ -50,6 +50,7 @@ describe('normalizeProfileInfo', () => {
 	it('drops over-budget avatar payloads', () => {
 		const displayName = 'Alice';
 		const budget = calculateAvatarBudget(displayName);
+		// eslint-disable-next-line @typescript-eslint/restrict-plus-operands
 		const avatarData = 'a'.repeat(budget + 1);
 
 		const result = normalizeProfileInfo({

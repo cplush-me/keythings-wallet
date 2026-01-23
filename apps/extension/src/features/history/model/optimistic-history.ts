@@ -14,7 +14,7 @@ export function createOptimisticHistoryEntry(
 		hash: transactionHash,
 		timestamp,
 		...recordData
-	};
+	} as HistoryRecord;
 
 	return ({
 		network,

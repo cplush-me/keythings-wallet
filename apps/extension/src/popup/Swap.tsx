@@ -78,6 +78,9 @@ const sanitizeAmount = (value: string): string => {
 	const combinedFractional = rest.join('');
 	const safeWhole = (whole || '0').replace(/^0+(?=\d)/, '') || '0';
 	if (combinedFractional.length === 0) {
+		if (rest.length > 0) {
+			return `${safeWhole}.`;
+		}
 		return safeWhole;
 	}
 

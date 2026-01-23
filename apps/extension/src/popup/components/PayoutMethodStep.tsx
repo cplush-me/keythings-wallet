@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronRight, Building2, Globe } from 'lucide-react';
+import '../styles/pages/payout-methods.css';
 
 export interface PayoutMethodData {
 	id: string;
@@ -27,11 +28,11 @@ export const PayoutMethodStep: React.FC<PayoutMethodStepProps> = ({
 		<button
 			key={method.id}
 			type="button"
-			className="token-card token-card--clickable send-payout-card"
+			className="send-payout-item"
 			onClick={() => onSelect(method)}
 			disabled={method.disabled}
 		>
-			<div className="token-card-icon" aria-hidden="true">
+			<div className="send-payout-item-icon" aria-hidden="true">
 				{method.iconUrl ? (
 					<img src={method.iconUrl} alt="" />
 				) : method.group === 'bank' ? (
@@ -41,14 +42,14 @@ export const PayoutMethodStep: React.FC<PayoutMethodStepProps> = ({
 				)}
 			</div>
 
-			<div className="token-card-meta">
-				<span className="token-card-name">{method.label}</span>
+			<div className="send-payout-item-meta">
+				<span className="send-payout-item-label">{method.label}</span>
 				{method.subtitle ? (
-					<span className="token-card-symbol">{method.subtitle}</span>
+					<span className="send-payout-item-subtitle">{method.subtitle}</span>
 				) : null}
 			</div>
 
-			<div className="token-card-amount" aria-hidden="true">
+			<div className="send-payout-item-arrow" aria-hidden="true">
 				<ChevronRight size={18} />
 			</div>
 		</button>
@@ -59,7 +60,7 @@ export const PayoutMethodStep: React.FC<PayoutMethodStepProps> = ({
 			{networks.length > 0 && (
 				<div className="send-payout-section">
 					<div className="send-payout-section-label">Network</div>
-					<div className="send-payout-list">
+					<div className="send-payout-list-grouped">
 						{networks.map(renderItem)}
 					</div>
 				</div>
@@ -68,7 +69,7 @@ export const PayoutMethodStep: React.FC<PayoutMethodStepProps> = ({
 			{banks.length > 0 && (
 				<div className="send-payout-section">
 					<div className="send-payout-section-label">Bank</div>
-					<div className="send-payout-list">
+					<div className="send-payout-list-grouped">
 						{banks.map(renderItem)}
 					</div>
 				</div>
