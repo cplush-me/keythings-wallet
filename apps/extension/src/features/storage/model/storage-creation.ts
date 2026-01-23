@@ -1,49 +1,54 @@
-import * as KeetaNet from '~/lib/platform/keetanet-client';
+import { Effect, Data } from 'effect';
+import type * as KeetaNet from '~/lib/platform/keetanet-client';
 import { applyBuilderPlanAsync, buildStorageCreateBundle } from '@keetanetwork/wallet-core';
 import { assertSignerAccount } from '~/lib/keeta-account-types';
 import { secureLogger } from '~/lib/secure-logger';
-import { safeParseJsonSimple } from '~/lib/safe-json';
 import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
 import type { StorageCreateParams } from './storage-types';
 
-const isRecord = (value: unknown): value is { [key: string]: unknown } =>
-	typeof value === 'object' && value !== null && !Array.isArray(value);
+/**
+ * Storage creation errors with semantic tags
+ */
+export class StorageError extends Data.TaggedError('StorageError')<{
+	operation: string;
+	message: string;
+	cause?: unknown;
+}> {}
 
-const normaliseErrorMessage = (error: unknown): string => {
+const getErrorMessage = (error: unknown): string => {
 	if (error instanceof Error && error.message) {
 		return (error.message);
 	}
-
 	if (typeof error === 'string' && error.trim().length > 0) {
 		return (error);
 	}
-
-	if (isRecord(error)) {
-		const maybeMessage = error.message;
-		if (typeof maybeMessage === 'string' && maybeMessage.trim().length > 0) {
-			return (maybeMessage);
-		}
-
-		const serialised = safeParseJsonSimple(JSON.stringify(error));
-		if (serialised) {
-			return (typeof serialised === 'string' ? serialised : JSON.stringify(serialised));
-		}
-	}
-
 	return ('Unknown error');
 };
 
-export async function createStorageAccount(
+/**
+ * Effect to create a storage account
+ */
+export const createStorageAccountEffect = (
 	client: KeetaNet.UserClient,
 	params: StorageCreateParams
-): Promise<string> {
-	if (!client) {
-		throw (new Error('A connected wallet is required to create storage accounts.'));
-	}
+): Effect.Effect<string, StorageError> =>
+	Effect.gen(function* () {
+		if (!client) {
+			return (yield* Effect.fail(new StorageError({
+				operation: 'createStorage',
+				message: 'A connected wallet is required to create storage accounts.'
+			})));
+		}
 
-	const signerAccount = assertSignerAccount(client.account);
+		const signerAccount = yield* Effect.try({
+			try: () => assertSignerAccount(client.account),
+			catch: (e) => new StorageError({
+				operation: 'createStorage',
+				message: getErrorMessage(e),
+				cause: e
+			})
+		});
 
-	try {
 		const builder = client.initBuilder();
 
 		const bundle = buildStorageCreateBundle({
@@ -53,14 +58,24 @@ export async function createStorageAccount(
 			permissions: params.permissions
 		});
 
-		const planState = await applyBuilderPlanAsync(builder, bundle.plan, {
-			account: signerAccount,
-			signer: signerAccount
+		const planState = yield* Effect.tryPromise({
+			try: () => applyBuilderPlanAsync(builder, bundle.plan, {
+				account: signerAccount,
+				signer: signerAccount
+			}),
+			catch: (e) => new StorageError({
+				operation: 'createStorage',
+				message: getErrorMessage(e),
+				cause: e
+			})
 		});
 
 		const storageAddress = normalizeAccountPublicKey(planState.target);
 		if (!storageAddress) {
-			throw (new Error('Unable to resolve storage account identifier.'));
+			return (yield* Effect.fail(new StorageError({
+				operation: 'createStorage',
+				message: 'Unable to resolve storage account identifier.'
+			})));
 		}
 
 		secureLogger.info('Storage create intent prepared', {
@@ -68,33 +83,53 @@ export async function createStorageAccount(
 			permissions: Array.from(bundle.intent.permissions)
 		});
 
-		await client.publishBuilder(builder);
+		yield* Effect.tryPromise({
+			try: () => client.publishBuilder(builder),
+			catch: (e) => {
+				const message = getErrorMessage(e);
+				secureLogger.error('Failed to create storage account via user client', { message });
+
+				if (message.includes('we have an existing vote for a successor') ||
+					message.includes('cannot vote for this block')) {
+					return (new StorageError({
+						operation: 'createStorage',
+						message: 'Voting Conflict Error: The network has conflicting votes. Please try again in a few moments.',
+						cause: e
+					}));
+				}
+
+				return (new StorageError({
+					operation: 'createStorage',
+					message: `Failed to create storage account: ${message}`,
+					cause: e
+				}));
+			}
+		});
 
 		return (storageAddress);
-	} catch (error) {
-		const message = normaliseErrorMessage(error);
-		secureLogger.error('Failed to create storage account via user client', { message });
+	});
 
-		if (message.includes('we have an existing vote for a successor') ||
-			message.includes('cannot vote for this block')) {
-			throw (new Error('Voting Conflict Error: The network has conflicting votes. Please try again in a few moments.'));
-		}
-
-		throw (new Error(`Failed to create storage account: ${message}`));
-	}
-}
-
-export async function estimateStorageCreationFee(
+/**
+ * Effect to estimate storage creation fee
+ */
+export const estimateStorageCreationFeeEffect = (
 	client: KeetaNet.UserClient,
 	params: StorageCreateParams
-): Promise<string> {
-	if (!client) {
-		return ('0');
-	}
+): Effect.Effect<string, StorageError> =>
+	Effect.gen(function* () {
+		if (!client) {
+			return ('0');
+		}
 
-	const signerAccount = assertSignerAccount(client.account);
+		const signerAccount = yield* Effect.try({
+			try: () => assertSignerAccount(client.account),
+			catch: (e) => new StorageError({
+				operation: 'estimateFee',
+				message: getErrorMessage(e),
+				cause: e
+			})
+		});
 
-	try {
 		const builder = client.initBuilder();
 
 		const bundle = buildStorageCreateBundle({
@@ -104,17 +139,22 @@ export async function estimateStorageCreationFee(
 			permissions: params.permissions
 		});
 
-		const planState = await applyBuilderPlanAsync(builder, bundle.plan, {
-			account: signerAccount,
-			signer: signerAccount
+		const planState = yield* Effect.tryPromise({
+			try: () => applyBuilderPlanAsync(builder, bundle.plan, {
+				account: signerAccount,
+				signer: signerAccount
+			}),
+			catch: (e) => new StorageError({
+				operation: 'estimateFee',
+				message: getErrorMessage(e),
+				cause: e
+			})
 		});
 
 		const storageAddress = normalizeAccountPublicKey(planState.target);
 		if (!storageAddress) {
 			return ('0');
 		}
-
-		KeetaNet.lib.Account.fromPublicKeyString(storageAddress);
 
 		const isWithFee = (v: unknown): v is { transaction: { fee: bigint | string }} =>
 			typeof v === 'object' && v !== null && 'transaction' in v;
@@ -124,9 +164,25 @@ export async function estimateStorageCreationFee(
 		}
 
 		return ('0');
-	} catch (error) {
-		const message = normaliseErrorMessage(error);
-		secureLogger.warn(`Failed to estimate storage creation fee: ${message}`);
-		return ('0');
-	}
+	}).pipe(
+		Effect.catchAll(() => Effect.succeed('0'))
+	);
+
+/**
+ * Legacy Promise-based wrappers for backward compatibility
+ */
+import { runUiEffect } from '~/lib/query-effect';
+
+export async function createStorageAccount(
+	client: KeetaNet.UserClient,
+	params: StorageCreateParams
+): Promise<string> {
+	return (await runUiEffect(createStorageAccountEffect(client, params)));
+}
+
+export async function estimateStorageCreationFee(
+	client: KeetaNet.UserClient,
+	params: StorageCreateParams
+): Promise<string> {
+	return (await runUiEffect(estimateStorageCreationFeeEffect(client, params)));
 }

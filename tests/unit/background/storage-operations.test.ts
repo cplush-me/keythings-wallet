@@ -20,17 +20,17 @@ vi.mock('~background/user-client-registry', () => ({
 
 vi.mock('@keetanetwork/wallet-core', async (importOriginal) => {
 	const actual: any = await importOriginal()
-	return {
+	return ({
 		...actual,
 		applyBuilderPlanAsync: vi.fn()
-	}
+	})
 })
 
 import { applyBuilderPlanAsync } from '@keetanetwork/wallet-core'
 
 describe('storage account operations', () => {
 	const mockUserClient = {
-		account: { publicKeyString: { get: () => 'keeta_signer' } },
+		account: { publicKeyString: { get: () => 'keeta_signer' }},
 		initBuilder: vi.fn(),
 		publishBuilder: vi.fn(),
 		state: vi.fn(),
@@ -54,10 +54,10 @@ describe('storage account operations', () => {
 		})
 		mockUserClient.initBuilder.mockReturnValue(mockBuilder)
 		;(applyBuilderPlanAsync as any).mockResolvedValue({
-			target: { publicKeyString: { get: () => 'keeta_new_storage' } }
+			target: { publicKeyString: { get: () => 'keeta_new_storage' }}
 		})
 		mockBuilder.computeBlocks.mockResolvedValue({ blocks: [] })
-		mockUserClient.publishBuilder.mockResolvedValue({ 
+		mockUserClient.publishBuilder.mockResolvedValue({
 			status: 'published',
 			blocks: [{ hash: 'keeta_tx_hash' }]
 		})
@@ -99,7 +99,7 @@ describe('storage account operations', () => {
 	})
 
 	it('rejects execution without successful preview', async () => {
-		const params = { 
+		const params = {
 			name: 'Fail',
 			description: '',
 			metadata: '',
@@ -107,10 +107,8 @@ describe('storage account operations', () => {
 		}
 		const invalidPreview: any = { success: false }
 
-		const result = await createStorageAsync(params, invalidPreview, true)
-		expect(result.success).toBe(false)
-		if (!result.success) {
-			expect(result.error).toContain('preview must succeed')
-		}
+		await expect(createStorageAsync(params, invalidPreview, true)).rejects.toThrow(
+			'Storage creation preview must succeed before execution'
+		)
 	})
 })

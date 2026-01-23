@@ -59,7 +59,46 @@ const validateCreateStorageParams = (params: unknown): Effect.Effect<CreateStora
 				message: 'Invalid createStorage parameters'
 			})))
 		}
-		return (decoded.right)
+
+		const validatedParams = decoded.right
+
+		if (!validatedParams.name || typeof validatedParams.name !== 'string' || validatedParams.name.trim().length === 0) {
+			return (yield* Effect.fail(new StorageHandlerError({
+				operation: 'validateCreateStorageParams',
+				message: 'Storage name is required'
+			})))
+		}
+
+		if (validatedParams.description && typeof validatedParams.description !== 'string') {
+			return (yield* Effect.fail(new StorageHandlerError({
+				operation: 'validateCreateStorageParams',
+				message: 'Description must be a string'
+			})))
+		}
+
+		if (validatedParams.metadata && typeof validatedParams.metadata !== 'string') {
+			return (yield* Effect.fail(new StorageHandlerError({
+				operation: 'validateCreateStorageParams',
+				message: 'Metadata must be a string'
+			})))
+		}
+
+		if (!Array.isArray(validatedParams.permissions)) {
+			return (yield* Effect.fail(new StorageHandlerError({
+				operation: 'validateCreateStorageParams',
+				message: 'Permissions must be an array'
+			})))
+		}
+
+		const hasInvalidPermission = validatedParams.permissions.some((p) => typeof p !== 'string')
+		if (hasInvalidPermission) {
+			return (yield* Effect.fail(new StorageHandlerError({
+				operation: 'validateCreateStorageParams',
+				message: 'All permissions must be strings'
+			})))
+		}
+
+		return (validatedParams)
 	})
 
 const getUserClientEffect = (): Effect.Effect<{
@@ -193,10 +232,18 @@ const createStoragePreviewEffect = (
 		const serializedBlocks = blocksRaw.map((block) => serializeBlock(block))
 		const targetAddress = normalizeAccountPublicKey(planState.target) ?? undefined
 
+		const isWithFee = (v: unknown): v is { transaction: { fee: bigint | string }} =>
+			typeof v === 'object' && v !== null && 'transaction' in v
+
+		const estimatedFees = isWithFee(builder) && builder.transaction?.fee
+			? builder.transaction.fee.toString()
+			: undefined
+
 		return ({
 			blocks: serializedBlocks,
 			success: true,
-			targetAddress
+			targetAddress,
+			estimatedFees
 		})
 	}).pipe(
 		Effect.mapError((error) =>

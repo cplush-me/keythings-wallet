@@ -130,6 +130,15 @@ const PendingSignMessageRequestSchema = Schema.extend(
 	})
 );
 
+const PendingSignBlockRequestSchema = Schema.extend(
+	PendingRequestBaseSchema,
+	Schema.Struct({
+		requestType: Schema.Literal('signBlock'),
+		message: Schema.String,
+		blockData: Schema.Unknown
+	})
+);
+
 const PendingSendTokensRequestSchema = Schema.extend(
 	PendingRequestBaseSchema,
 	Schema.Struct({
@@ -233,6 +242,7 @@ const PendingBuilderPublishRequestSchema = Schema.extend(
 export const PendingDappRequestSchema = Schema.Union(
 	PendingTransactionRequestSchema,
 	PendingSignMessageRequestSchema,
+	PendingSignBlockRequestSchema,
 	PendingSendTokensRequestSchema,
 	PendingReceiveTokensRequestSchema,
 	PendingCreateTokenRequestSchema,

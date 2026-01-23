@@ -56,3 +56,7 @@ export {
 export {
 	signBlockAsync
 } from './transaction-signers-block';
+export {
+	signMessageAsync,
+	signAndSendTransactionAsync
+} from './transaction-signers-effect';
