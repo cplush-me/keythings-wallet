@@ -42,6 +42,7 @@ import type {
 	PendingSetInfoRequest,
 	PendingSwitchNetworkRequest,
 	PendingSignMessageRequest,
+	PendingSignBlockRequest,
 	PendingTransactionRequest,
 	PendingUpdatePermissionsRequest
 } from '../types/dapp-requests';
@@ -55,6 +56,7 @@ import {
 	MAX_DECIMAL_PRECISION,
 	MAX_SAFE_AMOUNT,
 	MAX_TX_DATA_LENGTH,
+	MAX_MESSAGE_LENGTH,
 	MIN_SAFE_AMOUNT,
 	MIN_ADDRESS_LENGTH,
 	MAX_ADDRESS_LENGTH,
@@ -67,7 +69,7 @@ import {
 } from '../lib/input-validation';
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
 import { secureLogger } from '../lib/secure-logger';
-import { safeSerialize } from '../lib/safe-json';
+import { safeSerialize, safeParseJsonSimple } from '../lib/safe-json';
 import {
 	extractDecimalsAndFieldTypeFromMetadata,
 	getTokenDisplayName,
@@ -89,7 +91,13 @@ import {
 } from '../lib/secure-store';
 import { applyBuilderPlan, applyBuilderPlanAsync, buildSendBundle, buildTokenSupplyDeltaBundle, quoteBuilderFee, resolveSendPlanAccounts, type PermissionFlagNames } from '@keetanetwork/wallet-core';
 import { runBackgroundEffect } from './effect-runtime';
-import { previewSetInfoAsync, setInfoAsync } from './handlers/keeta-provider'
+import {
+	previewSetInfoAsync,
+	setInfoAsync,
+	previewCreateStorageAsync,
+	createStorageAsync,
+	signBlockAsync
+} from './handlers/keeta-provider'
 import {
 	getPendingDappRequest as fetchPendingDappRequest,
 	initializePendingDappRequestStore,
@@ -1087,6 +1095,7 @@ type ConnectedOriginInfo = {
 type PendingRequestInput =
 	| Omit<PendingTransactionRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
 	| Omit<PendingSignMessageRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
+	| Omit<PendingSignBlockRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
 	| Omit<PendingSendTokensRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
 	| Omit<PendingReceiveTokensRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
 	| Omit<PendingCreateTokenRequest, 'id' | 'createdAt' | 'origin' | 'pageUrl'>
@@ -1412,6 +1421,28 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
 				requestType: 'signMessage',
 				message
 			} satisfies PendingSignMessageRequest);
+		}
+
+		case 'signBlock': {
+			const message = typeof value.message === 'string' ? value.message : null;
+			if (!message) {
+				return (null);
+			}
+
+			const blockData = Reflect.get(value, 'blockData');
+			if (!blockData) {
+				return (null);
+			}
+
+			return ({
+				id,
+				origin,
+				pageUrl,
+				createdAt,
+				requestType: 'signBlock',
+				message,
+				blockData
+			} satisfies PendingSignBlockRequest);
 		}
 
 		case 'sendTokens': {
@@ -2167,6 +2198,14 @@ class WalletProviderHandler {
 					requestType: 'signMessage',
 					message: request.message
 				} satisfies PendingSignMessageRequest;
+				break;
+			case 'signBlock':
+				created = {
+					...baseRequest,
+					requestType: 'signBlock',
+					message: request.message,
+					blockData: request.blockData
+				} satisfies PendingSignBlockRequest;
 				break;
 			case 'sendTokens':
 				created = {
@@ -3733,6 +3772,53 @@ class WalletProviderHandler {
 		return (signatureHex);
 	}
 
+	private async executeApprovedSignBlock(request: PendingSignBlockRequest): Promise<string> {
+		const signature = await signBlockAsync(request.blockData)
+		if (typeof signature !== 'string' || signature.trim().length === 0) {
+			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Unable to generate block signature'))
+		}
+		return (signature)
+	}
+
+	private buildBlockSigningSummary(payload: unknown): { message: string; blockData: unknown } {
+		let message = 'Block signing request'
+		let sanitized: unknown = null
+		try {
+			const serialized = JSON.stringify(payload, (_key, value) => {
+				if (typeof value === 'bigint') {
+					return (value.toString())
+				}
+				if (value instanceof Uint8Array) {
+					return (Array.from(value))
+				}
+				if (value instanceof ArrayBuffer) {
+					return (Array.from(new Uint8Array(value)))
+				}
+				return (value)
+			}, 2)
+			if (!serialized) {
+				throw (new Error('Empty payload'))
+			}
+			const parsed = safeParseJsonSimple(serialized)
+			if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+				throw (new Error('Unable to parse payload'))
+			}
+			message = serialized
+			sanitized = parsed
+		} catch {
+			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Unable to serialize block payload'))
+		}
+
+		if (message.length > MAX_MESSAGE_LENGTH) {
+			message = `${message.slice(0, Math.max(MAX_MESSAGE_LENGTH - 3, 0))}...`
+		}
+
+		return ({
+			message,
+			blockData: sanitized
+		})
+	}
+
 	private async executeApprovedTransfer(params: {
 		to: string;
 		amount: string;
@@ -3796,6 +3882,30 @@ class WalletProviderHandler {
 		}
 
 		return (result.transactionHash ?? 'pending')
+	}
+
+	private async executeApprovedCreateStorage(request: PendingCreateStorageAccountRequest): Promise<string> {
+		const params = {
+			name: request.name,
+			description: request.description,
+			metadata: request.metadata,
+			permissions: request.permissions
+		}
+
+		const preview = await previewCreateStorageAsync(params)
+		if (!preview.success) {
+			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Unable to preview storage creation'))
+		}
+
+		const result = await createStorageAsync(params, preview, true)
+		if (!result.success) {
+			const message = typeof result.error === 'string' && result.error.trim().length > 0
+				? result.error
+				: 'Unable to create storage account'
+			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, message))
+		}
+
+		return (result.targetAddress ?? result.transactionHash ?? 'pending')
 	}
 
 	private async handleRequestDecision(
@@ -3862,6 +3972,8 @@ class WalletProviderHandler {
 				let result: string;
 				if (request.requestType === 'signMessage') {
 					result = await this.executeApprovedSignMessage(request.origin, request.message);
+				} else if (request.requestType === 'signBlock') {
+					result = await this.executeApprovedSignBlock(request);
 				} else if (request.requestType === 'transaction') {
 					result = await this.executeApprovedTransfer({
 						to: request.transaction.to,
@@ -3877,6 +3989,8 @@ class WalletProviderHandler {
 					});
 				} else if (request.requestType === 'setInfo') {
 					result = await this.executeApprovedSetInfo(request);
+				} else if (request.requestType === 'createStorageAccount') {
+					result = await this.executeApprovedCreateStorage(request);
 				} else {
 					result = this.extractRequestResultValue(request, payload);
 				}
@@ -4082,9 +4196,7 @@ class WalletProviderHandler {
 					const capabilityToken = this.extractCapabilityToken(params[1]);
 					await this.requireCapabilityToken(origin, 'sign', capabilityToken);
 
-					// Serialize block to JSON string and sign it
-					const blockString = JSON.stringify(blockData);
-					return ({ id: message.id, result: await this.signMessage(blockString, origin, pageUrl) });
+					return ({ id: message.id, result: await this.signBlock(blockData, origin, pageUrl) });
 				}
 
 				case 'keeta_requestCapabilities': {
@@ -5556,6 +5668,31 @@ class WalletProviderHandler {
 				throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, error.message));
 			}
 			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Unable to process signature request'));
+		}
+	}
+
+	private async signBlock(blockData: unknown, origin: string, pageUrl: string | null): Promise<string> {
+		const summary = this.buildBlockSigningSummary(blockData)
+		const request = await this.addPendingDappRequest(origin, pageUrl, {
+			requestType: 'signBlock',
+			message: summary.message,
+			blockData: summary.blockData
+		})
+
+		try {
+			const lockedState = await this.getWalletLockedState()
+			await this.openWalletWindow(lockedState === true)
+			await this.waitForWalletUnlock()
+			return (await this.waitForRequestCompletion(request.id))
+		} catch (error) {
+			await this.removePendingDappRequest(request.id)
+			if (isSerializedError(error)) {
+				throw (error)
+			}
+			if (error instanceof Error) {
+				throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, error.message))
+			}
+			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Unable to process block signature request'))
 		}
 	}
 

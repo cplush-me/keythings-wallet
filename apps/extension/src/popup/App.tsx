@@ -235,7 +235,11 @@ const AppContent: React.FC = () => {
 
 	const handleSignMessageDecision = useCallback(
 		async (decision: ApprovalDecision) => {
-			if (!pendingRequest || pendingRequest.requestType !== 'signMessage' || isProcessingRequest) {
+			if (
+				!pendingRequest ||
+				(pendingRequest.requestType !== 'signMessage' && pendingRequest.requestType !== 'signBlock') ||
+				isProcessingRequest
+			) {
 				return;
 			}
 
@@ -356,19 +360,7 @@ const AppContent: React.FC = () => {
 			setIsProcessingRequest(true);
 
 			try {
-				if (!userClient) {
-					throw new Error('Unlock your wallet to create storage accounts.');
-				}
-
-				const storageAddress = await createStorageAccount({
-					client: userClient,
-					name: pendingRequest.name,
-					description: pendingRequest.description,
-					metadata: pendingRequest.metadata,
-					permissions: pendingRequest.permissions
-				});
-
-				await respondRequest(pendingRequest.id, 'approve', storageAddress);
+				await respondRequest(pendingRequest.id, 'approve');
 			} catch (error) {
 				const message =
 					error instanceof Error && error.message ? error.message : 'Failed to create storage account';
@@ -870,7 +862,7 @@ const AppContent: React.FC = () => {
 		);
 	}
 
-	if (pendingRequest?.requestType === 'signMessage') {
+	if (pendingRequest?.requestType === 'signMessage' || pendingRequest?.requestType === 'signBlock') {
 		const queueIndex = requestQueueIndex >= 0 ? requestQueueIndex : 0;
 		return (
 			<div className={`popup-root ${isSidePanel ? 'side-panel-mode' : ''}`}>
