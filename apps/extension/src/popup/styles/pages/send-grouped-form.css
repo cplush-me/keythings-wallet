@@ -175,3 +175,95 @@
     display: flex;
     flex-direction: column;
 }
+
+/* Split rows in grouped cards */
+.send-form-grouped-row--split {
+    flex-direction: row !important;
+    gap: 0 !important;
+    padding: 0 !important;
+}
+
+.send-form-grouped-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: var(--spacing-sm) var(--spacing-md);
+    min-width: 0;
+}
+
+.send-form-grouped-col:not(:last-child) {
+    border-right: 1px solid var(--glass-border);
+}
+
+.send-form-grouped-col .send-form-label {
+    margin-bottom: 4px;
+}
+
+.send-form-grouped-col--short {
+    flex: 0 0 100px !important;
+}
+
+.send-form-access-toggle {
+    display: flex !important;
+    width: 100%;
+    height: 34px !important;
+    background: var(--surface-veil) !important;
+    border-radius: 99px !important;
+    padding: 2px !important;
+    position: relative;
+    border: none !important;
+    margin-top: 6px;
+    overflow: hidden;
+}
+
+.send-form-access-toggle .toggle-button {
+    flex: 1;
+    height: 100%;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    border-radius: 99px;
+    transition: color var(--anim-short) ease;
+    z-index: 2;
+    background: transparent !important;
+}
+
+.send-form-access-toggle .toggle-background {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    width: calc(50% - 2px) !important;
+    border-radius: 99px;
+    background: var(--accent) !important;
+    box-shadow: 0 2px 8px var(--accent-muted);
+    transition: transform var(--anim-short) cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 1;
+}
+
+.send-form-access-toggle .toggle-active {
+    color: white !important;
+}
+
+.send-form-access-toggle .toggle-left {
+    transform: translateX(0);
+    left: 2px;
+    right: auto;
+}
+
+.send-form-access-toggle .toggle-right {
+    transform: translateX(100%);
+    left: 2px;
+    right: auto;
+}
+
+.send-form-access-hint {
+    font-size: var(--font-size-2xs);
+    color: var(--muted);
+    margin-top: 8px;
+    padding: 0 4px;
+    display: block;
+    line-height: 1.4;
+}
