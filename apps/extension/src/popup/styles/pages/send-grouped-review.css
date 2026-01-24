@@ -121,3 +121,19 @@
 .send-review-value--success {
     color: var(--success);
 }
+
+.send-review-error-inline {
+    padding: 0 var(--page-padding-inline);
+}
+
+.send-review-amount-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.send-review-amount-fallback {
+    width: 32px;
+    height: 32px;
+}

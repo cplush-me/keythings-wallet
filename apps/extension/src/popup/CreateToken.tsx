@@ -16,6 +16,7 @@ import AutoFitText from "./components/AutoFitText";
 import { secureLogger } from "~/lib/secure-logger";
 import { convertImageSmart, getIconUrlFromResult } from "~/lib/image-to-svg";
 import { PopupPageHeader } from "./components/PopupPageHeader";
+import { ReviewAddressDisplay } from "./components/ReviewAddressDisplay";
 import {
 	buildMetadataWithIcon,
 	calculateIconBudget,
@@ -27,6 +28,8 @@ import { formatTokenAmountWithCommas } from "~/lib/keeta-amount-utils";
 import { useBaseTokenInfo } from "~/lib/token-service";
 import { shallow } from "zustand/vanilla/shallow";
 import { showToast } from "~/lib/ui-store";
+import "./styles/pages/send-grouped-form.css";
+import "./styles/pages/send-grouped-review.css";
 
 type TokenCreationMetadataDraft = TokenMetadataV2;
 
@@ -874,27 +877,21 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 						title="Create Token"
 						subtitle="Define supply, precision and access controls"
 					/>
+
 					<div className="token-form-fields">
-						{/* Upload Preview Row - Integrated Design */}
+						{/* Upload Preview Row */}
 						<div className="upload-preview-row">
 							<div className="upload-preview-container">
-								{/* Clickable Icon Circle */}
 								<button
 									type="button"
 									className="icon-circle icon-circle--clickable"
 									onClick={handleImageButtonClick}
 									disabled={tokenLoading}
-									aria-label={
-										uploadedImage ? "Delete token icon" : "Upload token icon"
-									}
+									aria-label={uploadedImage ? "Delete token icon" : "Upload token icon"}
 								>
 									{uploadedImage ? (
 										<>
-											<img
-												src={uploadedImage}
-												alt="Token icon preview"
-												className="uploaded-image"
-											/>
+											<img src={uploadedImage} alt="Token icon preview" className="uploaded-image" />
 											<div className="icon-circle-overlay">
 												<Trash2 size={24} />
 											</div>
@@ -905,8 +902,6 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 										</div>
 									)}
 								</button>
-
-								{/* Hidden file input */}
 								<input
 									ref={fileInputRef}
 									type="file"
@@ -916,113 +911,76 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 									className="hidden-file-input"
 									aria-label="Token icon image upload"
 								/>
+								<p className="upload-hint">SVG recommended. Max 5MB.</p>
+								{tokenImageError && <div className="upload-error" role="alert">{tokenImageError}</div>}
 							</div>
-
-							{/* Token Image Upload/Remove Button */}
-							<div className="upload-actions">
-								<p className="upload-hint">
-									SVG recommended. Max 5MB.
-								</p>
-							</div>
-
-							{/* Upload error message */}
-							{tokenImageError && (
-								<div className="upload-error" role="alert">
-									{tokenImageError}
-								</div>
-							)}
 						</div>
 
-						{/* Token Details Fields */}
-						<div className="token-details-grid">
-							{/* Token Name and Ticker Row */}
-							<div className="create-token-row">
-								{/* Token Name */}
-								<div className="token-detail-field create-token-field--name">
-									<h3 className="send-section-title">Token Name</h3>
-									<div className={`tip-input-wrapper ${errors.name ? "input-error" : ""}`}>
-										<input
-											type="text"
-											value={tokenName}
-											onChange={(e) => {
-												setTokenName(e.target.value);
-												clearFieldError("name");
-											}}
-											maxLength={32}
-											disabled={tokenLoading}
-											placeholder="Keeta Demo Token"
-											className={`tip-input ${errors.name ? "input-error-text" : ""}`}
-										/>
-									</div>
+						{/* Standardized Grouped Card for Metadata */}
+						<div className="send-form-grouped-card">
+							{/* Name & Ticker Split Row */}
+							<div className="send-form-grouped-row send-form-grouped-row--split">
+								<div className="send-form-grouped-col">
+									<div className="send-form-label">Token Name</div>
+									<input
+										type="text"
+										className="send-form-grouped-input"
+										value={tokenName}
+										onChange={(e) => {
+											setTokenName(e.target.value);
+											clearFieldError("name");
+										}}
+										maxLength={32}
+										disabled={tokenLoading}
+										placeholder="Keeta Demo Token"
+									/>
 									{errors.name && <p className="field-error">{errors.name}</p>}
 								</div>
-
-								{/* Token Ticker */}
-								<div className="token-detail-field create-token-field--symbol">
-									<h3 className="send-section-title">Ticker</h3>
-									<div className={`tip-input-wrapper ${errors.ticker ? "input-error" : ""}`}>
-										<input
-											type="text"
-											value={tokenTicker}
-											onChange={(e) => {
-												const value = e.target.value.toUpperCase();
-												const filteredValue = value.replace(/[^A-Z0-9]/g, "");
-												if (filteredValue !== tokenTicker) {
-													setTokenTicker(filteredValue);
-												}
-												clearFieldError("ticker");
-											}}
-											maxLength={4}
-											disabled={tokenLoading}
-											placeholder="DEMO"
-											className={`tip-input ${errors.ticker ? "input-error-text" : ""}`}
-										/>
-									</div>
-									{errors.ticker && (
-										<p className="field-error">{errors.ticker}</p>
-									)}
+								<div className="send-form-grouped-col send-form-grouped-col--short">
+									<div className="send-form-label">Ticker</div>
+									<input
+										type="text"
+										className="send-form-grouped-input"
+										value={tokenTicker}
+										onChange={(e) => {
+											const value = e.target.value.toUpperCase();
+											const filteredValue = value.replace(/[^A-Z0-9]/g, "");
+											if (filteredValue !== tokenTicker) setTokenTicker(filteredValue);
+											clearFieldError("ticker");
+										}}
+										maxLength={4}
+										disabled={tokenLoading}
+										placeholder="DEMO"
+									/>
+									{errors.ticker && <p className="field-error">{errors.ticker}</p>}
 								</div>
 							</div>
-						</div>
 
-						{/* Supply and Decimals Row */}
-						<div className="create-token-row">
-							{/* Supply Field */}
-							<div className="token-detail-field create-token-field--supply">
-								<h3 className="send-section-title">Initial Supply</h3>
-								<div
-									className={`tip-input-wrapper ${errors.supply ? "input-error" : ""}`}
-								>
+							{/* Supply & Decimals Split Row */}
+							<div className="send-form-grouped-row send-form-grouped-row--split">
+								<div className="send-form-grouped-col">
+									<div className="send-form-label">Initial Supply</div>
 									<input
 										type="text"
 										inputMode="decimal"
+										className="send-form-grouped-input"
 										value={tokenSupply.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
 										onChange={(e) => {
-											const rawValue = e.target.value
-												.replace(/,/g, "")
-												.replace(/[^0-9.]/g, "");
+											const rawValue = e.target.value.replace(/,/g, "").replace(/[^0-9.]/g, "");
 											setTokenSupply(rawValue);
 											clearFieldError("supply");
 										}}
 										disabled={tokenLoading}
 										placeholder="Amount"
-										className={`tip-input ${errors.supply ? "input-error-text" : ""}`}
 									/>
+									{errors.supply && <p className="field-error">{errors.supply}</p>}
 								</div>
-								{errors.supply && (
-									<p className="field-error">{errors.supply}</p>
-								)}
-							</div>
-
-							{/* Decimals Field */}
-							<div className="token-detail-field create-token-field--decimals">
-								<h3 className="send-section-title">Decimals</h3>
-								<div
-									className={`tip-input-wrapper ${errors.decimals ? "input-error" : ""}`}
-								>
+								<div className="send-form-grouped-col send-form-grouped-col--short">
+									<div className="send-form-label">Decimals</div>
 									<input
 										type="text"
 										inputMode="numeric"
+										className="send-form-grouped-input"
 										value={tokenDecimals}
 										onChange={(e) => {
 											const val = e.target.value.replace(/[^0-9]/g, "");
@@ -1031,49 +989,48 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 										}}
 										disabled={tokenLoading}
 										placeholder="9"
-										className={`tip-input ${errors.decimals ? "input-error-text" : ""}`}
 									/>
+									{errors.decimals && <p className="field-error">{errors.decimals}</p>}
 								</div>
-								{errors.decimals && (
-									<p className="field-error">{errors.decimals}</p>
-								)}
+							</div>
+
+							{/* Access Mode Row */}
+							<div className="send-form-grouped-row">
+								<div className="send-form-label">
+									<span>Access Mode</span>
+								</div>
+								<div className="access-mode-toggle send-form-access-toggle">
+									<div className={`toggle-background ${tokenAccess === "private" ? "toggle-left" : "toggle-right"}`} />
+									<Button
+										type="button"
+										onClick={() => setTokenAccess("private")}
+										disabled={tokenLoading}
+										className={`toggle-button ${tokenAccess === "private" ? "toggle-active" : "toggle-inactive"}`}
+										variant="ghost"
+									>
+										<LockKeyhole size={14} />
+										<span>Private</span>
+									</Button>
+									<Button
+										type="button"
+										onClick={() => setTokenAccess("public")}
+										disabled={tokenLoading}
+										className={`toggle-button ${tokenAccess === "public" ? "toggle-active" : "toggle-inactive"}`}
+										variant="ghost"
+									>
+										<Eye size={14} />
+										<span>Public</span>
+									</Button>
+								</div>
+								<span className="send-form-access-hint">
+									{tokenAccess === "private"
+										? "Only you can mint and distribute this token initially."
+										: "Anyone can view and interact with this token on the network."}
+								</span>
 							</div>
 						</div>
 
-						{/* Access Mode */}
-						<div className="access-mode-section">
-							<h3 className="send-section-title">Access Mode</h3>
-							<div className="access-mode-toggle">
-								<div
-									className={`toggle-background ${tokenAccess === "private" ? "toggle-left" : "toggle-right"}`}
-								/>
-								<Button
-									type="button"
-									onClick={() => setTokenAccess("private")}
-									disabled={tokenLoading}
-									className={`toggle-button ${tokenAccess === "private" ? "toggle-active" : "toggle-inactive"}`}
-									variant="surface"
-								>
-									Private
-								</Button>
-								<Button
-									type="button"
-									onClick={() => setTokenAccess("public")}
-									disabled={tokenLoading}
-									className={`toggle-button ${tokenAccess === "public" ? "toggle-active" : "toggle-inactive"}`}
-									variant="surface"
-								>
-									Public
-								</Button>
-							</div>
-						</div>
-
-						<div
-							className="send-form-error"
-							role="alert"
-							aria-live="polite"
-							aria-atomic="true"
-						>
+						<div className="send-form-error" role="alert" aria-live="polite">
 							{errors.form ?? ""}
 						</div>
 					</div>
@@ -1088,85 +1045,79 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 						title="Review Token"
 						subtitle="Review token details before creating"
 					/>
-					<div className="send-review-container">
-						<section className="send-review-section">
-							<div className="send-review-list">
-								<div className="send-review-list-item">
-									<span className="send-review-label">Owner</span>
-									<div className="send-review-value-group">
-										<span className="send-review-value">{walletName}</span>
-										<div className="send-review-address">
-											<Wallet size={14} className="wallet-icon" />
-											<span className="send-review-subvalue">
-												{accountAddress ? shortAddress(accountAddress) : "Not connected"}
-											</span>
-										</div>
-									</div>
-								</div>
-
-								<div className="send-review-list-item">
-									<span className="send-review-label">Token Name</span>
-									<div className="send-review-value-group">
-										<AutoFitText className="send-review-value send-review-value--name">
-											{reviewData.name}
-										</AutoFitText>
-									</div>
-								</div>
-
-								<div className="send-review-list-item">
-									<span className="send-review-label">Ticker</span>
-									<div className="send-review-value-group">
-										<span className="send-review-value send-review-value--number">{reviewData.ticker}</span>
-									</div>
-								</div>
-
-								<div className="send-review-list-item">
-									<span className="send-review-label">Supply</span>
-									<div className="send-review-value-group">
-										<span className="send-review-value send-review-value--number">{reviewData.supply}</span>
-									</div>
-								</div>
-
-								<div className="send-review-list-item">
-									<span className="send-review-label">Decimals</span>
-									<div className="send-review-value-group">
-										<span className="send-review-value">{reviewData.decimals}</span>
-									</div>
-								</div>
-
-								<div className="send-review-list-item">
-									<span className="send-review-label">Access</span>
-									<div className="send-review-value-group">
-										<span className="send-review-value">
-											{reviewData.access === "private" ? "Private (restricted)" : "Public"}
-										</span>
-									</div>
-								</div>
-
-								<div className="send-review-list-item">
-									<span className="send-review-label">Icon</span>
-									<div className="send-review-value-group">
-										<div className="send-review-token-horizontal">
-											<div className="send-review-token-icon">
-												{reviewData.iconPreview ? (
-													<img src={reviewData.iconPreview} alt="Token icon preview" />
-												) : (
-													<div className="send-review-token" aria-hidden="true">
-														{reviewData.ticker.slice(0, 2).toUpperCase()}
-													</div>
-												)}
-											</div>
-										</div>
-									</div>
+					<div className="send-review-grouped-card">
+						{/* Owner Row */}
+						<div className="send-review-grouped-row">
+							<div className="send-review-grouped-label">
+								<Wallet size={14} />
+								<span>Owner</span>
+							</div>
+							<div className="send-review-grouped-content">
+								<div className="send-review-address-box">
+									<ReviewAddressDisplay
+										client={client ?? null}
+										address={accountAddress}
+										fallbackName={walletName}
+										network="keeta"
+									/>
 								</div>
 							</div>
-						</section>
-						{errors.form ? (
-							<p className="field-error" role="alert" aria-live="polite">
-								{errors.form}
-							</p>
-						) : null}
+						</div>
+
+						{/* Token Details */}
+						<div className="send-review-grouped-row">
+							<div className="send-review-grouped-label">
+								<Sparkles size={14} />
+								<span>Token</span>
+							</div>
+							<div className="send-review-grouped-content">
+								<span className="send-review-grouped-value">{reviewData.name}</span>
+								<span className="send-review-grouped-subvalue">{reviewData.ticker} · {reviewData.decimals} Decimals</span>
+							</div>
+						</div>
+
+						{/* Supply Row */}
+						<div className="send-review-grouped-row">
+							<div className="send-review-grouped-label">
+								<CheckCircle2 size={14} />
+								<span>Initial Supply</span>
+							</div>
+							<div className="send-review-grouped-content">
+								<div className="send-review-grouped-value send-review-amount">
+									{reviewData.supply}
+									<span className="send-review-token-pill">
+										{reviewData.ticker}
+										{reviewData.iconPreview ? (
+											<img src={reviewData.iconPreview} alt="" className="send-review-amount-icon" />
+										) : (
+											<div className="send-review-fallback-icon send-review-amount-fallback">
+												{reviewData.ticker.slice(0, 2).toUpperCase()}
+											</div>
+										)}
+									</span>
+								</div>
+							</div>
+						</div>
+
+						{/* Access Mode Row */}
+						<div className="send-review-grouped-row">
+							<div className="send-review-grouped-label">
+								<LockKeyhole size={14} />
+								<span>Access</span>
+							</div>
+							<div className="send-review-grouped-content">
+								<span className="send-review-grouped-value">
+									{reviewData.access === "private" ? "Private (restricted)" : "Public"}
+								</span>
+							</div>
+						</div>
 					</div>
+
+					{errors.form && (
+						<p className="field-error send-review-error-inline" role="alert">
+							{errors.form}
+						</p>
+					)}
 				</div>
 			);
 		}
