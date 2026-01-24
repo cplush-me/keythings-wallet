@@ -32,6 +32,8 @@ type ProfilePageProps = {
 	onContactAdded?: () => void;
 };
 
+import { useProfileQuery } from '~/lib/use-profile-query';
+
 export default function ProfilePage({ onEdit, onAddContact, onFooterChange, onContactAdded }: ProfilePageProps) {
 	const { client, account } = useUserClient();
 	const mountedRef = useMountedRef();
@@ -41,91 +43,52 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange, onCo
 	const [searchedAddress, setSearchedAddress] = useState<string | null>(null);
 	const [searchError, setSearchError] = useState<string | null>(null);
 
-	// Profile state
-	const [loading, setLoading] = useState(true);
-	const [profile, setProfile] = useState<ProfileInfo | null>(null);
-	const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-	const [isKycVerified, setIsKycVerified] = useState(false);
-
 	// Get network from keeta provider for certificate fetching
 	const { network } = useKeeta((state) => ({ network: state.network }));
 	const [copied, setCopied] = useState(false);
+	const [isKycVerified, setIsKycVerified] = useState(false);
 
 	// Current address being displayed
 	const userAddress = account?.publicKeyString?.toString() ?? '';
 	const displayAddress = searchedAddress ?? userAddress;
 	const isOwnProfile = !searchedAddress || searchedAddress === userAddress;
 
-	// Load profile for a given address
-	const loadProfile = useCallback(async (address: string | null) => {
-		if (!client) {
-			setLoading(false);
-			return;
-		}
+	// Use the new hook
+	const {
+		data: profile = null,
+		isLoading: isProfileLoading,
+		isError,
+		error
+	} = useProfileQuery(displayAddress);
 
-		setLoading(true);
-		setSearchError(null);
+	// derived state
+	const loading = isProfileLoading;
+	const [actionLoading, setActionLoading] = useState(false);
+	const avatarUrl = profile?.avatar
+		? (profile.avatar.format === 'svg'
+			? `data:image/svg+xml;utf8,${encodeURIComponent(profile.avatar.data)}`
+			: `data:image/webp;base64,${profile.avatar.data}`)
+		: null;
 
-		try {
-			let info: ProfileInfo;
-
-			if (!address || address === userAddress) {
-				// Load own profile
-				info = await getProfileInfo(client);
-				if (mountedRef.current) {
-					setSearchedAddress(null);
-				}
-			} else {
-				// Load profile for searched address
-				info = await getProfileInfoForAddress(client, address);
-			}
-
-			if (mountedRef.current) {
-				setProfile(info);
-				if (info.avatar) {
-					const url = info.avatar.format === 'svg'
-						? `data:image/svg+xml;utf8,${encodeURIComponent(info.avatar.data)}`
-						: `data:image/webp;base64,${info.avatar.data}`;
-					setAvatarUrl(url);
-
-					// Check KYC status for the displayed address
-					const addressToCheck = address ?? userAddress;
-					if (addressToCheck && network) {
-						try {
-							const certs = await fetchCertificatesForAccount(network, addressToCheck);
-							const hasValidCert = certs.some(cert => cert.isValid());
-							if (mountedRef.current) {
-								setIsKycVerified(hasValidCert);
-							}
-						} catch (certError) {
-							secureLogger.warn('ProfilePage: failed to check KYC certificates', certError);
-							if (mountedRef.current) {
-								setIsKycVerified(false);
-							}
-						}
-					}
-				} else {
-					setAvatarUrl(null);
-				}
-			}
-		} catch (error) {
-			secureLogger.warn('ProfilePage: failed to load profile', error);
-			if (mountedRef.current) {
-				setProfile(null);
-				setAvatarUrl(null);
-				setIsKycVerified(false);
-			}
-		} finally {
-			if (mountedRef.current) {
-				setLoading(false);
-			}
-		}
-	}, [client, userAddress, mountedRef, network]);
-
-	// Initial load
+	// Check KYC status separately when profile loads
 	useEffect(() => {
-		void loadProfile(null);
-	}, [loadProfile]);
+		let active = true;
+		const checkKyc = async () => {
+			// ... existing logic ...
+			if (!displayAddress || !network) return;
+			try {
+				const certs = await fetchCertificatesForAccount(network, displayAddress);
+				if (active) {
+					setIsKycVerified(certs.some(cert => cert.isValid()));
+				}
+			} catch (certError) {
+				secureLogger.warn('ProfilePage: failed to check KYC certificates', certError);
+				if (active) setIsKycVerified(false);
+			}
+		};
+		void checkKyc();
+		return () => { active = false; };
+	}, [displayAddress, network]);
 
 	// Handle search
 	const handleSearch = useCallback(() => {
@@ -134,7 +97,6 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange, onCo
 		if (!query) {
 			// Clear search, show own profile
 			setSearchedAddress(null);
-			void loadProfile(null);
 			return;
 		}
 
@@ -142,19 +104,17 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange, onCo
 		try {
 			KeetaNet.lib.Account.fromPublicKeyString(query);
 			setSearchedAddress(query);
-			void loadProfile(query);
 		} catch {
 			setSearchError('Invalid Keeta address');
 		}
-	}, [searchQuery, loadProfile]);
+	}, [searchQuery]);
 
 	// Handle clearing search
 	const handleClearSearch = useCallback(() => {
 		setSearchQuery('');
 		setSearchedAddress(null);
 		setSearchError(null);
-		void loadProfile(null);
-	}, [loadProfile]);
+	}, []);
 
 	// Handle copy address
 	const handleCopyAddress = async () => {
@@ -175,7 +135,7 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange, onCo
 			const displayName = profile?.displayName;
 			if (displayName && displayName !== 'Anonymous' && displayName.trim().length > 0) {
 				// We have a name, save immediately
-				setLoading(true);
+				setActionLoading(true);
 				try {
 					await addContact(userAddress, {
 						name: displayName,
@@ -196,7 +156,7 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange, onCo
 					onAddContact(searchedAddress);
 				} finally {
 					if (mountedRef.current) {
-						setLoading(false);
+						setActionLoading(false);
 					}
 				}
 			} else {
@@ -204,7 +164,7 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange, onCo
 				onAddContact(searchedAddress);
 			}
 		}
-	}, [onAddContact, searchedAddress, profile, onContactAdded, mountedRef]);
+	}, [onAddContact, searchedAddress, profile, onContactAdded, mountedRef, userAddress]);
 
 	useEffect(() => {
 		if (onFooterChange) {
@@ -386,9 +346,9 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange, onCo
 								className="profile-add-contact-button"
 								style={{ width: '100%', justifyContent: 'center', marginTop: 16 }}
 								onClick={handleAddToContacts}
-								disabled={loading}
+								disabled={loading || actionLoading}
 							>
-								{loading ? (
+								{loading || actionLoading ? (
 									<Loader2 size={16} className="animate-spin" />
 								) : (
 									<UserPlus size={16} />

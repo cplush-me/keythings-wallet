@@ -199,5 +199,19 @@ export const queryKeys = {
 			normalizeStringPart(params.fromToken),
 			normalizeStringPart(params.toToken),
 			normalizeStringPart(params.amount)
+		]),
+	createdTokens: (params: { network: OptionalNetwork; accountAddress: OptionalString }): readonly ['keythings', 'createdTokens', NetworkPart, string] =>
+		([
+			'keythings',
+			'createdTokens',
+			normalizeNetworkPart(params.network),
+			normalizeStringPart(params.accountAddress)
+		]),
+	profile: (params: { accountAddress: OptionalString; network: OptionalNetwork }): readonly ['keythings', 'profile', NetworkPart, string] =>
+		([
+			'keythings',
+			'profile',
+			normalizeNetworkPart(params.network),
+			normalizeStringPart(params.accountAddress)
 		])
 };

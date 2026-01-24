@@ -327,7 +327,7 @@ export const StorageUpdateMetadata: React.FC<StorageUpdateMetadataProps> = ({ st
 			footer={footerContent}
 			className="token-form-page"
 		>
-			<div className="unified-page-header token-detail-edit-header">
+			<div className="unified-page-header token-detail-edit-header" style={{ marginBottom: '24px' }}>
 				<h1>Storage Details</h1>
 				<p>Update the name and description of your storage account</p>
 			</div>
@@ -355,45 +355,53 @@ export const StorageUpdateMetadata: React.FC<StorageUpdateMetadataProps> = ({ st
 						</div>
 					)}
 
-					{/* Name Field */}
-					<div className="token-detail-form-group">
-						<label className="token-detail-form-label" htmlFor="storageName">
-							Storage Name
-						</label>
-						<Input
-							id="storageName"
-							type="text"
-							placeholder="Enter a name for your storage"
-							value={name}
-							onChange={(e) => handleNameChange(e.target.value)}
-							disabled={savingInfo}
-							className={errors.name ? 'input-error-text' : ''}
-							maxLength={64}
-						/>
-						{errors.name && <span className="field-error">{errors.name}</span>}
-					</div>
+					{/* Grouped Card for Name & Description */}
+					<div className="send-form-grouped-card">
+						<div className="send-form-grouped-row">
+							<label className="send-form-label" htmlFor="storageName">
+								Name
+							</label>
+							<div className="send-form-input-wrapper">
+								<Input
+									id="storageName"
+									type="text"
+									placeholder="Enter storage name"
+									value={name}
+									onChange={(e) => handleNameChange(e.target.value)}
+									disabled={savingInfo}
+									className={`send-form-grouped-input ${errors.name ? 'input-error-text' : ''}`}
+									maxLength={64}
+								/>
+							</div>
+						</div>
 
-					{/* Description Field */}
-					<div className="token-detail-form-group">
-						<label className="token-detail-form-label" htmlFor="storageDescription">
-							Description
-							<span className="token-detail-input-hint">Optional</span>
-						</label>
-						<Input
-							id="storageDescription"
-							type="text"
-							placeholder="Describe the purpose of this storage"
-							value={description}
-							onChange={(e) => handleDescriptionChange(e.target.value)}
-							disabled={savingInfo}
-							className={errors.description ? 'input-error-text' : ''}
-							maxLength={280}
-						/>
-						{errors.description && <span className="field-error">{errors.description}</span>}
+						<div className="send-form-grouped-row">
+							<label className="send-form-label" htmlFor="storageDescription">
+								Description
+							</label>
+							<div className="send-form-input-wrapper">
+								<Input
+									id="storageDescription"
+									type="text"
+									placeholder="Optional description"
+									value={description}
+									onChange={(e) => handleDescriptionChange(e.target.value)}
+									disabled={savingInfo}
+									className={`send-form-grouped-input ${errors.description ? 'input-error-text' : ''}`}
+									maxLength={280}
+								/>
+							</div>
+						</div>
 					</div>
+					{(errors.name || errors.description) && (
+						<div style={{ padding: '0 8px', marginTop: '4px' }}>
+							{errors.name && <span className="field-error">{errors.name}</span>}
+							{errors.description && <span className="field-error">{errors.description}</span>}
+						</div>
+					)}
 
 					{/* Metadata Field */}
-					<div className="token-detail-form-group">
+					<div className="token-detail-form-group" style={{ marginTop: '24px' }}>
 						<label className="token-detail-form-label" htmlFor="storageMetadata">
 							Metadata
 							<span className="token-detail-input-hint">Optional, max 1024 chars</span>
@@ -405,8 +413,9 @@ export const StorageUpdateMetadata: React.FC<StorageUpdateMetadataProps> = ({ st
 							value={metadata}
 							onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleMetadataChange(e.target.value)}
 							disabled={savingInfo}
-							rows={3}
+							rows={4}
 							maxLength={1024}
+							style={{ background: 'var(--glass-surface)', border: '1px solid var(--glass-border)' }}
 						/>
 						{errors.metadata && <span className="field-error">{errors.metadata}</span>}
 					</div>
