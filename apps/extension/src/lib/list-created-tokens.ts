@@ -151,16 +151,16 @@ export async function listCreatedTokens(client: UserClientWithPrincipalInfo, acc
 
 	// Check if the experimental method exists and is callable
 	if (!client.listACLsByPrincipalWithInfo) {
-		secureLogger.warn('listACLsByPrincipalWithInfo not available on client; returning empty list.');
-		return ([]);
+		secureLogger.warn('listACLsByPrincipalWithInfo not available on client; attempting fallback.');
+		return (await listCreatedTokensFallback(client, accountAddress));
 	}
 
 	try {
 		// Ensure the method is called with proper context by checking if it's bound
 		const method = client.listACLsByPrincipalWithInfo;
 		if (typeof method !== 'function') {
-			secureLogger.warn('listACLsByPrincipalWithInfo is not a function; returning empty list.');
-			return ([]);
+			secureLogger.warn('listACLsByPrincipalWithInfo is not a function; attempting fallback.');
+			return (listCreatedTokensFallback(client, accountAddress));
 		}
 
 		const rawRows = await method.call(client, accountAddress);
@@ -168,7 +168,7 @@ export async function listCreatedTokens(client: UserClientWithPrincipalInfo, acc
 
 		if (Either.isLeft(rowsParse)) {
 			secureLogger.warn('listCreatedTokens.schemaValidationFailed', { rowsParse });
-			return ([]);
+			return (listCreatedTokensFallback(client, accountAddress));
 		}
 
 		const rows = rowsParse.right;
@@ -296,13 +296,126 @@ export async function listCreatedTokens(client: UserClientWithPrincipalInfo, acc
 		const errorMessage = error instanceof Error ? error.message : String(error);
 		const errorName = error instanceof Error ? error.name : 'UnknownError';
 
-		secureLogger.error('listACLsByPrincipalWithInfo failed:', {
+		secureLogger.warn('listACLsByPrincipalWithInfo failed, attempting fallback to manual fetching:', {
 			name: errorName,
 			message: errorMessage,
-			accountAddress: accountAddress.slice(0, 8) + '...' // Log only partial address for security
+			accountAddress: accountAddress.slice(0, 8) + '...'
 		});
 
-		// Return empty list on error to maintain UI functionality
-		return ([]);
+		try {
+			return (await listCreatedTokensFallback(client, accountAddress));
+		} catch (fallbackError) {
+			secureLogger.error('listCreatedTokensFallback also failed', { fallbackError });
+			return ([]);
+		}
+	}
+}
+
+async function listCreatedTokensFallback(client: KeetaNet.UserClient, accountAddress: string): Promise<TokenInfo[]> {
+	try {
+		// 1. List all ACLs for the account
+		const acls = await client.listACLsByPrincipal();
+
+		// 2. Filter for tokens using the SDK's entity check
+		const tokenACLs = acls.filter(acl => {
+			try {
+				// Safety check for isToken method
+				return (typeof acl.entity?.isToken === 'function' && acl.entity.isToken());
+			} catch {
+				return (false);
+			}
+		});
+
+		if (tokenACLs.length === 0) {
+			return ([]);
+		}
+
+		// 3. Process tokens in batches to avoid overwhelming the node/browser
+		const BATCH_SIZE = 5;
+		const results: TokenInfo[] = [];
+
+		for (let i = 0; i < tokenACLs.length; i += BATCH_SIZE) {
+			const batch = tokenACLs.slice(i, i + BATCH_SIZE);
+
+			const batchResults = await Promise.all(batch.map(async (acl) => {
+				try {
+					const entity = acl.entity;
+					const address = entity.publicKeyString.get();
+
+					// Reconstruct account to ensure valid SDK object
+					const tokenAccount = KeetaNet.lib.Account.fromPublicKeyString(address);
+
+					// Parallel fetch for state (supply/metadata) and balance (held)
+					const [state, balance] = await Promise.all([
+						client.state({ account: tokenAccount }).catch((e: unknown) => {
+							secureLogger.debug('Failed to fetch state for token', { address, error: e });
+							return (null);
+						}),
+						// Pass address string to balance() as GenericAccount is not assignable to TokenAddress
+						client.balance(address).catch(() => 0n)
+					]);
+
+					if (!state?.info) {
+						return (null);
+					}
+
+					// Extract info safely
+					/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/consistent-type-assertions */
+					const supply: bigint = (state.info as any).supply ?? 0n;
+					/* eslint-enable @typescript-eslint/no-explicit-any, @typescript-eslint/consistent-type-assertions */
+					const held = typeof balance === 'bigint' ? balance : BigInt(balance ?? 0);
+
+					const metadata = state.info.metadata;
+					const { decimalPlaces, fieldType } = extractDecimalsAndFieldTypeFromMetadata(metadata);
+
+					const rawDisplayName = getTokenDisplayName(metadata);
+					const fallbackName = state.info.description;
+					// Token logic: name typically is ticker, description is full name
+					let displayName =
+						typeof rawDisplayName === 'string' && rawDisplayName.length > 0
+							? rawDisplayName
+							: (typeof fallbackName === 'string' && fallbackName.length > 0 ? fallbackName : '');
+
+					let ticker = getTokenTicker(metadata) ?? state.info.name ?? displayName ?? '';
+
+					if (!displayName) {
+						displayName = `Token ${address.slice(0, 8)}...`;
+					}
+					if (!ticker) {
+						ticker = displayName;
+					}
+
+					const accessMode = getTokenAccessModeFromMetadata(metadata) ?? 'public';
+
+					const permissions = acl.permissions?.base?.flags ?? [];
+					const adminCount = permissions.includes('ADMIN') ? 1 : 0;
+
+					const tokenInfo: TokenInfo = {
+						name: displayName,
+						address,
+						supply,
+						distributed: supply - held,
+						ticker,
+						admins: adminCount,
+						decimalPlaces,
+						fieldType,
+						accessMode,
+						metadata
+					};
+
+					return (tokenInfo);
+				} catch (err: unknown) {
+					secureLogger.warn('Error processing fallback token', { error: err });
+					return (null);
+				}
+			}));
+
+			results.push(...(batchResults.filter((t): t is TokenInfo => t !== null)));
+		}
+
+		return (results);
+	} catch (error: unknown) {
+		secureLogger.error('Fallback fetching completely failed', { accountAddress, error });
+		throw (error);
 	}
 }
