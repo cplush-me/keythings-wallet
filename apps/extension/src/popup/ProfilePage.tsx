@@ -206,31 +206,51 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange, onCo
 		}
 	}, [onAddContact, searchedAddress, profile, onContactAdded, mountedRef]);
 
-	// const footerContent = React.useMemo(() => {
-	// 	if (isOwnProfile) {
-	// 		return null;
-	// 	}
-
-	// 	return (
-	// 		<ActionButton
-	// 			label="Add to Contacts"
-	// 			icon={<UserPlus size={16} />}
-	// 			onClick={handleAddToContacts}
-	// 			variant="primary"
-	// 			fullWidth
-	// 			disabled={loading}
-	// 		/>
-	// 	);
-	// }, [handleAddToContacts, isOwnProfile, loading, onEdit]);
-
-	// useEffect(() => {
-	// 	if (!onFooterChange) {
-	// 		return;
-	// 	}
-
-	// 	onFooterChange(footerContent);
-	// 	return () => onFooterChange(null);
-	// }, [footerContent, onFooterChange]);
+	useEffect(() => {
+		if (onFooterChange) {
+			const footer = (
+				<div className="profile-search-footer" style={{ width: '100%', paddingBottom: 16 }}>
+					<div className="messenger-search-field" style={{ boxShadow: 'var(--shadow-card-sm)' }}>
+						<Search size={16} className="messenger-search-icon" aria-hidden="true" />
+						<input
+							placeholder="Search a profile using a valid Keeta address"
+							value={searchQuery}
+							onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+								setSearchQuery(sanitizeAndReportInput(e.target.value, 'profile.search', { mode: 'address', maxLength: 100 }));
+								setSearchError(null);
+							}}
+							onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
+								if (e.key === 'Enter') {
+									e.preventDefault();
+									handleSearch();
+								}
+							}}
+							className="messenger-search-input"
+						/>
+						{searchQuery ? (
+							<button
+								type="button"
+								onClick={handleClearSearch}
+								className="profile-search-clear"
+								aria-label="Clear search"
+							>
+								<X size={14} />
+							</button>
+						) : null}
+					</div>
+					{searchError ? (
+						<span className="profile-field-error" role="alert" style={{ marginTop: 8, display: 'block', textAlign: 'center' }}>{searchError}</span>
+					) : null}
+				</div>
+			);
+			onFooterChange(footer);
+		}
+		return () => {
+			if (onFooterChange) {
+				onFooterChange(null);
+			}
+		};
+	}, [onFooterChange, searchQuery, handleSearch, handleClearSearch, searchError]);
 
 	// Avatar Skeleton
 	const AvatarSkeleton = () => (
