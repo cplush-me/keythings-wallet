@@ -1,9 +1,10 @@
 import React, { useCallback, useState } from 'react';
 import { ArrowLeft, ChevronDown, Loader2, Plus } from 'lucide-react';
-import { Button, Input, Textarea } from '@keythings/extension-ui';
+import { Button } from '@keythings/extension-ui';
 import { PopupShellAction } from '~/popup/components/PopupShellAction';
 import { PopupPageHeader } from '~/popup/components/PopupPageHeader';
 import ActionButton from './components/ActionButton';
+import './styles/pages/send-grouped-form.css';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { Schema, Either, ParseResult } from 'effect';
 import { addContact, type ContactRecord } from '~/features/contacts/model';
@@ -240,97 +241,89 @@ const AddContact: React.FC<AddContactProps> = ({ onComplete, initialAddress, onB
 				noValidate
 			>
 				{errors.form ? (
-					<div className="add-contact-form-error" role="alert">
+					<div className="send-form-error" role="alert">
 						{errors.form}
 					</div>
 				) : null}
 
-				{/* Network */}
-				<div className="add-contact-label">
-					<label id="contact-network-label">Network</label>
-					<button
-						type="button"
-						className="add-contact-network-control"
-						onClick={() => setIsNetworkMenuOpen(true)}
-						disabled={isSubmitting}
-						aria-haspopup="dialog"
-						aria-expanded={isNetworkMenuOpen}
-						aria-controls="add-contact-network-menu"
-						aria-labelledby="contact-network-label"
-					>
-						<div className="add-contact-network-icon" aria-hidden="true">
-							{getNetworkIconUrl(form.network) ? (
-								<img
-									src={getNetworkIconUrl(form.network)}
-									alt=""
-									className="add-contact-network-icon-image"
-								/>
-							) : null}
+				<div className="send-form-grouped-card">
+					{/* Network Selection Row */}
+					<div className="send-form-grouped-row">
+						<div className="send-form-label">Network</div>
+						<div className="send-form-grouped-input-row">
+							<button
+								type="button"
+								className="send-token-selector send-form-grouped-selector"
+								style={{ width: '100%', justifyContent: 'space-between', padding: '0' }}
+								onClick={() => setIsNetworkMenuOpen(true)}
+								disabled={isSubmitting}
+							>
+								<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+									<div className="send-token-icon" style={{ width: 24, height: 24 }}>
+										<img
+											src={getNetworkIconUrl(form.network) ?? NETWORK_ICONS.keeta}
+											alt=""
+											style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
+										/>
+									</div>
+									<div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.2 }}>
+										<span className="send-token-symbol" style={{ fontSize: 13 }}>
+											{selectedNetworkOption?.label ?? 'Unknown'}
+										</span>
+										{selectedNetworkOption?.subtitle && (
+											<span style={{ fontSize: 11, color: 'var(--muted)', fontWeight: 400 }}>
+												{selectedNetworkOption.subtitle}
+											</span>
+										)}
+									</div>
+								</div>
+								<ChevronDown size={14} className="text-muted" />
+							</button>
 						</div>
-						<span className="add-contact-network-select-text">
-							<span className="add-contact-network-select-label">{selectedNetworkOption?.label ?? 'Unknown'}</span>
-							{selectedNetworkOption?.subtitle ? (
-								<span className="add-contact-network-select-subtitle">{selectedNetworkOption.subtitle}</span>
-							) : null}
-						</span>
-						<ChevronDown size={16} className="add-contact-network-select-chevron" aria-hidden="true" />
-					</button>
-				</div>
+						{errors.network && <span className="send-field-error">{errors.network}</span>}
+					</div>
 
-				{errors.network ? (
-					<span className="add-contact-field-error" role="alert">
-						{errors.network}
-					</span>
-				) : null}
+					{/* Name Input Row */}
+					<div className="send-form-grouped-row">
+						<div className="send-form-label">Name</div>
+						<input
+							id="contact-name"
+							type="text"
+							className="send-form-grouped-input"
+							placeholder="Keeta Labs"
+							value={form.name}
+							onChange={handleInputChange('name')}
+							disabled={isSubmitting}
+						/>
+						{errors.name && <span className="send-field-error">{errors.name}</span>}
+					</div>
 
-				{/* Name */}
-				<div className="add-contact-label">
-					<label htmlFor="contact-name">Name</label>
-					<Input
-						id="contact-name"
-						type="text"
-						className="add-contact-input"
-						placeholder="Keeta Labs"
-						value={form.name}
-						onChange={handleInputChange('name')}
-						disabled={isSubmitting}
-					/>
-					{errors.name ? (
-						<span className="add-contact-field-error" role="alert">
-							{errors.name}
-						</span>
-					) : null}
-				</div>
-
-				{/* Address */}
-				<div className="add-contact-label">
-					<label htmlFor="contact-address">
-						{form.network === 'keeta'
-							? 'Keeta address'
-							: form.network === 'base'
-								? 'Base address'
-								: 'Ethereum address'}
-					</label>
-					<Textarea
-						id="contact-address"
-						className="add-contact-textarea"
-						placeholder={
-							form.network === 'keeta'
-								? 'Paste a Keeta public key'
+					{/* Address Input Row */}
+					<div className="send-form-grouped-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+						<div className="send-form-label">
+							{form.network === 'keeta'
+								? 'Keeta address'
 								: form.network === 'base'
-									? 'Paste a Base address (0x...)'
-									: 'Paste an Ethereum address (0x...)'
-						}
-						rows={3}
-						value={form.address}
-						onChange={handleInputChange('address')}
-						disabled={isSubmitting}
-					/>
-					{errors.address ? (
-						<span className="add-contact-field-error" role="alert">
-							{errors.address}
-						</span>
-					) : null}
+									? 'Base address'
+									: 'Ethereum address'}
+						</div>
+						<textarea
+							id="contact-address"
+							className="send-form-grouped-input"
+							style={{ minHeight: 60, padding: '4px 0', width: '100%', resize: 'none', fontFamily: 'var(--font-mono)', fontSize: 12 }}
+							placeholder={
+								form.network === 'keeta'
+									? 'Paste a Keeta public key'
+									: form.network === 'base'
+										? 'Paste a Base address (0x...)'
+										: 'Paste an Ethereum address (0x...)'
+							}
+							value={form.address}
+							onChange={handleInputChange('address')}
+							disabled={isSubmitting}
+						/>
+						{errors.address && <span className="send-field-error">{errors.address}</span>}
+					</div>
 				</div>
 			</form>
 			{isNetworkMenuOpen && (
