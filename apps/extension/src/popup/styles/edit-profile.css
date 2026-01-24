@@ -175,10 +175,15 @@
     position: relative;
     display: flex;
     align-items: center;
-    background: #EBE9E2;
-    border: 1px solid #e5e7eb;
-    border-radius: 1.5rem;
-    transition: border-color var(--anim-short) ease, box-shadow var(--anim-short) ease;
+    background: var(--glass-overlay);
+    border: 1px solid var(--glass-border);
+    border-radius: 999px;
+    transition: border-color var(--anim-short) ease, background var(--anim-short) ease, box-shadow var(--anim-short) ease;
+}
+
+.profile-search-field:hover {
+    background: var(--glass-surface);
+    border-color: var(--accent-muted);
 }
 
 .profile-search-field:focus-within {
@@ -289,6 +294,21 @@
     width: 220px;
 }
 
+.profile-identity-section {
+    display: flex;
+    flex-direction: column;
+    padding: var(--spacing-md);
+    padding-bottom: calc(var(--spacing-lg) * 2);
+}
+
+.profile-avatar-view-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-sm);
+    text-align: center;
+}
+
 .profile-identity-card {
     display: flex;
     flex-direction: column;
@@ -329,15 +349,17 @@
 }
 
 .profile-avatar-view {
-    width: 96px;
-    height: 96px;
+    width: 104px;
+    height: 104px;
     border-radius: 50%;
     overflow: hidden;
-    background: var(--glass-overlay);
-    border: 1px solid var(--glass-border);
+    background: var(--glass-bg);
+    border: 3px solid var(--glass-border);
     display: flex;
     align-items: center;
     justify-content: center;
+    box-shadow: var(--shadow-lg);
+    margin-bottom: var(--spacing-xs);
 }
 
 .profile-avatar-view .profile-avatar-image,
@@ -429,10 +451,7 @@
 }
 
 /* Dark mode overrides */
-.keeta-theme[data-theme='dark'] .profile-search-field {
-    background: #2a2a2a;
-    border-color: var(--border);
-}
+/* Dark mode overrides removed - handled by glass variables */
 
 .profile-add-contact-button {
     display: inline-flex;

@@ -5,9 +5,10 @@
  * Shows the user's own profile by default, or the profile of a searched address.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { User, Edit2, Copy, Check, Search, UserPlus, X, BadgeCheck } from 'lucide-react';
+import { User, Edit2, Copy, Check, Search, UserPlus, X, BadgeCheck, Lock, Loader2 } from 'lucide-react';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import ActionButton from './components/ActionButton';
+import './styles/pages/send-grouped-review.css';
 import { useUserClient } from '~/lib/use-user-client';
 import { useMountedRef } from '~/lib/use-mounted-ref';
 import { getProfileInfo, getProfileInfoForAddress, type ProfileInfo } from '~/lib/profile-update';
@@ -295,92 +296,86 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange, onCo
 						<ProfileInfoSkeleton />
 					</div>
 				) : (
-					<div className="profile-identity-card">
-						{isOwnProfile && (
+					<div className="profile-identity-section">
+						<div className="profile-avatar-view-container">
+							<div className="profile-avatar-view" aria-hidden="true">
+								{avatarUrl ? (
+									<img src={avatarUrl} alt="" className="profile-avatar-image" />
+								) : (
+									<div className="profile-avatar-placeholder">
+										<User size={44} />
+									</div>
+								)}
+							</div>
+							<div className="profile-identity-name-row">
+								<h2 className="profile-identity-name">{profile?.displayName || 'Anonymous'}</h2>
+								{isKycVerified ? (
+									<BadgeCheck size={18} className="profile-kyc-icon" aria-label="KYC Verified" />
+								) : null}
+							</div>
 							<button
 								type="button"
-								className="profile-card-edit-button"
-								onClick={onEdit}
-								aria-label="Edit Profile"
+								className="profile-address-chip profile-address-chip--clickable"
+								onClick={handleCopyAddress}
+								title="Copy address"
 							>
-								<Edit2 size={14} />
-								<span>Edit Profile</span>
+								<span className="profile-address-text">{shortAddress(displayAddress)}</span>
+								{copied ? <Check size={14} className="text-success" /> : <Copy size={14} className="profile-address-icon" />}
 							</button>
-						)}
-						<div className="profile-avatar-view" aria-hidden="true">
-							{avatarUrl ? (
-								<img src={avatarUrl} alt="" className="profile-avatar-image" />
-							) : (
-								<div className="profile-avatar-placeholder">
-									<User size={44} />
+						</div>
+
+						<div className="send-review-grouped-card" style={{ marginTop: 24, textAlign: 'left' }}>
+							{/* Bio Row */}
+							{profile?.bio && (
+								<div className="send-review-grouped-row">
+									<div className="send-review-grouped-label">
+										<User size={14} />
+										<span>Bio</span>
+									</div>
+									<div className="send-review-grouped-content">
+										<span className="send-review-grouped-value" style={{ textAlign: 'right' }}>{profile.bio}</span>
+									</div>
+								</div>
+							)}
+
+							{/* Encryption Key Row (Only for own profile) */}
+							{isOwnProfile && profile?.encryptionKey && (
+								<div className="send-review-grouped-row">
+									<div className="send-review-grouped-label">
+										<Lock key="lock" size={14} />
+										<span>Encryption</span>
+									</div>
+									<div className="send-review-grouped-content">
+										<code className="send-review-grouped-value font-mono" style={{ fontSize: 10, wordBreak: 'break-all' }}>
+											{profile.encryptionKey}
+										</code>
+									</div>
 								</div>
 							)}
 						</div>
 
-						<div className="profile-identity-name-row">
-							<h2 className="profile-identity-name">{profile?.displayName || 'Anonymous'}</h2>
-							{isKycVerified ? (
-								<BadgeCheck size={18} className="profile-kyc-icon" aria-label="KYC Verified" />
-							) : null}
-						</div>
-
-						<button
-							type="button"
-							className="profile-address-chip profile-address-chip--clickable"
-							onClick={handleCopyAddress}
-							title="Copy address"
-						>
-							<span className="profile-address-text">{shortAddress(displayAddress)}</span>
-							{copied ? <Check size={14} className="text-success" /> : <Copy size={14} className="profile-address-icon" />}
-						</button>
-
-						{profile?.bio ? (
-							<p className="profile-bio">{profile.bio}</p>
-						) : null}
-
-						{/* Encryption Key Section */}
 						{isOwnProfile && (
-							<div className="profile-encryption-section">
-								{profile?.encryptionKey ? (
-									<div className="profile-encryption-key">
-										<div className="profile-encryption-label">
-											<span className="text-muted text-xs">Encryption Key</span>
-										</div>
-										<div className="profile-encryption-value">
-											<code className="text-xs font-mono" style={{ wordBreak: 'break-all' }}>
-												{profile.encryptionKey}
-											</code>
-										</div>
-									</div>
-								) : (
-									<div className="profile-encryption-cta">
-										<p className="text-muted text-xs mb-2">
-											No encryption key set. Enable encrypted messaging by updating your profile.
-										</p>
-										<button
-											type="button"
-											className="profile-card-edit-button"
-											onClick={onEdit}
-										>
-											<Edit2 size={14} />
-											<span>Set Up Encryption</span>
-										</button>
-									</div>
-								)}
-							</div>
+							<button
+								type="button"
+								className="profile-add-contact-button"
+								style={{ width: '100%', justifyContent: 'center', marginTop: 16 }}
+								onClick={onEdit}
+							>
+								<Edit2 size={16} />
+								<span>Edit Profile</span>
+							</button>
 						)}
 
 						{!isOwnProfile && (
 							<button
 								type="button"
 								className="profile-add-contact-button"
+								style={{ width: '100%', justifyContent: 'center', marginTop: 16 }}
 								onClick={handleAddToContacts}
 								disabled={loading}
 							>
 								{loading ? (
-									<span className="animate-spin mr-2">
-										<UserPlus size={16} />
-									</span>
+									<Loader2 size={16} className="animate-spin" />
 								) : (
 									<UserPlus size={16} />
 								)}

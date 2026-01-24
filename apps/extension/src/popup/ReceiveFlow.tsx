@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Copy, Check, X } from 'lucide-react';
+import { Copy, Check, X, ChevronRight } from 'lucide-react';
 import { QRCode } from 'react-qrcode-logo';
 import { Button } from '@keythings/extension-ui';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import ActionButton from './components/ActionButton';
+import './styles/pages/payout-methods.css';
 import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
@@ -875,34 +876,33 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({
 					title="Select Network"
 					subtitle="Choose a network to receive funds on"
 				/>
-				<div className="receive-chains-list">
-					{receiveChains.map((chain) => (
-						<div
-							key={chain.id}
-							className="token-card token-card--clickable receive-chain-row"
-							role="button"
-							tabIndex={0}
-							onClick={() => handleChainSelect(chain.id)}
-							onKeyDown={(e) => {
-								if (e.key === 'Enter' || e.key === ' ') {
-									e.preventDefault();
-									handleChainSelect(chain.id);
-								}
-							}}
-						>
-							<div className="token-card-icon" aria-hidden="true">
-								<img src={getChainIcon(chain)} alt={chain.name} />
-							</div>
-							<div className="token-card-meta">
-								<span className="token-card-name">{chain.name}</span>
-								<span className="token-card-symbol receive-chain-address">
-									{chain.type === 'keeta'
-										? shortenAddress(address)
-										: 'Select to choose token'}
-								</span>
-							</div>
-						</div>
-					))}
+				<div className="send-payout-section px-3">
+					<div className="send-payout-section-label">Network</div>
+					<div className="send-payout-list-grouped">
+						{receiveChains.map((chain) => (
+							<button
+								key={chain.id}
+								className="send-payout-item"
+								type="button"
+								onClick={() => handleChainSelect(chain.id)}
+							>
+								<div className="send-payout-item-icon" aria-hidden="true">
+									<img src={getChainIcon(chain)} alt={chain.name} />
+								</div>
+								<div className="send-payout-item-meta">
+									<span className="send-payout-item-label">{chain.name}</span>
+									<span className="send-payout-item-subtitle">
+										{chain.type === 'keeta'
+											? shortenAddress(address)
+											: 'Select to choose token'}
+									</span>
+								</div>
+								<div className="send-payout-item-arrow" aria-hidden="true">
+									<ChevronRight size={18} />
+								</div>
+							</button>
+						))}
+					</div>
 				</div>
 				{chainsLoading && (
 					<div className="receive-qr-loading">
@@ -930,60 +930,59 @@ const ReceiveFlow: React.FC<ReceiveFlowProps> = ({
 					title="Select Token"
 					subtitle={`Choose a token to receive on ${selectedChain.name}`}
 				/>
-				<div className="receive-chains-list">
-					{assetOptions.map((asset) => {
-						const assetHint = selectedChain.type === 'keeta' ? '' : formatAssetLabel(asset.id);
-						const iconUrl = asset.iconUrl ?? getChainIcon(selectedChain);
-						return (
-							<div
-								key={asset.id}
-								className="token-card token-card--clickable receive-chain-row"
-								role="button"
-								tabIndex={0}
-								onClick={() => handleAssetSelect(asset.id)}
-								onKeyDown={(e) => {
-									if (e.key === 'Enter' || e.key === ' ') {
-										e.preventDefault();
-										handleAssetSelect(asset.id);
-									}
-								}}
-							>
-								<div className="token-card-icon" aria-hidden="true">
-									<img src={iconUrl} alt={asset.label} />
-									{selectedChain.type !== 'keeta' && (
-										<img
-											src={getChainIcon(selectedChain)}
-											alt={selectedChain.name}
-											className="token-card-chain-badge"
-										/>
-									)}
-								</div>
-								<div className="token-card-meta">
-									<div className="token-name-row">
-										<span className="token-card-name">{asset.label}</span>
+				<div className="send-payout-section px-3">
+					<div className="send-payout-section-label">Tokens</div>
+					<div className="send-payout-list-grouped">
+						{assetOptions.map((asset) => {
+							const assetHint = selectedChain.type === 'keeta' ? '' : formatAssetLabel(asset.id);
+							const iconUrl = asset.iconUrl ?? getChainIcon(selectedChain);
+							return (
+								<button
+									key={asset.id}
+									className="send-payout-item"
+									type="button"
+									onClick={() => handleAssetSelect(asset.id)}
+								>
+									<div className="send-payout-item-icon" aria-hidden="true" style={{ position: 'relative' }}>
+										<img src={iconUrl} alt={asset.label} />
 										{selectedChain.type !== 'keeta' && (
-											<span className="token-chain-pill">{selectedChain.name}</span>
+											<img
+												src={getChainIcon(selectedChain)}
+												alt={selectedChain.name}
+												className="token-card-chain-badge border border-bg"
+											/>
 										)}
 									</div>
-									<span className="token-card-symbol receive-chain-address">
-										{assetHint && asset.label !== assetHint ? assetHint : ''}
-									</span>
-								</div>
-							</div>
-						);
-					})}
-					{assetsLoading && (
-						<div className="receive-qr-loading">
-							<div className="receive-loading-spinner" />
-							<span>Loading tokens...</span>
-						</div>
-					)}
-					{!assetsLoading && assetOptions.length === 0 && (
-						<div className="receive-qr-error">
-							<span>No supported assets available for this network.</span>
-						</div>
-					)}
+									<div className="send-payout-item-meta">
+										<div className="token-name-row" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+											<span className="send-payout-item-label">{asset.label}</span>
+											{selectedChain.type !== 'keeta' && (
+												<span className="token-chain-pill">{selectedChain.name}</span>
+											)}
+										</div>
+										<span className="send-payout-item-subtitle">
+											{assetHint && asset.label !== assetHint ? assetHint : ''}
+										</span>
+									</div>
+									<div className="send-payout-item-arrow" aria-hidden="true">
+										<ChevronRight size={18} />
+									</div>
+								</button>
+							);
+						})}
+					</div>
 				</div>
+				{assetsLoading && (
+					<div className="receive-qr-loading">
+						<div className="receive-loading-spinner" />
+						<span>Loading tokens...</span>
+					</div>
+				)}
+				{!assetsLoading && assetOptions.length === 0 && (
+					<div className="receive-qr-error">
+						<span>No supported assets available for this network.</span>
+					</div>
+				)}
 			</div>
 		);
 	}

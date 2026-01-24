@@ -19,6 +19,12 @@
       ],
       "~background/*": [
         "apps/extension/src/background/*"
+      ],
+      "@keetanetwork/wallet-core": [
+        "packages/wallet-core/src"
+      ],
+      "@keetanetwork/wallet-core/*": [
+        "packages/wallet-core/src/*"
       ]
     },
 
@@ -32,6 +38,7 @@
     "apps/extension/src/features/**/*",
     "apps/extension/src/entities/**/*",
     "apps/extension/src/shared/**/*",
+    "packages/wallet-core/src/**/*",
     "tests",
     "tools/scripts",
     "config/vite.config.ts",

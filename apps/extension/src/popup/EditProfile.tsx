@@ -11,6 +11,7 @@ import { Input, Textarea } from '@keythings/extension-ui';
 import { PopupShellAction } from './components/PopupShellAction';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import ActionButton from './components/ActionButton';
+import './styles/pages/send-grouped-form.css';
 import { useUserClient } from '~/lib/use-user-client';
 import { useMountedRef } from '~/lib/use-mounted-ref';
 import { secureLogger } from '~/lib/secure-logger';
@@ -403,59 +404,60 @@ export const EditProfile: React.FC<EditProfileProps> = ({ onBack, onSuccess }) =
 					</div>
 				)}
 
-				{/* Display Name Field */}
-				<div className="profile-label">
-					<label htmlFor="profileDisplayName">Display Name</label>
-					<Input
-						id="profileDisplayName"
-						type="text"
-						value={displayName}
-						onChange={(e) => handleNameChange(e.target.value)}
-						placeholder="Enter your name"
-						maxLength={50}
-						disabled={saving}
-						className="profile-input"
-					/>
-					{errors.displayName && <span className="profile-field-error">{errors.displayName}</span>}
-				</div>
-
-				{/* Bio Field */}
-				<div className="profile-label">
-					<label htmlFor="profileBio" className="flex justify-between items-baseline w-full">
-						<span>Bio <span className="text-muted font-normal text-xs ml-1">(Optional)</span></span>
-						<span className="text-muted font-normal text-xs">max 280 characters</span>
-					</label>
-					<Textarea
-						id="profileBio"
-						value={bio}
-						onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleBioChange(e.target.value)}
-						placeholder="Tell the world about yourself..."
-						maxLength={280}
-						rows={3}
-						disabled={saving}
-						className="profile-textarea"
-					/>
-					{errors.bio && <span className="profile-field-error">{errors.bio}</span>}
-				</div>
-
-				{/* Encryption Key Field (Read-Only) */}
-				<div className="profile-label">
-					<label className="flex justify-between items-baseline w-full">
-						<span>Encryption Key <span className="text-muted font-normal text-xs ml-1">(Auto-generated)</span></span>
-					</label>
-					<div className="flex items-center gap-2">
-						<Input
+				{/* Standardized Grouped Card */}
+				<div className="send-form-grouped-card">
+					{/* Display Name Row */}
+					<div className="send-form-grouped-row">
+						<div className="send-form-label">Display Name</div>
+						<input
 							type="text"
-							value={encryptionKey ?? 'Generating...'}
-							readOnly
-							disabled
-							className="profile-input text-xs font-mono"
-							style={{ fontSize: '11px' }}
+							id="profileDisplayName"
+							className="send-form-grouped-input"
+							value={displayName}
+							onChange={(e) => handleNameChange(e.target.value)}
+							placeholder="Enter your name"
+							maxLength={50}
+							disabled={saving}
 						/>
+						{errors.displayName && <span className="profile-field-error">{errors.displayName}</span>}
 					</div>
-					<span className="text-muted text-xs mt-1 block">
-						Your X25519 public key for encrypted messaging
-					</span>
+
+					{/* Bio Row */}
+					<div className="send-form-grouped-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+						<div className="send-form-label" style={{ width: '100%', display: 'flex', justifyContent: 'space-between' }}>
+							<span>Bio</span>
+							<span className="text-muted font-normal" style={{ fontSize: 10 }}>max 280 chars</span>
+						</div>
+						<textarea
+							id="profileBio"
+							className="send-form-grouped-input"
+							style={{ minHeight: 80, padding: '4px 0', width: '100%' }}
+							value={bio}
+							onChange={(e) => handleBioChange(e.target.value)}
+							placeholder="Tell the world about yourself..."
+							maxLength={280}
+							disabled={saving}
+						/>
+						{errors.bio && <span className="profile-field-error">{errors.bio}</span>}
+					</div>
+
+					{/* Encryption Key Row (Read-Only) */}
+					<div className="send-form-grouped-row">
+						<div className="send-form-label">Encryption Key</div>
+						<div style={{ width: '100%' }}>
+							<input
+								type="text"
+								className="send-form-grouped-input font-mono text-muted"
+								style={{ fontSize: 11 }}
+								value={encryptionKey ?? 'Generating...'}
+								readOnly
+								disabled
+							/>
+							<span className="send-form-access-hint">
+								Required for encrypted messaging.
+							</span>
+						</div>
+					</div>
 				</div>
 			</form>
 		</>

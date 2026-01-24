@@ -4,6 +4,12 @@
     "paths": {
       "~/*": [
         "apps/extension/src/*"
+      ],
+      "@keetanetwork/wallet-core": [
+        "packages/wallet-core/src"
+      ],
+      "@keetanetwork/wallet-core/*": [
+        "packages/wallet-core/src/*"
       ]
     }
   },
