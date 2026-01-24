@@ -253,40 +253,7 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange, onCo
 				subtitle={isOwnProfile ? 'Manage your identity' : 'Viewing profile'}
 			/>
 
-			{/* Search Bar */}
-			<div className="profile-search">
-				<div className="messenger-search-field">
-					<Search size={16} className="messenger-search-icon" aria-hidden="true" />
-					<input
-						placeholder="Search a profile using a valid Keeta address"
-						value={searchQuery}
-						onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-							setSearchQuery(sanitizeAndReportInput(e.target.value, 'profile.search', { mode: 'address', maxLength: 100 }));
-							setSearchError(null);
-						}}
-						onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
-							if (e.key === 'Enter') {
-								e.preventDefault();
-								handleSearch();
-							}
-						}}
-						className="messenger-search-input"
-					/>
-					{searchQuery ? (
-						<button
-							type="button"
-							onClick={handleClearSearch}
-							className="profile-search-clear"
-							aria-label="Clear search"
-						>
-							<X size={14} />
-						</button>
-					) : null}
-				</div>
-				{searchError ? (
-					<span className="profile-field-error" role="alert">{searchError}</span>
-				) : null}
-			</div>
+
 
 			{/* Profile Content */}
 			<div className="profile-page-scroll">
@@ -307,24 +274,61 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange, onCo
 									</div>
 								)}
 							</div>
-							<div className="profile-identity-name-row">
-								<h2 className="profile-identity-name">{profile?.displayName || 'Anonymous'}</h2>
-								{isKycVerified ? (
-									<BadgeCheck size={18} className="profile-kyc-icon" aria-label="KYC Verified" />
-								) : null}
-							</div>
-							<button
-								type="button"
-								className="profile-address-chip profile-address-chip--clickable"
-								onClick={handleCopyAddress}
-								title="Copy address"
-							>
-								<span className="profile-address-text">{shortAddress(displayAddress)}</span>
-								{copied ? <Check size={14} className="text-success" /> : <Copy size={14} className="profile-address-icon" />}
-							</button>
 						</div>
 
-						<div className="send-review-grouped-card" style={{ marginTop: 24, textAlign: 'left' }}>
+						<div className="send-review-grouped-card" style={{ marginTop: 8, textAlign: 'left' }}>
+							{/* Name Row */}
+							<div className="send-review-grouped-row">
+								<div className="send-review-grouped-label">
+									<User size={14} />
+									<span>Name</span>
+								</div>
+								<div className="send-review-grouped-content" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+									<span className="send-review-grouped-value" style={{ fontWeight: 600 }}>
+										{profile?.displayName || 'Anonymous'}
+									</span>
+									{isKycVerified ? (
+										<BadgeCheck size={16} className="profile-kyc-icon" aria-label="KYC Verified" />
+									) : null}
+									{isOwnProfile && (
+										<button
+											type="button"
+											className="profile-card-edit-button"
+											onClick={onEdit}
+											aria-label="Edit Profile"
+											style={{ position: 'static', padding: 4, margin: 0, height: 'auto' }}
+										>
+											<Edit2 size={14} />
+										</button>
+									)}
+								</div>
+							</div>
+
+							{/* Address Row */}
+							<div
+								className="send-review-grouped-row profile-address-row-card"
+								onClick={handleCopyAddress}
+								role="button"
+								tabIndex={0}
+								onKeyDown={(e) => {
+									if (e.key === 'Enter' || e.key === ' ') {
+										e.preventDefault();
+										handleCopyAddress();
+									}
+								}}
+							>
+								<div className="send-review-grouped-label">
+									<User size={14} />
+									<span>Address</span>
+								</div>
+								<div className="send-review-grouped-content">
+									<span className="send-review-grouped-value font-mono" style={{ fontSize: 13 }}>
+										{shortAddress(displayAddress)}
+									</span>
+									{copied ? <Check size={14} className="text-success" /> : <Copy size={14} className="text-muted" />}
+								</div>
+							</div>
+
 							{/* Bio Row */}
 							{profile?.bio && (
 								<div className="send-review-grouped-row">
@@ -354,17 +358,7 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange, onCo
 							)}
 						</div>
 
-						{isOwnProfile && (
-							<button
-								type="button"
-								className="profile-add-contact-button"
-								style={{ width: '100%', justifyContent: 'center', marginTop: 16 }}
-								onClick={onEdit}
-							>
-								<Edit2 size={16} />
-								<span>Edit Profile</span>
-							</button>
-						)}
+
 
 						{!isOwnProfile && (
 							<button
