@@ -14,6 +14,7 @@ import { showToast } from '~/lib/ui-store';
 import ActionButton from './components/ActionButton';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import './styles/pages/create-storage.css';
+import './styles/pages/send-grouped-form.css';
 
 const StoragePermissionSchema = Schema.Union(
 	Schema.Literal('ACCESS'),
@@ -131,6 +132,14 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 			const next = { ...prev };
 			delete next.permissions;
 			return next;
+		});
+	}, []);
+
+	const clearFieldError = React.useCallback((field: keyof FormErrors) => {
+		setErrors((prev) => {
+			const newErrors = { ...prev };
+			delete newErrors[field];
+			return newErrors;
 		});
 	}, []);
 
@@ -297,75 +306,74 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 				title="Create Storage Account"
 				subtitle="Provision a storage account using the KeetaNet SDK"
 			/>
-			<form className="page-form" id="createStorageForm" onSubmit={handleSubmit} noValidate>
+			<form className="page-form developer-form" id="createStorageForm" onSubmit={handleSubmit} noValidate>
 				{errors.form ? (
-					<div className="form-error" role="alert">
+					<div className="send-form-error" role="alert">
 						{errors.form}
 					</div>
 				) : null}
 
-				<div className="form-group">
-					<label htmlFor="storage-name" className="form-label">Storage name</label>
-					<Input
-						id="storage-name"
-						type="text"
-						value={formState.name}
-						onChange={(event) => updateField('name', event.target.value)}
-						placeholder="DEX Storage Account"
-						disabled={isSubmitting}
-						invalid={!!errors.name}
-						className="create-storage-input"
-					/>
-					{errors.name ? (
-						<p className="field-error" role="alert">
-							{errors.name}
-						</p>
-					) : null}
-				</div>
-
-				<div className="form-group">
-					<label htmlFor="storage-description" className="form-label">Description</label>
-					<Input
-						id="storage-description"
-						type="text"
-						value={formState.description}
-						onChange={(event) => updateField('description', event.target.value)}
-						placeholder="Describe how this storage account will be used"
-						disabled={isSubmitting}
-						invalid={!!errors.description}
-						className="create-storage-input"
-					/>
-					{errors.description ? (
-						<p className="field-error" role="alert">
-							{errors.description}
-						</p>
-					) : null}
-				</div>
-
-				<div className="form-group">
-					<h3 className="form-label">Default permissions</h3>
-					<div className="permissions-list">
-						{PERMISSION_OPTIONS.map((permission) => (
-							<div
-								key={permission.id}
-								className="create-storage-permission-item"
-							>
-								<PremiumCheckbox
-									checked={selectedPermissions.includes(permission.id)}
-									onCheckedChange={(value) => togglePermission(permission.id, value)}
-									disabled={isSubmitting}
-									label={permission.label}
-									description={permission.description}
-								/>
-							</div>
-						))}
+				<div className="send-form-grouped-card">
+					{/* Name Field */}
+					<div className="send-form-grouped-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+						<div className="send-form-label">Storage Name</div>
+						<input
+							type="text"
+							id="storage-name"
+							className="send-form-grouped-input"
+							value={formState.name}
+							onChange={(event) => {
+								updateField('name', event.target.value);
+								clearFieldError('name');
+							}}
+							placeholder="DEX Storage Account"
+							disabled={isSubmitting}
+							maxLength={120}
+						/>
+						{errors.name && <p className="field-error">{errors.name}</p>}
 					</div>
-					{errors.permissions ? (
-						<p className="field-error" role="alert">
-							{errors.permissions}
-						</p>
-					) : null}
+
+					{/* Description Field */}
+					<div className="send-form-grouped-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+						<div className="send-form-label">Description</div>
+						<textarea
+							id="storage-description"
+							className="send-form-grouped-input"
+							style={{ minHeight: 60, padding: '4px 0', width: '100%', resize: 'none' }}
+							value={formState.description}
+							onChange={(event) => {
+								updateField('description', event.target.value);
+								clearFieldError('description');
+							}}
+							placeholder="How will this storage account be used?"
+							disabled={isSubmitting}
+							maxLength={280}
+						/>
+						{errors.description && <p className="field-error">{errors.description}</p>}
+					</div>
 				</div>
+
+				<div className="send-form-label" style={{ marginTop: 24, marginBottom: 8, paddingLeft: 4 }}>Default Permissions</div>
+				<div className="send-form-grouped-card" style={{ gap: 0 }}>
+					{PERMISSION_OPTIONS.map((permission) => (
+						<div
+							key={permission.id}
+							className="send-form-grouped-row"
+							style={{
+								padding: '12px 16px'
+							}}
+						>
+							<PremiumCheckbox
+								checked={selectedPermissions.includes(permission.id)}
+								onCheckedChange={(value) => togglePermission(permission.id, value)}
+								disabled={isSubmitting}
+								label={permission.label}
+								description={permission.description}
+							/>
+						</div>
+					))}
+				</div>
+				{errors.permissions && <p className="field-error" style={{ paddingLeft: 4, marginTop: 8 }}>{errors.permissions}</p>}
 
 				{createdAddress ? (
 					<div className="created-success" role="status" aria-live="polite">
@@ -380,9 +388,7 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 								variant="surface"
 								onClick={() => {
 									if (navigator?.clipboard?.writeText) {
-										void navigator.clipboard.writeText(createdAddress).catch(() => {
-											// clipboard failures are non-critical; no-op
-										});
+										void navigator.clipboard.writeText(createdAddress).catch(() => { });
 									}
 								}}
 								disabled={isSubmitting}

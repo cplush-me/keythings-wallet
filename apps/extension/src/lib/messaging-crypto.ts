@@ -18,12 +18,7 @@ import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256, sha512 } from '@noble/hashes/sha2.js';
 import { bytesToBase64, base64ToBytes } from '@keetanetwork/wallet-core';
 
-interface X25519Lib {
-	getPublicKey(priv: Uint8Array): Uint8Array;
-	getSharedSecret(priv: Uint8Array, pub: Uint8Array): Uint8Array;
-}
-
-const x25519: X25519Lib = x25519Raw;
+const x25519 = x25519Raw;
 
 // Constants
 const MEMO_PREFIX = 'v7m_';
