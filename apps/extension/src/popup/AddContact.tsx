@@ -271,7 +271,7 @@ const AddContact: React.FC<AddContactProps> = ({ onComplete, initialAddress, onB
 											{selectedNetworkOption?.label ?? 'Unknown'}
 										</span>
 										{selectedNetworkOption?.subtitle && (
-											<span style={{ fontSize: 11, color: 'var(--muted)', fontWeight: 400 }}>
+											<span className="text-muted" style={{ fontSize: 11, fontWeight: 400 }}>
 												{selectedNetworkOption.subtitle}
 											</span>
 										)}
@@ -309,8 +309,8 @@ const AddContact: React.FC<AddContactProps> = ({ onComplete, initialAddress, onB
 						</div>
 						<textarea
 							id="contact-address"
-							className="send-form-grouped-input"
-							style={{ minHeight: 60, padding: '4px 0', width: '100%', resize: 'none', fontFamily: 'var(--font-mono)', fontSize: 12 }}
+							className="send-form-grouped-input font-mono"
+							style={{ minHeight: 60, padding: '4px 0', width: '100%', resize: 'none', fontSize: 12 }}
 							placeholder={
 								form.network === 'keeta'
 									? 'Paste a Keeta public key'

@@ -1562,7 +1562,7 @@ const Developer: React.FC<DeveloperProps> = ({
 								<span>Name</span>
 							</div>
 							<div className="send-review-grouped-content" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
-								<span className="send-review-grouped-value" style={{ fontWeight: 600, color: 'var(--text)' }}>
+								<span className="send-review-grouped-value text-text" style={{ fontWeight: 600 }}>
 									{getTokenDisplayName(selectedToken.metadata) || selectedToken.name || selectedToken.ticker || 'Unknown Token'}
 								</span>
 								<button
@@ -1634,7 +1634,7 @@ const Developer: React.FC<DeveloperProps> = ({
 								</span>
 							</div>
 							<div className="send-payout-item-arrow" aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-								<span style={{ fontSize: 13, color: 'var(--muted)' }}>
+								<span className="text-muted" style={{ fontSize: 13 }}>
 									{tokenState?.accessMode === 'private' ? 'Private' : 'Public'}
 								</span>
 								<ArrowRight size={16} />
@@ -1692,7 +1692,7 @@ const Developer: React.FC<DeveloperProps> = ({
 								<span className="send-payout-item-subtitle">Manage administrative roles</span>
 							</div>
 							<div className="send-payout-item-arrow" aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-								<span style={{ fontSize: 13, color: 'var(--muted)' }}>
+								<span className="text-muted" style={{ fontSize: 13 }}>
 									{adminCountReady ? `${adminCount}` : <Loader2 size={12} className="animate-spin" />}
 								</span>
 								<ArrowRight size={16} />
@@ -1723,10 +1723,10 @@ const Developer: React.FC<DeveloperProps> = ({
 								</span>
 							</div>
 							<div className="send-payout-item-arrow" aria-hidden="true" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}>
-								<span style={{ fontSize: 13, color: 'var(--text)', fontWeight: 500 }}>
+								<span className="text-text" style={{ fontSize: 13, fontWeight: 500 }}>
 									{totalFormatted}
 								</span>
-								<span style={{ fontSize: 11, color: 'var(--muted)' }}>
+								<span className="text-muted" style={{ fontSize: 11 }}>
 									{supplyPercent}
 								</span>
 							</div>
@@ -2381,7 +2381,7 @@ const Developer: React.FC<DeveloperProps> = ({
 									</div>
 								</div>
 								<div style={{ padding: '0 8px', marginTop: '8px' }}>
-									<span className="token-detail-input-hint" style={{ fontSize: '11px', color: 'var(--muted)' }}>
+									<span className="token-detail-input-hint text-muted" style={{ fontSize: '11px' }}>
 										Ticker up to 4 letters
 									</span>
 								</div>

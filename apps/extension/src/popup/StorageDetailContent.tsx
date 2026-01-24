@@ -167,7 +167,7 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 			)}
 
 			<div className="profile-avatar-view-container">
-				<div className="profile-avatar-view" aria-hidden="true" style={{ background: 'var(--primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '32px', fontWeight: '700' }}>
+				<div className="profile-avatar-view bg-primary text-white" aria-hidden="true" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '32px', fontWeight: '700' }}>
 					{storageInfo?.name?.[0]?.toUpperCase() ?? 'S'}
 				</div>
 
@@ -249,7 +249,7 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 							<span className="send-payout-item-subtitle">{loading ? 'Loading...' : (storageInfo?.isPublic ? 'Public' : 'Private')}</span>
 						</div>
 						<div className="send-payout-item-arrow" aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-							<span style={{ fontSize: 13, color: 'var(--muted)' }}>
+							<span className="text-muted" style={{ fontSize: 13 }}>
 								{loading ? '' : (storageInfo?.isPublic ? 'Public' : 'Private')}
 							</span>
 							<ArrowRight size={16} />
@@ -277,7 +277,7 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 								<span className="send-payout-item-subtitle">Manage restricted users</span>
 							</div>
 							<div className="send-payout-item-arrow" aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-								<span style={{ fontSize: 13, color: 'var(--muted)' }}>
+								<span className="text-muted" style={{ fontSize: 13 }}>
 									{loading ? <Skeleton style={{ width: '20px', height: '16px' }} /> : (storageInfo?.blockedCount !== undefined ? storageInfo.blockedCount.toString() : '0')}
 								</span>
 								<ArrowRight size={16} />
@@ -319,7 +319,7 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 							<span className="send-payout-item-subtitle">Manage administrative privileges</span>
 						</div>
 						<div className="send-payout-item-arrow" aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-							<span style={{ fontSize: 13, color: 'var(--muted)' }}>
+							<span className="text-muted" style={{ fontSize: 13 }}>
 								{loading ? <Skeleton style={{ width: '20px', height: '16px' }} /> : (storageInfo?.adminCount !== undefined ? storageInfo.adminCount.toString() : '0')}
 							</span>
 							<ArrowRight size={16} />
