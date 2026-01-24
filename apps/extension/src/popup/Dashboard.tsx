@@ -101,7 +101,7 @@ import EditProfile from './EditProfile';
 import BottomNavbar, { type BottomNavView } from './components/BottomNavbar';
 import { safeParseJsonSimple } from '~/lib/safe-json';
 import { useHistoryUnseenQuery } from '~/lib/use-history-unseen';
-import { Schema, Either, ParseResult } from 'effect';
+import { Schema, Either, ParseResult, Effect } from 'effect';
 
 import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
 
@@ -489,6 +489,27 @@ export default function Dashboard() {
 	}, [client, network]);
 	const [inboxSyncing, setInboxSyncing] = useState(false);
 
+	const sortedTokens = useMemo(() => {
+		const filtered = tokens.filter(t => (t.amount ?? 0n) > 0n || t.token === baseTokenAddress);
+		return filtered.sort((a, b) => {
+			// 1. Pin Base Token (KTA)
+			const isABase = a.token === baseTokenAddress || a.ticker === 'KTA';
+			const isBBase = b.token === baseTokenAddress || b.ticker === 'KTA';
+
+			if (isABase && !isBBase) return -1;
+			if (!isABase && isBBase) return 1;
+
+			// 2. Pin Default Resolver Tokens (Blue checkmark)
+			const isAResolver = resolverSupportedTokens.has(a.token);
+			const isBResolver = resolverSupportedTokens.has(b.token);
+
+			if (isAResolver && !isBResolver) return -1;
+			if (!isAResolver && isBResolver) return 1;
+
+			return 0;
+		});
+	}, [tokens, baseTokenAddress, resolverSupportedTokens]);
+
 	const activeAccountKey = React.useMemo(() => {
 		const accountKey = normalizeAccountPublicKey(account) ?? 'anonymous';
 		return `${accountKey}:${network ?? 'unknown'}`;
@@ -793,41 +814,46 @@ export default function Dashboard() {
 					return;
 				}
 
-				const tokenMetadata = await Promise.all(
-					workingBalances.map(async (balanceEntry) => {
-						try {
-							const processedData = await processTokenMetadata(
-								balanceEntry.token,
-								balanceEntry.metadata,
-								undefined,
-								baseTokenAddress,
-								fetchTokenMetadata
-							);
+				const tokenMetadata = await Effect.runPromise(
+					Effect.all(
+						workingBalances.map((balanceEntry) =>
+							Effect.promise(async () => {
+								try {
+									const processedData = await processTokenMetadata(
+										balanceEntry.token,
+										balanceEntry.metadata,
+										undefined,
+										baseTokenAddress,
+										fetchTokenMetadata
+									);
 
-							const tokenRow: TokenRow = {
-								token: balanceEntry.token,
-								amount: balanceEntry.balance,
-								name: processedData.name,
-								ticker: processedData.ticker,
-								decimalPlaces: typeof processedData.decimalPlaces === 'number' ? processedData.decimalPlaces : 0,
-								fieldType: processedData.fieldType || 'decimalPlaces',
-								metadata: processedData.metadata
-							};
+									const tokenRow: TokenRow = {
+										token: balanceEntry.token,
+										amount: balanceEntry.balance,
+										name: processedData.name,
+										ticker: processedData.ticker,
+										decimalPlaces: typeof processedData.decimalPlaces === 'number' ? processedData.decimalPlaces : 0,
+										fieldType: processedData.fieldType || 'decimalPlaces',
+										metadata: processedData.metadata
+									};
 
-							return { tokenRow, malformed: false } as const;
-						} catch (error) {
-							secureLogger.warn('Failed to process token metadata', { token: balanceEntry.token, error });
-							const fallback: TokenRow = {
-								token: balanceEntry.token,
-								amount: balanceEntry.balance,
-								name: balanceEntry.token,
-								ticker: balanceEntry.token.slice(0, 4).toUpperCase(),
-								decimalPlaces: 0,
-								fieldType: 'decimalPlaces'
-							};
-							return { tokenRow: fallback, malformed: true } as const;
-						}
-					})
+									return { tokenRow, malformed: false } as const;
+								} catch (error) {
+									secureLogger.warn('Failed to process token metadata', { token: balanceEntry.token, error });
+									const fallback: TokenRow = {
+										token: balanceEntry.token,
+										amount: balanceEntry.balance,
+										name: balanceEntry.token,
+										ticker: balanceEntry.token.slice(0, 4).toUpperCase(),
+										decimalPlaces: 0,
+										fieldType: 'decimalPlaces'
+									};
+									return { tokenRow: fallback, malformed: true } as const;
+								}
+							})
+						),
+						{ concurrency: 10 }
+					)
 				);
 
 				if (latestTokenRequestRef.current !== requestId || activeAccountKey !== requestKey) {
@@ -1573,7 +1599,7 @@ export default function Dashboard() {
 			return (
 				<SendFlow
 					accountAddress={address}
-					tokens={tokens}
+					tokens={sortedTokens}
 					malformedTokens={malformedTokens}
 					baseTokenAddress={baseTokenAddress}
 					selectedTokenAddress={selectedTokenForSend}
@@ -1605,7 +1631,7 @@ export default function Dashboard() {
 				>
 					<Swap
 						onBack={handleSwapBack}
-						tokens={tokens}
+						tokens={sortedTokens}
 						baseTokenAddress={baseTokenAddress}
 						onNavigateToAddResolver={() => goToView('add-resolver')}
 						onNavigateToSettings={() => goToView('settings')}
@@ -2036,15 +2062,13 @@ export default function Dashboard() {
 								<div className="token-card-list" aria-busy={loading} aria-live="polite">
 									{loading ? (
 										skeletonItems
-									) : tokens.length === 0 && malformedTokens.length === 0 ? (
+									) : sortedTokens.length === 0 && malformedTokens.length === 0 ? (
 										<div className="virtual-table-empty">
 											No tokens found in this wallet
 										</div>
 									) : (
 										<>
-											{tokens
-												.filter(t => (t.amount ?? 0n) > 0n || t.token === baseTokenAddress)
-												.map(renderTokenCard)}
+											{sortedTokens.map(renderTokenCard)}
 											{malformedTokens
 												.filter(t => (t.amount ?? 0n) > 0n)
 												.map(renderTokenCard)}

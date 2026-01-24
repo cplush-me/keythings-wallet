@@ -1529,6 +1529,7 @@ const Developer: React.FC<DeveloperProps> = ({
 			</div>
 		);
 
+
 		// Get supply details
 		const supplySnapshot = tokenState?.supply ?? supplyState;
 		const totalFormatted = supplySnapshot
@@ -1542,162 +1543,197 @@ const Developer: React.FC<DeveloperProps> = ({
 			: 'Loading distribution...';
 
 		return (
-			<>
-				{/* Token Header Card */}
-				<div
-					style={{
-						display: 'flex',
-						flexDirection: 'column',
-						alignItems: 'center',
-						padding: '16px 0 20px',
-						gap: '8px'
-					}}
-				>
-					{/* Edit Metadata Button - Upper Right Corner */}
-					<button
-						type="button"
-						className="profile-card-edit-button"
-						onClick={() => navigateTo('token-detail-edit')}
-						aria-label="Edit Metadata"
-					>
-						<Settings size={14} />
-						<span>Edit Metadata</span>
-					</button>
-
-					<div
-						className="bg-glass-surface"
-						style={{
-							width: '80px',
-							height: '80px',
-							borderRadius: '50%',
-							overflow: 'hidden',
-							boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-							display: 'flex',
-							alignItems: 'center',
-							justifyContent: 'center'
-						}}
-					>
+			<div className="profile-identity-section">
+				{/* Token Identity Header */}
+				<div className="profile-avatar-view-container">
+					<div className="profile-avatar-view" aria-hidden="true">
 						<img
 							src={_getTokenIconSrc(selectedToken) || ''}
 							alt={selectedToken.name}
-							style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+							className="profile-avatar-image"
 						/>
 					</div>
-					<div style={{ textAlign: 'center' }}>
-						<h1
-							className="text-text"
-							style={{
-								fontSize: '20px',
-								fontWeight: '700',
-								margin: '0 0 4px 0'
+
+					<div className="send-review-grouped-card" style={{ marginTop: 24, textAlign: 'left', width: '100%' }}>
+						{/* Token Name & Edit Row */}
+						<div className="send-review-grouped-row">
+							<div className="send-review-grouped-label">
+								<Sparkles size={14} />
+								<span>Name</span>
+							</div>
+							<div className="send-review-grouped-content" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+								<span className="send-review-grouped-value" style={{ fontWeight: 600, color: 'var(--text)' }}>
+									{getTokenDisplayName(selectedToken.metadata) || selectedToken.name || selectedToken.ticker || 'Unknown Token'}
+								</span>
+								<button
+									type="button"
+									className="profile-card-edit-button"
+									onClick={() => navigateTo('token-detail-edit')}
+									aria-label="Edit Metadata"
+									style={{ position: 'static', padding: 4, margin: 0, height: 'auto' }}
+								>
+									<Settings size={14} />
+								</button>
+							</div>
+						</div>
+
+						{/* Address Row */}
+						<div
+							className="send-review-grouped-row profile-address-row-card"
+							onClick={() => {
+								if (navigator?.clipboard?.writeText && selectedToken) {
+									void navigator.clipboard.writeText(selectedToken.address);
+									setTokenAddressCopied(true);
+									setTimeout(() => setTokenAddressCopied(false), 2000);
+								}
+							}}
+							role="button"
+							tabIndex={0}
+							onKeyDown={(e) => {
+								if (e.key === 'Enter' || e.key === ' ') {
+									e.preventDefault();
+									if (navigator?.clipboard?.writeText && selectedToken) {
+										void navigator.clipboard.writeText(selectedToken.address);
+										setTokenAddressCopied(true);
+										setTimeout(() => setTokenAddressCopied(false), 2000);
+									}
+								}
 							}}
 						>
-							{getTokenDisplayName(selectedToken.metadata)}
-						</h1>
+							<div className="send-review-grouped-label">
+								<Code2 size={14} />
+								<span>Address</span>
+							</div>
+							<div className="send-review-grouped-content">
+								<span className="send-review-grouped-value font-mono" style={{ fontSize: 13 }}>
+									{shortenAddress(selectedToken.address)}
+								</span>
+								{tokenAddressCopied ? <Check size={14} className="text-success" /> : <Copy size={14} className="text-muted" />}
+							</div>
+						</div>
 					</div>
-
-					{/* Address Chip - Copy Functionality */}
-					<button
-						type="button"
-						className="profile-address-chip profile-address-chip--clickable"
-						onClick={() => {
-							if (navigator?.clipboard?.writeText && selectedToken) {
-								void navigator.clipboard.writeText(selectedToken.address);
-								setTokenAddressCopied(true);
-								setTimeout(() => setTokenAddressCopied(false), 2000);
-							}
-						}}
-						title="Copy address"
-					>
-						<span className="profile-address-text">{shortenAddress(selectedToken.address)}</span>
-						{tokenAddressCopied ? <Check size={14} className="text-success" /> : <Copy size={14} className="profile-address-icon" />}
-					</button>
-
 				</div>
 
-				<div className="token-card-list" style={{ marginTop: '16px', gap: '8px' }}>
-					<h3
-						className="text-muted"
-						style={{
-							fontSize: '12px',
-							fontWeight: '600',
-							textTransform: 'uppercase',
-							letterSpacing: '0.05em',
-							marginBottom: '4px', // Reduced margin
-							paddingLeft: '4px'
-						}}
-					>
-						Configuration
-					</h3>
+				{/* Configuration Group */}
+				<div className="send-payout-section" style={{ marginTop: 24, padding: 0 }}>
+					<div className="send-payout-section-label">Configuration</div>
+					<div className="send-payout-list-grouped">
+						{/* Access Control */}
+						<button
+							type="button"
+							className="send-payout-item"
+							onClick={() => navigateTo('wallet-access')}
+						>
+							<div className="send-payout-item-icon" aria-hidden="true">
+								{tokenState?.accessMode === 'private' ? <Lock size={18} /> : <Globe size={18} />}
+							</div>
+							<div className="send-payout-item-meta">
+								<span className="send-payout-item-label">Access Control</span>
+								<span className="send-payout-item-subtitle">
+									{tokenState?.accessMode === 'private' ? 'Private access only' : 'Public access'}
+								</span>
+							</div>
+							<div className="send-payout-item-arrow" aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+								<span style={{ fontSize: 13, color: 'var(--muted)' }}>
+									{tokenState?.accessMode === 'private' ? 'Private' : 'Public'}
+								</span>
+								<ArrowRight size={16} />
+							</div>
+						</button>
 
-					{/* Access Control */}
-					<DetailCard
-						icon={tokenState?.accessMode === 'private' ? <Lock size={16} /> : <Globe size={16} />}
-						title="Access Control"
-						description="Configure who can access and use this token"
-						value={tokenState?.accessMode === 'private' ? 'Private' : 'Public'}
-						onClick={() => navigateTo('wallet-access')}
-					/>
+						{/* Blocked / Approved Accounts */}
+						{tokenState?.accessMode === 'private' ? (
+							<button
+								type="button"
+								className="send-payout-item"
+								onClick={() => navigateTo('approved-accounts')}
+							>
+								<div className="send-payout-item-icon" aria-hidden="true">
+									<CheckCircle size={18} />
+								</div>
+								<div className="send-payout-item-meta">
+									<span className="send-payout-item-label">Approved Accounts</span>
+									<span className="send-payout-item-subtitle">{approvedAccountsCountLoading ? 'Loading...' : `${approvedAccountsCount} accounts`}</span>
+								</div>
+								<div className="send-payout-item-arrow" aria-hidden="true">
+									<ArrowRight size={16} />
+								</div>
+							</button>
+						) : (
+							<button
+								type="button"
+								className="send-payout-item"
+								onClick={() => navigateTo('blocked-accounts')}
+							>
+								<div className="send-payout-item-icon" aria-hidden="true">
+									<UserX size={18} />
+								</div>
+								<div className="send-payout-item-meta">
+									<span className="send-payout-item-label">Blocked Accounts</span>
+									<span className="send-payout-item-subtitle">{tokenState?.blockedAccounts.length || 0} accounts</span>
+								</div>
+								<div className="send-payout-item-arrow" aria-hidden="true">
+									<ArrowRight size={16} />
+								</div>
+							</button>
+						)}
 
-					{/* Blocked / Approved Accounts */}
-					{tokenState?.accessMode === 'private' ? (
-						<DetailCard
-							icon={<CheckCircle size={16} />}
-							title="Approved"
-							description="Manage users allowed to access this token"
-							value={approvedAccountsCountLoading ? <Loader2 size={14} className="animate-spin" /> : `${approvedAccountsCount}`}
-							onClick={() => navigateTo('approved-accounts')}
-						/>
-					) : (
-						<DetailCard
-							icon={<UserX size={16} />}
-							title="Blocked"
-							description="Manage users restricted from this token"
-							value={`${tokenState?.blockedAccounts.length || 0}`}
-							onClick={() => navigateTo('blocked-accounts')}
-						/>
-					)}
-
-					{/* Admins */}
-					<DetailCard
-						icon={<ShieldCheck size={16} />}
-						title="Admins"
-						description="Manage users with administrative privileges"
-						value={adminCountReady ? `${adminCount}` : <Loader2 size={14} className="animate-spin" />}
-						onClick={() => navigateTo('admins')}
-					/>
+						{/* Admins */}
+						<button
+							type="button"
+							className="send-payout-item"
+							onClick={() => navigateTo('admins')}
+						>
+							<div className="send-payout-item-icon" aria-hidden="true">
+								<ShieldCheck size={18} />
+							</div>
+							<div className="send-payout-item-meta">
+								<span className="send-payout-item-label">Admins</span>
+								<span className="send-payout-item-subtitle">Manage administrative roles</span>
+							</div>
+							<div className="send-payout-item-arrow" aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+								<span style={{ fontSize: 13, color: 'var(--muted)' }}>
+									{adminCountReady ? `${adminCount}` : <Loader2 size={12} className="animate-spin" />}
+								</span>
+								<ArrowRight size={16} />
+							</div>
+						</button>
+					</div>
 				</div>
 
-
-				<div className="token-card-list" style={{ marginTop: '4px', gap: '8px' }}>
-					<h3
-						className="text-muted"
-						style={{
-							fontSize: '12px',
-							fontWeight: '600',
-							textTransform: 'uppercase',
-							letterSpacing: '0.05em',
-							marginBottom: '4px', // Reduced margin
-							paddingLeft: '4px'
-						}}
-					>
-						Economics
-					</h3>
-
-					{/* Supply */}
-					<DetailCard
-						icon={<Coins size={16} />}
-						title="Total Supply"
-						description="Mint, burn, and distribute tokens"
-						value={totalFormatted}
-						subValue={supplyPercent}
-						onClick={() => navigateTo('token-supply', {
-							skipHistory: true,
-							duration: VIEW_TRANSITION_DURATION
-						})}
-					/>
+				{/* Economics Group */}
+				<div className="send-payout-section" style={{ marginTop: 24, padding: 0 }}>
+					<div className="send-payout-section-label">Economics</div>
+					<div className="send-payout-list-grouped">
+						<button
+							type="button"
+							className="send-payout-item"
+							onClick={() => navigateTo('token-supply', {
+								skipHistory: true,
+								duration: VIEW_TRANSITION_DURATION
+							})}
+						>
+							<div className="send-payout-item-icon" aria-hidden="true">
+								<Coins size={18} />
+							</div>
+							<div className="send-payout-item-meta">
+								<span className="send-payout-item-label">Total Supply</span>
+								<span className="send-payout-item-subtitle" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+									Mint, burn, and distribute
+								</span>
+							</div>
+							<div className="send-payout-item-arrow" aria-hidden="true" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}>
+								<span style={{ fontSize: 13, color: 'var(--text)', fontWeight: 500 }}>
+									{totalFormatted}
+								</span>
+								<span style={{ fontSize: 11, color: 'var(--muted)' }}>
+									{supplyPercent}
+								</span>
+							</div>
+						</button>
+					</div>
 				</div>
-			</>
+			</div>
 		);
 	};
 
@@ -1973,11 +2009,11 @@ const Developer: React.FC<DeveloperProps> = ({
 					sanitizeUserInput(String(amount), { mode: 'numeric', maxLength: 64 }).replace(/,/g, '').trim(),
 					decimalPlaces
 				);
-						
+
 			const validationResult = Schema.validateEither(submissionSchema)({
 				recipient: sanitizedRecipient,
 				amount: normalizedAmount
-			});			if (Either.isLeft(validationResult)) {
+			}); if (Either.isLeft(validationResult)) {
 				const message = 'Invalid distribution parameters';
 				securityMonitor.logEvent('unauthorized_access', 'high', 'Distribution validation failed before publishing', {
 					context: 'developer.distribute',
@@ -2296,51 +2332,58 @@ const Developer: React.FC<DeveloperProps> = ({
 			>
 				<div className="contacts-content developer-content developer-content--token-detail-edit">
 					<div className="token-detail-edit-layout">
-						<div style={{ margin: '24px 0' }}>
+						<div style={{ margin: '0 0 24px 0' }}>
 							<PopupPageHeader
 								title="Token Details"
 								subtitle="Edit the basic token information visible to users"
 							/>
 						</div>
 
-						<div className="token-detail-edit-body">
+						<div className="token-detail-edit-body" style={{ marginTop: '24px' }}>
 							<form className="token-detail-form token-detail-edit-form">
-								<div className="token-detail-form-fields">
-									<div className="token-detail-form-group">
-										<label className="token-detail-form-label" htmlFor="tokenDetailName">
-											Token Name
+								<div className="send-form-grouped-card">
+									<div className="send-form-grouped-row">
+										<label className="send-form-label" htmlFor="tokenDetailName">
+											Name
 										</label>
-										<input
-											id="tokenDetailName"
-											className="token-detail-input"
-											type="text"
-											placeholder={selectedToken.name || 'Enter token name'}
-											value={tokenDetailDraft.name}
-											onChange={(event) => {
-												setTokenDetailDraft((prev) => ({ ...prev, name: event.target.value }));
-											}}
-										/>
+										<div className="send-form-input-wrapper">
+											<input
+												id="tokenDetailName"
+												className="send-form-grouped-input"
+												type="text"
+												placeholder={selectedToken.name || 'Enter token name'}
+												value={tokenDetailDraft.name}
+												onChange={(event) => {
+													setTokenDetailDraft((prev) => ({ ...prev, name: event.target.value }));
+												}}
+											/>
+										</div>
 									</div>
 
-									<div className="token-detail-form-group">
-										<label className="token-detail-form-label" htmlFor="tokenDetailTicker">
-											Token Ticker
-											<span className="token-detail-input-hint">4 letters maximum</span>
+									<div className="send-form-grouped-row">
+										<label className="send-form-label" htmlFor="tokenDetailTicker">
+											Ticker
 										</label>
-										<input
-											id="tokenDetailTicker"
-											className="token-detail-input"
-											type="text"
-											placeholder={selectedToken.ticker || 'Enter ticker'}
-											value={tokenDetailDraft.ticker}
-											onChange={(event) => {
-												const value = event.target.value.toUpperCase();
-												setTokenDetailDraft((prev) => ({ ...prev, ticker: value }));
-											}}
-											maxLength={4}
-										/>
+										<div className="send-form-input-wrapper">
+											<input
+												id="tokenDetailTicker"
+												className="send-form-grouped-input"
+												type="text"
+												placeholder={selectedToken.ticker || 'Enter ticker'}
+												value={tokenDetailDraft.ticker}
+												onChange={(event) => {
+													const value = event.target.value.toUpperCase();
+													setTokenDetailDraft((prev) => ({ ...prev, ticker: value }));
+												}}
+												maxLength={4}
+											/>
+										</div>
 									</div>
-
+								</div>
+								<div style={{ padding: '0 8px', marginTop: '8px' }}>
+									<span className="token-detail-input-hint" style={{ fontSize: '11px', color: 'var(--muted)' }}>
+										Ticker up to 4 letters
+									</span>
 								</div>
 							</form>
 						</div>

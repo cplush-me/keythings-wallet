@@ -137,3 +137,10 @@
     width: 32px;
     height: 32px;
 }
+
+/* Verified Badge Style (Matches Sidebar) */
+.profile-kyc-icon {
+    color: var(--bg);
+    fill: var(--info);
+    margin-left: 4px;
+}

@@ -5,14 +5,8 @@ import ActionButton from './components/ActionButton';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import { SkeletonCard } from './components/SkeletonCard';
 import { useProgressiveList } from '~/lib/use-progressive-list';
-import { useKeeta } from '~/lib/keeta-provider';
-import { shallow } from 'zustand/vanilla/shallow';
-import {
-	listCreatedTokens,
-	buildCreatedTokensCacheKey,
-	hydrateCreatedTokensFromCache,
-	persistCreatedTokensToCache
-} from '~/lib/list-created-tokens';
+import { useUserClient } from '../lib/use-user-client';
+import { useCreatedTokensQuery } from '~/lib/use-created-tokens';
 import {
 	getTokenIconFromMetadata,
 	getTokenIconDataUrl,
@@ -21,8 +15,6 @@ import {
 import { useTokenBalance } from '~/lib/use-token-balance';
 import type { TokenInfo } from '~/types/token';
 import { secureLogger } from '~/lib/secure-logger';
-
-import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
 
 type ManageTokensProps = {
 	onTokenSelect?: (token: TokenInfo) => void;
@@ -33,135 +25,36 @@ type ManageTokensProps = {
 };
 
 export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, onSendToken, initialTokenAddress, onInitialTokenHandled }: ManageTokensProps) {
-	const { account, client, network } = useKeeta(
-		state => ({ account: state.account, client: state.client, network: state.network }),
-		shallow
-	);
+	const { account } = useUserClient();
 	const { formatBalance } = useTokenBalance();
 
-	// Manage tokens state
-	const [createdTokens, setCreatedTokens] = React.useState<TokenInfo[]>([]);
-	const [tokensLoading, setTokensLoading] = React.useState(false);
-	const [tokensRefreshing, setTokensRefreshing] = React.useState(false);
-	const [tokensError, setTokensError] = React.useState<string | null>(null);
-	const tokensRequestIdRef = React.useRef(0);
-	const tokensFetchInFlightRef = React.useRef(false);
-	const hasLoadedTokensRef = React.useRef(false);
-	const mountedRef = React.useRef(true);
+	// Use the new query hook
+	const {
+		data: createdTokens = [],
+		isPending,
+		isFetching,
+		isError,
+		error,
+		refetch
+	} = useCreatedTokensQuery();
+
+	const tokensLoading = isPending;
+	const tokensRefreshing = isFetching && !isPending;
+	const tokensError = isError ? (error instanceof Error ? error.message : 'Failed to load tokens') : null;
+
 	const initialTokenAddressRef = React.useRef<string | null>(null);
 
-	const adminAddress = normalizeAccountPublicKey(account) ?? '';
-
-	const cacheKey = React.useMemo(() => {
-		const normalizedNetwork = network === 'test' || network === 'main' ? network : null;
-		if (!normalizedNetwork || !adminAddress) {
-			return null;
-		}
-		return buildCreatedTokensCacheKey(normalizedNetwork, adminAddress);
-	}, [network, adminAddress]);
-
-	const loadCreatedTokens = React.useCallback(async (options?: { showSkeleton?: boolean; force?: boolean }) => {
-		if (!adminAddress || !client) {
-			if (!client) {
-				secureLogger.warn('ManageTokens attempted to load tokens without an active client');
-			}
-			return;
-		}
-
-		if (tokensFetchInFlightRef.current && !options?.force) {
-			return;
-		}
-
-		const requestId = tokensRequestIdRef.current + 1;
-		tokensRequestIdRef.current = requestId;
-		tokensFetchInFlightRef.current = true;
-
-		const shouldShowSkeleton = options?.showSkeleton ?? !hasLoadedTokensRef.current;
-
-		setTokensError(null);
-
-		if (shouldShowSkeleton) {
-			setTokensLoading(true);
-		} else {
-			setTokensRefreshing(true);
-		}
-
-		try {
-			const tokens = await listCreatedTokens(client, adminAddress);
-
-			if (!mountedRef.current || tokensRequestIdRef.current !== requestId) {
-				return;
-			}
-
-			setCreatedTokens(tokens);
-			if (cacheKey) {
-				void persistCreatedTokensToCache(cacheKey, tokens);
-			}
-			if (!hasLoadedTokensRef.current) {
-				hasLoadedTokensRef.current = true;
-			}
-		} catch (error) {
+	// Log specific errors
+	React.useEffect(() => {
+		if (isError && error) {
 			const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
 			const errorName = error instanceof Error ? error.name : 'UnknownError';
-
 			secureLogger.error('Failed to load created tokens:', {
 				name: errorName,
 				message: errorMessage
 			});
-
-			if (mountedRef.current && tokensRequestIdRef.current === requestId) {
-				// Provide more specific error messages to users
-				let userFriendlyError = 'Failed to load created tokens';
-
-				if (errorMessage.includes('network') || errorMessage.includes('connection')) {
-					userFriendlyError = 'Network error - please check your connection';
-				} else if (errorMessage.includes('unauthorized') || errorMessage.includes('authentication')) {
-					userFriendlyError = 'Authentication error - please unlock your wallet';
-				} else if (errorMessage.includes('timeout')) {
-					userFriendlyError = 'Request timed out - please try again';
-				}
-
-				setTokensError(userFriendlyError);
-			}
-		} finally {
-			if (tokensRequestIdRef.current === requestId) {
-				tokensFetchInFlightRef.current = false;
-
-				if (mountedRef.current) {
-					if (shouldShowSkeleton) {
-						setTokensLoading(false);
-					} else {
-						setTokensRefreshing(false);
-					}
-				}
-			}
 		}
-	}, [adminAddress, client, cacheKey]);
-
-	React.useEffect(() => {
-		if (!cacheKey) {
-			return;
-		}
-
-		let cancelled = false;
-
-		const loadCache = async () => {
-			try {
-				const cached = await hydrateCreatedTokensFromCache(cacheKey);
-				if (!cancelled && cached.length > 0) {
-					setCreatedTokens(cached);
-					hasLoadedTokensRef.current = true;
-				}
-			} catch (error) {
-				secureLogger.warn('ManageTokens.failedToLoadCache', { cacheKey, error });
-			}
-		};
-		void loadCache();
-
-		return () => {
-			cancelled = true;
-		};
-	}, [cacheKey]);
+	}, [isError, error]);
 
 	// Helper functions for token display
 	const getTokenIconSrc = React.useCallback((token: TokenInfo): string | null => {
@@ -214,11 +107,6 @@ export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, o
 		batchSize: 12,
 		disabled: false
 	});
-
-	// Load tokens when component mounts
-	React.useEffect(() => {
-		void loadCreatedTokens({ showSkeleton: true, force: true });
-	}, [loadCreatedTokens]);
 
 	// Reset list when component unmounts
 	React.useEffect(() => {
@@ -298,7 +186,7 @@ export default function ManageTokens({ onTokenSelect, onNavigateToTokenDetail, o
 							icon={<Coins size={16} />}
 							variant="primary"
 							onClick={() => {
-								void loadCreatedTokens({ showSkeleton: true, force: true });
+								void refetch();
 							}}
 						/>
 					</div>
