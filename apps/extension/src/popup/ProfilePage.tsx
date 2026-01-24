@@ -170,7 +170,7 @@ export default function ProfilePage({ onEdit, onAddContact, onFooterChange, onCo
 		if (onFooterChange) {
 			const footer = (
 				<div className="profile-search-footer" style={{ width: '100%', paddingBottom: 16 }}>
-					<div className="messenger-search-field" style={{ boxShadow: 'var(--shadow-card-sm)' }}>
+					<div className="messenger-search-field shadow-card-sm">
 						<Search size={16} className="messenger-search-icon" aria-hidden="true" />
 						<input
 							placeholder="Search a profile using a valid Keeta address"

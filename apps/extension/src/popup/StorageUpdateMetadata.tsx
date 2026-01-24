@@ -408,14 +408,13 @@ export const StorageUpdateMetadata: React.FC<StorageUpdateMetadataProps> = ({ st
 						</label>
 						<Textarea
 							id="storageMetadata"
-							className={`add-contact-textarea ${errors.metadata ? 'input-error-text' : ''}`}
+							className={`add-contact-textarea bg-glass-surface border-glass-border ${errors.metadata ? 'input-error-text' : ''}`}
 							placeholder="Additional structured metadata (JSON, etc.)"
 							value={metadata}
 							onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleMetadataChange(e.target.value)}
 							disabled={savingInfo}
 							rows={4}
 							maxLength={1024}
-							style={{ background: 'var(--glass-surface)', border: '1px solid var(--glass-border)' }}
 						/>
 						{errors.metadata && <span className="field-error">{errors.metadata}</span>}
 					</div>

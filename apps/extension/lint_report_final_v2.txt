@@ -1,0 +1,16 @@
+﻿
+D:\keythings-monorepo\apps\extension\src\lib\list-created-tokens.ts
+    2:10  error  'Schema' is defined but never used                     @typescript-eslint/no-unused-vars
+    2:18  error  'Either' is defined but never used                     @typescript-eslint/no-unused-vars
+   11:10  error  'db' is defined but never used                         @typescript-eslint/no-unused-vars
+   11:19  error  'CreatedTokensCacheEntryDB' is defined but never used  @typescript-eslint/no-unused-vars
+   68:17  error  Do not use any type assertions                         @typescript-eslint/consistent-type-assertions
+   78:40  error  Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+   92:31  error  Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+  103:21  error  Do not use any type assertions                         @typescript-eslint/consistent-type-assertions
+  103:64  error  Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+  110:21  error  Do not use any type assertions                         @typescript-eslint/consistent-type-assertions
+  110:48  error  Unexpected any. Specify a different type               @typescript-eslint/no-explicit-any
+
+Γ£û 11 problems (11 errors, 0 warnings)
+
