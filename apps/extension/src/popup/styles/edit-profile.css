@@ -297,8 +297,8 @@
 .profile-identity-section {
     display: flex;
     flex-direction: column;
-    padding: var(--spacing-md);
-    padding-bottom: calc(var(--spacing-lg) * 2);
+    padding: 0;
+    padding-bottom: var(--spacing-md);
 }
 
 .profile-avatar-view-container {
@@ -307,6 +307,24 @@
     align-items: center;
     gap: var(--spacing-sm);
     text-align: center;
+    padding-top: var(--spacing-md);
+}
+
+/* Address Row inside grouped card */
+.profile-address-row-card {
+    cursor: pointer;
+    transition: background-color var(--anim-short) ease;
+}
+
+.profile-address-row-card:hover {
+    background: var(--glass-surface);
+}
+
+.profile-address-row-card .send-review-grouped-content {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
 }
 
 .profile-identity-card {
