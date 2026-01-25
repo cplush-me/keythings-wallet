@@ -187,7 +187,7 @@ if (typeof globalThis.chrome === 'undefined') {
 
 	const isWindow = (v: unknown): v is chrome.windows.Window => true;
 	const mockWindow = {};
-	if (!isWindow(mockWindow)) { throw (new Error('Unreachable'));}
+	if (!isWindow(mockWindow)) { throw (new Error('Unreachable')); }
 
 	const chromeStub = {
 		runtime: {
@@ -247,4 +247,3 @@ if (typeof globalThis.chrome === 'undefined') {
 	vi.stubGlobal('chrome', chromeStub);
 	Reflect.set(globalThis, 'chrome', chromeStub);
 }
-
