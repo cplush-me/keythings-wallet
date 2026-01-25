@@ -67,7 +67,6 @@ export const test = base.extend<ExtensionFixtures>({
 			page.on('console', (msg) => logConsoleMessage(source, msg));
 
 			page.on('pageerror', (error) => {
-
 				console.error(`[pw:${source}:pageerror]`, error);
 			});
 		};
@@ -105,7 +104,6 @@ export const test = base.extend<ExtensionFixtures>({
 
 			console.log(`[pw:mock] Intercepted Keeta API request: ${url}`);
 
-
 			// Handle representatives request
 			if (url.includes('/representatives')) {
 				void route.fulfill({
@@ -115,10 +113,10 @@ export const test = base.extend<ExtensionFixtures>({
 						ok: true,
 						representatives: [
 							{
-								key: "keeta_aabnbni4wzpbxcsbdwffi3bsbtso4dftgwhixafwkgcwigvs6cwwznrb3qnmqxa",
+								key: 'keeta_aabnbni4wzpbxcsbdwffi3bsbtso4dftgwhixafwkgcwigvs6cwwznrb3qnmqxa',
 								endpoints: {
-									api: "https://rep1.test.network.api.keeta.com",
-									p2p: "rep1.test.network.p2p.keeta.com:443"
+									api: 'https://rep1.test.network.api.keeta.com',
+									p2p: 'rep1.test.network.p2p.keeta.com:443'
 								}
 							}
 						]
@@ -127,43 +125,43 @@ export const test = base.extend<ExtensionFixtures>({
 				return;
 			}
 
-			// {"ticker":"KTA","name":"Keeta","decimal_places":9,"decimalPlaces":9,"v":2}
-			const ktaMetadata = "eyJ0aWNrZXIiOiJLVEEiLCJuYW1lIjoiS2VldGEiLCJkZWNpbWFsX3BsYWNlcyI6OSwiZGVjaW1hbFBsYWNlcyI6OSwidiI6Mn0=";
+			const ktaMetadata =
+				'eyJ0aWNrZXIiOiJLVEEiLCJuYW1lIjoiS2VldGEiLCJkZWNpbWFsX3BsYWNlcyI6OSwiZGVjaW1hbFBsYWNlcyI6OSwidiI6Mn0=';
 
 			// Mock generic response for any account/balance request
 			const mockData = {
 				ok: true,
-				balance: "1000000000000",
-				amount: "1000000000000",
-				total_balance: "1000000000000",
-				confirmed_balance: "1000000000000",
-				available_balance: "1000000000000",
+				balance: '1000000000000',
+				amount: '1000000000000',
+				total_balance: '1000000000000',
+				confirmed_balance: '1000000000000',
+				available_balance: '1000000000000',
 				decimal_places: 9,
 				decimalPlaces: 9,
-				ticker: "KTA",
-				name: "Keeta",
+				ticker: 'KTA',
+				name: 'Keeta',
 				metadata: ktaMetadata,
 				info: {
-					name: "KTA",
-					ticker: "KTA",
-					description: "Keeta",
+					name: 'KTA',
+					ticker: 'KTA',
+					description: 'Keeta',
 					metadata: ktaMetadata,
 					decimal_places: 9,
 					decimalPlaces: 9
 				},
 				account: {
-					balance: "1000000000000",
-					amount: "1000000000000",
-					nonce: "1",
+					balance: '1000000000000',
+					amount: '1000000000000',
+					nonce: '1',
 					token_balances: [
 						{
-							token: "keeta_anyiff4v34alvumupagmdyosydeq24lc4def5mrpmmyhx3j6vj2uucckeqn52",
-							balance: "1000000000000",
-							amount: "1000000000000",
+							token: 'keeta_anyiff4v34alvumupagmdyosydeq24lc4def5mrpmmyhx3j6vj2uucckeqn52',
+							balance: '1000000000000',
+							amount: '1000000000000',
 							metadata: ktaMetadata,
 							info: {
-								name: "KTA",
-								description: "Keeta",
+								name: 'KTA',
+								description: 'Keeta',
 								metadata: ktaMetadata,
 								decimal_places: 9,
 								decimalPlaces: 9
@@ -172,8 +170,8 @@ export const test = base.extend<ExtensionFixtures>({
 					],
 					metadata: ktaMetadata,
 					info: {
-						name: "KTA",
-						description: "Keeta",
+						name: 'KTA',
+						description: 'Keeta',
 						metadata: ktaMetadata,
 						decimal_places: 9,
 						decimalPlaces: 9
@@ -181,13 +179,13 @@ export const test = base.extend<ExtensionFixtures>({
 				},
 				tokens: [
 					{
-						token: "keeta_anyiff4v34alvumupagmdyosydeq24lc4def5mrpmmyhx3j6vj2uucckeqn52",
-						balance: "1000000000000",
-						amount: "1000000000000",
+						token: 'keeta_anyiff4v34alvumupagmdyosydeq24lc4def5mrpmmyhx3j6vj2uucckeqn52',
+						balance: '1000000000000',
+						amount: '1000000000000',
 						metadata: ktaMetadata,
 						info: {
-							name: "KTA",
-							description: "Keeta",
+							name: 'KTA',
+							description: 'Keeta',
 							metadata: ktaMetadata,
 							decimal_places: 9,
 							decimalPlaces: 9
@@ -196,15 +194,63 @@ export const test = base.extend<ExtensionFixtures>({
 				],
 				balances: [
 					{
-						token: "keeta_anyiff4v34alvumupagmdyosydeq24lc4def5mrpmmyhx3j6vj2uucckeqn52",
-						balance: "1000000000000",
-						amount: "1000000000000",
+						token: 'keeta_anyiff4v34alvumupagmdyosydeq24lc4def5mrpmmyhx3j6vj2uucckeqn52',
+						balance: '1000000000000',
+						amount: '1000000000000',
 						metadata: ktaMetadata,
 						decimal_places: 9,
 						decimalPlaces: 9
 					}
 				]
 			};
+
+
+
+			if (url.includes('keeta_aj5pgcaced3jjixdn7unsybr4bx2v2p22zyhwubggp3i7474dze3ehhc5b4u4')) {
+				console.log('[pw:mock] Handling Anchor Root Account request');
+				void route.fulfill({
+					status: 200,
+					contentType: 'application/json',
+					body: JSON.stringify({
+						account: 'keeta_aj5pgcaced3jjixdn7unsybr4bx2v2p22zyhwubggp3i7474dze3ehhc5b4u4',
+						currentHeadBlock: '79EE978EB86C781270BE391BFBAA74EC5EE2E5A412909B6C4E237041B405F0CF',
+						currentHeadBlockHeight: '0x9',
+						representative: null,
+						info: {
+							name: 'KEETA',
+							description: 'KeetaNet Network Address',
+							metadata:
+								'eJy9zU0OwiAQQOG7zJqfFAwCd/AQFKaRaGkD00bTcHd1YzyBu7d4yXfAjrXlpYAfGMStVizxeQkr+APwQVhLuIMHNVplUWuujFP8ZNBxO5yRu9HpZPSk7JSAwVY/85VobV7KRoFyFISNxA2RgojLLOd3pEBB/mqdQcO654jtD/KX6v0FYXJTqA==',
+							defaultPermission: ['0x121', '0x0']
+						},
+						balances: []
+					})
+				});
+				return;
+			}
+
+			if (url.includes('/countries')) {
+				console.log('[pw:mock] Handling KYC countries request');
+				void route.fulfill({
+					status: 200,
+					contentType: 'application/json',
+					body: JSON.stringify([
+						{ code: 'US', name: 'United States' },
+						{ code: 'GB', name: 'United Kingdom' }
+					])
+				});
+				return;
+			}
+
+			if (url.includes('/verification/providers')) {
+				console.log('[pw:mock] Handling KYC providers request');
+				void route.fulfill({
+					status: 200,
+					contentType: 'application/json',
+					body: JSON.stringify([{ id: 'provider1', ca: 'base64ca' }])
+				});
+				return;
+			}
 
 			void route.fulfill({
 				status: 200,
@@ -217,21 +263,14 @@ export const test = base.extend<ExtensionFixtures>({
 			attachLogging(page, 'page');
 		});
 
-		// Note: backgroundpage event is deprecated in MV3, but kept for legacy support
-		// context.on('backgroundpage', (page) => {
-		// 	attachLogging(page, 'background');
-		// });
-
 		context.on('serviceworker', (worker) => {
 			worker.on('close', () => {
-
 				console.log('[pw:serviceworker] closed');
 			});
 		});
 
 		context.on('requestfailed', (request) => {
 			if (request.failure()?.errorText === 'net::ERR_FILE_NOT_FOUND') {
-
 				console.error(`[pw:requestfailed] ${request.url()} - ${request.failure()?.errorText}`);
 			}
 		});
@@ -239,7 +278,6 @@ export const test = base.extend<ExtensionFixtures>({
 		context.on('console', (msg) => {
 			const page = msg?.page();
 			if (page) {
-				// Note: backgroundPages() is deprecated in MV3
 				logConsoleMessage('page', msg);
 				return;
 			}
@@ -259,7 +297,7 @@ export const test = base.extend<ExtensionFixtures>({
 	// Get extension ID from service worker
 	extensionId: async ({ context }, use) => {
 		// Wait a bit for extension to initialize
-		await new Promise(resolve => setTimeout(resolve, 1000));
+		await new Promise((resolve) => setTimeout(resolve, 1000));
 
 		const extractId = (url: string | undefined): string | null =>
 			url ? url.match(/chrome-extension:\/\/([^/]+)/)?.[1] ?? null : null;
@@ -272,14 +310,6 @@ export const test = base.extend<ExtensionFixtures>({
 				await use(workerId);
 				return;
 			}
-
-			// Note: backgroundPages() is deprecated in MV3, skip this check
-			// const background = context.backgroundPages()[0];
-			// const bgId = extractId(background?.url());
-			// if (bgId) {
-			// 	await use(bgId);
-			// 	return;
-			// }
 
 			try {
 				const sw = await context.waitForEvent('serviceworker', { timeout: 500 });
@@ -334,4 +364,3 @@ export const test = base.extend<ExtensionFixtures>({
 });
 
 export { expect } from '@playwright/test';
-

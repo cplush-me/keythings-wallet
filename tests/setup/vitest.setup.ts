@@ -4,6 +4,9 @@ import 'fake-indexeddb/auto';
 import { TextDecoder, TextEncoder } from 'util';
 import { vi } from 'vitest';
 
+
+
+
 // vi is already declared globally by vitest
 
 declare global {
@@ -39,7 +42,7 @@ if (globalThis.crypto?.subtle) {
 		const algorithmName = typeof algorithm === 'string' ? algorithm : (isAlgorithmWithName(algorithm) ? algorithm.name : '');
 		if (typeof algorithmName === 'string' && algorithmName.toLowerCase() === 'sha3-256') {
 			// Use @noble/hashes for sha3-256
-			const dataArray = data instanceof Uint8Array ? data : new Uint8Array(data instanceof ArrayBuffer ? data : data.buffer);
+			const dataArray = data instanceof Uint8Array ? data : new Uint8Array(data instanceof ArrayBuffer ? data : (data.buffer as ArrayBuffer));
 			const hash = sha3_256.create().update(dataArray).digest();
 			return (hash.buffer);
 		}
@@ -184,7 +187,7 @@ if (typeof globalThis.chrome === 'undefined') {
 
 	const isWindow = (v: unknown): v is chrome.windows.Window => true;
 	const mockWindow = {};
-	if (!isWindow(mockWindow)) { throw (new Error('Unreachable')); }
+	if (!isWindow(mockWindow)) { throw (new Error('Unreachable'));}
 
 	const chromeStub = {
 		runtime: {
@@ -244,3 +247,4 @@ if (typeof globalThis.chrome === 'undefined') {
 	vi.stubGlobal('chrome', chromeStub);
 	Reflect.set(globalThis, 'chrome', chromeStub);
 }
+

@@ -98,9 +98,9 @@ export default defineConfig(({ mode }) => {
 					format: 'es',
 					// Prevent dynamic imports in service worker
 					inlineDynamicImports: false
-				},
+				}
 				// Resolve @effect/platform subpath exports
-				external: ['@effect/platform']
+				// Resolve @effect/platform subpath exports
 			}
 		},
 		resolve: {

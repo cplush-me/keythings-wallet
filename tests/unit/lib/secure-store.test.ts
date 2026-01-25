@@ -2,7 +2,22 @@
 import { describe, it, expect, beforeEach, afterEach, beforeAll, vi } from 'vitest';
 // Dynamic imports used to enable module reset between tests
 
+// Mock expensive argon2id hashing for tests
+vi.mock('@noble/hashes/argon2.js', () => ({
+	argon2idAsync: vi.fn(async (password: Uint8Array, salt: Uint8Array) => {
+		// Return a deterministic "hash" based on password and salt for stability
+		// We use a simple combination to ensure different inputs produce different outputs
+		// but without the CPU cost of Argon2
+		const combined = new Uint8Array(32);
+		for (let i = 0; i < 32; i++) {
+			combined[i] = (password[i % password.length] || 0) ^ (salt[i % salt.length] || 0);
+		}
+		return (combined);
+	})
+}));
+
 import type { DecryptedSecret, NormalisedStoredSecret, StoredSecret } from '~/lib/secure-store';
+
 
 
 
