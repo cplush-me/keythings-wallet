@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Globe2, Loader2, PlugZap } from 'lucide-react';
 import { Button } from '@keythings/extension-ui';
 import { PopupPageHeader } from './components/PopupPageHeader';
@@ -10,6 +10,55 @@ const extractHost = (origin: string): string => {
 	} catch {
 		return origin;
 	}
+};
+
+const getFaviconUrl = (origin: string): string | null => {
+	try {
+		// Use the native Chrome extension favicon API
+		// This requires 'favicon' permission in manifest
+		const url = new URL(chrome.runtime.getURL('/_favicon/'));
+		url.searchParams.set('pageUrl', origin);
+		url.searchParams.set('size', '64');
+		const faviconUrl = url.toString();
+
+		globalThis.console.log('[ConnectedDapps] Generated native favicon URL:', { origin, faviconUrl });
+		return faviconUrl;
+	} catch (e) {
+		globalThis.console.error('[ConnectedDapps] Failed to generate native favicon URL:', { origin, error: e });
+		return null;
+	}
+};
+
+const DappIcon: React.FC<{ origin: string }> = ({ origin }) => {
+	const [error, setError] = useState(false);
+	const faviconUrl = getFaviconUrl(origin);
+
+	// globalThis.console.log('[ConnectedDapps] Rendering DappIcon:', { origin, faviconUrl, error });
+
+	if (error || !faviconUrl) {
+		return (
+			<div className="contacts-row-avatar connected-dapps-avatar" aria-hidden="true">
+				<Globe2 size={18} />
+			</div>
+		);
+	}
+
+	return (
+		<div className="contacts-row-avatar connected-dapps-avatar" aria-hidden="true">
+			<img
+				src={faviconUrl}
+				alt=""
+				className="w-full h-full object-contain rounded-full"
+				onError={(e) => {
+					globalThis.console.error('[ConnectedDapps] Image load error:', { origin, faviconUrl, event: e });
+					setError(true);
+				}}
+				onLoad={() => {
+					globalThis.console.log('[ConnectedDapps] Image loaded successfully:', { origin, faviconUrl });
+				}}
+			/>
+		</div>
+	);
 };
 
 const formatTimestamp = (value: number | null): string => {
@@ -78,9 +127,7 @@ const ConnectedDapps: React.FC<ConnectedDappsProps> = ({
 
 								return (
 									<div key={entry.origin} className="contacts-row connected-dapps-row">
-										<div className="contacts-row-avatar connected-dapps-avatar" aria-hidden="true">
-											<Globe2 size={18} />
-										</div>
+										<DappIcon origin={entry.origin} />
 										<div className="contacts-row-info connected-dapps-info">
 											<div className="contacts-row-name" title={entry.origin}>
 												{host}

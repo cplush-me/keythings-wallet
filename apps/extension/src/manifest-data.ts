@@ -51,7 +51,7 @@ export const manifestJson = Schema.decodeSync(ManifestSchema)({
 		service_worker: 'apps/extension/service-worker-loader.js',
 		type: 'module'
 	},
-	permissions: ['storage', 'tabs', 'sidePanel', 'alarms'],
+	permissions: ['storage', 'tabs', 'sidePanel', 'alarms', 'favicon'],
 	side_panel: {
 		default_path: 'apps/extension/src/popup/index.html?view=sidepanel'
 	},
@@ -120,7 +120,7 @@ export const manifestJson = Schema.decodeSync(ManifestSchema)({
 		// connect-src allows https://* and wss://* so users can add arbitrary resolver/anchor endpoints
 		// without requiring CSP updates from the extension team
 		extension_pages:
-			"default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; img-src 'self' data: https://firebasestorage.googleapis.com; connect-src 'self' https://* wss://*; font-src 'self'; frame-src 'none'"
+			"default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; img-src 'self' data: https://firebasestorage.googleapis.com https://www.google.com https://t2.gstatic.com; connect-src 'self' https://* wss://*; font-src 'self'; frame-src 'none'"
 	}
 });
 
