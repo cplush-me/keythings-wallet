@@ -5,7 +5,7 @@ import alpacaLogo from '../../../../icons/alpaca-logo.png';
 import murphyLogo from '../../../../icons/murphy-logo.png';
 import { FX, lib as AnchorLib, getDefaultResolverConfig } from '~/lib/platform/keeta-anchor';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
-import { Schema, Either } from 'effect';
+import { Schema, Either, Effect, FiberId } from 'effect';
 import { Button, Input, SwapCard, BackButton } from '@keythings/extension-ui';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import ActionButton from './components/ActionButton';
@@ -519,69 +519,75 @@ export default function Swap({
 	}, [tradeableTokensQuery.allTradeableTokens, tradeableTokensQuery.validSourceAddresses, tradeableTokensQuery.isLoading, tradeableTokensQuery.isFetching, setAllTradeableToTokens, setValidSourceAddresses, setIsTokensLoading]);
 
 	// Fetch metadata for FX tokens that aren't in the user's wallet
+	// Fetch metadata for FX tokens that aren't in the user's wallet
 	useEffect(() => {
-		let cancelled = false;
+		if (!allTradeableToTokens.length || !getTokenMetadata) {
+			setExternalFxTokens([]);
+			return;
+		}
 
-		const fetchExternalTokenMetadata = async () => {
-			if (!allTradeableToTokens.length || !getTokenMetadata) {
-				setExternalFxTokens([]);
-				return;
-			}
+		// Calculate needed tokens synchronously to avoid effect churn
+		const ownedTokenAddresses = new Set(sortedTokens.map((t) => t.token));
+		const externalAddresses = allTradeableToTokens.filter((addr) => !ownedTokenAddresses.has(addr));
 
-			// Find tokens from FX that aren't in sortedTokens
-			const ownedTokenAddresses = new Set(sortedTokens.map((t) => t.token));
-			const externalAddresses = allTradeableToTokens.filter((addr) => !ownedTokenAddresses.has(addr));
+		if (externalAddresses.length === 0) {
+			setExternalFxTokens([]);
+			return;
+		}
 
-			if (externalAddresses.length === 0) {
-				setExternalFxTokens([]);
-				return;
-			}
+		const program = Effect.gen(function* () {
+			yield* Effect.sync(() => setIsMetadataLoading(true));
 
-			setIsMetadataLoading(true);
-
-			// Fetch metadata in parallel for performance
-			const metadataResults = await Promise.allSettled(
+			// Fetch metadata in parallel with concurrency limit
+			const externalTokens = yield* Effect.all(
 				externalAddresses.map((address) =>
-					getTokenMetadata(address).then((metadata) => ({ address, metadata }))
-				)
+					Effect.promise(async () => {
+						try {
+							const metadata = await getTokenMetadata(address);
+							return {
+								token: address,
+								name: metadata?.name || '',
+								ticker: metadata?.ticker || '',
+								amount: 0n,
+								decimalPlaces: metadata?.decimalPlaces ?? 0,
+								fieldType: (metadata?.fieldType ?? 'decimalPlaces') as 'decimalPlaces',
+								metadata: metadata?.fullMetadata
+							};
+						} catch {
+							// Return stripped token on failure (null/empty handling filtered later)
+							return {
+								token: '',
+								name: '',
+								ticker: '',
+								amount: 0n,
+								decimalPlaces: 0,
+								fieldType: 'decimalPlaces' as const
+							};
+						}
+					})
+				),
+				{ concurrency: 10 }
+			).pipe(
+				Effect.map((tokens) => tokens.filter((t) => t.token !== ''))
 			);
 
-			if (cancelled) return;
-
-			const externalTokens: TokenRow[] = metadataResults.map((outcome) => {
-				if (outcome.status === 'fulfilled') {
-					const { address, metadata } = outcome.value;
-					return {
-						token: address,
-						name: metadata?.name || '',
-						ticker: metadata?.ticker || '',
-						amount: 0n,
-						decimalPlaces: metadata?.decimalPlaces ?? 0,
-						fieldType: (metadata?.fieldType ?? 'decimalPlaces') as 'decimalPlaces',
-						metadata: metadata?.fullMetadata
-					};
-				}
-				// Rejected - add with minimal info
-				return {
-					token: '',
-					name: '',
-					ticker: '',
-					amount: 0n,
-					decimalPlaces: 0,
-					fieldType: 'decimalPlaces' as const
-				};
-			}).filter((t) => t.token !== '');
-
-			if (!cancelled) {
+			yield* Effect.sync(() => {
 				setExternalFxTokens(externalTokens);
 				setIsMetadataLoading(false);
-			}
-		};
+			});
+		}).pipe(
+			Effect.catchAll((error) =>
+				Effect.sync(() => {
+					secureLogger.warn('Swap: failed to load external token metadata', error);
+					setIsMetadataLoading(false);
+				})
+			)
+		);
 
-		void fetchExternalTokenMetadata();
+		const fiber = Effect.runFork(program);
 
 		return () => {
-			cancelled = true;
+			Effect.runSync(fiber.interruptAsFork(FiberId.none));
 		};
 	}, [allTradeableToTokens, sortedTokens, getTokenMetadata]);
 
@@ -656,65 +662,92 @@ export default function Swap({
 
 	// Sync estimate to store
 	useEffect(() => {
-		window.setTimeout(() => setIsReceivePreviewLoading(isEstimateFetching), 0);
+		const program = Effect.gen(function* () {
+			yield* Effect.sync(() => setIsReceivePreviewLoading(isEstimateFetching));
 
-		if (!estimateWithProvider) {
-			if (!isEstimateFetching) {
-				window.setTimeout(() => {
-					setReceiveAmountPreview('0');
-					setPreviewRateText(null);
-					setPreviewCostText(null);
-				}, 0);
-			}
-			return;
-		}
-
-		// Cache for submit
-		cachedEstimateRef.current = estimateWithProvider;
-
-		const estimate = estimateWithProvider.estimate;
-		if (!toTokenRow || !fromTokenRow || !estimateInput) return;
-
-		try {
-			// Format Receive Amount
-			const toDecimals = toTokenRow.decimalPlaces ?? 0;
-			const receiveDisplay = formatTokenAmount(estimate.convertedAmount, toDecimals);
-			window.setTimeout(() => setReceiveAmountPreview(receiveDisplay), 0);
-
-			// Format Rate
-			const fromDecimals = fromTokenRow.decimalPlaces ?? 0;
-			const oneUnit = 10n ** BigInt(fromDecimals);
-			let rateText: string | null = null;
-			if (estimateInput.amount > 0n && estimate.convertedAmount > 0n) {
-				const rateReceive = (estimate.convertedAmount * oneUnit) / estimateInput.amount;
-				const rateReceiveDisplay = formatTokenAmount(rateReceive, toDecimals);
-				const fromTicker = fromTokenRow.ticker ?? 'Token';
-				const toTicker = toTokenRow.ticker ?? 'Token';
-				rateText = `1 ${fromTicker} = ${rateReceiveDisplay} ${toTicker}`;
-			}
-			window.setTimeout(() => setPreviewRateText(rateText), 0);
-
-			// Format Cost
-			let costText: string | null = null;
-			if (estimate.expectedCost) {
-				const costMin = estimate.expectedCost.min ?? 0n;
-				const costMax = estimate.expectedCost.max ?? 0n;
-				const costDecimals = fromDecimals;
-				const costMinDisplay = formatTokenAmount(costMin, costDecimals);
-				const costMaxDisplay = formatTokenAmount(costMax, costDecimals);
-				const costTicker = fromTokenRow.ticker ?? 'Token';
-				if (costMin === costMax) {
-					costText = `${costMinDisplay} ${costTicker}`;
-				} else {
-					costText = `${costMinDisplay} ~ ${costMaxDisplay} ${costTicker}`;
+			if (!estimateWithProvider) {
+				if (!isEstimateFetching) {
+					yield* Effect.sync(() => {
+						setReceiveAmountPreview('0');
+						setPreviewRateText(null);
+						setPreviewCostText(null);
+					});
 				}
+				return;
 			}
-			window.setTimeout(() => setPreviewCostText(costText), 0);
-		} catch (error) {
-			secureLogger.warn('Swap: failed to format estimate', error);
-		}
 
-	}, [estimateWithProvider, isEstimateFetching, toTokenRow, fromTokenRow, estimateInput, setReceiveAmountPreview, setPreviewRateText, setPreviewCostText, setIsReceivePreviewLoading]);
+			// Cache for submit
+			cachedEstimateRef.current = estimateWithProvider;
+
+			const estimate = estimateWithProvider.estimate;
+			if (!toTokenRow || !fromTokenRow || !estimateInput) {
+				return;
+			}
+
+			yield* Effect.sync(() => {
+				try {
+					// Format Receive Amount
+					const toDecimals = toTokenRow.decimalPlaces ?? 0;
+					const receiveDisplay = formatTokenAmount(estimate.convertedAmount, toDecimals);
+					setReceiveAmountPreview(receiveDisplay);
+
+					// Format Rate
+					const fromDecimals = fromTokenRow.decimalPlaces ?? 0;
+					const oneUnit = 10n ** BigInt(fromDecimals);
+					let rateText: string | null = null;
+					if (estimateInput.amount > 0n && estimate.convertedAmount > 0n) {
+						const rateReceive = (estimate.convertedAmount * oneUnit) / estimateInput.amount;
+						const rateReceiveDisplay = formatTokenAmount(rateReceive, toDecimals);
+						const fromTicker = fromTokenRow.ticker ?? 'Token';
+						const toTicker = toTokenRow.ticker ?? 'Token';
+						rateText = `1 ${fromTicker} = ${rateReceiveDisplay} ${toTicker}`;
+					}
+					setPreviewRateText(rateText);
+
+					// Format Cost
+					let costText: string | null = null;
+					if (estimate.expectedCost) {
+						const costMin = estimate.expectedCost.min ?? 0n;
+						const costMax = estimate.expectedCost.max ?? 0n;
+						const costDecimals = fromDecimals;
+						const costMinDisplay = formatTokenAmount(costMin, costDecimals);
+						const costMaxDisplay = formatTokenAmount(costMax, costDecimals);
+						const costTicker = fromTokenRow.ticker ?? 'Token';
+						if (costMin === costMax) {
+							costText = `${costMinDisplay} ${costTicker}`;
+						} else {
+							costText = `${costMinDisplay} ~ ${costMaxDisplay} ${costTicker}`;
+						}
+					}
+					setPreviewCostText(costText);
+				} catch (error) {
+					secureLogger.warn('Swap: failed to format estimate', error);
+				}
+			});
+		}).pipe(
+			Effect.catchAll((error) =>
+				Effect.sync(() => {
+					secureLogger.warn('Swap: failed to sync estimate', error);
+				})
+			)
+		);
+
+		const fiber = Effect.runFork(program);
+
+		return () => {
+			Effect.runSync(fiber.interruptAsFork(FiberId.none));
+		};
+	}, [
+		estimateWithProvider,
+		isEstimateFetching,
+		toTokenRow,
+		fromTokenRow,
+		estimateInput,
+		setReceiveAmountPreview,
+		setPreviewRateText,
+		setPreviewCostText,
+		setIsReceivePreviewLoading
+	]);
 
 	const validateAndPrepareReview = useCallback(
 		(): {
