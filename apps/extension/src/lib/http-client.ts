@@ -12,12 +12,19 @@
  */
 
 import { Schema, Effect, Context, Layer, Either } from 'effect';
-import { HttpClientError } from '@effect/platform';
 import type { TimeoutException } from 'effect/Cause';
 
-type HttpClientErrorType = HttpClientError.HttpClientError;
-const RequestError = HttpClientError.RequestError;
-const ResponseError = HttpClientError.ResponseError;
+// Import from @effect/platform - HttpClientError is exported as a namespace
+import * as HttpClientErrorNamespace from '@effect/platform';
+
+// Access the classes from the namespace at runtime
+const RequestError = HttpClientErrorNamespace.HttpClientError?.RequestError;
+const ResponseError = HttpClientErrorNamespace.HttpClientError?.ResponseError;
+
+// Type for HttpClientError - union of the two error classes
+type HttpClientErrorType = InstanceType<typeof RequestError> | InstanceType<typeof ResponseError>;
+
+export { RequestError, ResponseError };
 
 const COINGECKO_CACHE_TTL_MS = 5 * 60 * 1000;
 const COINGECKO_RATE_LIMIT_DELAY_MS = 100;
