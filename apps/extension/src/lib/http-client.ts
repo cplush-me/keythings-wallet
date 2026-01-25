@@ -12,7 +12,8 @@
  */
 
 import { Schema, Effect, Context, Layer, Either } from 'effect';
-import { RequestError, ResponseError, type HttpClientError } from '@effect/platform/HttpClientError';
+import type { HttpClientError } from '@effect/platform/HttpClientError';
+import { RequestError, ResponseError } from '@effect/platform/HttpClientError';
 import type { TimeoutException } from 'effect/Cause';
 
 const COINGECKO_CACHE_TTL_MS = 5 * 60 * 1000;
