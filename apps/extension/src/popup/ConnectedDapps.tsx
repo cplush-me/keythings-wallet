@@ -2,10 +2,7 @@ import React from 'react';
 import { Globe2, Loader2, PlugZap } from 'lucide-react';
 import { Button } from '@keythings/extension-ui';
 import { PopupPageHeader } from './components/PopupPageHeader';
-import { useMountedRef } from '~/lib/use-mounted-ref';
-import { RuntimeMessagingUnavailableError, sendRuntimeMessage } from '~/lib/runtime-messaging';
 import type { ConnectedDappInfo } from '~/types/connected-dapp';
-import { secureLogger } from '~/lib/secure-logger';
 
 const extractHost = (origin: string): string => {
 	try {
@@ -26,132 +23,25 @@ const formatTimestamp = (value: number | null): string => {
 	}
 };
 
-type ConnectedOriginsResponse =
-	| { type: 'keeta:connected-origins'; origins: ConnectedDappInfo[] }
-	| { type: 'keeta:error'; error: { message?: string }}
-	| undefined;
-
-type DisconnectOriginResponse =
-	| { type: 'keeta:origin-disconnected'; origin: string }
-	| { type: 'keeta:error'; error: { message?: string }}
-	| undefined;
+interface ConnectedDappsProps {
+	dapps: ConnectedDappInfo[];
+	loading: boolean;
+	error: string | null;
+	onDisconnect: (origin: string) => Promise<void>;
+	disconnectingOrigin: string | null;
+}
 
 /**
  * ConnectedDapps content component - displays connected dApps list.
  * Note: Header/navbar is provided by PopupShellAction at the Dashboard layer.
  */
-const ConnectedDapps: React.FC = () => {
-	const [loading, setLoading] = React.useState(true);
-	const [dapps, setDapps] = React.useState<ConnectedDappInfo[]>([]);
-	const [error, setError] = React.useState<string | null>(null);
-	const [disconnectingOrigin, setDisconnectingOrigin] = React.useState<string | null>(null);
-	const mountedRef = useMountedRef();
-	const requestSequenceRef = React.useRef(0);
-
-	const loadConnectedDapps = React.useCallback(async () => {
-		const requestId = requestSequenceRef.current + 1;
-		requestSequenceRef.current = requestId;
-
-		const applyIfActive = (action: () => void) => {
-			if (mountedRef.current && requestSequenceRef.current === requestId) {
-				action();
-			}
-		};
-
-		if (!mountedRef.current) {
-			return;
-		}
-
-		setLoading(true);
-		setError(null);
-
-		try {
-			const response = await sendRuntimeMessage<ConnectedOriginsResponse>({
-				type: 'keeta:listConnectedOrigins'
-			});
-
-			if (response?.type === 'keeta:connected-origins') {
-				applyIfActive(() => {
-					setDapps(response.origins);
-				});
-			} else if (response?.type === 'keeta:error') {
-				applyIfActive(() => {
-					setError(response.error?.message ?? 'Unable to load connected dapps.');
-					setDapps([]);
-				});
-			} else {
-				applyIfActive(() => {
-					setDapps([]);
-				});
-			}
-		} catch (err) {
-			if (err instanceof RuntimeMessagingUnavailableError) {
-				applyIfActive(() => {
-					setDapps([]);
-					setError('Unable to communicate with extension runtime.');
-				});
-				return;
-			}
-			secureLogger.warn('Failed to load connected dapps', err);
-			applyIfActive(() => {
-				setError('Unable to load connected dapps.');
-				setDapps([]);
-			});
-		} finally {
-			applyIfActive(() => {
-				setLoading(false);
-			});
-		}
-	}, [mountedRef]);
-
-	React.useEffect(() => {
-		void loadConnectedDapps();
-	}, [loadConnectedDapps]);
-
-	const handleDisconnect = React.useCallback(
-		async (origin: string) => {
-			if (!origin || disconnectingOrigin) {
-				return;
-			}
-
-			if (mountedRef.current) {
-				setDisconnectingOrigin(origin);
-				setError(null);
-			}
-
-			try {
-				const response = await sendRuntimeMessage<DisconnectOriginResponse>({
-					type: 'keeta:disconnectOrigin',
-					origin
-				});
-
-				if (response?.type === 'keeta:error') {
-					if (mountedRef.current) {
-						setError(response.error?.message ?? 'Failed to disconnect dapp.');
-					}
-				}
-
-				await loadConnectedDapps();
-			} catch (err) {
-				if (err instanceof RuntimeMessagingUnavailableError) {
-					if (mountedRef.current) {
-						setError('Extension runtime is unavailable.');
-					}
-					return;
-				}
-				secureLogger.warn('Failed to disconnect origin', err);
-				if (mountedRef.current) {
-					setError('Failed to disconnect dapp.');
-				}
-			} finally {
-				if (mountedRef.current) {
-					setDisconnectingOrigin((current) => (current === origin ? null : current));
-				}
-			}
-		},
-		[disconnectingOrigin, loadConnectedDapps, mountedRef]
-	);
-
+const ConnectedDapps: React.FC<ConnectedDappsProps> = ({
+	dapps,
+	loading,
+	error,
+	onDisconnect,
+	disconnectingOrigin
+}) => {
 	return (
 		<>
 			<PopupPageHeader
@@ -204,7 +94,7 @@ const ConnectedDapps: React.FC = () => {
 											<button
 												type="button"
 												className="contacts-row-action contacts-row-action--danger"
-												onClick={() => handleDisconnect(entry.origin)}
+												onClick={() => onDisconnect(entry.origin)}
 												disabled={disconnectingOrigin === entry.origin}
 												aria-label={`Disconnect ${host}`}
 											>
