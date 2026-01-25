@@ -148,7 +148,7 @@ export default function IntroductionPage() {
           <li>Chrome Manifest V3 for enhanced security and performance</li>
           <li>React 19 with TypeScript for type-safe, maintainable code</li>
           <li>Zustand + KeetaProvider for predictable state management and session handling</li>
-          <li>Zod schemas for strict runtime validation of all external inputs</li>
+          <li><strong>Effect Schema</strong> & Zod for strict runtime validation of all external inputs</li>
           <li>Vite + Bun for lightning-fast development and optimized builds, backed by comprehensive security-focused testing</li>
         </ul>
 

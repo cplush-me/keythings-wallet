@@ -196,6 +196,26 @@ flowchart TD
           enterprise integrators can rely on the same public APIs without reaching into private SDK internals.
         </p>
 
+        <h2>Idiomatic Effect TS</h2>
+        <p>
+          The codebase has been migrated to fully idiomatic <strong>Effect TS</strong> patterns to ensure maximum reliability and safety in financial operations.
+        </p>
+        <h3>Core Principles</h3>
+        <ul>
+          <li>
+            <strong>No-Throw Policy:</strong> Errors are treated as values (<code>Effect&lt;Success, Error&gt;</code>) rather than exceptions. This forces developers to handle every failure case explicitly.
+          </li>
+          <li>
+            <strong>Generator Syntax:</strong> We use <code>Effect.gen</code> for readable, linear async control flow that avoids callback hell while preserving strict type safety.
+          </li>
+          <li>
+            <strong>Schema-First:</strong> All data crossing boundaries (API responses, inter-process messages, user input) is validated using <strong>Effect Schema</strong> (or Zod in legacy adapters), ensuring that invalid states are caught immediately.
+          </li>
+          <li>
+            <strong>Resource Management:</strong> Sensitive resources (like private keys) are managed with <code>Effect.acquireRelease</code>, guaranteeing they are cleaned up (zeroed out) even if operations fail or are interrupted.
+          </li>
+        </ul>
+
         <h2>Security &amp; testing integration</h2>
         <p>
           Architecture and security are validated continuously via automated tests and security suites. The root README

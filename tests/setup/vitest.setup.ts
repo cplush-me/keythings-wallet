@@ -211,7 +211,8 @@ if (typeof globalThis.chrome === 'undefined') {
 				}
 				return (undefined);
 			},
-			lastError: undefined
+			lastError: undefined,
+			getURL: (path: string) => `chrome-extension://${chromeStub.runtime.id}${path.startsWith('/') ? '' : '/'}${path}`
 		},
 		storage: {
 			local: storageArea,
