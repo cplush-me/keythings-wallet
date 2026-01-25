@@ -115,6 +115,8 @@ export default defineConfig(({ mode }) => {
 				'@keetanetwork/wallet-core': resolve(__dirname, '../packages/wallet-core/src/index.ts'),
 				// Force use of local workspace source for extension-ui to avoid caching issues
 				'@keythings/extension-ui': resolve(__dirname, '../packages/extension-ui/src'),
+				// Fix @effect/platform subpath exports
+				'@effect/platform/HttpClientError': resolve(__dirname, '../node_modules/@effect/platform/dist/esm/HttpClientError.js'),
 				// Polyfills for Node.js built-in modules
 				'buffer': 'buffer',
 				'process': 'process/browser'
