@@ -101,6 +101,7 @@ import EditProfile from './EditProfile';
 import BottomNavbar, { type BottomNavView } from './components/BottomNavbar';
 import { safeParseJsonSimple } from '~/lib/safe-json';
 import { useHistoryUnseenQuery } from '~/lib/use-history-unseen';
+import { useConnectedOrigins } from './hooks/useConnectedOrigins';
 import { Schema, Either, ParseResult, Effect, FiberId } from 'effect';
 
 import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
@@ -540,6 +541,21 @@ export default function Dashboard() {
 			setRecoveryLoading(false);
 		}
 	}, [recoverFromVotingConflict]);
+
+	const {
+		dapps: connectedDapps,
+		loading: connectedDappsLoading,
+		error: connectedDappsError,
+		disconnectingOrigin: disconnectingDappOrigin,
+		refresh: refreshConnectedDapps,
+		disconnect: disconnectDapp
+	} = useConnectedOrigins();
+
+	useEffect(() => {
+		if (activeView === 'connected-dapps') {
+			void refreshConnectedDapps();
+		}
+	}, [activeView, refreshConnectedDapps]);
 
 	const skeletonItems = React.useMemo(
 		() =>
@@ -1570,7 +1586,13 @@ export default function Dashboard() {
 				<PopupShellAction
 					onBack={handleConnectedDappsBack}
 				>
-					<ConnectedDapps />
+					<ConnectedDapps
+						dapps={connectedDapps}
+						loading={connectedDappsLoading}
+						error={connectedDappsError}
+						onDisconnect={disconnectDapp}
+						disconnectingOrigin={disconnectingDappOrigin}
+					/>
 				</PopupShellAction>
 			);
 		}
@@ -2199,6 +2221,7 @@ export default function Dashboard() {
 						}
 						onNavigate={handleBottomNavNavigate}
 						historyUnseenCount={historyUnseenCount}
+						connectionsCount={connectedDapps.length}
 					/>
 				)}
 			</div>
