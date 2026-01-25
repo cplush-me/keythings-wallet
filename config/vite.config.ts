@@ -98,8 +98,9 @@ export default defineConfig(({ mode }) => {
 					format: 'es',
 					// Prevent dynamic imports in service worker
 					inlineDynamicImports: false
-				}
-				// Remove externalization - we'll handle with aliases instead
+				},
+				// Resolve @effect/platform subpath exports
+				external: ['@effect/platform']
 			}
 		},
 		resolve: {
@@ -115,8 +116,6 @@ export default defineConfig(({ mode }) => {
 				'@keetanetwork/wallet-core': resolve(__dirname, '../packages/wallet-core/src/index.ts'),
 				// Force use of local workspace source for extension-ui to avoid caching issues
 				'@keythings/extension-ui': resolve(__dirname, '../packages/extension-ui/src'),
-				// Force resolution of @effect/platform to ESM build
-				'@effect/platform': resolve(__dirname, '../node_modules/@effect/platform/dist/esm'),
 				// Polyfills for Node.js built-in modules
 				'buffer': 'buffer',
 				'process': 'process/browser'
