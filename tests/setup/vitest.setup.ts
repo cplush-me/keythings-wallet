@@ -2,7 +2,20 @@ import '@testing-library/jest-dom/vitest';
 import 'whatwg-fetch';
 import 'fake-indexeddb/auto';
 import { TextDecoder, TextEncoder } from 'util';
-import { vi } from 'vitest';
+import { vi, afterEach } from 'vitest';
+
+// Mock session controller to avoid circular dependencies
+vi.mock('~/background/session-controller', () => {
+	return ({
+		sessionController: {
+			destroy: vi.fn(),
+			// potentially mock other methods if needed by other tests
+			getState: vi.fn().mockResolvedValue({})
+		}
+	});
+});
+
+import { sessionController } from '~/background/session-controller';
 
 // vi is already declared globally by vitest
 
@@ -39,7 +52,7 @@ if (globalThis.crypto?.subtle) {
 		const algorithmName = typeof algorithm === 'string' ? algorithm : (isAlgorithmWithName(algorithm) ? algorithm.name : '');
 		if (typeof algorithmName === 'string' && algorithmName.toLowerCase() === 'sha3-256') {
 			// Use @noble/hashes for sha3-256
-			const dataArray = data instanceof Uint8Array ? data : new Uint8Array(data instanceof ArrayBuffer ? data : data.buffer);
+			const dataArray = data instanceof Uint8Array ? data : new Uint8Array(data instanceof ArrayBuffer ? data : (data.buffer as ArrayBuffer));
 			const hash = sha3_256.create().update(dataArray).digest();
 			return (hash.buffer);
 		}
@@ -244,3 +257,9 @@ if (typeof globalThis.chrome === 'undefined') {
 	vi.stubGlobal('chrome', chromeStub);
 	Reflect.set(globalThis, 'chrome', chromeStub);
 }
+
+// Global cleanup
+afterEach(async () => {
+	// Ensure background timers are cleared to prevent hanging tests
+	await sessionController.destroy();
+});

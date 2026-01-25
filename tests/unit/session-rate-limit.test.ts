@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.unmock('~/background/session-controller');
 import { Effect } from 'effect';
 import type { sessionController as SessionControllerValue } from '~/background/session-controller';
 

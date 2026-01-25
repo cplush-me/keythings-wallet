@@ -959,6 +959,16 @@ class SessionController {
 	getSecretsForInternalUse(): SessionSecretsSnapshot {
 		return (this.getSecretsSnapshot());
 	}
+
+	/**
+	 * Destroys the session controller and clears all active timers.
+	 * Should only be used in tests or during extension shutdown.
+	 */
+	async destroy(): Promise<void> {
+		this.clearLockTimeout();
+		await this.clearScheduledLock();
+		await this.closeUnlockScope(true);
+	}
 }
 
 const sessionController = new SessionController();
