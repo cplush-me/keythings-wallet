@@ -95,6 +95,124 @@ export const test = base.extend<ExtensionFixtures>({
 			});
 		});
 
+		// Mock Keeta Explorer and Node APIs to provide test balances and avoid 429s/0 balance
+		await context.route(/https:\/\/.*\.keeta\.com\/.*/i, (route) => {
+			const url = route.request().url();
+			// Skip actual API calls if they're not data requests (though mostly they are)
+			if (!url.includes('/api/')) {
+				return (route.continue());
+			}
+
+			console.log(`[pw:mock] Intercepted Keeta API request: ${url}`);
+
+
+			// Handle representatives request
+			if (url.includes('/representatives')) {
+				void route.fulfill({
+					status: 200,
+					contentType: 'application/json',
+					body: JSON.stringify({
+						ok: true,
+						representatives: [
+							{
+								key: "keeta_aabnbni4wzpbxcsbdwffi3bsbtso4dftgwhixafwkgcwigvs6cwwznrb3qnmqxa",
+								endpoints: {
+									api: "https://rep1.test.network.api.keeta.com",
+									p2p: "rep1.test.network.p2p.keeta.com:443"
+								}
+							}
+						]
+					})
+				});
+				return;
+			}
+
+			// {"ticker":"KTA","name":"Keeta","decimal_places":9,"decimalPlaces":9,"v":2}
+			const ktaMetadata = "eyJ0aWNrZXIiOiJLVEEiLCJuYW1lIjoiS2VldGEiLCJkZWNpbWFsX3BsYWNlcyI6OSwiZGVjaW1hbFBsYWNlcyI6OSwidiI6Mn0=";
+
+			// Mock generic response for any account/balance request
+			const mockData = {
+				ok: true,
+				balance: "1000000000000",
+				amount: "1000000000000",
+				total_balance: "1000000000000",
+				confirmed_balance: "1000000000000",
+				available_balance: "1000000000000",
+				decimal_places: 9,
+				decimalPlaces: 9,
+				ticker: "KTA",
+				name: "Keeta",
+				metadata: ktaMetadata,
+				info: {
+					name: "KTA",
+					ticker: "KTA",
+					description: "Keeta",
+					metadata: ktaMetadata,
+					decimal_places: 9,
+					decimalPlaces: 9
+				},
+				account: {
+					balance: "1000000000000",
+					amount: "1000000000000",
+					nonce: "1",
+					token_balances: [
+						{
+							token: "keeta_anyiff4v34alvumupagmdyosydeq24lc4def5mrpmmyhx3j6vj2uucckeqn52",
+							balance: "1000000000000",
+							amount: "1000000000000",
+							metadata: ktaMetadata,
+							info: {
+								name: "KTA",
+								description: "Keeta",
+								metadata: ktaMetadata,
+								decimal_places: 9,
+								decimalPlaces: 9
+							}
+						}
+					],
+					metadata: ktaMetadata,
+					info: {
+						name: "KTA",
+						description: "Keeta",
+						metadata: ktaMetadata,
+						decimal_places: 9,
+						decimalPlaces: 9
+					}
+				},
+				tokens: [
+					{
+						token: "keeta_anyiff4v34alvumupagmdyosydeq24lc4def5mrpmmyhx3j6vj2uucckeqn52",
+						balance: "1000000000000",
+						amount: "1000000000000",
+						metadata: ktaMetadata,
+						info: {
+							name: "KTA",
+							description: "Keeta",
+							metadata: ktaMetadata,
+							decimal_places: 9,
+							decimalPlaces: 9
+						}
+					}
+				],
+				balances: [
+					{
+						token: "keeta_anyiff4v34alvumupagmdyosydeq24lc4def5mrpmmyhx3j6vj2uucckeqn52",
+						balance: "1000000000000",
+						amount: "1000000000000",
+						metadata: ktaMetadata,
+						decimal_places: 9,
+						decimalPlaces: 9
+					}
+				]
+			};
+
+			void route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify(mockData)
+			});
+		});
+
 		context.on('page', (page) => {
 			attachLogging(page, 'page');
 		});
@@ -177,7 +295,7 @@ export const test = base.extend<ExtensionFixtures>({
 			await new Promise((resolve) => setTimeout(resolve, 200));
 		}
 
-		throw(new Error('Could not determine extension ID'));
+		throw (new Error('Could not determine extension ID'));
 	},
 
 	extensionPage: async ({ page, extensionId }, use) => {
@@ -204,7 +322,7 @@ export const test = base.extend<ExtensionFixtures>({
 			},
 			lockWalletViaRuntime: async () => {
 				await extensionPage.page.evaluate(() => {
-					return(new Promise<void>((resolve) => {
+					return (new Promise<void>((resolve) => {
 						chrome.runtime.sendMessage({ type: 'keeta:session:lock' }, () => resolve());
 					}));
 				});
