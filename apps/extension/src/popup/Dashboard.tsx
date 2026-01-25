@@ -101,7 +101,7 @@ import EditProfile from './EditProfile';
 import BottomNavbar, { type BottomNavView } from './components/BottomNavbar';
 import { safeParseJsonSimple } from '~/lib/safe-json';
 import { useHistoryUnseenQuery } from '~/lib/use-history-unseen';
-import { Schema, Either, ParseResult, Effect } from 'effect';
+import { Schema, Either, ParseResult, Effect, FiberId } from 'effect';
 
 import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
 
@@ -735,182 +735,187 @@ export default function Dashboard() {
 		[account, baseTokenAddress, fetchTokenMetadata, formatBalance, getBalance, network]
 	);
 
-	const loadTokenData = useCallback(
-		async ({ force }: { force?: boolean } = {}) => {
+	// Effect-based token loading
+	useEffect(() => {
+		if (activeView !== 'overview' || !account || !client) {
+			return;
+		}
 
-			if (!account || !client) {
-				lastTokenSnapshotRef.current = null;
-				setTokens([]);
-				setMalformedTokens([]);
-				setBalance('\u2014');
-				setBaseTokenBalanceInfo(null);
-				setLoading(false);
-				return;
-			}
-
+		// Cancellation is handled by the fiber
+		const program = Effect.gen(function* () {
+			// Check cache first (logic moved inside Effect for consistency)
 			const requestKey = activeAccountKey;
+			const hasNewActivity = lastWalletEventTimestampRef.current > tokenBalancesUpdatedAt;
 
-			if (!force && lastTokenSnapshotRef.current && lastTokenSnapshotRef.current.key === requestKey) {
+			if (!hasNewActivity && lastTokenSnapshotRef.current && lastTokenSnapshotRef.current.key === requestKey) {
 				setBalance(lastTokenSnapshotRef.current.balance);
 				setBaseTokenBalanceInfo(lastTokenSnapshotRef.current.baseInfo);
 				setTokens(lastTokenSnapshotRef.current.tokens);
 				setMalformedTokens(lastTokenSnapshotRef.current.malformed);
+				// If we have cached data and no new activity, we can optionally skip fetching or do it in background
+				// For now, we proceed to fetch if we don't return here.
+				// But to match previous logic: if !force (mapped to hasNewActivity here) -> return
+				return;
 			}
 
-			const requestId = `${Date.now()}-${Math.random()}`;
-			latestTokenRequestRef.current = requestId;
+			yield* Effect.sync(() => setLoading(true));
 
-			setLoading(true);
-
-			try {
-				let balances = tokenBalances ?? null;
-
-				if (force || !balances) {
-					const result = await refetchTokenBalances();
-					balances = result.data ?? null;
-				}
-
-				if (latestTokenRequestRef.current !== requestId || activeAccountKey !== requestKey) {
-					return;
-				}
-
-				const baseBalanceResult = await resolveBaseTokenBalance(balances);
-
-				if (latestTokenRequestRef.current !== requestId || activeAccountKey !== requestKey) {
-					return;
-				}
-
-				const balanceList = Array.isArray(balances) ? balances : [];
-				let workingBalances = balanceList;
-				const hasBaseToken = baseTokenAddress
-					? workingBalances.some((entry) => entry.token === baseTokenAddress)
-					: false;
-				if (!hasBaseToken && baseTokenAddress) {
-					workingBalances = [
-						...workingBalances,
-						{
-							token: baseTokenAddress,
-							balance: 0n,
-							raw: {}
-						}
-					];
-				}
-
-				if (workingBalances.length === 0) {
-					const snapshot = {
-						key: requestKey,
-						balance: baseBalanceResult.formatted,
-						baseInfo: baseBalanceResult.info,
-						tokens: [] as TokenRow[],
-						malformed: [] as TokenRow[]
-					};
-
-					lastTokenSnapshotRef.current = snapshot;
-
-					setTokens([]);
-					setMalformedTokens([]);
-					setBalance(snapshot.balance);
-					setBaseTokenBalanceInfo(snapshot.baseInfo);
-					return;
-				}
-
-				const tokenMetadata = await Effect.runPromise(
-					Effect.all(
-						workingBalances.map((balanceEntry) =>
-							Effect.promise(async () => {
-								try {
-									const processedData = await processTokenMetadata(
-										balanceEntry.token,
-										balanceEntry.metadata,
-										undefined,
-										baseTokenAddress,
-										fetchTokenMetadata
-									);
-
-									const tokenRow: TokenRow = {
-										token: balanceEntry.token,
-										amount: balanceEntry.balance,
-										name: processedData.name,
-										ticker: processedData.ticker,
-										decimalPlaces: typeof processedData.decimalPlaces === 'number' ? processedData.decimalPlaces : 0,
-										fieldType: processedData.fieldType || 'decimalPlaces',
-										metadata: processedData.metadata
-									};
-
-									return { tokenRow, malformed: false } as const;
-								} catch (error) {
-									secureLogger.warn('Failed to process token metadata', { token: balanceEntry.token, error });
-									const fallback: TokenRow = {
-										token: balanceEntry.token,
-										amount: balanceEntry.balance,
-										name: balanceEntry.token,
-										ticker: balanceEntry.token.slice(0, 4).toUpperCase(),
-										decimalPlaces: 0,
-										fieldType: 'decimalPlaces'
-									};
-									return { tokenRow: fallback, malformed: true } as const;
-								}
-							})
-						),
-						{ concurrency: 10 }
-					)
-				);
-
-				if (latestTokenRequestRef.current !== requestId || activeAccountKey !== requestKey) {
-					return;
-				}
-
-				const validTokens: TokenRow[] = [];
-				const malformed: TokenRow[] = [];
-				for (const entry of tokenMetadata) {
-					if (entry.malformed) {
-						malformed.push(entry.tokenRow);
-					} else {
-						validTokens.push(entry.tokenRow);
+			// Fetch balances
+			const balanceResult = yield* Effect.tryPromise({
+				try: async () => {
+					// We use the query hook's refetch or data. 
+					// Since this effect runs on modification, we can trust the hook's state or trigger a refetch.
+					// However, the previous logic explicitly called refetch if force=true.
+					if (hasNewActivity) {
+						return (await refetchTokenBalances()).data;
 					}
-				}
+					return tokenBalances;
+				},
+				catch: (error) => error
+			});
 
+			const balances = balanceResult ?? null;
+
+			// Resolve base token and token list
+			// We can wrap resolveBaseTokenBalance in Effect or just call it as promise
+			const baseBalanceResult = yield* Effect.tryPromise({
+				try: () => resolveBaseTokenBalance(balances),
+				catch: (err) => err
+			});
+
+			const balanceList = Array.isArray(balances) ? balances : [];
+			let workingBalances = balanceList;
+			const hasBaseToken = baseTokenAddress
+				? workingBalances.some((entry) => entry.token === baseTokenAddress)
+				: false;
+
+			if (!hasBaseToken && baseTokenAddress) {
+				workingBalances = [
+					...workingBalances,
+					{
+						token: baseTokenAddress,
+						balance: 0n,
+						raw: {}
+					}
+				];
+			}
+
+			if (workingBalances.length === 0) {
 				const snapshot = {
 					key: requestKey,
 					balance: baseBalanceResult.formatted,
 					baseInfo: baseBalanceResult.info,
-					tokens: [...validTokens],
-					malformed: [...malformed]
+					tokens: [] as TokenRow[],
+					malformed: [] as TokenRow[]
 				};
 
 				lastTokenSnapshotRef.current = snapshot;
+				yield* Effect.sync(() => {
+					setTokens([]);
+					setMalformedTokens([]);
+					setBalance(snapshot.balance);
+					setBaseTokenBalanceInfo(snapshot.baseInfo);
+					setLoading(false);
+				});
+				return;
+			}
+
+			// Process metadata in parallel
+			const tokenMetadata = yield* Effect.all(
+				workingBalances.map((balanceEntry) =>
+					Effect.promise(async () => {
+						try {
+							const processedData = await processTokenMetadata(
+								balanceEntry.token,
+								balanceEntry.metadata,
+								undefined,
+								baseTokenAddress,
+								fetchTokenMetadata
+							);
+
+							const tokenRow: TokenRow = {
+								token: balanceEntry.token,
+								amount: balanceEntry.balance,
+								name: processedData.name,
+								ticker: processedData.ticker,
+								decimalPlaces: typeof processedData.decimalPlaces === 'number' ? processedData.decimalPlaces : 0,
+								fieldType: processedData.fieldType || 'decimalPlaces',
+								metadata: processedData.metadata
+							};
+
+							return { tokenRow, malformed: false } as const;
+						} catch (error) {
+							secureLogger.warn('Failed to process token metadata', { token: balanceEntry.token, error });
+							const fallback: TokenRow = {
+								token: balanceEntry.token,
+								amount: balanceEntry.balance,
+								name: balanceEntry.token,
+								ticker: balanceEntry.token.slice(0, 4).toUpperCase(),
+								decimalPlaces: 0,
+								fieldType: 'decimalPlaces'
+							};
+							return { tokenRow: fallback, malformed: true } as const;
+						}
+					})
+				),
+				{ concurrency: 10 }
+			);
+
+			const validTokens: TokenRow[] = [];
+			const malformed: TokenRow[] = [];
+			for (const entry of tokenMetadata) {
+				if (entry.malformed) {
+					malformed.push(entry.tokenRow);
+				} else {
+					validTokens.push(entry.tokenRow);
+				}
+			}
+
+			const snapshot = {
+				key: requestKey,
+				balance: baseBalanceResult.formatted,
+				baseInfo: baseBalanceResult.info,
+				tokens: [...validTokens],
+				malformed: [...malformed]
+			};
+
+			lastTokenSnapshotRef.current = snapshot;
+
+			yield* Effect.sync(() => {
 				setBalance(snapshot.balance);
 				setBaseTokenBalanceInfo(snapshot.baseInfo);
 				setTokens(validTokens);
 				setMalformedTokens(malformed);
-			} catch (error) {
-				secureLogger.error('Failed to load token data', error);
-			} finally {
-				if (latestTokenRequestRef.current === requestId) {
+				setLoading(false);
+			});
+
+		}).pipe(
+			Effect.catchAll((error) =>
+				Effect.sync(() => {
+					secureLogger.error('Failed to load token data via Effect', error);
 					setLoading(false);
-				}
-			}
-		},
-		[
-			account,
-			activeAccountKey,
-			baseTokenAddress,
-			client,
-			fetchTokenMetadata,
-			refetchTokenBalances,
-			resolveBaseTokenBalance,
-			tokenBalances
-		]
-	);
+				})
+			)
+		);
 
-	useEffect(() => {
-		if (activeView !== 'overview') {
-			return;
-		}
+		const fiber = Effect.runFork(program);
 
-		const hasNewActivity = lastWalletEventTimestampRef.current > tokenBalancesUpdatedAt;
-		void loadTokenData({ force: hasNewActivity });
-	}, [activeView, activeAccountKey, loadTokenData, tokenBalancesUpdatedAt]);
+		return () => {
+			Effect.runSync(fiber.interruptAsFork(FiberId.none));
+		};
+	}, [
+		activeView,
+		activeAccountKey,
+		account,
+		client,
+		tokenBalancesUpdatedAt, // dependency for "hasNewActivity" check
+		// dependencies for the effect logic:
+		baseTokenAddress,
+		fetchTokenMetadata,
+		refetchTokenBalances,
+		resolveBaseTokenBalance,
+		tokenBalances
+	]);
 
 	useEffect(() => {
 		if (typeof chrome === 'undefined' || !chrome.storage?.onChanged) {
@@ -1612,7 +1617,7 @@ export default function Dashboard() {
 					onClose={handleCloseSendFlow}
 					onComplete={async () => {
 						lastWalletEventTimestampRef.current = Date.now();
-						await loadTokenData({ force: true });
+						void refetchTokenBalances();
 					}}
 					onNavigateToAddContact={handleNavigateToAddContact}
 					onNavigateToSettings={() => goToView('settings')}
@@ -1966,7 +1971,7 @@ export default function Dashboard() {
 								onClick={(e) => {
 									if (loading) return;
 									e.stopPropagation();
-									void loadTokenData({ force: true });
+									void refetchTokenBalances();
 								}}
 								title="Refresh Balances"
 							>
