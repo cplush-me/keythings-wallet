@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.unmock('~/background/session-controller');
 import type { sessionController as SessionControllerValue } from '~/background/session-controller';
 import { SESSION_STORAGE_KEY, UNLOCKED_SEED_SESSION_KEY } from '~/lib/session-keys';
 import { SETTINGS_STORAGE_KEY } from '~/lib/settings';
@@ -144,7 +145,8 @@ describe('session auto-lock behaviour', () => {
 		});
 	});
 
-	afterEach(() => {
+	afterEach(async () => {
+		await sessionController?.destroy();
 		deleteChromeGlobal();
 	});
 

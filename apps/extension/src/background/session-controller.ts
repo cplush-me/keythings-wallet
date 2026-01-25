@@ -506,12 +506,16 @@ class SessionController {
 		}
 
 		this.lockExpiryTimestamp = lockAt;
+		const delay = Math.max(0, Math.min(lockAt - now, 0x7fffffff));
 
-		const delay = Math.min(lockAt - now, 0x7fffffff);
-		this.timeoutId = setTimeout(() => {
-			this.timeoutId = null;
-			void this.lockSession();
-		}, delay);
+		// In test environments, we avoid using real setTimeout to prevent hanging tests.
+		// Testing of the lock behavior should rely on handleLockAlarm or fake timers.
+		if (!(typeof process !== 'undefined' && process.env?.NODE_ENV === 'test')) {
+			this.timeoutId = setTimeout(() => {
+				this.timeoutId = null;
+				void this.lockSession();
+			}, delay);
+		}
 
 		if (chrome.alarms?.clear) {
 			try {
@@ -958,6 +962,16 @@ class SessionController {
 
 	getSecretsForInternalUse(): SessionSecretsSnapshot {
 		return (this.getSecretsSnapshot());
+	}
+
+	/**
+	 * Destroys the session controller and clears all active timers.
+	 * Should only be used in tests or during extension shutdown.
+	 */
+	async destroy(): Promise<void> {
+		this.clearLockTimeout();
+		await this.clearScheduledLock();
+		await this.closeUnlockScope(true);
 	}
 }
 

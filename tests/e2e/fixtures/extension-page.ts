@@ -374,7 +374,7 @@ export class ExtensionPage {
 	 * Open Profile/Account menu
 	 */
 	async clickProfileMenu(): Promise<void> {
-		await this.page.click('.profile-trigger');
+		await this.page.click('button[aria-label="Open Profile Menu"]');
 		await this.page.waitForSelector('.profile-menu', { state: 'visible' });
 	}
 
