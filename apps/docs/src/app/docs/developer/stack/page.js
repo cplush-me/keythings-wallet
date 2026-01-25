@@ -33,10 +33,10 @@ export default function DeveloperStackPage() {
                 <strong>Data Fetching:</strong> TanStack Query for caching and server state
               </li>
               <li>
-                <strong>Functional Core:</strong> Effect-TS for robust error handling and async flows
+                <strong>Functional Core:</strong> Idiomatic Effect TS for type-safe error handling and async flows
               </li>
               <li>
-                <strong>Validation:</strong> Zod schemas for runtime validation of all external inputs
+                <strong>Validation:</strong> Effect Schema & Zod for runtime validation of all external inputs
               </li>
               <li>
                 <strong>Build & Tooling:</strong> Vite + Bun, with Vitest, Playwright, and security suites for testing

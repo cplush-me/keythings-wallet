@@ -110,7 +110,8 @@ export default function ContributingPage() {
         <ul>
           <li>Create a feature branch from <code>main</code> for each change.</li>
           <li>Keep pull requests focused and well scoped.</li>
-          <li>Prefer Zod for input, API, and configuration validation.</li>
+          <li>Prefer <strong>Effect Schema</strong> (or Zod where legacy dictates) for input, API, and configuration validation.</li>
+          <li>Adhere to the <strong>No-Throw Policy</strong>: return `Effect` values for fallible operations.</li>
           <li>Avoid logging secrets such as mnemonics and private keys.</li>
         </ul>
 
@@ -128,8 +129,9 @@ export default function ContributingPage() {
 
         <h2>Guidelines for changes</h2>
         <ul>
-          <li>Keep TypeScript types strict; avoid <code>any</code> unless strictly necessary.</li>
-          <li>Use Zod schemas for validating external data and configuration.</li>
+          <li>Keep TypeScript types strict; avoid <code>any</code> (enforced by linting).</li>
+          <li>Use <strong>Effect Schema</strong> for validating external data and configuration.</li>
+          <li>Use <code>Effect.gen</code> for async flows.</li>
           <li>Add or update tests alongside code changes whenever practical.</li>
         </ul>
 

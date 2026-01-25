@@ -226,14 +226,17 @@ The extension uses path aliases configured in `tsconfig.json`:
 
 ## Tech Stack & Architecture
 
-- **Core Logic:** Powered by **Effect TS** for robust async flow and error handling. The shared `@keetanetwork/wallet-core` library uses an **Adapter Pattern** to remain platform-agnostic (Extension & Mobile).
+- **Core Logic:** Powered by **Idiomatic Effect TS** for robust async flow and error handling.
+  - **No-Throw Policy:** Errors are treated as values (`Effect<Success, Error>`) rather than exceptions.
+  - **Generator Syntax:** Uses `Effect.gen` for readable, linear async logic.
+  - **Schema Validation:** **Effect Schema** and **Zod** ensure runtime type safety at all boundaries.
+- **Shared Library:** `@keetanetwork/wallet-core` uses an **Adapter Pattern** via Effect Context/Layers to remain platform-agnostic.
 - **Security:** Built on verified `@noble/*` cryptography (Argon2id, AES-GCM). Secrets are managed via a custom **Secure Storage** layer (IndexedDB wrapper) and a Service Worker-based session controller with auto-lock.
 - **UI System:**
   - **Extension:** React, **Tailwind CSS (v4)**, and **Radix UI** primitives.
   - **Mobile:** React Native, Expo, and **NativeWind**.
   - **Design:** Shared tokens ensure visual consistency.
 - **State Management:** **TanStack Query (v5)** handles server state (caching, polling), while **Zustand** manages client state with fine-grained subscriptions to optimize performance.
-- **Verification:** **Zod** provides runtime validation at all boundaries (API responses, inter-process messages, forms), seamlessly integrated with Effect to treat validation errors as typed failures.
 - **Testing:** Comprehensive suite using **Vitest** (Unit/Integration) and **Playwright** (E2E), plus custom security fuzzing.
 
 ## Security and Compliance

@@ -107,6 +107,7 @@ describe('Storage Creation Service', () => {
 			generateIdentifier: vi.fn().mockReturnValue({ account: mockStorageAccount }),
 			computeBlocks: vi.fn(),
 			setInfo: vi.fn(),
+			updatePermissions: vi.fn(),
 			transaction: { fee: '500' }
 		} as any;
 

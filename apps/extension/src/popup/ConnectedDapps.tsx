@@ -19,12 +19,8 @@ const getFaviconUrl = (origin: string): string | null => {
 		const url = new URL(chrome.runtime.getURL('/_favicon/'));
 		url.searchParams.set('pageUrl', origin);
 		url.searchParams.set('size', '64');
-		const faviconUrl = url.toString();
-
-		globalThis.console.log('[ConnectedDapps] Generated native favicon URL:', { origin, faviconUrl });
-		return faviconUrl;
-	} catch (e) {
-		globalThis.console.error('[ConnectedDapps] Failed to generate native favicon URL:', { origin, error: e });
+		return url.toString();
+	} catch {
 		return null;
 	}
 };
@@ -32,8 +28,6 @@ const getFaviconUrl = (origin: string): string | null => {
 const DappIcon: React.FC<{ origin: string }> = ({ origin }) => {
 	const [error, setError] = useState(false);
 	const faviconUrl = getFaviconUrl(origin);
-
-	// globalThis.console.log('[ConnectedDapps] Rendering DappIcon:', { origin, faviconUrl, error });
 
 	if (error || !faviconUrl) {
 		return (
@@ -49,13 +43,7 @@ const DappIcon: React.FC<{ origin: string }> = ({ origin }) => {
 				src={faviconUrl}
 				alt=""
 				className="w-full h-full object-contain rounded-full"
-				onError={(e) => {
-					globalThis.console.error('[ConnectedDapps] Image load error:', { origin, faviconUrl, event: e });
-					setError(true);
-				}}
-				onLoad={() => {
-					globalThis.console.log('[ConnectedDapps] Image loaded successfully:', { origin, faviconUrl });
-				}}
+				onError={() => setError(true)}
 			/>
 		</div>
 	);
