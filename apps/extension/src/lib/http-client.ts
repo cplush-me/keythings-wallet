@@ -12,8 +12,12 @@
  */
 
 import { Schema, Effect, Context, Layer, Either } from 'effect';
-import { RequestError, ResponseError, type HttpClientError } from '@effect/platform/HttpClientError';
+import { HttpClientError } from '@effect/platform';
 import type { TimeoutException } from 'effect/Cause';
+
+type HttpClientErrorType = HttpClientError.HttpClientError;
+const RequestError = HttpClientError.RequestError;
+const ResponseError = HttpClientError.ResponseError;
 
 const COINGECKO_CACHE_TTL_MS = 5 * 60 * 1000;
 const COINGECKO_RATE_LIMIT_DELAY_MS = 100;
@@ -50,14 +54,14 @@ export class HttpClientService extends Context.Tag('HttpClientService')<
 		readonly fetchKtaPrice: () => Effect.Effect<{
 			readonly price: number;
 			readonly change24h: number;
-		}, HttpClientError | TimeoutException>;
+		}, HttpClientErrorType | TimeoutException>;
 		readonly fetchKtaPriceExtended: () => Effect.Effect<{
 			readonly usd: number;
 			readonly usd_24h_change: number;
 			readonly usd_24h_vol: number;
 			readonly usd_market_cap: number;
 			readonly lastUpdated: number;
-		}, HttpClientError | TimeoutException>;
+		}, HttpClientErrorType | TimeoutException>;
 		readonly getCachedKtaPrice: () => KtaPriceCache | null;
 		readonly forceRefresh: () => void;
 	}
@@ -67,10 +71,10 @@ export { CoinGeckoMarketSchema, CoinGeckoMarketsResponseSchema };
 export type { CoinGeckoMarketResponse };
 
 let cachedPrice: KtaPriceCache | null = null;
-let fetchInProgress: Effect.Effect<KtaPriceCache, HttpClientError | TimeoutException> | null = null;
+let fetchInProgress: Effect.Effect<KtaPriceCache, HttpClientErrorType | TimeoutException> | null = null;
 let lastFetchTime = 0;
 
-const rateLimitedFetch = (url: string): Effect.Effect<Response, HttpClientError> =>
+const rateLimitedFetch = (url: string): Effect.Effect<Response, HttpClientErrorType> =>
 	Effect.gen(function* () {
 		const now = Date.now();
 		const timeSinceLastFetch = now - lastFetchTime;
@@ -93,7 +97,7 @@ const rateLimitedFetch = (url: string): Effect.Effect<Response, HttpClientError>
 		}));
 	});
 
-const fetchKtaPriceFromApi: Effect.Effect<KtaPriceCache, HttpClientError | TimeoutException> =
+const fetchKtaPriceFromApi: Effect.Effect<KtaPriceCache, HttpClientErrorType | TimeoutException> =
 	Effect.gen(function* () {
 		const url = new URL('https://api.coingecko.com/api/v3/coins/markets');
 		url.searchParams.set('vs_currency', 'usd');
@@ -164,7 +168,7 @@ const fetchKtaPriceFromApi: Effect.Effect<KtaPriceCache, HttpClientError | Timeo
 		return (cacheEntry);
 	}).pipe(Effect.timeout(30 * 1000));
 
-const fetchKtaPriceWithCache: Effect.Effect<{ price: number; change24h: number }, HttpClientError | TimeoutException> =
+const fetchKtaPriceWithCache: Effect.Effect<{ price: number; change24h: number }, HttpClientErrorType | TimeoutException> =
 	Effect.gen(function* () {
 		const now = Date.now();
 		const isCacheValid = cachedPrice && (now - cachedPrice.cachedAt) < COINGECKO_CACHE_TTL_MS;
@@ -189,7 +193,7 @@ const fetchKtaPriceExtendedWithCache: Effect.Effect<{
 	usd_24h_vol: number;
 	usd_market_cap: number;
 	lastUpdated: number;
-}, HttpClientError | TimeoutException> =
+}, HttpClientErrorType | TimeoutException> =
 	Effect.gen(function* () {
 		const now = Date.now();
 		const isCacheValid = cachedPrice && (now - cachedPrice.cachedAt) < COINGECKO_CACHE_TTL_MS;
