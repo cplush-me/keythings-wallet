@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { z } from 'zod';
+import { Schema, Either } from 'effect';
 
 export const deleteChromeGlobal = () => {
 	Reflect.deleteProperty(globalThis, 'chrome');
@@ -76,37 +76,37 @@ export const createChromeRuntimeHarness = () => {
 	});
 };
 
-const JsonRpcSuccessSchema = z.object({
-	jsonrpc: z.literal('2.0'),
-	id: z.number(),
-	result: z.unknown()
+const JsonRpcSuccessSchema = Schema.Struct({
+	jsonrpc: Schema.Literal('2.0'),
+	id: Schema.Number,
+	result: Schema.Unknown
 });
 
-const JsonRpcErrorSchema = z.object({
-	jsonrpc: z.literal('2.0'),
-	id: z.number(),
-	error: z.object({
-		code: z.number(),
-		message: z.string(),
-		data: z.unknown().optional()
+const JsonRpcErrorSchema = Schema.Struct({
+	jsonrpc: Schema.Literal('2.0'),
+	id: Schema.Number,
+	error: Schema.Struct({
+		code: Schema.Number,
+		message: Schema.String,
+		data: Schema.optional(Schema.Unknown)
 	})
 });
 
 
 export type JsonRpcResponse =
-	| z.infer<typeof JsonRpcSuccessSchema>
-	| z.infer<typeof JsonRpcErrorSchema>;
+	| Schema.Schema.Type<typeof JsonRpcSuccessSchema>
+	| Schema.Schema.Type<typeof JsonRpcErrorSchema>;
 
 export const parseJsonRpcResponse = (response: unknown): JsonRpcResponse => {
-	const success = JsonRpcSuccessSchema.safeParse(response);
-	if (success.success && Object.prototype.hasOwnProperty.call(success.data, 'result')) {
-		return(success.data);
+	const success = Schema.decodeUnknownEither(JsonRpcSuccessSchema)(response);
+	if (Either.isRight(success)) {
+		return (success.right);
 	}
 
-	const failure = JsonRpcErrorSchema.safeParse(response);
-	if (failure.success && Object.prototype.hasOwnProperty.call(failure.data, 'error')) {
-		return(failure.data);
+	const failure = Schema.decodeUnknownEither(JsonRpcErrorSchema)(response);
+	if (Either.isRight(failure)) {
+		return (failure.right);
 	}
 
-	throw(new Error('Invalid JSON-RPC response: missing result and error properties'));
+	throw (new Error('Invalid JSON-RPC response: missing result and error properties'));
 };
