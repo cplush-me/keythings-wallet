@@ -526,6 +526,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}),
 		shallow
 	);
+
 	const CACHE_KEY = useMemo(() => `payout-methods-cache-${network}`, [network]);
 
 	const [availablePayoutMethods, setAvailablePayoutMethods] = useState<PayoutMethod[]>(() => {
