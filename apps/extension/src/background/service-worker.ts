@@ -265,16 +265,15 @@ const handleConversationListEffect = (
 		const filtered = recs.filter((conv) => conv.network === network);
 		const parsed = yield* safeParseConversationCacheEntriesEffect(filtered);
 
-		const conversations: ConversationCacheDB[] = [];
-		for (const conv of parsed) {
-			const hydrated = yield* Effect.tryPromise({
-				try: () => hydrateConversationCacheEntry(conv),
-				catch: (cause) => cause
-			}).pipe(Effect.catchAll(() => Effect.succeed(null)));
-			if (hydrated) {
-				conversations.push(hydrated);
-			}
-		}
+		const conversations = yield* Effect.all(
+			parsed.map((conv) =>
+				Effect.tryPromise({
+					try: () => hydrateConversationCacheEntry(conv),
+					catch: (cause) => cause
+				}).pipe(Effect.catchAll(() => Effect.succeed(null)))
+			),
+			{ concurrency: 10 }
+		).pipe(Effect.map((results) => results.filter((c): c is ConversationCacheDB => c !== null)));
 
 		logInboxDebug('CONVERSATION_LIST:response', { count: conversations.length });
 		yield* sendValidatedResponseEffect(
@@ -342,16 +341,15 @@ const handleMessageListEffect = (
 		});
 
 		const parsed = yield* safeParseMessageCacheEntriesEffect(recs);
-		const messages: MessageCacheDB[] = [];
-		for (const msg of parsed) {
-			const hydrated = yield* Effect.tryPromise({
-				try: () => hydrateMessageCacheEntry(msg),
-				catch: (cause) => cause
-			}).pipe(Effect.catchAll(() => Effect.succeed(null)));
-			if (hydrated) {
-				messages.push(hydrated);
-			}
-		}
+		const messages = yield* Effect.all(
+			parsed.map((msg) =>
+				Effect.tryPromise({
+					try: () => hydrateMessageCacheEntry(msg),
+					catch: (cause) => cause
+				}).pipe(Effect.catchAll(() => Effect.succeed(null)))
+			),
+			{ concurrency: 10 }
+		).pipe(Effect.map((results) => results.filter((m): m is MessageCacheDB => m !== null)));
 
 		logInboxDebug('MESSAGE_LIST:response', { count: messages.length });
 		yield* sendValidatedResponseEffect(
