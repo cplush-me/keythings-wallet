@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.8.0-beta (2026-01-26)
+
+### New Features
+- **Effect RPC Architecture:** Implemented `@effect/rpc` architecture for robust background-frontend communication.
+
+### Bug Fixes
+- **CI Stability:** Resolved hanging tests in CI environment by surgically disabling background timers during testing.
+- **Integration Tests:** Fixed circular dependencies in test setup ensuring reliable integration testing.
+- **Merge Conflicts:** Resolved conflicts in `vitest.setup.ts` preserving critical test fixes.
+
+### Refactoring & Architecture
+- **ESLint Config:** Updated and standardized ESLint configuration.
+
+### UI/UX Improvements
+- **Storage UI:** Standardized the "Create Storage" button styling and improved checkbox alignment.
+
 ## v0.7.0-beta (2026-01-15)
 
 ### Security
