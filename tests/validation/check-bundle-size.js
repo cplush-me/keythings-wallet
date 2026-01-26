@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const budgets = [
 	{ file: 'apps/extension/dist/keeta-sdk.js', maxBytes: 2_100_000, label: 'KeetaNet SDK bundle' },
-	{ file: 'apps/extension/dist/vendor.js', maxBytes: 703_000, label: 'Shared vendor chunk' },
+	{ file: 'apps/extension/dist/vendor.js', maxBytes: 705_000, label: 'Shared vendor chunk' },
 	{ file: 'apps/extension/dist/popup.js', maxBytes: 780_000, label: 'Popup UI bundle' },
 	{ file: 'apps/extension/dist/currency-info.js', maxBytes: 3_700_000, label: 'Currency info flags bundle' },
 	{ file: 'apps/extension/dist/service-worker.js', maxBytes: 250_000, label: 'Service worker bundle' },

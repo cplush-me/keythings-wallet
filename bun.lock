@@ -5,6 +5,7 @@
     "": {
       "name": "keythings-wallet",
       "dependencies": {
+        "@effect/platform": "^0.94.1",
         "@effect/rpc": "^0.73.0",
         "@keetanetwork/anchor": "^0.0.37",
         "@keetanetwork/currency-info": "^1.2.5",
