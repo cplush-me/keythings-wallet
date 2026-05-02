@@ -388,7 +388,7 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 								variant="surface"
 								onClick={() => {
 									if (navigator?.clipboard?.writeText) {
-										void navigator.clipboard.writeText(createdAddress).catch(() => { });
+										void navigator.clipboard.writeText(createdAddress).catch((error: unknown) => secureLogger.warn('Copy to clipboard failed', error));
 									}
 								}}
 								disabled={isSubmitting}

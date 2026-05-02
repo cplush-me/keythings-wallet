@@ -98,7 +98,9 @@ import {
 	createStorageAsync,
 	signBlockAsync,
 	signMessageAsync,
-	signAndSendTransactionAsync
+	signAndSendTransactionAsync,
+	switchNetworkAsync,
+	getNetworkInfoAsync
 } from './handlers/keeta-provider'
 import {
 	getPendingDappRequest as fetchPendingDappRequest,
@@ -2620,7 +2622,7 @@ class WalletProviderHandler {
 				void sendRuntimeMessage({
 					type: 'NETWORK_FEE_UPDATED',
 					payload: { network }
-				}).catch(() => { });
+				}).catch((error: unknown) => secureLogger.warn('NETWORK_FEE_UPDATED send failed', error));
 				return (summary);
 			} catch (error) {
 				addBuilderWarning(warnings, {
@@ -2636,7 +2638,7 @@ class WalletProviderHandler {
 				void sendRuntimeMessage({
 					type: 'NETWORK_FEE_INVALIDATED',
 					payload: { network }
-				}).catch(() => { });
+				}).catch((error: unknown) => secureLogger.warn('NETWORK_FEE_INVALIDATED send failed', error));
 				return (null);
 			}
 		};
@@ -2651,7 +2653,7 @@ class WalletProviderHandler {
 			cached = null;
 		}
 		if (cached) {
-			void computeAndCache().catch(() => { });
+			void computeAndCache().catch((error: unknown) => secureLogger.warn('networkFeeCache computeAndCache failed', error));
 			return (cached);
 		}
 
@@ -3836,22 +3838,35 @@ class WalletProviderHandler {
 		if (request.requestType === 'switchNetwork') {
 			try {
 				if (decision === 'approve') {
-					await this.switchNetwork(request.network);
-					await this.broadcastChainChange();
+					await this.switchNetwork(request.network)
+					await this.broadcastChainChange()
 					if (resolver) {
-						resolver.resolve(request.network);
+						resolver.resolve(request.network)
 					} else {
-						this.pendingRequestDecisions.set(requestId, { decision, result: request.network });
+						this.pendingRequestDecisions.set(requestId, { decision, result: request.network })
 					}
 				} else if (resolver) {
-					resolver.reject(rejectionError);
+					resolver.reject(rejectionError)
 				} else {
-					this.pendingRequestDecisions.set(requestId, { decision });
+					this.pendingRequestDecisions.set(requestId, { decision })
+				}
+			} catch (error) {
+				const serialized = isSerializedError(error)
+					? error
+					: makeSerializedError(
+						KETA_ERROR_CODES.UNKNOWN_ERROR,
+						error instanceof Error ? error.message : 'Failed to switch network'
+					)
+
+				if (resolver) {
+					resolver.reject(serialized)
+				} else {
+					this.pendingRequestDecisions.set(requestId, { decision: 'approve', error: serialized })
 				}
 			} finally {
-				await this.removePendingDappRequest(requestId);
+				await this.removePendingDappRequest(requestId)
 			}
-			return;
+			return
 		}
 
 		let approvedSuccessfully = false;
@@ -4123,7 +4138,6 @@ class WalletProviderHandler {
 					await this.requireCapabilityToken(origin, 'network', capabilityToken);
 					const networkName = parseNetworkName(params[0]);
 					await this.queueNetworkSwitchRequest(origin, pageUrl, networkName);
-					await this.broadcastChainChange();
 					return ({ id: message.id, result: null });
 				}
 
@@ -5401,19 +5415,18 @@ class WalletProviderHandler {
 	}
 
 	private async getNetwork(): Promise<KeetaNetwork> {
-		const result = await chrome.storage.local.get(['network']);
-		const storedValue = result.network;
-		let networkName: KeetaNetworkName = 'test';
-		if (typeof storedValue === 'string') {
-			try {
-				networkName = parseNetworkName(storedValue);
-			} catch {
-				// Fallback to test network if an unsupported value (like legacy "dev") is encountered
-				networkName = 'test';
-			}
+		try {
+			const info = await getNetworkInfoAsync()
+			return ({
+				chainId: info.chainId,
+				name: info.displayName,
+				rpcUrl: info.rpcUrl,
+				blockExplorerUrl: info.blockExplorerUrl
+			})
+		} catch (error) {
+			secureLogger.warn('Failed to resolve network from session state', error)
+			return (this.buildNetworkInfo('test'))
 		}
-
-		return (this.buildNetworkInfo(networkName));
 	}
 
 	private buildNetworkInfo(network: KeetaNetworkName): KeetaNetwork {
@@ -5452,12 +5465,21 @@ class WalletProviderHandler {
 	}
 
 	private async switchNetwork(network: KeetaNetworkName): Promise<void> {
-		// Validate network before switching
 		if (network !== 'test' && network !== 'main') {
-			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Unsupported network'));
+			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Unsupported network'))
 		}
 
-		await chrome.storage.local.set({ network });
+		try {
+			await switchNetworkAsync({ network })
+		} catch (error) {
+			const serialized = isSerializedError(error)
+				? error
+				: makeSerializedError(
+					KETA_ERROR_CODES.UNKNOWN_ERROR,
+					error instanceof Error ? error.message : 'Failed to switch network'
+				)
+			throw (serialized)
+		}
 	}
 
 	private async getAccounts(): Promise<string[]> {

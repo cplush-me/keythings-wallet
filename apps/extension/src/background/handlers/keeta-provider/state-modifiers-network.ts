@@ -1,100 +1,115 @@
-import { Effect, Data } from 'effect';
-import type { KeetaNetworkName } from '@keetanetwork/wallet-core';
-import type { SessionControllerService } from '../../session-controller-effect';
-import { getSessionStateEffect, sessionControllerLayer } from '../../session-controller-effect';
-import { runBackgroundEffect } from '../../effect-runtime';
+import { Data, Effect, Schema, Either } from 'effect'
+import type { KeetaNetworkName } from '@keetanetwork/wallet-core'
+import { NETWORK_CHAIN_IDS } from '~/lib/wallet-provider'
+import type { SessionControllerService } from '~/background/session-controller-effect'
+import {
+	getSessionStateEffect,
+	sessionControllerLayer,
+	switchSessionNetworkEffect
+} from '~/background/session-controller-effect'
+import { runBackgroundEffect } from '~/background/effect-runtime'
+import { userClientRegistry } from '~/background/user-client-registry'
 
 export class NetworkHandlerError extends Data.TaggedError('NetworkHandlerError')<{
-	operation: string;
-	message: string;
-	cause?: unknown;
+	operation: string
+	message: string
+	cause?: unknown
 }> {}
 
 interface NetworkInfo {
-	name: string;
-	chainId: string;
-	displayName: string;
-	rpcUrl: string;
+	name: KeetaNetworkName
+	chainId: string
+	displayName: string
+	rpcUrl: string
+	blockExplorerUrl: string
 }
 
-interface SwitchNetworkParams {
-	network: KeetaNetworkName;
-}
+const SwitchNetworkParamsSchema = Schema.Struct({
+	network: Schema.Union(Schema.Literal('test'), Schema.Literal('main'))
+})
 
-const parseNetworkName = (value: unknown): KeetaNetworkName => {
-	if (value === 'main' || value === 'test') {
-		return (value);
-	}
-	throw (new NetworkHandlerError({
-		operation: 'parseNetworkName',
-		message: 'Unsupported network'
-	}));
-};
-
-const buildNetworkInfo = (network: KeetaNetworkName): NetworkInfo => ({
-	name: network,
-	chainId: '0x1',
-	displayName: network === 'main' ? 'Keeta Main Network' : 'Keeta Test Network',
-	rpcUrl: ''
-});
+type SwitchNetworkParams = Schema.Schema.Type<typeof SwitchNetworkParamsSchema>
 
 const getErrorMessage = (error: unknown): string => {
 	if (error instanceof Error) {
-		return (error.message);
+		return (error.message)
 	}
 	if (typeof error === 'string') {
-		return (error);
+		return (error)
 	}
-	return ('Unknown error');
-};
+	return ('Unknown error')
+}
 
-const isKeetaNetworkName = (value: string): value is KeetaNetworkName => {
-	return (value === 'test' || value === 'main');
-};
+const buildNetworkInfo = (network: KeetaNetworkName): NetworkInfo => ({
+	name: network,
+	chainId: NETWORK_CHAIN_IDS[network],
+	displayName: network === 'main' ? 'Keeta Main Network' : 'Keeta Test Network',
+	rpcUrl: '',
+	blockExplorerUrl: network === 'main' ? 'https://explorer.keeta.com' : 'https://explorer.test.keeta.com'
+})
 
-const toKeetaNetworkName = (value: string): KeetaNetworkName => {
-	if (isKeetaNetworkName(value)) {
-		return (value);
-	}
-	return ('test');
-};
+const validateSwitchNetworkParams = (
+	params: unknown
+): Effect.Effect<SwitchNetworkParams, NetworkHandlerError> =>
+	Effect.gen(function* () {
+		const decoded = Schema.decodeUnknownEither(SwitchNetworkParamsSchema)(params)
+		if (Either.isLeft(decoded)) {
+			return (yield* Effect.fail(new NetworkHandlerError({
+				operation: 'switchNetwork',
+				message: 'Invalid network parameter'
+			})))
+		}
 
-// ============================================================================
-// Network Handler Effects - Pure Effect definitions
-// ============================================================================
+		return (decoded.right)
+	})
 
 const getNetworkEffect = (): Effect.Effect<KeetaNetworkName, NetworkHandlerError, SessionControllerService> =>
 	Effect.gen(function* () {
-		const state = yield* getSessionStateEffect();
+		const state = yield* getSessionStateEffect()
 
 		if (!state.session) {
-			return ('test');
+			return (yield* Effect.fail(new NetworkHandlerError({
+				operation: 'getNetwork',
+				message: 'No active session'
+			})))
 		}
 
-		return (toKeetaNetworkName(state.session.network));
+		const network = state.session.network
+		if (network !== 'test' && network !== 'main') {
+			return (yield* Effect.fail(new NetworkHandlerError({
+				operation: 'getNetwork',
+				message: 'Invalid network in session'
+			})))
+		}
+
+		return (network)
 	}).pipe(
 		Effect.mapError((error) =>
-			new NetworkHandlerError({
-				operation: 'getNetwork',
-				message: getErrorMessage(error),
-				cause: error
-			})
+			error instanceof NetworkHandlerError
+				? error
+				: new NetworkHandlerError({
+					operation: 'getNetwork',
+					message: getErrorMessage(error),
+					cause: error
+				})
 		)
-	);
+	)
 
 const switchNetworkEffect = (
 	params: SwitchNetworkParams
-): Effect.Effect<null, NetworkHandlerError, SessionControllerService> =>
+): Effect.Effect<NetworkInfo, NetworkHandlerError, SessionControllerService> =>
 	Effect.gen(function* () {
-		const networkName = parseNetworkName(params.network);
+		const validated = yield* validateSwitchNetworkParams(params)
+		const currentNetwork = yield* getNetworkEffect()
 
-		const currentNetwork = yield* getNetworkEffect();
-
-		if (currentNetwork === networkName) {
-			return (null);
+		if (currentNetwork === validated.network) {
+			return (buildNetworkInfo(validated.network))
 		}
 
-		return (null);
+		yield* switchSessionNetworkEffect(validated.network)
+		yield* Effect.sync(() => userClientRegistry.invalidate())
+
+		return (buildNetworkInfo(validated.network))
 	}).pipe(
 		Effect.mapError((error) =>
 			error instanceof NetworkHandlerError
@@ -105,12 +120,12 @@ const switchNetworkEffect = (
 					cause: error
 				})
 		)
-	);
+	)
 
 const getNetworkInfoEffect = (): Effect.Effect<NetworkInfo, NetworkHandlerError, SessionControllerService> =>
 	Effect.gen(function* () {
-		const network = yield* getNetworkEffect();
-		return (buildNetworkInfo(network));
+		const network = yield* getNetworkEffect()
+		return (buildNetworkInfo(network))
 	}).pipe(
 		Effect.mapError((error) =>
 			new NetworkHandlerError({
@@ -119,28 +134,30 @@ const getNetworkInfoEffect = (): Effect.Effect<NetworkInfo, NetworkHandlerError,
 				cause: error
 			})
 		)
-	);
+	)
 
-// ============================================================================
-// Async Wrapper Functions - Call from existing class methods
-// ============================================================================
-
-export const switchNetworkAsync = async (params: SwitchNetworkParams): Promise<null> => {
+export const switchNetworkAsync = async (params: SwitchNetworkParams): Promise<NetworkInfo> => {
 	return (await runBackgroundEffect(
 		switchNetworkEffect(params).pipe(Effect.provide(sessionControllerLayer))
-	));
-};
+	))
+}
 
 export const getNetworkAsync = async (): Promise<KeetaNetworkName> => {
 	return (await runBackgroundEffect(
 		getNetworkEffect().pipe(Effect.provide(sessionControllerLayer))
-	));
-};
+	))
+}
 
 export const getNetworkInfoAsync = async (): Promise<NetworkInfo> => {
 	return (await runBackgroundEffect(
 		getNetworkInfoEffect().pipe(Effect.provide(sessionControllerLayer))
-	));
-};
+	))
+}
 
-export type { NetworkInfo, SwitchNetworkParams };
+export {
+	switchNetworkEffect,
+	getNetworkEffect,
+	getNetworkInfoEffect
+}
+
+export type { NetworkInfo, SwitchNetworkParams }

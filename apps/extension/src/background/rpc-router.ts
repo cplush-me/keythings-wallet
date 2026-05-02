@@ -15,6 +15,7 @@ import { runBackgroundMessageSync } from "./background-sync";
 import { invalidateCachedNetworkFee } from "../lib/network-fee-cache";
 import type { ConversationCacheDB, MessageCacheDB } from "../lib/db";
 import { messagingCacheLayer } from "../lib/messaging-cache-effect";
+import { switchNetworkEffect, NetworkHandlerError } from "./handlers/keeta-provider/state-modifiers-network";
 
 // ============================================================================
 // Phase 2: New RPC Response Types
@@ -429,16 +430,17 @@ const handleSwitchNetwork = (payload: { network: 'test' | 'main' }, sender: chro
 		if (!isTrustedRuntimeSender(sender)) {
 			return (yield* Effect.fail(new UnauthorizedSenderError()));
 		}
-		// Note: Network switching requires session management
-		// This is a placeholder until the full implementation
-		yield* Effect.succeed(undefined);
+		yield* switchNetworkEffect(payload);
 		return (undefined);
 	}).pipe(
 		Effect.provide(baseLayer),
 		Effect.timeout(Duration.millis(BACKGROUND_OPERATION_TIMEOUT_MS)),
 		Effect.mapError((error: unknown) => {
-			if (error instanceof WalletLockedError || error instanceof CacheError) {
+			if (error instanceof WalletLockedError || error instanceof CacheError || error instanceof UnauthorizedSenderError) {
 				return (error);
+			}
+			if (error instanceof NetworkHandlerError) {
+				return (new CacheError(error.message));
 			}
 			return (mapToCacheError(error));
 		})

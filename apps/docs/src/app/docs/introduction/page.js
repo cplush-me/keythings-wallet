@@ -40,8 +40,9 @@ export default function IntroductionPage() {
 
         <h2>What this wallet is / is not</h2>
         <p>
-          Keythings Wallet is an open-source, community-maintained browser extension that helps you interact with
-          the Keeta Network. It is <strong>not</strong> an official product of the Keeta Network team.
+          Keythings Wallet is a community-maintained browser extension that helps you interact with
+          the Keeta Network. The project is currently in its <strong>Beta phase</strong> and is not yet open-sourced.
+          Upon reaching version <strong>v1.0.0</strong>, the project will transition to its official release and will be fully open-sourced to the community.
         </p>
         <ul>
           <li>
@@ -100,29 +101,29 @@ export default function IntroductionPage() {
                 )}
               </div>
               <div className="flex flex-col gap-1">
-                  {(section.children || []).map((item) => {
-                    if (item.children) {
-                      return item.children.map((child) => (
-                        <Link
-                          key={child.href}
-                          href={child.href}
-                          className="inline-flex items-center justify-between rounded-md px-2 py-1 text-xs text-foreground/80 hover:text-foreground hover:bg-foreground/5 transition-colors"
-                        >
-                          <span>{child.label}</span>
-                        </Link>
-                      ))
-                    }
-                    return (
+                {(section.children || []).map((item) => {
+                  if (item.children) {
+                    return item.children.map((child) => (
                       <Link
-                        key={item.href}
-                        href={item.href}
+                        key={child.href}
+                        href={child.href}
                         className="inline-flex items-center justify-between rounded-md px-2 py-1 text-xs text-foreground/80 hover:text-foreground hover:bg-foreground/5 transition-colors"
                       >
-                        <span>{item.label}</span>
+                        <span>{child.label}</span>
                       </Link>
-                    )
-                  })}
-                </div>
+                    ))
+                  }
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className="inline-flex items-center justify-between rounded-md px-2 py-1 text-xs text-foreground/80 hover:text-foreground hover:bg-foreground/5 transition-colors"
+                    >
+                      <span>{item.label}</span>
+                    </Link>
+                  )
+                })}
+              </div>
             </section>
           ))}
         </div>
@@ -136,6 +137,8 @@ export default function IntroductionPage() {
           <li><strong>Storage Management</strong>: Create and manage decentralized storage accounts for dApps directly from the wallet.</li>
           <li><strong>Keeta SDK Integration</strong>: Native integration with the official Keeta SDK for seamless blockchain interactions.</li>
           <li><strong>Multi-Network Support</strong>: Connect to multiple Keeta Network environments including mainnet, testnet, and custom RPC endpoints.</li>
+          <li><strong>Messaging & Privacy</strong>: Fully decentralized, E2EE messaging (ECIES) built into the wallet core.</li>
+          <li><strong>Performance Optimization</strong>: Rust-powered native modules for sub-millisecond cryptographic operations.</li>
           <li><strong>Advanced Security</strong>: Industry-leading cryptographic implementations with AES-GCM encryption and Argon2id key derivation.</li>
         </ul>
 

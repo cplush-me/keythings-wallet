@@ -66,6 +66,7 @@ export const UserRejectedErrorSchema = makeErrorSchema("UserRejectedError");
 export const InvalidTransactionErrorSchema = makeErrorSchemaWithProps("InvalidTransactionError", { message: Schema.String });
 export const NetworkNotSupportedErrorSchema = makeErrorSchemaWithProps("NetworkNotSupportedError", { network: Schema.String });
 export const AccountNotFoundErrorSchema = makeErrorSchemaWithProps("AccountNotFoundError", { message: Schema.String });
+export const UnauthorizedSenderErrorSchema = makeErrorSchema("UnauthorizedSenderError");
 
 export class WalletLockedError extends Data.TaggedError("WalletLockedError") {}
 export class InvalidAddressError extends Data.TaggedError("InvalidAddressError") {}
@@ -102,6 +103,7 @@ export class UserRejectedError extends Data.TaggedError("UserRejectedError") {}
 export class InvalidTransactionError extends Data.TaggedError("InvalidTransactionError") { constructor(public readonly message: string) { super(); } }
 export class NetworkNotSupportedError extends Data.TaggedError("NetworkNotSupportedError") { constructor(public readonly network: string) { super(); } }
 export class AccountNotFoundError extends Data.TaggedError("AccountNotFoundError") { constructor(public readonly message: string) { super(); } }
+export class UnauthorizedSenderError extends Data.TaggedError("UnauthorizedSenderError") {}
 
 export const GetConversations = Rpc.make("GetConversations", {
 	success: Schema.Array(ConversationCacheSchema),
@@ -179,4 +181,28 @@ export const NetworkFeeInvalidated = Rpc.make("NetworkFeeInvalidated", {
 	payload: { network: NetworkSchema },
 	success: Schema.Void,
 	error: Schema.Never
+});
+
+export const GetState = Rpc.make("GetState", {
+	success: Schema.Struct({
+		hasMnemonic: Schema.Boolean,
+		hasUnlockedSeed: Schema.Boolean,
+		isLocked: Schema.Boolean,
+		network: NetworkSchema
+	}),
+	error: Schema.Union(WalletLockedErrorSchema, CacheErrorSchema)
+});
+
+export const GetSecrets = Rpc.make("GetSecrets", {
+	success: Schema.Struct({
+		mnemonic: Schema.NullOr(Schema.String),
+		unlockedSeed: Schema.NullOr(Schema.String)
+	}),
+	error: CacheErrorSchema
+});
+
+export const SwitchNetwork = Rpc.make("SwitchNetwork", {
+	payload: { network: NetworkSchema },
+	success: Schema.Void,
+	error: Schema.Union(CacheErrorSchema, WalletLockedErrorSchema, UnauthorizedSenderErrorSchema)
 });

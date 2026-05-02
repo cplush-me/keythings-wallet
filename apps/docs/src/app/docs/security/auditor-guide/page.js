@@ -43,6 +43,12 @@ export default function ExternalAuditGuidePage() {
             <strong>@keetanetwork/wallet-core:</strong> Shared library that wraps Keeta SDK primitives for accounts,
             transactions, and network integration.
           </li>
+          <li>
+            <strong>Performance Native Modules:</strong> Rust-powered ASN.1 parsing via <code>asn1-napi-rs</code> for high-performance, memory-safe data processing.
+          </li>
+          <li>
+            <strong>Effect Architecture:</strong> Complete migration to Effect TS for structural concurrency, resource management, and type-safe RPC communication.
+          </li>
         </ul>
         <p>
           The primary attacker model assumes malicious web content (dApps, injected scripts), potentially malicious
@@ -258,7 +264,10 @@ flowchart TD
   DApp->>Inpage: provider.request({method, params})
   Inpage->>Content: postMessage (typed envelope)
   Content->>SW: chrome.runtime.sendMessage
+  Note right of SW: Effect RPC transport layer
   SW->>Handler: handleRuntimeMessage(message, sender)
+  Handler->>Handler: Validate via Effect Schema / Zod
+  SW->>Handler: Dispatch via @effect/rpc router
 
   Handler->>Handler: requireTrustedContentSender(sender, message)
           Note right of Handler: Checks extension ID<br />sender.tab<br />origin protocol<br />top-level frame<br />URL/origin consistency
@@ -301,7 +310,7 @@ flowchart TD
           </li>
           <li>
             Confirm that <code>ensureOriginIsAllowlisted</code> enforces the documented allowlist (Keeta domains + localhost
-            dev origins) and rejects unknown schemes (file://, chrome-extension://, etc.).
+            dev origins) and rejects unknown schemes (file://, chrome-extension://, etc.). All inputs are validated via <strong>Effect Schema</strong>.
           </li>
           <li>
             Validate that every signing or state-changing RPC path passes through capability checks
@@ -335,6 +344,10 @@ flowchart TD
             Ensure network-switching and token/admin operations require more than simple origin approval (e.g., dedicated
             capabilities and approvals).
           </li>
+          <li>
+            Inpage provider messages pass through strict <strong>Effect Schema</strong> validation (or Zod in legacy adapters) before reaching the service worker.
+          </li>
+          <li>Service worker ports authenticate the extension ID and use <strong>@effect/rpc</strong> for type-safe inter-process communication, ensuring data integrity across context boundaries.</li>
         </ul>
 
         <h2>6. Logging, Telemetry &amp; Privacy</h2>
@@ -350,6 +363,7 @@ flowchart TD
           <li>
             Validate that logs use opaque identifiers or hashes where necessary instead of raw sensitive values.
           </li>
+
           <li>
             Check that no third-party telemetry or tracking libraries are present in the extension build.
           </li>

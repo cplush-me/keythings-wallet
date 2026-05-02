@@ -34,6 +34,7 @@ export interface SessionControllerService {
 	touchSession: () => Effect.Effect<SessionStateSnapshot, SessionControllerError>;
 	applyLockTimeoutSetting: (minutes: number) => Effect.Effect<SessionStateSnapshot, SessionControllerError>;
 	recordMismatch: (reason: SessionMismatchReason) => Effect.Effect<SessionStateSnapshot, SessionControllerError>;
+	switchNetwork: (network: SessionNetworkName) => Effect.Effect<SessionStateSnapshot, SessionControllerError>;
 }
 
 export const SessionControllerServiceTag = Context.GenericTag<SessionControllerService>('SessionControllerService');
@@ -56,7 +57,8 @@ export const sessionControllerServiceLive: SessionControllerService = {
 	clearSession: () => effectify('clearSession', () => sessionController.clearSession()),
 	touchSession: () => effectify('touchSession', () => sessionController.touchSession()),
 	applyLockTimeoutSetting: (minutes) => effectify('applyLockTimeoutSetting', () => sessionController.applyLockTimeoutSetting(minutes)),
-	recordMismatch: (reason) => effectify('recordMismatch', () => sessionController.recordMismatch(reason))
+	recordMismatch: (reason) => effectify('recordMismatch', () => sessionController.recordMismatch(reason)),
+	switchNetwork: (network) => effectify('switchNetwork', () => sessionController.switchNetwork(network))
 };
 
 export const sessionControllerLayer = Layer.succeed(SessionControllerServiceTag, sessionControllerServiceLive);
@@ -109,3 +111,6 @@ export const applyLockTimeoutSettingEffect = (minutes: number) =>
 
 export const recordSessionMismatchEffect = (reason: SessionMismatchReason) =>
 	SessionControllerServiceTag.pipe(Effect.flatMap((service) => service.recordMismatch(reason)));
+
+export const switchSessionNetworkEffect = (network: SessionNetworkName) =>
+	SessionControllerServiceTag.pipe(Effect.flatMap((service) => service.switchNetwork(network)));

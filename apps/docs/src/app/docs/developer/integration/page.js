@@ -17,6 +17,7 @@ const RPC_METHODS = [
   { method: "keeta_getAllBalances", summary: "Returns all tracked token balances for the active account (requires `read` capability)." },
   { method: "keeta_sendTransaction", summary: "Publishes a transaction built by the dApp (requires `transact` capability)." },
   { method: "keeta_signMessage", summary: "Signs an arbitrary message (requires `transact` capability)." },
+  { method: "keeta_signBlock", summary: "Signs a specific Keeta block payload (requires `transact` capability)." },
   { method: "keeta_getKtaPrice", summary: "Returns the latest cached KTA → USD price snapshot." },
 ]
 
@@ -98,7 +99,7 @@ export function getKeetaProvider(): KeetaProvider {
           <p>
             Keythings Wallet uses a simplified two-tier capability system for dApp connections. The wallet automatically requests the appropriate permissions based on your dApp's needs.
           </p>
-          
+
           <h3>Default Connection: Read + Transact</h3>
           <p>
             By default, when a dApp connects to Keythings Wallet, it receives both <code>read</code> and <code>transact</code> capabilities:
@@ -107,7 +108,7 @@ export function getKeetaProvider(): KeetaProvider {
             <li><strong>Read Access:</strong> View wallet data, account balances, transaction history, and network information</li>
             <li><strong>Transact Access:</strong> Send transactions, sign operations, and interact with smart contracts</li>
           </ul>
-          
+
           <p>
             The connection approval dialog will show: <em>"Allow localhost:3000 to send transactions and view your wallet data"</em>
           </p>
@@ -128,7 +129,7 @@ console.table(granted)
 const defaultGranted = await provider.requestCapabilities(['read', 'transact'])
 `}
           />
-          
+
           <p>
             The connection approval dialog will show: <em>"Allow localhost:3000 to view your wallet data"</em>
           </p>
@@ -154,6 +155,7 @@ if (!isConnected) {
 
         <section id="accounts">
           <h2>Account Connection Workflow</h2>
+
           <ol>
             <li>Call <code>requestAccounts()</code> to prompt the user.</li>
             <li>Persist the approved account and active network in application state.</li>
@@ -255,6 +257,10 @@ const receipt = await userClient.publishBuilder(builder)
 console.log('Transaction hash', receipt?.blocks?.[0]?.hash ?? receipt)
 `}
           />
+          <p>
+            The background service validates transaction fields with <strong>Effect Schema</strong> and maps them into the Keeta SDK&apos;s <code>send</code>
+            builder external parameter, ensuring that anchors and other protocols see a consistent external payload on-chain.
+          </p>
           <p>
             When moving funds on behalf of a storage account, set the storage account context inside the builder and ensure the user has
             granted <code>SEND_ON_BEHALF</code>. Review the dApp’s <code>src/app/lib/storage-account-manager.ts</code> for the authorized pattern.

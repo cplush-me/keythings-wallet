@@ -96,6 +96,7 @@ export default function ApiReferencePage() {
     "| keeta_updatePermissions | transact | provider.request({ method: 'keeta_updatePermissions', params: [account, permissions, target] }) |",
     "| keeta_setInfo | transact | provider.request({ method: 'keeta_setInfo', params: [info, account] }) |",
     "| keeta_createStorageAccount | transact | provider.request({ method: 'keeta_createStorageAccount', params: [name, description, metadata, permissions] }) |",
+    "| keeta_signBlock | transact | provider.request({ method: 'keeta_signBlock', params: [block] }) |",
     "",
     "### keeta_sendTransaction",
     "",
@@ -118,7 +119,7 @@ export default function ApiReferencePage() {
     "",
     "When `data` is provided, the wallet:",
     "",
-    "- Validates the field with Zod as part of the transaction payload.",
+    "- Validates the field with **Effect Schema** as part of the transaction payload.",
     "- For direct dApp-initiated sends, passes `tx.data` into the underlying Keeta SDK builder as the `external` argument to `builder.send(...)`.",
     "- This is the recommended way to attach asset-movement anchor payloads and other cross-network routing metadata (for example, bridging from KTA to Base).",
     "",
@@ -361,7 +362,7 @@ export default function ApiReferencePage() {
     "    };",
     "```",
     "",
-    "Example Zod schemas (for dApps that want to validate messages):",
+    "Example Effect Schema definitions (for dApps that want to validate messages):",
     "",
     "```ts",
     "import { z } from 'zod';",
@@ -457,7 +458,7 @@ export default function ApiReferencePage() {
     "});",
     "```",
     "",
-    "Auditors can mirror the extension's behaviour by validating outbound/inbound messages with Zod before passing them into business logic, matching the schemas above.",
+    "Auditors can mirror the extension's behaviour by validating outbound/inbound messages with Effect Schema before passing them into business logic, matching the schemas above.",
   ].join("\n");
 
   return (

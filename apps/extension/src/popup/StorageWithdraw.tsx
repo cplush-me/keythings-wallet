@@ -637,7 +637,7 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 															iconData = getBaseTokenIcon();
 														}
 														if (iconData) iconSrc = getTokenIconDataUrl(iconData);
-													} catch { }
+													} catch (error: unknown) { secureLogger.warn('Failed to parse asset icon', error); }
 													if (!iconSrc) {
 														const cryptoIconUrl = selectedAsset.ticker ? getCryptoIconUrl(selectedAsset.ticker) : undefined;
 														if (cryptoIconUrl) {

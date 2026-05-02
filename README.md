@@ -1,5 +1,11 @@
 # Keythings Wallet Monorepo
 
+**Important:** Keythings Wallet is a community-maintained browser extension that helps you interact with the Keeta Network. **Please note that the project is currently in its Beta phase and is not yet open-sourced.** We are rapidly iterating on our core primitives to ensure absolute stability. Upon reaching version v1.0.0, Keythings will transition from Beta to its Official Release and will be fully open-sourced to the community.
+
+**Keythings is not an official product of the Keeta Network team.** For questions or feedback, please contact the maintainers at [info@keythings.xyz](mailto:info@keythings.xyz).
+
+---
+
 Keythings Wallet is a comprehensive, non-custodial wallet ecosystem for the KeetaNet blockchain. This monorepo houses the browser extension, mobile application, and the shared core libraries that power them.
 
 Official site: https://keythings.xyz

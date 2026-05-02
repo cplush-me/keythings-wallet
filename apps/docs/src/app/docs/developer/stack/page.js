@@ -33,7 +33,7 @@ export default function DeveloperStackPage() {
                 <strong>Data Fetching:</strong> TanStack Query for caching and server state
               </li>
               <li>
-                <strong>Functional Core:</strong> Idiomatic Effect TS for type-safe error handling and async flows
+                <strong>Functional Core:</strong> Idiomatic Effect TS & @effect/rpc for type-safe error handling and background communication
               </li>
               <li>
                 <strong>Validation:</strong> Effect Schema & Zod for runtime validation of all external inputs

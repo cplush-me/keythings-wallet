@@ -216,10 +216,29 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
 	useEffect(() => {
 		let cancelled = false;
+		let restoreInFlight = false;
+		let pendingRestore = false;
+		let initFallbackTimeout: ReturnType<typeof setTimeout> | null = null;
 
-		const restoreSession = async () => {
+		const ensureInitialized = () => {
+			if (!cancelled) {
+				setIsSessionInitialized(true);
+			}
+		};
+
+		const runRestore = async () => {
+			if (restoreInFlight || cancelled) {
+				pendingRestore = true;
+				return;
+			}
+			restoreInFlight = true;
+			pendingRestore = false;
+
 			try {
-				await sessionManager.waitForInitialLoad();
+				await Promise.race([
+					sessionManager.waitForInitialLoad(),
+					new Promise((resolve) => setTimeout(resolve, 2000))
+				]);
 				if (cancelled) {
 					return;
 				}
@@ -334,22 +353,32 @@ export const KeetaProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 				setIsConnected(false);
 				handleMessagingCacheLockState(true);
 			} finally {
-				if (!cancelled) {
-					setIsSessionInitialized(true);
+				restoreInFlight = false;
+				if (!cancelled && pendingRestore) {
+					pendingRestore = false;
+					ensureInitialized();
+					void runRestore();
+					return;
 				}
+				ensureInitialized();
 			}
 		};
 
 		const unsubscribe = sessionManager.subscribe(() => {
 			if (!cancelled) {
-				void restoreSession();
+				void runRestore();
 			}
 		});
 
-		void restoreSession();
+		initFallbackTimeout = setTimeout(ensureInitialized, 4000);
+		void runRestore();
 
 		return () => {
 			cancelled = true;
+			if (initFallbackTimeout) {
+				clearTimeout(initFallbackTimeout);
+				initFallbackTimeout = null;
+			}
 			unsubscribe();
 		};
 	}, [

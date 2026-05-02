@@ -227,7 +227,7 @@ export default function Profile({
 				getProfileInfo(client).then(info => {
 					setProfileInfo(info);
 					setProfileCache(address, info);
-				}).catch(() => { });
+				}).catch((error: unknown) => secureLogger.warn('Failed to fetch profile info', error));
 			}
 		} else {
 			setProfileInfo(null);

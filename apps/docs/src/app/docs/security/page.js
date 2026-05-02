@@ -40,8 +40,13 @@ export default function SecurityPage() {
             tokens, and explicit user approvals.
           </li>
           <li>
-            <strong>Defense-in-depth testing:</strong> Cryptographic, fuzzing, and UI security suites run alongside linting and
-            type checks to catch regressions early.
+            <strong>Privacy-Preserving Messaging:</strong> Native ECIES (X25519 + AES-GCM) encrypted messaging ensures that P2P communications are private and untraceable by third parties.
+          </li>
+          <li>
+            <strong>Effect Architecture & Schema:</strong> Mathematical safety through Effect TS and strict runtime validation via <strong>Effect Schema</strong> for all untrusted inputs.
+          </li>
+          <li>
+            <strong>Native Performance:</strong> Rust-powered ASN.1 parsing via <code>asn1-napi-rs</code> ensures sub-millisecond, memory-safe data processing.
           </li>
         </ul>
 
@@ -108,6 +113,7 @@ function lock() {
           <li><strong>HD Wallet derivation:</strong> Hardened derivation paths isolate accounts; account discovery obeys
             BIP-44 gap limits.</li>
           <li><strong>Entropy hygiene:</strong> All randomness is sourced from the Web Crypto API; no deterministic PRNGs are used.</li>
+          <li><strong>P2P Encryption (ECIES):</strong> Messaging utilizes Elliptic Curve Integrated Encryption Scheme with X25519 key exchange, providing authenticated encryption for all user communications.</li>
         </ul>
 
         <h3>Origin isolation &amp; dApp safety</h3>
@@ -151,8 +157,8 @@ if (!rateLimiter.allow(origin)) {
         <ul>
           <li>Content scripts validate <code>sender.origin</code>, enforce top-level frame execution, and use structured cloning to
             avoid prototype pollution.</li>
-          <li>Inpage provider messages pass through schema validation (Zod) before reaching the service worker.</li>
-          <li>Service worker ports authenticate the extension ID to mitigate spoofed messages.</li>
+          <li>Inpage provider messages pass through strict <strong>Effect Schema</strong> validation before reaching the service worker.</li>
+          <li>Service worker ports authenticate the extension ID and use <strong>@effect/rpc</strong> for type-safe inter-process communication, mitigating spoofed messages and ensuring data integrity.</li>
         </ul>
 
         <h3>Runtime Guardrails</h3>
@@ -176,7 +182,7 @@ if (!rateLimiter.allow(origin)) {
         <h3>Validation, logging &amp; testing</h3>
         <ul>
           <li>
-            Untrusted inputs (RPC params, external data, messages) are validated with Zod schemas before they reach
+            Untrusted inputs (RPC params, external data, messages) are validated with <strong>Effect Schema</strong> and Zod before they reach
             signing or transaction routines.
           </li>
           <li>

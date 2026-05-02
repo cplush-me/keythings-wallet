@@ -724,6 +724,28 @@ class SessionController {
 		return (this.getStateSnapshot());
 	}
 
+	async switchNetwork(network: SessionNetworkName): Promise<SessionStateSnapshot> {
+		await this.ensureInitialised()
+
+		if (!this.sessionData) {
+			throw (new Error('No active session'))
+		}
+
+		const nextNetwork = resolveNetwork(network)
+
+		if (this.sessionData.network === nextNetwork) {
+			return (this.getStateSnapshot())
+		}
+
+		this.sessionData = {
+			...this.sessionData,
+			network: nextNetwork
+		}
+
+		await this.saveSessionToStorage()
+		return (this.getStateSnapshot())
+	}
+
 	async lockSession(): Promise<SessionStateSnapshot> {
 		await this.ensureInitialised();
 		await this.applyLockSession();

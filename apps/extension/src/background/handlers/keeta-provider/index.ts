@@ -8,6 +8,7 @@ export {
 } from './state-modifiers-auth';
 export {
 	switchNetworkAsync,
+	getNetworkAsync,
 	getNetworkInfoAsync,
 	type NetworkInfo,
 	type SwitchNetworkParams

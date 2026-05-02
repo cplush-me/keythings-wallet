@@ -206,7 +206,7 @@ describe('session-manager', () => {
 			const result = await sessionManager.unlockSession('pw');
 			expect(result.success).toBe(false);
 			expect(result.error).toContain('Background gone');
-		});
+		}, 15000);
 	});
 
 	describe('clearSession', () => {
@@ -464,7 +464,7 @@ describe('session-manager', () => {
 			const result = await sessionManager.unlockSession('pw');
 			expect(result.success).toBe(false);
 			expect(result.error).toContain('No response received');
-		});
+		}, 15000);
 
 		it('handles specific "Receiving end does not exist" error', async () => {
 			mockSendMessage.mockImplementation((_msg: SessionControlRequest, cb: (resp: SessionControlResponse | null | undefined) => void) => {
@@ -474,7 +474,7 @@ describe('session-manager', () => {
 
 			const result = await sessionManager.unlockSession('pw');
 			expect(result.error).toContain('Background controller is unavailable');
-		});
+		}, 15000);
 
 		it('gives up after max retries and clears state', async () => {
 			// TODO: Fix this test - fake timers with async module reimport are flaky

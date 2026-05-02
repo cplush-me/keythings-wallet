@@ -60,42 +60,78 @@ const delay = (ms: number): Promise<void> =>
 		setTimeout(resolve, ms);
 	});
 
-const MAX_INITIAL_REFRESH_ATTEMPTS = 3;
 
-const sendSessionRequest = async <T extends SessionControlResponse>(
+const MAX_INITIAL_REFRESH_ATTEMPTS = 10;
+const TRANSPORT_RETRY_ATTEMPTS = 8;
+const TRANSPORT_RETRY_DELAY_MS = 200;
+const STARTUP_GRACE_MS = 500;
+const NO_RECEIVER_BONUS_DELAY_MS = 300;
+
+const sendSessionRequest = <T extends SessionControlResponse>(
 	message: SessionControlRequest
-): Promise<T> =>
-	await new Promise((resolve, reject) => {
-		try {
-			if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
-				secureLogger.warn('Session Manager: chrome runtime is unavailable');
-				reject(new Error('Keeta extension runtime is unavailable'));
-				return;
+): Promise<T> => {
+	const attemptSend = (attempt: number): Promise<T> =>
+		new Promise((resolve, reject) => {
+			try {
+				if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
+					secureLogger.warn('Session Manager: chrome runtime is unavailable');
+					reject(new Error('Keeta extension runtime is unavailable'));
+					return;
+				}
+
+				chrome.runtime.sendMessage(message, (response: T) => {
+					if (chrome.runtime.lastError) {
+						const messageText = chrome.runtime.lastError.message ?? 'Unknown error';
+						const normalizedMessage = messageText.includes('Receiving end does not exist')
+							? 'Background controller is unavailable. Please ensure the extension is fully loaded.'
+							: messageText;
+
+						if (attempt < TRANSPORT_RETRY_ATTEMPTS) {
+							const bonusDelay = normalizedMessage.includes('unavailable') || normalizedMessage.includes('Receiving end does not exist')
+								? NO_RECEIVER_BONUS_DELAY_MS
+								: 0;
+							setTimeout(() => {
+								void attemptSend(attempt + 1).then(resolve).catch((error: unknown) => {
+									reject(error instanceof Error ? error : new Error(String(error)));
+								});
+							}, TRANSPORT_RETRY_DELAY_MS * (attempt + 1) + bonusDelay);
+							return;
+						}
+
+						reject(new Error(normalizedMessage));
+						return;
+					}
+
+					if (response === null || response === undefined) {
+						if (attempt < TRANSPORT_RETRY_ATTEMPTS) {
+							setTimeout(() => {
+								void attemptSend(attempt + 1).then(resolve).catch((error: unknown) => {
+									reject(error instanceof Error ? error : new Error(String(error)));
+								});
+							}, TRANSPORT_RETRY_DELAY_MS * (attempt + 1));
+							return;
+						}
+						reject(new Error('No response received from background script'));
+						return;
+					}
+
+					resolve(response);
+				});
+			} catch (error: unknown) {
+				if (attempt < TRANSPORT_RETRY_ATTEMPTS) {
+					setTimeout(() => {
+						void attemptSend(attempt + 1).then(resolve).catch((error: unknown) => {
+							reject(error instanceof Error ? error : new Error(String(error)));
+						});
+					}, TRANSPORT_RETRY_DELAY_MS * (attempt + 1));
+					return;
+				}
+				reject(error instanceof Error ? error : new Error('Failed to send session command'));
 			}
+		});
 
-			chrome.runtime.sendMessage(message, (response: T) => {
-				const transportError = chrome.runtime?.lastError;
-				if (transportError) {
-					const messageText = transportError.message ?? 'Failed to reach background script';
-					const normalizedMessage = messageText.includes('Receiving end does not exist')
-						? 'Background controller is unavailable. Please ensure the extension is fully loaded.'
-						: messageText;
-
-					reject(new Error(normalizedMessage));
-					return;
-				}
-
-				if (response === null || response === undefined) {
-					reject(new Error('No response received from background script'));
-					return;
-				}
-
-				resolve(response);
-			});
-		} catch (error) {
-			reject(error instanceof Error ? error : new Error('Failed to send session command'));
-		}
-	});
+	return (attemptSend(0));
+};
 
 class SessionManagerProxy implements SessionManager {
 	private sessionData: SessionData | null = null;
@@ -110,7 +146,7 @@ class SessionManagerProxy implements SessionManager {
 	private listeners = new Set<() => void>();
 
 	constructor() {
-		this.initialLoadPromise = this.refreshState();
+		this.initialLoadPromise = delay(STARTUP_GRACE_MS).then(() => this.refreshState());
 
 		if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
 			chrome.runtime.onMessage.addListener((message) => {
@@ -160,33 +196,32 @@ class SessionManagerProxy implements SessionManager {
 		this.lastActivityAt = snapshot.session && !snapshot.session.isLocked ? Date.now() : null;
 	}
 
-	private async refreshState(attempt: number = 0): Promise<void> {
-		try {
-			const response = await sendSessionRequest({ type: 'keeta:session:get-state' });
+	private async refreshState(): Promise<void> {
+		let attempt = 0;
+		while (attempt < MAX_INITIAL_REFRESH_ATTEMPTS) {
+			try {
+				const response = await sendSessionRequest({ type: 'keeta:session:get-state' });
 
-			if (!response?.ok) {
-				const errorMessage = response?.error || 'Invalid response from background script';
-				throw (new Error(errorMessage));
-			}
-			this.applySnapshot(response.state);
-			this.ensureSecretsConsistency(response.state);
-		} catch (rawError) {
-
-			const error = rawError instanceof Error ? rawError : new Error('Failed to refresh session state');
-			const nextAttempt = attempt + 1;
-
-			if (nextAttempt < MAX_INITIAL_REFRESH_ATTEMPTS) {
-				const errorMessage = error instanceof Error ? error.message : String(error);
-				secureLogger.warn(`Failed to refresh session state (attempt ${nextAttempt}): ${errorMessage}`);
-				await delay(200 * nextAttempt);
-				await this.refreshState(nextAttempt);
+				if (!response?.ok) {
+					const errorMessage = response?.error || 'Invalid response from background script';
+					throw (new Error(errorMessage));
+				}
+				this.applySnapshot(response.state);
+				this.ensureSecretsConsistency(response.state);
 				return;
-			}
+			} catch (rawError) {
+				attempt += 1;
+				const error = rawError instanceof Error ? rawError : new Error('Failed to refresh session state');
+				const errorMessage = error instanceof Error ? error.message : String(error);
+				secureLogger.warn(`Failed to refresh session state (attempt ${attempt}): ${errorMessage}`);
 
-			const errorMessage = error instanceof Error ? error.message : String(error);
-			secureLogger.warn(`Failed to refresh session state: ${errorMessage}`);
-			this.applySnapshot(null);
-			return;
+				if (attempt >= MAX_INITIAL_REFRESH_ATTEMPTS) {
+					this.applySnapshot(null);
+					break;
+				}
+
+				await delay(TRANSPORT_RETRY_DELAY_MS * attempt);
+			}
 		}
 	}
 

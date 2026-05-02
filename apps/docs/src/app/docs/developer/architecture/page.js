@@ -134,9 +134,11 @@ flowchart TD
             <code>src/lib/wallet-provider.ts</code>. Messages are constrained to the same origin.
           </li>
           <li>
-            <strong>Content script  background bridge:</strong> uses <code>chrome.runtime.sendMessage</code> via the
-            <code>sendRuntimeMessage</code> helper in <code>src/lib/runtime-messaging.ts</code>. Background handlers in
-            <code>wallet-provider-handler.ts</code> validate message types and origin metadata before processing.
+            <strong>Background  Frontend RPC Bridge:</strong> Uses <code>@effect/rpc</code> to provide a type-safe, schema-checked interface between context boundaries. This replaces legacy message passing with a request/response model that enforces structured data at the type level.
+          </li>
+          <li>
+            <strong>Content script bridge:</strong> Uses <code>chrome.runtime.sendMessage</code> via the
+            <code>sendRuntimeMessage</code> helper in <code>src/lib/runtime-messaging.ts</code>. This layer acts as a transport for the higher-level Effect RPC.
           </li>
           <li>
             <strong>Storage boundaries:</strong> long-lived secrets are wrapped by the IndexedDB-backed
@@ -158,7 +160,7 @@ flowchart TD
           fields when using the builder.
         </p>
         <p>
-          The background service validates these fields with Zod and maps them into the Keeta SDK&apos;s <code>send</code>{' '}
+          The background service validates these fields with <strong>Effect Schema</strong> and maps them into the Keeta SDK&apos;s <code>send</code>
           builder external parameter, so anchors and other protocols see a consistent external payload on-chain.
         </p>
 
@@ -214,6 +216,28 @@ flowchart TD
           <li>
             <strong>Resource Management:</strong> Sensitive resources (like private keys) are managed with <code>Effect.acquireRelease</code>, guaranteeing they are cleaned up (zeroed out) even if operations fail or are interrupted.
           </li>
+          <li>
+            <strong>Type-Safe RPC:</strong> We utilize <code>@effect/rpc</code> to synchronize the Service Worker state with the Popup UI, ensuring the frontend always has a valid, type-safe view of the wallet's internal state.
+          </li>
+        </ul>
+
+        <h2>Messaging & Privacy</h2>
+        <p>
+          Keythings Wallet includes a native, decentralized messaging system built on ECIES (Elliptic Curve Integrated Encryption Scheme).
+        </p>
+        <ul>
+          <li><strong>End-to-End Encryption:</strong> All messages are encrypted locally using X25519 key exchange before being broadcast.</li>
+          <li><strong>Persistence:</strong> Encrypted message history is stored in local Dexie tables and synchronized via background sync protocols.</li>
+          <li><strong>ID Ownership:</strong> Messaging identity is tied directly to your Keeta account credentials, requiring no third-party accounts.</li>
+        </ul>
+
+        <h2>Performance & Native Modules</h2>
+        <p>
+          For performance-critical operations, particularly ASN.1 encoding and decoding, the wallet utilizes <strong>Native Modules</strong>.
+        </p>
+        <ul>
+          <li><strong>Rust Integration:</strong> High-performance logic is implemented in Rust via the <code>asn1-napi-rs</code> library.</li>
+          <li><strong>Pre-compiled Assets:</strong> Performance-sensitive binaries are optimized and bundled for the target extension environment, ensuring sub-millisecond overhead for complex cryptographic data structures.</li>
         </ul>
 
         <h2>Security &amp; testing integration</h2>
