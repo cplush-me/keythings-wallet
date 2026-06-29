@@ -31,7 +31,7 @@ jobs:
 
       - name: Cache bun and node_modules
         id: cache-deps
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.bun
