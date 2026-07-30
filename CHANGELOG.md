@@ -1,5 +1,76 @@
 # Changelog
 
+## v1.0.0 (2026-07-30)
+
+First stable release, and the first release with published source. The source is
+**source available** under the Keeta Token Network Community License, not open
+source — see the README for what that permits.
+
+Leaving beta means the feature set and the extension APIs are stable. It does
+not mean the code has been independently reviewed; no third-party audit has been
+completed.
+
+### Fixed
+
+- **`quoteOperationFee` could never reject a missing token.** The guard used an
+  always-true predicate, so `if (!isTokenAddress(x)) throw` was unreachable and
+  an absent token was passed to the transaction builder.
+- **Certificate polling sent `undefined` to the KYC API.** `requestId` and
+  `providerId` are optional on the incoming message and required by the API. The
+  early returns meant to catch that used the same always-true predicate, so
+  neither ever fired. The region code is now validated against the ISO country
+  list and the account address is validated by round-tripping through the SDK.
+- **Wallet popup detection and the standalone-window fallback never worked.**
+  Both resolved `src/popup/index.html`, which the build does not emit, so popup
+  reuse always reported nothing open and the fallback opened a dead page. The
+  path now comes from the same constant as the manifest.
+- `SessionController` dereferenced `chrome` from async paths that can outlive
+  the extension context, producing unhandled rejections during teardown.
+- The profile footer showed a hardcoded, two-versions-stale version string.
+- The documentation site served `http://localhost:3000` as its canonical and
+  OpenGraph URL in production.
+
+### Security
+
+- Migrated to `keetanet-client` 0.18.4 and `anchor` 0.0.94. Account info and ACL
+  rows are now discriminated unions, so reading `defaultPermission`, `supply` or
+  a principal address off the wrong account variant no longer compiles. All
+  call sites narrow explicitly instead of asserting.
+- Open Dependabot alerts went from 59 to 1. The remaining one affects `uuid`
+  `v3`/`v5`/`v6` with an explicit `buf`, a path this codebase does not use.
+- Audit suppressions reduced from 8 to 3, each documented with a justification
+  in `SECURITY.md`.
+- **`web_accessible_resources` narrowed to the verified import closure** of the
+  two page-facing entry points. The `assets/*.js` and `vendor/*.js` wildcards
+  are gone, and the in-page provider no longer pulls the shared vendor chunk, so
+  the UI bundle and icon set are no longer fetchable by arbitrary origins.
+- Added CodeQL, gitleaks and dependency-review workflows; declared least
+  privilege `permissions` on all workflows.
+- Removed a vendored copy of a restricted-access package that carried a
+  committed registry credential.
+
+### Changed
+
+- Build moved to Vite 8, `@crxjs/vite-plugin` 2.7 and `@vitejs/plugin-react` 6.
+- Adopted `typescript-eslint` 8.65 and fixed the 84 always-true "type guards"
+  its new checks surfaced.
+- `bun run typecheck` is now enforced in CI. It previously never ran there,
+  which is how 42 type errors accumulated.
+- The manifest validator now verifies that every page it declares was actually
+  emitted; Chrome reports a missing page as a blank popup rather than an error.
+- Governance documentation rewritten for a public repository.
+
+### Removed
+
+- `apps/mobile` and `packages/mobile-ui` — an unstarted Expo scaffold.
+- `packages/asn1-napi-rs` — vendored, unused by first-party code, and broken on
+  a fresh clone.
+- The offscreen document, which was never wired up: `chrome.offscreen.createDocument`
+  appears in no commit in the project's history, and the message branch feeding
+  it always fell through. It was an unreachable second copy of seed encryption.
+- The bundle-size budget. Correctness and robustness take priority over payload
+  size for this project.
+
 ## v0.8.0-beta (2026-01-26)
 
 ### New Features
