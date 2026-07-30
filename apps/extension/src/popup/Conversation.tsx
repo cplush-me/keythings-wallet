@@ -37,6 +37,7 @@ import {
 	HIDDEN_MESSAGE_MARKER
 } from '../lib/messaging-runtime';
 import { createP2PMemo, ENCRYPTED_MEMO_MAX_PLAINTEXT, PLAINTEXT_MEMO_MAX_LENGTH } from '../lib/p2p-memo';
+import { isEncryptedMemo } from '../lib/messaging-crypto';
 
 
 const normaliseAddress = (value: string): string => {
@@ -366,7 +367,17 @@ export const Conversation: React.FC<ConversationProps> = ({
 	}, [messageById, t]);
 
 	const getDisplayContent = useCallback((message: MessageCacheDB): string => {
-		return isMessageHidden(message) ? t('messaging.hidden.placeholder') : message.content;
+		if (isMessageHidden(message)) {
+			return (t('messaging.hidden.placeholder'));
+		}
+		// Content that is still a raw chain envelope could not be decrypted —
+		// for own messages that means the local plaintext copy is gone (the
+		// on-chain copy is ECIES to the recipient and unrecoverable by the
+		// sender). A placeholder beats rendering the v7m blob.
+		if (isEncryptedMemo(message.content)) {
+			return (t('messaging.content.unreadable'));
+		}
+		return (message.content);
 	}, [t]);
 
 	const updateMessageState = useCallback((txHash: string, update: Partial<MessageCacheDB>) => {

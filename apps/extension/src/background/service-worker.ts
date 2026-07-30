@@ -28,8 +28,10 @@ import {
 import {
 	ConversationListResponseSchema,
 	MessageListResponseSchema,
+	MessagesUnreadCountResponseSchema,
 	MutationResponseSchema,
 	RuntimeConversationListSchema,
+	RuntimeMessagesUnreadCountSchema,
 	RuntimeMessageListSchema,
 	RuntimeMessageMarkReadSchema,
 	RuntimeMessageToggleHiddenSchema,
@@ -67,6 +69,7 @@ import {
 	defaultHistoryUnseenState
 } from '../lib/history-unseen';
 import { resolveOperationType } from '../lib/history-normalization';
+import { isMessageHistoryRecord } from '../features/history/model';
 import { HistoryRecordSchema, normalizeHistoryTimestamp, safeParseHistoryRecord } from '../lib/history-types';
 import type {
 	MovableAsset,
@@ -295,6 +298,53 @@ const handleConversationListEffect = (
 						sendResponse
 					)
 				)
+			)
+		)
+	);
+
+const handleMessagesUnreadCountEffect = (
+	sendResponse: (response: RuntimeResponse) => void
+) =>
+	Effect.gen(function* () {
+		const network = yield* resolveActiveNetworkEffect();
+		// A locked wallet has no badge to show; zero rather than an error so the
+		// navbar never renders a failure state.
+		if (!network) {
+			yield* sendValidatedResponseEffect(
+				MessagesUnreadCountResponseSchema,
+				{ ok: true, count: 0 },
+				sendResponse
+			);
+			return;
+		}
+
+		// unreadCount is plain data on the row — no hydration or decryption is
+		// needed to sum it, unlike CONVERSATION_LIST.
+		const recs = yield* Effect.tryPromise({
+			try: () => db.conversationCache.toArray(),
+			catch: (cause) => cause
+		});
+
+		const count = recs
+			.filter((conv) => conv.network === network)
+			.reduce((total, conv) => {
+				const unread = typeof conv.unreadCount === 'number' && Number.isFinite(conv.unreadCount)
+					? Math.max(0, Math.trunc(conv.unreadCount))
+					: 0;
+				return (total + unread);
+			}, 0);
+
+		yield* sendValidatedResponseEffect(
+			MessagesUnreadCountResponseSchema,
+			{ ok: true, count },
+			sendResponse
+		);
+	}).pipe(
+		Effect.catchAll(() =>
+			sendValidatedResponseEffect(
+				MessagesUnreadCountResponseSchema,
+				{ ok: false, error: 'cache-error' },
+				sendResponse
 			)
 		)
 	);
@@ -1005,6 +1055,7 @@ const RuntimeMessageSchema = Schema.Union(
 	RuntimeCertificateStartPollingSchema,
 	RuntimeMessageSyncSchema,
 	RuntimeConversationListSchema,
+	RuntimeMessagesUnreadCountSchema,
 	RuntimeMessageListSchema,
 	RuntimeMessageMarkReadSchema,
 	RuntimeMessageToggleHiddenSchema,
@@ -1490,7 +1541,9 @@ const runHistorySyncTransaction = async (
 					continue;
 				}
 				const opType = resolveOperationType(parsedEntry.data);
-				if (!opType.includes('FEE')) {
+				// Messages belong to the Inbox (conversation unread counts), so
+				// they must not raise the Transactions badge.
+				if (!opType.includes('FEE') && !isMessageHistoryRecord(parsedEntry.data)) {
 					newEntryTimestamps.push(entry.timestamp);
 				}
 			}
@@ -2344,6 +2397,13 @@ chrome.runtime.onMessage.addListener(
 				handleConversationListEffect(sendResponse).pipe(
 					Effect.provide(sessionControllerLayer),
 					Effect.provide(messagingCacheLayer)
+				)
+			);
+			return (true);
+		} else if (runtimeMessage.type === 'MESSAGES_UNREAD_COUNT') {
+			void runBackgroundEffect(
+				handleMessagesUnreadCountEffect(sendResponse).pipe(
+					Effect.provide(sessionControllerLayer)
 				)
 			);
 			return (true);

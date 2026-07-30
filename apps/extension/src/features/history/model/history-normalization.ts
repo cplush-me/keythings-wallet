@@ -1309,3 +1309,26 @@ export const normalizeHistoryRows = (context: NormalizeHistoryRowsContext): Hist
 	rowsAccum.sort((a, b) => b.timestamp - a.timestamp);
 	return (rowsAccum);
 };
+
+/**
+ * The messenger publishes each message as a one-atom base token transfer
+ * carrying the payload in the memo, so a SEND/RECEIVE of exactly one atom
+ * with a memo is messenger traffic rather than activity a user looks for
+ * under Transactions.
+ */
+export const MESSAGE_TRANSFER_ATOMS = 1n;
+
+export const isMessageHistoryRecord = (record: HistoryRecordData): boolean => {
+	const external = typeof record.external === 'string' ? record.external.trim() : '';
+	const memo = typeof record.memo === 'string' ? record.memo.trim() : '';
+	if (!external && !memo) {
+		return (false);
+	}
+
+	const opType = resolveOperationType(record);
+	if (opType !== 'SEND' && opType !== 'RECEIVE') {
+		return (false);
+	}
+
+	return (toBigIntMaybe(record.amount) === MESSAGE_TRANSFER_ATOMS);
+};
