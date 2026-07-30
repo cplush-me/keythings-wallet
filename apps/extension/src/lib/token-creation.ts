@@ -3,6 +3,7 @@ import { applyBuilderPlanAsync, buildTokenCreateBundle } from '@keetanetwork/wal
 import { assertSignerAccount } from './keeta-account-types';
 import { normalizeAccountPublicKey } from './public-key-utils';
 import { extractPublishIdentifier } from './token-access-control';
+import { withVotingConflictRecovery } from './voting-conflict';
 
 export type TokenCreationAccessMode = 'private' | 'public';
 
@@ -52,8 +53,6 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
 
 	const ownerAccount = assertSignerAccount(client.account);
 
-	const builder = client.initBuilder();
-
 	const coreIcon = (() => {
 		if (!icon) {
 			return(undefined);
@@ -67,32 +66,41 @@ export async function createTokenWithMetadata(params: CreateTokenParams): Promis
 		return(undefined);
 	})();
 
-	const bundle = buildTokenCreateBundle({
-		name,
-		initialSupply: typeof initialSupply === 'bigint' ? initialSupply : BigInt(initialSupply),
-		ticker,
-		decimalPlaces,
-		accessMode,
-		adminAddress,
-		icon: coreIcon
-	});
+	// Everything from initBuilder() onwards is rebuilt per attempt, because
+	// withVotingConflictRecovery may run this twice and a builder computed
+	// against a stale chain head cannot be reused.
+	const buildAndPublish = async (): Promise<{ tokenAddress: string; transactionHash: string }> => {
+		const builder = client.initBuilder();
 
-	const planState = await applyBuilderPlanAsync(builder, bundle.plan, {
-		account: ownerAccount,
-		signer: ownerAccount
-	});
+		const bundle = buildTokenCreateBundle({
+			name,
+			initialSupply: typeof initialSupply === 'bigint' ? initialSupply : BigInt(initialSupply),
+			ticker,
+			decimalPlaces,
+			accessMode,
+			adminAddress,
+			icon: coreIcon
+		});
 
-	const tokenAddress = normalizeAccountPublicKey(planState.target);
-	if (!tokenAddress) {
-		throw(new Error('Unable to resolve token account identifier.'));
-	}
+		const planState = await applyBuilderPlanAsync(builder, bundle.plan, {
+			account: ownerAccount,
+			signer: ownerAccount
+		});
 
-	const publishResult = await client.publishBuilder(builder);
-	const transactionHash = extractPublishIdentifier(publishResult);
+		const tokenAddress = normalizeAccountPublicKey(planState.target);
+		if (!tokenAddress) {
+			throw(new Error('Unable to resolve token account identifier.'));
+		}
 
-	// Return both the token address and hash for optimistic updates
-	return({
-		tokenAddress,
-		transactionHash
-	});
+		const publishResult = await client.publishBuilder(builder);
+		const transactionHash = extractPublishIdentifier(publishResult);
+
+		// Return both the token address and hash for optimistic updates
+		return({
+			tokenAddress,
+			transactionHash
+		});
+	};
+
+	return(await withVotingConflictRecovery(client, buildAndPublish));
 }
