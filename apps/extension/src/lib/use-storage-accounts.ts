@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { Data, Effect } from 'effect';
 import { Schema, Either } from 'effect';
 import type { UserClient } from '~/lib/platform/keetanet-client';
@@ -61,6 +62,25 @@ type ClientWithStorageInfo = {
 };
 
 const STORAGE_ACCOUNTS_STALE_MS = 5 * 60 * 1000;
+
+/**
+ * Prefix of every storage-accounts key, so one invalidation covers all networks
+ * and accounts. Matches the leading elements of queryKeys.storageAccounts().
+ */
+export const STORAGE_ACCOUNTS_QUERY_ROOT = ['keythings', 'storageAccounts'] as const;
+
+/**
+ * Drop the cached storage list after creating or editing a storage account.
+ *
+ * Same failure as Manage Tokens had: the list stays fresh for
+ * STORAGE_ACCOUNTS_STALE_MS, so a storage account created right after Manage
+ * Storage has been opened once does not appear there for five minutes.
+ */
+export const invalidateStorageAccountsQueries = async (
+	queryClient: QueryClient
+): Promise<void> => {
+	await queryClient.invalidateQueries({ queryKey: STORAGE_ACCOUNTS_QUERY_ROOT });
+};
 
 export class StorageAccountsQueryError extends Data.TaggedError('StorageAccountsQueryError')<{
 	operation: 'fetch';
@@ -191,19 +211,37 @@ const fetchStorageAccounts = async (
 				secureLogger.warn('listACLsByPrincipalWithInfo is not a function in storage accounts fetch.');
 				return ([]);
 			}
+			// NOTE: UserClient's own overload for this takes request options and
+			// scopes the principal to its own account — `(account: string)` is
+			// Client's signature. Passing the address here is therefore suspect,
+			// but correcting it needs a runtime check first, so it is left alone
+			// and the row accounting below reports what actually came back.
 			const rows = await method.call(client, accountAddress);
-			return (rows
-				.filter((row) => {
-					try {
-						const isStorageMethod = row.entity?.isStorage;
-						if (typeof isStorageMethod !== 'function') {
-							return (false);
-						}
-						return (isStorageMethod.call(row.entity));
-					} catch {
+			let droppedRows = 0;
+			const storageRows = rows.filter((row) => {
+				try {
+					const isStorageMethod = row.entity?.isStorage;
+					if (typeof isStorageMethod !== 'function') {
+						droppedRows += 1;
 						return (false);
 					}
-				})
+					return (isStorageMethod.call(row.entity));
+				} catch {
+					droppedRows += 1;
+					return (false);
+				}
+			});
+
+			// Dropping every row here renders as "No storage accounts found",
+			// which is indistinguishable from genuinely having none.
+			if (droppedRows > 0) {
+				secureLogger.warn('Storage accounts: dropped ACL rows with an unusable entity.', {
+					droppedRows,
+					totalRows: rows.length
+				});
+			}
+
+			return (storageRows
 				.map((acl) => {
 					const entityAddress = acl.entity?.publicKeyString?.get?.() ?? '';
 					const info = acl.info;

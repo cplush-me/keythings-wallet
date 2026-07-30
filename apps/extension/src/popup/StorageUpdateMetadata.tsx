@@ -7,6 +7,8 @@ import { Schema, Either, ParseResult } from 'effect';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { readAccountDefaultPermissionFlags } from '@keetanetwork/wallet-core';
 import { useUserClient } from '../lib/use-user-client';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidateStorageAccountsQueries } from '~/lib/use-storage-accounts';
 import { secureLogger } from '../lib/secure-logger';
 import { ensureDefaultPermission, toOptionalBaseFlagNames } from '../lib/permissions-utils';
 import { sanitizeAndReportInput } from '../lib/ui-security';
@@ -54,6 +56,7 @@ const InfoFormSchema = Schema.Struct({
 
 export const StorageUpdateMetadata: React.FC<StorageUpdateMetadataProps> = ({ storageAddress, onBack }) => {
 	const { client, account } = useUserClient();
+	const queryClient = useQueryClient();
 
 	const [loading, setLoading] = useState(true);
 	const [name, setName] = useState('');
@@ -272,6 +275,10 @@ export const StorageUpdateMetadata: React.FC<StorageUpdateMetadataProps> = ({ st
 			await builder.computeBlocks();
 			await client.publishBuilder(builder);
 
+			// Manage Storage renders the name and description from its own cached
+			// list, which would otherwise keep showing the pre-edit values.
+			await invalidateStorageAccountsQueries(queryClient);
+
 			// Update initial values to reflect saved state
 			setInitialName(name);
 			setInitialDescription(description);
@@ -286,7 +293,7 @@ export const StorageUpdateMetadata: React.FC<StorageUpdateMetadataProps> = ({ st
 		} finally {
 			setSavingInfo(false);
 		}
-	}, [client, storageAddress, name, description, metadata]);
+	}, [client, storageAddress, name, description, metadata, queryClient]);
 
 	const hasAccessToManage = !!account && !!client;
 	const hasChanges = name !== initialName || description !== initialDescription || metadata !== initialMetadata;
