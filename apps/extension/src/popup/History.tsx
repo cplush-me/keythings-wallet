@@ -9,10 +9,7 @@ import {
 	Edit,
 	Shield,
 	ArrowLeftRight,
-	Wallet,
-	Settings,
-	Check,
-	Mail
+	Wallet
 } from 'lucide-react';
 import { Schema, Either } from 'effect';
 import { useTokenService, useBaseTokenInfo, processTokenMetadata, hydrateTokenInfoFromCache, persistTokenInfoToCache, type TokenInfoMap } from '~/lib/token-service';
@@ -22,7 +19,7 @@ import { useHistoryTimelineQuery } from '~/lib/use-history-timeline';
 import { useHistoryUnseenQuery } from '~/lib/use-history-unseen';
 import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
 import { secureLogger } from '~/lib/secure-logger';
-import { Button, IconButton } from '@keythings/extension-ui';
+import { Button } from '@keythings/extension-ui';
 import {
 	getTokenIconFromMetadata,
 	getTokenIconDataUrl,
@@ -55,7 +52,6 @@ import {
 	normalizeHistoryRows
 } from '~/features/history/model';
 import { buildHistoryUnseenScopeKey } from '~/lib/history-unseen';
-import { getWalletSettings, saveWalletSettings } from '~/lib/settings';
 
 const shorten = (value: string): string =>
 	value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
@@ -176,107 +172,16 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 
 	const [lastSeenTimestamp, setLastSeenTimestamp] = useState<number | null>(null);
 	const [hoveredIds, setHoveredIds] = useState<Set<string>>(new Set());
-	const [hideMessageTransactions, setHideMessageTransactions] = useState(true);
-	const [isFilterMenuOpen, setIsFilterMenuOpen] = useState(false);
-	const filterMenuRef = React.useRef<HTMLDivElement | null>(null);
 
 	const baseTokenTicker = useMemo(
 		() => (baseTokenAddress ? tokenInfoMap[baseTokenAddress]?.ticker ?? 'KTA' : undefined),
 		[baseTokenAddress, tokenInfoMap]
 	);
 	const baseTokenAddressLower = baseTokenAddress ? baseTokenAddress.toLowerCase() : null;
-	const messageTokenIconSrc = useMemo(() => {
-		const fallback = createFallbackTokenIcon('KTA');
-		const icon = getBaseTokenIcon() ?? fallback;
-		const src = getTokenIconDataUrl(icon);
-		return src && src.length > 0 ? src : null;
-	}, []);
 
-	useEffect(() => {
-		let active = true;
-		getWalletSettings()
-			.then((settings) => {
-				if (active) {
-					setHideMessageTransactions(settings.hideMessageTransactions);
-				}
-			})
-			.catch((error) => {
-				secureLogger.warn('[History] Failed to load history filter settings', error);
-			});
-
-		return () => {
-			active = false;
-		};
-	}, []);
-
-	const handleToggleHideMessages = useCallback((next: boolean) => {
-		setHideMessageTransactions(next);
-		void saveWalletSettings({ hideMessageTransactions: next }).catch((error) => {
-			secureLogger.warn('[History] Failed to persist history filter settings', error);
-		});
-	}, []);
-
-	useEffect(() => {
-		if (!isFilterMenuOpen) {
-			return;
-		}
-
-		const handleClickOutside = (event: MouseEvent) => {
-			if (filterMenuRef.current && !filterMenuRef.current.contains(event.target as Node)) {
-				setIsFilterMenuOpen(false);
-			}
-		};
-
-		const handleEscape = (event: KeyboardEvent) => {
-			if (event.key === 'Escape') {
-				setIsFilterMenuOpen(false);
-			}
-		};
-
-		document.addEventListener('mousedown', handleClickOutside);
-		document.addEventListener('keydown', handleEscape);
-
-		return () => {
-			document.removeEventListener('mousedown', handleClickOutside);
-			document.removeEventListener('keydown', handleEscape);
-		};
-	}, [isFilterMenuOpen]);
-
-	const historyHeaderActions = useMemo(
-		() => (
-			<div className="history-filter" ref={filterMenuRef}>
-				<IconButton
-					size="sm"
-					variant="ghost"
-					className="h-auto w-auto p-1 bg-transparent border-0 shadow-none text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:outline-none focus-visible:ring-0"
-					aria-label={t('history.filter.title')}
-					aria-haspopup="menu"
-					aria-expanded={isFilterMenuOpen}
-					onClick={() => setIsFilterMenuOpen((prev) => !prev)}
-				>
-					<Settings size={16} />
-				</IconButton>
-				{isFilterMenuOpen ? (
-					<div className="history-filter-menu" role="menu">
-						<button
-							type="button"
-							className="history-filter-option"
-							onClick={() => {
-								handleToggleHideMessages(!hideMessageTransactions);
-								setIsFilterMenuOpen(false);
-							}}
-							role="menuitemcheckbox"
-							aria-checked={hideMessageTransactions}
-						>
-							<span>{t('history.filter.hideMessageTransactions')}</span>
-							{hideMessageTransactions ? <Check size={14} className="history-filter-check" /> : null}
-						</button>
-					</div>
-				) : null}
-			</div>
-		),
-		[handleToggleHideMessages, hideMessageTransactions, isFilterMenuOpen, t]
-	);
+	// Messages live in the Inbox, never in Transactions, so there is no longer a
+	// filter to offer here.
+	const historyHeaderActions = null;
 
 	useEffect(() => {
 		if (!onHeaderActionsChange) {
@@ -616,19 +521,12 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 		return entries;
 	}, [rawHistory]);
 
-	const filteredEntries: ValidatedHistoryEntry[] = useMemo(() => {
-		if (!hideMessageTransactions) {
-			return validatedEntries;
-		}
-		return validatedEntries.filter((entry) => !isMessageTransaction(entry.data));
-	}, [hideMessageTransactions, isMessageTransaction, validatedEntries]);
-
-	const filteredMessageCount = useMemo(() => {
-		if (!hideMessageTransactions) {
-			return 0;
-		}
-		return Math.max(0, validatedEntries.length - filteredEntries.length);
-	}, [filteredEntries.length, hideMessageTransactions, validatedEntries.length]);
+	// Message sends are a transport detail of the messenger, not activity a user
+	// looks for here; they belong to the Inbox.
+	const filteredEntries: ValidatedHistoryEntry[] = useMemo(
+		() => validatedEntries.filter((entry) => !isMessageTransaction(entry.data)),
+		[isMessageTransaction, validatedEntries]
+	);
 
 	useEffect(() => {
 		if (!filteredEntries.length || !getTokenMetadata) {
@@ -1110,11 +1008,6 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 		);
 	};
 
-	const showFilteredNotice = hideMessageTransactions && filteredMessageCount > 0;
-	const handleFilteredNoticeClick = useCallback(() => {
-		onNavigateToInbox?.();
-	}, [onNavigateToInbox]);
-
 	return (
 		<>
 			<PopupPageHeader
@@ -1238,53 +1131,10 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 					)}
 					{loading || isInitialLoad ? (
 						skeletonItems
-					) : rows.length === 0 && !showFilteredNotice ? (
+					) : rows.length === 0 ? (
 						<div className="virtual-table-empty">No history found</div>
 					) : (
 						<>
-							{showFilteredNotice ? (
-								<div
-									className="activity-card activity-card--clickable"
-									role="button"
-									tabIndex={0}
-									onClick={handleFilteredNoticeClick}
-									onKeyDown={(event) => {
-										if (event.key === 'Enter' || event.key === ' ') {
-											event.preventDefault();
-											handleFilteredNoticeClick();
-										}
-									}}
-									aria-label={t('history.filter.hidden.action')}
-								>
-									<div className="activity-card-icon" aria-hidden="true">
-										{messageTokenIconSrc ? <img src={messageTokenIconSrc} alt="KTA icon" /> : null}
-									</div>
-									<div className="activity-card-meta">
-										<div className="activity-card-header">
-											<div className="activity-card-type">
-												<div className="activity-card-icon-wrapper">
-													<Mail size={12} className="text-warning" />
-												</div>
-												<span className="activity-card-operation">{t('history.filter.hidden.title')}</span>
-												<span className="activity-card-age">{t('history.filter.hidden.badge')}</span>
-											</div>
-										</div>
-										<div className="activity-card-second-row">
-											<div className="activity-card-addresses">
-												<div className="activity-card-address">
-													<span className="activity-card-text">{t('history.filter.hidden.subtitle')}</span>
-												</div>
-											</div>
-											<div className="activity-card-amount">
-												<div className="activity-card-amount-value text-muted">
-													<span className="activity-card-amount-number">{filteredMessageCount}</span>
-													<span className="activity-card-token text-muted">{t('history.filter.hidden.countLabel')}</span>
-												</div>
-											</div>
-										</div>
-									</div>
-								</div>
-							) : null}
 							{rows.map((row, index) => renderHistoryCard(row, index))}
 							{isLoadingMore && (
 								<>
@@ -1293,7 +1143,7 @@ const History: React.FC<HistoryProps> = ({ onHeaderActionsChange, onNavigateToIn
 									))}
 								</>
 							)}
-							{!loading && (rows.length > 0 || showFilteredNotice) && (
+							{!loading && rows.length > 0 && (
 								<>
 									{hasMoreLocal ? (
 										<div className="virtualized-list-end">

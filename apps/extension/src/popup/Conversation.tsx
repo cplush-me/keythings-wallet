@@ -269,7 +269,9 @@ export const Conversation: React.FC<ConversationProps> = ({
 		[messages, optimisticMessages]
 	);
 
-	const receiverProfile = useContactProfile(client, address, 'keeta');
+	// Revalidate on open: the recipient's encryption key is read from this, and
+	// a cached profile from before they published one blocks sending entirely.
+	const receiverProfile = useContactProfile(client, address, 'keeta', { revalidateOnMount: true });
 	const receiverName = (receiverProfile?.displayName && receiverProfile.displayName.trim().length > 0)
 		? receiverProfile.displayName
 		: `${address.slice(0, 8)}...${address.slice(-4)}`;

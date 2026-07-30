@@ -64,6 +64,18 @@ const fetchProfileInfoEffect = (
 
 export type UseContactProfileQueryOptions = {
 	enabled?: boolean;
+	/**
+	 * Refetch when the hook mounts even if the cached entry is still fresh.
+	 *
+	 * A contact's profile changes on their device, so nothing here learns of it
+	 * for PROFILE_CACHE_TTL_MS. That is fine for a list, but a conversation
+	 * reads the recipient's encryption key from this profile: a cached entry
+	 * from before they published one reports "Recipient does not support
+	 * encrypted messaging" and blocks sending for the rest of the TTL.
+	 *
+	 * Off by default — lists render many of these at once.
+	 */
+	revalidateOnMount?: boolean;
 };
 
 export function useContactProfileQuery(
@@ -93,7 +105,9 @@ export function useContactProfileQuery(
 		}, { operation: 'contactProfile' }),
 		enabled: isEnabled,
 		staleTime: PROFILE_CACHE_TTL_MS,
-		gcTime: PROFILE_CACHE_GC_MS
+		gcTime: PROFILE_CACHE_GC_MS,
+		// The cached value still renders immediately; this only revalidates behind it.
+		refetchOnMount: options.revalidateOnMount === true ? 'always' : true
 	}));
 }
 
@@ -103,8 +117,9 @@ export function useContactProfileQuery(
 export function useContactProfile(
 	client: UserClient | null,
 	address: string,
-	network?: string
+	network?: string,
+	options: UseContactProfileQueryOptions = {}
 ): ProfileInfo | null {
-	const { data } = useContactProfileQuery(client, address, network);
+	const { data } = useContactProfileQuery(client, address, network, options);
 	return (data ?? null);
 }
