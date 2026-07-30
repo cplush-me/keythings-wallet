@@ -11,6 +11,20 @@
     margin-top: var(--spacing-sm);
 }
 
+/* For cards holding a dropdown: `overflow: hidden` above would clip the open
+   panel, so the rows take over the corner rounding the card can no longer do. */
+.send-form-grouped-card--menu {
+    overflow: visible;
+}
+
+.send-form-grouped-card--menu > .send-form-grouped-row:first-child {
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.send-form-grouped-card--menu > .send-form-grouped-row:last-child {
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
 .send-form-grouped-row {
     display: flex;
     flex-direction: column;

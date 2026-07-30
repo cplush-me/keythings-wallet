@@ -1,5 +1,23 @@
 "use client"
 
+/**
+ * NOT USABLE IN THE BROWSER EXTENSION.
+ *
+ * Radix Select renders a <style> element via dangerouslySetInnerHTML and pulls
+ * in react-remove-scroll, which appends a second <style> imperatively. Both are
+ * blocked by the extension's `style-src 'self'` CSP (apps/extension/src/
+ * manifest-data.ts), so the control renders unstyled and Chrome logs a
+ * violation. Use apps/extension/src/popup/components/FieldSelect.tsx instead.
+ *
+ * Select has no way out: it mounts react-remove-scroll unconditionally. Only
+ * scroll-area shares that. dialog, sheet and dropdown-menu reach it solely
+ * through their modal variants, so `modal={false}` makes them safe — which is
+ * what the messaging page does. popover already defaults to modal: false.
+ *
+ * csp-injected-stylesheets.test.tsx asserts that at runtime, and
+ * csp-safe-ui-primitives.test.ts holds the call sites to it.
+ */
+
 import * as React from "react"
 import * as SelectPrimitive from "@radix-ui/react-select"
 import { Check, ChevronDown, ChevronUp } from "lucide-react"
