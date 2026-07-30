@@ -90,7 +90,7 @@ import {
 	type NormalisedStoredSecret,
 	type StoredSecret
 } from '../lib/secure-store';
-import { applyBuilderPlanAsync, buildTokenSupplyDeltaBundle, quoteBuilderFee, resolveSendPlanAccounts, type PermissionFlagNames } from '@keetanetwork/wallet-core';
+import { applyBuilderPlanAsync, buildTokenSupplyDeltaBundle, quoteBuilderFee, readAccountSupply, resolveSendPlanAccounts, type PermissionFlagNames } from '@keetanetwork/wallet-core';
 import { runBackgroundEffect } from './effect-runtime';
 import {
 	previewSetInfoAsync,
@@ -6361,7 +6361,7 @@ class WalletProviderHandler {
 			try {
 				const account = KeetaNet.lib.Account.fromPublicKeyString(accountAddress);
 				// Token detection via supply in accountInfo
-				if (accountInfo?.info?.supply) {
+				if (readAccountSupply(accountInfo?.info) !== undefined) {
 					type = 'TOKEN';
 				}
 
@@ -6392,6 +6392,8 @@ class WalletProviderHandler {
 				// ignore type detection errors
 			}
 
+			const accountSupply = readAccountSupply(accountInfo.info);
+
 			const serialized = {
 				type,
 				owner,
@@ -6399,7 +6401,7 @@ class WalletProviderHandler {
 				name: accountInfo.info?.name || null,
 				description: accountInfo.info?.description || null,
 				metadata: accountInfo.info?.metadata || null,
-				supply: accountInfo.info?.supply ? normaliseBigIntString(accountInfo.info.supply) : null,
+				supply: accountSupply !== undefined ? normaliseBigIntString(accountSupply) : null,
 				representative: accountInfo.representative
 					? toTokenAddressString(accountInfo.representative)
 					: null

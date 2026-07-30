@@ -100,7 +100,6 @@ bun run test
 | `bun run test:coverage` | Unit and integration tests with coverage. |
 | `bun run security:all` | All security suites (comprehensive, advanced, crypto, UI, fuzz). |
 | `bun run security:pentest` | Penetration-test harness. |
-| `bun run check:bundle` | Validate bundle size budgets. |
 | `bun run audit` / `audit:deps` | Dependency vulnerability audits. |
 | `bun run docs:dev` / `docs:build` | Documentation site. |
 | `bun run docs:wallet-core` | Generate `wallet-core` API docs with TypeDoc. |

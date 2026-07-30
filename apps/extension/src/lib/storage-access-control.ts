@@ -12,6 +12,7 @@ import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { secureLogger } from './secure-logger';
 import { assertSignerAccount } from './keeta-account-types';
 import { toBaseFlagNames, type BaseFlagNames } from './permissions-utils';
+import { readAccountDefaultPermissionFlags } from '@keetanetwork/wallet-core';
 
 type PublishResult = Awaited<ReturnType<KeetaNet.UserClient['publishBuilder']>>;
 
@@ -130,10 +131,8 @@ export async function getStorageAccess(
 	try {
 		const storageAccount = KeetaNet.lib.Account.fromPublicKeyString(storageAddress);
 		const state = await userClient.state({ account: storageAccount });
-		const defaultPermissions = state.info.defaultPermission;
-
 		// Check if ACCESS permission is granted
-		const hasAccess = defaultPermissions?.base.flags?.includes('ACCESS') ?? false;
+		const hasAccess = (readAccountDefaultPermissionFlags(state.info) ?? []).includes('ACCESS');
 
 		return ({
 			mode: hasAccess ? 'public' : 'private',

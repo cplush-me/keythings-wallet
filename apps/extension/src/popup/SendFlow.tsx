@@ -2193,7 +2193,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 							chrome.runtime.sendMessage(
 								{
 									type: 'ANCHOR_TRACK_OUTBOUND_TRANSFER',
-									transferId: transfer.transferId,
+									transferId: transfer.transferID,
 									asset: tokenAddress,
 									fromLocation,
 									toLocation,
@@ -2377,7 +2377,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 							chrome.runtime.sendMessage(
 								{
 									type: 'ANCHOR_TRACK_OUTBOUND_TRANSFER',
-									transferId: transfer.transferId,
+									transferId: transfer.transferID,
 									asset: tokenAddress,
 									fromLocation,
 									toLocation,

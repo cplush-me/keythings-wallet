@@ -12,6 +12,8 @@ import type { GenericAccount, TokenAddress } from './keeta-account-types';
 import { assertSignerAccount } from './keeta-account-types';
 import { toBaseFlagNames, type BaseFlagNames } from './permissions-utils';
 import { applyBuilderPlan, buildUpdatePermissionsBundle } from '@keetanetwork/wallet-core';
+import { readAccountDefaultPermissionFlags } from '@keetanetwork/wallet-core';
+import { readAclAccountPrincipal } from '@keetanetwork/wallet-core';
 
 type PublishResult = Awaited<ReturnType<KeetaNet.UserClient['publishBuilder']>>;
 
@@ -72,7 +74,7 @@ export async function setTokenAccess(
 		const currentState = await userClient.state({ account: token });
 		const currentInfo = currentState.info;
 
-		const currentFlags = currentInfo.defaultPermission?.base.flags;
+		const currentFlags = readAccountDefaultPermissionFlags(currentState.info);
 		secureLogger.debug('Current token info snapshot', {
 			name: currentInfo.name,
 			description: currentInfo.description,
@@ -124,10 +126,9 @@ export async function getTokenAccess(
 ): Promise<TokenAccessInfo> {
 	try {
 		const state = await userClient.state({ account: token });
-		const defaultPermissions = state.info.defaultPermission;
 
 		// Check if ACCESS permission is granted
-		const hasAccess = defaultPermissions?.base.flags?.includes('ACCESS') ?? false;
+		const hasAccess = (readAccountDefaultPermissionFlags(state.info) ?? []).includes('ACCESS');
 
 		return({
 			mode: hasAccess ? 'public' : 'private',
@@ -244,10 +245,19 @@ export async function listTokenAccess(
 	try {
 		const acls = await userClient.listACLsByEntity({ account: token });
 
-		return(acls.map((acl) => ({
-			account: acl.principal.publicKeyString.get(),
-			permissions: acl.permissions.base.flags || []
-		})));
+		// Certificate ACL rows grant to any holder of a certificate rather than to
+		// one account, so they have no address to list here and are skipped.
+		return(acls.flatMap((acl) => {
+			const principal = readAclAccountPrincipal(acl);
+			if (principal === undefined) {
+				return ([]);
+			}
+
+			return ([{
+				account: principal.publicKeyString.get(),
+				permissions: acl.permissions.base.flags || []
+			}]);
+		}));
 	} catch (error) {
 		secureLogger.error('Failed to list token access', error);
 		const reason = error instanceof Error ? error.message : String(error);
@@ -272,11 +282,14 @@ export async function hasTokenAccess(
 		const acls = await userClient.listACLsByEntity({ account: token });
 
 		// Check if the target account has any permissions
-		const hasAccess = acls.some(
-			(acl) =>
-				acl.principal.publicKeyString.get() === targetAccount.publicKeyString.get() &&
-        acl.permissions.base.flags?.includes('ACCESS')
-		);
+		// Only account-principal rows can be matched to a specific address. A
+		// certificate row could also grant access to a holder of that certificate;
+		// that is not resolved here.
+		const hasAccess = acls.some((acl) => {
+			const principal = readAclAccountPrincipal(acl);
+			return (principal?.publicKeyString.get() === targetAccount.publicKeyString.get() &&
+				(acl.permissions.base.flags?.includes('ACCESS') ?? false));
+		});
 
 		return(hasAccess);
 	} catch (error) {

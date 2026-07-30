@@ -6,6 +6,7 @@ import { getSessionStateEffect, sessionControllerLayer } from '../../session-con
 import { runBackgroundEffect } from '../../effect-runtime';
 import { userClientRegistry } from '../../user-client-registry';
 import { extractDecimalsAndFieldTypeFromMetadata } from '~/lib/keeta-amount-utils';
+import { readAccountSupply } from '@keetanetwork/wallet-core';
 
 export class QueryExpandedError extends Data.TaggedError('QueryExpandedError')<{
 	operation: string;
@@ -472,7 +473,7 @@ const getAccountInfoEffect = (accountAddress: string): Effect.Effect<AccountInfo
 		try {
 			const account = KeetaNet.lib.Account.fromPublicKeyString(normalizedAddress);
 
-			if (accountInfo?.info?.supply) {
+			if (readAccountSupply(accountInfo?.info) !== undefined) {
 				accountType = 'TOKEN';
 			}
 
@@ -513,6 +514,8 @@ const getAccountInfoEffect = (accountAddress: string): Effect.Effect<AccountInfo
 			void 0;
 		}
 
+		const accountSupply = readAccountSupply(accountInfo.info);
+
 		return ({
 			type: accountType,
 			owner,
@@ -520,7 +523,7 @@ const getAccountInfoEffect = (accountAddress: string): Effect.Effect<AccountInfo
 			name: accountInfo.info?.name || null,
 			description: accountInfo.info?.description || null,
 			metadata: accountInfo.info?.metadata || null,
-			supply: accountInfo.info?.supply ? normaliseBigIntString(accountInfo.info.supply) : null,
+			supply: accountSupply !== undefined ? normaliseBigIntString(accountSupply) : null,
 			representative: accountInfo.representative
 				? toTokenAddressString(accountInfo.representative)
 				: null

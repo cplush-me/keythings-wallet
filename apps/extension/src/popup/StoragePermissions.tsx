@@ -7,6 +7,7 @@ import ActionButton from './components/ActionButton';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
+import { readAccountDefaultPermissionFlags } from '@keetanetwork/wallet-core';
 import { setStorageAccess } from '../lib/storage-access-control';
 import { safeParseJsonSimple } from '~/lib/safe-json';
 
@@ -60,37 +61,7 @@ export const StoragePermissions: React.FC<StoragePermissionsProps> = ({
 			setDescription(typeof info.description === 'string' ? info.description : '');
 			setMetadata(typeof info.metadata === 'string' ? info.metadata : '');
 
-			// Handle both encoded and decoded permission formats
-			// 1. Decoded: { base: { flags: ['ACCESS', ...] }}
-			// 2. Encoded: ["0x601", "0x0"]
-			let flags: string[] = [];
-
-			if (info.defaultPermission) {
-				if (typeof info.defaultPermission === 'object' && 'base' in info.defaultPermission) {
-					// Decoded format
-					const base = (info.defaultPermission as { base?: { flags?: string[] }}).base;
-					flags = Array.isArray(base?.flags) ? base.flags : [];
-				} else if (Array.isArray(info.defaultPermission)) {
-					// Encoded format - decode it
-					const encoded = info.defaultPermission as string[];
-					if (encoded.length >= 1 && typeof encoded[0] === 'string') {
-						const hexVal = encoded[0].startsWith('0x') ? encoded[0] : `0x${encoded[0]}`;
-						const bitmask = parseInt(hexVal, 16);
-
-						// Decode common flags based on bit positions
-						// Bit 0 = ACCESS, Bit 9 = STORAGE_CAN_HOLD, Bit 10 = STORAGE_DEPOSIT
-						if ((bitmask & 0x1) !== 0) flags.push('ACCESS');
-						if ((bitmask & 0x200) !== 0) flags.push('STORAGE_CAN_HOLD');
-						if ((bitmask & 0x400) !== 0) flags.push('STORAGE_DEPOSIT');
-
-						secureLogger.info('StoragePermissions: Decoded encoded permissions', {
-							encoded,
-							bitmask,
-							decodedFlags: flags
-						});
-					}
-				}
-			}
+			const flags = readAccountDefaultPermissionFlags(state.info) ?? [];
 
 			secureLogger.info('StoragePermissions: Loaded flags', { flags });
 

@@ -58,10 +58,21 @@ describe('block signing', () => {
 		expect(signature).toMatch(/^[0-9a-f]+$/i)
 		expect(signSpy).toHaveBeenCalledTimes(1)
 
-		const signedArg = signSpy.mock.calls[0]?.[0]
-		const isBuffer = typeof Buffer !== 'undefined' && Buffer.isBuffer(signedArg)
-		expect(isBuffer || signedArg instanceof Uint8Array).toBe(true)
-		if (isBuffer || signedArg instanceof Uint8Array) {
+		// Widened deliberately: the declared parameter type is ArrayBuffer, which
+		// would make the Uint8Array/Buffer checks below a compile error.
+		const signedArg: unknown = signSpy.mock.calls[0]?.[0]
+
+		// The SDK's buffer wrapper returns an ArrayBuffer from .get(); it used to
+		// hand back a Buffer/Uint8Array, and an ArrayBuffer is not an instance of
+		// either. Accept all three — what actually matters is the assertion below.
+		const isBinary = signedArg instanceof ArrayBuffer
+			|| signedArg instanceof Uint8Array
+			|| (typeof Buffer !== 'undefined' && Buffer.isBuffer(signedArg))
+		expect(isBinary).toBe(true)
+
+		// The security-relevant property: we sign exactly the 32-byte block hash,
+		// never a longer or attacker-influenced payload.
+		if (signedArg instanceof ArrayBuffer || ArrayBuffer.isView(signedArg)) {
 			expect(signedArg.byteLength).toBe(32)
 		}
 	})
