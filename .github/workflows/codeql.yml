@@ -23,6 +23,10 @@ jobs:
   analyze:
     name: Analyze
     runs-on: ubuntu-latest
+    # The analysis itself runs fine on a private repository, but uploading the
+    # SARIF requires code scanning, which needs GitHub Advanced Security while
+    # private. It is free once public, so this activates on that switch.
+    if: ${{ !github.event.repository.private }}
     permissions:
       contents: read
       security-events: write
