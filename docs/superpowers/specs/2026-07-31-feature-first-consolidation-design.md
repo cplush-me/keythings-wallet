@@ -25,11 +25,15 @@ This work replaces the "migrating toward FSD" intent with a **settled feature-fi
 New flat-config blocks in `config/eslint.config.mjs` using plain `no-restricted-imports` (no new plugins). Four invariants:
 
 1. **Nobody imports `popup/`** — enforced for `background/`, `features/`, `entities/`, `widgets/`, `shared/`, `lib/`, `content-scripts/`, `inpage/`. Patterns must cover both `~/popup/**` and relative forms (`../popup/**` etc.).
-2. **Worker-world contexts stay DOM-free** — `background/`, `content-scripts/`, `inpage/` may not import `widgets/`, `@keythings/extension-ui`, `react`, `react-dom`. The background block must be placed **after** the existing block (~line 248) that disables `no-restricted-imports` for `background/**` and `lib/platform/**`; the new block re-enables the rule with only boundary patterns, preserving background's intentional direct-SDK access.
+2. **Worker-world contexts stay DOM-free** — `background/`, `content-scripts/`, `inpage/` may not import `widgets/`, `@keythings/extension-ui`, `react`, `react-dom`, **or React-world `lib/` modules**. Direct bans alone are insufficient: 19 `lib/` files import React (all `use-*` hooks plus `keeta-provider.tsx`, `i18n.ts`, `profile-cache.ts`, `token-service.ts`, `ui-security.ts`), and `background/wallet-provider-handler.ts:83` value-imports `processTokenMetadata` from `lib/token-service` — a live transitive React leak into the service-worker bundle that a direct-import ban would never catch. Therefore:
+   - Use `@typescript-eslint/no-restricted-imports` with `allowTypeImports: true` for the worker-context block, so type-only imports (e.g. `import type { TokenMetadata } from '../lib/keeta-provider'` at `wallet-provider-handler.ts:84`, erased at compile time and harmless) stay legal.
+   - Ban patterns: `~/lib/use-*` / `../lib/use-*` plus the enumerated React-world lib modules above; re-run the "lib files importing react" sweep at implementation time to finalize the list.
+   - Prerequisite fix: split worker-needed pure exports out of React-world modules — known case: `processTokenMetadata` (and the `TokenMetadata` type) move to a worker-safe module before the ban lands.
+   - The background block must be placed **after** the existing block (~line 248) that disables `no-restricted-imports` for `background/**` and `lib/platform/**`; the new block re-enables the rule with only boundary patterns, preserving background's intentional direct-SDK access.
 3. **Layering** — `features/` may not import `popup/` or `widgets/`.
 4. **Model purity** — `features/*/model/**` and `entities/**` may not import `react`, `react-dom`, or `@keythings/extension-ui`. Zustand vanilla stores **are allowed** in model (worker-safe); the hazard being prevented is React/DOM reaching the service worker bundle. This rule is what makes "background may import `features/*/model`" safe.
 
-Violations surfaced in existing code are fixed in this PR (import sweeps suggest zero or near-zero).
+Violations surfaced in existing code are fixed in this PR. One is already known and real: the `background → lib/token-service` value import described in invariant 2. Import sweeps suggest little beyond that.
 
 ## Section 2 — Dedupe + logic migration
 
@@ -37,7 +41,7 @@ Violations surfaced in existing code are fixed in this PR (import sweeps suggest
 
 1. Find the split commit (`git log --diff-filter=A` on the features copy).
 2. `git log` both copies since the split; port any post-split substantive fixes from the lib copy into the features copy (for `history-normalization` the features copy appears strictly newer; verify per pair).
-3. Repoint every importer to the features copy (known lib-copy importers: `popup/App.tsx`, `popup/CreateStorage.tsx`, `popup/CreateToken.tsx`, `popup/SendFlow.tsx`, `lib/send-form-store.ts`, `background/service-worker.ts`).
+3. Repoint every importer to the features copy. Known lib-copy importers (sweep covered `~/lib/`, `../lib/`, and `./` specifier forms): `popup/App.tsx`, `popup/CreateStorage.tsx`, `popup/CreateToken.tsx`, `popup/SendFlow.tsx`, `popup/StoragePermissions.tsx`, `popup/StorageRecentActivity.tsx`, `popup/StorageWithdraw.tsx`, `lib/send-form-store.ts`, `background/service-worker.ts`. Popup importers may use the existing `features/*/model/index.ts` barrels; **worker-context importers must import module files directly** — the barrels re-export whole slices and would drag every sibling module into the service-worker bundle.
 4. Delete the lib copy (and the `lib/storage-creation.ts` shim once its importers are repointed).
 5. Call out behavior changes (background picking up newer normalization) in the PR description.
 
@@ -73,7 +77,9 @@ Out of scope: the ~76 always-true test guards (separate test-correctness follow-
 
 **Verification:** `bun run lint`, typecheck, unit + integration tests, extension build — all green before the PR. Clear stale `*.tsbuildinfo` first (known gotcha: stale build info masks typecheck results after file moves).
 
-**Delivery:** one combined PR on branch `refactor/feature-first-consolidation`, **stacked on `fix/messages-out-of-transactions`** (its 6 unmerged commits contain the newer features-copy fixes the dedupe depends on). Merge the parent branch first and do **not** use `--delete-branch` when merging it (known gotcha: it auto-closes the stacked child PR). Commit order, each bisectable: boundary rules → dedupe (one module per commit) → moves (one feature per commit) → hygiene → README.
+**Delivery:** one combined PR on branch `refactor/feature-first-consolidation`. Base reality as of 2026-07-31: PR #48 merged the first four `fix/messages-out-of-transactions` commits into `main`; the last two ("keep own chat history readable", "Inbox badge") were cherry-picked onto the unmerged `fix/land-orphaned-messaging-fixes`. This branch already contains both as ancestor commits (the pre-cherry-pick originals), so once `fix/land-orphaned-messaging-fixes` merges, rebase this branch onto `main` — the duplicated patches drop out automatically. Commit order, each bisectable: boundary rules → dedupe (one module per commit) → moves (one feature per commit) → hygiene → README.
+
+**Coordination hazard:** `feat/messaging-autosend-toggle` is in active development and touches messaging files this work will `git mv`. Land (or at least rebase-freeze) that branch **before** executing the messaging-family move, or sequence the messaging move as the final migration commit; otherwise the move guarantees painful conflicts for the in-flight feature.
 
 ## Success criteria
 
