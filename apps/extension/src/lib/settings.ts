@@ -9,6 +9,8 @@ export type WalletSettings = {
 	language: WalletLanguage;
 	fontFamily: WalletFontFamily;
 	defaultLayout: WalletDefaultLayout;
+	/** Off routes every message send through a transaction-style confirmation. */
+	messagingAutoSend: boolean;
 };
 
 export type WalletTheme = 'dark' | 'dawn';
@@ -22,7 +24,8 @@ export const DEFAULT_WALLET_SETTINGS: WalletSettings = {
 	theme: 'dawn',
 	language: 'en',
 	fontFamily: 'inter',
-	defaultLayout: 'popup'
+	defaultLayout: 'popup',
+	messagingAutoSend: true
 };
 
 type SettingsStoragePayload = {
@@ -35,7 +38,8 @@ const WalletSettingsSchema = Schema.Struct({
 	theme: Schema.optional(Schema.Union(Schema.Literal('dark'), Schema.Literal('dawn'))),
 	language: Schema.optional(Schema.Union(Schema.Literal('en'), Schema.Literal('es'), Schema.Literal('fr'), Schema.Literal('de'))),
 	fontFamily: Schema.optional(Schema.Union(Schema.Literal('inter'), Schema.Literal('roboto'), Schema.Literal('mono'))),
-	defaultLayout: Schema.optional(Schema.Union(Schema.Literal('popup'), Schema.Literal('sidepanel')))
+	defaultLayout: Schema.optional(Schema.Union(Schema.Literal('popup'), Schema.Literal('sidepanel'))),
+	messagingAutoSend: Schema.optional(Schema.Boolean)
 });
 
 const isRecord = (value: unknown): value is { [key: string]: unknown } =>
@@ -63,7 +67,8 @@ export const normalizeSettings = (stored: unknown): WalletSettings => {
 		theme: (data.theme ?? DEFAULT_WALLET_SETTINGS.theme),
 		language: (data.language ?? DEFAULT_WALLET_SETTINGS.language),
 		fontFamily: (data.fontFamily ?? DEFAULT_WALLET_SETTINGS.fontFamily),
-		defaultLayout: (data.defaultLayout ?? DEFAULT_WALLET_SETTINGS.defaultLayout)
+		defaultLayout: (data.defaultLayout ?? DEFAULT_WALLET_SETTINGS.defaultLayout),
+		messagingAutoSend: data.messagingAutoSend ?? DEFAULT_WALLET_SETTINGS.messagingAutoSend
 	});
 };
 
