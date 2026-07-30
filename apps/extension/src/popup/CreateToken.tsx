@@ -5,6 +5,8 @@ import { useUserClient } from "~/lib/use-user-client";
 import { useKeeta } from "~/lib/keeta-provider";
 import { useMountedRef } from "~/lib/use-mounted-ref";
 import { createTokenWithMetadata } from "~/lib/token-creation";
+import { useQueryClient } from "@tanstack/react-query";
+import { invalidateCreatedTokensQueries } from "~/lib/use-created-tokens";
 import { useTokenOperationFeeQuote } from "~/lib/use-token-operation-fee-quote";
 import { getActiveWalletName } from "~/lib/wallet-info";
 import { getWalletSettings } from "~/lib/settings";
@@ -130,6 +132,7 @@ const TokenCreationFormSchema = Schema.Struct({
  */
 const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onProgressChange, onSuccess }) => {
 	const { client, accountAddress } = useUserClient();
+	const queryClient = useQueryClient();
 	const { unlockSession } = useKeeta(
 		state => ({ unlockSession: state.unlockSession }),
 		shallow
@@ -627,6 +630,11 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 				secureLogger.info("Token creation successful", {
 					tokenAddress: result.tokenAddress
 				});
+
+				// Manage Tokens caches its list for five minutes, so without this
+				// a token created after that page has been opened once stays
+				// invisible until the entry goes stale.
+				await invalidateCreatedTokensQueries(queryClient);
 
 				// Send optimistic history record
 				try {

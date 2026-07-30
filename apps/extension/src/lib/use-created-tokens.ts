@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { Effect, Data } from 'effect';
 import { useUserClient } from './use-user-client';
 import { effectQueryFn, runUiEffect } from './query-effect';
@@ -15,6 +16,24 @@ import { secureLogger } from './secure-logger';
 import { normalizeAccountPublicKey } from './public-key-utils';
 
 const CREATED_TOKENS_STALE_MS = 5 * 60 * 1000;
+
+/**
+ * Prefix of every created-tokens key, so one invalidation covers all networks
+ * and accounts. Matches the leading elements of queryKeys.createdTokens().
+ */
+export const CREATED_TOKENS_QUERY_ROOT = ['keythings', 'createdTokens'] as const;
+
+/**
+ * Drop the cached token list after creating one.
+ *
+ * Without this the list stays fresh for CREATED_TOKENS_STALE_MS, so a token
+ * created right after Manage Tokens has been opened once does not appear for
+ * five minutes. The TRANSACTION_SUBMITTED message does not cover this: it goes
+ * to the background service worker, which has its own cache, not this one.
+ */
+export const invalidateCreatedTokensQueries = async (queryClient: QueryClient): Promise<void> => {
+	await queryClient.invalidateQueries({ queryKey: CREATED_TOKENS_QUERY_ROOT });
+};
 
 export class CreatedTokensQueryError extends Data.TaggedError('CreatedTokensQueryError')<{
 	operation: 'fetch';
