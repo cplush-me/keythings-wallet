@@ -44,10 +44,18 @@ type I18nMessagesBase = {
 	readonly 'messaging.plaintext': string;
 	readonly 'messaging.encryption.missingKey': string;
 	readonly 'messaging.encryption.invalidKey': string;
-	readonly 'messaging.composer.messagingOff': string;
 	readonly 'messaging.composer.walletLocked': string;
 	readonly 'messaging.composer.invalidRecipient': string;
 	readonly 'messaging.composer.tooLong': string;
+	readonly 'messaging.autosend.label': string;
+	readonly 'messaging.autosend.tooltip': string;
+	readonly 'messaging.confirm.title': string;
+	readonly 'messaging.confirm.body': string;
+	readonly 'messaging.confirm.send': string;
+	readonly 'messaging.confirm.cancel': string;
+	readonly 'messaging.confirm.passwordLabel': string;
+	readonly 'messaging.confirm.passwordRequired': string;
+	readonly 'messaging.confirm.passwordInvalid': string;
 	readonly 'messaging.content.unreadable': string;
 	readonly 'messaging.dateSeparator.today': string;
 	readonly 'messaging.dateSeparator.yesterday': string;
@@ -98,10 +106,18 @@ const EN_MESSAGES: I18nMessagesBase = {
 	'messaging.plaintext': 'Plaintext',
 	'messaging.encryption.missingKey': 'Recipient does not support encrypted messaging',
 	'messaging.encryption.invalidKey': 'Recipient encryption key is invalid',
-	'messaging.composer.messagingOff': 'Messaging is off. Turn it on to send messages.',
 	'messaging.composer.walletLocked': 'Wallet is locked. Unlock it to send messages.',
 	'messaging.composer.invalidRecipient': 'This recipient address is not valid.',
 	'messaging.composer.tooLong': 'Message is too long to send.',
+	'messaging.autosend.label': 'Auto-send',
+	'messaging.autosend.tooltip': 'Chat is auto-send: messages publish immediately. Turn this off to confirm each message before it is sent.',
+	'messaging.confirm.title': 'Send this message?',
+	'messaging.confirm.body': 'Each message is an on-chain transaction and pays a network fee.',
+	'messaging.confirm.send': 'Send',
+	'messaging.confirm.cancel': 'Cancel',
+	'messaging.confirm.passwordLabel': 'Wallet password',
+	'messaging.confirm.passwordRequired': 'Password is required.',
+	'messaging.confirm.passwordInvalid': 'Unable to unlock wallet. Try again.',
 	'messaging.content.unreadable': 'No longer readable on this device',
 	'messaging.dateSeparator.today': 'Today',
 	'messaging.dateSeparator.yesterday': 'Yesterday',
