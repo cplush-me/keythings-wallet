@@ -12,7 +12,9 @@ import { PopupShellAction } from './components/PopupShellAction';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import ActionButton from './components/ActionButton';
 import './styles/pages/send-grouped-form.css';
+import { useQueryClient } from '@tanstack/react-query';
 import { useUserClient } from '~/lib/use-user-client';
+import { invalidateProfileQueries } from '~/lib/use-profile-query';
 import { useMountedRef } from '~/lib/use-mounted-ref';
 import { secureLogger } from '~/lib/secure-logger';
 import { sanitizeAndReportInput } from '~/lib/ui-security';
@@ -44,6 +46,7 @@ import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL } from './lib/assets'
 
 export const EditProfile: React.FC<EditProfileProps> = ({ onBack, onSuccess }) => {
 	const { client, account } = useUserClient();
+	const queryClient = useQueryClient();
 	const mountedRef = useMountedRef();
 
 	// Form state
@@ -315,6 +318,11 @@ export const EditProfile: React.FC<EditProfileProps> = ({ onBack, onSuccess }) =
 				avatar: avatarPayload ?? undefined,
 				encryptionKey: encryptionKey ?? undefined
 			});
+
+			// The profile page reads through a query cached with a five minute
+			// staleTime. Without this it keeps showing the pre-save value, so a
+			// successful update looks like it did nothing.
+			await invalidateProfileQueries(queryClient);
 
 			if (mountedRef.current) {
 				setStep('success');
