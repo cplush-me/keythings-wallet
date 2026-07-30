@@ -73,7 +73,6 @@ This section documents how the maintainers handle confirmed or highly likely vul
    - Run the standard quality gates from the monorepo README:
      - `bun run lint`
      - `bun run build` (once; re-run only if fixing build issues)
-     - `bun run check:bundle`
      - `bun tests/validation/validate-manifest.js`
      - `bun run test:unit`, `bun run test:integration`, `bun run test:e2e`
      - `bun run security:all` for the security-focused suites

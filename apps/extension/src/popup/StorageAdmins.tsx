@@ -8,6 +8,7 @@ import { useUserClient } from '../lib/use-user-client';
 import { toBaseFlagNames, type BaseFlagName, type BaseFlagNames } from '~/lib/permissions-utils';
 import { applyBuilderPlan, buildUpdatePermissionsBundle } from '@keetanetwork/wallet-core';
 import { showToast } from '~/lib/ui-store';
+import { readAclAccountPrincipal } from '@keetanetwork/wallet-core';
 
 const short = (value: string): string => (value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value);
 
@@ -153,10 +154,19 @@ export const StorageAdmins: React.FC<StorageAdminsProps> = ({
 				);
 			});
 
-			const adminAccounts: AdminAccount[] = adminAcls.map(acl => ({
-				account: acl.principal.publicKeyString.get(),
-				permissions: acl.permissions?.base?.flags || []
-			}));
+			// Certificate ACL rows grant to any holder of a certificate rather than
+			// to one account, so they have no address to display and are skipped.
+			const adminAccounts: AdminAccount[] = adminAcls.flatMap(acl => {
+				const principal = readAclAccountPrincipal(acl);
+				if (principal === undefined) {
+					return ([]);
+				}
+
+				return ([{
+					account: principal.publicKeyString.get(),
+					permissions: acl.permissions?.base?.flags || []
+				}]);
+			});
 
 			setAdmins(adminAccounts);
 			secureLogger.info('Loaded admin accounts from blockchain', {
@@ -187,7 +197,7 @@ export const StorageAdmins: React.FC<StorageAdminsProps> = ({
 			const signerAddress = client.signer?.publicKeyString.get();
 			const aclEntries = await client.listACLsByEntity({ account: storageAccount });
 			const signerAcl = signerAddress
-				? aclEntries.find((acl) => acl.principal.publicKeyString.get() === signerAddress)
+				? aclEntries.find((acl) => readAclAccountPrincipal(acl)?.publicKeyString.get() === signerAddress)
 				: undefined;
 			const signerFlags: string[] = signerAcl?.permissions?.base?.flags || [];
 			const signerIsOwner = signerFlags.includes('OWNER');

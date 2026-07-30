@@ -20,12 +20,11 @@ export default function ReleaseManagerQuickstartPage() {
         <ul>
           <li><code>bun run lint</code></li>
           <li><code>bun run build</code> (once)</li>
-          <li><code>bun run check:bundle</code></li>
           <li><code>bun tests/validation/validate-manifest.js</code></li>
           <li><code>bun run test:unit</code></li>
           <li><code>bun run test:integration</code></li>
           <li><code>bun run test:e2e</code></li>
-          <li><code>bun run security</code> (or <code>bun run security:all</code> for a full pass)</li>
+          <li><code>bun run security:all</code></li>
           <li><code>bun audit</code></li>
         </ul>
 
