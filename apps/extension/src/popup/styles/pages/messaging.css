@@ -936,3 +936,88 @@
         transform: translateX(-50%) translateY(10px);
     }
 }
+
+/* ==========================================================================
+   MESSAGING SETUP CTA
+   The whole Inbox page until an encryption key is published.
+   ========================================================================== */
+.messenger-setup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 28px 20px;
+  margin: auto 0;
+}
+
+.messenger-setup-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--info-bg, var(--surface-veil));
+  color: var(--accent);
+}
+
+.messenger-setup-title {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text);
+}
+
+.messenger-setup-body {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--muted);
+  line-height: 1.5;
+  max-width: 280px;
+}
+
+.messenger-setup-how {
+  width: 100%;
+  text-align: left;
+  background: var(--glass-overlay, var(--surface-veil));
+  border: 1px solid var(--glass-border, var(--border));
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+
+.messenger-setup-how-title {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.messenger-setup-how-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.messenger-setup-how-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: var(--font-size-xs);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.messenger-setup-how-list svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+.messenger-setup-cta {
+  width: 100%;
+  margin-top: 4px;
+}
