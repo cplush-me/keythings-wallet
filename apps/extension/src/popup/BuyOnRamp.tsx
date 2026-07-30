@@ -252,7 +252,10 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange, onNavig
 							const inbound = 'inbound' in railsMeta ? railsMeta.inbound : undefined;
 							const outbound = 'outbound' in railsMeta ? railsMeta.outbound : undefined;
 							const common = 'common' in railsMeta ? railsMeta.common : undefined;
-							for (const rail of [...(inbound ?? []), ...(outbound ?? []), ...(common ?? [])]) {
+							// A rail is now either the bare identifier or an object carrying it
+							// alongside transfer estimates, so unwrap before matching.
+							for (const railEntry of [...(inbound ?? []), ...(outbound ?? []), ...(common ?? [])]) {
+								const rail = typeof railEntry === 'string' ? railEntry : railEntry.rail;
 								if (isFiatRail(rail)) {
 									rails.add(rail);
 								}
@@ -508,7 +511,7 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange, onNavig
 				allowedRails: [selectedRail]
 			});
 
-			setTransferId(transfer.transferId);
+			setTransferId(transfer.transferID);
 			const bankInstruction = transfer.instructions.find((inst) => inst.type === selectedRail);
 			if (!bankInstruction || !('account' in bankInstruction)) {
 				setDepositError('Provider did not return bank deposit instructions.');
@@ -536,7 +539,8 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange, onNavig
 			})();
 
 			setDepositInstructions({
-				bankName: account.bankName,
+				// Not every bank-account variant carries a bank name (bcr-pay does not).
+				bankName: 'bankName' in account ? account.bankName : undefined,
 				accountName,
 				accountNumber: resolvedAccountNumber,
 				routingNumber: account.accountType === 'us' ? account.routingNumber : undefined,

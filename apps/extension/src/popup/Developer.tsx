@@ -33,7 +33,7 @@ import {
 import { Button, Input } from '@keythings/extension-ui';
 import { Either, Schema } from 'effect';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
-import { applyBuilderPlanAsync, buildTokenDistributeBundle, buildTokenSupplyBundle } from '@keetanetwork/wallet-core';
+import { applyBuilderPlanAsync, buildTokenDistributeBundle, buildTokenSupplyBundle, readAccountDefaultPermissionFlags, readAccountSupply } from '@keetanetwork/wallet-core';
 import type { TokenAddress } from '~/lib/keeta-account-types';
 import { useUserClient } from '~/lib/use-user-client';
 import { useMountedRef } from '~/lib/use-mounted-ref';
@@ -323,7 +323,7 @@ const Developer: React.FC<DeveloperProps> = ({
 
 			const decimalPlaces = token.decimalPlaces ?? 0;
 			const fieldType = token.fieldType ?? 'decimalPlaces';
-			const totalSupply = tokenInfo.info?.supply ?? token.supply ?? 0n;
+			const totalSupply = readAccountSupply(tokenInfo.info) ?? token.supply ?? 0n;
 			const balances = tokenInfo.balances ?? [];
 
 			// Find the token's own balance (unallocated tokens)
@@ -346,7 +346,7 @@ const Developer: React.FC<DeveloperProps> = ({
 			};
 
 			// Determine access mode based on default permissions
-			const hasDefaultAccess = tokenInfo.info.defaultPermission?.base.flags?.includes('ACCESS');
+			const hasDefaultAccess = (readAccountDefaultPermissionFlags(tokenInfo.info) ?? []).includes('ACCESS');
 			const accessMode = hasDefaultAccess ? 'public' : 'private';
 
 			const [blockedAccountsResult, accountsWithAccessResult, adminCountResult] = await Promise.allSettled([
@@ -1754,7 +1754,7 @@ const Developer: React.FC<DeveloperProps> = ({
 
 				if (!withHistory) {
 					const state = await client.state({ account: tokenAccount });
-					const totalSupply = state.info?.supply ?? selectedToken.supply ?? 0n;
+					const totalSupply = readAccountSupply(state.info) ?? selectedToken.supply ?? 0n;
 					const balances = state.balances ?? [];
 
 					let distributedFromBalances = 0n;

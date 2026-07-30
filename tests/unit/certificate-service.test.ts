@@ -91,12 +91,13 @@ describe('Certificate Service', () => {
 		it('fetches and normalizes certificates', async () => {
 			// Must use the MockCertificate class so instanceof check passes
 			const MockCertClass = KeetaNet.lib.Utils.Certificate.Certificate;
+			// notBefore/notAfter are ISO strings in the SDK, not Date instances.
 			// @ts-expect-error - Partial mock for testing
 			const mockCert: InstanceType<typeof KeetaNet.lib.Utils.Certificate.Certificate> = new MockCertClass({
 				issuer: 'CN=Issuer',
 				subject: 'CN=User',
-				notBefore: new Date(),
-				notAfter: new Date()
+				notBefore: new Date().toISOString(),
+				notAfter: new Date().toISOString()
 			});
 
 			// @ts-expect-error - Partial mock for testing

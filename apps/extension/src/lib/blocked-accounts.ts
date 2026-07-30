@@ -5,6 +5,7 @@ import { Schema, Either } from 'effect';
 
 import { NetworkErrorHandler, retryNetworkOperation } from './network-error-handler';
 import { secureLogger } from './secure-logger';
+import { readAclAccountPrincipal } from '@keetanetwork/wallet-core';
 
 type KeetaAccount = InstanceType<typeof KeetaNet.lib.Account>;
 type PublishBuilderResult = Awaited<ReturnType<KeetaNet.UserClient['publishBuilder']>>;
@@ -271,10 +272,13 @@ export async function isAccountBlocked(
 		);
 
 		// Check if the target account has ACCESS permission
-		const hasAccess = acls.some(acl =>
-			acl.principal.publicKeyString.get() === targetAccount.publicKeyString.get() &&
-      acl.permissions.base.flags?.includes('ACCESS')
-		);
+		// Certificate ACL rows have no single principal address, so only
+		// account-principal rows can be matched against targetAccount.
+		const hasAccess = acls.some((acl) => {
+			const principal = readAclAccountPrincipal(acl);
+			return (principal?.publicKeyString.get() === targetAccount.publicKeyString.get() &&
+				(acl.permissions.base.flags?.includes('ACCESS') ?? false));
+		});
 
 		// If no ACCESS permission found, the account is blocked
 		const isBlocked = !hasAccess;
@@ -312,10 +316,17 @@ export async function getBlockedAccountsFromSDK(
 		// Filter accounts that don't have ACCESS permission
 		const blockedAccounts = acls
 			.filter(acl => !acl.permissions.base.flags?.includes('ACCESS'))
-			.map(acl => ({
-				account: acl.principal.publicKeyString.get(),
-				permissions: acl.permissions.base.flags || []
-			}));
+			.flatMap(acl => {
+				const principal = readAclAccountPrincipal(acl);
+				if (principal === undefined) {
+					return ([]);
+				}
+
+				return ([{
+					account: principal.publicKeyString.get(),
+					permissions: acl.permissions.base.flags || []
+				}]);
+			});
 
 		secureLogger.debug('Listed blocked accounts', { count: blockedAccounts.length });
 		return(blockedAccounts);
@@ -351,10 +362,17 @@ export async function getAccountsWithAccess(
 		// Filter accounts that have ACCESS permission
 		const accountsWithAccess = acls
 			.filter(acl => acl.permissions.base.flags?.includes('ACCESS'))
-			.map(acl => ({
-				account: acl.principal.publicKeyString.get(),
-				permissions: acl.permissions.base.flags || []
-			}));
+			.flatMap(acl => {
+				const principal = readAclAccountPrincipal(acl);
+				if (principal === undefined) {
+					return ([]);
+				}
+
+				return ([{
+					account: principal.publicKeyString.get(),
+					permissions: acl.permissions.base.flags || []
+				}]);
+			});
 
 		secureLogger.debug('Listed accounts with access for token', {
 			count: accountsWithAccess.length

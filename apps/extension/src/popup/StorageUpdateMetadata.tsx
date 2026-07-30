@@ -5,6 +5,7 @@ import { Banner, Button, Input, Textarea } from '@keythings/extension-ui';
 import ActionButton from './components/ActionButton';
 import { Schema, Either, ParseResult } from 'effect';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
+import { readAccountDefaultPermissionFlags } from '@keetanetwork/wallet-core';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import { ensureDefaultPermission, toOptionalBaseFlagNames } from '../lib/permissions-utils';
@@ -204,31 +205,12 @@ export const StorageUpdateMetadata: React.FC<StorageUpdateMetadataProps> = ({ st
 			const storageAccount = KeetaNet.lib.Account.fromPublicKeyString(storageAddress);
 			const state = await client.state({ account: storageAccount });
 
-			const currentInfo = state.info ?? {};
+			// Deliberately left undefined when the account has no decodable default
+			// permission: ensureDefaultPermission falls back to granting ACCESS in
+			// that case, whereas an empty array would revoke it.
+			const flags = readAccountDefaultPermissionFlags(state.info);
 
-			// Handle both encoded and decoded permission formats
-			let flags: string[] | undefined;
-			if (currentInfo.defaultPermission) {
-				if (typeof currentInfo.defaultPermission === 'object' && 'base' in currentInfo.defaultPermission) {
-					const base = (currentInfo.defaultPermission as { base?: { flags?: string[] }}).base;
-					flags = Array.isArray(base?.flags) ? base.flags : undefined;
-				} else if (Array.isArray(currentInfo.defaultPermission)) {
-					// Encoded format - decode it
-					const encoded = currentInfo.defaultPermission as string[];
-					if (encoded.length >= 1 && typeof encoded[0] === 'string') {
-						const hexVal = encoded[0].startsWith('0x') ? encoded[0] : `0x${encoded[0]}`;
-						const bitmask = parseInt(hexVal, 16);
-						flags = [];
-						if ((bitmask & 0x1) !== 0) flags.push('ACCESS');
-						if ((bitmask & 0x200) !== 0) flags.push('STORAGE_CAN_HOLD');
-						if ((bitmask & 0x400) !== 0) flags.push('STORAGE_DEPOSIT');
-					}
-				}
-			}
-
-			const defaultPerm = ensureDefaultPermission(
-				Array.isArray(flags) ? flags : undefined
-			);
+			const defaultPerm = ensureDefaultPermission(flags);
 
 			// Normalize name to UPPER_SNAKE_CASE format required by SDK for actual account name
 			const displayMixedName = validation.right.name ?? name ?? '';

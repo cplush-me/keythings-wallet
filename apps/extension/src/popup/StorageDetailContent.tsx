@@ -11,6 +11,7 @@ import { Skeleton } from '@keythings/extension-ui';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
+import { readAccountDefaultPermissionFlags } from '@keetanetwork/wallet-core';
 import { safeParseJsonSimple } from '~/lib/safe-json';
 import { getBlockedAccountsFromSDK } from '~/lib/blocked-accounts';
 
@@ -53,34 +54,13 @@ export const StorageDetailContent: React.FC<StorageDetailContentProps> = ({ stor
 			// 1. Fetch Basic Info & Access Control
 			const state = await client.state({ account: storageAccount });
 
-			secureLogger.info('StorageDetailContent: Raw state from SDK', {
+			const info = state.info;
+			const flags = readAccountDefaultPermissionFlags(info) ?? [];
+
+			secureLogger.info('StorageDetailContent: Loaded storage account state', {
 				storageAddress,
-				infoKeys: state.info ? Object.keys(state.info) : [],
-				defaultPermission: state.info?.defaultPermission,
-				defaultPermissionType: typeof state.info?.defaultPermission
+				flags
 			});
-
-			const info = state.info ?? {};
-
-			// Handle both decoded and encoded permission formats
-			let flags: string[] = [];
-
-			if (info.defaultPermission) {
-				if (typeof info.defaultPermission === 'object' && 'base' in info.defaultPermission) {
-					const base = (info.defaultPermission as { base?: { flags?: string[] }}).base;
-					flags = Array.isArray(base?.flags) ? base.flags : [];
-				} else if (Array.isArray(info.defaultPermission)) {
-					const encoded = info.defaultPermission as string[];
-					if (encoded.length >= 1 && typeof encoded[0] === 'string') {
-						const hexVal = encoded[0].startsWith('0x') ? encoded[0] : `0x${encoded[0]}`;
-						const bitmask = parseInt(hexVal, 16);
-
-						if ((bitmask & 0x1) !== 0) flags.push('ACCESS');
-						if ((bitmask & 0x200) !== 0) flags.push('STORAGE_CAN_HOLD');
-						if ((bitmask & 0x400) !== 0) flags.push('STORAGE_DEPOSIT');
-					}
-				}
-			}
 
 			// 2. Fetch Blocked Accounts
 			let blockedCount = 0;

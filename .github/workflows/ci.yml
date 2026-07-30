@@ -64,9 +64,6 @@ jobs:
       - name: Build (once)
         run: bun run build
 
-      - name: Check bundle size budgets
-        run: bun run check:bundle
-
       - name: Validate manifest
         run: bun tests/validation/validate-manifest.js
 

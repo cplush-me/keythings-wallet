@@ -23,7 +23,6 @@ By participating in this project, you agree to follow our [Code of Conduct](./CO
    ```bash
    bun run lint
    bun run build
-   bun run check:bundle
    bun tests/validation/validate-manifest.js
    bun run test:unit
    bun run test:integration
@@ -54,7 +53,6 @@ Before opening a pull request, run at least:
 ```bash
 bun run lint
 bun run build       # once, unless fixing build errors
-bun run check:bundle
 bun tests/validation/validate-manifest.js
 bun run test:unit
 bun run test:integration

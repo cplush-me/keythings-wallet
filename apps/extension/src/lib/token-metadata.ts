@@ -2,6 +2,7 @@ import type * as KeetaNet from '~/lib/platform/keetanet-client';
 import { assertCanUpdateTokenInfo } from './token-permissions';
 import { assertSignerAccount, type TokenAddress } from './keeta-account-types';
 import { extractPublishIdentifier } from './token-access-control';
+import { readAccountDefaultPermission } from '@keetanetwork/wallet-core';
 import { secureLogger } from './secure-logger';
 import {
 	applyBuilderPlan,
@@ -85,7 +86,7 @@ export async function updateTokenInfo(params: {
 	}
 
 	const previousMetadataBase64 = accountState?.info?.metadata ?? null;
-	const previousDefaultPermInput = accountState?.info?.defaultPermission ?? undefined;
+	const previousDefaultPermInput = readAccountDefaultPermission(accountState?.info);
 
 	const bundle = buildTokenUpdateInfoBundle({
 		tokenAddress: token.publicKeyString.get(),
