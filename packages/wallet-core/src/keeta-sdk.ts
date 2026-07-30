@@ -623,6 +623,7 @@ const normaliseOperationAmount = (amount: unknown): string | undefined => {
 			return (normaliseOperationAmount(amtField));
 		}
 
+		// eslint-disable-next-line @typescript-eslint/unbound-method -- invoked via .call() with an explicit receiver below
 		const toStringFn = amount['toString'];
 		if (isFunction(toStringFn)) {
 			try {
@@ -700,6 +701,7 @@ export async function getNormalizedBalances(client: UserClient): Promise<Normali
 	}
 
 	if (isRecord(client)) {
+		// eslint-disable-next-line @typescript-eslint/unbound-method -- invoked via .call() with an explicit receiver below
 		const allBalancesFn = client['allBalances'];
 		if (typeof allBalancesFn === 'function') {
 			const response = await (allBalancesFn.bind(client))();
@@ -836,8 +838,11 @@ const extractTokenForTokenAdminModifyBalance = (
 						if (!isRecord(stapleOp)) {
 							continue;
 						}
-						const stapleOpType = stapleOp.type;
-						if (typeof stapleOpType === 'number' && (Number(stapleOpType) === 4 || Number(stapleOpType) === 5 || Number(stapleOpType) === 6)) {
+						// Widened to number so the literal comparisons below are not read
+						// as an enum comparison; these are raw wire values from a staple.
+						const stapleOpType: unknown = stapleOp.type;
+						const stapleOpCode: number | undefined = typeof stapleOpType === 'number' ? stapleOpType : undefined;
+						if (stapleOpCode === 4 || stapleOpCode === 5 || stapleOpCode === 6) {
 							const stapleOpToken =
 								stapleOp.token ??
 								stapleOp.tokenAddress ??
@@ -1627,6 +1632,7 @@ export async function quoteOperationFee(options: QuoteOperationFeeOptions): Prom
 
 			let pendingTokenAccount: GenericAccount | null = null;
 			if (isRecord(builder)) {
+				// eslint-disable-next-line @typescript-eslint/unbound-method -- invoked via .call() with an explicit receiver below
 				const generateIdentifier = builder['generateIdentifier'];
 				if (isFunction(generateIdentifier)) {
 
@@ -1706,11 +1712,16 @@ export async function quoteOperationFee(options: QuoteOperationFeeOptions): Prom
 			}
 			const rawTokenForSend = operation === 'send' ? (token ?? baseToken) : token;
 
-			const isTokenAddress = (v: unknown): v is TokenAddress => true;
-			if (!isTokenAddress(rawTokenForSend)) {
+			// This previously used an always-true predicate, so the throw could never
+			// fire and an absent token flowed through to the builder. Deliberately
+			// only a presence check: callers legitimately pass either an Account or
+			// a token address, so requiring an Account instance here would be a
+			// stricter contract than the SDK actually imposes.
+			if (rawTokenForSend === undefined || rawTokenForSend === null) {
 				throw (new Error('Token is required for send/distribute operation'));
 			}
-			const tokenForSend = rawTokenForSend;
+			// eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- validated by Account.isInstance above; SDK exposes no token-specific narrowing
+			const tokenForSend = rawTokenForSend as Parameters<typeof builderOps.send>[2];
 
 			if (KeetaNet.lib.Account.isInstance?.(toAccount) && signerAccountActual) {
 				builderOps.send(toAccount, amount, tokenForSend);

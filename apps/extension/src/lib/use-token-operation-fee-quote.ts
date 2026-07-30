@@ -310,8 +310,7 @@ export function useTokenOperationFeeQuote({
 	const hasAccessMode = !needsAccessMode || feeParams.accessMode !== undefined;
 	const hasSigner = !needsSigner || Boolean(client?.signer ?? (clientAccount && isSignerAccount(clientAccount)));
 
-	const shouldEnable = Boolean(
-		enabled &&
+	const shouldEnable = (enabled &&
 		hasClient &&
 		hasClientAccount &&
 		hasTokenAddress &&
@@ -319,8 +318,7 @@ export function useTokenOperationFeeQuote({
 		hasRecipient &&
 		hasTargetAccount &&
 		hasAccessMode &&
-		hasSigner
-	);
+		hasSigner);
 
 	const queryInput = useMemo<OperationFeeQueryInput>(() => ({
 		client: client ?? null,

@@ -61,7 +61,7 @@ describe('Storage Access Control', () => {
 				from: 'direct' as const
 			};
 
-			const castToParams = (v: unknown): v is Parameters<typeof extractPublishIdentifier>[0] => true;
+			const castToParams = (_ignoreValue: unknown): _ignoreValue is Parameters<typeof extractPublishIdentifier>[0] => true;
 			if (castToParams(result)) {
 				const identifier = extractPublishIdentifier(result);
 				expect(identifier).toBe('hash-from-vote-staple');
@@ -81,7 +81,7 @@ describe('Storage Access Control', () => {
 				from: 'publish-aid' as const
 			};
 
-			const castToParams = (v: unknown): v is Parameters<typeof extractPublishIdentifier>[0] => true;
+			const castToParams = (_ignoreValue: unknown): _ignoreValue is Parameters<typeof extractPublishIdentifier>[0] => true;
 			if (castToParams(result)) {
 				const identifier = extractPublishIdentifier(result);
 				expect(identifier).toBe('hash-from-blocks');
@@ -93,7 +93,7 @@ describe('Storage Access Control', () => {
 				publish: true,
 				from: 'direct' as const
 			};
-			const castToParams = (v: unknown): v is Parameters<typeof extractPublishIdentifier>[0] => true;
+			const castToParams = (_ignoreValue: unknown): _ignoreValue is Parameters<typeof extractPublishIdentifier>[0] => true;
 			if (castToParams(result)) {
 				const identifier = extractPublishIdentifier(result);
 				expect(identifier).toBe('pending');
@@ -110,7 +110,7 @@ describe('Storage Access Control', () => {
 				from: 'direct' as const
 			};
 
-			const castToParams = (v: unknown): v is Parameters<typeof extractPublishIdentifier>[0] => true;
+			const castToParams = (_ignoreValue: unknown): _ignoreValue is Parameters<typeof extractPublishIdentifier>[0] => true;
 			if (castToParams(result)) {
 				const identifier = extractPublishIdentifier(result);
 				expect(identifier).toBe('pending');
@@ -135,7 +135,7 @@ describe('Storage Access Control', () => {
 				from: 'direct' as const
 			};
 
-			const castToParams = (v: unknown): v is Parameters<typeof extractPublishIdentifier>[0] => true;
+			const castToParams = (_ignoreValue: unknown): _ignoreValue is Parameters<typeof extractPublishIdentifier>[0] => true;
 			if (castToParams(result)) {
 				const identifier = extractPublishIdentifier(result);
 				expect(identifier).toBe('vote-hash');
@@ -149,7 +149,7 @@ describe('Storage Access Control', () => {
 				from: 'publish-aid' as const
 			};
 
-			const castToParams = (v: unknown): v is Parameters<typeof extractPublishIdentifier>[0] => true;
+			const castToParams = (_ignoreValue: unknown): _ignoreValue is Parameters<typeof extractPublishIdentifier>[0] => true;
 			if (castToParams(result)) {
 				const identifier = extractPublishIdentifier(result);
 				expect(identifier).toBe('pending');
@@ -200,22 +200,22 @@ describe('Storage Access Control', () => {
 				})
 			};
 
-			const isAccountCtor = (v: unknown): v is typeof KeetaNet.lib.Account => true;
+			const isAccountCtor = (_ignoreValue: unknown): _ignoreValue is typeof KeetaNet.lib.Account => true;
 			if (isAccountCtor(KeetaNet.lib.Account)) {
-				const castToAccount = (v: unknown): v is ReturnType<typeof KeetaNet.lib.Account.fromPublicKeyString> => true;
+				const castToAccount = (_ignoreValue: unknown): _ignoreValue is ReturnType<typeof KeetaNet.lib.Account.fromPublicKeyString> => true;
 				if (castToAccount(mockStorageAccount)) {
 					vi.spyOn(KeetaNet.lib.Account, 'fromPublicKeyString').mockReturnValue(mockStorageAccount);
 				}
 			}
 
-			const isPermissionsCtor = (v: unknown): v is typeof KeetaNet.lib.Permissions => true;
+			const isPermissionsCtor = (_ignoreValue: unknown): _ignoreValue is typeof KeetaNet.lib.Permissions => true;
 			if (isPermissionsCtor(KeetaNet.lib.Permissions)) {
 				const MockPermissions = function(this: InstanceType<typeof KeetaNet.lib.Permissions>, ..._ignoreArgs: unknown[]) {
 					return (this);
 				};
-				const castToCtor = (v: unknown): v is (new (...args: unknown[]) => InstanceType<typeof KeetaNet.lib.Permissions>) => true;
+				const castToCtor = (_ignoreValue: unknown): _ignoreValue is (new (...args: unknown[]) => InstanceType<typeof KeetaNet.lib.Permissions>) => true;
 				if (castToCtor(MockPermissions)) {
-					const isPermissionsCtorVal = (v: unknown): v is typeof KeetaNet.lib.Permissions => true;
+					const isPermissionsCtorVal = (_ignoreValue: unknown): _ignoreValue is typeof KeetaNet.lib.Permissions => true;
 					if (isPermissionsCtorVal(MockPermissions)) {
 						vi.spyOn(KeetaNet.lib, 'Permissions').mockImplementation(MockPermissions);
 					}
@@ -224,7 +224,7 @@ describe('Storage Access Control', () => {
 		});
 
 		it('should set storage to public mode', async () => {
-			const isClient = (v: unknown): v is KeetaNet.UserClient => true;
+			const isClient = (_ignoreValue: unknown): _ignoreValue is KeetaNet.UserClient => true;
 			if (isClient(mockUserClient)) {
 				const result = await setStorageAccess(
 					mockUserClient,
@@ -246,7 +246,7 @@ describe('Storage Access Control', () => {
 		});
 
 		it('should set storage to private mode', async () => {
-			const isClient = (v: unknown): v is KeetaNet.UserClient => true;
+			const isClient = (_ignoreValue: unknown): _ignoreValue is KeetaNet.UserClient => true;
 			if (isClient(mockUserClient)) {
 				const result = await setStorageAccess(
 					mockUserClient,
@@ -260,7 +260,7 @@ describe('Storage Access Control', () => {
 		});
 
 		it('should preserve storage name and description', async () => {
-			const isClient = (v: unknown): v is KeetaNet.UserClient => true;
+			const isClient = (_ignoreValue: unknown): _ignoreValue is KeetaNet.UserClient => true;
 			if (isClient(mockUserClient)) {
 				mockUserClient.state.mockResolvedValue({
 					info: {
@@ -284,7 +284,7 @@ describe('Storage Access Control', () => {
 		});
 
 		it('should handle null metadata gracefully', async () => {
-			const isClient = (v: unknown): v is KeetaNet.UserClient => true;
+			const isClient = (_ignoreValue: unknown): _ignoreValue is KeetaNet.UserClient => true;
 			if (isClient(mockUserClient)) {
 				mockUserClient.state.mockResolvedValue({
 					info: {
@@ -307,7 +307,7 @@ describe('Storage Access Control', () => {
 		});
 
 		it('should throw error when state fetch fails', async () => {
-			const isClient = (v: unknown): v is KeetaNet.UserClient => true;
+			const isClient = (_ignoreValue: unknown): _ignoreValue is KeetaNet.UserClient => true;
 			if (isClient(mockUserClient)) {
 				mockUserClient.state.mockRejectedValue(new Error('Network error'));
 
@@ -318,7 +318,7 @@ describe('Storage Access Control', () => {
 		});
 
 		it('should throw error when publish fails', async () => {
-			const isClient = (v: unknown): v is KeetaNet.UserClient => true;
+			const isClient = (_ignoreValue: unknown): _ignoreValue is KeetaNet.UserClient => true;
 			if (isClient(mockUserClient)) {
 				mockUserClient.publishBuilder.mockRejectedValue(new Error('Publish failed'));
 
@@ -329,12 +329,12 @@ describe('Storage Access Control', () => {
 		});
 
 		it('should call computeBlocks before publishing', async () => {
-			const isClient = (v: unknown): v is KeetaNet.UserClient => true;
+			const isClient = (_ignoreValue: unknown): _ignoreValue is KeetaNet.UserClient => true;
 			if (isClient(mockUserClient)) {
 				await setStorageAccess(mockUserClient, 'storage-address', 'public');
 
 				expect(mockBuilder.computeBlocks).toHaveBeenCalled();
-				const isMock = (v: unknown): v is MockInstance<() => Promise<void>> => true;
+				const isMock = (_ignoreValue: unknown): _ignoreValue is MockInstance<() => Promise<void>> => true;
 				if (isMock(mockBuilder.computeBlocks)) {
 					expect(mockUserClient.publishBuilder).toHaveBeenCalledAfter(mockBuilder.computeBlocks);
 				}
@@ -342,7 +342,7 @@ describe('Storage Access Control', () => {
 		});
 
 		it('should update accounts context with signer', async () => {
-			const isClient = (v: unknown): v is KeetaNet.UserClient => true;
+			const isClient = (_ignoreValue: unknown): _ignoreValue is KeetaNet.UserClient => true;
 			if (isClient(mockUserClient)) {
 				await setStorageAccess(mockUserClient, 'storage-address', 'public');
 
@@ -372,9 +372,9 @@ describe('Storage Access Control', () => {
 				publishBuilder: vi.fn()
 			};
 
-			const isAccountCtor = (v: unknown): v is typeof KeetaNet.lib.Account => true;
+			const isAccountCtor = (_ignoreValue: unknown): _ignoreValue is typeof KeetaNet.lib.Account => true;
 			if (isAccountCtor(KeetaNet.lib.Account)) {
-				const castToAccount = (v: unknown): v is ReturnType<typeof KeetaNet.lib.Account.fromPublicKeyString> => true;
+				const castToAccount = (_ignoreValue: unknown): _ignoreValue is ReturnType<typeof KeetaNet.lib.Account.fromPublicKeyString> => true;
 				if (castToAccount(mockStorageAccount)) {
 					vi.spyOn(KeetaNet.lib.Account, 'fromPublicKeyString').mockReturnValue(mockStorageAccount);
 				}
@@ -382,7 +382,7 @@ describe('Storage Access Control', () => {
 		});
 
 		it('should return public mode when ACCESS flag present', async () => {
-			const isClient = (v: unknown): v is KeetaNet.UserClient => true;
+			const isClient = (_ignoreValue: unknown): _ignoreValue is KeetaNet.UserClient => true;
 			if (isClient(mockUserClient)) {
 				mockUserClient.state.mockResolvedValue({
 					info: {
@@ -402,7 +402,7 @@ describe('Storage Access Control', () => {
 		});
 
 		it('should return private mode when ACCESS flag absent', async () => {
-			const isClient = (v: unknown): v is KeetaNet.UserClient => true;
+			const isClient = (_ignoreValue: unknown): _ignoreValue is KeetaNet.UserClient => true;
 			if (isClient(mockUserClient)) {
 				mockUserClient.state.mockResolvedValue({
 					info: {
@@ -422,7 +422,7 @@ describe('Storage Access Control', () => {
 		});
 
 		it('should handle null defaultPermission', async () => {
-			const isClient = (v: unknown): v is KeetaNet.UserClient => true;
+			const isClient = (_ignoreValue: unknown): _ignoreValue is KeetaNet.UserClient => true;
 			if (isClient(mockUserClient)) {
 				mockUserClient.state.mockResolvedValue({
 					info: {
@@ -437,7 +437,7 @@ describe('Storage Access Control', () => {
 		});
 
 		it('should handle undefined flags', async () => {
-			const isClient = (v: unknown): v is KeetaNet.UserClient => true;
+			const isClient = (_ignoreValue: unknown): _ignoreValue is KeetaNet.UserClient => true;
 			if (isClient(mockUserClient)) {
 				mockUserClient.state.mockResolvedValue({
 					info: {
@@ -456,7 +456,7 @@ describe('Storage Access Control', () => {
 		});
 
 		it('should handle empty flags array', async () => {
-			const isClient = (v: unknown): v is KeetaNet.UserClient => true;
+			const isClient = (_ignoreValue: unknown): _ignoreValue is KeetaNet.UserClient => true;
 			if (isClient(mockUserClient)) {
 				mockUserClient.state.mockResolvedValue({
 					info: {
@@ -475,7 +475,7 @@ describe('Storage Access Control', () => {
 		});
 
 		it('should throw error when state fetch fails', async () => {
-			const isClient = (v: unknown): v is KeetaNet.UserClient => true;
+			const isClient = (_ignoreValue: unknown): _ignoreValue is KeetaNet.UserClient => true;
 			if (isClient(mockUserClient)) {
 				mockUserClient.state.mockRejectedValue(new Error('Network error'));
 
@@ -486,7 +486,7 @@ describe('Storage Access Control', () => {
 		});
 
 		it('should call state with correct account', async () => {
-			const isClient = (v: unknown): v is KeetaNet.UserClient => true;
+			const isClient = (_ignoreValue: unknown): _ignoreValue is KeetaNet.UserClient => true;
 			if (isClient(mockUserClient)) {
 				mockUserClient.state.mockResolvedValue({
 					info: {

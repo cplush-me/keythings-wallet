@@ -270,7 +270,7 @@ describe('ui-security: createSanitizedChangeHandler', () => {
 			target: { value: '<script>alert(1)</script>' }
 		};
 
-		const isReactChangeEvent = (v: unknown): v is Parameters<typeof handler>[0] => true;
+		const isReactChangeEvent = (_ignoreValue: unknown): _ignoreValue is Parameters<typeof handler>[0] => true;
 
 		if (isReactChangeEvent(event)) {
 			handler(event);
@@ -295,7 +295,7 @@ describe('ui-security: createSanitizedChangeHandler', () => {
 			target: { value: 'alice<script>' }
 		};
 
-		const isReactChangeEvent = (v: unknown): v is Parameters<typeof handler>[0] => true;
+		const isReactChangeEvent = (_ignoreValue: unknown): _ignoreValue is Parameters<typeof handler>[0] => true;
 
 		if (isReactChangeEvent(event)) {
 			handler(event);

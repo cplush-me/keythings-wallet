@@ -134,7 +134,7 @@ describe('WalletProviderHandler RPC methods', () => {
 		});
 
 		const mod = await import('../../apps/extension/src/background/wallet-provider-handler');
-		const isHandler = (v: unknown): v is Handler => true;
+		const isHandler = (_ignoreValue: unknown): _ignoreValue is Handler => true;
 		if (isHandler(mod.walletProviderHandler)) {
 			handler = mod.walletProviderHandler;
 		}
@@ -152,7 +152,7 @@ describe('WalletProviderHandler RPC methods', () => {
 			}>;
 		}
 
-		const isHandlerAny = (v: unknown): v is HandlerAny => true;
+		const isHandlerAny = (_ignoreValue: unknown): _ignoreValue is HandlerAny => true;
 		if (isHandlerAny(handler)) {
 			const handlerAny = handler;
 

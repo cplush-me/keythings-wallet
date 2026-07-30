@@ -293,8 +293,7 @@ export const getDefaultResolverTokens = async (
 	// Check cache validity
 	const now = Date.now();
 	if (
-		defaultResolverCache &&
-		defaultResolverCache.network === network &&
+		defaultResolverCache?.network === network &&
 		now - defaultResolverCache.fetchedAt < DEFAULT_RESOLVER_CACHE_TTL_MS
 	) {
 		return (defaultResolverCache.tokens);

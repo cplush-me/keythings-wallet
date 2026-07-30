@@ -204,7 +204,7 @@ describe('Keeta Amount Utils', () => {
 		// Mock global atob/btoa behavior or assume jsdom polyfills it (Vitest jsdom env does)
 		it('returns empty for invalid type', () => {
 			const icon = { type: 'badge' };
-			const isIcon = (v: unknown): v is Parameters<typeof getTokenIconDataUrl>[0] => true;
+			const isIcon = (_ignoreValue: unknown): _ignoreValue is Parameters<typeof getTokenIconDataUrl>[0] => true;
 			if (isIcon(icon)) {
 				expect(getTokenIconDataUrl(icon)).toBe('');
 			}
@@ -213,7 +213,7 @@ describe('Keeta Amount Utils', () => {
 		it('handles svg icon', () => {
 			const svg = '<svg>content</svg>';
 			const icon = { type: 'image', svg, mimeType: 'image/svg+xml' };
-			const isIcon = (v: unknown): v is Parameters<typeof getTokenIconDataUrl>[0] => true;
+			const isIcon = (_ignoreValue: unknown): _ignoreValue is Parameters<typeof getTokenIconDataUrl>[0] => true;
 			if (isIcon(icon)) {
 				expect(getTokenIconDataUrl(icon)).toContain('data:image/svg+xml;base64,');
 			}
@@ -222,7 +222,7 @@ describe('Keeta Amount Utils', () => {
 		it('sanitizes unsafe svg', () => {
 			const unsafeSvg = '<svg><script>alert(1)</script></svg>';
 			const icon = { type: 'image', svg: unsafeSvg, mimeType: 'image/svg+xml' };
-			const isIcon = (v: unknown): v is Parameters<typeof getTokenIconDataUrl>[0] => true;
+			const isIcon = (_ignoreValue: unknown): _ignoreValue is Parameters<typeof getTokenIconDataUrl>[0] => true;
 			if (isIcon(icon)) {
 				expect(getTokenIconDataUrl(icon)).toBe('');
 			}

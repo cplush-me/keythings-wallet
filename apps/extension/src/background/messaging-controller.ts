@@ -325,7 +325,7 @@ export const deleteMessageEffect = (txHash: string) =>
 						message.participantAddress
 					];
 					const conversation = await db.conversationCache.get(conversationKey);
-					if (conversation && conversation.lastTimestamp === message.timestamp) {
+					if (conversation?.lastTimestamp === message.timestamp) {
 						await db.conversationCache.update(conversationKey, {
 							lastMessage: hiddenPayload
 						});

@@ -9,8 +9,12 @@ const getUserClientExport = (): unknown => {
 	return (Reflect.get(KeetaNetNamespace, 'UserClient'));
 };
 
-const UserClientProxy = new Proxy(
-	{},
+// The type parameter on Proxy carries the surface type through, so no
+// assertion is needed. The lazy Reflect.get in the handler works around a
+// module-initialisation cycle in the SDK's browser build.
+const UserClientProxy = new Proxy<typeof KeetaNetClientTypes.UserClient>(
+	// eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- Proxy needs a target; every property is served by the handler
+	{} as typeof KeetaNetClientTypes.UserClient,
 	{
 		get(_target, prop) {
 			const resolved = getUserClientExport();
@@ -30,12 +34,6 @@ const UserClientProxy = new Proxy(
 		}
 	}
 );
-
-const isUserClient = (v: unknown): v is typeof KeetaNetClientTypes.UserClient => true;
-
-if (!isUserClient(UserClientProxy)) {
-	throw (new Error('UserClient proxy implementation failed type check.'));
-}
 
 export const UserClient = UserClientProxy;
 

@@ -37,8 +37,8 @@ const deleteChromeGlobal = () => {
 const setupChrome = () => {
 	const mockWindow = { id: 1 };
 	const mockTab = { id: 1 };
-	const isWindow = (v: unknown): v is chrome.windows.Window => true;
-	const isTab = (v: unknown): v is chrome.tabs.Tab => true;
+	const isWindow = (_ignoreValue: unknown): _ignoreValue is chrome.windows.Window => true;
+	const isTab = (_ignoreValue: unknown): _ignoreValue is chrome.tabs.Tab => true;
 	if (!isWindow(mockWindow) || !isTab(mockTab)) { throw (new Error('Unreachable')); }
 
 	vi.stubGlobal('chrome', {
@@ -115,7 +115,7 @@ const makeSender = (origin: string, url: string): chrome.runtime.MessageSender =
 		frameId: 0,
 		tlsChannelId: 'id'
 	};
-	const isSender = (v: unknown): v is chrome.runtime.MessageSender => true;
+	const isSender = (_ignoreValue: unknown): _ignoreValue is chrome.runtime.MessageSender => true;
 	if (isSender(sender)) {
 		return (sender);
 	}
@@ -167,7 +167,7 @@ describe('WalletProviderHandler origin allowlist enforcement', () => {
 		setupChrome();
 
 		const mod = await import('~/background/wallet-provider-handler');
-		const isHandler = (v: unknown): v is Handler => true;
+		const isHandler = (_ignoreValue: unknown): _ignoreValue is Handler => true;
 		if (isHandler(mod.walletProviderHandler)) {
 			handler = mod.walletProviderHandler;
 		}

@@ -25,7 +25,7 @@ interface MutableDappRequestStore {
 
 const inMemoryPendingRequests = new Map<string, PendingDappRequest>();
 
-const isMutableStore = (v: unknown): v is MutableDappRequestStore => true;
+const isMutableStore = (_ignoreValue: unknown): _ignoreValue is MutableDappRequestStore => true;
 
 if (isMutableStore(dappRequestStore)) {
 	dappRequestStore.initialize = async () => {
@@ -68,7 +68,7 @@ const recordFinding = (finding: SecurityFinding) => {
 };
 
 const makeSender = (chromeRuntimeId: string): chrome.runtime.MessageSender => {
-	const isSender = (v: unknown): v is chrome.runtime.MessageSender => true;
+	const isSender = (_ignoreValue: unknown): _ignoreValue is chrome.runtime.MessageSender => true;
 	const sender = {
 		id: chromeRuntimeId,
 		origin: ORIGIN,
@@ -128,7 +128,7 @@ const sendRpc = async (handler: Handler, method: string, params: unknown[]): Pro
 	});
 
 	if (envelope && typeof envelope === 'object') {
-		const isRpcEnvelope = (v: unknown): v is RpcEnvelope => true;
+		const isRpcEnvelope = (_ignoreValue: unknown): _ignoreValue is RpcEnvelope => true;
 		if (isRpcEnvelope(envelope)) {
 			const candidate = envelope;
 
@@ -297,8 +297,8 @@ async function runBuilderApprovalEnforcementTest(handler: Handler): Promise<void
 
 async function main(): Promise<void> {
 	// Minimal chrome runtime scaffolding to allow walletProviderHandler to initialise
-	const isWindow = (v: unknown): v is chrome.windows.Window => true;
-	const isTab = (v: unknown): v is chrome.tabs.Tab => true;
+	const isWindow = (_ignoreValue: unknown): _ignoreValue is chrome.windows.Window => true;
+	const isTab = (_ignoreValue: unknown): _ignoreValue is chrome.tabs.Tab => true;
 	const mockWindow = {};
 	const mockTab = {};
 	if (!isWindow(mockWindow) || !isTab(mockTab)) { throw (new Error('Unreachable')); }
@@ -334,13 +334,13 @@ async function main(): Promise<void> {
 		}
 	};
 
-	const isChrome = (v: unknown): v is typeof chrome => true;
+	const isChrome = (_ignoreValue: unknown): _ignoreValue is typeof chrome => true;
 	if (isChrome(mockChrome)) {
 		Reflect.set(globalThis, 'chrome', mockChrome);
 	}
 
 	const { walletProviderHandler } = await import('../../../apps/extension/src/background/wallet-provider-handler');
-	const isHandler = (v: unknown): v is Handler => true;
+	const isHandler = (_ignoreValue: unknown): _ignoreValue is Handler => true;
 
 	if (isHandler(walletProviderHandler)) {
 		const handler = walletProviderHandler;

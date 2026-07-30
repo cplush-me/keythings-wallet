@@ -184,9 +184,7 @@ const fetchKtaPriceWithCache: Effect.Effect<{ price: number; change24h: number }
 			return ({ price: cachedPrice.price, change24h: cachedPrice.change24h });
 		}
 
-		if (!fetchInProgress) {
-			fetchInProgress = fetchKtaPriceFromApi;
-		}
+		fetchInProgress ??= fetchKtaPriceFromApi;
 
 		const result = yield* fetchInProgress;
 		fetchInProgress = null;
@@ -215,9 +213,7 @@ const fetchKtaPriceExtendedWithCache: Effect.Effect<{
 			});
 		}
 
-		if (!fetchInProgress) {
-			fetchInProgress = fetchKtaPriceFromApi;
-		}
+		fetchInProgress ??= fetchKtaPriceFromApi;
 
 		const result = yield* fetchInProgress;
 		fetchInProgress = null;

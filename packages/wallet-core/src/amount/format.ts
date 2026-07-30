@@ -22,7 +22,7 @@ export function formatTokenAmount(
 	decimalPlaces: number = 0
 ): string {
 	const safeDecimalPlaces = Math.min(Math.max(0, decimalPlaces), MAX_DECIMAL_PLACES);
-	const amount = BigInt(rawAmount);
+	const amount = rawAmount;
 
 	if (safeDecimalPlaces === 0) {
 		return (amount.toString());

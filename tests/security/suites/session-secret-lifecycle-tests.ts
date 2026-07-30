@@ -40,7 +40,7 @@ async function runLockZeroisationTest(): Promise<void> {
 		id: chrome.runtime.id,
 		url: `chrome-extension://${chrome.runtime.id}/popup.html`
 	};
-	const isSender = (v: unknown): v is chrome.runtime.MessageSender => true;
+	const isSender = (_ignoreValue: unknown): _ignoreValue is chrome.runtime.MessageSender => true;
 	if (!isSender(mockSender)) { throw (new Error('Invalid sender mock')); }
 
 	const secretsBefore = await sessionController.exportSecretsForSender(mockSender);
@@ -96,7 +96,7 @@ async function main(): Promise<void> {
 		}
 	};
 
-	const isChrome = (v: unknown): v is typeof chrome => true;
+	const isChrome = (_ignoreValue: unknown): _ignoreValue is typeof chrome => true;
 	if (isChrome(mockChrome)) {
 		Reflect.set(globalThis, 'chrome', mockChrome);
 	}
