@@ -104,6 +104,27 @@ const extensionOrigin = (() => {
 
 const HISTORY_SYNC_RATE_LIMIT_MS = 3_000;
 const MESSAGE_SYNC_RATE_LIMIT_MS = 3_000;
+
+/**
+ * Message sync is what advances conversation unread counts, but it only ran
+ * on MESSAGE_SYNC from the Inbox and Conversation pages — the pages that mark
+ * conversations read. An incoming message therefore never raised the Inbox
+ * badge while the user sat anywhere else. Give it the same pulses history
+ * sync gets, throttled since several arrive back-to-back.
+ */
+let lastAmbientMessageSyncAt = 0;
+const AMBIENT_MESSAGE_SYNC_MIN_INTERVAL_MS = 10_000;
+
+const maybeRunAmbientMessageSync = (): void => {
+	const now = Date.now();
+	if (now - lastAmbientMessageSyncAt < AMBIENT_MESSAGE_SYNC_MIN_INTERVAL_MS) {
+		return;
+	}
+	lastAmbientMessageSyncAt = now;
+	runBackgroundMessageSync().catch(() => {
+		// Locked wallet or transient failure; the next pulse retries.
+	});
+};
 const CERTIFICATE_POLL_RATE_LIMIT_MS = 5_000;
 const historySyncRateLimitBySender = new Map<string, number>();
 const messageSyncRateLimitBySender = new Map<string, number>();
@@ -2322,6 +2343,8 @@ chrome.runtime.onMessage.addListener(
 
 			// Run sync in background
 			void syncHistory(false);
+			// New activity may include messages; keep the Inbox badge current too.
+			maybeRunAmbientMessageSync();
 
 			return (true);
 		} else if (runtimeMessage.type === 'MARK_HISTORY_SEEN') {
@@ -2401,6 +2424,10 @@ chrome.runtime.onMessage.addListener(
 			);
 			return (true);
 		} else if (runtimeMessage.type === 'MESSAGES_UNREAD_COUNT') {
+			// The popup polls this every 15s, which makes it the steady heartbeat:
+			// sync first (throttled), so the count being read can actually rise
+			// while the user is anywhere in the wallet.
+			maybeRunAmbientMessageSync();
 			void runBackgroundEffect(
 				handleMessagesUnreadCountEffect(sendResponse).pipe(
 					Effect.provide(sessionControllerLayer)
