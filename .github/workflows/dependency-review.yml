@@ -13,6 +13,10 @@ jobs:
   review:
     name: Review dependency changes
     runs-on: ubuntu-latest
+    # On a private repository this action requires GitHub Advanced Security and
+    # fails outright. It is free on public repositories, so the job activates
+    # by itself once this repository is made public.
+    if: ${{ !github.event.repository.private }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
