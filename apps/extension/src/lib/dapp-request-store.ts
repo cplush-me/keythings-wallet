@@ -80,8 +80,8 @@ class DAppRequestStore {
 		const store = transaction.objectStore(this.STORE_NAME);
 
 		await new Promise<void>((resolve, reject) => {
-			// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-			const requestPut = store.put(parsed.right as PendingDappRequest);
+
+			const requestPut = store.put(parsed.right);
 			requestPut.onsuccess = () => resolve();
 			requestPut.onerror = () => reject(requestPut.error ?? new Error('IndexedDB put failed'));
 		});

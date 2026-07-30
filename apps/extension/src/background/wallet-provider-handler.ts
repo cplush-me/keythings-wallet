@@ -2436,9 +2436,9 @@ class WalletProviderHandler {
 	private async buildBuilderPendingRequestPayload(
 		operations: { [key: string]: unknown }[]
 	): Promise<{
-			operations: PendingBuilderPublishRequest['operations'];
-			summary: PendingBuilderPublishRequest['summary'];
-		}> {
+		operations: PendingBuilderPublishRequest['operations'];
+		summary: PendingBuilderPublishRequest['summary'];
+	}> {
 		const validatedResult = Schema.decodeUnknownEither(BuilderOperationsSchema)(operations);
 		if (Either.isLeft(validatedResult)) {
 			const error = new Error(`Invalid builder operations payload: ${JSON.stringify(validatedResult.left)}`);
@@ -2701,10 +2701,10 @@ class WalletProviderHandler {
 		operations: { [key: string]: unknown }[],
 		options?: { computeBlocksAfterGenerateIdentifier?: boolean }
 	): Promise<{
-			client: UserClientInstance;
-			builder: BuilderInstance;
-			generatedAccount: AccountReferenceData | null;
-		}> {
+		client: UserClientInstance;
+		builder: BuilderInstance;
+		generatedAccount: AccountReferenceData | null;
+	}> {
 		const shouldComputeAfterGenerate = options?.computeBlocksAfterGenerateIdentifier ?? false;
 		const { client } = await this.getUserClient();
 		const builder = client.initBuilder();
@@ -7173,11 +7173,11 @@ class WalletProviderHandler {
 		value: unknown,
 		now: number
 	): {
-			map: { [key: string]: OriginPermission };
-			mutated: boolean;
-			capabilityRevocations: { origin: string; capabilities: KeetaCapability[] }[];
-			disallowedOrigins: { origin: string; capabilities: KeetaCapability[] }[];
-		} {
+		map: { [key: string]: OriginPermission };
+		mutated: boolean;
+		capabilityRevocations: { origin: string; capabilities: KeetaCapability[] }[];
+		disallowedOrigins: { origin: string; capabilities: KeetaCapability[] }[];
+	} {
 		let mutated = false;
 		const map: { [key: string]: OriginPermission } = {};
 		const capabilityRevocations: { origin: string; capabilities: KeetaCapability[] }[] = [];
@@ -7340,10 +7340,10 @@ class WalletProviderHandler {
 		value: unknown,
 		now: number
 	): {
-			grants: CapabilityGrantsMap | undefined;
-			mutated: boolean;
-			revoked: KeetaCapability[];
-		} {
+		grants: CapabilityGrantsMap | undefined;
+		mutated: boolean;
+		revoked: KeetaCapability[];
+	} {
 		if (!isObject(value)) {
 			return ({ grants: undefined, mutated: Boolean(value), revoked: [] });
 		}

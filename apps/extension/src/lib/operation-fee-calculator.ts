@@ -84,44 +84,44 @@ export async function calculateOperationFee(
 				let summary: BuilderNetworkFeeSummary | null = null;
 				const baseToken = client.baseToken;
 				if (baseToken) {
-          type TokenAddressish = {
-          	publicKeyString?: {
-          		toString?: () => string;
-          		get?: () => string;
-          	};
-          };
-          const getPublicKeyString = (token: TokenAddressish): string => {
-          	if (typeof token.publicKeyString?.toString === 'function') {
-          		return(token.publicKeyString.toString());
-          	}
-          	if (typeof token.publicKeyString?.get === 'function') {
-          		return(token.publicKeyString.get());
-          	}
-          	return('');
-          };
+					type TokenAddressish = {
+						publicKeyString?: {
+							toString?: () => string;
+							get?: () => string;
+						};
+					};
+					const getPublicKeyString = (token: TokenAddressish): string => {
+						if (typeof token.publicKeyString?.toString === 'function') {
+							return(token.publicKeyString.toString());
+						}
+						if (typeof token.publicKeyString?.get === 'function') {
+							return(token.publicKeyString.get());
+						}
+						return('');
+					};
 
-          const baseTokenAddress = getPublicKeyString(baseToken);
-          let rawMetadata: string | undefined;
-          try {
-          	const tokenState = await client.state({ account: baseToken });
-          	rawMetadata = typeof tokenState.info?.metadata === 'string' ? tokenState.info.metadata : undefined;
-          } catch {
-          	rawMetadata = undefined;
-          }
-          const processed = await processTokenMetadata(baseTokenAddress, rawMetadata, undefined, baseTokenAddress);
-          const decimalPlaces = typeof processed.decimalPlaces === 'number' && processed.decimalPlaces >= 0 ? processed.decimalPlaces : 0;
-          const fieldType: TokenFieldType = processed.fieldType || 'decimalPlaces';
-          const ticker = processed.ticker || (processed.isBaseToken ? 'KTA' : '');
-          const formatted = formatTokenAmountWithCommas(fee, decimalPlaces);
-          feeKta = `${formatted} ${ticker}`.trim();
-          summary = {
-          	amount: fee.toString(),
-          	formatted,
-          	token: baseTokenAddress || null,
-          	decimalPlaces,
-          	fieldType,
-          	ticker
-          };
+					const baseTokenAddress = getPublicKeyString(baseToken);
+					let rawMetadata: string | undefined;
+					try {
+						const tokenState = await client.state({ account: baseToken });
+						rawMetadata = typeof tokenState.info?.metadata === 'string' ? tokenState.info.metadata : undefined;
+					} catch {
+						rawMetadata = undefined;
+					}
+					const processed = await processTokenMetadata(baseTokenAddress, rawMetadata, undefined, baseTokenAddress);
+					const decimalPlaces = typeof processed.decimalPlaces === 'number' && processed.decimalPlaces >= 0 ? processed.decimalPlaces : 0;
+					const fieldType: TokenFieldType = processed.fieldType || 'decimalPlaces';
+					const ticker = processed.ticker || (processed.isBaseToken ? 'KTA' : '');
+					const formatted = formatTokenAmountWithCommas(fee, decimalPlaces);
+					feeKta = `${formatted} ${ticker}`.trim();
+					summary = {
+						amount: fee.toString(),
+						formatted,
+						token: baseTokenAddress || null,
+						decimalPlaces,
+						fieldType,
+						ticker
+					};
 				} else {
 					feeKta = fee.toString();
 				}

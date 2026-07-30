@@ -7,7 +7,7 @@ const { Resolver } = lib;
 
 const RESOLVER_ADDRESS = 'keeta_athqkb6yw6h2e436xxaakuy4bctrqkqfctvy5xsp3ugvb3avv56zruxjcxauq';
 const RESOLVER_TRADEABLE_TOKEN =
-  'keeta_ao7nitutebhm2pkrfbtniepivaw324hecyb43wsxts5rrhi2p5ckgof37racm';
+	'keeta_ao7nitutebhm2pkrfbtniepivaw324hecyb43wsxts5rrhi2p5ckgof37racm';
 
 async function main() {
 	const networkEnv = process.env.KEETA_NETWORK === 'main' ? 'main' : 'test';
@@ -57,12 +57,12 @@ async function main() {
 	async function testListPossibleConversions(from, label) {
 		console.log(`\n=== listPossibleConversions from ${label} ===`);
 		const fromDisplay =
-      from &&
+			from &&
       typeof from === 'object' &&
       from.publicKeyString &&
       typeof from.publicKeyString.get === 'function'
-      	? from.publicKeyString.get()
-      	: String(from);
+				? from.publicKeyString.get()
+				: String(from);
 		console.log(`[fx-resolver-test] from = ${fromDisplay}`);
 		try {
 			const result = await fxClient.listPossibleConversions({ from });

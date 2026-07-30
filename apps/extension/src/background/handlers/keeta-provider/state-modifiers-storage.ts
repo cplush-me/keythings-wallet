@@ -1,11 +1,11 @@
 /* eslint-disable @typescript-eslint/array-type, @typescript-eslint/consistent-indexed-object-style, @typescript-eslint/no-base-to-string */
 import { Effect, Data, Schema, Either } from 'effect'
 import { applyBuilderPlanAsync, buildStorageCreateBundle } from '@keetanetwork/wallet-core'
-import type { SessionControllerService } from '~/background/session-controller-effect'
-import { getSessionStateEffect, sessionControllerLayer } from '~/background/session-controller-effect'
-import { runBackgroundEffect } from '~/background/effect-runtime'
-import { userClientRegistry, type UserClientContext } from '~/background/user-client-registry'
-import { normalizeAccountPublicKey } from '~/lib/public-key-utils'
+import type { SessionControllerService } from '../../session-controller-effect'
+import { getSessionStateEffect, sessionControllerLayer } from '../../session-controller-effect'
+import { runBackgroundEffect } from '../../effect-runtime'
+import { userClientRegistry, type UserClientContext } from '../../user-client-registry'
+import { normalizeAccountPublicKey } from '../../../lib/public-key-utils'
 
 export class StorageHandlerError extends Data.TaggedError('StorageHandlerError')<{
 	operation: string
