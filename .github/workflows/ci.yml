@@ -56,6 +56,11 @@ jobs:
       - name: Lint
         run: bun run lint
 
+      # Not previously enforced, which is how 42 type errors accumulated on
+      # main despite `bun run check` being the documented pre-PR gate.
+      - name: Typecheck
+        run: bun run typecheck
+
       - name: Build (once)
         run: bun run build
 
