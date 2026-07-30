@@ -1332,3 +1332,54 @@ export const isMessageHistoryRecord = (record: HistoryRecordData): boolean => {
 
 	return (toBigIntMaybe(record.amount) === MESSAGE_TRANSFER_ATOMS);
 };
+
+/** A stable string for an unknown-typed record field (address-like or plain). */
+const stableRecordRef = (value: unknown): string => {
+	if (typeof value === 'string') {
+		return (value.toLowerCase());
+	}
+	if (value && typeof value === 'object') {
+		const pk: unknown = Reflect.get(value, 'publicKeyString');
+		if (typeof pk === 'string') {
+			return (pk.toLowerCase());
+		}
+		if (pk && typeof pk === 'object') {
+			const get: unknown = Reflect.get(pk, 'get');
+			if (typeof get === 'function') {
+				try {
+					const got: unknown = get.call(pk);
+					return (typeof got === 'string' ? got.toLowerCase() : '');
+				} catch {
+					return ('');
+				}
+			}
+		}
+	}
+	return ('');
+};
+
+/**
+ * Deduplication fingerprint for a synced history record.
+ *
+ * The record id is authoritative when present. Without one, the fallback
+ * used to be timestamp-type-amount alone — several sends in the same block
+ * share all three (block timestamps are per block, not per operation), so
+ * distinct transactions collided and the dedup pass silently dropped all
+ * but one. The block hash plus counterparty and token now separate them;
+ * records identical in every one of those fields are genuine duplicates.
+ */
+export const historyRecordFingerprint = (record: HistoryRecordData, timestamp: number): string => {
+	const recordId = typeof record.id === 'string' ? record.id.trim() : '';
+	if (recordId) {
+		return (recordId.toLowerCase());
+	}
+
+	return ([
+		String(timestamp),
+		String(record.type ?? record.operationType ?? ''),
+		String(record.amount ?? ''),
+		stableRecordRef(record.block),
+		stableRecordRef(record.to),
+		stableRecordRef(record.token ?? record.tokenAddress)
+	].join('-'));
+};
