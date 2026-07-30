@@ -64,6 +64,42 @@ type RecipientEncryptionResult =
 	| { status: 'missing' }
 	| { status: 'invalid' };
 
+export type ComposerBlocker = 'messagingOff' | 'missingKey' | 'invalidKey' | 'tooLong';
+
+/**
+ * Why the composer cannot send, or null when it can.
+ *
+ * Each of these was previously a bare `return` inside handleSend, so the send
+ * button looked live and did nothing. messagingEnabled defaults to false, which
+ * made it by far the easiest one to hit.
+ */
+export const composerBlocker = (input: {
+	readonly messagingEnabled: boolean;
+	readonly encryptionStatus: RecipientEncryptionResult['status'];
+	readonly isOverMemoLimit: boolean;
+}): ComposerBlocker | null => {
+	if (!input.messagingEnabled) {
+		return ('messagingOff');
+	}
+	if (input.encryptionStatus === 'missing') {
+		return ('missingKey');
+	}
+	if (input.encryptionStatus === 'invalid') {
+		return ('invalidKey');
+	}
+	if (input.isOverMemoLimit) {
+		return ('tooLong');
+	}
+	return (null);
+};
+
+const COMPOSER_BLOCKER_MESSAGE: Record<ComposerBlocker, I18nKey> = {
+	messagingOff: 'messaging.composer.messagingOff',
+	missingKey: 'messaging.encryption.missingKey',
+	invalidKey: 'messaging.encryption.invalidKey',
+	tooLong: 'messaging.composer.tooLong'
+};
+
 const parseRecipientEncryptionKey = (raw: string | null | undefined): RecipientEncryptionResult => {
 	if (!raw) {
 		return ({ status: 'missing' });
@@ -251,12 +287,19 @@ export const Conversation: React.FC<ConversationProps> = ({
 	);
 	const isEncryptionReady = recipientEncryption.status === 'ok';
 	const maxMemoBytes = isEncryptionReady ? ENCRYPTED_MEMO_MAX_PLAINTEXT : PLAINTEXT_MEMO_MAX_LENGTH;
-	const encryptionWarning =
-		recipientEncryption.status === 'missing'
-			? t('messaging.encryption.missingKey')
-			: recipientEncryption.status === 'invalid'
-				? t('messaging.encryption.invalidKey')
-				: null;
+	/** Set when a send is refused after the button was pressed. */
+	const [sendError, setSendError] = useState<string | null>(null);
+
+	const messageByteLength = new TextEncoder().encode(inputText).length;
+	const isOverMemoLimit = messageByteLength > maxMemoBytes;
+
+	const blocker = composerBlocker({
+		messagingEnabled,
+		encryptionStatus: recipientEncryption.status,
+		isOverMemoLimit
+	});
+	const sendBlockedReason = blocker === null ? null : t(COMPOSER_BLOCKER_MESSAGE[blocker]);
+	const composerNotice = sendError ?? sendBlockedReason;
 
 	// Normalize address for DB queries and consistency
 	const normalizedAddress = React.useMemo(() => {
@@ -583,10 +626,17 @@ export const Conversation: React.FC<ConversationProps> = ({
 	}, [handleManualRefresh, isRefreshing, isSidePanel, onHeaderActionsChange, onMinimize, onToggleViewMode]);
 
 	const handleSend = async () => {
+		setSendError(null);
+
 		if (!messagingEnabled) {
+			setSendError(t('messaging.composer.messagingOff'));
 			return;
 		}
-		if (!inputText.trim() || !normalizedAddress || !client || !account) {
+		if (!inputText.trim() || !normalizedAddress) {
+			return;
+		}
+		if (!client || !account) {
+			setSendError(t('messaging.composer.walletLocked'));
 			return;
 		}
 
@@ -599,6 +649,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 		const recipientValidation = Schema.validateEither(KeetaAddressSchema)(normalizedAddress);
 		if (Either.isLeft(recipientValidation)) {
 			secureLogger.warn('Invalid recipient address');
+			setSendError(t('messaging.composer.invalidRecipient'));
 			return;
 		}
 		const recipientAddress = recipientValidation.right;
@@ -611,8 +662,8 @@ export const Conversation: React.FC<ConversationProps> = ({
 		const maxBytes = maxMemoBytes;
 
 		if (new TextEncoder().encode(messageText).length > maxBytes) {
-			// TODO: Show UI error. For now, log and return.
 			secureLogger.warn(`Message too long (max ${maxBytes} bytes)`);
+			setSendError(t('messaging.composer.tooLong'));
 			return;
 		}
 
@@ -1121,10 +1172,10 @@ export const Conversation: React.FC<ConversationProps> = ({
 						</Button>
 					</div>
 				) : null}
-				{encryptionWarning ? (
+				{composerNotice !== null ? (
 					<div className="flex items-center gap-2 text-xs text-danger" role="status" aria-live="polite">
 						<AlertCircle size={12} />
-						<span>{encryptionWarning}</span>
+						<span>{composerNotice}</span>
 					</div>
 				) : null}
 				<form
@@ -1145,13 +1196,11 @@ export const Conversation: React.FC<ConversationProps> = ({
 						/>
 					</div>
 					{(() => {
-						const maxBytes = maxMemoBytes;
-						const byteLength = new TextEncoder().encode(inputText).length;
-						const ratio = byteLength / maxBytes;
+						const ratio = messageByteLength / maxMemoBytes;
 						const counterClass = ratio > 1 ? 'danger' : ratio > 0.8 ? 'warning' : '';
 						return (
 							<span className={`messenger-char-counter ${counterClass}`}>
-								{byteLength}/{maxBytes}
+								{messageByteLength}/{maxMemoBytes}
 							</span>
 						);
 					})()}
@@ -1159,9 +1208,10 @@ export const Conversation: React.FC<ConversationProps> = ({
 						type="submit"
 						variant="ghost"
 						size="icon"
-						disabled={sending || !inputText.trim() || !isEncryptionReady}
+						disabled={sending || !inputText.trim() || sendBlockedReason !== null}
 						className="messenger-send-btn"
-						aria-label="Send message"
+						aria-label={sendBlockedReason ?? 'Send message'}
+						title={sendBlockedReason ?? undefined}
 					>
 						<Send size={20} />
 					</Button>
