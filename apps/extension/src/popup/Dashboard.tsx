@@ -8,7 +8,8 @@ import { useTokenBalance, useTokenBalancesQuery } from '~/lib/use-token-balance'
 import { tokenSnapshotKey } from '~/lib/token-snapshot-key';
 import { useInboxUnreadCount } from '~/lib/use-inbox-unread';
 import Storage from './Storage';
-import { Button } from '@keythings/extension-ui';
+import { Button, Switch, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@keythings/extension-ui';
+import { useI18n } from '~/lib/i18n';
 
 
 const NETWORK_LABELS: Record<'test' | 'main', string> = {
@@ -51,7 +52,6 @@ import {
 	History as HistoryIcon,
 	Sparkles,
 	RefreshCw,
-	Power,
 	Loader2,
 	BadgeCheck
 } from 'lucide-react';
@@ -72,7 +72,7 @@ import type { NormalizedBalance } from '~/lib/keeta-provider';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import { secureLogger } from '~/lib/secure-logger';
 import type { WalletDefaultLayout } from '~/lib/settings';
-import { saveWalletSettings } from '~/lib/settings';
+import { getWalletSettings, saveWalletSettings } from '~/lib/settings';
 import { sanitizeAndReportInput } from '~/lib/ui-security';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION, type SlideDirection } from './hooks/useSlidingPanels';
 import ActionButton from './components/ActionButton';
@@ -370,6 +370,7 @@ export default function Dashboard() {
 		dataUpdatedAt: tokenBalancesUpdatedAt,
 		refetch: refetchTokenBalances
 	} = useTokenBalancesQuery({ enabled: activeView === 'overview' });
+	const { t } = useI18n();
 	const [showNetworkSelector, setShowNetworkSelector] = useState(false);
 	const [addContactSource, setAddContactSource] = useState<DashboardView | null>(null);
 
@@ -460,8 +461,35 @@ export default function Dashboard() {
 	const viewModeFeedbackTimeoutRef = useRef<number | null>(null);
 	const [conversationHeaderActions, setConversationHeaderActions] = useState<React.ReactNode>(null);
 	const [historyHeaderActions, setHistoryHeaderActions] = useState<React.ReactNode>(null);
-	const [messagingEnabled, setMessagingEnabled] = useState(false);
-	const [messagingSessionId, setMessagingSessionId] = useState(0);
+	// Messaging is always on; the toggle only decides whether sends need
+	// confirmation. Session id 1 so the first Inbox mount syncs immediately —
+	// previously the sync waited for the power button to bump it.
+	const messagingEnabled = true;
+	const messagingSessionId = 1;
+	const [messagingAutoSend, setMessagingAutoSend] = useState(true);
+
+	useEffect(() => {
+		let active = true;
+		getWalletSettings()
+			.then((settings) => {
+				if (active) {
+					setMessagingAutoSend(settings.messagingAutoSend);
+				}
+			})
+			.catch((error) => {
+				secureLogger.warn('[Dashboard] Failed to load messaging auto-send setting', error);
+			});
+		return () => {
+			active = false;
+		};
+	}, []);
+
+	const handleToggleAutoSend = useCallback((next: boolean) => {
+		setMessagingAutoSend(next);
+		void saveWalletSettings({ messagingAutoSend: next }).catch((error) => {
+			secureLogger.warn('[Dashboard] Failed to persist messaging auto-send setting', error);
+		});
+	}, []);
 
 	// Default Resolver supported tokens (cached)
 	const [resolverSupportedTokens, setResolverSupportedTokens] = useState<Set<string>>(new Set());
@@ -1128,22 +1156,6 @@ export default function Dashboard() {
 		};
 		goToView('receive', { direction: 'forward' });
 	}, [goToView]);
-
-	useEffect(() => () => {
-		setMessagingEnabled(false);
-	}, []);
-
-	const handleToggleMessaging = useCallback(() => {
-		setMessagingEnabled((prev) => {
-			const next = !prev;
-			logInboxDebug('Dashboard:toggleMessaging', { next });
-			if (next) {
-				setMessagingSessionId((id) => id + 1);
-				logInboxDebug('Dashboard:toggleMessaging:deferSync');
-			}
-			return next;
-		});
-	}, []);
 
 	const setConversationAndPersist = useCallback((address: string) => {
 		setSelectedConversation(address);
@@ -1853,25 +1865,24 @@ export default function Dashboard() {
 					onBack={() => goToView('overview')}
 					rightActions={(
 						<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-							<button
-								type="button"
-								onClick={handleToggleMessaging}
-								aria-pressed={messagingEnabled}
-								aria-label={messagingEnabled ? 'Disable messaging' : 'Enable messaging'}
-								style={{
-									background: 'transparent',
-									border: 'none',
-									padding: 6,
-									display: 'inline-flex',
-									alignItems: 'center',
-									justifyContent: 'center',
-									color: messagingEnabled ? '#16a34a' : '#ef4444'
-								}}
-								className="focus-visible:outline-none focus-visible:ring-0 hover:bg-transparent"
-							>
-								<Power size={18} className={messagingEnabled ? 'animate-pulse' : ''} />
-							</button>
-							{messagingEnabled && inboxSyncing ? (
+							<TooltipProvider delayDuration={200}>
+								<Tooltip>
+									<TooltipTrigger asChild>
+										<div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+											<span className="text-xs text-muted">{t('messaging.autosend.label')}</span>
+											<Switch
+												checked={messagingAutoSend}
+												onCheckedChange={handleToggleAutoSend}
+												aria-label={t('messaging.autosend.label')}
+											/>
+										</div>
+									</TooltipTrigger>
+									<TooltipContent side="bottom" className="max-w-56 text-xs">
+										{t('messaging.autosend.tooltip')}
+									</TooltipContent>
+								</Tooltip>
+							</TooltipProvider>
+							{inboxSyncing ? (
 								<Loader2 size={16} className="animate-spin text-muted-foreground" />
 							) : null}
 						</div>
@@ -1912,6 +1923,7 @@ export default function Dashboard() {
 						isSidePanel={isSidePanel}
 						messagingEnabled={messagingEnabled}
 						messagingSessionId={messagingSessionId}
+						autoSendMessages={messagingAutoSend}
 					/>
 				</PopupShellAction>
 			);
