@@ -83,18 +83,25 @@ export const manifestJson = Schema.decodeSync(ManifestSchema)({
 	],
 	web_accessible_resources: [
 		{
+			// Exactly the transitive import closure of the two page-facing entries,
+			// inpage-provider and inject-provider — nothing more. Anything listed
+			// here is fetchable by every origin in `matches` below, so this list is
+			// kept minimal rather than convenient.
+			//
+			// If a chunk is added or renamed by a build change, crxjs fails the
+			// build on the stale entry; recompute the closure rather than guessing.
+			//
+			// NOTE: validation.js is deliberately absent — Effect Schema's JIT uses
+			// the Function constructor, which violates the strict CSP on dApp pages.
+			// Validation stays in extension contexts only.
 			resources: [
 				'inpage-provider.js',
+				'inject-provider.js',
 				'wallet-provider.js',
-				'assets/*.js',
-				'vendor/*.js',
-				'lru-cache.js',
 				'origin-policy.js',
-				// NOTE: validation.js removed - Zod/Effect Schema JIT uses Function constructor
-				// which violates strict CSP on dapp pages. Validation remains in extension context only.
-				'keeta-sdk.js',
-				'vendor.js',
-				'indexeddb.js'
+				'lru-cache.js',
+				'runtime-messaging.js',
+				'effect.js'
 			],
 			matches: [
 				'https://*.keeta.com/*',
