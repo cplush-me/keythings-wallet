@@ -1,4 +1,6 @@
 import { Schema, Either } from 'effect';
+import { hkdf } from '@noble/hashes/hkdf.js';
+import { sha256 } from '@noble/hashes/sha2.js';
 import { secureLogger } from './secure-logger';
 
 const CACHE_KEY_STORAGE_KEY = 'keeta.session.messaging-cache-key';
@@ -179,6 +181,65 @@ const resolveMessagingCacheKey = async (): Promise<CacheKeyState | null> => {
 		keyBytes.fill(0);
 		keyIdBytes.fill(0);
 	}
+};
+
+const SEED_KEY_INFO = 'keeta.messaging-cache.key.v2';
+const SEED_KEY_ID_INFO = 'keeta.messaging-cache.keyid.v2';
+const SEED_KEY_ID_BYTES = 8;
+const SEED_KEY_ID_PREFIX = 's2-';
+
+/**
+ * Derive the cache key deterministically from the wallet seed.
+ *
+ * The random key above lives in chrome.storage.session, which the browser
+ * wipes on restart — and the sender's plaintext exists NOWHERE else: the
+ * on-chain memo is ECIES to the recipient with an ephemeral key that is
+ * zeroed after packing, so the sender cannot re-decrypt their own messages
+ * from chain. A session-scoped key therefore made own chat history
+ * self-destruct on every browser restart, rendering as raw v7m blobs.
+ *
+ * Deriving from the seed stores no key material at rest at all: it is
+ * recomputed after unlock, the deterministic keyId matches rows written in
+ * any earlier session, and a locked wallet keeps the cache as unreadable
+ * as the funds. Domain-separated from every other seed use via the info
+ * strings. The envelope is still mirrored to session storage so a service
+ * worker restart mid-session finds it without waiting for the next unlock.
+ */
+export const initMessagingCacheKeyFromSeed = async (seed: Uint8Array): Promise<void> => {
+	const keyBytes = hkdf(sha256, seed, undefined, encoder.encode(SEED_KEY_INFO), CACHE_KEY_BYTES);
+	const keyIdBytes = hkdf(sha256, seed, undefined, encoder.encode(SEED_KEY_ID_INFO), SEED_KEY_ID_BYTES);
+	const keyId = `${SEED_KEY_ID_PREFIX}${toBase64Url(keyIdBytes)}`;
+
+	if (cacheKeyState?.keyId === keyId) {
+		keyBytes.fill(0);
+		keyIdBytes.fill(0);
+		return;
+	}
+
+	try {
+		const key = await importCacheKey(keyBytes);
+		const envelope: CacheKeyEnvelope = {
+			version: CACHE_KEY_VERSION,
+			keyId,
+			keyB64: toBase64Url(keyBytes),
+			createdAt: Date.now()
+		};
+		cacheKeyState = { key, keyId, createdAt: envelope.createdAt };
+		await persistCacheKeyEnvelope(envelope);
+	} catch {
+		secureLogger.warn('Messaging cache key: failed to derive seed key');
+	} finally {
+		keyBytes.fill(0);
+		keyIdBytes.fill(0);
+	}
+};
+
+/** Exposed for tests: the keyId the given seed derives to. */
+export const messagingCacheKeyIdForSeed = (seed: Uint8Array): string => {
+	const keyIdBytes = hkdf(sha256, seed, undefined, encoder.encode(SEED_KEY_ID_INFO), SEED_KEY_ID_BYTES);
+	const keyId = `${SEED_KEY_ID_PREFIX}${toBase64Url(keyIdBytes)}`;
+	keyIdBytes.fill(0);
+	return (keyId);
 };
 
 export const clearMessagingCacheKey = async (): Promise<void> => {

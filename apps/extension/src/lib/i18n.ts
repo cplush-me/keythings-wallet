@@ -48,6 +48,7 @@ type I18nMessagesBase = {
 	readonly 'messaging.composer.walletLocked': string;
 	readonly 'messaging.composer.invalidRecipient': string;
 	readonly 'messaging.composer.tooLong': string;
+	readonly 'messaging.content.unreadable': string;
 	readonly 'messaging.dateSeparator.today': string;
 	readonly 'messaging.dateSeparator.yesterday': string;
 	readonly 'messaging.copy.success': string;
@@ -101,6 +102,7 @@ const EN_MESSAGES: I18nMessagesBase = {
 	'messaging.composer.walletLocked': 'Wallet is locked. Unlock it to send messages.',
 	'messaging.composer.invalidRecipient': 'This recipient address is not valid.',
 	'messaging.composer.tooLong': 'Message is too long to send.',
+	'messaging.content.unreadable': 'No longer readable on this device',
 	'messaging.dateSeparator.today': 'Today',
 	'messaging.dateSeparator.yesterday': 'Yesterday',
 	'messaging.copy.success': 'Copied to clipboard'
