@@ -13,7 +13,7 @@ describe('@keetanetwork/wallet-core storage create bundle', () => {
 		const updatePermissionsOp = bundle.plan.ops.find((op) => op.op === 'updatePermissions')
 		expect(updatePermissionsOp).toBeTruthy()
 
-		if (!updatePermissionsOp || updatePermissionsOp.op !== 'updatePermissions') {
+		if (updatePermissionsOp?.op !== 'updatePermissions') {
 			throw (new Error('Missing updatePermissions op'))
 		}
 

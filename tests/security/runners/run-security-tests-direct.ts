@@ -68,7 +68,7 @@ const mockChrome = {
 	}
 };
 
-const isChrome = (v: unknown): v is typeof chrome => true;
+const isChrome = (_ignoreValue: unknown): _ignoreValue is typeof chrome => true;
 if (isChrome(mockChrome)) {
 	Reflect.set(globalThis, 'chrome', mockChrome);
 }

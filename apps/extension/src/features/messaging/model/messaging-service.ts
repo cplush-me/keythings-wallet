@@ -68,7 +68,7 @@ export class MessagingService {
 		private ownerAddress: string,
 		ownerSeed?: Uint8Array
 	) {
-		if (ownerSeed && ownerSeed.length === 32) {
+		if (ownerSeed?.length === 32) {
 			this.recipientX25519Priv = ed25519SeedToX25519Private(ownerSeed);
 		}
 	}

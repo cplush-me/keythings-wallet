@@ -67,7 +67,7 @@ export const safeParseWithValidation = <A, I>(
 			const error = result.left;
 			let errorMessage = 'validation failed';
 			if (error && typeof error === 'object' && 'message' in error) {
-				errorMessage = `validation failed - ${String(error.message)}`;
+				errorMessage = `validation failed - ${error.message}`;
 			}
 			return (yield* Effect.fail(new MessageValidationError(context, errorMessage)));
 		}

@@ -177,8 +177,19 @@ const wrapError = (error: unknown, code: WalletCoreErrorCode, message: string): 
 		if (typeof causeMessage === 'string') {
 			details.causeMessage = causeMessage;
 		}
-	} else if (error !== undefined) {
+	} else if (typeof error === 'object' && error !== null) {
+		// Stringifying this would yield "[object Object]", which tells a reader
+		// nothing. Record what kind of thing it was instead.
+		details.causeMessage = `non-serialisable ${error.constructor.name}`;
+	} else if (
+		typeof error === 'string'
+		|| typeof error === 'number'
+		|| typeof error === 'boolean'
+		|| typeof error === 'bigint'
+	) {
 		details.causeMessage = String(error);
+	} else if (error !== undefined) {
+		details.causeMessage = `non-serialisable ${typeof error}`;
 	}
 
 	return (new WalletCoreError(code, message, Object.keys(details).length ? details : undefined));

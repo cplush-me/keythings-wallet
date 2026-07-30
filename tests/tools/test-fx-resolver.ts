@@ -44,7 +44,7 @@ async function main() {
 	// Type helper for FX client token parameters
 	type FxTokenInput = Parameters<typeof fxClient.listPossibleConversions>[0]['from'];
 	const asFxToken = (token: string): FxTokenInput => {
-		const castToFxToken = (v: unknown): v is FxTokenInput => true;
+		const castToFxToken = (_ignoreValue: unknown): _ignoreValue is FxTokenInput => true;
 		if (castToFxToken(token)) {
 			return (token);
 		}

@@ -141,7 +141,7 @@ describe('WalletProviderHandler builder publish integration', () => {
 		});
 
 		const mod = await import('~/background/wallet-provider-handler');
-		const isHandler = (v: unknown): v is Handler => true;
+		const isHandler = (_ignoreValue: unknown): _ignoreValue is Handler => true;
 		if (isHandler(mod.walletProviderHandler)) {
 			handler = mod.walletProviderHandler;
 		}
@@ -168,7 +168,7 @@ describe('WalletProviderHandler builder publish integration', () => {
 			getKeetaTokenMetadata: (token: unknown) => Promise<unknown>;
 		}
 
-		const isHandlerAny = (v: unknown): v is HandlerAny => true;
+		const isHandlerAny = (_ignoreValue: unknown): _ignoreValue is HandlerAny => true;
 		if (isHandlerAny(handler)) {
 			const handlerAny = handler;
 

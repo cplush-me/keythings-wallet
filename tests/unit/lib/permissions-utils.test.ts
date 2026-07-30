@@ -31,7 +31,7 @@ vi.mock('@keetanetwork/wallet-core', async () => {
 		}),
 		ensurePermissions: vi.fn((input: unknown) => {
 			if (input === false) {
-				const isCtor = (v: unknown): v is new (f: string[]) => MockPermissionsInstance => true;
+				const isCtor = (_ignoreValue: unknown): _ignoreValue is new (f: string[]) => MockPermissionsInstance => true;
 				if (isCtor(Permissions)) {
 					return (new Permissions([]));
 				}
@@ -40,7 +40,7 @@ vi.mock('@keetanetwork/wallet-core', async () => {
 				return (input);
 			}
 			if (Array.isArray(input)) {
-				const isCtor = (v: unknown): v is new (f: string[]) => MockPermissionsInstance => true;
+				const isCtor = (_ignoreValue: unknown): _ignoreValue is new (f: string[]) => MockPermissionsInstance => true;
 				if (isCtor(Permissions)) {
 					const isStringArray = (v: unknown[]): v is string[] =>
 						v.every(item => typeof item === 'string');
@@ -56,7 +56,7 @@ vi.mock('@keetanetwork/wallet-core', async () => {
 					}
 				}
 			}
-			const isCtor = (v: unknown): v is new (f: string[]) => MockPermissionsInstance => true;
+			const isCtor = (_ignoreValue: unknown): _ignoreValue is new (f: string[]) => MockPermissionsInstance => true;
 			if (isCtor(Permissions)) {
 				return (new Permissions(['ACCESS']));
 			}
@@ -67,7 +67,7 @@ vi.mock('@keetanetwork/wallet-core', async () => {
 				return (undefined);
 			}
 			if (input === false) {
-				const isCtor = (v: unknown): v is new (f: string[]) => MockPermissionsInstance => true;
+				const isCtor = (_ignoreValue: unknown): _ignoreValue is new (f: string[]) => MockPermissionsInstance => true;
 				if (isCtor(Permissions)) {
 					return (new Permissions([]));
 				}
@@ -76,7 +76,7 @@ vi.mock('@keetanetwork/wallet-core', async () => {
 				return (input);
 			}
 			if (Array.isArray(input)) {
-				const isCtor = (v: unknown): v is new (f: string[]) => MockPermissionsInstance => true;
+				const isCtor = (_ignoreValue: unknown): _ignoreValue is new (f: string[]) => MockPermissionsInstance => true;
 				if (isCtor(Permissions)) {
 					const isStringArray = (v: unknown[]): v is string[] =>
 						v.every(item => typeof item === 'string');
@@ -210,7 +210,7 @@ describe('Permissions Utils', () => {
 		});
 
 		it('should handle Permissions instance', () => {
-			const isCtor = (v: unknown): v is new (f: string[]) => MockPermissionsInstance => true;
+			const isCtor = (_ignoreValue: unknown): _ignoreValue is new (f: string[]) => MockPermissionsInstance => true;
 			if (isCtor(Permissions)) {
 				const perm = new Permissions(['ACCESS']);
 				const result = normalizeDefaultPermission(perm);
@@ -274,7 +274,7 @@ describe('Permissions Utils', () => {
 		});
 
 		it('should handle Permissions instance', () => {
-			const isCtor = (v: unknown): v is new (f: string[]) => MockPermissionsInstance => true;
+			const isCtor = (_ignoreValue: unknown): _ignoreValue is new (f: string[]) => MockPermissionsInstance => true;
 			if (isCtor(Permissions)) {
 				const perm = new Permissions(['ACCESS']);
 				const result = ensureDefaultPermission(perm);

@@ -22,7 +22,7 @@ beforeEach(() => {
 		}
 	};
 
-	const castToChrome = (v: unknown): v is typeof chrome => true;
+	const castToChrome = (_ignoreValue: unknown): _ignoreValue is typeof chrome => true;
 	if (castToChrome(mockChrome)) {
 		vi.stubGlobal('chrome', mockChrome);
 	}

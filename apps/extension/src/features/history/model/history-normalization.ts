@@ -1081,7 +1081,7 @@ export const normalizeHistoryRows = (context: NormalizeHistoryRowsContext): Hist
 				: '';
 
 			rowsAccum.push({
-				id: (typeof method?.transferId === 'string' ? method.transferId : '') || String(entry.fingerprint ?? entry.id ?? ts),
+				id: (typeof method?.transferId === 'string' ? method.transferId : '') || (entry.fingerprint ?? entry.id ?? ts),
 				timestamp: ts,
 				type: 'ANCHOR_PAYOUT',
 				label,
@@ -1123,8 +1123,8 @@ export const normalizeHistoryRows = (context: NormalizeHistoryRowsContext): Hist
 			tokenAddress = baseTokenAddress;
 		}
 
-		const fromMatchesAccount = accountLower && fromAddress && fromAddress.toLowerCase() === accountLower;
-		const toMatchesAccount = accountLower && toAddress && toAddress.toLowerCase() === accountLower;
+		const fromMatchesAccount = accountLower && fromAddress?.toLowerCase() === accountLower;
+		const toMatchesAccount = accountLower && toAddress?.toLowerCase() === accountLower;
 
 		let isSelfSend = false;
 
@@ -1177,10 +1177,10 @@ export const normalizeHistoryRows = (context: NormalizeHistoryRowsContext): Hist
 
 		if (canonicalType === 'SEND' || canonicalType === 'RECEIVE') {
 			const finalFromMatches = Boolean(
-				accountLower && fromAddress && fromAddress.toLowerCase() === accountLower
+				accountLower && fromAddress?.toLowerCase() === accountLower
 			);
 			const finalToMatches = Boolean(
-				accountLower && toAddress && toAddress.toLowerCase() === accountLower
+				accountLower && toAddress?.toLowerCase() === accountLower
 			);
 
 			if (finalFromMatches && finalToMatches) {

@@ -124,7 +124,7 @@ const normaliseStoredSecret = (candidate: unknown): NormalisedStoredSecret | nul
 	}
 
 	if (typeof candidate.originalMnemonic === 'string') {
-		const value = String(candidate.originalMnemonic).trim();
+		const value = candidate.originalMnemonic.trim();
 		if (value.length > 0) {
 			secret.legacyMnemonic = value;
 		}

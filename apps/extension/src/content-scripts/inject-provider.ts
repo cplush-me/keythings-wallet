@@ -202,6 +202,7 @@ function setupBridge(): void {
 
 		const isObjectWithToString = (v: unknown): v is { toString(): string } => {
 			if (!isRecord(v)) { return (false); }
+			// eslint-disable-next-line @typescript-eslint/unbound-method -- invoked via .call() with an explicit receiver below
 			const maybeToString = v['toString'];
 			// All objects have toString, we want to know if it's overridden or usable
 			return (typeof maybeToString === 'function');
@@ -249,6 +250,7 @@ function setupBridge(): void {
 					}
 
 					// Try .toString() method
+					// eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty string must also fall through to extractSafeString
 					if (!publicKeyString) {
 						publicKeyString = extractSafeString(pk);
 					}

@@ -924,7 +924,7 @@ class SessionController {
 	}
 
 	async handleLockAlarm(alarm: chrome.alarms.Alarm): Promise<void> {
-		if (!alarm || alarm.name !== LOCK_ALARM_NAME) {
+		if (alarm?.name !== LOCK_ALARM_NAME) {
 			return;
 		}
 
@@ -1149,7 +1149,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
 
 if (typeof chrome !== 'undefined' && chrome.alarms?.onAlarm) {
 	chrome.alarms.onAlarm.addListener((alarm) => {
-		if (!alarm || alarm.name !== LOCK_ALARM_NAME) {
+		if (alarm?.name !== LOCK_ALARM_NAME) {
 			return;
 		}
 

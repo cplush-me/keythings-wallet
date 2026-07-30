@@ -349,11 +349,7 @@ export function applyBuilderPlan<TAccount, TSigner = TAccount>(
 					}
 
 					const account = Account.fromPublicKeyString(address);
-					const isGenericAccount = (v: unknown): v is GenericAccount => true;
-					if (isGenericAccount(account)) {
-						return (account);
-					}
-					throw (new Error('Failed to derive account from principalAddress'));
+					return (account);
 				})();
 				const permissionFlags = toPermissionFlagNames(operation.permissions) ?? [];
 				const permissionSet = new Permissions(permissionFlags);
@@ -381,11 +377,7 @@ export function applyBuilderPlan<TAccount, TSigner = TAccount>(
 					}
 
 					const account = Account.fromPublicKeyString(address);
-					const isGenericAccount = (v: unknown): v is GenericAccount => true;
-					if (isGenericAccount(account)) {
-						return (account);
-					}
-					return (undefined);
+					return (account);
 				})();
 
 				const resolvedMethod = (() => {
@@ -590,11 +582,7 @@ export async function applyBuilderPlanAsync<TSigner = GenericAccount>(
 						throw (new Error('Builder plan requires principalAddress but none provided'));
 					}
 					const account = Account.fromPublicKeyString(address);
-					const isGenericAccount = (v: unknown): v is GenericAccount => true;
-					if (isGenericAccount(account)) {
-						return (account);
-					}
-					throw (new Error('Failed to derive account from principalAddress'));
+					return (account);
 				})();
 				const permissionFlags = toPermissionFlagNames(operation.permissions) ?? [];
 				const permissionSet = new Permissions(permissionFlags);
@@ -605,12 +593,7 @@ export async function applyBuilderPlanAsync<TSigner = GenericAccount>(
 					}
 					const address = operation.targetAddress?.trim();
 					if (address) {
-						const account = Account.fromPublicKeyString(address);
-						const isGenericAccount = (v: unknown): v is GenericAccount => true;
-						if (isGenericAccount(account)) {
-							return (account);
-						}
-						return (undefined);
+						return (Account.fromPublicKeyString(address));
 					}
 
 					// Allow callers to reference the generated target in the plan context.

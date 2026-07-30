@@ -180,12 +180,10 @@ class HardwareSecurityManager {
    */
 	async isHardwareSecurityAvailable(): Promise<boolean> {
 		try {
-			return(!!(
-				navigator.credentials &&
+			return((navigator.credentials &&
         typeof navigator.credentials.create === 'function' &&
         PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable &&
-        await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
-			));
+        await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()));
 		} catch {
 			return(false);
 		}

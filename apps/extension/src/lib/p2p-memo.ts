@@ -30,7 +30,7 @@ export const createP2PMemo = async ({
 	}
 
 	// If recipient X25519 key is provided, encrypt the memo
-	if (recipientX25519Pub && recipientX25519Pub.length === 32) {
+	if (recipientX25519Pub?.length === 32) {
 		if (trimmed.length > EncryptedPlaintextMaxLength) {
 			throw (new Error(`Message too long for encryption (max ${EncryptedPlaintextMaxLength} chars)`));
 		}

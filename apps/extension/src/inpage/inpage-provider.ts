@@ -96,8 +96,7 @@ function setupInpageProvider(): void {
 	let requestIdCounter = 0;
 	const capabilityCache = new Map<KeetaCapability, CapabilityToken>();
 	const isDev =
-		typeof import.meta !== 'undefined' &&
-		Boolean(import.meta.env?.DEV);
+		import.meta?.env?.DEV;
 	let sendDeprecationWarned = false;
 	const SEND_TRANSACTION_DEPRECATION_MESSAGE =
 		'keeta.sendTransaction is deprecated. Use userClient.initBuilder() + publishBuilder() instead.';
@@ -187,7 +186,7 @@ function setupInpageProvider(): void {
 				// Safely construct error message to avoid accessing undefined properties
 				const errorMessage = error && typeof error.message === 'string' ? error.message : 'Unknown error';
 				const errorCode = error && typeof error.code === 'number' ? error.code : 5000;
-				const errorData = error && error.data !== undefined ? error.data : undefined;
+				const errorData = error?.data !== undefined ? error.data : undefined;
 
 				const rejectionError = new ProviderError(errorMessage, errorCode, errorData);
 				entry.reject(rejectionError);
@@ -436,10 +435,12 @@ function setupInpageProvider(): void {
 			}
 
 			const result = await provider.request({ method: 'keeta_getAccountState', params: [account] });
+			// eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- public provider API: falsy RPC results are deliberately normalised to null for dApps
 			return(result || null);
 		},
 		async getBaseToken() {
 			const result = await provider.request({ method: 'keeta_getBaseToken' });
+			// eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- public provider API: falsy RPC results are deliberately normalised to null for dApps
 			return(result || null);
 		},
 		async isLocked() {
@@ -654,6 +655,7 @@ function setupInpageProvider(): void {
 		},
 		async getAccountInfo(address: string) {
 			const result = await provider.request({ method: 'keeta_getAccountInfo', params: [address] });
+			// eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- public provider API: falsy RPC results are deliberately normalised to null for dApps
 			return(result || null);
 		}
 	};
@@ -673,7 +675,7 @@ function setupInpageProvider(): void {
 		}
 
 		const message = event.data;
-		if (!message || message.target !== KEYTHINGS_INPAGE_BRIDGE_TARGET) {
+		if (message?.target !== KEYTHINGS_INPAGE_BRIDGE_TARGET) {
 			return;
 		}
 
