@@ -23,6 +23,7 @@ import { getProfileInfo, type ProfileInfo } from '~/lib/profile-update';
 import { normalizeProfileInfo } from '~/lib/profile-validation';
 import { fetchCertificatesForAccount } from '~/lib/certificate-service';
 import { secureLogger } from '~/lib/secure-logger';
+import { APP_CONFIG } from '~/shared/config';
 
 const PROFILE_CACHE_VERSION = 1;
 const PROFILE_CACHE_TTL_MS = 1000 * 60 * 5;
@@ -394,7 +395,7 @@ export default function Profile({
 				</div>
 
 				<div className="profile-footer">
-					<span>KeyThings Wallet v0.6.0</span>
+					<span>Keythings Wallet v{APP_CONFIG.VERSION}</span>
 				</div>
 			</div>
 		</div>
