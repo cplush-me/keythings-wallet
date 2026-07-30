@@ -1,9 +1,11 @@
 import { Effect, Data } from 'effect';
 import type * as KeetaNet from '~/lib/platform/keetanet-client';
-import { applyBuilderPlanAsync, buildStorageCreateBundle } from '@keetanetwork/wallet-core';
+import { applyBuilderPlanAsync, buildStorageCreateBundle, quoteBuilderFee } from '@keetanetwork/wallet-core';
 import { assertSignerAccount } from '~/lib/keeta-account-types';
 import { secureLogger } from '~/lib/secure-logger';
 import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
+import { isVotingConflictError } from '~/lib/voting-conflict';
+import { describeChainError } from '~/lib/chain-error-messages';
 import type { StorageCreateParams } from './storage-types';
 
 /**
@@ -89,11 +91,19 @@ export const createStorageAccountEffect = (
 				const message = getErrorMessage(e);
 				secureLogger.error('Failed to create storage account via user client', { message });
 
-				if (message.includes('we have an existing vote for a successor') ||
-					message.includes('cannot vote for this block')) {
+				if (isVotingConflictError(message)) {
 					return (new StorageError({
 						operation: 'createStorage',
 						message: 'Voting Conflict Error: The network has conflicting votes. Please try again in a few moments.',
+						cause: e
+					}));
+				}
+
+				const described = describeChainError(message);
+				if (described !== null) {
+					return (new StorageError({
+						operation: 'createStorage',
+						message: described,
 						cause: e
 					}));
 				}
@@ -117,8 +127,11 @@ export const estimateStorageCreationFeeEffect = (
 	params: StorageCreateParams
 ): Effect.Effect<string, StorageError> =>
 	Effect.gen(function* () {
+		// '' means "could not determine", which callers must render differently
+		// from a real zero. Reporting '0' here told users the operation was free
+		// and left the balance failure at publish looking unprovoked.
 		if (!client) {
-			return ('0');
+			return ('');
 		}
 
 		const signerAccount = yield* Effect.try({
@@ -153,19 +166,28 @@ export const estimateStorageCreationFeeEffect = (
 
 		const storageAddress = normalizeAccountPublicKey(planState.target);
 		if (!storageAddress) {
-			return ('0');
+			return ('');
 		}
 
-		const isWithFee = (v: unknown): v is { transaction: { fee: bigint | string }} =>
-			typeof v === 'object' && v !== null && 'transaction' in v;
+		// Ask the representatives what they would charge, the same way the token
+		// operation fee quote does. The previous approach read an undocumented
+		// `builder.transaction.fee`, which is not populated for this builder, so
+		// it always fell through to the '0' below.
+		const feeAmount = yield* Effect.tryPromise({
+			try: () => quoteBuilderFee(client, builder),
+			catch: (e) => new StorageError({
+				operation: 'estimateFee',
+				message: getErrorMessage(e),
+				cause: e
+			})
+		});
 
-		if (isWithFee(builder) && builder.transaction?.fee) {
-			return (builder.transaction.fee.toString());
-		}
-
-		return ('0');
+		return (feeAmount.toString());
 	}).pipe(
-		Effect.catchAll(() => Effect.succeed('0'))
+		Effect.catchAll((error) => {
+			secureLogger.warn('Failed to quote storage creation fee', { message: error.message });
+			return (Effect.succeed(''));
+		})
 	);
 
 /**
