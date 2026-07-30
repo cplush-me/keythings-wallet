@@ -38,7 +38,6 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@keetanetwork/asn1-napi-rs": "workspace:*",
     "@keetanetwork/keetanet-client": "0.14.13",
     "@noble/ciphers": "^2.1.1",
     "@noble/curves": "^2.0.1",

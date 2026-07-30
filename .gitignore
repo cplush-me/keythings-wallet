@@ -137,6 +137,17 @@ docs/security/*fuzz-results.json
 
 # Agent-specific metadata and task state
 .gemini/
-AGENTS.MD
 GEMINI.md
 .vercel
+
+# Package registry auth — never commit credentials
+.npmrc
+**/.npmrc
+
+# Internal security audit output (threat models, attack-surface maps).
+# Published advisories belong in GitHub Security Advisories, not here.
+security/
+
+# Unrelated local clone of github.com/moww20/keythings-keetapay.
+# Not a submodule; must never be swept into this repo.
+apps/keetapay/

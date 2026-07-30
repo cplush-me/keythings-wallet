@@ -22,8 +22,9 @@
   "homepage": "https://github.com/moww20/keythings-wallet-monorepo#readme",
   "author": "Keythings / Keeta Team <info@keythings.xyz>",
   "workspaces": [
-    "packages/*",
-    "apps/*"
+    "apps/docs",
+    "packages/extension-ui",
+    "packages/wallet-core"
   ],
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
@@ -122,7 +123,7 @@
     "@keetanetwork/anchor": "^0.0.37",
     "@keetanetwork/currency-info": "^1.2.5",
     "@keetanetwork/keetanet-client": "0.14.13",
-    "@keetanetwork/wallet-core": "0.8.0-beta",
+    "@keetanetwork/wallet-core": "workspace:*",
     "@keythings/extension-ui": "workspace:*",
     "@noble/ciphers": "^2.1.1",
     "@noble/curves": "^2.0.1",
