@@ -69,7 +69,7 @@ import {
 	defaultHistoryUnseenState
 } from '../lib/history-unseen';
 import { resolveOperationType } from '../lib/history-normalization';
-import { isMessageHistoryRecord } from '../features/history/model';
+import { isMessageHistoryRecord, historyRecordFingerprint } from '../features/history/model';
 import { HistoryRecordSchema, normalizeHistoryTimestamp, safeParseHistoryRecord } from '../lib/history-types';
 import type {
 	MovableAsset,
@@ -1478,7 +1478,6 @@ const runHistorySyncTransaction = async (
 			}
 
 			const safeRecord = parsed.right;
-			const recordId = typeof safeRecord.id === 'string' ? safeRecord.id.trim() : '';
 			const timestamp = normalizeHistoryTimestamp(safeRecord.timestamp) ?? Date.now();
 			const tokenAddress =
 				typeof safeRecord.token === 'string'
@@ -1487,10 +1486,7 @@ const runHistorySyncTransaction = async (
 						? safeRecord.tokenAddress
 						: undefined;
 
-			// Create a stable fingerprint for deduplication
-			const fingerprint = recordId
-				? recordId.toLowerCase()
-				: `${timestamp}-${String(safeRecord.type ?? '')}-${String(safeRecord.amount ?? '')}`;
+			const fingerprint = historyRecordFingerprint(safeRecord, timestamp);
 
 			entries.push({
 				network,
@@ -1529,7 +1525,14 @@ const runHistorySyncTransaction = async (
 
 		// 2. Check for duplicates in DB (pre-filter)
 		const fingerprints = uniqueEntries.map((e) => e.fingerprint);
-		const existing = await db.history.where('fingerprint').anyOf(fingerprints).toArray();
+		const existingRows = await db.history.where('fingerprint').anyOf(fingerprints).toArray();
+		// Fingerprints are only unique within one account on one network: the same
+		// on-chain transaction appears in both the sender's and the receiver's
+		// history under the same record id. Matching globally made whichever
+		// account synced first claim the row and silently suppressed the other's.
+		const existing = existingRows.filter(
+			(e) => e.network === network && e.accountAddress === normalizedAccount
+		);
 
 		const existingFingerprints = new Set(existing.map((e) => e.fingerprint));
 		const newEntries = uniqueEntries.filter((e) => !existingFingerprints.has(e.fingerprint));
@@ -1553,7 +1556,12 @@ const runHistorySyncTransaction = async (
 
 			// 3. Post-insertion cleanup: Ensure no duplicates exist in DB for these fingerprints
 			// This handles race conditions and cleans up pre-existing duplicates
-			const allMatches = await db.history.where('fingerprint').anyOf(fingerprints).toArray();
+			const allMatchRows = await db.history.where('fingerprint').anyOf(fingerprints).toArray();
+			// Same scoping as above: deduplicating across accounts deletes the
+			// counterparty's copy of a shared transaction.
+			const allMatches = allMatchRows.filter(
+				(e) => e.network === network && e.accountAddress === normalizedAccount
+			);
 			// Group by fingerprint
 			const byFingerprint = new Map<string, HistoryEntryDB[]>();
 			for (const record of allMatches) {
