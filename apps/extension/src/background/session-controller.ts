@@ -432,6 +432,13 @@ class SessionController {
 		this.clearLockTimeout();
 		this.lockExpiryTimestamp = null;
 
+		// This runs from async paths that can still be in flight after the
+		// extension context is gone, so `chrome` may be undefined by the time
+		// we resume. The in-memory state above is cleared regardless.
+		if (typeof chrome === 'undefined') {
+			return;
+		}
+
 		if (chrome.alarms?.clear) {
 			try {
 				await chrome.alarms.clear(LOCK_ALARM_NAME);
