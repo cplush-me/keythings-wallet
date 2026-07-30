@@ -5,6 +5,7 @@ import { normalizeAccountPublicKey } from './public-key-utils';
 import { secureLogger } from './secure-logger';
 import { encryptMessagingCachePayload, readMessagingCachePayload } from './messaging-cache-crypto';
 import { isEncryptedMemo, unpackEncryptedMemo, ed25519SeedToX25519Private } from './messaging-crypto';
+import { initMessagingCacheKeyFromSeed } from './messaging-cache-crypto';
 import { safeParseHistoryRecord, type HistoryRecordData } from './history-types';
 
 const REPLAY_WINDOW_MS = 300_000; // 5 minutes – must match wallet-core enforcement
@@ -61,6 +62,9 @@ export class MessagingService {
 	) {
 		if (ownerSeed?.length === 32) {
 			this.recipientX25519Priv = ed25519SeedToX25519Private(ownerSeed);
+			// Fire-and-forget: derivation is a microtask, while the first cache
+			// write only happens after a network sync round-trip.
+			void initMessagingCacheKeyFromSeed(ownerSeed);
 		}
 	}
 
