@@ -1,6 +1,6 @@
 {
   "name": "keythings-wallet",
-  "version": "0.8.0-beta",
+  "version": "1.0.0",
   "private": true,
   "description": "Secure, self-custodial Keeta extension wallet to manage assets and connect safely to Keeta dApps.",
   "keywords": [

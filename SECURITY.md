@@ -24,11 +24,12 @@ We do not currently publish a PGP key. If you need an encrypted channel before s
 
 | Version | Supported |
 | --- | --- |
-| `0.8.x-beta` | Yes — current development line |
-| `0.7.x-beta` | Yes — current Chrome Web Store release |
-| `< 0.7.0` | No |
+| `1.0.x` | Yes — current stable release |
+| `0.8.x-beta` | Security fixes only, until the 1.0.0 Chrome Web Store rollout completes |
+| `< 0.8.0` | No |
 
-Because the project is pre-1.0, security fixes are generally released as a new minor version rather than backported.
+Security fixes land on the current stable line and are released as a patch
+version. Older lines are not backported once the store listing has rolled over.
 
 ## Scope
 
