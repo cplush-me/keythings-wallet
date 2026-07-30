@@ -5,6 +5,7 @@
  * Follows the same patterns as StorageUpdateMetadata.tsx and token-metadata.ts.
  */
 import type * as KeetaNet from '~/lib/platform/keetanet-client';
+import { isVotingConflictError } from './voting-conflict';
 import {
 	applyBuilderPlan,
 	buildProfileUpdateBundle,
@@ -174,9 +175,7 @@ export async function updateProfile(params: UpdateProfileParams): Promise<string
 		const message = error instanceof Error ? error.message : String(error);
 		secureLogger.error('Failed to update profile', { error: message });
 
-		// Check for voting conflict error
-		if (message.includes('we have an existing vote for a successor') ||
-			message.includes('cannot vote for this block')) {
+		if (isVotingConflictError(message)) {
 			throw (new Error('Network is busy. Please try again in a few moments.'));
 		}
 
