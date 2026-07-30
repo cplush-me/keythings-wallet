@@ -53,6 +53,8 @@ import { getTokenPermissionSummary } from '~/lib/token-permissions';
 import { setTokenAccess as setTokenAccessSDK } from '~/lib/token-access-control';
 import { getBlockedAccountsFromSDK, getAccountsWithAccess } from '~/lib/blocked-accounts';
 import { updateTokenInfo as updateTokenInfoHelper } from '~/lib/token-metadata';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidateCreatedTokensQueries } from '~/lib/use-created-tokens';
 import { createTokenWithMetadata } from '~/lib/token-creation';
 import { assertTokenPublicKeyString, isTokenPublicKeyString } from '~/lib/keeta-utils';
 import { parseDecimalStringToBigInt } from '~/lib/keeta-amount-utils';
@@ -225,6 +227,7 @@ const Developer: React.FC<DeveloperProps> = ({
 	const { account, client, network } = useUserClient();
 	const { unlockSession } = useKeeta(state => ({ unlockSession: state.unlockSession }), shallow);
 	const mountedRef = useMountedRef();
+	const queryClient = useQueryClient();
 
 	// Scroll hint state for Create Token form
 	const [showScrollHint] = React.useState(false);
@@ -1851,6 +1854,9 @@ const Developer: React.FC<DeveloperProps> = ({
 			await client.publishBuilder(builder);
 			secureLogger.info('Mint operation completed successfully');
 			showToast('Tokens minted successfully!', 'success');
+			// refreshSupplyState only refreshes this page's own state; Manage
+			// Tokens renders supply from its separately cached list.
+			await invalidateCreatedTokensQueries(queryClient);
 			await refreshSupplyState({ withHistory: true });
 		} catch (error) {
 			secureLogger.error('Failed to mint tokens', error);
@@ -1936,6 +1942,7 @@ const Developer: React.FC<DeveloperProps> = ({
 			globalThis.console.log('Publishing burn transaction');
 			await client.publishBuilder(builder);
 			showToast('Tokens burned successfully!', 'success');
+			await invalidateCreatedTokensQueries(queryClient);
 
 			await refreshSupplyState({ withHistory: true });
 		} catch (error) {
@@ -2069,6 +2076,7 @@ const Developer: React.FC<DeveloperProps> = ({
 			await client.publishBuilder(builder);
 			secureLogger.info('Distribution operation completed successfully');
 			showToast('Tokens distributed successfully!', 'success');
+			await invalidateCreatedTokensQueries(queryClient);
 			await refreshSupplyState({ withHistory: true });
 		} catch (error) {
 			secureLogger.error('Failed to distribute tokens', error);
@@ -2298,6 +2306,10 @@ const Developer: React.FC<DeveloperProps> = ({
 								name: trimmedName || selectedToken.name,
 								ticker: trimmedTicker || selectedToken.ticker || ''
 							});
+
+							// Manage Tokens lists name and ticker from its own cached
+							// query, which would otherwise keep the pre-edit values.
+							await invalidateCreatedTokensQueries(queryClient);
 
 							// Reflect in local UI state after successful publish
 							setselectedToken({
