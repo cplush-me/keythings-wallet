@@ -65,14 +65,18 @@
     "postinstall": "bun run hooks:install"
   },
   "overrides": {
+    "aria-query": "5.3.2",
+    "brace-expansion": "5.0.8",
     "crypto-js": "4.2.0",
-    "form-data": "4.0.4",
-    "tar": "7.5.2",
+    "form-data": "4.0.6",
     "glob": "11.1.0",
     "js-yaml": "4.1.1",
     "jws": "4.0.1",
-    "undici": "6.23.0",
-    "aria-query": "5.3.2"
+    "lodash": "4.18.1",
+    "postcss": "8.5.25",
+    "tar": "7.5.22",
+    "uuid": "13.0.0",
+    "undici": "6.28.0"
   },
   "simple-git-hooks": {
     "pre-commit": "bun run lint && bun x vitest --config ./config/vitest.config.ts run tests/unit",
@@ -108,7 +112,7 @@
     "globals": "16.4.0",
     "jsdom": "27.0.0",
     "lightningcss": "1.30.2",
-    "postcss": "8.5.6",
+    "postcss": "8.5.25",
     "retire": "5.3.0",
     "rimraf": "6.0.1",
     "rollup": "4.52.4",
