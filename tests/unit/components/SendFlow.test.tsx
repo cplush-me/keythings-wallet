@@ -1,5 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import SendFlow from '~/popup/SendFlow';
 import { useKeeta } from '~/lib/keeta-provider';
@@ -219,17 +220,21 @@ describe('SendFlow', () => {
 	});
 
 	it('renders send form inputs', async () => {
+		// SendFlow invalidates the balance query after a send, so it needs a
+		// client in context the same way the popup provides one.
 		render(
-			<SendFlow
-				onClose={mockOnClose}
-				onComplete={vi.fn()}
-				onNavigateToAddContact={vi.fn()}
-				onNavigateToSettings={vi.fn()}
-				accountAddress="sender_addr"
-				tokens={[]}
-				malformedTokens={[]}
-				baseTokenAddress="base_token"
-			/>
+			<QueryClientProvider client={new QueryClient()}>
+				<SendFlow
+					onClose={mockOnClose}
+					onComplete={vi.fn()}
+					onNavigateToAddContact={vi.fn()}
+					onNavigateToSettings={vi.fn()}
+					accountAddress="sender_addr"
+					tokens={[]}
+					malformedTokens={[]}
+					baseTokenAddress="base_token"
+				/>
+			</QueryClientProvider>
 		);
 
 		await waitFor(() => {

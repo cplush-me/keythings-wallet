@@ -9,6 +9,7 @@ import { sanitizeAndReportInput } from '~/lib/ui-security';
 import { createStorageAccount, estimateCreateStorageFee } from '~/lib/storage-creation';
 import { useQueryClient } from '@tanstack/react-query';
 import { invalidateStorageAccountsQueries } from '~/lib/use-storage-accounts';
+import { invalidateTokenBalancesQueries } from '~/lib/use-token-balance';
 import { secureLogger } from '~/lib/secure-logger';
 import { formatTokenAmountWithCommas } from '~/lib/keeta-amount-utils';
 import { useBaseTokenInfo } from '~/lib/token-service';
@@ -196,6 +197,7 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 				// Manage Storage caches its list for five minutes, so without this
 				// the new account stays invisible there until the entry goes stale.
 				await invalidateStorageAccountsQueries(queryClient);
+				await invalidateTokenBalancesQueries(queryClient);
 
 				showToast('Storage account created successfully!', 'success');
 
