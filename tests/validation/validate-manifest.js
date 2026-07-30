@@ -31,6 +31,24 @@ function assert(condition, message) {
 	}
 }
 
+/**
+ * Assert that a path declared in the manifest was actually emitted.
+ *
+ * A manifest can reference a page that the build never produced, and Chrome
+ * only surfaces that at runtime as a blank popup or a dead side panel. Any
+ * query string is stripped first, since `side_panel.default_path` carries one.
+ */
+async function assertEmitted(manifestDir, declaredPath, field) {
+	const [relativePath] = declaredPath.split('?');
+	const resolved = path.resolve(manifestDir, relativePath);
+
+	try {
+		await fs.access(resolved);
+	} catch {
+		throw new Error(`${field} points at "${declaredPath}", which the build did not emit (looked for ${resolved}).`);
+	}
+}
+
 (async () => {
 	const { manifest, manifestPath } = await loadManifest();
 
@@ -63,6 +81,15 @@ function assert(condition, message) {
 	['16', '48', '128'].forEach((size) => {
 		assert(typeof icons[size] === 'string' && icons[size].trim(), `Icon ${size} must be defined.`);
 	});
+
+	// Declared pages must exist in the bundle. Chrome reports a missing page as
+	// a blank popup rather than an error, so this is only caught here.
+	const manifestDir = path.dirname(manifestPath);
+	await assertEmitted(manifestDir, manifest.action.default_popup, 'action.default_popup');
+	await assertEmitted(manifestDir, manifest.background.service_worker, 'background.service_worker');
+	if (typeof manifest.side_panel?.default_path === 'string') {
+		await assertEmitted(manifestDir, manifest.side_panel.default_path, 'side_panel.default_path');
+	}
 
 	console.log(`Manifest validation passed for ${manifestPath}`);
 })().catch((error) => {
