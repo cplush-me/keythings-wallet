@@ -1,5 +1,5 @@
 const isRuntimeMessagingAvailable =
-  typeof chrome !== 'undefined' && typeof chrome.runtime?.sendMessage === 'function';
+	typeof chrome !== 'undefined' && typeof chrome.runtime?.sendMessage === 'function';
 
 export interface SendRuntimeMessageOptions {
 	timeoutMs?: number;

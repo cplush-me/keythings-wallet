@@ -1,19 +1,19 @@
 import { Effect, Data, Schema, Either } from 'effect'
 import { applyBuilderPlanAsync, buildSendBundle } from '@keetanetwork/wallet-core'
-import type { SessionControllerService } from '~/background/session-controller-effect'
-import { getSessionStateEffect, sessionControllerLayer } from '~/background/session-controller-effect'
-import { runBackgroundEffect } from '~/background/effect-runtime'
-import { userClientRegistry } from '~/background/user-client-registry'
-import { KeetaNet } from '~/lib/platform/keetanet-client'
-import { normalizeAccountPublicKey } from '~/lib/public-key-utils'
+import type { SessionControllerService } from '../../session-controller-effect'
+import { getSessionStateEffect, sessionControllerLayer } from '../../session-controller-effect'
+import { runBackgroundEffect } from '../../effect-runtime'
+import { userClientRegistry } from '../../user-client-registry'
+import { KeetaNet } from '../../../lib/platform/keetanet-client'
+import { normalizeAccountPublicKey } from '../../../lib/public-key-utils'
 import {
 	KeetaAddressSchema,
 	MAX_MESSAGE_LENGTH,
 	parseAndValidateAmount,
 	validateSignMessage,
 	validateTransactionData
-} from '~/lib/input-validation'
-import { isSerializedError } from '~/lib/wallet-provider'
+} from '../../../lib/input-validation'
+import { isSerializedError } from '../../../lib/wallet-provider'
 
 export class MessageSigningHandlerError extends Data.TaggedError('MessageSigningHandlerError')<{
 	operation: string

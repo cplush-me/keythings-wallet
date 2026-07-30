@@ -174,7 +174,7 @@ describe('WalletProviderHandler RPC methods', () => {
 					transfers: [],
 					networkFee: null,
 					warnings: []
-				} as any
+				}
 			});
 		}
 	});

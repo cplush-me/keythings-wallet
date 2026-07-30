@@ -94,7 +94,7 @@ export async function copyTextToClipboardSecure(
 			await navigator.clipboard.writeText('');
 		} catch (error) {
 			const message =
-        error instanceof Error ? error.message : typeof error === 'string' ? error : 'unknown';
+				error instanceof Error ? error.message : typeof error === 'string' ? error : 'unknown';
 			void recordSecurityEvent('clipboard-clear-failed', { message });
 			if (process.env.NODE_ENV !== 'production') {
 				// Silently ignore clipboard clear errors in development

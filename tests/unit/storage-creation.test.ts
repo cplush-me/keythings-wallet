@@ -61,7 +61,7 @@ vi.mock('@keetanetwork/keetanet-client', () => {
 					if (typeof value === 'string') {
 						return (value);
 					}
-					interface ValWithPK { publicKeyString: { get: () => string } }
+					interface ValWithPK { publicKeyString: { get: () => string }}
 					const isValWithPK = (v: unknown): v is ValWithPK =>
 						!!v && typeof v === 'object' && 'publicKeyString' in v;
 					if (isValWithPK(value)) {

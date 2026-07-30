@@ -70,7 +70,7 @@ type ExtensionErrorResponse = {
 type RuntimeMessageListener = (
 	message: unknown,
 	sender: chrome.runtime.MessageSender,
-	sendResponse: (response?: unknown) => void,
+	sendResponse: (response?: unknown) => void
 ) => void;
 
 const PendingRequestsResponseSchema = Schema.Struct({

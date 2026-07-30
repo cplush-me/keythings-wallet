@@ -175,7 +175,7 @@ const redactString = (value: string, key?: string): string => {
 
 	// Detect hex/base58/base64 encoded secrets (likely keys or seeds)
 	const looksSensitive =
-    trimmed.length >= 16 &&
+		trimmed.length >= 16 &&
     (HEX_REGEX.test(trimmed) || BASE58_REGEX.test(trimmed) || BASE64_REGEX.test(trimmed));
 
 	if (looksSensitive) {
