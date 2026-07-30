@@ -53,7 +53,7 @@ describe('messaging-cache-crypto', () => {
 			}
 		};
 
-		const isChrome = (v: unknown): v is typeof chrome => true;
+		const isChrome = (_ignoreValue: unknown): _ignoreValue is typeof chrome => true;
 		if (isChrome(mockChrome)) {
 			Object.defineProperty(globalThis, 'chrome', { value: mockChrome, writable: true, configurable: true });
 		}
@@ -159,7 +159,7 @@ describe('messaging-cache-crypto without session storage', () => {
 			}
 		};
 
-		const isChrome = (v: unknown): v is typeof chrome => true;
+		const isChrome = (_ignoreValue: unknown): _ignoreValue is typeof chrome => true;
 		if (isChrome(mockChrome)) {
 			Object.defineProperty(globalThis, 'chrome', { value: mockChrome, writable: true, configurable: true });
 		}

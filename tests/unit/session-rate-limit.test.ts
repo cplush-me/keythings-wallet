@@ -76,7 +76,7 @@ describe('session rate limiting behaviour', () => {
 			})
 		};
 
-		const isStorageLocal = (v: unknown): v is typeof chrome.storage.local => true;
+		const isStorageLocal = (_ignoreValue: unknown): _ignoreValue is typeof chrome.storage.local => true;
 		if (!isStorageLocal(storageLocal)) { throw (new Error('Invalid storage mock')); }
 
 		const mockChrome = {
@@ -116,7 +116,7 @@ describe('session rate limiting behaviour', () => {
 			}
 		};
 
-		const isChrome = (v: unknown): v is typeof chrome => true;
+		const isChrome = (_ignoreValue: unknown): _ignoreValue is typeof chrome => true;
 		if (isChrome(mockChrome)) {
 			vi.stubGlobal('chrome', mockChrome);
 		}

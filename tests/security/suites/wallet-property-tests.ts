@@ -107,8 +107,8 @@ await runProperty(
 			publicKeyString: { get: () => 'token-account' }
 		};
 
-		const isClient = (v: unknown): v is Parameters<typeof getTokenPermissionSummary>[0]['client'] => true;
-		const isToken = (v: unknown): v is Parameters<typeof getTokenPermissionSummary>[0]['token'] => true;
+		const isClient = (_ignoreValue: unknown): _ignoreValue is Parameters<typeof getTokenPermissionSummary>[0]['client'] => true;
+		const isToken = (_ignoreValue: unknown): _ignoreValue is Parameters<typeof getTokenPermissionSummary>[0]['token'] => true;
 
 		if (isClient(client) && isToken(token)) {
 			const summary = await getTokenPermissionSummary({
@@ -157,8 +157,8 @@ await runProperty(
 				publicKeyString: { get: () => 'token-account' }
 			};
 
-			const isClient = (v: unknown): v is Parameters<typeof getTokenPermissionSummary>[0]['client'] => true;
-			const isToken = (v: unknown): v is Parameters<typeof getTokenPermissionSummary>[0]['token'] => true;
+			const isClient = (_ignoreValue: unknown): _ignoreValue is Parameters<typeof getTokenPermissionSummary>[0]['client'] => true;
+			const isToken = (_ignoreValue: unknown): _ignoreValue is Parameters<typeof getTokenPermissionSummary>[0]['token'] => true;
 
 			if (isClient(client) && isToken(token)) {
 				const summary = await getTokenPermissionSummary({
@@ -206,7 +206,7 @@ await runProperty(
 			storage: { local: fakeStorage }
 		};
 
-		const isChrome = (v: unknown): v is typeof chrome => true;
+		const isChrome = (_ignoreValue: unknown): _ignoreValue is typeof chrome => true;
 		if (isChrome(mockChrome)) {
 			Reflect.set(globalThis, 'chrome', mockChrome);
 		}

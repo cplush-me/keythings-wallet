@@ -51,7 +51,7 @@ const resolveExtensionOrigin = (): string | null => {
 const extensionOrigin = resolveExtensionOrigin();
 
 const isTrustedRuntimeSender = (sender?: chrome.runtime.MessageSender): boolean => {
-	if (!sender || sender.id !== chrome.runtime.id) {
+	if (sender?.id !== chrome.runtime.id) {
 		return (false);
 	}
 

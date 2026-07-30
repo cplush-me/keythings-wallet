@@ -427,7 +427,7 @@ type AccountReferenceData = {
 };
 
 const isAccountInstance = (v: unknown): v is AccountInstance => {
-	return (isObject(v) && Boolean(KeetaNet.lib.Account.isInstance?.(v)));
+	return (isObject(v) && (KeetaNet.lib.Account.isInstance?.(v)));
 };
 
 const toAccountInstance = (value: unknown): AccountInstance | null => {
@@ -2602,7 +2602,7 @@ class WalletProviderHandler {
 					}
 				}
 
-				const formatted = formatTokenAmountWithCommas(BigInt(fee), decimalPlaces);
+				const formatted = formatTokenAmountWithCommas(fee, decimalPlaces);
 
 				const summary = {
 					amount: fee.toString(),
@@ -3063,7 +3063,8 @@ class WalletProviderHandler {
 												}
 											}
 
-											// If still no account, try toAccountString
+											// If still no account, try toAccountString.
+											// eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty string must also fall through to toAccountString
 											if (!accountCandidate) {
 												accountCandidate = toAccountString(pendingAccount);
 											}
@@ -3916,7 +3917,7 @@ class WalletProviderHandler {
 	private async listConnectedOrigins(): Promise<ConnectedOriginInfo[]> {
 		const permissions = await this.getOriginPermissions();
 		return (Object.entries(permissions)
-			.filter(([, info]) => Boolean(info?.approved))
+			.filter(([, info]) => (info?.approved))
 			.map(([origin, info]) => {
 				const approvedAt = typeof info?.approvedAt === 'number' ? info.approvedAt : null;
 				const lastUsed = typeof info?.lastUsed === 'number' ? info.lastUsed : approvedAt;
@@ -6630,7 +6631,7 @@ class WalletProviderHandler {
 
 	private async isOriginApproved(origin: string): Promise<boolean> {
 		const permissions = await this.getOriginPermissions();
-		return (Boolean(permissions[origin]?.approved));
+		return ((permissions[origin]?.approved));
 	}
 
 	private async setOriginApproved(origin: string, approved: boolean): Promise<void> {
@@ -7323,9 +7324,7 @@ class WalletProviderHandler {
 		const now = Date.now();
 
 		if (!this.originPermissionsCache) {
-			if (!this.originPermissionsLoadPromise) {
-				this.originPermissionsLoadPromise = this.loadOriginPermissions(now);
-			}
+			this.originPermissionsLoadPromise ??= this.loadOriginPermissions(now);
 			return (await this.originPermissionsLoadPromise);
 		}
 
@@ -7471,7 +7470,7 @@ class WalletProviderHandler {
 	private async broadcastStateToApprovedOrigins(): Promise<void> {
 		const permissions = await this.getOriginPermissions();
 		const origins = Object.entries(permissions)
-			.filter(([, info]) => Boolean(info?.approved))
+			.filter(([, info]) => (info?.approved))
 			.map(([origin]) => origin);
 
 		await Promise.all(origins.map((origin) => this.broadcastStateToOrigin(origin)));

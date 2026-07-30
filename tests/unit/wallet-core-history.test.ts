@@ -26,7 +26,7 @@ const makeStubClient = (
 		}
 	};
 
-	const isUserClient = (v: unknown): v is UserClient => true;
+	const isUserClient = (_ignoreValue: unknown): _ignoreValue is UserClient => true;
 	if (isUserClient(clientMock)) {
 		return (clientMock);
 	}

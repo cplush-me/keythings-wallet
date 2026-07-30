@@ -57,7 +57,7 @@ beforeEach(() => {
 	vi.mocked(mockChromeStorage.local.remove).mockClear();
 
 	const mockChrome = { storage: mockChromeStorage };
-	const isChrome = (v: unknown): v is typeof chrome => true;
+	const isChrome = (_ignoreValue: unknown): _ignoreValue is typeof chrome => true;
 	if (isChrome(mockChrome)) {
 		vi.stubGlobal('chrome', mockChrome);
 	}

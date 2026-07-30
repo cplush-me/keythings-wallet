@@ -397,9 +397,7 @@ class SessionManagerProxy implements SessionManager {
 			return ({ mnemonic: null, unlockedSeed: null });
 		}
 
-		if (!this.secretsRequest) {
-			this.secretsRequest = this.fetchSecrets();
-		}
+		this.secretsRequest ??= this.fetchSecrets();
 
 		try {
 			const result = await this.secretsRequest;

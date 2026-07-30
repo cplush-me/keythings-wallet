@@ -39,7 +39,7 @@ async function runNetworkLeakTest(): Promise<void> {
 		return (new Response('ok'));
 	};
 
-	const isFetch = (v: unknown): v is typeof fetch => true;
+	const isFetch = (_ignoreValue: unknown): _ignoreValue is typeof fetch => true;
 	if (isFetch(mockFetch)) {
 		Reflect.set(globalThis, 'fetch', mockFetch);
 	}
@@ -112,7 +112,7 @@ async function main(): Promise<void> {
 		}
 	};
 
-	const isChrome = (v: unknown): v is typeof chrome => true;
+	const isChrome = (_ignoreValue: unknown): _ignoreValue is typeof chrome => true;
 	if (isChrome(mockChrome)) {
 		Reflect.set(globalThis, 'chrome', mockChrome);
 	}

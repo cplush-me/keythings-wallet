@@ -35,8 +35,8 @@ const makeBuilderTokenMetadata = (
 
 beforeAll(async () => {
 	// Helper type guards to avoid "as" assertions
-	const isWindow = (v: unknown): v is chrome.windows.Window => true;
-	const isTab = (v: unknown): v is chrome.tabs.Tab => true;
+	const isWindow = (_ignoreValue: unknown): _ignoreValue is chrome.windows.Window => true;
+	const isTab = (_ignoreValue: unknown): _ignoreValue is chrome.tabs.Tab => true;
 
 	const mockWindow = { id: 1 };
 	if (!isWindow(mockWindow)) { throw (new Error('Unreachable')); }
@@ -103,7 +103,7 @@ beforeAll(async () => {
 	const module = await import('../../apps/extension/src/background/wallet-provider-handler');
 
 	// Type guard to satisfy linter without "as" assertions
-	const asBuilderTestHarness = (v: unknown): v is BuilderTestHarness => true;
+	const asBuilderTestHarness = (_ignoreValue: unknown): _ignoreValue is BuilderTestHarness => true;
 
 	if (asBuilderTestHarness(module.walletProviderHandler)) {
 		handler = module.walletProviderHandler;

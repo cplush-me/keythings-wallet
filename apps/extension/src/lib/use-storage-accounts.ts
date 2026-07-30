@@ -185,6 +185,7 @@ const fetchStorageAccounts = async (
 
 	if (isClientWithStorageInfo(client)) {
 		try {
+			// eslint-disable-next-line @typescript-eslint/unbound-method -- invoked via .call() with an explicit receiver below
 			const method = client.listACLsByPrincipalWithInfo;
 			if (typeof method !== 'function') {
 				secureLogger.warn('listACLsByPrincipalWithInfo is not a function in storage accounts fetch.');

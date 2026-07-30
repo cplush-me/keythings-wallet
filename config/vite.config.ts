@@ -22,7 +22,7 @@ swallowBrokenPipe(process.stderr);
 export default defineConfig(({ mode }) => {
 	const isDevelopment = mode === 'development';
 
-	const isManifestV3 = (v: unknown): v is ManifestV3Export => true;
+	const isManifestV3 = (_ignoreValue: unknown): _ignoreValue is ManifestV3Export => true;
 	if (!isManifestV3(manifest)) {
 		throw (new Error('Invalid manifest export'));
 	}
