@@ -5,6 +5,7 @@ import type { TokenMetadata } from '~/lib/keeta-provider';
 import type { TokenInfo, TokenRow, TokenFieldType } from '~/types/token';
 
 import { useTokenBalance, useTokenBalancesQuery } from '~/lib/use-token-balance';
+import { tokenSnapshotKey } from '~/lib/token-snapshot-key';
 import Storage from './Storage';
 import { Button } from '@keythings/extension-ui';
 
@@ -765,8 +766,12 @@ export default function Dashboard() {
 
 		// Cancellation is handled by the fiber
 		const program = Effect.gen(function* () {
-			// Check cache first (logic moved inside Effect for consistency)
-			const requestKey = activeAccountKey;
+			// Keyed on the balance CONTENT, not the account alone. With an
+			// account-only key, a run that saw fresh balances early-returned the
+			// old snapshot below — so the refetch after a send, the refresh
+			// button, the poll and the post-transaction invalidation all fetched
+			// data that was then discarded at render time.
+			const requestKey = tokenSnapshotKey(activeAccountKey, tokenBalances);
 			const hasNewActivity = lastWalletEventTimestampRef.current > tokenBalancesUpdatedAt;
 
 			if (!hasNewActivity && lastTokenSnapshotRef.current && lastTokenSnapshotRef.current.key === requestKey) {
