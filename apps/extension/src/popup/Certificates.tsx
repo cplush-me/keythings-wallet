@@ -28,7 +28,8 @@ import {
 	type Certificate
 } from '~/lib/certificate-service';
 import { secureLogger } from '~/lib/secure-logger';
-import { getFlagSvg, type ISOCountryCode } from '@keetanetwork/currency-info';
+import { type ISOCountryCode } from '@keetanetwork/currency-info';
+import { CountryFlag } from './components/CountryFlag';
 import { KYC } from '~/lib/platform/keeta-anchor';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { safeParseJsonSimple } from '~/lib/safe-json';
@@ -72,84 +73,6 @@ const PendingVerificationSchema = Schema.Struct({
 	timestamp: Schema.Number,
 	attemptCount: Schema.Number.pipe(Schema.clamp(0, 10))
 });
-
-/**
- * Flag component that renders country flag SVG from @keetanetwork/currency-info
- */
-const CountryFlag: React.FC<{ code: ISOCountryCode; size?: number }> = ({ code, size = 20 }) => {
-	const [svgContent, setSvgContent] = React.useState<string | null>(null);
-
-	React.useEffect(() => {
-		let cancelled = false;
-		getFlagSvg(code)
-			.then((svg) => {
-				if (!cancelled) setSvgContent(svg);
-			})
-			.catch(() => {
-				// Fallback: just show country code
-				if (!cancelled) setSvgContent(null);
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [code]);
-
-	const dataUrl = React.useMemo(() => {
-		if (!svgContent) {
-			return (null);
-		}
-		try {
-			return (`data:image/svg+xml;utf8,${encodeURIComponent(svgContent)}`);
-		} catch {
-			return (null);
-		}
-	}, [svgContent]);
-
-	if (!dataUrl) {
-		// Fallback: show country code badge
-		return (
-			<span
-				className="certificates-flag-fallback"
-				style={{
-					display: 'inline-flex',
-					alignItems: 'center',
-					justifyContent: 'center',
-					width: size,
-					height: size * 0.75,
-					fontSize: 10,
-					fontWeight: 600,
-					borderRadius: 3
-				}}
-			>
-				{code}
-			</span>
-		);
-	}
-
-	return (
-		<span
-			style={{
-				display: 'inline-flex',
-				alignItems: 'center',
-				justifyContent: 'center',
-				width: size,
-				height: size * 0.75,
-				borderRadius: 2,
-				overflow: 'hidden'
-			}}
-		>
-			<img
-				src={dataUrl}
-				alt={code}
-				style={{
-					width: '100%',
-					height: '100%',
-					objectFit: 'cover'
-				}}
-			/>
-		</span>
-	);
-};
 
 const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 	const { client } = useUserClient();

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react';
 import {
 	ArrowLeft,
-	Banknote,
 	Building2,
 	CheckCircle2,
 	ChevronDown,
@@ -13,6 +12,8 @@ import {
 	ShieldCheck
 } from 'lucide-react';
 import { Button, Input } from '@keythings/extension-ui';
+import { FieldSelect } from './components/FieldSelect';
+import { CurrencyFlag, EU_FLAG_DATA_URL } from './components/CountryFlag';
 import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
 import { AssetMovement, lib as AnchorLib, getDefaultResolverConfig } from '~/lib/platform/keeta-anchor';
@@ -37,15 +38,6 @@ type AssetMovementProvider = AssetMovementProvidersResult extends (infer Provide
 
 // Constants (matching ReceiveFlow/SendFlow)
 const ASSET_MOVEMENT_KEETA_MAINNET_ID = 21378n;
-
-const EU_FLAG_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="20" viewBox="0 0 28 20" role="img" aria-label="EU flag"><rect width="28" height="20" rx="3" fill="#003399"/><g fill="#FFCC00" transform="translate(14 10)">${Array.from({ length: 12 })
-	.map((_, idx) => {
-		const angle = (idx * 30 * Math.PI) / 180;
-		const x = Math.cos(angle) * 6.2;
-		const y = Math.sin(angle) * 6.2;
-		return `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="0.9"/>`;
-	})
-	.join('')}</g></svg>`;
 
 // Funding method configuration
 type FundingMethodId = 'usd-bank' | 'eur-bank';
@@ -157,8 +149,7 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange, onNavig
 	useEffect(() => {
 		let cancelled = false;
 
-		const euDataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(EU_FLAG_SVG)}`;
-		setBankFlagIcons((prev) => (prev.eur ? prev : { ...prev, eur: euDataUrl }));
+		setBankFlagIcons((prev) => (prev.eur ? prev : { ...prev, eur: EU_FLAG_DATA_URL }));
 
 		getFlagSvg('US' as ISOCountryCode)
 			.then((svg) => {
@@ -908,97 +899,109 @@ export default function BuyOnRamp({ onNavigateToReceive, onFooterChange, onNavig
 					</div>
 				</div>
 
-				<div className="wallet-settings-groups">
-					<div className="wallet-settings-item">
-						<header>
-							<Banknote size={16} />
-							<h3>Enter amount</h3>
-						</header>
-
-						<div className="settings-toggle-text" style={{ marginBottom: 12 }}>
-							<p style={{ marginBottom: 8 }}>Receive token</p>
-							<select
-								value={selectedReceiveAsset}
-								onChange={(event) => setSelectedReceiveAsset(event.target.value)}
-								className="flex h-9 w-full rounded-md border border-border bg-transparent px-3 py-1 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
-							>
-								{receiveTokenOptions.map((token) => (
-									<option key={token.assetId} value={token.assetId}>
-										{token.label}
-									</option>
-								))}
-							</select>
+				<div className="send-form-grouped-card send-form-grouped-card--menu">
+					<div className="send-form-grouped-row">
+						<div className="send-form-label">
+							<span>Receive token</span>
 						</div>
+						<FieldSelect
+							variant="grouped"
+							label="Receive token"
+							placeholder="Select a token"
+							value={selectedReceiveAsset}
+							options={receiveTokenOptions.map((token) => ({
+								value: token.assetId,
+								label: token.label,
+								// These are fiat-backed tokens, so the ticker is an ISO 4217
+								// code. Anything that is not resolves to a code badge.
+								icon: (<CurrencyFlag code={token.label} size={20} />)
+							}))}
+							onChange={setSelectedReceiveAsset}
+						/>
+					</div>
 
-						<div className="settings-toggle-text" style={{ marginBottom: 12 }}>
-							<p style={{ marginBottom: 8 }}>Payment method</p>
-							<select
-								value={selectedRail}
-								onChange={(event) => setSelectedRail(event.target.value as Rail)}
-								className="flex h-9 w-full rounded-md border border-border bg-transparent px-3 py-1 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
-							>
-								{selectableRails.map((rail: Rail) => (
-									<option key={rail} value={rail}>
-										{rail}
-									</option>
-								))}
-							</select>
+					<div className="send-form-grouped-row">
+						<div className="send-form-label">
+							<span>Payment method</span>
 						</div>
+						<FieldSelect
+							variant="grouped"
+							label="Payment method"
+							placeholder="Select a payment method"
+							value={selectedRail}
+							options={selectableRails.map((rail: Rail) => ({ value: rail, label: rail }))}
+							onChange={(value) => {
+								// Matched against the known rails rather than asserted, so an
+								// unexpected value from the control cannot reach the request.
+								const nextRail = selectableRails.find((rail: Rail) => rail === value);
+								if (nextRail !== undefined) {
+									setSelectedRail(nextRail);
+								}
+							}}
+						/>
+					</div>
 
-						<div className="amount-input-container">
-							<span className="currency-symbol">{currencySymbol}</span>
+					<div className="send-form-grouped-row">
+						<div className="send-form-label">
+							<span>Amount</span>
+						</div>
+						<div className="send-form-grouped-amount-container">
+							<span className="buy-onramp-currency-symbol" aria-hidden="true">
+								{currencySymbol}
+							</span>
 							<Input
 								type="text"
 								inputMode="decimal"
 								placeholder="0.00"
 								value={amount}
 								onChange={handleAmountChange}
-								className="amount-input"
+								className="send-amount-input send-form-grouped-input"
+								aria-label={`Amount in ${currency}`}
 								autoFocus
 							/>
-							<span className="currency-code">{currency}</span>
+							<span className="buy-onramp-currency-pill">{currency}</span>
 						</div>
-
-						{amountError && (
-							<div className="input-error">{amountError}</div>
-						)}
-
-						{/* Quote display */}
-						{quote && (
-							<div className="quote-display">
-								<div className="quote-row">
-									<span className="quote-label">Exchange rate</span>
-									<span className="quote-value">{quote.rate}</span>
-								</div>
-								<div className="quote-row">
-									<span className="quote-label">You'll receive</span>
-									<span className="quote-value highlight">{quote.estimatedReceive}</span>
-								</div>
-								<div className="quote-row">
-									<span className="quote-label">Fee</span>
-									<span className="quote-value">{quote.fee}</span>
-								</div>
-								{quote.expiresAt && (
-									<div className="quote-expiry">
-										<RefreshCw size={12} />
-										<span>Quote refreshes automatically</span>
-									</div>
-								)}
-							</div>
-						)}
-
-						{quoteLoading && (
-							<div className="quote-loading">
-								<Loader2 size={16} className="animate-spin" />
-								<span>Calculating quote...</span>
-							</div>
-						)}
-
-						{quoteError && (
-							<div className="quote-error">{quoteError}</div>
-						)}
+						{amountError ? (
+							<span className="send-field-error" role="alert">
+								{amountError}
+							</span>
+						) : null}
 					</div>
 				</div>
+
+				{quote && (
+					<div className="quote-display">
+						<div className="quote-row">
+							<span className="quote-label">Exchange rate</span>
+							<span className="quote-value">{quote.rate}</span>
+						</div>
+						<div className="quote-row">
+							<span className="quote-label">You'll receive</span>
+							<span className="quote-value highlight">{quote.estimatedReceive}</span>
+						</div>
+						<div className="quote-row">
+							<span className="quote-label">Fee</span>
+							<span className="quote-value">{quote.fee}</span>
+						</div>
+						{quote.expiresAt && (
+							<div className="quote-expiry">
+								<RefreshCw size={12} />
+								<span>Quote refreshes automatically</span>
+							</div>
+						)}
+					</div>
+				)}
+
+				{quoteLoading && (
+					<div className="quote-loading">
+						<Loader2 size={16} className="animate-spin" />
+						<span>Calculating quote...</span>
+					</div>
+				)}
+
+				{quoteError && (
+					<div className="quote-error">{quoteError}</div>
+				)}
 			</div>
 		);
 	}
