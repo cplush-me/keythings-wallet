@@ -419,6 +419,7 @@ export default function Dashboard() {
 	const [tokens, setTokens] = useState<TokenRow[]>([]);
 	const [malformedTokens, setMalformedTokens] = useState<TokenRow[]>([]);
 	const [loading, setLoading] = useState(false);
+	const tokenLoadRunIdRef = useRef(0);
 	const [ktaPriceData, setKtaPriceData] = useState<KtaPriceData | null>(null);
 	const [baseTokenBalanceInfo, setBaseTokenBalanceInfo] = useState<{
 		amount: bigint;
@@ -757,6 +758,11 @@ export default function Dashboard() {
 			return;
 		}
 
+		// Identifies this run so the finalizer below only clears the loading flag
+		// if a newer run has not already taken over.
+		const runId = tokenLoadRunIdRef.current + 1;
+		tokenLoadRunIdRef.current = runId;
+
 		// Cancellation is handled by the fiber
 		const program = Effect.gen(function* () {
 			// Check cache first (logic moved inside Effect for consistency)
@@ -831,7 +837,6 @@ export default function Dashboard() {
 					setMalformedTokens([]);
 					setBalance(snapshot.balance);
 					setBaseTokenBalanceInfo(snapshot.baseInfo);
-					setLoading(false);
 				});
 				return;
 			}
@@ -902,16 +907,29 @@ export default function Dashboard() {
 				setBaseTokenBalanceInfo(snapshot.baseInfo);
 				setTokens(validTokens);
 				setMalformedTokens(malformed);
-				setLoading(false);
 			});
 
 		}).pipe(
 			Effect.catchAll((error) =>
 				Effect.sync(() => {
 					secureLogger.error('Failed to load token data via Effect', error);
-					setLoading(false);
 				})
-			)
+			),
+			// Clearing the flag must survive interruption, which catchAll does not
+			// see. refetchTokenBalances() mutates tokenBalances, which is in this
+			// effect's own dependency array, so the effect interrupts its own fiber
+			// mid-flight; the re-run then takes the cached-snapshot early return and
+			// never reached the old setLoading(false). That left the dashboard on its
+			// skeletons indefinitely after a send.
+			//
+			// Guarded by the run id because the cleanup below interrupts without
+			// awaiting, so this finalizer can land after a newer fiber has already
+			// started loading.
+			Effect.ensuring(Effect.sync(() => {
+				if (tokenLoadRunIdRef.current === runId) {
+					setLoading(false);
+				}
+			}))
 		);
 
 		const fiber = Effect.runFork(program);
