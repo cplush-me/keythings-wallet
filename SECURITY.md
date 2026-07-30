@@ -16,7 +16,19 @@ Instead, please:
    - The potential impact (e.g. key/seed exposure, transaction tampering, account takeover, privacy leak).
 3. If the issue involves a third-party dependency, please include the dependency name and version.
 
-You can optionally encrypt your report using PGP if the security contact provides a public key; if so, include a link or fingerprint in your report request.
+If you would prefer to report through GitHub, use [private vulnerability reporting](https://github.com/moww20/keythings-wallet-monorepo/security/advisories/new) on this repository. Reports filed that way stay private between you and the maintainers.
+
+We do not currently publish a PGP key. If you need an encrypted channel before sending details, say so in an initial email and we will arrange one.
+
+## Supported Versions
+
+| Version | Supported |
+| --- | --- |
+| `0.8.x-beta` | Yes — current development line |
+| `0.7.x-beta` | Yes — current Chrome Web Store release |
+| `< 0.7.0` | No |
+
+Because the project is pre-1.0, security fixes are generally released as a new minor version rather than backported.
 
 ## Scope
 
@@ -64,7 +76,7 @@ This section documents how the maintainers handle confirmed or highly likely vul
      - `bun run check:bundle`
      - `bun tests/validation/validate-manifest.js`
      - `bun run test:unit`, `bun run test:integration`, `bun run test:e2e`
-     - `bun run security` or `bun run security:all` for security-focused suites
+     - `bun run security:all` for the security-focused suites
      - `bun audit`
    - Ensure new or updated tests clearly exercise the vulnerability and its fix.
 5. **Release & advisory**

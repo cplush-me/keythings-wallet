@@ -1,9 +1,9 @@
 {
   "$schema": "https://typedoc.org/schema.json",
-  "tsconfig": "packages/wallet-core/tsconfig.json",
-  "entryPoints": ["packages/wallet-core/src/index.ts"],
-  "readme": "packages/wallet-core/README.md",
-  "out": "packages/wallet-core/docs",
+  "tsconfig": "../packages/wallet-core/tsconfig.json",
+  "entryPoints": ["../packages/wallet-core/src/index.ts"],
+  "readme": "../packages/wallet-core/README.md",
+  "out": "../packages/wallet-core/docs",
   "cleanOutputDir": true,
   "excludeExternals": false,
   "excludePrivate": true,

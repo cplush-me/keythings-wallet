@@ -13,6 +13,9 @@ on:
           - dependencies-only
           - build-only
 
+permissions:
+  contents: read
+
 jobs:
   security-scan:
     runs-on: ubuntu-latest
@@ -24,10 +27,12 @@ jobs:
     - name: Setup Bun
       uses: oven-sh/setup-bun@v2
       with:
-        bun-version: 1.2.20
+        bun-version: '1.3.4'
 
     - name: Install dependencies
-      run: bun install --frozen-lockfile
+      # --ignore-scripts matches CI: never run arbitrary postinstall scripts
+      # from dependencies on a runner that handles this repository's tokens.
+      run: bun install --frozen-lockfile --ignore-scripts
 
     - name: Generate SBOM (CycloneDX)
       uses: anchore/sbom-action@v0

@@ -11,7 +11,7 @@ export default function ContributingPage() {
       <div className="docs-prose">
         <p>
           <em>
-            This page summarizes how to work on the open-source Keythings Wallet monorepo. For full details, read
+            This page summarizes how to work on the Keythings Wallet monorepo. For full details, read
             <code>CONTRIBUTING.md</code> and <code>CODE_OF_CONDUCT.md</code> in the repository.
           </em>
         </p>
