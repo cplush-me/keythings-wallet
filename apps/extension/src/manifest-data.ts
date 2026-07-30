@@ -1,5 +1,7 @@
 import { Schema } from 'effect';
 
+import { POPUP_PAGE_PATH, SIDE_PANEL_PAGE_PATH } from './shared/config';
+
 const ManifestSchema = Schema.Struct({
 	name: Schema.String,
 	description: Schema.String,
@@ -44,7 +46,7 @@ export const manifestJson = Schema.decodeSync(ManifestSchema)({
 	manifest_version: 3,
 	version: '0.8.0',
 	action: {
-		default_popup: 'apps/extension/src/popup/index.html',
+		default_popup: POPUP_PAGE_PATH,
 		default_title: 'Keythings Wallet'
 	},
 	background: {
@@ -53,7 +55,7 @@ export const manifestJson = Schema.decodeSync(ManifestSchema)({
 	},
 	permissions: ['storage', 'tabs', 'sidePanel', 'alarms', 'favicon'],
 	side_panel: {
-		default_path: 'apps/extension/src/popup/index.html?view=sidepanel'
+		default_path: SIDE_PANEL_PAGE_PATH
 	},
 	// Permissive host permissions to allow any resolver/anchor endpoint
 	host_permissions: ['https://*/*', 'wss://*/*'],

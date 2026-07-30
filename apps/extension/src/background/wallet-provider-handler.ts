@@ -50,6 +50,7 @@ import {
 	SESSION_STORAGE_KEY
 } from '../lib/session-keys';
 import { getWalletSettings } from '../lib/settings';
+import { POPUP_PAGE_PATH } from '../shared/config';
 import { userClientRegistry } from './user-client-registry';
 import type { UserClientContext } from './user-client-registry';
 import {
@@ -4999,7 +5000,7 @@ class WalletProviderHandler {
 		}
 
 		// Popup mode: existing popup logic
-		const popupUrl = chrome.runtime.getURL('src/popup/index.html');
+		const popupUrl = chrome.runtime.getURL(POPUP_PAGE_PATH);
 
 		const popupAlreadyOpen = await this.hasActiveWalletPopup();
 		if (popupAlreadyOpen) {
@@ -5039,7 +5040,7 @@ class WalletProviderHandler {
 	}
 
 	private async hasActiveWalletPopup(): Promise<boolean> {
-		const popupUrl = chrome.runtime.getURL('src/popup/index.html');
+		const popupUrl = chrome.runtime.getURL(POPUP_PAGE_PATH);
 
 		// Check stored window reference first
 		if (this.walletPopupWindowId !== null) {
