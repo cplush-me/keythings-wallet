@@ -77,6 +77,15 @@ export default defineConfig(({ mode }) => {
 							if (id.includes('lucide-react')) {
 								return ('icons');
 							}
+							// Effect is the only heavy dependency the page-injected
+							// provider needs. Keeping it out of the catch-all vendor
+							// chunk stops the in-page graph from dragging in the UI
+							// bundle (and with it the icon set), which would then have
+							// to be listed in web_accessible_resources and exposed to
+							// every origin.
+							if (id.includes('node_modules/effect') || id.includes('node_modules/@effect')) {
+								return ('effect');
+							}
 							if (id.includes('zod')) {
 								return ('validation');
 							}

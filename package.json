@@ -52,7 +52,7 @@
     "security:all": "bun run security:comprehensive && bun run security:advanced && bun run security:crypto && bun run security:ui && bun run security:fuzz",
     "security:memory-safe": "bun --expose-gc tests/security/runners/run-security-tests-memory-safe.ts",
     "security:pentest": "bun tests/security/tools/run-penetration-suite.mjs",
-    "audit": "bun audit --ignore GHSA-848j-6mx2-7j84 --ignore GHSA-4w7w-66w2-5vf9 --ignore GHSA-fx2h-pf6j-xcff --ignore GHSA-p9ff-h696-f583 --ignore GHSA-v2wj-q39q-566r --ignore GHSA-v6wh-96g9-6wx3 --ignore GHSA-mh99-v99m-4gvg --ignore GHSA-w5hq-g745-h8pq",
+    "audit": "bun audit --ignore GHSA-848j-6mx2-7j84 --ignore GHSA-mh99-v99m-4gvg --ignore GHSA-w5hq-g745-h8pq",
     "audit:deps": "bun tools/scripts/audit-dependencies.ts",
     "docs:dev": "cd apps/docs && bun run dev",
     "docs:build": "cd apps/docs && bun run build",
@@ -76,7 +76,8 @@
     "rollup": "4.62.3",
     "sharp": "0.35.3",
     "tar": "7.5.22",
-    "undici": "6.28.0"
+    "undici": "6.28.0",
+    "vite": "8.1.5"
   },
   "simple-git-hooks": {
     "pre-commit": "bun run lint && bun x vitest --config ./config/vitest.config.ts run tests/unit",
@@ -86,6 +87,7 @@
     "@crxjs/vite-plugin": "2.7.1",
     "@eslint/js": "9.17.0",
     "@playwright/test": "1.62.0",
+    "@rolldown/plugin-babel": "0.2.3",
     "@stylistic/eslint-plugin": "5.10.0",
     "@tailwindcss/postcss": "4.3.3",
     "@testing-library/dom": "10.4.1",
@@ -98,7 +100,7 @@
     "@types/react-dom": "19.2.3",
     "@typescript-eslint/eslint-plugin": "8.65.0",
     "@typescript-eslint/parser": "8.65.0",
-    "@vitejs/plugin-react": "5.1.0",
+    "@vitejs/plugin-react": "6.0.4",
     "@vitest/coverage-v8": "4.1.10",
     "babel-plugin-react-compiler": "^1.0.0",
     "esbuild": "0.28.1",
@@ -121,7 +123,7 @@
     "typedoc": "0.28.20",
     "typescript": "5.6.3",
     "typescript-eslint": "8.65.0",
-    "vite": "7.1.11",
+    "vite": "8.1.5",
     "vitest": "4.1.10",
     "zod": "4.4.3"
   },
