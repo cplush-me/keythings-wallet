@@ -22,7 +22,8 @@ import {
 	DropdownMenuItem,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-	IconButton
+	IconButton,
+	Input
 } from '@keythings/extension-ui';
 import { Send, Check, CheckCheck, X, RefreshCw, PanelRight, Minimize2, Loader2, Lock, LockOpen, MessageSquare, AlertCircle, ChevronDown, Trash2, Copy, Pin, PinOff, Eye, EyeOff, Quote } from 'lucide-react';
 import { KeetaNet } from '../lib/platform/keetanet-client';
@@ -38,6 +39,7 @@ import {
 } from '../lib/messaging-runtime';
 import { createP2PMemo, ENCRYPTED_MEMO_MAX_PLAINTEXT, PLAINTEXT_MEMO_MAX_LENGTH } from '../lib/p2p-memo';
 import { isEncryptedMemo } from '../lib/messaging-crypto';
+import { getWalletSettings } from '../lib/settings';
 
 
 const normaliseAddress = (value: string): string => {
@@ -66,23 +68,19 @@ type RecipientEncryptionResult =
 	| { status: 'missing' }
 	| { status: 'invalid' };
 
-export type ComposerBlocker = 'messagingOff' | 'missingKey' | 'invalidKey' | 'tooLong';
+export type ComposerBlocker = 'missingKey' | 'invalidKey' | 'tooLong';
 
 /**
  * Why the composer cannot send, or null when it can.
  *
  * Each of these was previously a bare `return` inside handleSend, so the send
- * button looked live and did nothing. messagingEnabled defaults to false, which
- * made it by far the easiest one to hit.
+ * button looked live and did nothing. Messaging itself is always on — the
+ * auto-send toggle only decides whether a send needs confirmation first.
  */
 export const composerBlocker = (input: {
-	readonly messagingEnabled: boolean;
 	readonly encryptionStatus: RecipientEncryptionResult['status'];
 	readonly isOverMemoLimit: boolean;
 }): ComposerBlocker | null => {
-	if (!input.messagingEnabled) {
-		return ('messagingOff');
-	}
 	if (input.encryptionStatus === 'missing') {
 		return ('missingKey');
 	}
@@ -96,10 +94,27 @@ export const composerBlocker = (input: {
 };
 
 const COMPOSER_BLOCKER_MESSAGE: Record<ComposerBlocker, I18nKey> = {
-	messagingOff: 'messaging.composer.messagingOff',
 	missingKey: 'messaging.encryption.missingKey',
 	invalidKey: 'messaging.encryption.invalidKey',
 	tooLong: 'messaging.composer.tooLong'
+};
+
+export type MessageSendGate = 'send' | 'confirm' | 'confirm-password';
+
+/**
+ * What pressing send does. With auto-send on, the message publishes
+ * immediately — the historical behaviour. With it off, every send is
+ * confirmed like a transaction, including the wallet password when the
+ * password-per-transaction setting is on.
+ */
+export const messageSendGate = (input: {
+	readonly autoSend: boolean;
+	readonly requirePassword: boolean;
+}): MessageSendGate => {
+	if (input.autoSend) {
+		return ('send');
+	}
+	return (input.requirePassword ? 'confirm-password' : 'confirm');
 };
 
 const parseRecipientEncryptionKey = (raw: string | null | undefined): RecipientEncryptionResult => {
@@ -235,6 +250,8 @@ interface ConversationProps {
 	isSidePanel?: boolean;
 	messagingEnabled?: boolean;
 	messagingSessionId?: number;
+	/** Off routes every send through a transaction-style confirmation. */
+	autoSendMessages?: boolean;
 }
 
 export const Conversation: React.FC<ConversationProps> = ({
@@ -244,9 +261,10 @@ export const Conversation: React.FC<ConversationProps> = ({
 	onMinimize,
 	isSidePanel,
 	messagingEnabled = true,
-	messagingSessionId = 0
+	messagingSessionId = 0,
+	autoSendMessages = true
 }) => {
-	const { account } = useKeeta();
+	const { account, unlockSession } = useKeeta();
 	const { client } = useUserClient();
 	const { t } = useI18n();
 	const queryClient = useQueryClient();
@@ -294,11 +312,37 @@ export const Conversation: React.FC<ConversationProps> = ({
 	/** Set when a send is refused after the button was pressed. */
 	const [sendError, setSendError] = useState<string | null>(null);
 
+	/** A validated message waiting on the user's confirmation (auto-send off). */
+	const [confirmTarget, setConfirmTarget] = useState<{
+		messageText: string;
+		recipientAddress: string;
+		replyToHash?: string;
+	} | null>(null);
+	const [confirmPassword, setConfirmPassword] = useState('');
+	const [confirmError, setConfirmError] = useState<string | null>(null);
+	const [confirming, setConfirming] = useState(false);
+	const [requirePasswordPerTransaction, setRequirePasswordPerTransaction] = useState(false);
+
+	useEffect(() => {
+		let active = true;
+		getWalletSettings()
+			.then((settings) => {
+				if (active) {
+					setRequirePasswordPerTransaction(settings.requirePasswordPerTransaction);
+				}
+			})
+			.catch(() => {
+				// Confirmation still happens without the password step.
+			});
+		return (() => {
+			active = false;
+		});
+	}, []);
+
 	const messageByteLength = new TextEncoder().encode(inputText).length;
 	const isOverMemoLimit = messageByteLength > maxMemoBytes;
 
 	const blocker = composerBlocker({
-		messagingEnabled,
 		encryptionStatus: recipientEncryption.status,
 		isOverMemoLimit
 	});
@@ -639,47 +683,73 @@ export const Conversation: React.FC<ConversationProps> = ({
 		};
 	}, [handleManualRefresh, isRefreshing, isSidePanel, onHeaderActionsChange, onMinimize, onToggleViewMode]);
 
-	const handleSend = async () => {
+	/**
+	 * Validate the composer, or explain the refusal. Publishing is separate so
+	 * the confirmation dialog can run between the two when auto-send is off.
+	 */
+	const validateOutgoingMessage = (): { messageText: string; recipientAddress: string; replyToHash?: string } | null => {
 		setSendError(null);
 
-		if (!messagingEnabled) {
-			setSendError(t('messaging.composer.messagingOff'));
-			return;
-		}
 		if (!inputText.trim() || !normalizedAddress) {
+			return (null);
+		}
+		if (!client || !account) {
+			setSendError(t('messaging.composer.walletLocked'));
+			return (null);
+		}
+
+		const messageText = inputText.trim();
+		const replyToHash = replyTargetId && !isPendingTxHash(replyTargetId) ? replyTargetId : undefined;
+
+		const recipientValidation = Schema.validateEither(KeetaAddressSchema)(normalizedAddress);
+		if (Either.isLeft(recipientValidation)) {
+			secureLogger.warn('Invalid recipient address');
+			setSendError(t('messaging.composer.invalidRecipient'));
+			return (null);
+		}
+
+		if (new TextEncoder().encode(messageText).length > maxMemoBytes) {
+			secureLogger.warn(`Message too long (max ${maxMemoBytes} bytes)`);
+			setSendError(t('messaging.composer.tooLong'));
+			return (null);
+		}
+
+		return ({ messageText, recipientAddress: recipientValidation.right, replyToHash });
+	};
+
+	const handleSend = () => {
+		const prepared = validateOutgoingMessage();
+		if (!prepared) {
 			return;
 		}
+
+		const gate = messageSendGate({
+			autoSend: autoSendMessages,
+			requirePassword: requirePasswordPerTransaction
+		});
+		if (gate === 'send') {
+			void performSend(prepared);
+			return;
+		}
+
+		setConfirmPassword('');
+		setConfirmError(null);
+		setConfirmTarget(prepared);
+	};
+
+	const performSend = async (prepared: { messageText: string; recipientAddress: string; replyToHash?: string }) => {
 		if (!client || !account) {
 			setSendError(t('messaging.composer.walletLocked'));
 			return;
 		}
 
-		const messageText = inputText.trim();
+		const { messageText, recipientAddress, replyToHash } = prepared;
 		const timestamp = Date.now();
 		const senderAddress = normaliseAddress(account.publicKeyString?.toString() || '');
-		const replyToHash = replyTargetId && !isPendingTxHash(replyTargetId) ? replyTargetId : undefined;
-
-		// 1. Validate Recipient Address
-		const recipientValidation = Schema.validateEither(KeetaAddressSchema)(normalizedAddress);
-		if (Either.isLeft(recipientValidation)) {
-			secureLogger.warn('Invalid recipient address');
-			setSendError(t('messaging.composer.invalidRecipient'));
-			return;
-		}
-		const recipientAddress = recipientValidation.right;
 
 		// Note: If encryption is not available, we still allow sending as plaintext
 		// The createP2PMemo function will handle the fallback automatically
-
-		// 2. Validate Message Length (based on encryption status)
 		const isEncrypted = isEncryptionReady;
-		const maxBytes = maxMemoBytes;
-
-		if (new TextEncoder().encode(messageText).length > maxBytes) {
-			secureLogger.warn(`Message too long (max ${maxBytes} bytes)`);
-			setSendError(t('messaging.composer.tooLong'));
-			return;
-		}
 
 		const optimisticMsg: MessageCacheDB = {
 			txHash: `pending_${timestamp}`,
@@ -780,6 +850,39 @@ export const Conversation: React.FC<ConversationProps> = ({
 		} finally {
 			setSending(false);
 		}
+	};
+
+	const handleConfirmSend = async () => {
+		if (!confirmTarget || confirming) {
+			return;
+		}
+		setConfirmError(null);
+
+		if (requirePasswordPerTransaction) {
+			if (!confirmPassword.trim()) {
+				setConfirmError(t('messaging.confirm.passwordRequired'));
+				return;
+			}
+			setConfirming(true);
+			try {
+				const result = await unlockSession(confirmPassword.trim());
+				if (!result.success) {
+					setConfirmError(result.error || t('messaging.confirm.passwordInvalid'));
+					return;
+				}
+			} catch (error) {
+				secureLogger.error('[Conversation] Failed to unlock for send confirmation', error);
+				setConfirmError(t('messaging.confirm.passwordInvalid'));
+				return;
+			} finally {
+				setConfirming(false);
+			}
+		}
+
+		const target = confirmTarget;
+		setConfirmTarget(null);
+		setConfirmPassword('');
+		void performSend(target);
 	};
 
 	const handleContextMenuOpen = useCallback((event: React.MouseEvent, message: MessageCacheDB) => {
@@ -1262,6 +1365,81 @@ export const Conversation: React.FC<ConversationProps> = ({
 							onClick={() => { void handleConfirmDelete(); }}
 						>
 							{t('messaging.dialog.delete.confirm')}
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+			<Dialog
+				modal={false} // avoid body scroll lock inline styles (CSP)
+				open={Boolean(confirmTarget)}
+				onOpenChange={(open) => {
+					if (!open && !confirming) {
+						setConfirmTarget(null);
+						setConfirmPassword('');
+						setConfirmError(null);
+					}
+				}}
+			>
+				<DialogContent>
+					<DialogHeader>
+						<DialogTitle>{t('messaging.confirm.title')}</DialogTitle>
+						<DialogDescription>{t('messaging.confirm.body')}</DialogDescription>
+					</DialogHeader>
+					{confirmTarget ? (
+						<div className="messenger-confirm-preview">
+							<div className="messenger-confirm-recipient font-mono text-xs text-muted">
+								{`${confirmTarget.recipientAddress.slice(0, 12)}...${confirmTarget.recipientAddress.slice(-6)}`}
+							</div>
+							<div className="messenger-confirm-message text-sm">
+								{confirmTarget.messageText}
+							</div>
+						</div>
+					) : null}
+					{requirePasswordPerTransaction ? (
+						<form
+							onSubmit={(event) => {
+								event.preventDefault();
+								void handleConfirmSend();
+							}}
+						>
+							<Input
+								type="password"
+								autoComplete="current-password"
+								placeholder={t('messaging.confirm.passwordLabel')}
+								aria-label={t('messaging.confirm.passwordLabel')}
+								value={confirmPassword}
+								onChange={(event) => setConfirmPassword(event.target.value)}
+								disabled={confirming}
+								autoFocus
+							/>
+						</form>
+					) : null}
+					{confirmError ? (
+						<div className="flex items-center gap-2 text-xs text-danger" role="alert">
+							<AlertCircle size={12} />
+							<span>{confirmError}</span>
+						</div>
+					) : null}
+					<DialogFooter>
+						<Button
+							type="button"
+							variant="ghost"
+							disabled={confirming}
+							onClick={() => {
+								setConfirmTarget(null);
+								setConfirmPassword('');
+								setConfirmError(null);
+							}}
+						>
+							{t('messaging.confirm.cancel')}
+						</Button>
+						<Button
+							type="button"
+							variant="primary"
+							disabled={confirming}
+							onClick={() => { void handleConfirmSend(); }}
+						>
+							{confirming ? <Loader2 size={14} className="animate-spin" /> : t('messaging.confirm.send')}
 						</Button>
 					</DialogFooter>
 				</DialogContent>
