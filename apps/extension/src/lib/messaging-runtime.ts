@@ -9,6 +9,15 @@ export const RuntimeConversationListSchema = Schema.Struct({
 	type: Schema.Literal('CONVERSATION_LIST')
 });
 
+export const RuntimeMessagesUnreadCountSchema = Schema.Struct({
+	type: Schema.Literal('MESSAGES_UNREAD_COUNT')
+});
+
+export const MessagesUnreadCountResponseSchema = Schema.Union(
+	Schema.Struct({ ok: Schema.Literal(true), count: Schema.Number.pipe(Schema.int(), Schema.greaterThanOrEqualTo(0)) }),
+	Schema.Struct({ ok: Schema.Literal(false), error: Schema.String })
+);
+
 export const RuntimeMessageListSchema = Schema.Struct({
 	type: Schema.Literal('MESSAGE_LIST'),
 	participantAddress: KeetaAddressSchema

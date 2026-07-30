@@ -1,5 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import Dashboard from '~/popup/Dashboard';
 import { useKeeta } from '~/lib/keeta-provider';
@@ -129,7 +130,13 @@ describe('Dashboard', () => {
 	});
 
 	it('renders dashboard overview with address', async () => {
-		render(<Dashboard />);
+		// Dashboard reads query state (balances, inbox unread), so it needs a
+		// client in context the same way the popup provides one.
+		render(
+			<QueryClientProvider client={new QueryClient()}>
+				<Dashboard />
+			</QueryClientProvider>
+		);
 		await waitFor(() => {
 			expect(screen.getByText('100 KTA')).toBeInTheDocument();
 			expect(screen.getByText('($10.00)')).toBeInTheDocument();

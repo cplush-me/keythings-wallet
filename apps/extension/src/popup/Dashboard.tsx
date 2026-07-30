@@ -6,6 +6,7 @@ import type { TokenInfo, TokenRow, TokenFieldType } from '~/types/token';
 
 import { useTokenBalance, useTokenBalancesQuery } from '~/lib/use-token-balance';
 import { tokenSnapshotKey } from '~/lib/token-snapshot-key';
+import { useInboxUnreadCount } from '~/lib/use-inbox-unread';
 import Storage from './Storage';
 import { Button } from '@keythings/extension-ui';
 
@@ -575,6 +576,7 @@ export default function Dashboard() {
 		accountAddress: address
 	});
 	const historyUnseenCount = historyUnseenQuery.data?.count ?? 0;
+	const inboxUnreadCount = useInboxUnreadCount();
 
 	const lastHistorySyncRef = useRef(0);
 
@@ -2244,6 +2246,7 @@ export default function Dashboard() {
 						}
 						onNavigate={handleBottomNavNavigate}
 						historyUnseenCount={historyUnseenCount}
+						inboxUnreadCount={inboxUnreadCount}
 						connectionsCount={connectedDapps.length}
 					/>
 				)}

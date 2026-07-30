@@ -5,6 +5,7 @@ import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
 import { secureLogger } from '~/lib/secure-logger';
 import { encryptMessagingCachePayload, readMessagingCachePayload } from '~/lib/messaging-cache-crypto';
 import { isEncryptedMemo, unpackEncryptedMemo, ed25519SeedToX25519Private } from '~/lib/messaging-crypto';
+import { initMessagingCacheKeyFromSeed } from '~/lib/messaging-cache-crypto';
 import { safeParseHistoryRecord, type HistoryRecordData } from '~/features/history/model';
 
 const REPLAY_WINDOW_MS = 300_000;
@@ -70,6 +71,9 @@ export class MessagingService {
 	) {
 		if (ownerSeed?.length === 32) {
 			this.recipientX25519Priv = ed25519SeedToX25519Private(ownerSeed);
+			// Fire-and-forget: derivation is a microtask, while the first cache
+			// write only happens after a network sync round-trip.
+			void initMessagingCacheKeyFromSeed(ownerSeed);
 		}
 	}
 
