@@ -9,20 +9,26 @@ interface BottomNavbarProps {
 	onNavigate: (view: BottomNavView) => void;
 	historyUnseenCount?: number;
 	connectionsCount?: number;
+	inboxUnreadCount?: number;
 }
 
-const BottomNavbar: React.FC<BottomNavbarProps> = ({ activeView, onNavigate, historyUnseenCount = 0, connectionsCount = 0 }) => {
-	const unseenCount = Number.isFinite(historyUnseenCount) && historyUnseenCount > 0 ? historyUnseenCount : 0;
-	const unseenLabel = unseenCount > 9 ? '9+' : String(unseenCount);
-	const unseenAriaLabel = unseenCount > 0
-		? `Transactions, ${unseenCount} new`
-		: 'Transactions';
+const clampCount = (value: number | undefined): number =>
+	typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
 
-	const safeConnectionsCount = Number.isFinite(connectionsCount) && connectionsCount > 0 ? connectionsCount : 0;
-	const connectionsLabel = safeConnectionsCount > 9 ? '9+' : String(safeConnectionsCount);
-	const connectionsAriaLabel = safeConnectionsCount > 0
-		? `Connections, ${safeConnectionsCount} active`
-		: 'Connections';
+const badgeLabel = (count: number): string => (count > 9 ? '9+' : String(count));
+
+const BottomNavbar: React.FC<BottomNavbarProps> = ({
+	activeView,
+	onNavigate,
+	historyUnseenCount = 0,
+	connectionsCount = 0,
+	inboxUnreadCount = 0
+}) => {
+	const badges: { [id: string]: { count: number; noun: string }} = {
+		connections: { count: clampCount(connectionsCount), noun: 'active' },
+		inbox: { count: clampCount(inboxUnreadCount), noun: 'unread' },
+		history: { count: clampCount(historyUnseenCount), noun: 'new' }
+	};
 
 	const navItems = [
 		{ id: 'home', icon: <Home size={24} />, label: 'Home' },
@@ -36,12 +42,11 @@ const BottomNavbar: React.FC<BottomNavbarProps> = ({ activeView, onNavigate, his
 		<div className="bottom-navbar">
 			{navItems.map((item) => {
 				const isActive = activeView === item.id;
-				const isHistoryItem = item.id === 'history';
-				const isConnectionsItem = item.id === 'connections';
-
-				let ariaLabel = item.label;
-				if (isHistoryItem) ariaLabel = unseenAriaLabel;
-				if (isConnectionsItem) ariaLabel = connectionsAriaLabel;
+				const badge = badges[item.id];
+				const count = badge?.count ?? 0;
+				const ariaLabel = badge && count > 0
+					? `${item.label}, ${count} ${badge.noun}`
+					: item.label;
 
 				return (
 					<Button
@@ -52,16 +57,11 @@ const BottomNavbar: React.FC<BottomNavbarProps> = ({ activeView, onNavigate, his
 						onClick={() => onNavigate(item.id as BottomNavView)}
 						aria-label={ariaLabel}
 					>
-						<div className={`bottom-nav-icon ${((isHistoryItem && unseenCount > 0) || (isConnectionsItem && safeConnectionsCount > 0)) ? 'bottom-nav-icon--badge' : ''}`}>
+						<div className={`bottom-nav-icon ${count > 0 ? 'bottom-nav-icon--badge' : ''}`}>
 							{item.icon}
-							{isHistoryItem && unseenCount > 0 ? (
+							{count > 0 ? (
 								<span className="bottom-nav-badge" aria-hidden="true">
-									{unseenLabel}
-								</span>
-							) : null}
-							{isConnectionsItem && safeConnectionsCount > 0 ? (
-								<span className="bottom-nav-badge" aria-hidden="true">
-									{connectionsLabel}
+									{badgeLabel(count)}
 								</span>
 							) : null}
 						</div>
