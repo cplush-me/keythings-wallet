@@ -44,6 +44,10 @@ type I18nMessagesBase = {
 	readonly 'messaging.plaintext': string;
 	readonly 'messaging.encryption.missingKey': string;
 	readonly 'messaging.encryption.invalidKey': string;
+	readonly 'messaging.composer.messagingOff': string;
+	readonly 'messaging.composer.walletLocked': string;
+	readonly 'messaging.composer.invalidRecipient': string;
+	readonly 'messaging.composer.tooLong': string;
 	readonly 'messaging.dateSeparator.today': string;
 	readonly 'messaging.dateSeparator.yesterday': string;
 	readonly 'messaging.copy.success': string;
@@ -100,6 +104,10 @@ const EN_MESSAGES: I18nMessagesBase = {
 	'messaging.plaintext': 'Plaintext',
 	'messaging.encryption.missingKey': 'Recipient does not support encrypted messaging',
 	'messaging.encryption.invalidKey': 'Recipient encryption key is invalid',
+	'messaging.composer.messagingOff': 'Messaging is off. Turn it on to send messages.',
+	'messaging.composer.walletLocked': 'Wallet is locked. Unlock it to send messages.',
+	'messaging.composer.invalidRecipient': 'This recipient address is not valid.',
+	'messaging.composer.tooLong': 'Message is too long to send.',
 	'messaging.dateSeparator.today': 'Today',
 	'messaging.dateSeparator.yesterday': 'Yesterday',
 	'messaging.copy.success': 'Copied to clipboard',
