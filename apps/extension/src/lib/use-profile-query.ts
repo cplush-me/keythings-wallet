@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { Effect, Data } from 'effect';
 import { useUserClient } from './use-user-client';
 import { effectQueryFn } from './query-effect';
@@ -9,6 +9,29 @@ import { normalizeAccountPublicKey } from './public-key-utils';
 import { DEFAULT_PROFILE_INFO } from './profile-validation';
 
 const PROFILE_STALE_MS = 5 * 60 * 1000; // 5 minutes
+
+/**
+ * Key prefix every profile query is cached under.
+ *
+ * Deliberately a prefix rather than a fully-qualified key: invalidating by
+ * prefix reaches the cached profile whatever network it was fetched on and
+ * however the address was normalised, so a caller does not have to reconstruct
+ * the exact key to invalidate it.
+ */
+export const PROFILE_QUERY_ROOT = ['keythings', 'profile'] as const;
+
+/**
+ * Invalidate every cached profile so the next read refetches from the network.
+ *
+ * Must be called after a successful profile write. Profiles are cached with a
+ * five minute staleTime, so without this the profile page keeps rendering the
+ * value from before the save — and on a wallet with no profile yet that is
+ * DEFAULT_PROFILE_INFO, whose empty displayName renders as "Anonymous". The
+ * save looks like it silently did nothing.
+ */
+export const invalidateProfileQueries = async (queryClient: QueryClient): Promise<void> => {
+	await queryClient.invalidateQueries({ queryKey: PROFILE_QUERY_ROOT });
+};
 
 export class ProfileQueryError extends Data.TaggedError('ProfileQueryError')<{
 	operation: 'fetch';
