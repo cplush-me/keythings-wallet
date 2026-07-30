@@ -14,7 +14,7 @@ import {
 } from '~/lib/input-validation';
 
 const FUNDED_KEETA_ADDRESS =
-  'keeta_aabnbni4wzpbxcsbdwffi3bsbtso4dftgwhixafwkgcwigvs6cwwznrb3qnmqxa';
+	'keeta_aabnbni4wzpbxcsbdwffi3bsbtso4dftgwhixafwkgcwigvs6cwwznrb3qnmqxa';
 
 describe('input-validation: validateAmount', () => {
 	it('accepts zero and positive amounts within bounds', () => {

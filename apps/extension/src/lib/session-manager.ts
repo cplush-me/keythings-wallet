@@ -36,11 +36,11 @@ export interface SessionManager {
 		seedHex: string | null,
 		network: SessionNetworkName,
 		mnemonic?: string,
-		walletId?: string | null,
+		walletId?: string | null
 	) => void;
 	lockSession: () => void;
 	unlockSession: (
-		password: string,
+		password: string
 	) => Promise<{ success: boolean; error: string; remainingAttempts?: number }>;
 	clearSession: () => void;
 	updateActivity: () => void;

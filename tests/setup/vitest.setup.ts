@@ -42,7 +42,7 @@ if (globalThis.crypto?.subtle) {
 		const algorithmName = typeof algorithm === 'string' ? algorithm : (isAlgorithmWithName(algorithm) ? algorithm.name : '');
 		if (typeof algorithmName === 'string' && algorithmName.toLowerCase() === 'sha3-256') {
 			// Use @noble/hashes for sha3-256
-			const dataArray = data instanceof Uint8Array ? data : new Uint8Array(data instanceof ArrayBuffer ? data : (data.buffer as ArrayBuffer));
+			const dataArray = data instanceof Uint8Array ? data : new Uint8Array(data instanceof ArrayBuffer ? data : (data.buffer));
 			const hash = sha3_256.create().update(dataArray).digest();
 			return (hash.buffer);
 		}

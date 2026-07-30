@@ -70,7 +70,7 @@ type KeetaActions = {
 	isSessionActive: () => boolean;
 	lockSession: () => void;
 	unlockSession: (
-		password: string,
+		password: string
 	) => Promise<{ success: boolean; error: string; remainingAttempts?: number }>;
 	recoverFromVotingConflict?: () => Promise<void>;
 };

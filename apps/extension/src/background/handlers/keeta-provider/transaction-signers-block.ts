@@ -1,10 +1,10 @@
 import { Effect, Data, Schema, Either } from 'effect'
-import type { SessionControllerService } from '~/background/session-controller-effect'
-import { getSessionStateEffect, sessionControllerLayer } from '~/background/session-controller-effect'
-import { runBackgroundEffect } from '~/background/effect-runtime'
-import { userClientRegistry } from '~/background/user-client-registry'
-import { KeetaNet } from '~/lib/platform/keetanet-client'
-import { normalizeAccountPublicKey } from '~/lib/public-key-utils'
+import type { SessionControllerService } from '../../session-controller-effect'
+import { getSessionStateEffect, sessionControllerLayer } from '../../session-controller-effect'
+import { runBackgroundEffect } from '../../effect-runtime'
+import { userClientRegistry } from '../../user-client-registry'
+import { KeetaNet } from '../../../lib/platform/keetanet-client'
+import { normalizeAccountPublicKey } from '../../../lib/public-key-utils'
 
 export class BlockSigningHandlerError extends Data.TaggedError('BlockSigningHandlerError')<{
 	operation: string

@@ -51,11 +51,11 @@ export function buildMetadataWithIcon(
 	metadataBase: Omit<TokenMetadataV2, 'icon' | 'iconSvg' | 'iconType'>,
 	icon?: { format: 'svg'; data: string } | { format: 'raster'; data: string; iconType?: string }
 ): {
-		metadata: TokenMetadataV2;
-		size: number;
-		remaining: number;
-		fits: boolean;
-	} {
+	metadata: TokenMetadataV2;
+	size: number;
+	remaining: number;
+	fits: boolean;
+} {
 	const isObject = (v: unknown): v is { [key: string]: unknown } => typeof v === 'object' && v !== null;
 
 	if (isObject(metadataBase)) {
