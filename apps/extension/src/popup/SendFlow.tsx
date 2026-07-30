@@ -62,6 +62,8 @@ import {
 import { useFocusTrap } from '~/lib/use-focus-trap';
 import { securityMonitor } from '~/lib/security-monitor';
 import { BackButton, Banner, Button, Input } from '@keythings/extension-ui';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidateTokenBalancesQueries } from '~/lib/use-token-balance';
 import ActionButton from './components/ActionButton';
 import AutoFitText from './components/AutoFitText';
 import { PopupPageHeader } from './components/PopupPageHeader';
@@ -526,6 +528,8 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		}),
 		shallow
 	);
+
+	const queryClient = useQueryClient();
 
 	const CACHE_KEY = useMemo(() => `payout-methods-cache-${network}`, [network]);
 
@@ -1933,6 +1937,11 @@ const SendFlow: React.FC<SendFlowProps> = ({
 	};
 
 	const notifyActivityOfTransaction = useCallback((transactionHash?: string | null, optimisticRecord?: HistoryEntryDB, replacedOptimisticId?: string) => {
+		// The send moved value and paid a fee, so the balance on screen is now
+		// wrong. TRANSACTION_SUBMITTED below only reaches the background service
+		// worker, which keeps its own cache and cannot refresh this one.
+		void invalidateTokenBalancesQueries(queryClient);
+
 		if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
 			return;
 		}
@@ -1953,7 +1962,7 @@ const SendFlow: React.FC<SendFlowProps> = ({
 		} catch (error) {
 			void error;
 		}
-	}, []);
+	}, [queryClient]);
 
 	const submitTransaction = useCallback(
 		async ({ lockAfter }: SubmitTransactionOptions = {}) => {

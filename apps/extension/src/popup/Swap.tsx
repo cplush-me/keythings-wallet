@@ -7,6 +7,8 @@ import { FX, lib as AnchorLib, getDefaultResolverConfig } from '~/lib/platform/k
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { Schema, Either, Effect, FiberId } from 'effect';
 import { Button, Input, SwapCard, BackButton } from '@keythings/extension-ui';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidateTokenBalancesQueries } from '~/lib/use-token-balance';
 import { PopupPageHeader } from './components/PopupPageHeader';
 import ActionButton from './components/ActionButton';
 import { ReviewAddressDisplay } from './components/ReviewAddressDisplay';
@@ -194,6 +196,7 @@ export default function Swap({
 	onProgressChange
 }: SwapProps) {
 	const { client, accountAddress, network } = useUserClient();
+	const queryClient = useQueryClient();
 	const { unlockSession, getTokenMetadata } = useKeeta((state) => ({
 		unlockSession: state.unlockSession,
 		getTokenMetadata: state.getTokenMetadata
@@ -991,6 +994,9 @@ export default function Swap({
 			}
 
 			setSwapResultMessage('Swap completed successfully.');
+
+			// The swap moved both sides of the pair and paid a fee.
+			await invalidateTokenBalancesQueries(queryClient);
 
 			// Report transaction submission (non-critical - failures shouldn't show error toast)
 			const statusTimestamp = Date.now();
