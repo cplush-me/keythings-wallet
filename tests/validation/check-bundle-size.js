@@ -5,7 +5,11 @@ const path = require('node:path');
 
 const budgets = [
 	{ file: 'apps/extension/dist/keeta-sdk.js', maxBytes: 2_100_000, label: 'KeetaNet SDK bundle' },
-	{ file: 'apps/extension/dist/vendor.js', maxBytes: 705_000, label: 'Shared vendor chunk' },
+	// Raised from 705_000 when the lockfile was regenerated: effect 3.19->3.22,
+	// react-query 5.90->5.101 and the Radix packages all moved forward within
+	// their existing caret ranges. The old ceiling only held because the
+	// lockfile was pinned to stale resolutions, so any clean install broke it.
+	{ file: 'apps/extension/dist/vendor.js', maxBytes: 775_000, label: 'Shared vendor chunk' },
 	{ file: 'apps/extension/dist/popup.js', maxBytes: 780_000, label: 'Popup UI bundle' },
 	{ file: 'apps/extension/dist/currency-info.js', maxBytes: 3_700_000, label: 'Currency info flags bundle' },
 	{ file: 'apps/extension/dist/service-worker.js', maxBytes: 250_000, label: 'Service worker bundle' },

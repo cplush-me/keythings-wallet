@@ -62,8 +62,6 @@ export default [
 					'tsconfig.eslint.json',
 					'tsconfig.json',
 					'tsconfig.app.json',
-					'apps/mobile/tsconfig.json',
-					'packages/mobile-ui/tsconfig.json',
 					'packages/wallet-core/tsconfig.eslint.json',
 					'packages/wallet-core/tsconfig.tests.json'
 				],

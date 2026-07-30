@@ -46,7 +46,6 @@ export default function DeveloperStackPage() {
                 <ul className="list-disc pl-5 mt-1 space-y-1 text-sm text-muted-foreground">
                   <li><code>@keetanetwork/keetanet-client</code> & <code>@keetanetwork/wallet-core</code></li>
                   <li><code>@keetanetwork/currency-info</code> & <code>@keetanetwork/anchor</code></li>
-                  <li><a href="https://github.com/KeetaNetwork/asn1-napi-rs" target="_blank" className="hover:text-foreground underline decoration-border mx-1">asn1-napi-rs</a> (Performance)</li>
                   <li><a href="https://github.com/KeetaNetwork/eslint-config-typescript" target="_blank" className="hover:text-foreground underline decoration-border mx-1">eslint-config-typescript</a></li>
                 </ul>
               </li>

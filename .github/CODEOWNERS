@@ -7,53 +7,58 @@
 # ============================================
 # CI/CD Workflows - Prevent workflow tampering
 # ============================================
-/.github/workflows/ @keythings/maintainers
-/.github/CODEOWNERS @keythings/maintainers
-/.github/dependabot.yml @keythings/maintainers
+/.github/workflows/ @moww20
+/.github/CODEOWNERS @moww20
+/.github/dependabot.yml @moww20
 
 # ============================================
 # Linting & Code Quality Configuration
 # ============================================
-/config/eslint.config.mjs @keythings/maintainers
-/.eslintrc* @keythings/maintainers
-/tsconfig.json @keythings/maintainers
-/tsconfig.*.json @keythings/maintainers
+/config/eslint.config.mjs @moww20
+/.eslintrc* @moww20
+/tsconfig.json @moww20
+/tsconfig.*.json @moww20
 
 # ============================================
 # Test Configuration
 # ============================================
-/vitest.config.ts @keythings/maintainers
-/playwright.config.ts @keythings/maintainers
-/config/vitest.config.ts @keythings/maintainers
-/config/playwright.config.ts @keythings/maintainers
-/tests/setup/ @keythings/maintainers
-/tests/security/ @keythings/maintainers
+/config/vitest.config.ts @moww20
+/config/playwright.config.ts @moww20
+/tests/setup/ @moww20
+/tests/security/ @moww20
+/tests/validation/ @moww20
 
 # ============================================
 # Build & Bundler Configuration
 # ============================================
-/vite.config.ts @keythings/maintainers
-/config/vite.config.ts @keythings/maintainers
-/tailwind.config.cjs @keythings/maintainers
-/postcss.config.cjs @keythings/maintainers
+/config/vite.config.ts @moww20
+/tailwind.config.cjs @moww20
+/postcss.config.cjs @moww20
 
 # ============================================
 # Package & Dependency Management
 # ============================================
-/package.json @keythings/maintainers
-/bun.lock @keythings/maintainers
-/package-lock.json @keythings/maintainers
+/package.json @moww20
+/bun.lock @moww20
 
 # ============================================
 # Security Documentation & Policies
 # ============================================
-/SECURITY.md @keythings/maintainers
-/docs/security/ @keythings/maintainers
+/SECURITY.md @moww20
 
 # ============================================
 # Core Security-Critical Code
 # ============================================
-/apps/extension/src/background/session-controller.ts @keythings/maintainers
-/apps/extension/src/background/security-events.ts @keythings/maintainers
-/apps/extension/src/inpage/capability-token-utils.ts @keythings/maintainers
-/packages/wallet-core/ @keythings/maintainers
+# Manifest permissions and CSP
+/apps/extension/src/manifest-data.ts @moww20
+# Trust boundaries: dApp RPC, origin policy, cross-context bridges
+/apps/extension/src/background/wallet-provider-handler.ts @moww20
+/apps/extension/src/lib/origin-policy.ts @moww20
+/apps/extension/src/content-scripts/ @moww20
+/apps/extension/src/inpage/ @moww20
+# Session, secrets, and key material
+/apps/extension/src/background/session-controller.ts @moww20
+/apps/extension/src/background/security-events.ts @moww20
+/apps/extension/src/background/unlocked-seed-cache.ts @moww20
+/apps/extension/src/lib/secure-store.ts @moww20
+/packages/wallet-core/ @moww20

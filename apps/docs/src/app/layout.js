@@ -26,7 +26,7 @@ const themeInitScript = `(() => {
 export const metadata = {
   title: "Keythings Wallet Docs",
   description: "Secure non-custodial browser extension for the Keeta Network. Complete documentation and developer guides.",
-  metadataBase: new URL("http://localhost:3000"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://docs.keythings.xyz"),
   icons: {
     icon: "/icons/keythingslogo.ico",
     shortcut: "/icons/keythingslogo.ico",
@@ -35,7 +35,7 @@ export const metadata = {
   openGraph: {
     title: "Keythings Wallet Documentation",
     description: "Secure non-custodial browser extension for the Keeta Network. Complete documentation and developer guides.",
-    url: "http://localhost:3000",
+    url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://docs.keythings.xyz",
     images: [{ url: "/icons/keythings-logo.PNG" }]
   }
 };

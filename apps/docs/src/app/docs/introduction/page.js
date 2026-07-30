@@ -40,8 +40,10 @@ export default function IntroductionPage() {
 
         <h2>What this wallet is / is not</h2>
         <p>
-          Keythings Wallet is an open-source, community-maintained browser extension that helps you interact with
-          the Keeta Network. It is <strong>not</strong> an official product of the Keeta Network team.
+          Keythings Wallet is a source-available, community-maintained browser extension that helps you interact
+          with the Keeta Network. Its full source is published so anyone can read and audit it, under the Keeta
+          Token Network Community License &mdash; which is more restrictive than a typical open-source license.
+          It is <strong>not</strong> an official product of the Keeta Network team.
         </p>
         <ul>
           <li>
