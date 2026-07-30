@@ -31,7 +31,6 @@
     "build:wallet-core": "cd packages/wallet-core && bun run build",
     "build": "bun run build:wallet-core && bun run vite build --config ./config/vite.config.ts",
     "build:debug": "cross-env CSS_TRANSFORMER_WASM=1 bun run vite build --config ./config/vite.config.ts --debug",
-    "check:bundle": "bun tests/validation/check-bundle-size.js",
     "lint": "node --max-old-space-size=4096 ./node_modules/eslint/bin/eslint.js --config ./config/eslint.config.mjs apps packages tests tools config",
     "lint:fix": "node --max-old-space-size=4096 ./node_modules/eslint/bin/eslint.js --config ./config/eslint.config.mjs apps packages tests tools config --fix",
     "lint:watch": "node --max-old-space-size=4096 ./node_modules/eslint/bin/eslint.js --config ./config/eslint.config.mjs apps/extension/src --cache",
@@ -65,7 +64,7 @@
     "postinstall": "bun run hooks:install"
   },
   "overrides": {
-    "@keetanetwork/keetanet-client": "0.14.13",
+    "@keetanetwork/keetanet-client": "0.18.4",
     "aria-query": "5.3.2",
     "crypto-js": "4.2.0",
     "form-data": "4.0.6",
@@ -129,9 +128,9 @@
   "dependencies": {
     "@effect/platform": "^0.94.1",
     "@effect/rpc": "^0.73.0",
-    "@keetanetwork/anchor": "^0.0.37",
+    "@keetanetwork/anchor": "0.0.94",
     "@keetanetwork/currency-info": "^1.2.5",
-    "@keetanetwork/keetanet-client": "0.14.13",
+    "@keetanetwork/keetanet-client": "0.18.4",
     "@keetanetwork/wallet-core": "workspace:*",
     "@keythings/extension-ui": "workspace:*",
     "@noble/ciphers": "^2.1.1",

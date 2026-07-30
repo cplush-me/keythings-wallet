@@ -189,6 +189,134 @@ export const ensurePermissions = (
 };
 
 /**
+ * Account info as returned by `UserClient.state()`.
+ *
+ * Derived from the client rather than named directly, so a rename inside the
+ * SDK surfaces here as a type error instead of a stale import.
+ */
+export type AccountStateInfo = NonNullable<Awaited<ReturnType<UserClient['state']>>['info']>;
+
+/**
+ * Read `defaultPermission` when the account variant actually carries one.
+ *
+ * The SDK models account info as a union keyed on the account's algorithm.
+ * Only identifier accounts — token, storage, network, multisig — carry a
+ * default permission; plain keypair accounts do not, and reading the field off
+ * the union no longer compiles. That is deliberate on the SDK's part, so this
+ * narrows rather than asserts.
+ *
+ * Returns undefined for accounts that cannot have one. Callers decide what
+ * that means for their flow; it is not the same as an empty permission set.
+ */
+export const readAccountDefaultPermission = (
+	info: AccountStateInfo | undefined
+): PermissionsInput | undefined => {
+	if (info === undefined || !('defaultPermission' in info)) {
+		return (undefined);
+	}
+
+	return (info.defaultPermission ?? undefined);
+};
+
+/**
+ * Read `supply` when the account is a token account.
+ *
+ * Only `TokenAccountInfo` carries a supply. Anything else returns undefined
+ * rather than 0n, so callers cannot confuse "not a token" with "zero supply".
+ */
+export const readAccountSupply = (info: AccountStateInfo | undefined): bigint | undefined => {
+	if (info === undefined || !('supply' in info)) {
+		return (undefined);
+	}
+
+	return (info.supply);
+};
+
+/**
+ * An ACL row as returned by `UserClient.listACLsByEntity()`.
+ */
+export type AclRow = Awaited<ReturnType<UserClient['listACLsByEntity']>>[number];
+
+/**
+ * Read the account an ACL row grants to, when it grants to an account at all.
+ *
+ * ACL rows are a union discriminated on `principalType`. An `ACCOUNT` row names
+ * a specific account; a `CERTIFICATE` row instead grants to any holder of a
+ * certificate, so it has no single principal address and returns undefined.
+ *
+ * Callers listing administrators should skip the undefined case rather than
+ * inventing an address for it. Callers deciding whether a specific account has
+ * a permission should be aware that skipping certificate rows can under-report
+ * access for an account that holds a matching certificate.
+ */
+export const readAclAccountPrincipal = (acl: AclRow): GenericAccount | undefined => {
+	if (acl.principalType !== 'ACCOUNT') {
+		return (undefined);
+	}
+
+	return (acl.principal);
+};
+
+/**
+ * Bit positions used by the encoded permission form.
+ *
+ * Only the flags the wallet actually surfaces are decoded here; an unknown bit
+ * is ignored rather than guessed at.
+ */
+const PERMISSION_FLAG_BITS: readonly (readonly [number, string])[] = [
+	[0x1, 'ACCESS'],
+	[0x200, 'STORAGE_CAN_HOLD'],
+	[0x400, 'STORAGE_DEPOSIT']
+];
+
+const decodeEncodedPermissionFlags = (encoded: readonly unknown[]): string[] | undefined => {
+	const [first] = encoded;
+	if (typeof first !== 'string') {
+		return (undefined);
+	}
+
+	const bitmask = Number.parseInt(first.startsWith('0x') ? first : `0x${first}`, 16);
+	if (Number.isNaN(bitmask)) {
+		return (undefined);
+	}
+
+	return (PERMISSION_FLAG_BITS.filter(([bit]) => (bitmask & bit) !== 0).map(([, flag]) => flag));
+};
+
+/**
+ * Decode an account's default permission into flag names.
+ *
+ * The network returns this in one of two shapes depending on the endpoint: a
+ * decoded `{ base: { flags: [...] } }` object, or an encoded pair of hex
+ * bitmasks such as `["0x601", "0x0"]`. Callers should not have to care which.
+ *
+ * Returns `undefined` — not an empty array — when the account carries no
+ * default permission or the value cannot be decoded. The distinction is load
+ * bearing: `ensureDefaultPermission(undefined)` falls back to granting ACCESS,
+ * whereas an empty array coerces to an empty flag set and revokes it. Callers
+ * that only need "which flags are set" should use `?? []`; callers that write
+ * permissions back must preserve the undefined case.
+ */
+export const readAccountDefaultPermissionFlags = (
+	info: AccountStateInfo | undefined
+): string[] | undefined => {
+	const permission: unknown = readAccountDefaultPermission(info);
+
+	if (Array.isArray(permission)) {
+		return (decodeEncodedPermissionFlags(permission));
+	}
+
+	if (isRecord(permission) && isRecord(permission.base)) {
+		const { flags } = permission.base;
+		if (Array.isArray(flags)) {
+			return (flags.filter((flag): flag is string => typeof flag === 'string'));
+		}
+	}
+
+	return (undefined);
+};
+
+/**
  * Fetch the default permissions for an account from the Keeta network.
  *
  * On error, this falls back to ACCESS-only permissions to preserve a
@@ -202,7 +330,7 @@ export async function fetchAccountDefaultPermissions(
 		const accountInstance: GenericAccount =
 			typeof account === 'string' ? Account.fromPublicKeyString(account) : account;
 		const state = await client.state({ account: accountInstance });
-		return (ensurePermissions(state.info?.defaultPermission ?? undefined));
+		return (ensurePermissions(readAccountDefaultPermission(state.info)));
 	} catch {
 		return (ensurePermissions(DEFAULT_ACCESS_PERMISSION_INPUT));
 	}

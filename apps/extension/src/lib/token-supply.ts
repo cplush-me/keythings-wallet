@@ -2,6 +2,7 @@ import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { formatTokenAmount } from './token-service';
 import type { TokenFieldType } from './token-service';
 import type { GenericAccount, TokenAddress } from '@keetanetwork/wallet-core';
+import { readAccountSupply } from '@keetanetwork/wallet-core';
 import { assertSignerAccount } from './keeta-account-types';
 import { secureLogger } from './secure-logger';
 
@@ -157,7 +158,7 @@ export const fetchTokenSupplyState = async (
 	fieldType: TokenFieldType
 ): Promise<TokenSupplyState> => {
 	const state = await client.state({ account: token });
-	const totalSupply = state.info?.supply ?? 0n;
+	const totalSupply = readAccountSupply(state.info) ?? 0n;
 	const balances = state.balances ?? [];
 
 	// Find the token's own balance (unallocated tokens)

@@ -16,6 +16,7 @@ import { getContacts, type ContactRecord } from '../lib/contacts';
 import { assertSignerAccount } from '../lib/keeta-account-types';
 import { showToast } from '~/lib/ui-store';
 import { normalizeDefaultPermission } from '../lib/permissions-utils';
+import { readAccountDefaultPermission } from '@keetanetwork/wallet-core';
 
 import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL, getCryptoIconUrl } from './lib/assets';
 const SHORT_WAIT_TIME = 1500; // Time in ms to show processing state for better UX
@@ -355,9 +356,7 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 				]);
 
 				const aclEntries = Array.isArray(aclRaw) ? aclRaw : [];
-				const defaultPermission = isRecord(storageStateRaw) && isRecord(storageStateRaw.info)
-					? storageStateRaw.info.defaultPermission
-					: undefined;
+				const defaultPermission = readAccountDefaultPermission(storageStateRaw.info);
 				const missingFlags = computeMissingWithdrawFlags({
 					signerAddress,
 					aclEntries,
