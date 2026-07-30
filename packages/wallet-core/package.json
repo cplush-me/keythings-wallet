@@ -1,6 +1,6 @@
 {
   "name": "@keetanetwork/wallet-core",
-  "version": "0.8.0-beta",
+  "version": "1.0.0",
   "type": "module",
   "private": false,
   "license": "SEE LICENSE IN LICENSE",
