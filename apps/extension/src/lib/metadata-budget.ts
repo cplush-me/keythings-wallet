@@ -59,16 +59,10 @@ export function buildMetadataWithIcon(
 	const isObject = (v: unknown): v is { [key: string]: unknown } => typeof v === 'object' && v !== null;
 
 	if (isObject(metadataBase)) {
-		const result = buildMetadataWithIconCore(
+		return (buildMetadataWithIconCore(
 			metadataBase,
 			icon
-		);
-
-		const isResult = (v: unknown): v is { metadata: TokenMetadataV2; size: number; remaining: number; fits: boolean } => true;
-
-		if (isResult(result)) {
-			return (result);
-		}
+		));
 	}
 
 	throw (new Error('Invalid metadata base or result'));

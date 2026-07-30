@@ -11,6 +11,18 @@ export type ISOCurrencyPrecision = CurrencyRecord['precision'];
 export type CountryRegion = CountryRecord['region'];
 
 const COUNTRY_CODES: ISOCountryCode[] = dataset.countries.map((entry) => entry.code);
+
+const COUNTRY_CODE_SET = new Set<string>(COUNTRY_CODES);
+
+/**
+ * Narrow an arbitrary string to a known ISO 3166-1 alpha-2 country code.
+ *
+ * Used at boundaries where a region code arrives as a plain string but the
+ * downstream API requires the validated union.
+ */
+export const isISOCountryCode = (value: string): value is ISOCountryCode =>
+	COUNTRY_CODE_SET.has(value);
+
 const CURRENCY_CODES: ISOCurrencyCode[] = dataset.currencies.map((entry) => entry.code);
 
 const countryByCode = new Map<ISOCountryCode, CountryRecord>();
@@ -27,7 +39,7 @@ for (const entry of dataset.countries) {
 		countryByLong.set(entry.longCode.toUpperCase(), code);
 	}
 	if (entry.numericCode) {
-		countryByNumeric.set(String(entry.numericCode), code);
+		countryByNumeric.set(entry.numericCode, code);
 	}
 	const currencyCode = entry.currency;
 	if (!countriesByCurrency.has(currencyCode)) {
@@ -39,7 +51,7 @@ for (const entry of dataset.countries) {
 for (const entry of dataset.currencies) {
 	const code = entry.code;
 	currencyByCode.set(code, entry);
-	currencyByIsoNumber.set(String(entry.isoNumber), code);
+	currencyByIsoNumber.set(entry.isoNumber, code);
 }
 
 const normalizeCountryCode = (value: string): ISOCountryCode | null => {
@@ -81,7 +93,7 @@ const buildTextFlag = (code: ISOCountryCode): string => {
 export async function getFlagSvg(code: ISOCountryCode): Promise<string> {
 	const normalized = normalizeCountryCode(code);
 	if (!normalized) {
-		throw(new Error(`Invalid country code: ${String(code)}`));
+		throw(new Error(`Invalid country code: ${code}`));
 	}
 	return(buildTextFlag(normalized));
 }
@@ -166,7 +178,7 @@ export class Currency {
 	get country(): { code: ISOCountryCode; name: string; toJSON: () => { name: string; code: string }}[] {
 		const normalized = normalizeCurrencyCode(this.code);
 		if (!normalized) {
-			throw(new Error(`Invalid currency code: ${String(this.code)}`));
+			throw(new Error(`Invalid currency code: ${this.code}`));
 		}
 		const matches = countriesByCurrency.get(normalized);
 		if (!matches || matches.length === 0) {
@@ -280,7 +292,7 @@ export class Country {
 	static findByCurrencyCode(code: ISOCurrencyCode): Country[] {
 		const normalized = normalizeCurrencyCode(code);
 		if (!normalized) {
-			throw(new Error(`Invalid currency code: ${String(code)}`));
+			throw(new Error(`Invalid currency code: ${code}`));
 		}
 		const matches = countriesByCurrency.get(normalized);
 		if (!matches || matches.length === 0) {

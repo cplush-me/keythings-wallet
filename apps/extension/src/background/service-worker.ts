@@ -75,6 +75,7 @@ import type {
 } from '@keetanetwork/anchor/services/asset-movement/common.js';
 import { generateSignedData } from '@keetanetwork/anchor/services/kyc/common.js';
 import { safeParseSchemaEffect } from '../lib/safe-parse-effect';
+import { isISOCountryCode } from '../lib/shims/currency-info';
 
 type AnchorTransferToDetails = {
 	value?: string;
@@ -796,7 +797,7 @@ const handleMessageDeleteEffect = (
 						message.participantAddress
 					];
 					const conversation = await db.conversationCache.get(conversationKey);
-					if (conversation && conversation.lastTimestamp === message.timestamp) {
+					if (conversation?.lastTimestamp === message.timestamp) {
 						await db.conversationCache.update(conversationKey, {
 							lastMessage: hiddenPayload
 						});
@@ -1956,8 +1957,6 @@ const isCertEntry = (v: unknown): v is CertEntry => {
 	return (typeof v === 'object' && v !== null && 'certificate' in v);
 };
 
-const asSDKType = <T>(v: unknown): v is T => true;
-
 const pollCertificateVerification = async (
 	payload: Schema.Schema.Type<typeof RuntimeCertificateStartPollingSchema>
 ): Promise<void> => {
@@ -1993,19 +1992,39 @@ const pollCertificateVerification = async (
 			return;
 		}
 
-		const regionCodes = [payload.regionCode];
+		// requestId is optional on the incoming message but required by the KYC
+		// API. The previous guard used an always-true predicate, so this return
+		// never fired and undefined was sent as the request id.
 		const reqId = payload.requestId;
+		if (reqId === undefined || reqId.length === 0) {
+			secureLogger.warn('[CertificatePolling] Missing request id');
+			return;
+		}
 
-		if (!asSDKType<GetCertificatesRequest['account']>(accountAddress)) { return; }
-		if (!asSDKType<GetCertificatesRequest['countryCodes']>(regionCodes)) { return; }
-		if (!asSDKType<GetCertificatesRequest['id']>(reqId)) { return; }
+		if (!isISOCountryCode(payload.regionCode)) {
+			secureLogger.warn('[CertificatePolling] Unrecognised region code');
+			return;
+		}
+		const regionCodes = [payload.regionCode];
 
-		const request: GetCertificatesRequest = {
-			account: accountAddress,
+		// Round-trip through the SDK so the address is both validated and carries
+		// the branded public-key type the request expects.
+		const requestAccount = KeetaNet.lib.Account.fromPublicKeyString(accountAddress).publicKeyString.get();
+
+		// countryCodes and id are nominal branded types in the anchor SDK with no
+		// exported constructors, so the boundary needs one assertion. Everything
+		// reaching it has been validated above: the region code against the ISO
+		// country list, the id as a non-empty string, and the account by
+		// round-tripping through the SDK's own parser. This replaces an
+		// always-true "type guard" that asserted the same thing while performing
+		// no validation at all.
+		// eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- nominal brand, no SDK constructor; inputs validated above
+		const request = {
+			account: requestAccount,
 			countryCodes: regionCodes,
 			signed,
 			id: reqId
-		};
+		} as unknown as GetCertificatesRequest;
 
 		// Poll for certificates
 		const maxAttempts = 60;
@@ -2019,12 +2038,19 @@ const pollCertificateVerification = async (
 			}
 
 			try {
+				// Also optional on the message but required by the API, and guarded
+				// by the same always-true predicate as the request id was.
 				const providerId = payload.providerId;
-				if (!asSDKType<Parameters<InstanceType<typeof KYC.Client>['getCertificates']>[0]>(providerId)) { return; }
+				if (providerId === undefined || providerId.length === 0) {
+					secureLogger.warn('[CertificatePolling] Missing provider id');
+					return;
+				}
 
-				// Rely on implicit compatibility of string | undefined with ProviderID
+				// ProviderID is likewise a nominal brand with no exported constructor;
+				// providerId is checked non-empty immediately above.
 				const response: unknown = await kycClient.getCertificates(
-					providerId,
+					// eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- nominal brand, no SDK constructor; checked non-empty above
+					providerId as Parameters<InstanceType<typeof KYC.Client>['getCertificates']>[0],
 					request
 				);
 

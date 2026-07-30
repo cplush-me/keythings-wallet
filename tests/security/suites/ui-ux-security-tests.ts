@@ -132,7 +132,7 @@ function hasOverlayMitigation(config?: ClickjackingProtectionConfig): boolean {
 	if (!config) {return(false);}
 	const hasFrameAncestors = Array.isArray(config.frameAncestors) && config.frameAncestors.length > 0;
 	const hasOverlayStrategy = Array.isArray(config.antiOverlayMeasures) && config.antiOverlayMeasures.length > 0;
-	return(Boolean(hasFrameAncestors && hasOverlayStrategy));
+	return((hasFrameAncestors && hasOverlayStrategy));
 }
 
 function hasButtonSpoofingProtection(
@@ -143,7 +143,7 @@ function hasButtonSpoofingProtection(
 	const selectorsConfigured = Array.isArray(buttonConfig.trustedSelectorAllowlist) && buttonConfig.trustedSelectorAllowlist.length > 0;
 	const mutationObserverActive = Boolean(buttonConfig.mutationObserverEnabled);
 	const trustedTypesSource = buttonConfig.enforcedTrustedTypes ?? (clickjacking?.contentSecurityPolicy?.includes('require-trusted-types-for') ?? false);
-	const trustedTypes = Boolean(trustedTypesSource);
+	const trustedTypes = trustedTypesSource;
 	return(selectorsConfigured && mutationObserverActive && trustedTypes);
 }
 

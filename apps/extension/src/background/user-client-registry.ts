@@ -138,7 +138,7 @@ class UserClientRegistry {
 
 		const key = createSessionKey(session);
 
-		if (this.cache && this.cache.key === key && !this.cache.context.client.destroyed) {
+		if (this.cache?.key === key && !this.cache.context.client.destroyed) {
 			return (this.cache.context);
 		}
 

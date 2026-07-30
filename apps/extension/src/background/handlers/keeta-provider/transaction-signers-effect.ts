@@ -69,7 +69,7 @@ const isRecord = (value: unknown): value is { [key: string]: unknown } =>
 	typeof value === 'object' && value !== null && !Array.isArray(value)
 
 const isAccountInstance = (value: unknown): value is InstanceType<typeof KeetaNet.lib.Account> =>
-	typeof value === 'object' && value !== null && Boolean(KeetaNet.lib.Account.isInstance?.(value))
+	typeof value === 'object' && value !== null && (KeetaNet.lib.Account.isInstance?.(value))
 
 const validateMessageParams = (params: unknown): Effect.Effect<MessageParams, MessageSigningHandlerError> =>
 	Effect.gen(function* () {

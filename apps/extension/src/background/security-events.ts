@@ -149,7 +149,7 @@ export const sanitizeEventDetails = async (
 			}
 			sanitized[key] = await hashDetailString(trimmed);
 		} else if (typeof rawValue === 'number' && Number.isFinite(rawValue)) {
-			sanitized[key] = Number(rawValue);
+			sanitized[key] = rawValue;
 		} else if (typeof rawValue === 'boolean') {
 			sanitized[key] = rawValue;
 		} else {

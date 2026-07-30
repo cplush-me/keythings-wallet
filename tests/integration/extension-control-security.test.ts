@@ -29,7 +29,7 @@ type Handler = {
 };
 
 const makeExtensionSender = (): chrome.runtime.MessageSender => {
-	const isSender = (v: unknown): v is chrome.runtime.MessageSender => true;
+	const isSender = (_ignoreValue: unknown): _ignoreValue is chrome.runtime.MessageSender => true;
 	const sender = {
 		id: chrome.runtime.id,
 		origin: `chrome-extension://${chrome.runtime.id}`
@@ -39,7 +39,7 @@ const makeExtensionSender = (): chrome.runtime.MessageSender => {
 };
 
 const makeDappSender = (origin: string): chrome.runtime.MessageSender => {
-	const isSender = (v: unknown): v is chrome.runtime.MessageSender => true;
+	const isSender = (_ignoreValue: unknown): _ignoreValue is chrome.runtime.MessageSender => true;
 	const sender = {
 		id: 'other-extension-id',
 		origin
@@ -101,13 +101,13 @@ describe('WalletProviderHandler extension control security', () => {
 			}
 		};
 
-		const isChrome = (v: unknown): v is typeof chrome => true;
+		const isChrome = (_ignoreValue: unknown): _ignoreValue is typeof chrome => true;
 		if (isChrome(mockChrome)) {
 			vi.stubGlobal('chrome', mockChrome);
 		}
 
 		const mod = await import('~/background/wallet-provider-handler');
-		const isHandler = (v: unknown): v is Handler => true;
+		const isHandler = (_ignoreValue: unknown): _ignoreValue is Handler => true;
 		if (isHandler(mod.walletProviderHandler)) {
 			handler = mod.walletProviderHandler;
 		}

@@ -135,7 +135,7 @@ const loadMessagingCacheKey = async (): Promise<CacheKeyState | null> => {
 	}
 
 	const keyBytes = fromBase64Url(envelope.keyB64);
-	if (!keyBytes || keyBytes.length !== CACHE_KEY_BYTES) {
+	if (keyBytes?.length !== CACHE_KEY_BYTES) {
 		return (null);
 	}
 
@@ -232,7 +232,7 @@ const decryptMessagingCachePayload = async (payload: string): Promise<string | n
 	}
 
 	const cacheKey = await loadMessagingCacheKey();
-	if (!cacheKey || cacheKey.keyId !== envelope.keyId) {
+	if (cacheKey?.keyId !== envelope.keyId) {
 		return (null);
 	}
 

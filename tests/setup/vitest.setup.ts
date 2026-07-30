@@ -154,12 +154,12 @@ if (typeof globalThis.indexedDB === 'undefined') {
 				}
 			};
 
-			const isIDBDatabase = (v: unknown): v is IDBDatabase => true;
+			const isIDBDatabase = (_ignoreValue: unknown): _ignoreValue is IDBDatabase => true;
 			if (isIDBDatabase(dbMock)) {
 				req.result = dbMock;
 			}
 
-			const isDB = (v: unknown): v is Database => true;
+			const isDB = (_ignoreValue: unknown): _ignoreValue is Database => true;
 			if (isDB(dbMock)) {
 				req.onupgradeneeded?.({ target: { result: dbMock }});
 			}
@@ -170,7 +170,7 @@ if (typeof globalThis.indexedDB === 'undefined') {
 	};
 
 	const idbFactory = { open };
-	const isIDBFactory = (v: unknown): v is IDBFactory => true;
+	const isIDBFactory = (_ignoreValue: unknown): _ignoreValue is IDBFactory => true;
 	if (isIDBFactory(idbFactory)) {
 		Reflect.set(globalThis, 'indexedDB', idbFactory);
 	}
@@ -185,7 +185,7 @@ if (typeof globalThis.chrome === 'undefined') {
 		remove: noopAsync
 	};
 
-	const isWindow = (v: unknown): v is chrome.windows.Window => true;
+	const isWindow = (_ignoreValue: unknown): _ignoreValue is chrome.windows.Window => true;
 	const mockWindow = {};
 	if (!isWindow(mockWindow)) { throw (new Error('Unreachable')); }
 
