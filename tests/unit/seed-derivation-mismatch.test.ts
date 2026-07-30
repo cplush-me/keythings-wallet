@@ -5,9 +5,9 @@ import KeetaNet from '@keetanetwork/keetanet-client';
 import { accountFromSeed } from '~/lib/keeta-sdk-service';
 
 const SAMPLE_MNEMONIC =
-  'exclude eagle tool skull hammer ship flame leopard wrap common marine sunset fold cute amount number dragon much dial update zone crystal annual eternal';
+	'exclude eagle tool skull hammer ship flame leopard wrap common marine sunset fold cute amount number dragon much dial update zone crystal annual eternal';
 const EXPECTED_ADDRESS =
-  'keeta_aabkezxcn33inlqzx5saospsjemulu67lgi3yh7asy4wcvk75ag2djyigsfdrrq';
+	'keeta_aabkezxcn33inlqzx5saospsjemulu67lgi3yh7asy4wcvk75ag2djyigsfdrrq';
 
 describe('Keeta seed derivation', () => {
 	it('derives different seeds from mnemonic entropy vs seedFromPassphrase', async () => {

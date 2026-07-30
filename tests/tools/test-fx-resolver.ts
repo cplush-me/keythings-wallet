@@ -5,7 +5,7 @@ import { FX } from '@keetanetwork/anchor';
 
 const RESOLVER_ADDRESS = 'keeta_athqkb6yw6h2e436xxaakuy4bctrqkqfctvy5xsp3ugvb3avv56zruxjcxauq';
 const RESOLVER_TRADEABLE_TOKEN =
-  'keeta_ao7nitutebhm2pkrfbtniepivaw324hecyb43wsxts5rrhi2p5ckgof37racm';
+	'keeta_ao7nitutebhm2pkrfbtniepivaw324hecyb43wsxts5rrhi2p5ckgof37racm';
 
 async function main() {
 	const networkEnv = (process.env.KEETA_NETWORK === 'main' ? 'main' : 'test');

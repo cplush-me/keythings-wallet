@@ -2,13 +2,13 @@
 import { Effect, Data, Schema, Either } from 'effect'
 import type { BuilderPlan } from '@keetanetwork/wallet-core'
 import { applyBuilderPlanAsync } from '@keetanetwork/wallet-core'
-import type { SessionControllerService } from '~/background/session-controller-effect'
-import { getSessionStateEffect, sessionControllerLayer } from '~/background/session-controller-effect'
-import { runBackgroundEffect } from '~/background/effect-runtime'
-import { userClientRegistry, type UserClientContext } from '~/background/user-client-registry'
-import { KeetaNet } from '~/lib/platform/keetanet-client'
-import { normalizeAccountPublicKey } from '~/lib/public-key-utils'
-import { KeetaAddressSchema } from '~/lib/input-validation'
+import type { SessionControllerService } from '../../session-controller-effect'
+import { getSessionStateEffect, sessionControllerLayer } from '../../session-controller-effect'
+import { runBackgroundEffect } from '../../effect-runtime'
+import { userClientRegistry, type UserClientContext } from '../../user-client-registry'
+import { KeetaNet } from '../../../lib/platform/keetanet-client'
+import { normalizeAccountPublicKey } from '../../../lib/public-key-utils'
+import { KeetaAddressSchema } from '../../../lib/input-validation'
 
 export class MetadataHandlerError extends Data.TaggedError('MetadataHandlerError')<{
 	operation: string

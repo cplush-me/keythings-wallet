@@ -39,11 +39,11 @@ export function buildMetadataWithIcon<T extends { [key: string]: unknown }>(
 	metadataBase: T,
 	icon?: IconInput
 ): {
-		metadata: T & { [key: string]: unknown };
-		size: number;
-		remaining: number;
-		fits: boolean;
-	} {
+	metadata: T & { [key: string]: unknown };
+	size: number;
+	remaining: number;
+	fits: boolean;
+} {
 	const iconFields: { [key: string]: unknown } = (() => {
 		if (!icon) {
 			return ({});
