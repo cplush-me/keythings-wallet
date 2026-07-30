@@ -108,7 +108,7 @@ describe('Storage Creation Service', () => {
 			computeBlocks: vi.fn(),
 			setInfo: vi.fn(),
 			updatePermissions: vi.fn(),
-			transaction: { fee: '500' }
+			blocks: []
 		} as any;
 
 		mockClient = {
@@ -121,7 +121,10 @@ describe('Storage Creation Service', () => {
 				assertAccount: vi.fn(function(this: unknown) { return (this); })
 			},
 			initBuilder: vi.fn(() => mockBuilder),
-			publishBuilder: vi.fn().mockResolvedValue({ hash: 'tx_hash' })
+			publishBuilder: vi.fn().mockResolvedValue({ hash: 'tx_hash' }),
+			// The fee comes from what representatives quote, not from an
+			// undocumented field on the builder.
+			getQuotes: vi.fn().mockResolvedValue([{ fee: { amount: 500n }}])
 		} as any;
 	});
 
@@ -183,7 +186,10 @@ describe('Storage Creation Service', () => {
 	});
 
 	describe('estimateCreateStorageFee', () => {
-		it('returns 0 if client is missing', async () => {
+		// '' means "could not determine", and callers must render it differently
+		// from a real zero. Reporting '0' told users storage creation was free,
+		// so the balance failure at publish looked unprovoked.
+		it('reports an unknown fee, not zero, when the client is missing', async () => {
 			const fee = await estimateCreateStorageFee({
 				// @ts-expect-error - Testing invalid input
 				client: null,
@@ -192,10 +198,10 @@ describe('Storage Creation Service', () => {
 				metadata: '',
 				permissions: []
 			});
-			expect(fee).toBe('0');
+			expect(fee).toBe('');
 		});
 
-		it('returns estimated fee from builder', async () => {
+		it('returns the fee quoted by the representatives', async () => {
 			const computeSpy = vi.spyOn(mockBuilder, 'computeBlocks');
 			const fee = await estimateCreateStorageFee({
 				client: mockClient,
@@ -207,6 +213,20 @@ describe('Storage Creation Service', () => {
 
 			expect(fee).toBe('500');
 			expect(computeSpy).toHaveBeenCalled();
+		});
+
+		it('reports an unknown fee, not zero, when quoting fails', async () => {
+			vi.spyOn(mockClient, 'getQuotes').mockRejectedValue(new Error('network down'));
+
+			const fee = await estimateCreateStorageFee({
+				client: mockClient,
+				name: 'TEST',
+				description: '',
+				metadata: '',
+				permissions: []
+			});
+
+			expect(fee).toBe('');
 		});
 	});
 });
