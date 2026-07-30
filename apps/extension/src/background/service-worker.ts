@@ -74,7 +74,6 @@ import type {
 	KeetaAssetMovementTransaction
 } from '@keetanetwork/anchor/services/asset-movement/common.js';
 import { generateSignedData } from '@keetanetwork/anchor/services/kyc/common.js';
-import { SECURE_STORE_OPERATIONS } from '../lib/secure-store-bridge';
 import { safeParseSchemaEffect } from '../lib/safe-parse-effect';
 
 type AnchorTransferToDetails = {
@@ -942,17 +941,6 @@ const RuntimeTransactionSubmittedMessageSchema = Schema.Struct({
 	replacedOptimisticId: Schema.optional(Schema.String)
 });
 
-const RuntimeSecureStorePingSchema = Schema.Struct({
-	type: Schema.Literal('keeta:secure-store:ping')
-});
-
-const RuntimeSecureStoreDirectSchema = Schema.Struct({
-	type: Schema.Literal('keeta:secure-store:direct'),
-	requestId: Schema.String.pipe(Schema.minLength(1)),
-	operation: Schema.Union(...SECURE_STORE_OPERATIONS.map(op => Schema.Literal(op))),
-	payload: Schema.Unknown
-});
-
 const RuntimeSyncHistoryMessageSchema = Schema.Struct({
 	type: Schema.Literal('SYNC_HISTORY'),
 	force: Schema.optional(Schema.Boolean)
@@ -1008,8 +996,6 @@ const RuntimeMessageSchema = Schema.Union(
 	RuntimePingMessageSchema,
 	RuntimeTokenCreatedMessageSchema,
 	RuntimeTransactionSubmittedMessageSchema,
-	RuntimeSecureStorePingSchema,
-	RuntimeSecureStoreDirectSchema,
 	RuntimeSyncHistoryMessageSchema,
 	RuntimeMarkHistorySeenSchema,
 	RuntimeLoadMoreHistorySchema,
@@ -2246,41 +2232,6 @@ chrome.runtime.onMessage.addListener(
 
 			sendResponse(ACTIVITY_REFRESHED_RESPONSE);
 			return (true); // Indicate we handled the message
-		} else if (runtimeMessage.type === 'keeta:secure-store:ping') {
-			sendResponse({ ok: true });
-			return (true); // Indicate we handled the message
-		} else if (runtimeMessage.type === 'keeta:secure-store:direct') {
-			// Extra guard: only accept trusted content/popup contexts
-			if (!isTrustedRuntimeSender(sender)) {
-				sendResponse({ requestId: runtimeMessage.requestId, ok: false, error: 'untrusted-sender' });
-				return (true);
-			}
-
-			const { operation, payload, requestId } = runtimeMessage;
-
-			// Forward to offscreen document handler
-			chrome.runtime.sendMessage(
-				{
-					type: 'keeta:secure-store:request',
-					requestId,
-					operation,
-					payload
-				},
-				(response?: { ok?: boolean; error?: string; result?: unknown }) => {
-					if (!response) {
-						sendResponse({ requestId, ok: false, error: 'no-response' });
-						return;
-					}
-					if (response.ok) {
-						sendResponse({ requestId, ok: true, result: response.result });
-					} else {
-						sendResponse({ requestId, ok: false, error: response.error ?? 'secure-store-error' });
-					}
-				}
-			);
-
-			return (true);
-
 		} else if (runtimeMessage.type === 'SYNC_HISTORY') {
 			const rateKey = getRateLimitKey(sender);
 			if (isRateLimited(historySyncRateLimitBySender, rateKey, HISTORY_SYNC_RATE_LIMIT_MS)) {

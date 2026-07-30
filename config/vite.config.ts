@@ -50,8 +50,7 @@ export default defineConfig(({ mode }) => {
 					popup: 'apps/extension/src/popup/index.html',
 					'inject-provider': 'apps/extension/src/content-scripts/inject-provider.ts',
 					'inpage-provider': 'apps/extension/src/inpage/inpage-provider.ts',
-					'service-worker': 'apps/extension/src/background/service-worker.ts',
-					offscreen: 'apps/extension/src/offscreen/index.html'
+					'service-worker': 'apps/extension/src/background/service-worker.ts'
 				},
 				output: {
 					entryFileNames: '[name].js',

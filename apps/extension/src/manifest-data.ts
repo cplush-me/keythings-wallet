@@ -86,7 +86,6 @@ export const manifestJson = Schema.decodeSync(ManifestSchema)({
 			resources: [
 				'inpage-provider.js',
 				'wallet-provider.js',
-				'safe-json.js',
 				'assets/*.js',
 				'vendor/*.js',
 				'lru-cache.js',
