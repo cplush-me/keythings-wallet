@@ -16,7 +16,19 @@ Instead, please:
    - The potential impact (e.g. key/seed exposure, transaction tampering, account takeover, privacy leak).
 3. If the issue involves a third-party dependency, please include the dependency name and version.
 
-You can optionally encrypt your report using PGP if the security contact provides a public key; if so, include a link or fingerprint in your report request.
+If you would prefer to report through GitHub, use [private vulnerability reporting](https://github.com/moww20/keythings-wallet-monorepo/security/advisories/new) on this repository. Reports filed that way stay private between you and the maintainers.
+
+We do not currently publish a PGP key. If you need an encrypted channel before sending details, say so in an initial email and we will arrange one.
+
+## Supported Versions
+
+| Version | Supported |
+| --- | --- |
+| `0.8.x-beta` | Yes — current development line |
+| `0.7.x-beta` | Yes — current Chrome Web Store release |
+| `< 0.7.0` | No |
+
+Because the project is pre-1.0, security fixes are generally released as a new minor version rather than backported.
 
 ## Scope
 
@@ -64,7 +76,7 @@ This section documents how the maintainers handle confirmed or highly likely vul
      - `bun run check:bundle`
      - `bun tests/validation/validate-manifest.js`
      - `bun run test:unit`, `bun run test:integration`, `bun run test:e2e`
-     - `bun run security` or `bun run security:all` for security-focused suites
+     - `bun run security:all` for the security-focused suites
      - `bun audit`
    - Ensure new or updated tests clearly exercise the vulnerability and its fix.
 5. **Release & advisory**
@@ -97,6 +109,28 @@ We ask researchers to:
 - Respect applicable laws and regulations.
 
 In return, we will not pursue legal action against good-faith security research that follows this policy, and we will work with you to understand and remediate the issue.
+
+## Suppressed Dependency Advisories
+
+`bun run audit` runs in CI and must pass. A small number of advisories are
+explicitly suppressed via `--ignore` in the `audit` script. Every one is listed
+here with its justification — if an advisory is suppressed and not documented in
+this table, that is a bug, so please report it.
+
+| Advisory | Package | Severity | Why it is suppressed |
+| --- | --- | --- | --- |
+| [GHSA-848j-6mx2-7j84](https://github.com/advisories/GHSA-848j-6mx2-7j84) | elliptic | Low | No patched release exists. Reached only through a transitive SDK path; the wallet's own signing uses `@noble/curves`, not `elliptic`. |
+| [GHSA-v2wj-q39q-566r](https://github.com/advisories/GHSA-v2wj-q39q-566r) | vite | High | All five Vite advisories affect the **development server** (`server.fs.deny` bypasses, dev-server WebSocket file read, dev-time editor launch). Vite is a build-time dependency and no dev server is ever exposed by the shipped extension. Fixed in Vite 8, which requires migrating `@crxjs/vite-plugin` and `@vitejs/plugin-react`; tracked as a follow-up. |
+| [GHSA-p9ff-h696-f583](https://github.com/advisories/GHSA-p9ff-h696-f583) | vite | High | As above. |
+| [GHSA-fx2h-pf6j-xcff](https://github.com/advisories/GHSA-fx2h-pf6j-xcff) | vite | High | As above. |
+| [GHSA-4w7w-66w2-5vf9](https://github.com/advisories/GHSA-4w7w-66w2-5vf9) | vite | Medium | As above. |
+| [GHSA-v6wh-96g9-6wx3](https://github.com/advisories/GHSA-v6wh-96g9-6wx3) | vite | Medium | As above. |
+| [GHSA-mh99-v99m-4gvg](https://github.com/advisories/GHSA-mh99-v99m-4gvg) | brace-expansion | High | Denial of service, reached only through ESLint's `minimatch@3.x`, which is development tooling and never ships. The fix is in `brace-expansion@5`, whose export shape is incompatible with `minimatch@3.x` — forcing it breaks lint outright. Resolves when the ESLint dependency chain drops `minimatch@3.x`. |
+| [GHSA-w5hq-g745-h8pq](https://github.com/advisories/GHSA-w5hq-g745-h8pq) | uuid | Medium | The missing bounds check applies to `v3`, `v5`, and `v6` when an explicit `buf` argument is passed. This codebase uses `v4` and never passes `buf`. The vulnerable copies are transitive (`retire`, the KeetaNet SDK); forcing the fixed major across them risks breaking the SDK for a path the wallet does not exercise. |
+
+Suppressions are reviewed whenever dependencies are updated. Three previous
+suppressions (two `tar`, one `lodash`) were removed once those packages were
+actually upgraded.
 
 ## Best Practices for Integrators
 

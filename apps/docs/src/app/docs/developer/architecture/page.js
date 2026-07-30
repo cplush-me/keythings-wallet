@@ -20,7 +20,7 @@ export default function ArchitecturePage() {
         </p>
 
         <h2>Monorepo layout</h2>
-        <p>The open-source repository exposes two main pieces:</p>
+        <p>The repository exposes two main pieces:</p>
         <ul>
           <li>
             <code>src/</code> — the Keythings Wallet browser extension (background/service worker, popup UI, content

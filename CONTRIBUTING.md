@@ -46,8 +46,8 @@ The root `package.json` declares a workspace and depends on `@keetanetwork/walle
 
 - Create a **feature branch** from `main` for each change.
 - Keep pull requests focused and well‑scoped.
-- Follow the existing code style and patterns.
-- Prefer **Zod** for input, API, and configuration validation.
+- Follow the existing code style and patterns, which are documented in [`AGENTS.md`](./AGENTS.md).
+- Use **Effect Schema** for input, API, and configuration validation.
 
 Before opening a pull request, run at least:
 
@@ -64,16 +64,10 @@ bun audit
 
 For deeper verification, you can also run the test and security suites described in the root `README.md`.
 
-Repository admins can set required status checks for `main` with:
-```
-tools/scripts/ci/set-required-checks.sh
-```
-This uses the GitHub CLI to enforce `CI / Quality and Tests` as a required check.
-
 ## Making Changes
 
 - **Type safety**: Keep TypeScript types strict; avoid `any` unless absolutely necessary.
-- **Validation**: Use Zod schemas for parsing and validating external data, configuration, and user input.
+- **Validation**: Use Effect Schema for parsing and validating external data, configuration, and user input. Never call `JSON.parse()` directly — use the `safeParseJson()` helpers.
 - **Security**: Avoid logging secrets (mnemonics, private keys, session tokens). Treat all cryptographic material as sensitive.
 - **Tests**: Prefer adding or updating tests alongside code changes.
 - **Styling**:
@@ -95,12 +89,12 @@ If you add new public APIs to `@keetanetwork/wallet-core`:
 
 ## Optional Git Hooks
 
-This repository ships with a `simple-git-hooks` configuration that runs quick checks during local development. Hooks are opt-in:
+This repository uses `simple-git-hooks` to run quick checks during local development. They are **installed automatically** by the `postinstall` script when you run `bun install`:
 
-- Enable them with `bun run hooks:install`.
-- The `pre-commit` hook runs `bun run lint && bun run test:unit`.
-- The `pre-push` hook runs `bun run lint && bun run test:integration`.
-- Skip these hooks if you prefer to run checks manually; they are provided for convenience only.
+- The `pre-commit` hook runs `bun run lint` and the unit tests.
+- The `pre-push` hook runs `bun run lint` and the integration tests.
+- Set `SKIP_SIMPLE_GIT_HOOKS=1` to bypass them for a single command.
+- Re-install them manually with `bun run hooks:install`.
 
 ## Commit Messages
 
@@ -126,10 +120,10 @@ Certain files are protected and require maintainer approval to modify. These inc
 - **Test configuration** (`config/vitest.config.ts`, `config/playwright.config.ts`, `tests/setup/`, `tests/security/`)
 - **Build configuration** (`config/vite.config.ts`, `tailwind.config.cjs`)
 - **Package manifests** (`package.json`, lock files)
-- **Security documentation** (`SECURITY.md`, `docs/security/`)
+- **Security documentation** (`SECURITY.md`)
 - **Core security code** (`apps/extension/src/background/session-controller.ts`, `packages/wallet-core/`)
 
-See [`.github/CODEOWNERS`](./.github/CODEOWNERS) for the complete list. PRs touching these files will automatically request review from `@keythings/maintainers`.
+See [`.github/CODEOWNERS`](./.github/CODEOWNERS) for the complete list. Pull requests touching these files automatically request a maintainer review.
 
 ## Reporting Security Issues
 

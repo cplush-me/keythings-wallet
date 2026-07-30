@@ -1,15 +1,46 @@
 version: 2
 
 updates:
+  # Root workspace: the extension, wallet-core, extension-ui, and all tooling.
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
-    versioning-strategy: lockfile-only
+    open-pull-requests-limit: 10
+    groups:
+      # Batch low-risk dev tooling so security updates stay easy to spot.
+      dev-tooling:
+        dependency-type: "development"
+        update-types:
+          - "minor"
+          - "patch"
+      effect:
+        patterns:
+          - "effect"
+          - "@effect/*"
+      radix:
+        patterns:
+          - "@radix-ui/*"
+
+  # The docs site pins its own Next.js version. Without an entry here,
+  # Dependabot cannot raise that pin and the alerts accumulate unfixed.
+  - package-ecosystem: "npm"
+    directory: "/apps/docs"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    groups:
+      next:
+        patterns:
+          - "next"
+          - "eslint-config-next"
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns:
+          - "*"

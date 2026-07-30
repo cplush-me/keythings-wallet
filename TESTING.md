@@ -10,15 +10,16 @@ We use a multi-layered testing approach to ensure reliability and security:
 3.  **E2E Tests**: End-to-end tests running in a browser environment using Playwright.
 4.  **Security Tests**: Specialized suites for vulnerabilities, fuzzing, and cryptographic safety.
 
-## commands
+## Commands
 
 | Command | Description |
-|Args|---|
-| `bun run test` | Run all test suites (Unit, Integration, E2E, Security) |
+| --- | --- |
+| `bun run test` | Run all test suites (unit, E2E, manifest validation, security, dependency audit) |
 | `bun run test:unit` | Run unit tests only |
 | `bun run test:integration` | Run integration tests only |
 | `bun run test:e2e` | Run Playwright E2E tests |
-| `bun run test:coverage` | Run unit/integration tests with coverage report |
+| `bun run test:coverage` | Run unit/integration tests with a coverage report |
+| `bun run security:all` | Run every security suite |
 
 ## Directory Structure
 
@@ -55,11 +56,23 @@ tests/
 - **Tools**: `@playwright/test`
 - **Scope**: Critical user flows (KYC, Swap, Storage, Send).
 
-## Coverage Guidelines
+## Coverage
 
-- **Global Threshold**: 80% Statements, Lines, Functions.
-- **Critical paths**: Should aim for 100% logic coverage.
-- **Exclusions**: UI definitions, types, and setup files are excluded.
+Coverage is currently **low, and the enforced thresholds reflect that rather than an aspiration.** The gates in `config/vitest.config.ts` are:
+
+| Metric | Enforced threshold |
+| --- | --- |
+| Statements | 18% |
+| Branches | 12% |
+| Functions | 19% |
+| Lines | 18% |
+
+Two caveats matter when reading those numbers:
+
+- **Measurement is scoped.** Coverage is only collected for `apps/extension/src/lib/**` and `packages/extension-ui/src/lib/**`. The service worker, popup, in-page provider, content scripts, and `packages/wallet-core` are excluded, so the reported percentage does not describe the codebase as a whole.
+- **Security-critical files are under-covered.** At last measurement, `secure-store.ts` sat near 25%, `session-manager.ts` near 22%, and `origin-policy.ts` near 24%.
+
+The target is 80% statements/functions/lines and 70% branches, enforced per-file on critical paths. Raising these thresholds — especially on the crypto, session, and origin-policy modules — is one of the most valuable contributions available right now.
 
 ## Best Practices
 
