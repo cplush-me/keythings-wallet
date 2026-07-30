@@ -191,7 +191,7 @@ if (!rateLimiter.allow(origin)) {
 
         <h2>Audit Readiness</h2>
         <p>
-          The documentation below is intended to make third-party audits efficient once the repository is open sourced.
+          The documentation below is intended to make third-party audits efficient. The full source is published for that purpose.
         </p>
         <ul>
           <li><strong>Threat model:</strong> Review the architecture and threat model documents under <code>docs/</code> in the wallet

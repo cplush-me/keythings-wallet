@@ -1,261 +1,178 @@
-# Keythings Wallet Monorepo
+# Keythings Wallet
 
-Keythings Wallet is a comprehensive, non-custodial wallet ecosystem for the KeetaNet blockchain. This monorepo houses the browser extension, mobile application, and the shared core libraries that power them.
+A self-custodial browser extension wallet for the [Keeta Network](https://keeta.com), built on Manifest V3.
 
-Official site: https://keythings.xyz
+[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/keythings-wallet/jhngbkboonmpephhenljbljnpffabloh) · [Documentation](https://docs.keythings.xyz) · [Security policy](./SECURITY.md)
 
-## Repository Structure
+> **Keythings is not an official product of the Keeta Network team.** It is community-maintained. For questions or feedback, contact [info@keythings.xyz](mailto:info@keythings.xyz).
 
-This project is a [Bun](https://bun.sh) workspace containing:
+## Source available, not open source
 
-### Applications
-- **`apps/extension`**: Chrome Manifest V3 browser extension (React, TypeScript, Vite, Zustand).
-- **`apps/mobile`**: Mobile wallet application (React Native, Expo, NativeWind).
-- **`apps/docs`**: Documentation site (Next.js, deployed at docs.keythings.xyz).
+The source is published here so anyone can read, audit, and build it — which matters for a wallet, where you should not have to take a maintainer's word for what the code does.
 
-### Packages
-- **`packages/wallet-core`**: Reusable core logic library (`@keetanetwork/wallet-core`) wrapping the KeetaNet SDK, managing accounts, and handling security/crypto operations using Effect TS.
-- **`packages/extension-ui`**: Shared UI component library for the browser extension (built on Radix UI & Tailwind).
-- **`packages/mobile-ui`**: Shared UI component library for the mobile app (built on NativeWind).
+It is **not** open source under the [OSI definition](https://opensource.org/osd). The [Keeta Token Network Community License](./LICENSE) restricts use that competes with or devalues the Keeta Token Network, grants no trademark rights, and is governed by Wyoming law with binding arbitration. Read it before forking or redistributing. If you need terms permitting unrestricted commercial or competing use, this code is not available to you under those terms.
 
-## Release Status & Security
+## Status
 
-- **Current version:** `0.6.0`
-- **Non-custodial:** The wallet never holds user funds or private keys; all sensitive material stays on the user's device.
-- **Audit status:** This is an early release intended for testing and developer experimentation.
-- **Usage guidance:** Do **not** rely on this version for high-value mainnet holdings or mission-critical production flows yet. Treat as **beta** until a formal third-party security audit has been completed.
+- **Current version:** `0.8.0-beta`
+- **Non-custodial:** keys and seed material never leave the user's device; the project never holds user funds.
+- **No telemetry:** the extension contains no analytics, tracking, or crash-reporting SDKs.
+- **Audit status:** no third-party security audit has been completed.
 
-## Table of Contents
+**Do not use this version for high-value mainnet holdings.** Treat it as beta software intended for testing and developer experimentation until a formal audit is complete.
 
-1. [Prerequisites](#prerequisites)
-2. [Quick Start](#quick-start)
-3. [Mobile Development](#mobile-development)
-4. [Documentation](#documentation)
-5. [Cross-Platform Build Configuration](#cross-platform-build-configuration)
-6. [Loading the Extension](#loading-the-extension)
-7. [Development Workflow](#development-workflow)
-8. [Available Scripts](#available-scripts)
-9. [Project Architecture](#project-architecture)
-10. [Key Technologies](#key-technologies)
-11. [Security and Compliance](#security-and-compliance)
-12. [Contributing](#contributing)
-13. [License](#license)
+## Repository structure
+
+A [Bun](https://bun.sh) workspace:
+
+| Path | Description |
+| --- | --- |
+| `apps/extension` | The browser extension (Manifest V3, React 19, TypeScript, Vite, Effect TS). |
+| `apps/docs` | Documentation site (Next.js), deployed to [docs.keythings.xyz](https://docs.keythings.xyz). |
+| `packages/wallet-core` | Platform-agnostic core library wrapping the KeetaNet SDK: accounts, transaction intents, amount formatting, and messaging crypto. |
+| `packages/extension-ui` | Shared UI primitives for the extension (Radix UI + Tailwind). |
+| `config/` | Shared build, lint, and test configuration. |
+| `tests/` | Unit, integration, E2E, and security suites. |
+| `tools/` | Build scripts and custom ESLint rules. |
+
+`apps/extension` has no `package.json` of its own — it is built from the repository root.
 
 ## Prerequisites
 
-- **Runtime:** [Bun](https://bun.sh) 1.0+ is required for dependency management and scripts.
-- **Node.js:** v20+ (Managed mostly via Bun, but required for some tooling).
-- **Mobile:** For mobile development, follow the [Expo environment setup](https://docs.expo.dev/get-started/set-up-your-environment/) guide.
+- **[Bun](https://bun.sh) 1.3+** for dependency management and scripts (CI pins 1.3.4).
+- **Node.js 20+** for some tooling.
 
-## Quick Start
-
-1. **Install dependencies:**
-   ```bash
-   bun install
-   ```
-
-2. **Build the Extension & Core:**
-   ```bash
-   bun run build
-   ```
-
-3. **Load the Extension:**
-   Load the generated `apps/extension/dist/` directory into your browser (see [Loading the Extension](#loading-the-extension)).
-
-## Mobile Development
-
-The mobile application is located in `apps/mobile`.
-
-1. **Navigate to the mobile app:**
-   ```bash
-   cd apps/mobile
-   ```
-
-2. **Start the development server:**
-   ```bash
-   bun run start
-   ```
-
-3. **Run on specific platforms:**
-   - **Android:** `bun run android`
-   - **iOS:** `bun run ios` (Requires macOS)
-   - **Web:** `bun run web`
-
-## Documentation
-
-The documentation has been migrated to this monorepo. To run locally:
+## Quick start
 
 ```bash
-bun run docs:dev
+bun install
 ```
 
-Visit `http://localhost:3000` to view the docs.
-
-The docs are built with Next.js and deployed to docs.keythings.xyz.
-
-## Cross-Platform Build Configuration
-
-### Handling Optional Dependencies
-
-This project uses Vite with Rollup, which includes platform-specific optional dependencies. These are **optional** and the build will work without them. If you encounter errors related to `@rollup/rollup-*`:
-
-**Clean Install (Recommended):**
 ```bash
-rm -rf node_modules package-lock.json
-bun pm cache rm
-bun install
 bun run build
 ```
 
-## Loading the Extension
+This builds `packages/wallet-core` and then the extension into `apps/extension/dist/`.
 
-### Chrome/Chromium/Brave/Edge
+### Loading the extension
 
-1. Navigate to `chrome://extensions/`
-2. Enable "Developer mode" (toggle in top right)
-3. Click "Load unpacked"
-4. Select the `apps/extension/dist/` directory
+**Chrome / Brave / Edge**
 
-### Firefox
+1. Go to `chrome://extensions/`
+2. Enable **Developer mode**
+3. Click **Load unpacked** and select `apps/extension/dist/`
 
-1. Navigate to `about:debugging#/runtime/this-firefox`
-2. Click "Load Temporary Add-on"
-3. Select any file in the `apps/extension/dist/` directory
+**Firefox**
 
-## Development Workflow
+1. Go to `about:debugging#/runtime/this-firefox`
+2. Click **Load Temporary Add-on**
+3. Select any file inside `apps/extension/dist/`
 
-1. **Branching:** Create a dedicated branch for features/fixes.
-2. **Validation:** Run checks before pushing:
-   ```bash
-   bun run check      # Lint & Typecheck
-   bun run test:unit  # Fast unit tests
-   ```
-3. **Full Test Suite:** Ensure everything passes before merging:
-   ```bash
-   bun run test
-   ```
+Hot module replacement is disabled deliberately: React Refresh injects inline styles, which violate the extension's `style-src 'self'` Content Security Policy. Rebuild and reload the extension to see changes.
 
-## Available Scripts
+## Development
+
+```bash
+bun run check
+```
+
+```bash
+bun run test:unit
+```
+
+Run the full suite — unit, E2E, manifest validation, security suites, and dependency audit — before opening a pull request:
+
+```bash
+bun run test
+```
+
+### Available scripts
 
 | Command | Description |
 | --- | --- |
-| `bun run build` | Builds `@keetanetwork/wallet-core` and the extension bundle. |
-| `bun run build:debug` | Builds extension with debug logging enabled. |
-| `bun run docs:dev` | Starts the documentation dev server (Next.js). |
-| `bun run docs:build` | Builds the documentation site for production. |
-| `bun run check` | Runs `lint` and `typecheck`. |
-| `bun run lint` | Runs ESLint across the workspace. |
-| `bun run typecheck` | Runs TypeScript type checker. |
-| `bun run test` | Runs the full test suite (unit + integration + e2e + security + audits). |
-| `bun run clean:all` | Aggressively cleans build artifacts and caches. |
-| `bun run hooks:install` | Installs git hooks for pre-commit checks. |
+| `bun run build` | Build `wallet-core`, then the extension. |
+| `bun run build:debug` | Build with debug logging and WASM support. |
+| `bun run check` | Run `lint` and `typecheck`. |
+| `bun run lint` / `lint:fix` | ESLint across the workspace. |
+| `bun run typecheck` | TypeScript type checking. |
+| `bun run test` | Full test suite. |
+| `bun run test:unit` / `test:integration` / `test:e2e` | Targeted test runs. |
+| `bun run test:coverage` | Unit and integration tests with coverage. |
+| `bun run security:all` | All security suites (comprehensive, advanced, crypto, UI, fuzz). |
+| `bun run security:pentest` | Penetration-test harness. |
+| `bun run check:bundle` | Validate bundle size budgets. |
+| `bun run audit` / `audit:deps` | Dependency vulnerability audits. |
+| `bun run docs:dev` / `docs:build` | Documentation site. |
+| `bun run docs:wallet-core` | Generate `wallet-core` API docs with TypeDoc. |
+| `bun run clean:build` / `clean:all` | Remove build artifacts and caches. |
 
-## Project Architecture
+Git hooks install automatically on `bun install` via `simple-git-hooks`: `pre-commit` runs lint and unit tests, `pre-push` runs lint and integration tests. Set `SKIP_SIMPLE_GIT_HOOKS=1` to bypass them.
 
-### Monorepo Layout
+## Architecture
 
-```
-├── apps/
-│   ├── extension/       # Browser Extension (MV3)
-│   ├── mobile/          # Mobile App (Expo/React Native)
-│   └── docs/            # Documentation Site (Next.js)
-├── packages/
-│   ├── wallet-core/     # Business logic, SDK wrapper, Security
-│   ├── extension-ui/    # Extension UI Components
-│   └── mobile-ui/       # Mobile UI Components
-├── tests/               # Shared Test Suites (E2E, Security)
-└── config/              # Shared Configurations (ESLint, TS, Vite)
-```
+### Extension layout
 
-### Extension Architecture (Feature-Sliced Design)
-
-The browser extension follows **Feature-Sliced Design (FSD)** methodology for organizing code by feature rather than technical layer. This approach improves maintainability, reduces coupling, and makes the codebase more navigable.
-
-#### FSD Layer Structure
+The extension is migrating toward Feature-Sliced Design. That migration is incomplete — a substantial amount of code still lives in `lib/`, `popup/`, and `background/` rather than in the FSD layers.
 
 ```
 apps/extension/src/
-├── app/                    # App layer - initialization and providers
-│   ├── App.tsx             # App wrapper with QueryClientProvider, KeetaProvider, error boundary
-│   └── index.ts
-├── entities/               # Domain entities - core business models
-│   ├── session/            # Session management and authentication state
-│   ├── wallet/             # Wallet accounts and key management
-│   ├── network/            # Network configuration and switching
-│   ├── token/              # Token metadata and balance tracking
-│   ├── storage/            # Storage accounts and permissions
-│   ├── profile/            # User profiles and contact information
-│   ├── messaging/          # Messaging and conversation handling
-│   └── user/               # User preferences and settings
-├── features/               # Feature slices - self-contained business logic
-│   ├── auth/               # Authentication state, store, and actions
-│   ├── tokens/             # Token row components and token management store
-│   ├── swap/               # Swap form state, store, and trading logic
-│   ├── history/            # History types, normalization, and optimistic entries
-│   ├── contacts/           # Contact CRUD operations and v1→v2 migration
-│   ├── storage/            # Storage types, creation, and access control
-│   ├── messaging/          # MessagingService, sync, and conversations
-│   └── send/               # Send form state, store, and form actions
-├── pages/                  # Page wrappers - re-export components from popup/
-├── widgets/                # Reusable UI components
-│   ├── PopupShell/         # Main popup container
-│   ├── BottomNavbar/       # Navigation bar
-│   ├── SlideUpPanel/       # Slide-up modal panel
-│   ├── ActionButton/       # Primary action button
-│   └── NetworkStatusBanner/# Network indicator banner
-├── shared/                 # Shared utilities
-│   ├── lib/                # Utility functions (cn, safe-parse, formatting)
-│   ├── config/             # Application configuration
-│   └── ui/                 # Re-exports from @keythings/extension-ui
-└── popup/                  # Legacy popup components (being migrated to FSD)
+├── background/         # MV3 service worker: keyring access, signing, dApp RPC, session control
+├── content-scripts/    # Isolated-world bridge that injects the provider
+├── inpage/             # The window.keeta provider (main world)
+├── popup/              # Wallet UI (also serves the side panel)
+├── lib/                # Core library: crypto, storage, session, SDK wrappers, stores, hooks
+├── entities/           # Domain schemas (wallet, session, token, network, ...)
+├── features/           # Feature slices (auth, send, swap, tokens, messaging, ...)
+├── widgets/            # Reusable UI compositions
+└── shared/             # Utilities and re-exports from @keythings/extension-ui
 ```
 
-#### Import Conventions
+Path alias: `~/*` resolves to `apps/extension/src/*`.
 
-The extension uses path aliases configured in `tsconfig.json`:
+### Trust boundaries
 
-- `~/*` resolves to `apps/extension/src/*`
-- Features are imported from their FSD location:
-  ```typescript
-  // Before (legacy)
-  import { getContacts } from '~/lib/contacts';
+The security model treats the in-page provider and the content script as **untrusted**. All secrets and all signing stay in the background service worker.
 
-  // After (FSD)
-  import { getContacts } from '~/features/contacts/model';
-  ```
+```
+dApp page                  content script              background service worker
+window.keeta.request()  →  origin + schema check    →  sender verification
+                           RPC method allowlist        capability check
+                                                       user approval prompt
+                                                       signing
+```
 
-## Tech Stack & Architecture
+Every cross-context message is validated with Effect Schema at the receiving boundary, and senders are verified through extension APIs rather than any origin the page supplies.
 
-- **Core Logic:** Powered by **Idiomatic Effect TS** for robust async flow and error handling.
-  - **No-Throw Policy:** Errors are treated as values (`Effect<Success, Error>`) rather than exceptions.
-  - **Generator Syntax:** Uses `Effect.gen` for readable, linear async logic.
-  - **Schema Validation:** **Effect Schema** and **Zod** ensure runtime type safety at all boundaries.
-- **Shared Library:** `@keetanetwork/wallet-core` uses an **Adapter Pattern** via Effect Context/Layers to remain platform-agnostic.
-- **Security:** Built on verified `@noble/*` cryptography (Argon2id, AES-GCM). Secrets are managed via a custom **Secure Storage** layer (IndexedDB wrapper) and a Service Worker-based session controller with auto-lock.
-- **UI System:**
-  - **Extension:** React, **Tailwind CSS (v4)**, and **Radix UI** primitives.
-  - **Mobile:** React Native, Expo, and **NativeWind**.
-  - **Design:** Shared tokens ensure visual consistency.
-- **State Management:** **TanStack Query (v5)** handles server state (caching, polling), while **Zustand** manages client state with fine-grained subscriptions to optimize performance.
-- **Testing:** Comprehensive suite using **Vitest** (Unit/Integration) and **Playwright** (E2E), plus custom security fuzzing.
+### Key management
 
-## Security and Compliance
+- 24-word mnemonics generated with `@scure/bip39` using `crypto.getRandomValues`.
+- Seed derivation uses the KeetaNet SDK's `seedFromPassphrase`, **not** BIP-39 `mnemonicToEntropy`. Mnemonics are therefore not interoperable with other BIP-39 wallets.
+- Secrets are encrypted at rest in two layers: an Argon2id-derived AES-GCM-256 key from the user's password, then re-encryption under a non-extractable device key. Stored in IndexedDB, never in `chrome.storage.local`.
+- Sessions auto-lock (default 5 minutes), with progressive delays and lockout after repeated failed unlock attempts. The unlocked seed is held wrapped in `chrome.storage.session`, which the browser clears on close.
 
-- **Service Worker:** Background logic runs as a Service Worker (MV3) or dedicated background threads.
-- **Secrets Management:** Mnemonics and keys are managed via `wallet-core` using `Effect.acquireRelease` for secure lifecycle management.
-- **Audits:** Run `bun run security` to execute the built-in security test suite (Fuzzing, Crypto checks, Dependency audit).
+### Tech stack
 
-See [`SECURITY.md`](./SECURITY.md) for detailed policies and vulnerability reporting.
+- **Effect TS v3** for async flow, typed errors, dependency injection via Layers, and Schema validation at every boundary. Errors are values; the codebase does not throw.
+- **React 19**, **Tailwind CSS v4**, and **Radix UI** for the interface.
+- **TanStack Query v5** for server state, **Zustand** for client state, **Dexie** for cached on-chain data.
+- **@noble/\*** and **@scure/\*** for cryptography; WebCrypto for AES-GCM.
+- **Vitest** and **Playwright** for tests, plus custom fuzzing and security suites.
+
+## Security
+
+Report vulnerabilities privately — see [SECURITY.md](./SECURITY.md). **Do not open a public issue for a security bug.**
+
+Known limitations worth understanding before relying on this wallet:
+
+- No third-party audit has been performed.
+- The extension requests broad `host_permissions` (`https://*/*`, `wss://*/*`) so users can point it at arbitrary Keeta resolver and anchor endpoints. This is a deliberate trade-off, and a broad one.
+- Encrypted messaging provides no forward secrecy, so that messages remain recoverable from the seed.
+- Test coverage thresholds are currently low and measure only part of the codebase.
 
 ## Contributing
 
-See [`CONTRIBUTING.md`](./CONTRIBUTING.md) for detailed guidelines.
-
-1. Fork/Clone the repository.
-2. Create a feature branch.
-3. Ensure `bun run check` and `bun run test` pass.
-4. Submit a Pull Request.
+See [CONTRIBUTING.md](./CONTRIBUTING.md). Contributions are accepted under the terms of the [license](./LICENSE) — please read it first, as it is more restrictive than a typical open-source license.
 
 ## License
 
-This project is released under the [Keeta Token Network Community License](./LICENSE).
+[Keeta Token Network Community License](./LICENSE). Source available; see [Source available, not open source](#source-available-not-open-source) above.

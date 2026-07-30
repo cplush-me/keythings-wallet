@@ -96,7 +96,7 @@ export default function TroubleshootingPage() {
 
         <h2>Need more help?</h2>
         <ul>
-          <li>Check the main README and SECURITY policy in the open-source repository.</li>
+          <li>Check the main README and SECURITY policy in the repository.</li>
           <li>
             For suspected vulnerabilities, follow the process in the security policy instead of opening a public issue.
           </li>

@@ -22,7 +22,7 @@ export default function Footer() {
         { href: "/docs", label: "Documentation" },
         { href: "/docs/tutorials/setup", label: "Tutorials" },
         { href: "/docs/nostr-basics", label: "Keeta Network Basics" },
-        { href: "https://github.com/moww20/keythings-extension-wallet", label: "GitHub Repository" },
+        { href: "https://github.com/moww20/keythings-wallet-monorepo", label: "GitHub Repository" },
       ]
     },
     {
@@ -39,7 +39,7 @@ export default function Footer() {
       links: [
         { href: "https://x.com/keythings_wallet", label: "X (Twitter)" },
         { href: "https://discord.gg/keythings", label: "Discord" },
-        { href: "https://github.com/moww20/keythings-extension-wallet", label: "GitHub" },
+        { href: "https://github.com/moww20/keythings-wallet-monorepo", label: "GitHub" },
         { href: "/docs/authentication", label: "Authentication" },
       ]
     }
@@ -82,7 +82,7 @@ export default function Footer() {
                   </svg>
                 </a>
                 <a
-                  href="https://github.com/moww20/keythings-extension-wallet"
+                  href="https://github.com/moww20/keythings-wallet-monorepo"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="GitHub"
@@ -141,7 +141,7 @@ export default function Footer() {
             </div>
           </div>
           <div className="mt-4 text-xs text-foreground/50">
-            Built for the Keeta Network • Non-custodial • Open Source
+            Built for the Keeta Network • Non-custodial • Source Available
           </div>
         </div>
       </div>
