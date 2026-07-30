@@ -6,6 +6,7 @@
 
 import { useCallback, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { Schema, Either, Data, Effect } from 'effect';
 import { formatTokenAmountWithCommas } from './keeta-amount-utils';
 import { useKeeta } from './keeta-provider';
@@ -25,6 +26,27 @@ export interface TokenBalanceInfo {
 }
 
 export const TOKEN_BALANCES_STALE_MS = 5 * 1000;
+
+/**
+ * Safety net for balance changes we get no local event for — an incoming
+ * transfer happens entirely on someone else's device. Anything published from
+ * here should call invalidateTokenBalancesQueries rather than wait for this.
+ */
+export const TOKEN_BALANCES_POLL_MS = 15 * 1000;
+
+/** Prefix shared by every token balance key, across networks and accounts. */
+export const TOKEN_BALANCES_QUERY_ROOT = ['keythings', 'tokenBalances'] as const;
+
+/**
+ * Refresh balances after a transaction of ours lands.
+ *
+ * Every successful publish changes the balance — by the amount sent and always
+ * by the fee — so each one invalidates here instead of leaving the figure on
+ * screen stale until the next poll.
+ */
+export const invalidateTokenBalancesQueries = async (queryClient: QueryClient): Promise<void> => {
+	await queryClient.invalidateQueries({ queryKey: TOKEN_BALANCES_QUERY_ROOT });
+};
 
 export class TokenBalancesQueryError extends Data.TaggedError('TokenBalancesQueryError')<{
 	operation: 'fetch' | 'parse';
@@ -79,7 +101,17 @@ export function useTokenBalancesQuery(options: UseTokenBalancesQueryOptions = {}
 			return (fetchTokenBalancesEffect(allBalances));
 		}, { operation: 'tokenBalances' }),
 		enabled: isEnabled,
-		staleTime: TOKEN_BALANCES_STALE_MS
+		staleTime: TOKEN_BALANCES_STALE_MS,
+		// staleTime alone never refetches — it only decides whether an already
+		// triggered fetch counts as fresh. Nothing pushes incoming transfers to
+		// the popup (ACTIVITY_REFRESHED is a response, not a broadcast), so
+		// without a poll the balance only moved when this query happened to
+		// remount, and a received transfer could show in history while the
+		// balance sat unchanged.
+		refetchInterval: TOKEN_BALANCES_POLL_MS,
+		// Only while the popup is actually on screen.
+		refetchIntervalInBackground: false,
+		refetchOnWindowFocus: true
 	}));
 }
 

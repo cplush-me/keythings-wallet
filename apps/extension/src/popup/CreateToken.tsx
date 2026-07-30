@@ -7,6 +7,7 @@ import { useMountedRef } from "~/lib/use-mounted-ref";
 import { createTokenWithMetadata } from "~/lib/token-creation";
 import { useQueryClient } from "@tanstack/react-query";
 import { invalidateCreatedTokensQueries } from "~/lib/use-created-tokens";
+import { invalidateTokenBalancesQueries } from "~/lib/use-token-balance";
 import { useTokenOperationFeeQuote } from "~/lib/use-token-operation-fee-quote";
 import { getActiveWalletName } from "~/lib/wallet-info";
 import { getWalletSettings } from "~/lib/settings";
@@ -635,6 +636,7 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 				// a token created after that page has been opened once stays
 				// invisible until the entry goes stale.
 				await invalidateCreatedTokensQueries(queryClient);
+				await invalidateTokenBalancesQueries(queryClient);
 
 				// Send optimistic history record
 				try {

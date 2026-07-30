@@ -55,6 +55,7 @@ import { getBlockedAccountsFromSDK, getAccountsWithAccess } from '~/lib/blocked-
 import { updateTokenInfo as updateTokenInfoHelper } from '~/lib/token-metadata';
 import { useQueryClient } from '@tanstack/react-query';
 import { invalidateCreatedTokensQueries } from '~/lib/use-created-tokens';
+import { invalidateTokenBalancesQueries } from '~/lib/use-token-balance';
 import { createTokenWithMetadata } from '~/lib/token-creation';
 import { assertTokenPublicKeyString, isTokenPublicKeyString } from '~/lib/keeta-utils';
 import { parseDecimalStringToBigInt } from '~/lib/keeta-amount-utils';
@@ -1857,6 +1858,7 @@ const Developer: React.FC<DeveloperProps> = ({
 			// refreshSupplyState only refreshes this page's own state; Manage
 			// Tokens renders supply from its separately cached list.
 			await invalidateCreatedTokensQueries(queryClient);
+			await invalidateTokenBalancesQueries(queryClient);
 			await refreshSupplyState({ withHistory: true });
 		} catch (error) {
 			secureLogger.error('Failed to mint tokens', error);
@@ -1943,6 +1945,7 @@ const Developer: React.FC<DeveloperProps> = ({
 			await client.publishBuilder(builder);
 			showToast('Tokens burned successfully!', 'success');
 			await invalidateCreatedTokensQueries(queryClient);
+			await invalidateTokenBalancesQueries(queryClient);
 
 			await refreshSupplyState({ withHistory: true });
 		} catch (error) {
@@ -2077,6 +2080,7 @@ const Developer: React.FC<DeveloperProps> = ({
 			secureLogger.info('Distribution operation completed successfully');
 			showToast('Tokens distributed successfully!', 'success');
 			await invalidateCreatedTokensQueries(queryClient);
+			await invalidateTokenBalancesQueries(queryClient);
 			await refreshSupplyState({ withHistory: true });
 		} catch (error) {
 			secureLogger.error('Failed to distribute tokens', error);
@@ -2310,6 +2314,7 @@ const Developer: React.FC<DeveloperProps> = ({
 							// Manage Tokens lists name and ticker from its own cached
 							// query, which would otherwise keep the pre-edit values.
 							await invalidateCreatedTokensQueries(queryClient);
+							await invalidateTokenBalancesQueries(queryClient);
 
 							// Reflect in local UI state after successful publish
 							setselectedToken({

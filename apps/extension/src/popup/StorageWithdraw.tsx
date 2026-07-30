@@ -8,6 +8,8 @@ import { FromSelector } from './components/FromSelector';
 import { Schema, Either, ParseResult } from 'effect';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { Button, Input } from '@keythings/extension-ui';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidateTokenBalancesQueries } from '~/lib/use-token-balance';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import { sanitizeAndReportInput } from '../lib/ui-security';
@@ -88,6 +90,7 @@ export const computeMissingWithdrawFlags = (params: {
 
 export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress, onBack, onNavigateToAddContact }) => {
 	const { client, account } = useUserClient();
+	const queryClient = useQueryClient();
 
 	const [withdrawForm, setWithdrawForm] = useState<{ tokenAddress: string; recipient: string; amount: string }>(
 		{ tokenAddress: '', recipient: '', amount: '' }
@@ -409,6 +412,9 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 				client.publishBuilder(builder),
 				waitPromise
 			]);
+
+			// The withdrawal moved funds out of storage and paid a fee.
+			await invalidateTokenBalancesQueries(queryClient);
 
 			setWithdrawForm({ tokenAddress: '', recipient: '', amount: '' });
 			setStep('result');

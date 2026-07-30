@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { invalidateTokenBalancesQueries } from '~/lib/use-token-balance';
 import type { MessageCacheDB } from '../lib/db';
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
 import { useKeeta } from '../lib/keeta-provider';
@@ -736,6 +737,9 @@ export const Conversation: React.FC<ConversationProps> = ({
 
 			const publishResult = await client.publishBuilder(builder);
 			const publishId = extractPublishIdentifier(publishResult);
+
+			// A message is a real send: one base unit plus the fee.
+			await invalidateTokenBalancesQueries(queryClient);
 
 			const resolvedTxHash = publishId !== 'pending' ? publishId : optimisticMsg.txHash;
 			setOptimisticMessages((prev) =>

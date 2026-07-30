@@ -1,5 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import Swap from '~/popup/Swap';
 import { useKeeta } from '~/lib/keeta-provider';
@@ -183,7 +184,13 @@ describe('Swap Component', () => {
 	});
 
 	it('renders swap interface inputs', async () => {
-		render(<Swap onBack={mockOnNavigate} tokens={[]} />); // Pass required tokens prop
+		// Swap invalidates the balance query after a swap, so it needs a client
+		// in context the same way the popup provides one.
+		render(
+			<QueryClientProvider client={new QueryClient()}>
+				<Swap onBack={mockOnNavigate} tokens={[]} />
+			</QueryClientProvider>
+		);
 
 		await waitFor(() => {
 			// Check specific text in Swap page
