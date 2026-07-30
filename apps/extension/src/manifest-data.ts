@@ -44,7 +44,7 @@ export const manifestJson = Schema.decodeSync(ManifestSchema)({
 	name: 'Keythings Wallet - Keeta Extension Wallet',
 	description: 'Secure Keeta wallet: Encrypted messaging, native swaps, ID management, and dApp connection.',
 	manifest_version: 3,
-	version: '0.8.0',
+	version: '1.0.0',
 	action: {
 		default_popup: POPUP_PAGE_PATH,
 		default_title: 'Keythings Wallet'

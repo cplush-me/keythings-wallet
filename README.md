@@ -14,12 +14,12 @@ It is **not** open source under the [OSI definition](https://opensource.org/osd)
 
 ## Status
 
-- **Current version:** `0.8.0-beta`
+- **Current version:** `1.0.0` — the first stable release, and the first published source.
 - **Non-custodial:** keys and seed material never leave the user's device; the project never holds user funds.
 - **No telemetry:** the extension contains no analytics, tracking, or crash-reporting SDKs.
 - **Audit status:** no third-party security audit has been completed.
 
-**Do not use this version for high-value mainnet holdings.** Treat it as beta software intended for testing and developer experimentation until a formal audit is complete.
+Leaving beta means the feature set and the extension APIs are considered stable, **not** that the code has been independently reviewed. Until a formal audit is done, size your holdings accordingly: use a dedicated account rather than your main one for anything you would mind losing.
 
 ## Repository structure
 
