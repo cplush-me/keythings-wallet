@@ -33,6 +33,21 @@
   background: var(--surface-veil-bold);
 }
 
+/* Inside a .send-form-grouped-card the card already draws the frame, so the
+   trigger sheds its own chrome — matching .send-form-grouped-input. */
+.dropdown-trigger--grouped,
+.dropdown-trigger--grouped:hover {
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+.dropdown-trigger--grouped {
+  min-height: 24px;
+  font-size: var(--font-size-md);
+  color: var(--text);
+}
+
 .dropdown-trigger--compact {
   min-width: 140px;
   max-width: 200px;
@@ -49,7 +64,9 @@
   min-width: 0;
 }
 
-.dropdown-content span {
+/* Only the label flexes. A bare `span` selector here also caught the icon
+   wrapper, and flex-basis:0 beat its width — stretching a flag across the row. */
+.dropdown-content .dropdown-value {
   flex: 1;
   white-space: nowrap;
   overflow: hidden;
@@ -96,6 +113,13 @@
   right: 0;
 }
 
+/* Full-width variant for stacked form fields, where the panel should track the
+   trigger rather than sit inside the compact 160-240px band above. */
+.dropdown-menu--block {
+  min-width: 0;
+  max-width: none;
+}
+
 /* Dropdown Option */
 .dropdown-option {
   display: flex;
@@ -130,9 +154,17 @@
 
 /* Dropdown Option Icon */
 .dropdown-option-icon {
+  display: inline-flex;
+  align-items: center;
   flex-shrink: 0;
   color: var(--muted);
   margin-right: 8px;
+}
+
+/* On the trigger the row is a flex container with its own gap, so the option
+   margin would double the spacing. */
+.dropdown-content .dropdown-option-icon {
+  margin-right: 0;
 }
 
 .dropdown-option--selected .dropdown-option-icon {
@@ -164,6 +196,26 @@
 
 .dropdown-option--selected .dropdown-option-label {
   color: var(--accent);
+}
+
+/* Trailing tick on the active option. */
+.dropdown-option-check {
+  flex-shrink: 0;
+  margin-left: 8px;
+  color: var(--accent);
+}
+
+/* Keyboard affordances: focus moves into the panel on open, so the focused
+   option has to be visible. */
+.dropdown-trigger:focus-visible,
+.dropdown-option:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.dropdown-trigger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* Dropdown Animation */

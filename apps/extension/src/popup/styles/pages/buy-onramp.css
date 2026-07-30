@@ -102,53 +102,30 @@
 	flex-shrink: 0;
 }
 
-/* Amount Input Container */
-.amount-input-container {
+/* Amount row inside the grouped card. The input itself reuses the Send page's
+   .send-amount-input/.send-form-grouped-input pair; these two only supply the
+   fiat framing around it, mirroring where Send puts its token pill. */
+.buy-onramp-currency-symbol {
+	font-size: var(--font-size-xl);
+	font-weight: var(--font-weight-bold);
+	color: var(--muted);
+	flex-shrink: 0;
+}
+
+.buy-onramp-currency-pill {
 	display: flex;
 	align-items: center;
-	gap: var(--spacing-sm);
-	background: var(--glass-bg);
-	border: 1px solid var(--glass-border);
-	border-radius: var(--radius);
-	padding: var(--spacing-md);
-	margin-top: var(--spacing-sm);
-}
-
-.amount-input-container .currency-symbol {
-	font-size: var(--font-size-xl);
-	font-weight: var(--font-weight-semibold);
-	color: var(--muted);
-}
-
-.amount-input-container .amount-input {
-	flex: 1;
-	background: transparent !important;
-	border: none !important;
-	font-size: var(--font-size-xl);
-	font-weight: var(--font-weight-semibold);
+	height: 32px;
+	padding: 6px 12px;
+	border-radius: 99px;
+	background: var(--surface-veil);
 	color: var(--text);
-	text-align: center;
-	min-width: 0;
-}
-
-.amount-input-container .amount-input:focus {
-	outline: none;
-	box-shadow: none;
-}
-
-.amount-input-container .currency-code {
-	font-size: var(--font-size-md);
-	font-weight: var(--font-weight-medium);
-	color: var(--muted);
-}
-
-/* Input Error */
-.input-error {
-	color: var(--error);
 	font-size: var(--font-size-sm);
-	margin-top: var(--spacing-sm);
-	padding: 0 var(--spacing-sm);
+	font-weight: var(--font-weight-bold);
+	flex-shrink: 0;
 }
+
+/* Amount errors now use the shared .send-field-error, matching the Send page. */
 
 /* Quote Display */
 .quote-display {
