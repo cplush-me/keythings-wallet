@@ -37,7 +37,7 @@
     "@tailwindcss/postcss": "^4.1.17",
     "eslint": "^9.39.1",
     "eslint-config-next": "16.2.12",
-    "tailwindcss": "^4.1.17"
+    "tailwindcss": "^4.3.3"
   },
   "overrides": {
     "js-yaml": "4.1.1"
