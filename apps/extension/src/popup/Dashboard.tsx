@@ -1877,7 +1877,7 @@ export default function Dashboard() {
 											/>
 										</div>
 									</TooltipTrigger>
-									<TooltipContent side="bottom" className="max-w-56 text-xs">
+									<TooltipContent side="bottom" align="end" sideOffset={8}>
 										{t('messaging.autosend.tooltip')}
 									</TooltipContent>
 								</Tooltip>
@@ -1899,6 +1899,7 @@ export default function Dashboard() {
 						}}
 						onNavigateToContacts={() => goToView('contacts')}
 						onNavigateToAddContact={() => goToView('add-contact')}
+						onNavigateToProfile={() => goToView('edit-profile')}
 					/>
 				</PopupShellAction>
 			);

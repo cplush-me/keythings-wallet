@@ -155,8 +155,10 @@
 }
 
 .navbar-logo {
-  max-width: 480px;
-  max-height: 240px;
+  /* The navbar is --journey-navbar-height (60px) tall; the old 240px cap let
+     the lockup overflow it by four times. */
+  max-height: 40px;
+  max-width: 140px;
   width: auto;
   height: auto;
   object-fit: contain;
