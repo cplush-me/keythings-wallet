@@ -51,13 +51,6 @@ type I18nMessagesBase = {
 	readonly 'messaging.dateSeparator.today': string;
 	readonly 'messaging.dateSeparator.yesterday': string;
 	readonly 'messaging.copy.success': string;
-	readonly 'history.filter.title': string;
-	readonly 'history.filter.hideMessageTransactions': string;
-	readonly 'history.filter.hidden.title': string;
-	readonly 'history.filter.hidden.subtitle': string;
-	readonly 'history.filter.hidden.countLabel': string;
-	readonly 'history.filter.hidden.badge': string;
-	readonly 'history.filter.hidden.action': string;
 };
 
 export type I18nKey = keyof I18nMessagesBase;
@@ -110,14 +103,7 @@ const EN_MESSAGES: I18nMessagesBase = {
 	'messaging.composer.tooLong': 'Message is too long to send.',
 	'messaging.dateSeparator.today': 'Today',
 	'messaging.dateSeparator.yesterday': 'Yesterday',
-	'messaging.copy.success': 'Copied to clipboard',
-	'history.filter.title': 'History filters',
-	'history.filter.hideMessageTransactions': 'Hide message transactions',
-	'history.filter.hidden.title': 'Messages hidden',
-	'history.filter.hidden.subtitle': 'Sent/received 0.000000001 KTA memos are hidden.',
-	'history.filter.hidden.countLabel': 'message transfers',
-	'history.filter.hidden.badge': 'Filtered',
-	'history.filter.hidden.action': 'Open inbox'
+	'messaging.copy.success': 'Copied to clipboard'
 };
 
 const MESSAGES: { [key in WalletLanguage]: I18nMessagesBase } = {
