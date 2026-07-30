@@ -7,6 +7,8 @@ import { useUserClient } from '~/lib/use-user-client';
 import { useMountedRef } from '~/lib/use-mounted-ref';
 import { sanitizeAndReportInput } from '~/lib/ui-security';
 import { createStorageAccount, estimateCreateStorageFee } from '~/lib/storage-creation';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidateStorageAccountsQueries } from '~/lib/use-storage-accounts';
 import { secureLogger } from '~/lib/secure-logger';
 import { formatTokenAmountWithCommas } from '~/lib/keeta-amount-utils';
 import { useBaseTokenInfo } from '~/lib/token-service';
@@ -73,6 +75,7 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 	const { client, network } = useUserClient();
 	const mountedRef = useMountedRef();
 	const baseTokenInfo = useBaseTokenInfo();
+	const queryClient = useQueryClient();
 
 	const [formState, setFormState] = React.useState<CreateStorageFormState>({
 		name: '',
@@ -189,6 +192,11 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 				});
 
 				secureLogger.info('Storage account created', { storageAddress });
+
+				// Manage Storage caches its list for five minutes, so without this
+				// the new account stays invisible there until the entry goes stale.
+				await invalidateStorageAccountsQueries(queryClient);
+
 				showToast('Storage account created successfully!', 'success');
 
 				if (mountedRef.current) {
@@ -239,14 +247,20 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 					let nextFee: bigint | null = null;
 					try {
 						const trimmed = estimated.trim();
-						nextFee = trimmed ? BigInt(trimmed) : 0n;
+						// An empty estimate means "unknown", not "free". Coercing it
+						// to 0n advertised a zero fee for an operation that does
+						// charge one, so the failure at publish looked unprovoked.
+						nextFee = trimmed ? BigInt(trimmed) : null;
 					} catch {
 						nextFee = null;
 					}
 					setFee(nextFee);
 				}
-			} catch (e) {
-				// ignore
+			} catch (error) {
+				secureLogger.warn('Failed to estimate storage creation fee', error);
+				if (isActive) {
+					setFee(null);
+				}
 			} finally {
 				if (isActive) setFeeLoading(false);
 			}
