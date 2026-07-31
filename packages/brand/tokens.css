@@ -15,9 +15,11 @@
 	/* The wordmark gradient. "Key" uses this; "things" uses --kt-text. */
 	--kt-gradient: linear-gradient(90deg, var(--kt-teal), var(--kt-blue), var(--kt-purple));
 
-	/* Surfaces */
-	--kt-bg: #0b0f14;
-	--kt-surface: #121826;
+	/* Surfaces. --kt-bg is the extension's dark-theme background verbatim
+	   (.keeta-theme[data-theme='dark'] in packages/extension-ui), so the site,
+	   the docs and the product are the same black and screenshots sit flush. */
+	--kt-bg: #000000;
+	--kt-surface: #121212;
 
 	/* Type colours */
 	--kt-text: #ededed;

@@ -19,7 +19,7 @@ function InstallButton({ className = '' }) {
 	return (
 		<a
 			href={links.install}
-			className={`inline-flex items-center gap-2 rounded-full bg-[var(--kt-gradient)] px-6 py-3 font-medium text-ink transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--kt-ring)] ${className}`}
+			className={`inline-flex items-center gap-2 rounded-full px-6 py-3 font-medium text-ink transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--kt-ring)] ${className}`}
 			style={{ backgroundImage: 'var(--kt-gradient)' }}
 		>
 			<Download size={18} aria-hidden="true" />
@@ -28,16 +28,23 @@ function InstallButton({ className = '' }) {
 	);
 }
 
+function GhostLink({ href, children }) {
+	return (
+		<a
+			href={href}
+			className="inline-flex items-center gap-1.5 rounded-full border border-hairline px-6 py-3 font-medium text-text transition-colors hover:border-[var(--kt-blue)]"
+		>
+			{children}
+			<ArrowUpRight size={16} aria-hidden="true" />
+		</a>
+	);
+}
+
 function Device({ src, alt, priority = false }) {
 	return (
-		<Image
-			src={src}
-			alt={alt}
-			width={360}
-			height={600}
-			priority={priority}
-			className="device-shadow w-full max-w-[300px] rounded-3xl"
-		/>
+		<div className="device w-full max-w-[320px]">
+			<Image src={src} alt={alt} width={360} height={600} priority={priority} className="w-full" />
+		</div>
 	);
 }
 
@@ -49,21 +56,22 @@ export default function Home() {
 					<Image src="/keythings-logo.png" alt="" width={40} height={36} className="h-9 w-auto" />
 					<Wordmark className="text-lg" />
 				</Link>
-				<nav className="flex items-center gap-6 text-sm">
+				<nav className="flex items-center gap-7 text-sm">
 					<a href={links.docs} className="text-muted transition-colors hover:text-text">
 						Docs
 					</a>
-					<a href={links.integration} className="hidden text-muted transition-colors hover:text-text sm:inline">
-						Integrate
+					<a href={links.x} className="text-muted transition-colors hover:text-text">
+						Updates
 					</a>
-					<InstallButton className="hidden px-5 py-2 text-sm sm:inline-flex" />
 				</nav>
 			</header>
 
 			<main>
 				{/* Hero */}
-				<section className="hero-glow relative overflow-hidden">
-					<div className="mx-auto grid max-w-6xl items-center gap-14 px-6 py-16 md:grid-cols-2 md:py-24">
+				{/* Deliberately not a snap target: snapping the hero to the top on
+				    load would scroll the header out of view before the page settles. */}
+				<section className="hero-glow relative flex min-h-[calc(100dvh-5.5rem)] items-center overflow-hidden">
+					<div className="mx-auto grid max-w-6xl items-center gap-14 px-6 py-16 md:grid-cols-2">
 						<div>
 							<p className="mb-5 text-xs font-medium uppercase tracking-[0.15em] text-muted">
 								Keeta native · Chrome extension
@@ -78,13 +86,7 @@ export default function Home() {
 							</p>
 							<div className="mt-9 flex flex-wrap items-center gap-4">
 								<InstallButton />
-								<a
-									href={links.docs}
-									className="inline-flex items-center gap-1.5 rounded-full border border-hairline px-6 py-3 font-medium text-text transition-colors hover:border-[var(--kt-blue)]"
-								>
-									Read the docs
-									<ArrowUpRight size={16} aria-hidden="true" />
-								</a>
+								<GhostLink href={links.docs}>Read the docs</GhostLink>
 							</div>
 						</div>
 						<div className="flex justify-center md:justify-end">
@@ -93,12 +95,11 @@ export default function Home() {
 					</div>
 				</section>
 
-				{/* Feature walkthrough, one real screenshot each */}
-				<section className="mx-auto max-w-6xl px-6 py-8">
-					{rest.map((screen, index) => (
+				{/* One panel per screen, each snapping into place */}
+				{rest.map((screen, index) => (
+					<section key={screen.src} className="snap-panel flex min-h-dvh items-center">
 						<div
-							key={screen.src}
-							className={`grid items-center gap-12 border-t border-hairline py-16 md:grid-cols-2 ${
+							className={`mx-auto grid max-w-6xl items-center gap-12 px-6 py-16 md:grid-cols-2 ${
 								index % 2 === 1 ? 'md:[&>*:first-child]:order-2' : ''
 							}`}
 						>
@@ -111,17 +112,17 @@ export default function Home() {
 								<Device src={screen.src} alt={screen.alt} />
 							</div>
 						</div>
-					))}
-				</section>
+					</section>
+				))}
 
 				{/* What you get */}
-				<section className="border-t border-hairline">
-					<div className="mx-auto max-w-6xl px-6 py-20">
+				<section className="snap-panel flex min-h-dvh items-center">
+					<div className="mx-auto w-full max-w-6xl px-6 py-16">
 						<h2 className="text-3xl font-black tracking-tight md:text-4xl">Built to be trusted</h2>
 						<div className="kt-rule my-5 h-1 w-20" />
 						<div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
 							{features.map((feature) => (
-								<div key={feature.title} className="rounded-2xl border border-hairline bg-surface p-6">
+								<div key={feature.title} className="rounded-2xl bg-surface p-6">
 									<h3 className="text-lg font-bold">{feature.title}</h3>
 									<p className="mt-3 leading-relaxed text-muted">{feature.body}</p>
 								</div>
@@ -131,8 +132,8 @@ export default function Home() {
 				</section>
 
 				{/* Closing call to action */}
-				<section className="border-t border-hairline">
-					<div className="mx-auto max-w-3xl px-6 py-20 text-center">
+				<section className="snap-panel flex min-h-[60dvh] items-center">
+					<div className="mx-auto max-w-3xl px-6 py-16 text-center">
 						<h2 className="text-3xl font-black tracking-tight md:text-4xl">
 							A non-custodial home for your Keeta assets
 						</h2>
@@ -141,19 +142,13 @@ export default function Home() {
 						</p>
 						<div className="mt-9 flex flex-wrap justify-center gap-4">
 							<InstallButton />
-							<a
-								href={links.gettingStarted}
-								className="inline-flex items-center gap-1.5 rounded-full border border-hairline px-6 py-3 font-medium text-text transition-colors hover:border-[var(--kt-blue)]"
-							>
-								Getting started
-								<ArrowUpRight size={16} aria-hidden="true" />
-							</a>
+							<GhostLink href={links.gettingStarted}>Getting started</GhostLink>
 						</div>
 					</div>
 				</section>
 			</main>
 
-			<footer className="border-t border-hairline">
+			<footer>
 				<div className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-12 sm:flex-row sm:items-start sm:justify-between">
 					<div>
 						<div className="flex items-center gap-3">
@@ -165,7 +160,7 @@ export default function Home() {
 							security audit has been completed.
 						</p>
 					</div>
-					<nav className="grid grid-cols-2 gap-x-12 gap-y-3 text-sm sm:grid-cols-2">
+					<nav className="grid grid-cols-2 gap-x-12 gap-y-3 text-sm">
 						<a href={links.gettingStarted} className="text-muted transition-colors hover:text-text">
 							Getting started
 						</a>
