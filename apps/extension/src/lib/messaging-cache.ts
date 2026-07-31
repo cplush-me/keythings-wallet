@@ -12,8 +12,6 @@ export const MessageCacheSchema = Schema.Struct({
 	senderAddress: Schema.String.pipe(Schema.minLength(1)),
 	content: Schema.String,
 	timestamp: Schema.Number.pipe(Schema.greaterThanOrEqualTo(0)),
-	replyTo: Schema.optional(Schema.String.pipe(Schema.minLength(1))),
-	reaction: Schema.optional(Schema.Union(Schema.String.pipe(Schema.minLength(1)), Schema.Null)),
 	isHidden: Schema.optional(Schema.Boolean),
 	pinnedAt: Schema.optional(Schema.Union(Schema.Number.pipe(Schema.greaterThanOrEqualTo(0)), Schema.Null)),
 	isOwn: Schema.Boolean,

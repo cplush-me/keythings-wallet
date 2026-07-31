@@ -33,12 +33,6 @@ export const RuntimeMessageToggleHiddenSchema = Schema.Struct({
 	txHash: Schema.String.pipe(Schema.minLength(1))
 });
 
-export const RuntimeMessageSetReactionSchema = Schema.Struct({
-	type: Schema.Literal('MESSAGE_SET_REACTION'),
-	txHash: Schema.String.pipe(Schema.minLength(1)),
-	reaction: Schema.optional(Schema.Union(Schema.String.pipe(Schema.minLength(1), Schema.maxLength(16)), Schema.Null))
-});
-
 export const RuntimeMessageTogglePinSchema = Schema.Struct({
 	type: Schema.Literal('MESSAGE_TOGGLE_PIN'),
 	txHash: Schema.String.pipe(Schema.minLength(1))
@@ -57,7 +51,6 @@ export const RuntimeMessageStoreOutgoingSchema = Schema.Struct({
 	participantAddress: KeetaAddressSchema,
 	content: Schema.String.pipe(Schema.minLength(1), Schema.maxLength(ENCRYPTED_MEMO_MAX_PLAINTEXT)),
 	timestamp: Schema.Number.pipe(Schema.int(), Schema.greaterThanOrEqualTo(0)),
-	replyTo: Schema.optional(Schema.String.pipe(Schema.minLength(1))),
 	status: Schema.optional(OutgoingStatusSchema),
 	isEncrypted: Schema.optional(Schema.Boolean)
 });

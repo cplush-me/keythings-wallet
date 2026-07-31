@@ -87,8 +87,6 @@ export interface MessageCacheDB {
 	senderAddress: string;
 	content: string;              // Encrypted cache payload (decrypted in background)
 	timestamp: number;
-	replyTo?: string;
-	reaction?: string | null;
 	isHidden?: boolean;
 	pinnedAt?: number | null;
 	isOwn: boolean;

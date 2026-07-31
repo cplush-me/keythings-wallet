@@ -417,7 +417,6 @@ export default [
 	{
 		files: [
 			'apps/extension/src/background/handlers/**/*.{ts,tsx}',
-			'apps/extension/src/background/messaging-controller.ts',
 			'apps/extension/src/background/session-controller.ts',
 			'apps/extension/src/background/user-client-registry.ts',
 			'apps/extension/src/background/wallet-provider-handler.ts'
