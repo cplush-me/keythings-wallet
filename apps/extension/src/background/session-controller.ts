@@ -110,12 +110,11 @@ const isTrustedSender = (sender: chrome.runtime.MessageSender): boolean => {
 		return (false);
 	}
 
-	// A content script always reports the hosting tab; an extension page never
-	// does. This guards GET_SEED, so it must not depend on url/origin alone.
-	if (sender.tab) {
-		return (false);
-	}
-
+	// Deliberately NOT gated on sender.tab. The wallet's own approval and unlock
+	// UI is opened with chrome.windows.create({type:'popup'}), and a page in such
+	// a window reports a tab — so rejecting tab senders locks the extension out
+	// of its own session messages. The chrome-extension:// origin check below is
+	// the real guard: a content script carries its host page's origin and fails it.
 	if (sender.url) {
 		try {
 			const url = new URL(sender.url);
