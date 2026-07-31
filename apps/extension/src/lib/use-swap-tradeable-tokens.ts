@@ -10,7 +10,7 @@ import { lib as AnchorLib, getDefaultResolverConfig } from '~/lib/platform/keeta
 import { effectQueryFn } from '~/lib/query-effect';
 import { queryKeys } from '~/lib/query-keys';
 import { secureLogger } from '~/lib/secure-logger';
-import { createFxClient, asFxToken } from '~/lib/swap-utils';
+import { createFxClient, asFxToken } from '~/features/swap/model/swap-utils';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types

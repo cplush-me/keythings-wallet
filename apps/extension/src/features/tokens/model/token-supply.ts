@@ -1,10 +1,10 @@
 import * as KeetaNet from '~/lib/platform/keetanet-client';
-import { formatTokenAmount } from './token-service';
-import type { TokenFieldType } from './token-service';
+import { formatTokenAmount } from '~/lib/token-service';
+import type { TokenFieldType } from '~/lib/token-service';
 import type { GenericAccount, TokenAddress } from '@keetanetwork/wallet-core';
 import { readAccountSupply } from '@keetanetwork/wallet-core';
-import { assertSignerAccount } from './keeta-account-types';
-import { secureLogger } from './secure-logger';
+import { assertSignerAccount } from '~/lib/keeta-account-types';
+import { secureLogger } from '~/lib/secure-logger';
 
 type HistoryEntry = Awaited<ReturnType<KeetaNet.UserClient['history']>>[number];
 type FilteredStapleMap = ReturnType<KeetaNet.UserClient['filterStapleOperations']>;
