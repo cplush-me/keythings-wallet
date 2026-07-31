@@ -2,10 +2,9 @@ import { describe, it, expect, beforeEach, vi, type MockInstance } from 'vitest'
 import {
 	setStorageAccess,
 	getStorageAccess,
-	extractPublishIdentifier,
-	type StorageAccessMode,
-	type StorageAccessInfo
-} from '~/lib/storage-access-control';
+	extractPublishIdentifier
+} from '~/features/storage/model/storage-access-control';
+import type { StorageAccessMode, StorageAccessInfo } from '~/features/storage/model/storage-types';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 
 interface MockBuilder {

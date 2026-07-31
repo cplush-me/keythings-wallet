@@ -11,7 +11,7 @@ import { invalidateTokenBalancesQueries } from "~/lib/use-token-balance";
 import { useTokenOperationFeeQuote } from "~/lib/use-token-operation-fee-quote";
 import { getActiveWalletName } from "~/lib/wallet-info";
 import { getWalletSettings } from "~/lib/settings";
-import { createOptimisticHistoryEntry, OPERATION_TYPES } from "~/lib/optimistic-history";
+import { createOptimisticHistoryEntry, OPERATION_TYPES } from "~/features/history/model/optimistic-history";
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from "./hooks/useSlidingPanels";
 import { Button, Input } from "@keythings/extension-ui";
 import ActionButton from "./components/ActionButton";
