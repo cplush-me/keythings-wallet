@@ -11,7 +11,7 @@ import { createStore } from 'zustand/vanilla';
 import { subscribeWithSelector } from 'zustand/middleware';
 import { useStore } from 'zustand';
 import type { TokenRow } from '~/types/token';
-import type { ContactRecord } from '~/lib/contacts';
+import type { ContactRecord } from '~/features/contacts/model/contacts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
