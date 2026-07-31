@@ -101,8 +101,6 @@ const StorageAccountSchema = Schema.Struct({
 	}))
 });
 
-const StorageAccountsSchema = Schema.Array(StorageAccountSchema);
-
 const StorageInfoSchema = Schema.Struct({
 	name: Schema.optional(Schema.String),
 	description: Schema.optional(Schema.String),
@@ -187,13 +185,36 @@ const resolveEntityAddress = (entity: unknown): string => {
 	return (normalizeAccountPublicKey(entity) ?? '');
 };
 
+/**
+ * Validate row by row rather than as one array.
+ *
+ * Decoding the whole array is all-or-nothing: a single storage account with an
+ * unexpected shape rejects every other account alongside it, and the page then
+ * renders "No storage accounts found" — identical to genuinely owning none.
+ * One malformed row should cost you that row, not the entire list.
+ */
 const validateStorageAccounts = (rows: StorageAccountRow[]): readonly StorageAccountRow[] => {
-	const parsed = Schema.decodeUnknownEither(StorageAccountsSchema)(rows);
-	if (Either.isLeft(parsed)) {
-		secureLogger.debug('storageAccounts.validationFailed');
-		return ([]);
+	const valid: StorageAccountRow[] = [];
+	let rejected = 0;
+
+	for (const row of rows) {
+		const parsed = Schema.decodeUnknownEither(StorageAccountSchema)(row);
+		if (Either.isRight(parsed)) {
+			valid.push(parsed.right);
+			continue;
+		}
+		rejected += 1;
 	}
-	return (parsed.right);
+
+	if (rejected > 0) {
+		secureLogger.warn('Storage accounts: dropped rows that failed validation.', {
+			rejected,
+			total: rows.length,
+			kept: valid.length
+		});
+	}
+
+	return (valid);
 };
 
 const fetchStorageAccounts = async (
@@ -211,11 +232,12 @@ const fetchStorageAccounts = async (
 				secureLogger.warn('listACLsByPrincipalWithInfo is not a function in storage accounts fetch.');
 				return ([]);
 			}
-			// NOTE: UserClient's own overload for this takes request options and
-			// scopes the principal to its own account — `(account: string)` is
-			// Client's signature. Passing the address here is therefore suspect,
-			// but correcting it needs a runtime check first, so it is left alone
-			// and the row accounting below reports what actually came back.
+			// UserClient's overload is `(options?)`, scoping the principal to its
+			// own account; `(account, targets?)` is the underlying Client's. So the
+			// address below lands in the options slot — verified harmless: the SDK
+			// reads `options.account`, which is undefined on a string, and falls
+			// back to the client's own account. That is the account we want, and
+			// passing it keeps this correct if a raw Client is ever handed in.
 			const rows = await method.call(client, accountAddress);
 			let droppedRows = 0;
 			const storageRows = rows.filter((row) => {
@@ -237,6 +259,15 @@ const fetchStorageAccounts = async (
 			if (droppedRows > 0) {
 				secureLogger.warn('Storage accounts: dropped ACL rows with an unusable entity.', {
 					droppedRows,
+					totalRows: rows.length
+				});
+			}
+
+			// The common report is "I created a storage account and the page is
+			// empty". When ACL rows come back but none of them are storage, the
+			// account list is not the thing that failed, and these counts say so.
+			if (rows.length > 0 && storageRows.length === 0) {
+				secureLogger.warn('Storage accounts: ACL rows returned but none were storage entities.', {
 					totalRows: rows.length
 				});
 			}
@@ -402,6 +433,11 @@ const hydrateStorageAccountsEffect = (
 			).pipe(Effect.ignore);
 		}
 	});
+
+/** Internals exposed for tests only. */
+export const __testing = {
+	validateStorageAccounts
+};
 
 export type UseStorageAccountsQueryOptions = {
 	enabled?: boolean;
