@@ -92,7 +92,7 @@ import { PopupShellAction } from './components/PopupShellAction';
 import { PopupShell } from './components/PopupShell';
 import { showToast } from '~/lib/ui-store';
 
-import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL } from './lib/assets';
+import TransactionOverlay from './components/TransactionOverlay';
 import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
 
 // Animation is now handled by Dashboard
@@ -811,7 +811,6 @@ const Developer: React.FC<DeveloperProps> = ({
 	const [tokenLoading, setTokenLoading] = React.useState(false);
 	const [password, setPassword] = React.useState('');
 	const [passwordError, setPasswordError] = React.useState<string | null>(null);
-	const [processingVideoError, setProcessingVideoError] = React.useState(false);
 
 	// New comprehensive token creation state
 	const [tokenTicker, setTokenTicker] = React.useState('');
@@ -2542,77 +2541,36 @@ const Developer: React.FC<DeveloperProps> = ({
 		</form>
 	);
 
-	// Render processing view (reusing Send flow pattern)
+	// Render processing view (shared transaction overlay)
 	const renderProcessingView = () => (
-		<div className="send-processing" role="status" aria-live="polite">
-			<div className="send-processing-content">
-				<div className="send-processing-visual">
-					{processingVideoError ? (
-						<div className="send-processing-fallback" role="img" aria-label="Keeta avatar">
-							KEETA
-						</div>
-					) : (
-						<video
-							className="send-processing-video"
-							autoPlay
-							loop
-							muted
-							playsInline
-							onError={() => setProcessingVideoError(true)}
-							onLoadedData={() => setProcessingVideoError(false)}
-						>
-							<source src={PROCESSING_AVATAR_URL} type="video/mp4" />
-							Your browser does not support the video tag.
-						</video>
-					)}
-				</div>
-				<h2 className="send-processing-title">Processing</h2>
-				<p className="send-processing-description">
-					Please wait while your token is being created...
-				</p>
-			</div>
-		</div>
+		<TransactionOverlay
+			status="processing"
+			title="Processing"
+			description="Please wait while your token is being created..."
+		/>
 	);
 
-	// Render result view (reusing Send flow pattern - handles both success and error)
+	// Render result view (shared transaction overlay - handles both success and error)
 	const renderResultView = () => {
-		const isSuccess = !tokenCreationError && tokenResult;
-		const isError = !!tokenCreationError;
-
+		if (tokenCreationError) {
+			return (
+				<TransactionOverlay
+					status="error"
+					title="Transaction Failed"
+					description={tokenCreationError || 'An unexpected error occurred while creating the token.'}
+					hint="Please try again after acknowledging this error."
+					onAcknowledge={handleAcknowledgeError}
+				/>
+			);
+		}
 		return (
-			<div className="send-result" role="status" aria-live="polite">
-				<div className="send-result-content">
-					<div className="send-result-icon">
-						{isSuccess ? <CheckCircle size={48} /> : <AlertTriangle size={48} />}
-					</div>
-					<h2 className="send-result-title">
-						{isSuccess ? 'Transaction Complete' : 'Transaction Failed'}
-					</h2>
-					<p className="send-result-description">
-						{isSuccess
-							? 'Your token has been created on the Keeta network'
-							: (tokenCreationError || 'An unexpected error occurred while creating the token.')
-						}
-					</p>
-					{isError && (
-						<div className="send-review-actions">
-							<ActionButton
-								label="Acknowledge"
-								icon={<CheckCircle size={18} />}
-								variant="primary"
-								fullWidth
-								onClick={handleAcknowledgeError}
-							/>
-						</div>
-					)}
-					<p className="send-result-hint">
-						{isSuccess
-							? 'Closing shortly or tap anywhere to dismiss.'
-							: 'Please try again after acknowledging this error.'
-						}
-					</p>
-				</div>
-			</div>
+			<TransactionOverlay
+				status="success"
+				title="Transaction Complete"
+				description="Your token has been created on the Keeta network"
+				hint="Closing shortly or tap anywhere to dismiss."
+				autoDismissMs={0}
+			/>
 		);
 	};
 

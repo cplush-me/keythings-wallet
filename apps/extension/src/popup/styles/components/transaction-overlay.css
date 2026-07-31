@@ -1,0 +1,22 @@
+/* ==========================================================================
+   TransactionOverlay (TransactionOverlay.tsx)
+
+   Centralized processing/result screen for transaction-like actions.
+   Builds on the shared .send-processing / .send-result rules in
+   styles/pages/send.css; this file only adds the animated-logo visual
+   and the error affordances.
+   ========================================================================== */
+
+/* animated brand mark inside the circular processing visual */
+.send-processing-visual .transaction-overlay-logo {
+  width: 72%;
+}
+
+.send-result-icon--error {
+  color: #ef4444;
+}
+
+/* error state keeps the user in place; give the CTA breathing room */
+.send-result .action-btn {
+  margin-top: var(--spacing-md);
+}

@@ -1,20 +1,57 @@
 /**
  * ToastContainer Styles
  *
- * Toast notification styling with slide-in/out animations.
- * Uses CSS custom properties for theming consistency.
+ * Bottom-center toast stack, anchored to the viewport center so it aligns
+ * with the popup card in every host surface (360px popup, resizable side
+ * panel, and the centered card in wallet-window.html).
+ *
+ * Motion: toasts spring up from the bottom edge; removal collapses the
+ * row height (grid-template-rows 1fr -> 0fr) so the remaining stack
+ * reflows smoothly instead of snapping. Entry uses @starting-style
+ * (Chromium-only, which is all an MV3 extension can run in).
  */
 
 .toast-container {
     position: fixed;
-    top: 16px;
-    right: 16px;
+    bottom: 88px;
+    left: 50%;
+    transform: translateX(-50%);
     z-index: 9999;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    max-width: 320px;
+    width: min(328px, calc(100vw - 32px));
     pointer-events: none;
+}
+
+/* collapsible row: grid 0fr/1fr drives the stack reflow */
+.toast-shell {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition:
+        grid-template-rows 0.24s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.2s ease-in,
+        transform 0.26s cubic-bezier(0.3, 1.4, 0.5, 1);
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+@starting-style {
+    .toast-shell {
+        grid-template-rows: 0fr;
+        opacity: 0;
+        transform: translateY(14px) scale(0.96);
+    }
+}
+
+.toast-shell.toast-exit {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+}
+
+.toast-clip {
+    overflow: hidden;
+    min-height: 0;
 }
 
 .toast-item {
@@ -22,10 +59,11 @@
     align-items: center;
     gap: 10px;
     padding: 12px 14px;
-    border-radius: 10px;
+    margin-top: 8px;
+    border-radius: 12px;
     background: var(--card-background, #1a1a2e);
     border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
     color: var(--text-primary, #fff);
     font-size: 13px;
     line-height: 1.4;
@@ -96,50 +134,14 @@
     border-left: 3px solid #3b82f6;
 }
 
-/* Animations */
-.toast-enter {
-    animation: toast-slide-in 0.2s ease-out forwards;
-}
-
-.toast-exit {
-    animation: toast-slide-out 0.2s ease-in forwards;
-}
-
-@keyframes toast-slide-in {
-    from {
-        opacity: 0;
-        transform: translateX(100%);
+@media (prefers-reduced-motion: reduce) {
+    .toast-shell {
+        transition: opacity 0.15s linear;
+        transform: none;
     }
 
-    to {
-        opacity: 1;
-        transform: translateX(0);
-    }
-}
-
-@keyframes toast-slide-out {
-    from {
-        opacity: 1;
-        transform: translateX(0);
-    }
-
-    to {
-        opacity: 0;
-        transform: translateX(100%);
-    }
-}
-
-/* For smaller extension popup */
-@media (max-width: 400px) {
-    .toast-container {
-        top: 8px;
-        right: 8px;
-        left: 8px;
-        max-width: none;
-    }
-
-    .toast-item {
-        padding: 10px 12px;
-        font-size: 12px;
+    .toast-shell.toast-exit {
+        grid-template-rows: 1fr;
+        transform: none;
     }
 }
