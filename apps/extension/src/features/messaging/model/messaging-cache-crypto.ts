@@ -1,7 +1,7 @@
 import { Schema, Either } from 'effect';
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { secureLogger } from './secure-logger';
+import { secureLogger } from '~/lib/secure-logger';
 
 const CACHE_KEY_STORAGE_KEY = 'keeta.session.messaging-cache-key';
 const CACHE_KEY_VERSION = 1;

@@ -6,7 +6,7 @@ import {
 	ENCRYPTED_MEMO_MAX_PLAINTEXT,
 	PLAINTEXT_MEMO_MAX_LENGTH
 } from '~/lib/p2p-memo';
-import { isEncryptedMemo } from '~/lib/messaging-crypto';
+import { isEncryptedMemo } from '~/features/messaging/model/messaging-crypto';
 
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 

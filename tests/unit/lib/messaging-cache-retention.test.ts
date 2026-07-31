@@ -1,7 +1,7 @@
 ﻿import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { db } from '~/lib/db';
-import { enforceMessagingCacheRetention } from '~/lib/messaging-cache';
+import { enforceMessagingCacheRetention } from '~/features/messaging/model/messaging-cache';
 
 const MESSAGE_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 

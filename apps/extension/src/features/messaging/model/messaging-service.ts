@@ -1,8 +1,8 @@
 import type { UserClient } from '~/lib/platform/keetanet-client';
-import type { KeetaDatabase, MessageCacheDB } from './db';
+import type { KeetaDatabase, MessageCacheDB } from '~/lib/db';
 import { fetchHistoryPage } from '@keetanetwork/wallet-core';
-import { normalizeAccountPublicKey } from './public-key-utils';
-import { secureLogger } from './secure-logger';
+import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
+import { secureLogger } from '~/lib/secure-logger';
 import { encryptMessagingCachePayload, readMessagingCachePayload } from './messaging-cache-crypto';
 import { isEncryptedMemo, unpackEncryptedMemo, ed25519SeedToX25519Private } from './messaging-crypto';
 import { initMessagingCacheKeyFromSeed } from './messaging-cache-crypto';
