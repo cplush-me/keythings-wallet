@@ -589,14 +589,13 @@ const AppContent: React.FC = () => {
 					<div className="journey card card--full">
 						<div className="journey-navbar journey-navbar--locked">
 							<div className="journey-navbar-left" />
-							<div className="journey-navbar-center">
-								<img src={keythingsLogo} alt="KeyThings Logo" className="navbar-logo" />
-							</div>
+							<div className="journey-navbar-center" />
 							<div className="journey-navbar-right" />
 						</div>
 						<div className="journey-stage" data-direction="forward">
 							<div className="journey-panel journey-panel--current">
 								<section className="journey-section journey-section--locked" aria-label="Loading wallet">
+									<img src={keythingsLogo} alt="KeyThings Logo" className="journey-locked-logo" />
 									<div className="journey-loading">
 										<Loader2 size={32} className="journey-loading__icon animate-spin" />
 										<h2 className="journey-title">Preparing your wallet…</h2>
@@ -623,7 +622,6 @@ const AppContent: React.FC = () => {
 							<div className="journey-navbar-left">
 							</div>
 							<div className="journey-navbar-center">
-								<img src={keythingsLogo} alt="KeyThings Logo" className="navbar-logo" />
 							</div>
 							<div className="journey-navbar-right">
 							</div>
@@ -631,6 +629,7 @@ const AppContent: React.FC = () => {
 						<div className="journey-stage" data-direction="forward">
 							<div className="journey-panel journey-panel--current">
 								<section className="journey-section journey-section--locked" aria-label="Unlock your wallet">
+									<img src={keythingsLogo} alt="KeyThings Logo" className="journey-locked-logo" />
 									<div className="journey-header">
 										<h2 className="journey-title">Wallet locked</h2>
 										<p className="journey-subtitle">Enter your password to unlock your wallet.</p>
@@ -1226,14 +1225,13 @@ class AppErrorBoundary extends React.Component<{ children: React.ReactNode }, { 
 						<div className="journey card card--full">
 							<div className="journey-navbar journey-navbar--locked">
 								<div className="journey-navbar-left" />
-								<div className="journey-navbar-center">
-									<img src={keythingsLogo} alt="KeyThings Logo" className="navbar-logo" />
-								</div>
+								<div className="journey-navbar-center" />
 								<div className="journey-navbar-right" />
 							</div>
 							<div className="journey-stage" data-direction="forward">
 								<div className="journey-panel journey-panel--current">
 									<section className="journey-section journey-section--locked" aria-label="Application error">
+										<img src={keythingsLogo} alt="KeyThings Logo" className="journey-locked-logo" />
 										<div className="journey-loading">
 											<ShieldAlert size={32} className="journey-loading__icon" />
 											<h2 className="journey-title">Something went wrong</h2>

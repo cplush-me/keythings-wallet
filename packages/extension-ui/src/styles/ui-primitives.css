@@ -1044,3 +1044,23 @@ textarea.send-input {
   font-weight: var(--font-weight-normal);
   color: var(--text-muted);
 }
+/* ==========================================================================
+   TOOLTIP
+   Hand-written rather than utility classes: the panel needs a width cap and
+   wrapping, and Tailwind purges any utility a caller passes that no scanned
+   source happens to contain — which left the tooltip full-bleed and clipped.
+   ========================================================================== */
+.ui-tooltip {
+  max-width: 240px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-strong, var(--surface));
+  color: var(--text);
+  border: 1px solid var(--border-stronger, var(--border));
+  box-shadow: var(--shadow-card-xl);
+  font-size: var(--font-size-xs);
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  z-index: 60;
+}

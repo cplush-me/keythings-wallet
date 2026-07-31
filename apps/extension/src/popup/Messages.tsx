@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 import type { UserClient } from '~/lib/platform/keetanet-client';
 import type { ConversationCacheDB } from '../lib/db';
-import { Search, MessageSquare, Users, Loader2 } from 'lucide-react';
+import { Search, MessageSquare, Users, Loader2, ShieldCheck, Coins, Gift, Lock } from 'lucide-react';
 import { Schema, Either } from 'effect';
 import { Button } from '@keythings/extension-ui';
 import { getContacts, type ContactRecord } from '~/features/contacts/model';
@@ -18,7 +18,8 @@ import {
 	HIDDEN_MESSAGE_MARKER
 } from '../lib/messaging-runtime';
 import { getNetworkIconUrl, NETWORK_ICONS } from './lib/assets';
-import { useI18n } from '~/lib/i18n';
+import { useI18n, type I18nKey } from '~/lib/i18n';
+import { useProfileQuery } from '~/lib/use-profile-query';
 
 interface MessagesProps {
 	onSelectConversation: (address: string) => void;
@@ -27,6 +28,7 @@ interface MessagesProps {
 	messagingEnabled: boolean;
 	messagingSessionId?: number;
 	onSyncingChange?: (syncing: boolean) => void;
+	onNavigateToProfile?: () => void;
 }
 
 const getContactNetworkIconUrl = (network?: string) => getNetworkIconUrl(network || '') ?? NETWORK_ICONS.keeta;
@@ -223,13 +225,57 @@ const InboxEmptyState: React.FC<{
 	</div>
 );
 
+/**
+ * Shown instead of the chat list until the wallet has published an encryption
+ * key. Without one nobody can reach the user, so the list would sit
+ * permanently empty with no hint as to why — a single CTA that also explains
+ * the mechanism is the whole page in that state.
+ */
+const MessagingSetupCta: React.FC<{
+	t: (key: I18nKey) => string;
+	onSetUpProfile?: () => void;
+}> = ({ t, onSetUpProfile }) => (
+	<div className="messenger-setup">
+		<div className="messenger-setup-icon" aria-hidden="true">
+			<ShieldCheck size={26} />
+		</div>
+		<h3 className="messenger-setup-title">{t('messaging.setup.title')}</h3>
+		<p className="messenger-setup-body">{t('messaging.setup.body')}</p>
+
+		<div className="messenger-setup-how">
+			<div className="messenger-setup-how-title">{t('messaging.setup.how.title')}</div>
+			<ul className="messenger-setup-how-list">
+				<li>
+					<Coins size={14} aria-hidden="true" />
+					<span>{t('messaging.setup.how.transfer')}</span>
+				</li>
+				<li>
+					<Gift size={14} aria-hidden="true" />
+					<span>{t('messaging.setup.how.giftwrap')}</span>
+				</li>
+				<li>
+					<Lock size={14} aria-hidden="true" />
+					<span>{t('messaging.setup.how.e2e')}</span>
+				</li>
+			</ul>
+		</div>
+
+		{onSetUpProfile ? (
+			<Button variant="primary" size="sm" className="messenger-setup-cta" onClick={onSetUpProfile}>
+				{t('messaging.setup.action')}
+			</Button>
+		) : null}
+	</div>
+);
+
 export const Messages: React.FC<MessagesProps> = ({
 	onSelectConversation,
 	onNavigateToContacts,
 	onNavigateToAddContact,
 	messagingEnabled,
 	messagingSessionId = 0,
-	onSyncingChange
+	onSyncingChange,
+	onNavigateToProfile
 }) => {
 	const { client, accountAddress } = useUserClient();
 	const { t } = useI18n();
@@ -443,6 +489,22 @@ export const Messages: React.FC<MessagesProps> = ({
 	const showLoading = activeTab === 'chats'
 		? (loading || (messagingEnabled && syncing && conversations.length === 0))
 		: loading;
+
+	// Without a published encryption key nobody can reach this wallet, so the
+	// search, tabs and list would all be furniture around a permanently empty
+	// page. Show the setup CTA as the entire page instead.
+	const { data: ownProfile, isPending: ownProfilePending } = useProfileQuery(accountAddress);
+	const needsEncryptionSetup = !ownProfilePending
+		&& ownProfile !== undefined
+		&& !ownProfile.encryptionKey;
+
+	if (needsEncryptionSetup) {
+		return (
+			<div className="messenger-inbox bg-surface h-full flex flex-col">
+				<MessagingSetupCta t={t} onSetUpProfile={onNavigateToProfile} />
+			</div>
+		);
+	}
 
 	return (
 		<div className="messenger-inbox bg-surface h-full flex flex-col">

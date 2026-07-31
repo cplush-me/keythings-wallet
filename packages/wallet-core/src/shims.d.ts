@@ -60,8 +60,8 @@ declare module '@noble/hashes/hkdf.js' {
 	export const hkdf: (
 		hash: (msg: Uint8Array) => Uint8Array,
 		ikm: Uint8Array,
-		salt: Uint8Array,
-		info: Uint8Array,
+		salt: Uint8Array | undefined,
+		info: Uint8Array | undefined,
 		length: number
 	) => Uint8Array;
 }

@@ -57,6 +57,13 @@ type I18nMessagesBase = {
 	readonly 'messaging.confirm.passwordRequired': string;
 	readonly 'messaging.confirm.passwordInvalid': string;
 	readonly 'messaging.content.unreadable': string;
+	readonly 'messaging.setup.title': string;
+	readonly 'messaging.setup.body': string;
+	readonly 'messaging.setup.action': string;
+	readonly 'messaging.setup.how.title': string;
+	readonly 'messaging.setup.how.transfer': string;
+	readonly 'messaging.setup.how.giftwrap': string;
+	readonly 'messaging.setup.how.e2e': string;
 	readonly 'messaging.dateSeparator.today': string;
 	readonly 'messaging.dateSeparator.yesterday': string;
 	readonly 'messaging.copy.success': string;
@@ -119,6 +126,13 @@ const EN_MESSAGES: I18nMessagesBase = {
 	'messaging.confirm.passwordRequired': 'Password is required.',
 	'messaging.confirm.passwordInvalid': 'Unable to unlock wallet. Try again.',
 	'messaging.content.unreadable': 'No longer readable on this device',
+	'messaging.setup.title': 'Set up encrypted messaging',
+	'messaging.setup.body': 'Publish an encryption key on your profile so others can message you. Until then, nobody can reach you here.',
+	'messaging.setup.action': 'Set up my profile',
+	'messaging.setup.how.title': 'How it works',
+	'messaging.setup.how.transfer': 'Each message is a real transfer of 1 atom — 0.000000001 KTA — to the other party.',
+	'messaging.setup.how.giftwrap': 'Your words ride along gift-wrapped: sealed to the recipient’s key before they leave your device.',
+	'messaging.setup.how.e2e': 'Only their key opens it. Not us, not the network — fully end-to-end encrypted.',
 	'messaging.dateSeparator.today': 'Today',
 	'messaging.dateSeparator.yesterday': 'Yesterday',
 	'messaging.copy.success': 'Copied to clipboard'
