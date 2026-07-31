@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createStorageAccount, estimateCreateStorageFee } from '~/lib/storage-creation';
+import { createStorageAccount, estimateStorageCreationFee } from '~/features/storage/model/storage-creation';
 import type { UserClient } from '@keetanetwork/keetanet-client';
 
 // Reuse similar mocks
@@ -131,8 +131,7 @@ describe('Storage Creation Service', () => {
 	describe('createStorageAccount', () => {
 		it('normalizes storage name correctly', async () => {
 			const setInfoSpy = vi.spyOn(mockBuilder, 'setInfo');
-			await createStorageAccount({
-				client: mockClient,
+			await createStorageAccount(mockClient, {
 				name: '  My Storage_123  ',
 				description: 'desc',
 				metadata: '',
@@ -150,8 +149,7 @@ describe('Storage Creation Service', () => {
 		});
 
 		it('rejects empty name', async () => {
-			await expect(createStorageAccount({
-				client: mockClient,
+			await expect(createStorageAccount(mockClient, {
 				name: '',
 				description: 'desc',
 				metadata: '',
@@ -161,8 +159,7 @@ describe('Storage Creation Service', () => {
 
 		it('executes publish logic logic', async () => {
 			const publishSpy = vi.spyOn(mockClient, 'publishBuilder');
-			const result = await createStorageAccount({
-				client: mockClient,
+			const result = await createStorageAccount(mockClient, {
 				name: 'TEST',
 				description: 'desc',
 				metadata: '',
@@ -174,9 +171,8 @@ describe('Storage Creation Service', () => {
 		});
 
 		it('throws error if client is missing', async () => {
-			await expect(createStorageAccount({
-				// @ts-expect-error - Testing invalid input
-				client: null,
+			// @ts-expect-error - Testing invalid input
+			await expect(createStorageAccount(null, {
 				name: 'TEST',
 				description: '',
 				metadata: '',
@@ -185,14 +181,13 @@ describe('Storage Creation Service', () => {
 		});
 	});
 
-	describe('estimateCreateStorageFee', () => {
+	describe('estimateStorageCreationFee', () => {
 		// '' means "could not determine", and callers must render it differently
 		// from a real zero. Reporting '0' told users storage creation was free,
 		// so the balance failure at publish looked unprovoked.
 		it('reports an unknown fee, not zero, when the client is missing', async () => {
-			const fee = await estimateCreateStorageFee({
-				// @ts-expect-error - Testing invalid input
-				client: null,
+			// @ts-expect-error - Testing invalid input
+			const fee = await estimateStorageCreationFee(null, {
 				name: 'TEST',
 				description: '',
 				metadata: '',
@@ -203,8 +198,7 @@ describe('Storage Creation Service', () => {
 
 		it('returns the fee quoted by the representatives', async () => {
 			const computeSpy = vi.spyOn(mockBuilder, 'computeBlocks');
-			const fee = await estimateCreateStorageFee({
-				client: mockClient,
+			const fee = await estimateStorageCreationFee(mockClient, {
 				name: 'TEST',
 				description: '',
 				metadata: '',
@@ -218,8 +212,7 @@ describe('Storage Creation Service', () => {
 		it('reports an unknown fee, not zero, when quoting fails', async () => {
 			vi.spyOn(mockClient, 'getQuotes').mockRejectedValue(new Error('network down'));
 
-			const fee = await estimateCreateStorageFee({
-				client: mockClient,
+			const fee = await estimateStorageCreationFee(mockClient, {
 				name: 'TEST',
 				description: '',
 				metadata: '',

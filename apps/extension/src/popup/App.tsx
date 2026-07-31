@@ -6,7 +6,6 @@ import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL } from './lib/assets'
 import { KeetaProvider, useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
 import { useUserClient } from '~/lib/use-user-client';
-import { createStorageAccount } from '~/lib/storage-creation';
 import { createTokenWithMetadata } from '~/lib/token-creation';
 import { sessionManager } from '~/lib/session-manager';
 import LoginJourney from './LoginJourney';
