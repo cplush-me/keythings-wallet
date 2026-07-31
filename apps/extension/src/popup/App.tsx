@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Eye, EyeOff, KeySquare, Loader2, ArrowRightLeft, Clock, CheckCircle2, ShieldAlert, XCircle } from 'lucide-react';
-import keythingsLogo from '../../../../icons/keythings-logo.png';
 
 import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL } from './lib/assets';
 import { KeetaProvider, useKeeta } from '~/lib/keeta-provider';
@@ -15,6 +14,7 @@ import { Messages } from './Messages';
 import { Conversation } from './Conversation';
 import { ComposeMessage } from './ComposeMessage';
 import ActionButton from './components/ActionButton';
+import AnimatedKeythingsLogo from './components/AnimatedKeythingsLogo';
 import ConnectionApproval from './ConnectionApproval';
 import TransactionRequest from './TransactionRequest';
 import CreateStorageAccountRequest from './CreateStorageAccountRequest';
@@ -595,7 +595,7 @@ const AppContent: React.FC = () => {
 						<div className="journey-stage" data-direction="forward">
 							<div className="journey-panel journey-panel--current">
 								<section className="journey-section journey-section--locked" aria-label="Loading wallet">
-									<img src={keythingsLogo} alt="KeyThings Logo" className="journey-locked-logo" />
+									<AnimatedKeythingsLogo className="journey-locked-anim" />
 									<div className="journey-loading">
 										<Loader2 size={32} className="journey-loading__icon animate-spin" />
 										<h2 className="journey-title">Preparing your wallet…</h2>
@@ -629,7 +629,7 @@ const AppContent: React.FC = () => {
 						<div className="journey-stage" data-direction="forward">
 							<div className="journey-panel journey-panel--current">
 								<section className="journey-section journey-section--locked" aria-label="Unlock your wallet">
-									<img src={keythingsLogo} alt="KeyThings Logo" className="journey-locked-logo" />
+									<AnimatedKeythingsLogo className="journey-locked-anim" />
 									<div className="journey-header">
 										<h2 className="journey-title">Wallet locked</h2>
 										<p className="journey-subtitle">Enter your password to unlock your wallet.</p>
@@ -1231,7 +1231,7 @@ class AppErrorBoundary extends React.Component<{ children: React.ReactNode }, { 
 							<div className="journey-stage" data-direction="forward">
 								<div className="journey-panel journey-panel--current">
 									<section className="journey-section journey-section--locked" aria-label="Application error">
-										<img src={keythingsLogo} alt="KeyThings Logo" className="journey-locked-logo" />
+										<AnimatedKeythingsLogo className="journey-locked-anim" />
 										<div className="journey-loading">
 											<ShieldAlert size={32} className="journey-loading__icon" />
 											<h2 className="journey-title">Something went wrong</h2>

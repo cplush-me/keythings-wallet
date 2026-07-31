@@ -23,6 +23,7 @@ import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION } from './hooks/use
 import { v4 as uuidv4 } from 'uuid';
 import { BackButton, Button, Input } from '@keythings/extension-ui';
 import ActionButton from './components/ActionButton';
+import AnimatedKeythingsLogo from './components/AnimatedKeythingsLogo';
 
 import {
 	ArrowLeft,
@@ -238,7 +239,6 @@ const shortIdentifier = (value: string) => {
 	return value.length > 12 ? `${value.slice(0, 4)}…${value.slice(-4)}` : value;
 };
 
-import { PROCESSING_ANIMATION_URL as AVATAR_VIDEO_URL } from './lib/assets';
 
 const DEFAULT_NETWORK: WalletMeta['network'] = 'test';
 const MAX_WALLETS = 3;
@@ -334,9 +334,6 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 
 	// Recovery phrase validation state
 	const [recoveryPhraseError, setRecoveryPhraseError] = React.useState<string | null>(null);
-
-	// Landing avatar state
-	const [avatarLoadError, setAvatarLoadError] = React.useState(false);
 
 	// Wallet name validation states
 	const [createNameError, setCreateNameError] = React.useState<string | null>(null);
@@ -434,12 +431,6 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 	React.useEffect(() => {
 		if (currentStep !== 'landing') {
 			setShowWalletLimitNotice(false);
-		}
-	}, [currentStep]);
-
-	React.useEffect(() => {
-		if (currentStep === 'landing') {
-			setAvatarLoadError(false);
 		}
 	}, [currentStep]);
 
@@ -985,35 +976,9 @@ export default function LoginJourney({ onDone }: { onDone?: () => void }) {
 						<div className="journey-avatar">
 							<div className="journey-avatar-ring">
 								<div className="journey-avatar-surface">
-									{avatarLoadError ? (
-										<div
-											className="keeta-avatar keeta-avatar-fallback"
-											role="img"
-											aria-label="Keeta avatar"
-										>
-											KEETA
-										</div>
-									) : (
-										<video
-											className="keeta-avatar"
-											autoPlay
-											loop
-											muted
-											playsInline
-											onError={() => {
-												if (!isTestEnvironment) {
-													secureLogger.warn('Video failed to load, showing fallback avatar');
-												}
-												setAvatarLoadError(true);
-											}}
-											onLoadedData={() => {
-												setAvatarLoadError(false);
-											}}
-										>
-											<source src={AVATAR_VIDEO_URL} type="video/mp4" />
-											Your browser does not support the video tag.
-										</video>
-									)}
+									<div className="keeta-avatar keeta-avatar--logo">
+										<AnimatedKeythingsLogo variant="mark" aria-label="Keythings Wallet" />
+									</div>
 								</div>
 							</div>
 						</div>

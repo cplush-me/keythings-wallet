@@ -1,0 +1,282 @@
+/* ==========================================================================
+   Animated Keythings logo (AnimatedKeythingsLogo.tsx)
+
+   Layered build animation over the transparent 351x320 brand PNG
+   (icons/keythings-logo.png). Regions measured from the alpha channel:
+     key pill       x 78-166   y 2-200
+     K + wallet     x 162-272  y 26-202
+     wallet button  x 188-270  y 126-172
+     "Keythings"    full width y 212-276
+     WALLET + rules full width y 276-320
+   ~3s of motion on a 6s loop, then hold. The resting frame is the source
+   image itself (see .klogo-full handoff), so it stays pixel-identical.
+   Mirror of icons/brand/keythings-logo.lottie.json.
+   ========================================================================== */
+
+.klogo {
+  display: block;
+  width: 100%;
+}
+
+.klogo-stack {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 351 / 320;
+}
+
+.klogo-layer {
+  position: absolute;
+  inset: 0;
+  will-change: transform, opacity;
+  background-image: var(--klogo-src);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+/* mark-only crop (x 78-270, y 2-202) for avatar slots */
+.klogo-crop {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 192 / 200;
+}
+
+.klogo-crop .klogo-stack {
+  position: absolute;
+  width: calc(100% * 351 / 192);
+  left: calc(-100% * 78 / 192);
+  top: -1%;
+}
+
+/* ---------- layer clip regions ----------
+   Boundaries are measured from the source alpha, not eyeballed. The pill's
+   last opaque column is x=162 and the K's first is x=163 with no gap between
+   them, so both cuts land exactly on that seam (163/351 = 46.44%) and neither
+   layer carries a sliver of the other. */
+.klogo-key      { clip-path: inset(0% 53.56% 37.5% 22.2%); }
+.klogo-kleg     { clip-path: inset(8.13% 22.51% 36.88% 46.44%); }
+
+/* The wallet button is an island ringed by transparent background (the dark
+   outline is see-through, not painted). This polygon runs down the middle of
+   that ring, so it cuts no pixels of the K's arm — a rectangle cannot, because
+   the arm reaches x=217 where the wallet starts at x=215. */
+.klogo-wallet {
+  clip-path: polygon(
+    63.82% 39.38%,
+    76.92% 39.38%,
+    76.92% 53.75%,
+    64.39% 53.75%,
+    60.40% 49.38%,
+    60.11% 45.31%,
+    61.54% 41.56%
+  );
+}
+
+.klogo-ghost,
+.klogo-full     { clip-path: inset(0 0 34.4% 0); }
+
+/* Split the wordmark inside the empty band at y=291-297 so the 'y' and 'g'
+   descenders stay with "Keythings" instead of being stretched by WALLET. */
+.klogo-name     { clip-path: inset(66.2% 0 8.13% 0); }
+.klogo-sub      { clip-path: inset(91.88% 0 0 0); }
+
+/* ---------- timeline ---------- */
+
+/* 1. ghost silhouette (0-7%) */
+.klogo-ghost {
+  animation: klogo-ghost-in 6s linear infinite;
+  filter: grayscale(1) brightness(1.7) blur(2px);
+}
+
+@keyframes klogo-ghost-in {
+  0%       { opacity: 0; }
+  7%       { opacity: 0.3; }
+  26%      { opacity: 0.12; }
+  34%, 100% { opacity: 0; }
+}
+
+/* 2. key ignition (7-17%) */
+.klogo-key {
+  transform-origin: 34.8% 31.6%;
+  animation: klogo-key-in 6s ease-out infinite;
+}
+
+@keyframes klogo-key-in {
+  0%, 6%    { opacity: 0; transform: scale(0.94); }
+  17%       { opacity: 1; transform: scale(1); }
+  31%       { opacity: 1; }
+  34%, 100% { opacity: 0; }
+}
+
+/* The blur lives on this unclipped wrapper while the clip lives on the
+   child, so the glow halo spreads softly instead of being cut into a
+   hard-edged light box by the clip rectangle. */
+.klogo-key-glow {
+  position: absolute;
+  inset: 0;
+  filter: blur(14px) saturate(1.6);
+  mix-blend-mode: screen;
+  animation: klogo-key-pulse 6s ease-out infinite;
+  pointer-events: none;
+}
+
+.klogo-key-glow-src {
+  position: absolute;
+  inset: 0;
+  background-image: var(--klogo-src);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  clip-path: inset(0% 53.56% 37.5% 22.2%);
+}
+
+@keyframes klogo-key-pulse {
+  0%, 8%    { opacity: 0; }
+  14%       { opacity: 0.9; }
+  24%       { opacity: 0.3; }
+  31%       { opacity: 0.3; }
+  36%, 100% { opacity: 0; }
+}
+
+/* 3. K diagonal + wallet slide in as one intact piece (17-25%).
+   The K sits flush against the pill, so moving it right of the seam would tear
+   a hard vertical edge open. Instead the transform origin is pinned on the seam
+   column (it never moves) and the piece slides out from *behind* the pill, so
+   the cut stays hidden under the pill for the entire motion. */
+.klogo-kleg {
+  transform-origin: 46.44% 35.63%;
+  animation: klogo-k-in 6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes klogo-k-in {
+  0%, 16%   { opacity: 0; transform: translateX(-3.4%) scale(0.86); }
+  25%       { opacity: 1; transform: translateX(0) scale(1); }
+  31%       { opacity: 1; }
+  34%, 100% { opacity: 0; }
+}
+
+/* 4. wallet "click" pulse over the already-present wallet (25-32%).
+   Scale never dips below 1 so the copy underneath stays covered. */
+.klogo-wallet {
+  transform-origin: 67.66% 46.41%;
+  animation: klogo-wallet-pop 6s infinite;
+}
+
+@keyframes klogo-wallet-pop {
+  0%, 24%   { opacity: 0; transform: scale(1); }
+  27%       { opacity: 1; transform: scale(1.12); }
+  30%       { transform: scale(1.03); }
+  32%       { transform: scale(1); }
+  34%, 100% { opacity: 0; transform: scale(1); }
+}
+
+/* seamless handoff: the untouched full mark fades in as the build-up
+   layers fade out, so the resting logo is the source image itself */
+.klogo-full {
+  animation: klogo-full-in 6s linear infinite;
+}
+
+@keyframes klogo-full-in {
+  0%, 31% { opacity: 0; }
+  34%     { opacity: 1; }
+  100%    { opacity: 1; }
+}
+
+/* 5. glow sweep across the mark, masked to the logo alpha (32-38%) */
+.klogo-sweepwrap {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 20% 34.4% 20%);
+  pointer-events: none;
+  -webkit-mask-image: var(--klogo-src);
+  mask-image: var(--klogo-src);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+
+.klogo-sweepbar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 22%;
+  background: linear-gradient(100deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.5) 50%,
+    rgba(255, 255, 255, 0) 100%);
+  mix-blend-mode: screen;
+  animation: klogo-sweep 6s ease-in-out infinite;
+}
+
+@keyframes klogo-sweep {
+  0%, 31% { left: 4%; opacity: 0; }
+  33%     { opacity: 1; }
+  38%     { left: 74%; opacity: 0; }
+  100%    { left: 74%; opacity: 0; }
+}
+
+/* 6a. "Keythings" fades + slides up (38-47%) */
+.klogo-name {
+  animation: klogo-name-in 6s ease-out infinite;
+}
+
+@keyframes klogo-name-in {
+  0%, 37% { opacity: 0; transform: translateY(2.2%); }
+  47%     { opacity: 1; transform: translateY(0); }
+  100%    { opacity: 1; transform: translateY(0); }
+}
+
+/* 6b. WALLET + accent lines expand from center (42-50%) */
+.klogo-sub {
+  transform-origin: 50% 95.94%;
+  animation: klogo-sub-in 6s ease-out infinite;
+}
+
+@keyframes klogo-sub-in {
+  0%, 41% { opacity: 0; transform: scaleX(0.4); }
+  50%     { opacity: 1; transform: scaleX(1); }
+  100%    { opacity: 1; transform: scaleX(1); }
+}
+
+/* reduced motion: skip the build, show the finished logo */
+@media (prefers-reduced-motion: reduce) {
+  .klogo-layer,
+  .klogo-key-glow,
+  .klogo-sweepbar {
+    animation: none;
+  }
+
+  .klogo-ghost,
+  .klogo-key,
+  .klogo-key-glow,
+  .klogo-kleg,
+  .klogo-wallet,
+  .klogo-sweepbar {
+    opacity: 0;
+  }
+
+  .klogo-full,
+  .klogo-name,
+  .klogo-sub {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- placement helpers ---------- */
+
+/* locked / loading / error screens: the centered visual anchor */
+.journey-locked-anim {
+  width: 148px;
+  margin: 0 auto var(--spacing-md);
+}
+
+/* landing avatar slot: animated mark inside the circular surface */
+.keeta-avatar--logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.keeta-avatar--logo .klogo {
+  width: 72%;
+}
