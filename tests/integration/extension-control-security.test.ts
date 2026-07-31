@@ -51,8 +51,7 @@ const makeDappSender = (origin: string): chrome.runtime.MessageSender => {
 /**
  * A content script injected by *this* extension into an ordinary website. It
  * reports our own runtime id, so any check based on sender.id alone accepts it.
- * What distinguishes it from a real extension page is sender.tab plus a
- * web origin.
+ * What distinguishes it from a real extension page is its web origin.
  */
 const makeContentScriptSender = (origin: string): chrome.runtime.MessageSender => {
 	const isSender = (_ignoreValue: unknown): _ignoreValue is chrome.runtime.MessageSender => true;
@@ -64,6 +63,26 @@ const makeContentScriptSender = (origin: string): chrome.runtime.MessageSender =
 		frameId: 0
 	};
 	if (!isSender(sender)) { throw (new Error('Invalid content script sender mock')); }
+	return (sender);
+};
+
+/**
+ * The approval UI as it actually runs: openStandalonePopupWindow uses
+ * chrome.windows.create({type:'popup'}), and a page in such a window reports a
+ * tab. This sender must be ACCEPTED — gating on sender.tab once broke every
+ * approve/reject issued from that window.
+ */
+const makeExtensionWindowSender = (): chrome.runtime.MessageSender => {
+	const isSender = (_ignoreValue: unknown): _ignoreValue is chrome.runtime.MessageSender => true;
+	const extensionOrigin = `chrome-extension://${chrome.runtime.id}`;
+	const sender = {
+		id: chrome.runtime.id,
+		origin: extensionOrigin,
+		url: `${extensionOrigin}/popup.html`,
+		tab: { id: 11, url: `${extensionOrigin}/popup.html` },
+		frameId: 0
+	};
+	if (!isSender(sender)) { throw (new Error('Invalid extension window sender mock')); }
 	return (sender);
 };
 
@@ -186,6 +205,14 @@ describe('WalletProviderHandler extension control security', () => {
 		})();
 
 		expect(messageText).toMatch(/Untrusted sender|UNAUTHORIZED/i);
+	});
+
+	it('accepts extension control messages from the approval window, which reports a tab', async () => {
+		const message = { type: 'keeta:getPendingApprovals' } as const;
+
+		const response = await sendExtensionControl(handler, message, makeExtensionWindowSender());
+
+		expect(response).toMatchObject({ type: 'keeta:pending-approvals' });
 	});
 
 	it('accepts extension control messages from the extension itself', async () => {
