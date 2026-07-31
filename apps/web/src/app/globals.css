@@ -94,21 +94,98 @@ body {
 	pointer-events: none;
 }
 
+/* Every panel gets its own ambience, alternating which side it lights, so the
+   page below the hero is not a flat black field. */
+.panel-glow::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background:
+		radial-gradient(620px 520px at var(--panel-x, 70%) 42%, color-mix(in srgb, var(--kt-blue) 15%, transparent), transparent 68%),
+		radial-gradient(520px 440px at calc(100% - var(--panel-x, 70%)) 78%, color-mix(in srgb, var(--kt-purple) 11%, transparent), transparent 66%);
+	pointer-events: none;
+}
+
+/* ── Pointer spotlight ─────────────────────────────────────────────────────
+   Painted from two custom properties the client component writes, so moving
+   the mouse never re-renders React. Sits behind the content. */
+.pointer-spotlight {
+	position: fixed;
+	inset: 0;
+	z-index: 0;
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 900ms ease;
+	background:
+		radial-gradient(460px circle at var(--mx, 50%) var(--my, 35%), color-mix(in srgb, var(--kt-blue) 13%, transparent), transparent 72%),
+		radial-gradient(240px circle at var(--mx, 50%) var(--my, 35%), color-mix(in srgb, var(--kt-teal) 9%, transparent), transparent 70%);
+}
+
+.has-spotlight .pointer-spotlight {
+	opacity: 1;
+}
+
 /* ── Device frame ──────────────────────────────────────────────────────────
    The captures are pure black on a pure black page, so the frame has to
    supply every edge: a chromatic ring picked from the logo gradient, a
    brushed bezel, an inner lip around the screen, and a diagonal sheen.
 */
+/* The ring is a conic gradient whose start angle is animated, which needs the
+   angle registered as a real custom property — plain variables cannot be
+   interpolated. Without @property support the ring simply sits still. */
+@property --kt-angle {
+	syntax: "<angle>";
+	initial-value: 0deg;
+	inherits: false;
+}
+
+@keyframes kt-orbit {
+	to {
+		--kt-angle: 360deg;
+	}
+}
+
 .device {
 	position: relative;
 	border-radius: 34px;
 	padding: 3px;
-	background: linear-gradient(150deg, var(--kt-teal), var(--kt-blue) 42%, var(--kt-purple));
+	background: conic-gradient(
+		from var(--kt-angle),
+		var(--kt-teal),
+		var(--kt-blue) 25%,
+		var(--kt-purple) 50%,
+		var(--kt-blue) 75%,
+		var(--kt-teal)
+	);
+	animation: kt-orbit 7s linear infinite;
 	box-shadow:
 		0 50px 90px -20px rgb(0 0 0 / 85%),
 		0 18px 40px -12px color-mix(in srgb, var(--kt-blue) 28%, transparent),
 		0 0 0 1px rgb(255 255 255 / 6%);
 	transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 600ms ease;
+}
+
+/* The light the ring throws onto the page. Same gradient, same rotation,
+   blurred out well past the frame — so the background is lit by the frame
+   rather than by a static blob behind it. */
+.device::before {
+	content: "";
+	position: absolute;
+	inset: -14%;
+	z-index: -1;
+	border-radius: 50%;
+	background: conic-gradient(
+		from var(--kt-angle),
+		var(--kt-teal),
+		var(--kt-blue) 25%,
+		var(--kt-purple) 50%,
+		var(--kt-blue) 75%,
+		var(--kt-teal)
+	);
+	filter: blur(58px);
+	opacity: 0.34;
+	animation: kt-orbit 7s linear infinite;
+	pointer-events: none;
 }
 
 .device:hover {
@@ -161,12 +238,18 @@ body {
 		filter: none;
 	}
 
-	.device {
+	.device,
+	.device::before {
+		animation: none;
 		transition: none;
 	}
 
 	.device:hover {
 		transform: none;
+	}
+
+	.pointer-spotlight {
+		display: none;
 	}
 
 	*,

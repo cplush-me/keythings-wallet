@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowUpRight, Download } from 'lucide-react';
+import PointerSpotlight from './pointer-spotlight';
 import Reveal from './reveal';
 import { features, links, screens } from './site';
 
@@ -53,8 +54,9 @@ function Device({ src, alt, priority = false }) {
 
 export default function Home() {
 	return (
-		<div className="min-h-dvh">
-			<header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
+		<div className="relative min-h-dvh">
+			<PointerSpotlight />
+			<header className="relative z-20 mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
 				<Link href="/" className="flex items-center gap-3" aria-label="Keythings Wallet home">
 					<Image src="/keythings-mark.png" alt="" width={38} height={38} className="h-9 w-9" />
 					<Wordmark className="text-lg" />
@@ -69,7 +71,7 @@ export default function Home() {
 				</nav>
 			</header>
 
-			<main>
+			<main className="relative z-10">
 				{/*
 				 * Hero. Two deliberate exceptions to the rest of the page:
 				 * it is not a snap target (snapping it to the top on load would
@@ -103,9 +105,13 @@ export default function Home() {
 
 				{/* One panel per screen, each snapping into place as it arrives */}
 				{rest.map((screen, index) => (
-					<section key={screen.src} className="snap-panel flex min-h-dvh items-center">
+					<section
+						key={screen.src}
+						className="panel-glow grid-backdrop snap-panel relative flex min-h-dvh items-center overflow-hidden"
+						style={{ '--panel-x': index % 2 === 1 ? '30%' : '70%' }}
+					>
 						<div
-							className={`mx-auto grid max-w-6xl items-center gap-12 px-6 py-16 md:grid-cols-2 ${
+							className={`relative z-10 mx-auto grid max-w-6xl items-center gap-12 px-6 py-16 md:grid-cols-2 ${
 								index % 2 === 1 ? 'md:[&>*:first-child]:order-2' : ''
 							}`}
 						>
@@ -130,8 +136,8 @@ export default function Home() {
 				))}
 
 				{/* What you get */}
-				<section className="snap-panel flex min-h-dvh items-center">
-					<div className="mx-auto w-full max-w-6xl px-6 py-16">
+				<section className="panel-glow grid-backdrop snap-panel relative flex min-h-dvh items-center overflow-hidden">
+					<div className="relative z-10 mx-auto w-full max-w-6xl px-6 py-16">
 						<Reveal>
 							<h2 className="text-3xl font-black tracking-tight md:text-[2.6rem]">Built to be trusted</h2>
 						</Reveal>
@@ -175,7 +181,7 @@ export default function Home() {
 				</section>
 			</main>
 
-			<footer>
+			<footer className="relative z-10">
 				<div className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-12 sm:flex-row sm:items-start sm:justify-between">
 					<div>
 						<div className="flex items-center gap-3">
