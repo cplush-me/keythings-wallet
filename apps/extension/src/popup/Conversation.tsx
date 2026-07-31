@@ -1166,7 +1166,13 @@ export const Conversation: React.FC<ConversationProps> = ({
 					</div>
 					{(() => {
 						const ratio = messageByteLength / maxMemoBytes;
-						const counterClass = ratio > 1 ? 'danger' : ratio > 0.8 ? 'warning' : '';
+						// A permanent counter made sense against a 44-byte budget, where
+						// almost any message was near the edge. Against the real budget it
+						// is noise until the limit is actually in reach.
+						if (ratio <= 0.8) {
+							return (null);
+						}
+						const counterClass = ratio > 1 ? 'danger' : 'warning';
 						return (
 							<span className={`messenger-char-counter ${counterClass}`}>
 								{messageByteLength}/{maxMemoBytes}
