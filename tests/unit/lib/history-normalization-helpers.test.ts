@@ -12,7 +12,7 @@ vi.mock('~/lib/public-key-utils', () => ({
 	}
 }));
 
-import { resolveAddressLike, serializeForLog, toBigIntMaybe } from '~/lib/history-normalization';
+import { resolveAddressLike, serializeForLog, toBigIntMaybe } from '~/features/history/model/history-normalization';
 
 describe('serializeForLog', () => {
 	it('handles depth limiting and primitives', () => {
