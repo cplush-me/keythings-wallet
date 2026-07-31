@@ -8,7 +8,7 @@ import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 import { readAccountDefaultPermissionFlags } from '@keetanetwork/wallet-core';
-import { setStorageAccess } from '../lib/storage-access-control';
+import { setStorageAccess } from '~/features/storage/model/storage-access-control';
 import { safeParseJsonSimple } from '~/lib/safe-json';
 
 
