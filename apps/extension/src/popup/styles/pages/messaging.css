@@ -976,3 +976,61 @@
   width: 100%;
   margin-top: 4px;
 }
+
+/* ── Send-confirmation dialog ───────────────────────────────────────────────
+   Shown when auto-send is off. The shared DialogContent is sized for a full
+   page (max-w-lg) and its close button is absolutely positioned, which left
+   the title colliding with it inside the popup's ~360px width. */
+.messenger-confirm-dialog {
+  width: calc(100% - var(--spacing-lg));
+  max-width: 340px;
+  padding: var(--spacing-md);
+  border-radius: 16px;
+  gap: var(--spacing-sm);
+}
+
+/* Keep the title clear of the close button. */
+.messenger-confirm-dialog [data-slot="dialog-header"],
+.messenger-confirm-dialog > div:first-child {
+  padding-right: var(--spacing-lg);
+  text-align: left;
+}
+
+/* The preview previously rendered as bare text with no container, so it read
+   as unrelated to the dialog. Group it into a card like the Send review rows. */
+.messenger-confirm-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  background: var(--surface-overlay, var(--input-bg));
+  text-align: left;
+}
+
+.messenger-confirm-preview-label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.messenger-confirm-recipient {
+  font-size: var(--font-size-xs);
+  color: var(--muted);
+  word-break: break-all;
+}
+
+.messenger-confirm-message {
+  font-size: var(--font-size-sm);
+  color: var(--text);
+  /* Long messages must wrap and scroll rather than stretch the dialog. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 120px;
+  overflow-y: auto;
+  padding-top: 6px;
+  border-top: 1px solid var(--glass-border);
+}
