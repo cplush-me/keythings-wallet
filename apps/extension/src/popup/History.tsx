@@ -12,7 +12,8 @@ import {
 	Wallet
 } from 'lucide-react';
 import { Schema, Either } from 'effect';
-import { useTokenService, useBaseTokenInfo, processTokenMetadata, hydrateTokenInfoFromCache, persistTokenInfoToCache, type TokenInfoMap } from '~/lib/token-service';
+import { useTokenService, useBaseTokenInfo } from '~/lib/use-token-service';
+import { processTokenMetadata, hydrateTokenInfoFromCache, persistTokenInfoToCache, type TokenInfoMap } from '~/lib/token-service';
 
 import { useTokenBalance } from '~/lib/use-token-balance';
 import { useHistoryTimelineQuery } from '~/lib/use-history-timeline';

@@ -12,7 +12,7 @@ import { invalidateStorageAccountsQueries } from '~/lib/use-storage-accounts';
 import { invalidateTokenBalancesQueries } from '~/lib/use-token-balance';
 import { secureLogger } from '~/lib/secure-logger';
 import { formatTokenAmountWithCommas } from '~/lib/keeta-amount-utils';
-import { useBaseTokenInfo } from '~/lib/token-service';
+import { useBaseTokenInfo } from '~/lib/use-token-service';
 import { showToast } from '~/lib/ui-store';
 import ActionButton from './components/ActionButton';
 import { PopupPageHeader } from './components/PopupPageHeader';

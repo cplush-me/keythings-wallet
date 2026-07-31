@@ -67,7 +67,8 @@ import {
 } from '~/lib/keeta-amount-utils';
 import { getCryptoIconUrl } from './lib/assets';
 import { getDefaultResolverTokens } from '~/lib/resolvers';
-import { useTokenService, processTokenMetadata } from '~/lib/token-service';
+import { useTokenService } from '~/lib/use-token-service';
+import { processTokenMetadata } from '~/lib/token-service';
 import type { NormalizedBalance } from '~/lib/keeta-provider';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import { secureLogger } from '~/lib/secure-logger';

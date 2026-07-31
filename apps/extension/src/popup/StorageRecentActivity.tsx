@@ -31,8 +31,8 @@ import {
 } from '../lib/history-normalization';
 import { effectQueryFn } from '../lib/query-effect';
 import { queryKeys } from '../lib/query-keys';
+import { useTokenService } from '../lib/use-token-service';
 import {
-	useTokenService,
 	processTokenMetadata,
 	hydrateTokenInfoFromCache,
 	persistTokenInfoToCache,

@@ -50,7 +50,8 @@ import {
 	getTokenIconFromMetadata,
 	parseDecimalStringToBigInt
 } from '~/lib/keeta-amount-utils';
-import { useTokenService, processTokenMetadata, useBaseTokenInfo } from '~/lib/token-service';
+import { useTokenService, useBaseTokenInfo } from '~/lib/use-token-service';
+import { processTokenMetadata } from '~/lib/token-service';
 import type { TokenFieldType, TokenRow } from '~/types/token';
 import { getActiveWalletName } from '~/lib/wallet-info';
 import { getContacts, type ContactRecord } from '~/features/contacts/model';

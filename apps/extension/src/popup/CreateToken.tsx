@@ -28,7 +28,7 @@ import {
 } from "~/lib/metadata-budget";
 import type { TokenMetadataV2 } from "~/types/token";
 import { formatTokenAmountWithCommas } from "~/lib/keeta-amount-utils";
-import { useBaseTokenInfo } from "~/lib/token-service";
+import { useBaseTokenInfo } from "~/lib/use-token-service";
 import { shallow } from "zustand/vanilla/shallow";
 import { showToast } from "~/lib/ui-store";
 import "./styles/pages/send-grouped-form.css";
