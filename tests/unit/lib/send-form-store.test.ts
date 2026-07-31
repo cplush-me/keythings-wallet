@@ -15,7 +15,7 @@ import {
 	setResultMessage,
 	clearSendMessages,
 	type SendFormStore
-} from '~/lib/send-form-store';
+} from '~/features/send/model';
 
 describe('send-form-store', () => {
 	let store: SendFormStore;

@@ -1,4 +1,4 @@
-import type { NormalizedBalance } from './keeta-provider';
+import type { NormalizedBalance } from '~/lib/keeta-provider';
 
 /**
  * Cache key for the dashboard's processed-token snapshot.

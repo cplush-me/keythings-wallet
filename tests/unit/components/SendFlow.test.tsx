@@ -146,7 +146,7 @@ vi.mock('~/lib/wallet-info', () => ({
 	getActiveWalletName: vi.fn().mockResolvedValue('My Wallet')
 }));
 
-vi.mock('~/lib/contacts', () => ({
+vi.mock('~/features/contacts/model/contacts', () => ({
 	// Mock getContacts to return empty or mock
 	getContacts: vi.fn().mockResolvedValue([])
 }));

@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Plus, Loader2 } from 'lucide-react';
 import { Button, Input } from '@keythings/extension-ui';
 import ActionButton from './ActionButton';
-import { formatSupplyAmount } from '~/lib/token-supply';
+import { formatSupplyAmount } from '~/features/tokens/model/token-supply';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
 import type * as KeetaNet from '~/lib/platform/keetanet-client';
 import type { TokenFieldType } from '~/types/token';

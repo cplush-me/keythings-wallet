@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Schema, Either } from 'effect';
-import { MessageCacheSchema } from '~/lib/messaging-cache';
+import { MessageCacheSchema } from '~/features/messaging/model/messaging-cache';
 
 /**
  * Quote reply and reactions were removed, taking `replyTo` and `reaction` off

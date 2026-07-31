@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Schema, Either } from 'effect';
-import { MessagesUnreadCountResponseSchema } from './messaging-runtime';
+import { MessagesUnreadCountResponseSchema } from '~/features/messaging/model/messaging-runtime';
 import { sendRuntimeMessage } from './runtime-messaging';
 import { useUserClient } from './use-user-client';
 import { normalizeAccountPublicKey } from './public-key-utils';

@@ -10,13 +10,13 @@ import { getContacts, type ContactRecord } from '~/features/contacts/model';
 import { useContactProfile } from '~/lib/profile-cache';
 import { useUserClient } from '~/lib/use-user-client';
 import { timeAgo } from '~/features/history/model';
-import { isEncryptedMemo } from '~/lib/messaging-crypto';
+import { isEncryptedMemo } from '~/features/messaging/model/messaging-crypto';
 import { sendRuntimeMessage } from '../lib/runtime-messaging';
 import {
 	ConversationListResponseSchema,
 	MutationResponseSchema,
 	HIDDEN_MESSAGE_MARKER
-} from '../lib/messaging-runtime';
+} from '~/features/messaging/model/messaging-runtime';
 import { getNetworkIconUrl, NETWORK_ICONS } from './lib/assets';
 import { useI18n, type I18nKey } from '~/lib/i18n';
 import { useProfileQuery } from '~/lib/use-profile-query';

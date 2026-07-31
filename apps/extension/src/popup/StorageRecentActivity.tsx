@@ -21,18 +21,18 @@ import {
 	HistoryRecordSchema,
 	type ValidatedHistoryEntry,
 	timeAgo
-} from '../lib/history-types';
+} from '~/features/history/model/history-types';
 import { useHistoryTimelineQuery } from '../lib/use-history-timeline';
 import {
 	resolveOperationType,
 	resolveTokenAddressFromRecord,
 	normaliseAmount,
 	resolveCounterpartyAddress
-} from '../lib/history-normalization';
+} from '~/features/history/model/history-normalization';
 import { effectQueryFn } from '../lib/query-effect';
 import { queryKeys } from '../lib/query-keys';
+import { useTokenService } from '../lib/use-token-service';
 import {
-	useTokenService,
 	processTokenMetadata,
 	hydrateTokenInfoFromCache,
 	persistTokenInfoToCache,

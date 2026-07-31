@@ -12,7 +12,8 @@ import {
 	Wallet
 } from 'lucide-react';
 import { Schema, Either } from 'effect';
-import { useTokenService, useBaseTokenInfo, processTokenMetadata, hydrateTokenInfoFromCache, persistTokenInfoToCache, type TokenInfoMap } from '~/lib/token-service';
+import { useTokenService, useBaseTokenInfo } from '~/lib/use-token-service';
+import { processTokenMetadata, hydrateTokenInfoFromCache, persistTokenInfoToCache, type TokenInfoMap } from '~/lib/token-service';
 
 import { useTokenBalance } from '~/lib/use-token-balance';
 import { useHistoryTimelineQuery } from '~/lib/use-history-timeline';
@@ -51,7 +52,7 @@ import {
 	resolveTokenAddressFromRecord,
 	normalizeHistoryRows
 } from '~/features/history/model';
-import { buildHistoryUnseenScopeKey } from '~/lib/history-unseen';
+import { buildHistoryUnseenScopeKey } from '~/features/history/model/history-unseen';
 
 const shorten = (value: string): string =>
 	value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;

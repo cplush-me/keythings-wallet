@@ -24,7 +24,7 @@ import {
 	messagingCacheLayer,
 	safeParseConversationCacheEntriesEffect,
 	safeParseMessageCacheEntriesEffect
-} from '../lib/messaging-cache-effect';
+} from '~/features/messaging/model/messaging-cache-effect';
 import {
 	ConversationListResponseSchema,
 	MessageListResponseSchema,
@@ -39,11 +39,11 @@ import {
 	RuntimeMessageDeleteSchema,
 	RuntimeMessageStoreOutgoingSchema,
 	HIDDEN_MESSAGE_MARKER
-} from '../lib/messaging-runtime';
+} from '~/features/messaging/model/messaging-runtime';
 import {
 	encryptMessagingCachePayload,
 	readMessagingCachePayload
-} from '../lib/messaging-cache-crypto';
+} from '~/features/messaging/model/messaging-cache-crypto';
 import {
 	getSessionSecretsSnapshotEffect,
 	getSessionStateEffect,
@@ -66,10 +66,10 @@ import {
 	type HistoryUnseenState,
 	buildHistoryUnseenScopeKey,
 	defaultHistoryUnseenState
-} from '../lib/history-unseen';
-import { resolveOperationType } from '../lib/history-normalization';
+} from '~/features/history/model/history-unseen';
+import { resolveOperationType } from '~/features/history/model/history-normalization';
 import { isMessageHistoryRecord, historyRecordFingerprint } from '../features/history/model';
-import { HistoryRecordSchema, normalizeHistoryTimestamp, safeParseHistoryRecord } from '../lib/history-types';
+import { HistoryRecordSchema, normalizeHistoryTimestamp, safeParseHistoryRecord } from '~/features/history/model/history-types';
 import type {
 	MovableAsset,
 	AssetLocationLike,

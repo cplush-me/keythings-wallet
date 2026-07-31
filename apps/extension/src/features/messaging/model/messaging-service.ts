@@ -1,12 +1,12 @@
 import type { UserClient } from '~/lib/platform/keetanet-client';
-import type { KeetaDatabase, MessageCacheDB } from './db';
+import type { KeetaDatabase, MessageCacheDB } from '~/lib/db';
 import { fetchHistoryPage } from '@keetanetwork/wallet-core';
-import { normalizeAccountPublicKey } from './public-key-utils';
-import { secureLogger } from './secure-logger';
+import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
+import { secureLogger } from '~/lib/secure-logger';
 import { encryptMessagingCachePayload, readMessagingCachePayload } from './messaging-cache-crypto';
 import { isEncryptedMemo, unpackEncryptedMemo, ed25519SeedToX25519Private } from './messaging-crypto';
 import { initMessagingCacheKeyFromSeed } from './messaging-cache-crypto';
-import { safeParseHistoryRecord, type HistoryRecordData } from './history-types';
+import { safeParseHistoryRecord, type HistoryRecordData } from '~/features/history/model/history-types';
 
 const REPLAY_WINDOW_MS = 300_000; // 5 minutes – must match wallet-core enforcement
 const MEMO_MAX_LENGTH = 8192; // Defensive bound for memo payload size (allows larger memo envelopes)

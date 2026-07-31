@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tokenSnapshotKey } from '~/lib/token-snapshot-key';
+import { tokenSnapshotKey } from '~/features/tokens/model/token-snapshot-key';
 
 /**
  * The dashboard's processed-token snapshot was keyed on account alone, so a

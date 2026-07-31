@@ -1,6 +1,6 @@
 import { Context, Data, Effect, Layer } from 'effect';
 import type { UserClient } from '~/lib/platform/keetanet-client';
-import type { KeetaDatabase } from './db';
+import type { KeetaDatabase } from '~/lib/db';
 import { MessagingService } from './messaging-service';
 
 export class MessagingServiceError extends Data.TaggedError('MessagingServiceError')<{
