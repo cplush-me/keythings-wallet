@@ -36,7 +36,6 @@
     "apps/extension/src/pages/**/*",
     "apps/extension/src/widgets/**/*",
     "apps/extension/src/features/**/*",
-    "apps/extension/src/entities/**/*",
     "apps/extension/src/shared/**/*",
     "packages/wallet-core/src/**/*",
     "tests",
