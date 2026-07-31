@@ -1900,7 +1900,7 @@ const Developer: React.FC<DeveloperProps> = ({
 
 		try {
 			setIsRefreshingSupply(true);
-			globalThis.console.log('Burn operation starting', {
+			secureLogger.debug('Burn operation starting', {
 				tokenAddress: selectedToken.address,
 				amount: amount.toString(),
 				network,
@@ -1908,7 +1908,7 @@ const Developer: React.FC<DeveloperProps> = ({
 			});
 
 			const tokenAccount = toTokenAddress(selectedToken.address);
-			globalThis.console.log('Token account derived', {
+			secureLogger.debug('Token account derived', {
 				tokenAccount: tokenAccount.publicKeyString.get()
 			});
 
@@ -1932,15 +1932,15 @@ const Developer: React.FC<DeveloperProps> = ({
 				amount
 			});
 
-			globalThis.console.log('Built bundle', bundle);
+			secureLogger.debug('Built bundle', bundle);
 
 			await applyBuilderPlanAsync(builder, bundle.plan, {
 				account: tokenAccount,
 				signer: signerAccount
 			});
-			globalThis.console.log('Applied builder plan');
+			secureLogger.debug('Applied builder plan');
 
-			globalThis.console.log('Publishing burn transaction');
+			secureLogger.debug('Publishing burn transaction');
 			await client.publishBuilder(builder);
 			showToast('Tokens burned successfully!', 'success');
 			await invalidateCreatedTokensQueries(queryClient);
@@ -1948,7 +1948,7 @@ const Developer: React.FC<DeveloperProps> = ({
 
 			await refreshSupplyState({ withHistory: true });
 		} catch (error) {
-			globalThis.console.error('Burn operation failed:', error);
+			secureLogger.error('Burn operation failed:', error);
 
 			// Provide more specific error messages based on error type
 			let errorMessage = 'Unknown error occurred';

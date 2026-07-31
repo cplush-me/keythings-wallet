@@ -9,6 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
+import { parseAndValidateAmount, validateKeetaAddress } from '../../../apps/extension/src/lib/input-validation';
 
 interface UISecurityFinding {
 	testType: 'ui-injection' | 'ui-manipulation' | 'ui-timing' | 'ui-memory' | 'ui-accessibility';
@@ -96,19 +97,10 @@ function sanitizeForDisplay(input: string): string {
 		.replace(/\}/g, '&#125;'));
 }
 
-function parseAndValidateAmount(amount: string, _ignoreDecimals: number): bigint {
-	if (!/^\d+(\.\d+)?$/.test(amount)) {
-		throw(new Error('Invalid amount format'));
-	}
-	return(BigInt(amount.replace('.', '')));
-}
-
-function validateKeetaAddress(address: string): boolean {
-	if (!/^0x[0-9a-fA-F]{40}$/.test(address)) {
-		throw(new Error('Invalid address format'));
-	}
-	return(true);
-}
+// Address and amount validation are imported from the wallet rather than
+// reimplemented here. The previous local copies asserted an Ethereum address
+// shape (/^0x[0-9a-fA-F]{40}$/) and parsed amounts by stripping the decimal
+// point, so this suite was exercising rules the wallet does not have.
 
 function loadUISecurityConfig(): UISecurityConfig {
 	const configPath = join(process.cwd(), 'tests', 'security', 'config', 'ui-security.config.json');
@@ -350,11 +342,15 @@ function uiTimingAttacks() {
 	console.log('[UI/UX] Testing UI Timing Attacks...');
 
 	// Test for timing differences in validation
+	// Keeta addresses, not Ethereum ones. With the production validator every
+	// 0x-hex fixture is invalid, which left this timing comparison with no valid
+	// sample to compare against.
+	const validKeetaAddress = 'keeta_aab2piutgqkzfhsbgnbvocge3dm6lgywtmabdpddr3hy2ukpbryq2bmwj6yx64i';
 	const testInputs = [
-		{ input: '0x1234567890abcdef1234567890abcdef12345678', expected: 'valid' },
-		{ input: '0x1234567890abcdef1234567890abcdef12345679', expected: 'invalid' },
-		{ input: '0x1234567890abcdef1234567890abcdef1234567', expected: 'invalid' },
-		{ input: '0x1234567890abcdef1234567890abcdef1234567g', expected: 'invalid' }
+		{ input: validKeetaAddress, expected: 'valid' },
+		{ input: `keeta_${validKeetaAddress.slice(6, -1)}`, expected: 'invalid' },
+		{ input: 'keeta_aab2piut', expected: 'invalid' },
+		{ input: '0x1234567890abcdef1234567890abcdef12345678', expected: 'invalid' }
 	];
 
 	const timings: { input: string; timing: number; result: string }[] = [];
@@ -409,9 +405,13 @@ function uiMemoryLeaks() {
 	// Simulate many UI state changes
 	for (let i = 0; i < 1000; i++) {
 		// Simulate form field updates
+		// Alternate valid and malformed addresses so the loop exercises both the
+		// accept and reject paths rather than only the throw path.
 		const formData = {
 			amount: `${i}.${i % 100}`,
-			address: `0x${i.toString(16).padStart(40, '0')}`,
+			address: i % 2 === 0
+				? 'keeta_aab2piutgqkzfhsbgnbvocge3dm6lgywtmabdpddr3hy2ukpbryq2bmwj6yx64i'
+				: `0x${i.toString(16).padStart(40, '0')}`,
 			timestamp: Date.now()
 		};
 

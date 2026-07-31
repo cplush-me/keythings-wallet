@@ -1,6 +1,6 @@
 export const metadata = {
   title: "Licensing — Keythings Docs",
-  description: "Open source licenses for Keythings code, documentation, and dependencies.",
+  description: "Source-available license for Keythings code and documentation, plus the licenses of bundled dependencies.",
   alternates: { canonical: "/docs/licensing" },
 }
 
@@ -44,7 +44,8 @@ export default function LicensingPage() {
         <section id="third-party">
           <h2>Third-Party Components</h2>
           <p>
-            The wallet bundles open-source dependencies (React, Vite, Vitest, Playwright, Zod, etc.) that retain their
+            The wallet bundles open-source dependencies (React, Effect, Radix UI, the Keeta network client, etc.) and is
+            built and tested with others (Vite, Vitest, Playwright). All retain their
             original licenses. Those licenses govern the respective packages; consult <code>package.json</code> and
             <code>LICENSE</code> files within <code>node_modules</code> for details. Nothing in the Keeta license alters
             third-party obligations.

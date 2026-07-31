@@ -32,11 +32,6 @@
   },
   "include": [
     "apps/extension/src",
-    "apps/extension/src/app/**/*",
-    "apps/extension/src/pages/**/*",
-    "apps/extension/src/widgets/**/*",
-    "apps/extension/src/features/**/*",
-    "apps/extension/src/shared/**/*",
     "packages/wallet-core/src/**/*",
     "tests",
     "tools/scripts",

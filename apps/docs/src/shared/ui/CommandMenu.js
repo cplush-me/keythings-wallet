@@ -10,7 +10,6 @@ import {
   CommandEmpty,
   CommandGroup,
   CommandItem,
-  CommandSeparator,
 } from "@/components/ui/command"
 
 export default function CommandMenu({ open, setOpen }) {
@@ -52,10 +51,6 @@ export default function CommandMenu({ open, setOpen }) {
             ))}
           </CommandGroup>
         ))}
-        <CommandSeparator />
-        <CommandGroup heading="Actions">
-          <CommandItem onSelect={() => { setOpen(false); router.push("/docs/search") }}>Open search</CommandItem>
-        </CommandGroup>
       </CommandList>
     </CommandDialog>
   )

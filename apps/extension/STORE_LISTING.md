@@ -22,7 +22,7 @@ KEY FEATURES:
 WHY KEYTHINGS?
 
 • Privacy First: No tracking, no analytics, no mandatory KYC.
-• Audited & Open Source: Built with security at its core.
+• Source Available: The full source is published for public review under the Keeta Token Network Community License. No third-party security audit has been completed yet.
 • Developer Friendly: Full support for window.keeta provider for seamless dApp integration.
 
 Install Keythings Wallet today and secure your place in the Keeta ecosystem.

@@ -7,58 +7,57 @@
 # ============================================
 # CI/CD Workflows - Prevent workflow tampering
 # ============================================
-/.github/workflows/ @moww20
-/.github/CODEOWNERS @moww20
-/.github/dependabot.yml @moww20
+/.github/workflows/ @0xm0w
+/.github/CODEOWNERS @0xm0w
+/.github/dependabot.yml @0xm0w
 
 # ============================================
 # Linting & Code Quality Configuration
 # ============================================
-/config/eslint.config.mjs @moww20
-/.eslintrc* @moww20
-/tsconfig.json @moww20
-/tsconfig.*.json @moww20
+/config/eslint.config.mjs @0xm0w
+/tsconfig.json @0xm0w
+/tsconfig.*.json @0xm0w
 
 # ============================================
 # Test Configuration
 # ============================================
-/config/vitest.config.ts @moww20
-/config/playwright.config.ts @moww20
-/tests/setup/ @moww20
-/tests/security/ @moww20
-/tests/validation/ @moww20
+/config/vitest.config.ts @0xm0w
+/config/playwright.config.ts @0xm0w
+/tests/setup/ @0xm0w
+/tests/security/ @0xm0w
+/tests/validation/ @0xm0w
 
 # ============================================
 # Build & Bundler Configuration
 # ============================================
-/config/vite.config.ts @moww20
-/tailwind.config.cjs @moww20
-/postcss.config.cjs @moww20
+/config/vite.config.ts @0xm0w
+/tailwind.config.cjs @0xm0w
+/postcss.config.cjs @0xm0w
 
 # ============================================
 # Package & Dependency Management
 # ============================================
-/package.json @moww20
-/bun.lock @moww20
+/package.json @0xm0w
+/bun.lock @0xm0w
 
 # ============================================
 # Security Documentation & Policies
 # ============================================
-/SECURITY.md @moww20
+/SECURITY.md @0xm0w
 
 # ============================================
 # Core Security-Critical Code
 # ============================================
 # Manifest permissions and CSP
-/apps/extension/src/manifest-data.ts @moww20
+/apps/extension/src/manifest-data.ts @0xm0w
 # Trust boundaries: dApp RPC, origin policy, cross-context bridges
-/apps/extension/src/background/wallet-provider-handler.ts @moww20
-/apps/extension/src/lib/origin-policy.ts @moww20
-/apps/extension/src/content-scripts/ @moww20
-/apps/extension/src/inpage/ @moww20
+/apps/extension/src/background/wallet-provider-handler.ts @0xm0w
+/apps/extension/src/lib/origin-policy.ts @0xm0w
+/apps/extension/src/content-scripts/ @0xm0w
+/apps/extension/src/inpage/ @0xm0w
 # Session, secrets, and key material
-/apps/extension/src/background/session-controller.ts @moww20
-/apps/extension/src/background/security-events.ts @moww20
-/apps/extension/src/background/unlocked-seed-cache.ts @moww20
-/apps/extension/src/lib/secure-store.ts @moww20
-/packages/wallet-core/ @moww20
+/apps/extension/src/background/session-controller.ts @0xm0w
+/apps/extension/src/background/security-events.ts @0xm0w
+/apps/extension/src/background/unlocked-seed-cache.ts @0xm0w
+/apps/extension/src/lib/secure-store.ts @0xm0w
+/packages/wallet-core/ @0xm0w

@@ -42,20 +42,23 @@ const getEncodingType = (value: string): string => {
  * Allow debug logs in development mode for debugging
  */
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
-const IS_TEST = process.env.NODE_ENV === 'test';
 const IS_DEVELOPMENT = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'dev';
 
 // Environment detection handled internally
 
 const resolveLogSink = (): LogSink | null => {
+	// This module is imported by the in-page provider, which runs in the
+	// website's own JavaScript context, so __KEETA_LOG_SINK__ is page-writable
+	// there. Honouring it in production would hand a dApp every log call this
+	// wallet makes, so the override is a development affordance only.
+	if (IS_PRODUCTION) {
+		return (null);
+	}
+
 	const candidate: unknown = Reflect.get(globalThis, '__KEETA_LOG_SINK__');
 	const isLogSink = (v: unknown): v is LogSink => typeof v === 'function';
 	if (isLogSink(candidate)) {
 		return (candidate);
-	}
-
-	if (IS_PRODUCTION) {
-		return (null);
 	}
 
 	const consoleSink: LogSink = (level, message, metadata) => {
@@ -74,9 +77,9 @@ const resolveLogSink = (): LogSink | null => {
 		console.log(message, ...metadata);
 	};
 
-	// In test/dev, default to console so logs are observable (e.g., in unit tests).
-	// The secureLogger still sanitizes/redacts before emitting.
-	return (IS_TEST || IS_DEVELOPMENT ? consoleSink : consoleSink);
+	// Outside production, default to console so logs are observable (e.g., in
+	// unit tests). The secureLogger still sanitizes/redacts before emitting.
+	return (consoleSink);
 };
 
 const emitRawLog = (level: LogLevel, message: string, metadata: unknown[]): void => {

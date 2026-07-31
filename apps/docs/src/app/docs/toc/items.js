@@ -46,7 +46,7 @@ export const docsItems = [
 	{
 		label: "Project",
 		children: [
-			{ href: "/docs/licensing", label: "Licensing", description: "Open source licenses and code usage." },
+			{ href: "/docs/licensing", label: "Licensing", description: "Source-available license and code usage." },
 			{ href: "/docs/contributing", label: "Contributing", description: "How to work on the Keythings Wallet and wallet-core monorepo." },
 			{ href: "/docs/contributing/contributor-quickstart", label: "Contributor Quickstart", description: "Checklist and workflow for engineers implementing changes." },
 			{ href: "/docs/contributing/reviewer-quickstart", label: "Reviewer Quickstart", description: "Checklist for reviewing extension and wallet-core changes." },

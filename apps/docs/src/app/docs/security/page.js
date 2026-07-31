@@ -212,12 +212,12 @@ if (!rateLimiter.allow(origin)) {
         </p>
         <ul>
           <li>
-            <strong>Architecture Decisions (ADRs):</strong>{' '}
+            <strong>Architecture:</strong>{' '}
             <Link
-              href="/docs/developer/architecture-decisions"
+              href="/docs/developer/architecture"
               className="text-accent-gradient hover:underline"
             >
-              /docs/developer/architecture-decisions
+              /docs/developer/architecture
             </Link>{' '}
             summarises key choices around secret storage, network mapping, and the capability model.
           </li>

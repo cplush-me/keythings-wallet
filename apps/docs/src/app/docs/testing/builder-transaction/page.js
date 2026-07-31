@@ -209,8 +209,8 @@ export default function BuilderTransactionSecurityPage() {
         </ul>
 
         <p>
-          This suite, together with the <Link href="/docs/testing/advanced-security">Advanced Security</Link> and
-          <Link href="/docs/testing/data-exfiltration">Data Exfiltration</Link> suites, provides strong assurance that
+          This suite, together with the <Link href="/docs/testing/advanced-security">Advanced Security</Link> suite,
+          provides strong assurance that
           builder-based flows cannot be abused to take custody or move funds without explicit, revocable consent.
         </p>
       </div>

@@ -519,8 +519,24 @@ const Certificates: React.FC<CertificatesProps> = ({ onBack }) => {
 			return;
 		}
 
+		// webURL arrives from the KYC provider and is replayed from localStorage,
+		// so it is untrusted input reaching window.open from the extension origin.
+		// Without a scheme check a javascript:/data: URL would execute here.
+		let verificationUrl: URL;
 		try {
-			window.open(selectedProvider.webURL, '_blank', 'noopener,noreferrer');
+			verificationUrl = new URL(selectedProvider.webURL);
+		} catch {
+			secureLogger.warn('[Certificates] Ignoring unparseable verification URL');
+			return;
+		}
+
+		if (verificationUrl.protocol !== 'https:') {
+			secureLogger.warn('[Certificates] Ignoring non-https verification URL');
+			return;
+		}
+
+		try {
+			window.open(verificationUrl.toString(), '_blank', 'noopener,noreferrer');
 		} catch {
 			// ignore open failures
 		}
