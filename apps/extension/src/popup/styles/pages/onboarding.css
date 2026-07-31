@@ -155,8 +155,10 @@
 }
 
 .navbar-logo {
-  max-width: 480px;
-  max-height: 240px;
+  /* The navbar is --journey-navbar-height (60px) tall; the old 240px cap let
+     the lockup overflow it by four times. */
+  max-height: 40px;
+  max-width: 140px;
   width: auto;
   height: auto;
   object-fit: contain;
@@ -1333,10 +1335,21 @@ textarea.glass-input {
   padding-bottom: var(--spacing-lg) !important;
 }
 
-/* Add spacing between logo and locked screen title */
+/* Logo sits directly above the locked-screen title as one centered unit;
+   spacing between them comes from .journey-section's own flex gap plus the
+   logo's margin-bottom below, not from the header itself. */
 .journey-section--locked .journey-header {
-  margin-top: var(--spacing-xl) !important;
-  padding-top: var(--spacing-lg) !important;
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+.journey-locked-logo {
+  max-height: 72px;
+  max-width: 220px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  margin-bottom: var(--spacing-md);
 }
 
 /* Center the form content */
