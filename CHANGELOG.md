@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.0.0 (2026-07-30)
+## v1.0.0 (2026-07-31)
 
 First stable release, and the first release with published source. The source is
 **source available** under the Keeta Token Network Community License, not open
@@ -10,8 +10,49 @@ Leaving beta means the feature set and the extension APIs are stable. It does
 not mean the code has been independently reviewed; no third-party audit has been
 completed.
 
+### Added
+
+- **Always-on encrypted messaging, with an auto-send toggle.** With auto-send
+  off, every message is confirmed like a transaction, including the wallet
+  password when password-per-transaction is enabled.
+- The message limit rose from 44 to 600 bytes, and the composer grows to fit
+  multi-line messages.
+- `TransactionOverlay`, one processing-and-result screen shared by every flow.
+- An animated Keythings logo and the accompanying brand assets.
+
 ### Fixed
 
+- **Send reported success before the network had accepted it.** The internal
+  Keeta path resolved in the same tick it dispatched the request and left the
+  promise detached, so a later failure showed a success check beside a
+  contradicting error toast — or vanished entirely if the popup had closed —
+  and left a phantom pending row plus an inflated unseen badge. Sends now await
+  `publishBuilder`, which resolves only after permanent votes and representative
+  acceptance.
+- **The transaction hash was never captured.** All three payout paths probed for
+  keys absent from the SDK's return shape, so the hash was always null and the
+  optimistic row could never be reconciled against the settled one. They now
+  read `voteStaple.blocksHash`.
+- **The service worker normalised history with a stale copy.** `background/`
+  imported `lib/history-normalization` while the popup used the `features/`
+  copy. The two had diverged since January, so background-synced history missed
+  every fix in between — including one that let deduplication discard real
+  transactions.
+- Swap reported "Swap Complete" for failed swaps: `submitSwap` swallowed its own
+  error and never rethrew.
+- A rejected dApp request left `transactionProcessingState` set, so the next
+  request opened straight onto the processing screen.
+- Toasts rendered as a full-bleed bar across the navbar. The popup is 360px
+  wide, so the old `max-width: 400px` breakpoint always applied; they now form a
+  bottom-centre stack that dedupes repeats and caps its own length.
+- The selected wallet name was unreadable on the unlock and Add Contact screens.
+  The control is a `<button>`, which does not inherit colour, and it set a dark
+  background without ever setting a text colour.
+- The send-confirmation dialog was sized for a full page inside a 360px popup,
+  so its title ran underneath the close button.
+- `bun run typecheck` failed from a cold cache: a hand-written `hkdf` shim
+  declared a required `salt`, and ambient declarations are global, so three
+  valid calls were rejected. Types only — key derivation is unchanged.
 - **`quoteOperationFee` could never reject a missing token.** The guard used an
   always-true predicate, so `if (!isTokenAddress(x)) throw` was unreachable and
   an absent token was passed to the transaction builder.
@@ -51,6 +92,17 @@ completed.
 
 ### Changed
 
+- **Settled on a feature-first architecture.** Domain logic lives in
+  `features/*/model` and is context-agnostic, so both the popup and the service
+  worker may import it; infrastructure stays in `lib/`, UI in `popup/`. Nine
+  modules that existed as two diverged copies are now single-sourced.
+- Four import boundaries are enforced by ESLint, so a violation fails
+  `bun run lint` rather than review: nothing outside `popup/` may import it;
+  `background/`, `content-scripts/` and `inpage/` stay React-free, including
+  indirectly through React-dependent `lib/` modules; `features/` never imports
+  `popup/` or `widgets/`; feature models and `entities/` stay free of UI code.
+- React hooks moved out of `token-service`, closing a transitive React import
+  into the service-worker bundle.
 - Build moved to Vite 8, `@crxjs/vite-plugin` 2.7 and `@vitejs/plugin-react` 6.
 - Adopted `typescript-eslint` 8.65 and fixed the 84 always-true "type guards"
   its new checks surfaced.
@@ -70,6 +122,9 @@ completed.
   it always fell through. It was an unreachable second copy of seed encryption.
 - The bundle-size budget. Correctness and robustness take priority over payload
   size for this project.
+- Twelve unreferenced `lib/` modules, and the duplicated blocks and stale paths
+  they had accumulated in the ESLint config.
+- Quote reply and emoji reactions from the messenger.
 
 ## v0.8.0-beta (2026-01-26)
 
