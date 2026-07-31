@@ -318,7 +318,6 @@ export default [
 	{
 		files: [
 			'apps/extension/src/popup/**/*.{ts,tsx}',
-			'apps/extension/src/offscreen/**/*.{ts,tsx}',
 			'packages/extension-ui/**/*.{ts,tsx}'
 		],
 		rules: {
@@ -407,31 +406,6 @@ export default [
 		files: ['apps/extension/src/lib/safe-json.ts'],
 		rules: {
 			'no-restricted-syntax': 'off'
-		}
-	},
-	{
-		files: ['apps/extension/src/features/history/model/optimistic-history.ts'],
-		rules: {
-			'@typescript-eslint/consistent-type-assertions': 'off'
-		}
-	},
-	{
-		files: ['apps/extension/src/**/*.{ts,tsx}'],
-		rules: {
-			// Disable unsafe assignment rules for Effect TS error handling patterns
-			// Effect TS's error channel is designed to handle errors safely
-			'@typescript-eslint/no-unsafe-assignment': 'off',
-			'@typescript-eslint/no-unsafe-return': 'off',
-			'@typescript-eslint/no-unsafe-member-access': 'off',
-			'@typescript-eslint/no-unsafe-call': 'off',
-			'@typescript-eslint/no-unsafe-argument': 'off',
-			'@typescript-eslint/no-redundant-type-constituents': 'off'
-		}
-	},
-	{
-		files: ['apps/extension/src/features/history/model/optimistic-history.ts'],
-		rules: {
-			'@typescript-eslint/consistent-type-assertions': 'off'
 		}
 	},
 	{
@@ -560,7 +534,6 @@ export default [
 	},
 	{
 		files: [
-			'tests/validation/check-bundle-size.js',
 			'tests/validation/validate-manifest.js',
 			'tests/security/tools/run-penetration-suite.mjs',
 			'tests/tools/test-fx-resolver.mjs'
