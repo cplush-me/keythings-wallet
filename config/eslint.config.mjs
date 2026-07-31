@@ -66,6 +66,61 @@ const RESTRICTED_SDK_PATTERNS = (context) => [
 	}
 ];
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Architecture boundaries (feature-first).
+// Domain logic lives in features/*/model and is context-agnostic: both the
+// popup and the MV3 service worker may import it. These rules keep that safe.
+//
+// They use @typescript-eslint/no-restricted-imports rather than the core rule
+// so they COMPOSE with the SDK/UI restrictions above instead of overriding
+// them, and so `allowTypeImports` can keep erased type-only imports legal.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Targets the popup LAYER only. A bare `**/popup/**` would also match
+// same-directory subfolders that happen to be named popup (lib/schemas/popup),
+// so relative forms are enumerated with an explicit `../` prefix.
+const POPUP_BAN_PATTERN = {
+	group: [
+		'~/popup/*', '~/popup/**',
+		'../popup/*', '../popup/**',
+		'../../popup/*', '../../popup/**',
+		'../../../popup/*', '../../../popup/**',
+		'../../../../popup/*', '../../../../popup/**'
+	],
+	message: 'Only popup code may import from popup/.'
+};
+
+const WIDGETS_BAN_PATTERN = {
+	group: ['~/widgets/*', '~/widgets/**', '**/widgets/*', '**/widgets/**'],
+	message: 'This layer must not import widgets/.'
+};
+
+const UI_KIT_BAN_PATTERN = {
+	group: ['@keythings/extension-ui', '@keythings/extension-ui/**'],
+	allowTypeImports: true,
+	message: 'Worker contexts and model segments must not import the UI kit.'
+};
+
+// lib/ modules that pull in React. Hooks are covered by the use-* glob; the
+// rest are enumerated. Refresh with:
+//   grep -rlE "from ['\"]react(-dom)?['\"]" apps/extension/src/lib
+const REACT_WORLD_LIB_BAN_PATTERN = {
+	group: [
+		'~/lib/use-*', '**/lib/use-*', './use-*',
+		'~/lib/keeta-provider', '**/lib/keeta-provider', './keeta-provider',
+		'~/lib/i18n', '**/lib/i18n', './i18n',
+		'~/lib/profile-cache', '**/lib/profile-cache', './profile-cache',
+		'~/lib/ui-security', '**/lib/ui-security', './ui-security'
+	],
+	allowTypeImports: true,
+	message: 'This context must not value-import React-world lib modules.'
+};
+
+const REACT_BAN_PATHS = [
+	{ name: 'react', allowTypeImports: true, message: 'This context must stay React-free.' },
+	{ name: 'react-dom', allowTypeImports: true, message: 'This context must stay React-free.' }
+];
+
 const baseConfig = {
 	languageOptions: {
 		globals: {
@@ -534,6 +589,86 @@ export default [
 			'@typescript-eslint/no-unsafe-call': 'off',
 			'@typescript-eslint/no-unsafe-argument': 'off',
 			'@typescript-eslint/no-redundant-type-constituents': 'off'
+		}
+	},
+	// ── Architecture boundaries (feature-first) ──────────────────────────────
+	{
+		// Worker-world execution contexts must stay DOM/React-free: they run in
+		// the service worker or an injected page script, where React has no DOM
+		// to render into and only inflates the bundle.
+		// NOTE: the core no-restricted-imports rule is intentionally OFF for
+		// background/** above (it needs direct SDK access); this TS-variant
+		// block adds boundary patterns without disturbing that.
+		files: [
+			'apps/extension/src/background/**/*.{ts,tsx}',
+			'apps/extension/src/content-scripts/**/*.{ts,tsx}',
+			'apps/extension/src/inpage/**/*.{ts,tsx}'
+		],
+		rules: {
+			'@typescript-eslint/no-restricted-imports': [
+				'error',
+				{
+					paths: REACT_BAN_PATHS,
+					patterns: [
+						POPUP_BAN_PATTERN,
+						WIDGETS_BAN_PATTERN,
+						UI_KIT_BAN_PATTERN,
+						REACT_WORLD_LIB_BAN_PATTERN
+					]
+				}
+			]
+		}
+	},
+	{
+		// Layering: features never reach up into popup or widgets.
+		files: ['apps/extension/src/features/**/*.{ts,tsx}'],
+		rules: {
+			'@typescript-eslint/no-restricted-imports': [
+				'error',
+				{ patterns: [POPUP_BAN_PATTERN, WIDGETS_BAN_PATTERN] }
+			]
+		}
+	},
+	{
+		// Model purity: feature models and entities are context-agnostic, so the
+		// service worker can import them. Zustand vanilla stores are fine here
+		// (worker-safe); React is not.
+		//
+		// Flat config replaces (not merges) a rule's options for overlapping
+		// files, so this block must restate the layering patterns above — it
+		// matches a subset of features/** and would otherwise drop them.
+		files: [
+			'apps/extension/src/features/*/model/**/*.{ts,tsx}',
+			'apps/extension/src/entities/**/*.{ts,tsx}'
+		],
+		rules: {
+			'@typescript-eslint/no-restricted-imports': [
+				'error',
+				{
+					paths: REACT_BAN_PATHS,
+					patterns: [
+						POPUP_BAN_PATTERN,
+						WIDGETS_BAN_PATTERN,
+						UI_KIT_BAN_PATTERN,
+						REACT_WORLD_LIB_BAN_PATTERN
+					]
+				}
+			]
+		}
+	},
+	{
+		// Nobody outside popup imports popup. entities/ is covered by the
+		// stricter block above and is deliberately not repeated here.
+		files: [
+			'apps/extension/src/lib/**/*.{ts,tsx}',
+			'apps/extension/src/widgets/**/*.{ts,tsx}',
+			'apps/extension/src/shared/**/*.{ts,tsx}'
+		],
+		rules: {
+			'@typescript-eslint/no-restricted-imports': [
+				'error',
+				{ patterns: [POPUP_BAN_PATTERN] }
+			]
 		}
 	}
 ];
