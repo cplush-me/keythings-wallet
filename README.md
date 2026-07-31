@@ -123,24 +123,22 @@ apps/extension/src/
 ├── inpage/             # The window.keeta provider (main world)
 ├── popup/              # Wallet UI (also serves the side panel)
 ├── lib/                # Infrastructure: crypto, storage, session, SDK wrappers, React hooks
-├── entities/           # Domain schemas (wallet, session, token, network, ...)
 ├── features/           # Feature logic (auth, contacts, history, messaging, send, storage, swap, tokens)
-├── widgets/            # Reusable UI compositions
-└── shared/             # Utilities and re-exports from @keythings/extension-ui
+├── types/              # Shared TypeScript types
+└── shared/config/      # Constants shared by the manifest, background and popup
 ```
 
-Four import boundaries are enforced by ESLint (`config/eslint.config.mjs`), so a
+Three import boundaries are enforced by ESLint (`config/eslint.config.mjs`), so a
 violation fails `bun run lint` rather than review:
 
 - nothing outside `popup/` may import `popup/`;
 - `background/`, `content-scripts/` and `inpage/` stay React-free, including
   indirectly through React-dependent `lib/` modules — these run where there is no
   DOM to render into;
-- `features/` never imports `popup/` or `widgets/`;
-- feature models and `entities/` stay free of UI code. Zustand vanilla stores are
-  fine there; React is not.
+- feature models stay free of UI code. Zustand vanilla stores are fine there;
+  React is not.
 
-That last pair is what makes feature logic safe to share with the service worker.
+The last two are what make feature logic safe to share with the service worker.
 
 Path alias: `~/*` resolves to `apps/extension/src/*`. Worker-side code imports
 feature modules by their full path rather than through a slice's `index.ts`, so

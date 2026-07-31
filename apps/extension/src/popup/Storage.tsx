@@ -4,7 +4,7 @@ import { Schema, Either } from 'effect';
 import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import { SkeletonCard } from './components/SkeletonCard';
-import { decodeBase64 } from '../lib/base64';
+import { decodeBase64 } from '@keetanetwork/wallet-core';
 import { safeParseJsonSimple } from '../lib/safe-json';
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 

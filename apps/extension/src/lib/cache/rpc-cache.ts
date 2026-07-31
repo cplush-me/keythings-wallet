@@ -15,10 +15,15 @@ interface RpcCacheTtlConfig {
 	'keeta_chainId': number;
 	'keeta_getBaseToken': number;
 	'keeta_getAccountState': number;
-	'keeta_getAccounts': number;
-	'keeta_isLocked': number;
 }
 
+/**
+ * This cache lives in the page's JavaScript context, so an entry survives until
+ * something invalidates it. keeta_getAccounts and keeta_isLocked are
+ * deliberately absent: caching them let a revoked or locked wallet keep
+ * answering with stale accounts and a stale unlock state. Both are cheap
+ * round-trips, so they always go to the background.
+ */
 export const RPC_CACHE_TTL: RpcCacheTtlConfig = {
 	'keeta_getBalance': 10000,       // 10s - balance changes frequently
 	'keeta_getAllBalances': 10000,   // 10s - balance data
@@ -26,9 +31,7 @@ export const RPC_CACHE_TTL: RpcCacheTtlConfig = {
 	'keeta_getNetwork': 60000,       // 1min - rarely changes
 	'keeta_chainId': 60000,          // 1min - constant per network
 	'keeta_getBaseToken': 300000,    // 5min - constant per network
-	'keeta_getAccountState': 15000,  // 15s - account state
-	'keeta_getAccounts': 60000,      // 1min - rarely changes during session
-	'keeta_isLocked': 5000          // 5s - lock state
+	'keeta_getAccountState': 15000   // 15s - account state
 };
 
 // Methods that are cacheable (read-only)

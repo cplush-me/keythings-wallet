@@ -21,7 +21,7 @@ export default function ContributorQuickstartPage() {
           <li><code>CONTRIBUTING.md</code> — contribution guidelines and review expectations.</li>
           <li><code>SECURITY.md</code> — security policy, reporting process, and runbook.</li>
           <li>
-            ADR index: <a href="/docs/developer/architecture-decisions" className="text-accent-gradient hover:underline">Architecture Decisions</a>.
+            Key architectural decisions: <a href="/docs/developer/architecture" className="text-accent-gradient hover:underline">Architecture</a>.
           </li>
         </ul>
 

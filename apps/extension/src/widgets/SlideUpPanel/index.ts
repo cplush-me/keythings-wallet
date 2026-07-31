@@ -1,1 +1,0 @@
-export { SlideUpPanel } from './SlideUpPanel';

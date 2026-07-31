@@ -4,7 +4,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { Data, Effect } from 'effect';
 import { Schema, Either } from 'effect';
 import type { UserClient } from '~/lib/platform/keetanet-client';
-import { decodeBase64 } from './base64';
+import { decodeBase64 } from '@keetanetwork/wallet-core';
 import { safeParseJsonSimple } from './safe-json';
 import { secureLogger } from './secure-logger';
 import { useUserClient } from './use-user-client';

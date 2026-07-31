@@ -116,7 +116,19 @@ function setupInpageProvider(): void {
 		}
 	};
 
-	const updateState = (next: Partial<KeetaProviderState>): void => {
+	/**
+	 * Applies a state patch and, unless the caller is an explicit event handler
+	 * that emits for itself, derives accountsChanged/disconnect from the diff.
+	 *
+	 * The background pushes state on every permission change but only ever
+	 * broadcasts chainChanged and lockChanged as discrete events, so deriving
+	 * these two here is what makes revocation observable to a dApp at all.
+	 */
+	const updateState = (next: Partial<KeetaProviderState>, options?: { emitEvents?: boolean }): void => {
+		const emitEvents = options?.emitEvents ?? true;
+		const previousAddress = state.selectedAddress;
+		const wasConnected = state.isConnected;
+
 		// Track if cache-invalidating state changed
 		let shouldInvalidateCache = false;
 
@@ -151,10 +163,27 @@ function setupInpageProvider(): void {
 			state.isLocked = next.isLocked;
 		}
 
+		// A lock or disconnect must drop cached accounts even though neither
+		// changes selectedAddress on its own.
+		if (state.isLocked || !state.isConnected) {
+			shouldInvalidateCache = true;
+		}
+
 		// Invalidate cache if critical state changed
 		if (shouldInvalidateCache) {
 			rpcCache.invalidate();
 			secureLogger.debug('RPC cache invalidated due to state change', { next });
+		}
+
+		if (!emitEvents) {
+			return;
+		}
+
+		if (state.selectedAddress !== previousAddress) {
+			emit('accountsChanged', state.selectedAddress ? [state.selectedAddress] : []);
+		}
+		if (wasConnected && !state.isConnected) {
+			emit('disconnect');
 		}
 	};
 
@@ -692,7 +721,7 @@ function setupInpageProvider(): void {
 							updateState({
 								isConnected: accounts.length > 0,
 								selectedAddress: first
-							});
+							}, { emitEvents: false });
 						}
 						emit('accountsChanged', message.payload);
 						break;
@@ -709,7 +738,7 @@ function setupInpageProvider(): void {
 						emit('lockChanged', message.payload);
 						break;
 					case 'disconnect':
-						updateState({ isConnected: false, selectedAddress: null });
+						updateState({ isConnected: false, selectedAddress: null }, { emitEvents: false });
 						emit('disconnect');
 						break;
 					default:

@@ -73,6 +73,17 @@ jobs:
       - name: Run tests with coverage
         run: bun run test:coverage
 
+      # The published package's own suite. It has its own vitest config and is
+      # not covered by the root include globs, so without this step none of it
+      # ran anywhere.
+      - name: Run wallet-core package tests
+        run: bun run test:wallet-core
+
+      # README, SECURITY.md and TESTING.md all present the security suites as
+      # part of the gate, but nothing ran them in CI.
+      - name: Run security suites
+        run: bun run security:all
+
       - name: Run e2e tests
         run: xvfb-run -a bun run test:e2e
 

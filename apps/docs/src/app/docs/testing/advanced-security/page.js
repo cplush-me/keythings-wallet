@@ -331,8 +331,7 @@ export default function AdvancedSecurityTestingPage() {
 
         <h2>6. Cryptographic Differential Testing</h2>
         <p>
-          In addition to the dedicated <Link href="/docs/testing/cryptographic">Cryptographic Security Testing</Link> page,
-          the advanced suite performs differential checks against BIP39 operations using the same primitives the wallet
+          The advanced suite performs differential checks against BIP39 operations using the same primitives the wallet
           relies on in production.
         </p>
         <p>
@@ -441,9 +440,8 @@ export default function AdvancedSecurityTestingPage() {
         </ul>
 
         <p>
-          Together with the <Link href="/docs/testing/cryptographic">cryptographic</Link>,
-          {" "}
-          <Link href="/docs/testing/fuzz-testing">fuzz</Link>, and <Link href="/docs/testing/ui-ux">UI/UX</Link> suites, the
+          Together with the <Link href="/docs/testing/fuzz-testing">fuzz</Link> and{" "}
+          <Link href="/docs/testing/ui-ux">UI/UX</Link> suites, the
           advanced tests provide a <strong>defense-in-depth view</strong> of wallet safety: they do not just test that
           features work, but that they fail safely and predictably under hostile conditions.
         </p>

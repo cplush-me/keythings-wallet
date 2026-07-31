@@ -64,17 +64,22 @@ export const manifestJson = Schema.decodeSync(ManifestSchema)({
 			matches: [
 				'https://*.keeta.com/*',
 				'https://keeta.com/*',
+				// Must stay in sync with DEV_ORIGINS in lib/origin-policy.ts, which
+				// is the runtime gate for cleartext origins.
 				'http://localhost:3000/*',
 				'http://127.0.0.1:3000/*',
 				'http://localhost:3001/*',
 				'http://127.0.0.1:3001/*',
+				'http://localhost:3002/*',
+				'http://127.0.0.1:3002/*',
 				'http://localhost:5173/*',
 				'http://127.0.0.1:5173/*',
-				// NOTE: These wildcard matches intentionally mirror MetaMask's provider injection strategy so
-				// dapp compatibility checks see the wallet as a drop-in replacement. Restricting the allowlist
+				// NOTE: The https wildcard intentionally mirrors MetaMask's provider injection strategy so
+				// dapp compatibility checks see the wallet as a drop-in replacement. Restricting it
 				// would break parity with the MetaMask integration pattern and is therefore a deliberate choice.
-				'https://*/*',
-				'http://*/*'
+				// There is no http wildcard: origin-policy.ts rejects every cleartext origin outside the
+				// dev list above, so injecting into arbitrary http pages only widened the attack surface.
+				'https://*/*'
 			],
 			js: ['apps/extension/src/content-scripts/inject-provider.ts'],
 			run_at: 'document_start',
@@ -106,16 +111,19 @@ export const manifestJson = Schema.decodeSync(ManifestSchema)({
 			matches: [
 				'https://*.keeta.com/*',
 				'https://keeta.com/*',
+				// Keep in sync with the content_scripts matches above.
 				'http://localhost:3000/*',
 				'http://127.0.0.1:3000/*',
 				'http://localhost:3001/*',
 				'http://127.0.0.1:3001/*',
+				'http://localhost:3002/*',
+				'http://127.0.0.1:3002/*',
 				'http://localhost:5173/*',
 				'http://127.0.0.1:5173/*',
-				// NOTE: Wildcard access is intentional to stay compatible with MetaMask-style provider loading.
-				// When we negotiate a tighter allowlist we must coordinate with ecosystem integrations first.
-				'https://*/*',
-				'http://*/*'
+				// NOTE: https wildcard access is intentional to stay compatible with MetaMask-style provider
+				// loading. When we negotiate a tighter allowlist we must coordinate with ecosystem
+				// integrations first. The http wildcard is gone for the same reason as above.
+				'https://*/*'
 			]
 		}
 	],
@@ -126,9 +134,11 @@ export const manifestJson = Schema.decodeSync(ManifestSchema)({
 	},
 	content_security_policy: {
 		// connect-src allows https://* and wss://* so users can add arbitrary resolver/anchor endpoints
-		// without requiring CSP updates from the extension team
+		// without requiring CSP updates from the extension team. That breadth is why the directives
+		// below matter: base-uri and form-action stop injected markup from retargeting relative URLs
+		// or posting form data outward, and frame-ancestors stops any page embedding an extension page.
 		extension_pages:
-			"default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; img-src 'self' data: https://firebasestorage.googleapis.com; connect-src 'self' https://* wss://*; font-src 'self'; frame-src 'none'"
+			"default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; img-src 'self' data: https://firebasestorage.googleapis.com; connect-src 'self' https://* wss://*; font-src 'self'; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 	}
 });
 

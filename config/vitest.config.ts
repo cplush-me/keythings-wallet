@@ -48,7 +48,6 @@ export default defineConfig({
 				// - apps/extension/src/lib/secure-store.ts (currently ~25%)
 				// - apps/extension/src/lib/session-manager.ts (currently ~22%)
 				// - apps/extension/src/lib/origin-policy.ts (currently ~24%)
-				// - apps/extension/src/lib/keeta-crypto.ts
 				// Target: 80% statements/functions/lines, 70% branches
 			}
 		},
@@ -57,7 +56,10 @@ export default defineConfig({
 			'@': resolve(__dirname, '../apps/extension/src'),
 			'~background': resolve(__dirname, '../apps/extension/src/background'),
 			'@keythings/extension-ui': resolve(__dirname, '../packages/extension-ui/src/index.ts'),
-			'@keetanetwork/wallet-core': resolve(__dirname, '../packages/wallet-core/dist/index.js')
+			// Resolve to source, matching vite.config.ts. Pointing at dist/ meant a
+			// clean checkout either failed or silently tested a stale build, since
+			// none of the root test scripts run build:wallet-core first.
+			'@keetanetwork/wallet-core': resolve(__dirname, '../packages/wallet-core/src/index.ts')
 		},
 		unstubGlobals: true
 	}

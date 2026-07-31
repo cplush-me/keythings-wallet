@@ -2,7 +2,7 @@ blank_issues_enabled: false
 
 contact_links:
   - name: Report a security vulnerability
-    url: https://github.com/moww20/keythings-wallet-monorepo/security/advisories/new
+    url: https://github.com/0xm0w/keythings-wallet-monorepo/security/advisories/new
     about: >-
       Do NOT open a public issue for a security bug. Report it privately here, or
       email info@keythings.xyz. Never include a seed phrase, private key, or
@@ -13,5 +13,5 @@ contact_links:
     about: Guides for using the wallet and integrating with it as a dApp.
 
   - name: Questions and support
-    url: https://github.com/moww20/keythings-wallet-monorepo/blob/main/SUPPORT.md
+    url: https://github.com/0xm0w/keythings-wallet-monorepo/blob/main/SUPPORT.md
     about: How to get help, and what response times to expect.

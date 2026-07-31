@@ -7,6 +7,10 @@ node_modules/
 dist/
 apps/extension/dist/
 build/
+out/
+.turbo/
+.vite/
+.swc/
 
 # Environment variables
 .env
@@ -14,12 +18,17 @@ build/
 .env.development.local
 .env.test.local
 .env.production.local
+# Catch the non-.local variants too (.env.production, .env.staging, ...)
+.env.*
+!.env.example
+!.env.*.example
 
 # Logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 lerna-debug.log*
+bun-debug.log*
 
 # Runtime data
 pids
@@ -29,18 +38,29 @@ pids
 
 # Coverage directory used by tools like istanbul
 *.lcov
+# The root vitest config routes coverage into temp/, but per-package configs
+# (e.g. packages/wallet-core) use vitest's default location.
+coverage/
 
 # nyc test coverage
 .nyc_output
 
-# Test artifacts and reports
-**/reports/
+# Test artifacts and reports.
+# Anchored to tests/: a bare **/reports/ would also swallow any future
+# docs/reports or src/reports directory.
+/tests/**/reports/
 final_test_report.txt
 integration_error.txt
 kyc_error.txt
 test_failure.log
 test_output.txt
 tests_report.json
+
+# Default output locations for vitest/playwright when a config is not passed.
+# The checked-in configs route these into temp/, so these are the fallbacks.
+playwright-report/
+blob-report/
+test-results/
 
 # Dependency directories
 jspm_packages/
@@ -90,8 +110,11 @@ jspm_packages/
 tmp/
 temp/
 
-# Local developer-only stubs (e.g., types/@keetanetwork__wallet-core/)
-types/
+# Local developer-only stubs (e.g., types/@keetanetwork__wallet-core/).
+# Anchored to the repo root: a bare `types/` matches at any depth, which
+# silently ignored new files in apps/extension/src/types/ (9 tracked files) and
+# reads to a contributor as "git refuses to add my file".
+/types/
 
 # Editor directories and files
 .vscode/
@@ -113,6 +136,10 @@ nul
 # Extension specific
 *.crx
 *.pem
+*.key
+*.p12
+*.pfx
+*.keystore
 *.zip
 
 # Documentation
@@ -139,6 +166,13 @@ docs/security/*fuzz-results.json
 GEMINI.md
 .vercel
 
+# Claude Code state. Everything under .claude/ is per-machine (launch.json,
+# settings.local.json, agent registries, worktrees) except skills/, which is
+# shared with contributors. Ignore the contents, never the directory itself —
+# excluding .claude/ outright would make the skills/ negation unrescuable.
+.claude/*
+!.claude/skills/
+
 # Package registry auth — never commit credentials
 .npmrc
 **/.npmrc
@@ -155,6 +189,6 @@ bunfig.toml
 # Published advisories belong in GitHub Security Advisories, not here.
 security/
 
-# Unrelated local clone of github.com/moww20/keythings-keetapay.
+# Unrelated local clone of github.com/0xm0w/keythings-keetapay.
 # Not a submodule; must never be swept into this repo.
 apps/keetapay/
