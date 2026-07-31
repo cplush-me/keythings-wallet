@@ -5289,19 +5289,18 @@ class WalletProviderHandler {
 	 * Gates the extension-control messages that grant approvals, resolve pending
 	 * requests and revoke origins. sender.id alone is not sufficient: this
 	 * extension's own content scripts run on every website and carry the same id,
-	 * so an id-only check would accept these messages from a page context. Only
-	 * extension pages (popup, side panel) may send them, and those have no
-	 * sender.tab and a chrome-extension: URL belonging to this extension.
+	 * so an id-only check would accept these messages from a page context.
+	 *
+	 * The discriminator is the origin, not sender.tab. The approval UI itself is
+	 * opened with chrome.windows.create({type:'popup'}) and its page reports a
+	 * tab, so rejecting tab senders would block every approve/reject the user
+	 * makes from that window. A content script instead carries its host page's
+	 * origin, which fails the chrome-extension:// check below.
 	 */
 	private async requireTrustedExtensionSender(sender: chrome.runtime.MessageSender): Promise<void> {
 		const untrusted = makeSerializedError(KETA_ERROR_CODES.UNAUTHORIZED, 'Untrusted sender');
 
 		if (!sender.id || sender.id !== chrome.runtime.id) {
-			throw (untrusted);
-		}
-
-		// A content script always reports the hosting tab; an extension page never does.
-		if (sender.tab) {
 			throw (untrusted);
 		}
 

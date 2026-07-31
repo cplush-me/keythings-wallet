@@ -121,12 +121,12 @@ this table, that is a bug, so please report it.
 | --- | --- | --- | --- |
 | [GHSA-848j-6mx2-7j84](https://github.com/advisories/GHSA-848j-6mx2-7j84) | elliptic | Low | No patched release exists. Reached only through a transitive SDK path; the wallet's own signing uses `@noble/curves`, not `elliptic`. |
 | [GHSA-mh99-v99m-4gvg](https://github.com/advisories/GHSA-mh99-v99m-4gvg) | brace-expansion | High | Denial of service, reached only through ESLint's `minimatch@3.x`, which is development tooling and never ships. The fix is in `brace-expansion@5`, whose export shape is incompatible with `minimatch@3.x` — forcing it breaks lint outright. Resolves when the ESLint dependency chain drops `minimatch@3.x`. |
-| [GHSA-w5hq-g745-h8pq](https://github.com/advisories/GHSA-w5hq-g745-h8pq) | uuid | Medium | The missing bounds check applies to `v3`, `v5`, and `v6` when an explicit `buf` argument is passed. This codebase uses `v4` and never passes `buf`. The vulnerable copies are transitive (`retire`, the KeetaNet SDK); forcing the fixed major across them risks breaking the SDK for a path the wallet does not exercise. |
 
 Suppressions are reviewed whenever dependencies are updated, and the list only
-ever shrinks by fixing the underlying package. Two `tar`, one `lodash` and five
-`vite` suppressions have been removed this way; the Vite ones went when the
-build moved to Vite 8.
+ever shrinks by fixing the underlying package. Two `tar`, one `lodash`, five
+`vite` and one `uuid` suppression have been removed this way; the Vite ones went
+when the build moved to Vite 8, and `uuid` went when `13.0.1` shipped the bounds
+check and an override pulled the transitive SDK copy up with it.
 
 ## Best Practices for Integrators
 
