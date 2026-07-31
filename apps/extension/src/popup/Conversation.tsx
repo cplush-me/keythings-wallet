@@ -28,6 +28,7 @@ import { Send, Check, CheckCheck, X, RefreshCw, PanelRight, Minimize2, Loader2, 
 import { KeetaNet } from '../lib/platform/keetanet-client';
 import { useContactProfile } from '../lib/profile-cache';
 import { secureLogger } from '../lib/secure-logger';
+import { showToast } from '~/lib/ui-store';
 import { KeetaAddressSchema } from '../lib/input-validation';
 import { useI18n, type I18nKey } from '../lib/i18n';
 import { sendRuntimeMessage } from '../lib/runtime-messaging';
@@ -269,7 +270,6 @@ export const Conversation: React.FC<ConversationProps> = ({
 	const [isRefreshing, setIsRefreshing] = useState(false);
 	const [isLoadingMessages, setIsLoadingMessages] = useState(true);
 	const [showScrollButton, setShowScrollButton] = useState(false);
-	const [toastMessage, setToastMessage] = useState<string | null>(null);
 	const lastSyncRequestRef = useRef(0);
 	const bottomRef = useRef<HTMLDivElement>(null);
 	const bubblesContainerRef = useRef<HTMLDivElement>(null);
@@ -405,10 +405,9 @@ export const Conversation: React.FC<ConversationProps> = ({
 		}
 		try {
 			await navigator.clipboard.writeText(message.content);
-			setToastMessage(t('messaging.copy.success'));
-			setTimeout(() => setToastMessage(null), 2000);
+			showToast(t('messaging.copy.success'), 'success', 2000);
 		} catch {
-			alert(t('messaging.copy.error'));
+			showToast(t('messaging.copy.error'), 'error');
 		}
 	}, [t]);
 
@@ -1306,12 +1305,6 @@ export const Conversation: React.FC<ConversationProps> = ({
 				>
 					<ChevronDown size={20} />
 				</button>
-			)}
-			{/* Toast notification */}
-			{toastMessage && (
-				<div className="messenger-toast" role="status" aria-live="polite">
-					{toastMessage}
-				</div>
 			)}
 		</div>
 	);
