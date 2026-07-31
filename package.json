@@ -53,7 +53,7 @@
     "security:all": "bun run security:comprehensive && bun run security:advanced && bun run security:crypto && bun run security:ui && bun run security:fuzz",
     "security:memory-safe": "bun --expose-gc tests/security/runners/run-security-tests-memory-safe.ts",
     "security:pentest": "bun tests/security/tools/run-penetration-suite.mjs",
-    "audit": "bun audit --ignore GHSA-848j-6mx2-7j84 --ignore GHSA-mh99-v99m-4gvg --ignore GHSA-w5hq-g745-h8pq",
+    "audit": "bun audit --ignore GHSA-848j-6mx2-7j84 --ignore GHSA-mh99-v99m-4gvg",
     "audit:deps": "bun tools/scripts/audit-dependencies.ts",
     "docs:dev": "cd apps/docs && bun run dev",
     "docs:build": "cd apps/docs && bun run build",
@@ -78,6 +78,7 @@
     "sharp": "0.35.3",
     "tar": "7.5.22",
     "undici": "6.28.0",
+    "uuid": "13.0.1",
     "vite": "8.1.5"
   },
   "simple-git-hooks": {
@@ -172,7 +173,7 @@
     "tailwind-merge": "3.6.0",
     "tailwindcss": "4.3.3",
     "tailwindcss-animate": "^1.0.7",
-    "uuid": "13.0.0",
+    "uuid": "13.0.1",
     "whatwg-fetch": "3.6.20",
     "zustand": "5.0.8"
   }
