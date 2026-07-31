@@ -111,7 +111,10 @@ Git hooks install automatically on `bun install` via `simple-git-hooks`: `pre-co
 
 ### Extension layout
 
-The extension is migrating toward Feature-Sliced Design. That migration is incomplete — a substantial amount of code still lives in `lib/`, `popup/`, and `background/` rather than in the FSD layers.
+The extension is organised feature-first. Domain logic for a feature lives in
+`features/<name>/model` and is context-agnostic, so both the popup and the
+background service worker can import it. Infrastructure stays in `lib/`, and the
+UI stays in `popup/`.
 
 ```
 apps/extension/src/
@@ -119,13 +122,29 @@ apps/extension/src/
 ├── content-scripts/    # Isolated-world bridge that injects the provider
 ├── inpage/             # The window.keeta provider (main world)
 ├── popup/              # Wallet UI (also serves the side panel)
-├── lib/                # Core library: crypto, storage, session, SDK wrappers, stores, hooks
-├── features/           # Feature slices (auth, send, swap, tokens, messaging, ...)
+├── lib/                # Infrastructure: crypto, storage, session, SDK wrappers, React hooks
+├── entities/           # Domain schemas (wallet, session, token, network, ...)
+├── features/           # Feature logic (auth, contacts, history, messaging, send, storage, swap, tokens)
 ├── widgets/            # Reusable UI compositions
 └── shared/             # Utilities and re-exports from @keythings/extension-ui
 ```
 
-Path alias: `~/*` resolves to `apps/extension/src/*`.
+Four import boundaries are enforced by ESLint (`config/eslint.config.mjs`), so a
+violation fails `bun run lint` rather than review:
+
+- nothing outside `popup/` may import `popup/`;
+- `background/`, `content-scripts/` and `inpage/` stay React-free, including
+  indirectly through React-dependent `lib/` modules — these run where there is no
+  DOM to render into;
+- `features/` never imports `popup/` or `widgets/`;
+- feature models and `entities/` stay free of UI code. Zustand vanilla stores are
+  fine there; React is not.
+
+That last pair is what makes feature logic safe to share with the service worker.
+
+Path alias: `~/*` resolves to `apps/extension/src/*`. Worker-side code imports
+feature modules by their full path rather than through a slice's `index.ts`, so
+the service-worker bundle does not pull in a whole slice for one function.
 
 ### Trust boundaries
 
