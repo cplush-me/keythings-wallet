@@ -20,6 +20,7 @@
    COMPONENTS - Reusable UI component styles
    ========================================================================== */
 @import './styles/components/action-footer.css';
+@import './styles/components/animated-logo.css';
 @import './styles/components/animations.css';
 @import './styles/components/avatars.css';
 @import './styles/components/banners.css';
