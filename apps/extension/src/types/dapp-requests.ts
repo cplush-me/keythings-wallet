@@ -74,6 +74,12 @@ export type PendingSignBlockRequest = {
 	requestType: 'signBlock';
 	message: string;
 	blockData: unknown;
+	/**
+	 * True when `message` is only the leading portion of the block payload. The
+	 * approval UI must say so: a user shown a truncated payload with no marker
+	 * is being asked to vouch for bytes they were never shown.
+	 */
+	truncated?: boolean;
 };
 
 export type PendingSendTokensRequest = {
