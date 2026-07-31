@@ -69,6 +69,7 @@ import {
 	validateSignMessage
 } from '../lib/input-validation';
 import { normalizeAccountPublicKey } from '../lib/public-key-utils';
+import { makePendingRequestLimiterService, makeSlidingWindowLimiterService } from '../lib/rate-limiter-effect';
 import { secureLogger } from '../lib/secure-logger';
 import { safeSerialize, safeParseJsonSimple } from '../lib/safe-json';
 import {
@@ -1437,6 +1438,11 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
 				return (null);
 			}
 
+			// Default to treating an unmarked payload as truncated is wrong here —
+			// most are complete — but the flag must survive the storage round-trip,
+			// or a restored request would render without its warning.
+			const truncated = Reflect.get(value, 'truncated');
+
 			return ({
 				id,
 				origin,
@@ -1444,7 +1450,8 @@ function _parsePendingRequest(value: unknown): PendingDappRequest | null {
 				createdAt,
 				requestType: 'signBlock',
 				message,
-				blockData
+				blockData,
+				...(typeof truncated === 'boolean' ? { truncated } : {})
 			} satisfies PendingSignBlockRequest);
 		}
 
@@ -1836,7 +1843,46 @@ const isStorageArea = (v: unknown): v is chrome.storage.StorageArea => {
 	return (typeof v === 'object' && v !== null && 'get' in v && 'set' in v && 'remove' in v);
 };
 
+/**
+ * Methods that open wallet UI. These are the ones worth limiting tightly: a
+ * page cannot be stopped from asking, but it can be stopped from queueing an
+ * unbounded pile of prompts for the user to dismiss.
+ */
+const APPROVAL_TRIGGERING_METHODS = new Set<string>([
+	'keeta_requestAccounts',
+	'keeta_signMessage',
+	'keeta_signBlock',
+	'keeta_switchNetwork',
+	'keeta_builder_publish',
+	'keeta_requestCapabilities',
+	'keeta_refreshCapabilities'
+]);
+
+// Generous enough for a dApp polling balances and account state, far below
+// what a spam loop produces.
+const RPC_WINDOW_MS = 60_000;
+const RPC_MAX_REQUESTS_PER_WINDOW = 240;
+const APPROVAL_MAX_REQUESTS_PER_WINDOW = 12;
+const MAX_PENDING_REQUESTS_PER_ORIGIN = 10;
+
 class WalletProviderHandler {
+	// These services are pure and dependency-free, so they can be built and run
+	// synchronously on the RPC hot path without an Effect runtime around the
+	// whole handler.
+	private readonly rpcRateLimiter = Effect.runSync(makeSlidingWindowLimiterService({
+		windowMs: RPC_WINDOW_MS,
+		maxRequests: RPC_MAX_REQUESTS_PER_WINDOW
+	}));
+
+	private readonly approvalRateLimiter = Effect.runSync(makeSlidingWindowLimiterService({
+		windowMs: RPC_WINDOW_MS,
+		maxRequests: APPROVAL_MAX_REQUESTS_PER_WINDOW
+	}));
+
+	private readonly pendingRequestLimiter = Effect.runSync(
+		makePendingRequestLimiterService(MAX_PENDING_REQUESTS_PER_ORIGIN)
+	);
+
 	private readonly approvalsInFlight = new Map<string, Promise<void>>();
 	private readonly approvalResultResolvers = new Map<string, ApprovalCompletion>();
 	private readonly pendingApprovalDecisions = new Map<string, ApprovalDecision>();
@@ -1932,6 +1978,33 @@ class WalletProviderHandler {
 		}
 	}
 
+	/**
+	 * Per-origin rate limiting for the dApp RPC surface.
+	 *
+	 * Two windows: a broad one so a single page cannot saturate the service
+	 * worker, and a much tighter one for methods that open wallet UI. Without
+	 * the second, a page could enqueue approval prompts faster than a user can
+	 * dismiss them, which is a denial-of-service against the wallet's own UI and
+	 * a nudge towards approving something to make it stop.
+	 */
+	private enforceRpcRateLimit(origin: string, method: string): void {
+		if (!Effect.runSync(this.rpcRateLimiter.allowRequest(origin))) {
+			secureLogger.warn('RPC rate limit exceeded', { origin, method });
+			throw (makeSerializedError(
+				KETA_ERROR_CODES.RATE_LIMITED,
+				`Too many requests from ${origin}. Please slow down and try again shortly.`
+			));
+		}
+
+		if (APPROVAL_TRIGGERING_METHODS.has(method) && !Effect.runSync(this.approvalRateLimiter.allowRequest(origin))) {
+			secureLogger.warn('Approval-request rate limit exceeded', { origin, method });
+			throw (makeSerializedError(
+				KETA_ERROR_CODES.RATE_LIMITED,
+				`Too many approval requests from ${origin}. Please complete or dismiss the existing prompts first.`
+			));
+		}
+	}
+
 	private async handleRuntimeMessage(
 		message: unknown,
 		sender: chrome.runtime.MessageSender,
@@ -1943,6 +2016,7 @@ class WalletProviderHandler {
 				const origin = this.extractSenderOrigin(sender);
 				const pageUrl = this.extractSenderPageUrl(sender, message.pageUrl);
 				this.ensureOriginIsAllowlisted(origin);
+				this.enforceRpcRateLimit(origin, message.method);
 				const response = await this.handleRpcRequest(message, origin, pageUrl);
 
 				// Force complete serialization before sending to prevent SDK object leakage
@@ -2176,6 +2250,19 @@ class WalletProviderHandler {
 		pageUrl: string | null,
 		request: PendingRequestInput
 	): Promise<PendingDappRequest> {
+		// Hard ceiling on how many prompts one origin can have outstanding. The
+		// rate limiter bounds arrival rate; this bounds the standing queue, so a
+		// slow drip cannot accumulate an unbounded backlog either.
+		const outstanding = await this.listPendingDappRequests();
+		const forOrigin = outstanding.filter((pending) => (pending.origin === origin)).length;
+		// Unwrap via Either so the original SerializedKeetaError reaches the dApp,
+		// rather than the FiberFailure that runSync would throw around it.
+		const limitCheck = Effect.runSync(Effect.either(this.pendingRequestLimiter.checkLimit(origin, forOrigin)));
+		if (Either.isLeft(limitCheck)) {
+			secureLogger.warn('Pending request limit exceeded', { origin, outstanding: forOrigin });
+			throw (limitCheck.left);
+		}
+
 		const baseRequest = {
 			id: this.generateRequestId(),
 			origin,
@@ -2206,7 +2293,8 @@ class WalletProviderHandler {
 					...baseRequest,
 					requestType: 'signBlock',
 					message: request.message,
-					blockData: request.blockData
+					blockData: request.blockData,
+					...(request.truncated === undefined ? {} : { truncated: request.truncated })
 				} satisfies PendingSignBlockRequest;
 				break;
 			case 'sendTokens':
@@ -3689,7 +3777,7 @@ class WalletProviderHandler {
 		return (signature)
 	}
 
-	private buildBlockSigningSummary(payload: unknown): { message: string; blockData: unknown } {
+	private buildBlockSigningSummary(payload: unknown): { message: string; blockData: unknown; truncated: boolean } {
 		let message = 'Block signing request'
 		let sanitized: unknown = null
 		try {
@@ -3718,13 +3806,20 @@ class WalletProviderHandler {
 			throw (makeSerializedError(KETA_ERROR_CODES.UNKNOWN_ERROR, 'Unable to serialize block payload'))
 		}
 
+		// Oversized payloads are still shown, but the caller is told they are
+		// partial so the UI can label them. Silently appending an ellipsis made a
+		// truncated payload indistinguishable from a complete one, which is the
+		// difference between reviewing a block and guessing at it.
+		let truncated = false
 		if (message.length > MAX_MESSAGE_LENGTH) {
-			message = `${message.slice(0, Math.max(MAX_MESSAGE_LENGTH - 3, 0))}...`
+			message = message.slice(0, Math.max(MAX_MESSAGE_LENGTH, 0))
+			truncated = true
 		}
 
 		return ({
 			message,
-			blockData: sanitized
+			blockData: sanitized,
+			truncated
 		})
 	}
 
@@ -5600,7 +5695,8 @@ class WalletProviderHandler {
 		const request = await this.addPendingDappRequest(origin, pageUrl, {
 			requestType: 'signBlock',
 			message: summary.message,
-			blockData: summary.blockData
+			blockData: summary.blockData,
+			truncated: summary.truncated
 		})
 
 		try {
@@ -6866,8 +6962,16 @@ class WalletProviderHandler {
 		let capabilitiesNeedingApproval = missing;
 
 		if (isApproved) {
-			const autoGranted = missing.filter((capability) => capability === 'read' || capability === 'transact');
-			capabilitiesNeedingApproval = missing.filter((capability) => capability !== 'read' && capability !== 'transact');
+			// Only 'read' is implied by connecting — an approved origin is one the
+			// user agreed could see their wallet, so re-prompting to read is noise.
+			//
+			// 'transact' is deliberately NOT auto-granted. The usual connect prompt
+			// requests read+transact together and approving it grants both, so this
+			// costs nothing in the common flow. What it stops is escalation: an
+			// origin approved for a narrower set (say read-only) previously received
+			// transaction capability the first time it asked, without a prompt.
+			const autoGranted = missing.filter((capability) => capability === 'read');
+			capabilitiesNeedingApproval = missing.filter((capability) => capability !== 'read');
 			if (autoGranted.length > 0) {
 				await this.grantCapabilities(origin, autoGranted);
 			}

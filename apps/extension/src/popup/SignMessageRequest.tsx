@@ -1,4 +1,4 @@
-import { ClipboardList, Globe, Loader2, ShieldCheck, XCircle, Wallet, FileSignature } from 'lucide-react';
+import { AlertTriangle, ClipboardList, Globe, Loader2, ShieldCheck, XCircle, Wallet, FileSignature } from 'lucide-react';
 import type { FC } from 'react';
 import ActionButton from './components/ActionButton';
 import type { ApprovalDecision } from '~/types/approvals';
@@ -74,6 +74,8 @@ const SignMessageRequest: FC<SignMessageRequestProps> = ({
 	const formattedAddress = summariseAddress(accountAddress);
 	const networkLabel = NETWORK_LABELS[network];
 	const isBlockRequest = request.requestType === 'signBlock';
+	// Only block payloads are ever truncated; message signing has its own limit.
+	const isTruncated = request.requestType === 'signBlock' && request.truncated === true;
 	const title = isBlockRequest ? 'Sign block' : 'Sign message';
 	const subtitle = isBlockRequest
 		? `Review the block provided by ${originHost} before signing.`
@@ -154,6 +156,20 @@ const SignMessageRequest: FC<SignMessageRequestProps> = ({
 											</pre>
 										</div>
 									</div>
+									{isTruncated ? (
+										<div className="connection-approval-row connection-approval-row--stacked" role="alert">
+											<div className="connection-approval-row-label">
+												<AlertTriangle size={16} aria-hidden="true" />
+												<span>Payload is too large to display in full</span>
+											</div>
+											<div className="connection-approval-row-value">
+												<span className="connection-approval-secondary">
+													Only the beginning of this block is shown above. You would be signing content you cannot see —
+													reject unless you have another way to verify exactly what {originHost} is asking you to sign.
+												</span>
+											</div>
+										</div>
+									) : null}
 								</div>
 								<p className="connection-approval-footnote">
 									Signing allows this website to prove ownership of your wallet address. Never sign payloads you do not fully

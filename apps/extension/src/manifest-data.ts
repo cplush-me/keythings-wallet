@@ -30,6 +30,7 @@ const ManifestSchema = Schema.Struct({
 	),
 	web_accessible_resources: Schema.Array(
 		Schema.Struct({
+			use_dynamic_url: Schema.optional(Schema.Boolean),
 			resources: Schema.Array(Schema.String),
 			matches: Schema.Array(Schema.String)
 		})
@@ -57,7 +58,18 @@ export const manifestJson = Schema.decodeSync(ManifestSchema)({
 	side_panel: {
 		default_path: SIDE_PANEL_PAGE_PATH
 	},
-	// Permissive host permissions to allow any resolver/anchor endpoint
+	// TODO(network-allowlist): narrow these to the Keeta network hosts.
+	//
+	// The previous justification here — "so users can add any resolver/anchor
+	// endpoint" — is not backed by a feature: WalletSettingsSchema in
+	// lib/settings.ts has no endpoint field, and there is no UI to add one.
+	//
+	// The blocker is that the endpoint set is not statically knowable: the SDK
+	// resolves network hosts at runtime rather than exposing them as config, so
+	// they cannot be enumerated from this repo. Observed traffic is limited to
+	// *.keeta.com and api.coingecko.com, but narrowing on observation alone
+	// risks cutting the wallet off from mainnet. Narrow this once Keeta
+	// publishes an authoritative host list.
 	host_permissions: ['https://*/*', 'wss://*/*'],
 	content_scripts: [
 		{
@@ -99,6 +111,15 @@ export const manifestJson = Schema.decodeSync(ManifestSchema)({
 			// NOTE: validation.js is deliberately absent — Effect Schema's JIT uses
 			// the Function constructor, which violates the strict CSP on dApp pages.
 			// Validation stays in extension contexts only.
+			//
+			// use_dynamic_url is deliberately NOT set, and its absence is
+			// load-bearing rather than an oversight. Setting it would hide the
+			// extension id from pages, but measured against a real browser it
+			// breaks provider injection outright: the content script resolves this
+			// bundle through chrome.runtime.getURL, which does not return the
+			// rotating URL, so the script tag fails to load and window.keeta never
+			// appears on any site. Re-test with
+			// tests/e2e/dapp-provider-injection.spec.ts before trying again.
 			resources: [
 				'inpage-provider.js',
 				'inject-provider.js',
@@ -133,12 +154,18 @@ export const manifestJson = Schema.decodeSync(ManifestSchema)({
 		'128': 'icons/keythings-logo-padded.png'
 	},
 	content_security_policy: {
-		// connect-src allows https://* and wss://* so users can add arbitrary resolver/anchor endpoints
-		// without requiring CSP updates from the extension team. That breadth is why the directives
-		// below matter: base-uri and form-action stop injected markup from retargeting relative URLs
-		// or posting form data outward, and frame-ancestors stops any page embedding an extension page.
+		// connect-src is still broad for the reason documented on host_permissions
+		// above: the SDK resolves network hosts at runtime, so the allowlist is not
+		// knowable here. That breadth is exactly why the other directives matter —
+		// base-uri and form-action stop injected markup from retargeting relative
+		// URLs or posting data outward, and frame-ancestors stops any page
+		// embedding an extension page.
+		//
+		// img-src is 'self' and data: only. firebasestorage.googleapis.com was
+		// listed but referenced nowhere in the source, and a remote image host
+		// reachable from the popup is a tracking-pixel vector tied to wallet usage.
 		extension_pages:
-			"default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; img-src 'self' data: https://firebasestorage.googleapis.com; connect-src 'self' https://* wss://*; font-src 'self'; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+			"default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; img-src 'self' data:; connect-src 'self' https://* wss://*; font-src 'self'; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 	}
 });
 
