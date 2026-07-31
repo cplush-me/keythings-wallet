@@ -1278,17 +1278,18 @@ export const Conversation: React.FC<ConversationProps> = ({
 					}
 				}}
 			>
-				<DialogContent>
+				<DialogContent className="messenger-confirm-dialog">
 					<DialogHeader>
 						<DialogTitle>{t('messaging.confirm.title')}</DialogTitle>
 						<DialogDescription>{t('messaging.confirm.body')}</DialogDescription>
 					</DialogHeader>
 					{confirmTarget ? (
 						<div className="messenger-confirm-preview">
-							<div className="messenger-confirm-recipient font-mono text-xs text-muted">
+							<div className="messenger-confirm-preview-label">To</div>
+							<div className="messenger-confirm-recipient font-mono">
 								{`${confirmTarget.recipientAddress.slice(0, 12)}...${confirmTarget.recipientAddress.slice(-6)}`}
 							</div>
-							<div className="messenger-confirm-message text-sm">
+							<div className="messenger-confirm-message">
 								{confirmTarget.messageText}
 							</div>
 						</div>
