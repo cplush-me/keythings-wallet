@@ -57,6 +57,9 @@ declare module '@noble/ciphers/chacha.js' {
 }
 
 declare module '@noble/hashes/hkdf.js' {
+	// salt and info are optional per RFC 5869; the published types declare them
+	// as `Uint8Array | undefined`. This ambient shim is global, so narrowing them
+	// here would reject valid calls anywhere in the program.
 	export const hkdf: (
 		hash: (msg: Uint8Array) => Uint8Array,
 		ikm: Uint8Array,
