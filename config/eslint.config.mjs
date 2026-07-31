@@ -412,7 +412,6 @@ export default [
 		files: [
 			'apps/extension/src/lib/keeta-account-types.ts',
 			'apps/extension/src/lib/keeta-amount-utils.ts',
-			'apps/extension/src/lib/approved-accounts.ts',
 			'apps/extension/src/lib/blocked-accounts.ts',
 			'apps/extension/src/inpage/inpage-provider.ts'
 		],
