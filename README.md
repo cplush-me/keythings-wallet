@@ -29,6 +29,8 @@ A [Bun](https://bun.sh) workspace:
 | --- | --- |
 | `apps/extension` | The browser extension (Manifest V3, React 19, TypeScript, Vite, Effect TS). |
 | `apps/docs` | Documentation site (Next.js), deployed to [docs.keythings.xyz](https://docs.keythings.xyz). |
+| `apps/web` | Marketing site (Next.js), deployed to [keythings.xyz](https://keythings.xyz). `/docs` redirects to the documentation site. |
+| `packages/brand` | Brand tokens (colour, typography) and logo assets shared by the sites and the store artwork. |
 | `packages/wallet-core` | Platform-agnostic core library wrapping the KeetaNet SDK: accounts, transaction intents, amount formatting, and messaging crypto. |
 | `packages/extension-ui` | Shared UI primitives for the extension (Radix UI + Tailwind). |
 | `config/` | Shared build, lint, and test configuration. |

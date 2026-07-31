@@ -1,0 +1,24 @@
+{
+	"name": "@keythings/web",
+	"version": "1.0.0",
+	"private": true,
+	"scripts": {
+		"dev": "next dev --turbo -p 3001",
+		"build": "next build --turbo",
+		"start": "next start",
+		"lint": "eslint . --max-warnings 0"
+	},
+	"dependencies": {
+		"@keythings/brand": "workspace:*",
+		"lucide-react": "^1.27.0",
+		"next": "16.2.12",
+		"react": "19.2.8",
+		"react-dom": "19.2.8"
+	},
+	"devDependencies": {
+		"@tailwindcss/postcss": "^4.3.3",
+		"eslint": "^9.39.1",
+		"eslint-config-next": "16.2.12",
+		"tailwindcss": "^4.3.3"
+	}
+}
