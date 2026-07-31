@@ -14,12 +14,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/moww20/keythings-wallet-monorepo.git"
+    "url": "git+https://github.com/0xm0w/keythings-wallet-monorepo.git"
   },
   "bugs": {
-    "url": "https://github.com/moww20/keythings-wallet-monorepo/issues"
+    "url": "https://github.com/0xm0w/keythings-wallet-monorepo/issues"
   },
-  "homepage": "https://github.com/moww20/keythings-wallet-monorepo/tree/main/packages/wallet-core",
+  "homepage": "https://github.com/0xm0w/keythings-wallet-monorepo/tree/main/packages/wallet-core",
   "author": "Keythings / Keeta Team <info@keythings.xyz>",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -31,8 +31,15 @@
     }
   },
   "sideEffects": false,
+  "//files": "Explicit allowlist. Without it npm falls back to .gitignore, which ignores dist/ — so the published tarball contained no build output at all while main/module/types/exports every one pointed into dist/. src is included deliberately: this is a source-available package and it makes the shipped types debuggable.",
+  "files": [
+    "dist",
+    "src",
+    "LICENSE"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "prepublishOnly": "bun run build",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"

@@ -53,13 +53,11 @@ export default function TestingOverviewPage() {
           full breakdowns, code excerpts, and example findings:
         </p>
         <ul>
-          <li><Link href="/docs/testing/cryptographic">Cryptographic Security Testing</Link></li>
           <li><Link href="/docs/testing/fuzz-testing">Fuzz Testing</Link></li>
           <li><Link href="/docs/testing/ui-ux">UI/UX Security Testing</Link></li>
           <li><Link href="/docs/testing/advanced-security">Advanced Security Testing</Link></li>
           <li><Link href="/docs/testing/builder-transaction">Builder &amp; Transaction Security</Link></li>
-          <li><Link href="/docs/testing/session-secret-lifecycle">Session Secret Lifecycle Security</Link></li>
-          <li><Link href="/docs/testing/data-exfiltration">Data Exfiltration &amp; Non-Custodial Assurance</Link></li>
+          <li><Link href="/docs/testing/security-testing">Security Testing Overview</Link></li>
           <li><Link href="/docs/testing/security-report">Latest Security Report</Link></li>
         </ul>
 

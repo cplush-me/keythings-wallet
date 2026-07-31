@@ -509,9 +509,6 @@ export * from './intents/index.js';
 export * from './token/index.js';
 export * from './profile/index.js';
 
-// Messaging
-export * from './messaging/types.js';
-export * from './messaging/crypto.js';
 
 
 // General utilities

@@ -29,7 +29,7 @@ bun run check             # Run lint + typecheck
 
 bun run test              # Full test suite (unit, e2e, security, audit)
 bun run test:watch        # Watch mode for unit/integration tests
-bun vitest run tests/unit/store/keeta-store.test.ts
+bun vitest run --config ./config/vitest.config.ts tests/unit/lib/chain-error-messages.test.ts
 bun vitest run -t "should encrypt and decrypt mnemonic"
 bun run security:all      # All security tests
 
@@ -41,7 +41,7 @@ bun run clean:all         # Remove all generated files
 
 ### Formatting
 - **Indentation**: Tabs, not spaces
-- **Semicolons**: Never use (ASI)
+- **Semicolons**: Always terminate statements
 - **Trailing commas**: Never
 - **Quotes**: Single quotes
 - **Arrow functions**: Parentheses around parameters
@@ -55,8 +55,8 @@ bun run clean:all         # Remove all generated files
 - Use shared UI primitives from `@keythings/extension-ui`
 
 ```typescript
-import type { User, Session } from '~/lib/types';
-import { useUIStore } from '~/stores/ui-store';
+import type { TokenFieldType } from '~/types/token';
+import { showToast } from '~/lib/ui-store';
 import { Button, Input } from '@keythings/extension-ui';
 ```
 

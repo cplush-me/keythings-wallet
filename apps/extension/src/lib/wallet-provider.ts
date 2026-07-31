@@ -184,6 +184,8 @@ export type InpageToContentMessage =
 		params?: unknown[];
 	};
 
+export type ProviderEventName = 'accountsChanged' | 'chainChanged' | 'disconnect' | 'lockChanged';
+
 export type ContentToInpageMessage =
 	| {
 		target: typeof KEYTHINGS_INPAGE_BRIDGE_TARGET;
@@ -200,7 +202,7 @@ export type ContentToInpageMessage =
 	| {
 		target: typeof KEYTHINGS_INPAGE_BRIDGE_TARGET;
 		type: 'event';
-		event: 'accountsChanged' | 'chainChanged' | 'disconnect' | 'lockChanged';
+		event: ProviderEventName;
 		payload?: unknown;
 	};
 
@@ -219,18 +221,27 @@ export const InpageToContentMessageSchema = Schema.Union(
 	})
 );
 
+export const KeetaProviderStateSchema = Schema.Struct({
+	isConnected: Schema.Boolean,
+	isUnlocked: Schema.Boolean,
+	isLocked: Schema.Boolean,
+	chainId: Schema.String,
+	selectedAddress: Schema.NullOr(Schema.String),
+	network: Schema.Union(Schema.Literal('test'), Schema.Literal('main'))
+});
+
+export const ProviderEventNameSchema = Schema.Union(
+	Schema.Literal('accountsChanged'),
+	Schema.Literal('chainChanged'),
+	Schema.Literal('disconnect'),
+	Schema.Literal('lockChanged')
+);
+
 export const ContentToInpageMessageSchema = Schema.Union(
 	Schema.Struct({
 		target: Schema.Literal(KEYTHINGS_INPAGE_BRIDGE_TARGET),
 		type: Schema.Literal('state'),
-		state: Schema.Struct({
-			isConnected: Schema.Boolean,
-			isUnlocked: Schema.Boolean,
-			isLocked: Schema.Boolean,
-			chainId: Schema.String,
-			selectedAddress: Schema.NullOr(Schema.String),
-			network: Schema.Union(Schema.Literal('test'), Schema.Literal('main'))
-		})
+		state: KeetaProviderStateSchema
 	}),
 	Schema.Struct({
 		target: Schema.Literal(KEYTHINGS_INPAGE_BRIDGE_TARGET),
@@ -249,12 +260,40 @@ export const ContentToInpageMessageSchema = Schema.Union(
 	Schema.Struct({
 		target: Schema.Literal(KEYTHINGS_INPAGE_BRIDGE_TARGET),
 		type: Schema.Literal('event'),
-		event: Schema.Union(
-			Schema.Literal('accountsChanged'),
-			Schema.Literal('chainChanged'),
-			Schema.Literal('disconnect'),
-			Schema.Literal('lockChanged')
-		),
+		event: ProviderEventNameSchema,
+		payload: Schema.optional(Schema.Unknown)
+	})
+);
+
+/**
+ * Background → content-script pushes. These travel over chrome.runtime and are
+ * tagged with the content-script target, unlike ContentToInpageMessage which
+ * travels over window.postMessage and is tagged with the in-page target. The
+ * content script re-tags them before forwarding to the page.
+ */
+export type BackgroundToContentMessage =
+	| {
+		target: typeof KEYTHINGS_CONTENT_BRIDGE_TARGET;
+		type: 'state';
+		state: KeetaProviderState;
+	}
+	| {
+		target: typeof KEYTHINGS_CONTENT_BRIDGE_TARGET;
+		type: 'event';
+		event: ProviderEventName;
+		payload?: unknown;
+	};
+
+export const BackgroundToContentMessageSchema = Schema.Union(
+	Schema.Struct({
+		target: Schema.Literal(KEYTHINGS_CONTENT_BRIDGE_TARGET),
+		type: Schema.Literal('state'),
+		state: KeetaProviderStateSchema
+	}),
+	Schema.Struct({
+		target: Schema.Literal(KEYTHINGS_CONTENT_BRIDGE_TARGET),
+		type: Schema.Literal('event'),
+		event: ProviderEventNameSchema,
 		payload: Schema.optional(Schema.Unknown)
 	})
 );

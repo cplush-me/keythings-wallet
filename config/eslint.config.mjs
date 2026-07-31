@@ -90,11 +90,6 @@ const POPUP_BAN_PATTERN = {
 	message: 'Only popup code may import from popup/.'
 };
 
-const WIDGETS_BAN_PATTERN = {
-	group: ['~/widgets/*', '~/widgets/**', '**/widgets/*', '**/widgets/**'],
-	message: 'This layer must not import widgets/.'
-};
-
 const UI_KIT_BAN_PATTERN = {
 	group: ['@keythings/extension-ui', '@keythings/extension-ui/**'],
 	allowTypeImports: true,
@@ -579,7 +574,6 @@ export default [
 					paths: REACT_BAN_PATHS,
 					patterns: [
 						POPUP_BAN_PATTERN,
-						WIDGETS_BAN_PATTERN,
 						UI_KIT_BAN_PATTERN,
 						REACT_WORLD_LIB_BAN_PATTERN
 					]
@@ -588,12 +582,12 @@ export default [
 		}
 	},
 	{
-		// Layering: features never reach up into popup or widgets.
+		// Layering: features never reach up into popup.
 		files: ['apps/extension/src/features/**/*.{ts,tsx}'],
 		rules: {
 			'@typescript-eslint/no-restricted-imports': [
 				'error',
-				{ patterns: [POPUP_BAN_PATTERN, WIDGETS_BAN_PATTERN] }
+				{ patterns: [POPUP_BAN_PATTERN] }
 			]
 		}
 	},
@@ -616,7 +610,6 @@ export default [
 					paths: REACT_BAN_PATHS,
 					patterns: [
 						POPUP_BAN_PATTERN,
-						WIDGETS_BAN_PATTERN,
 						UI_KIT_BAN_PATTERN,
 						REACT_WORLD_LIB_BAN_PATTERN
 					]
@@ -625,11 +618,9 @@ export default [
 		}
 	},
 	{
-		// Nobody outside popup imports popup. entities/ is covered by the
-		// stricter block above and is deliberately not repeated here.
+		// Nobody outside popup imports popup.
 		files: [
 			'apps/extension/src/lib/**/*.{ts,tsx}',
-			'apps/extension/src/widgets/**/*.{ts,tsx}',
 			'apps/extension/src/shared/**/*.{ts,tsx}'
 		],
 		rules: {

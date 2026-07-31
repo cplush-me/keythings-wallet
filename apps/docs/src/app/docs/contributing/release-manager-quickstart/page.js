@@ -35,8 +35,8 @@ export default function ReleaseManagerQuickstartPage() {
             current practices.
           </li>
           <li>
-            Visit <a href="/docs/developer/architecture-decisions" className="text-accent-gradient hover:underline">Architecture Decisions</a> and skim recent ADRs for
-            any changes that impact the release.
+            Visit <a href="/docs/developer/architecture" className="text-accent-gradient hover:underline">Architecture</a> and skim for
+            any decisions that impact the release.
           </li>
           <li>
             Confirm that security-relevant changes (keys, storage, capability model, RPC surfaces) are covered by tests

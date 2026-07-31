@@ -575,13 +575,13 @@ const AppContent: React.FC = () => {
 		}
 	};
 
-	// TEMPORARY: Disabled auto-reject to debug connection issues
-	// Auto-reject connection when no account is available AND session is locked
-	// useEffect(() => {
-	//   if (pendingApproval && !account && isSessionLocked) {
-	//     handleApprovalDecision('reject');
-	//   }
-	// }, [pendingApproval, account, isSessionLocked, handleApprovalDecision]);
+	// A pending approval is deliberately left alive while the session is locked
+	// or has no account. The render priorities below already route those states
+	// to the unlock screen and the login journey respectively, so the user can
+	// resolve the request; auto-rejecting here would cancel a connection the
+	// moment a locked wallet received it. Approving still requires the popup and
+	// therefore the password, so an unresolved request is not a bypass — it
+	// expires with the dApp's own bridge timeout.
 
 	if (!isSessionInitialized) {
 		return (

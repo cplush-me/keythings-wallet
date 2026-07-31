@@ -33,7 +33,7 @@ Files are organized by domain/function. Key areas include:
 - `use-*.ts` files — Custom hooks for fees, balances, tokens, etc.
 
 ### Validation & Input
-- `input-validation.ts` — Zod schemas for all input validation
+- `input-validation.ts` — Effect Schema definitions for all input validation
 - `validation/` — Domain-specific validators
 
 ### Infrastructure
@@ -44,6 +44,6 @@ Files are organized by domain/function. Key areas include:
 
 ## Guidelines
 
-- Use **Zod** for all input/data validation (see `input-validation.ts`)
+- Use **Effect Schema** for all input/data validation (see `input-validation.ts`)
 - Never log secrets — use `secureLogger` from `secure-logger.ts`
 - Follow existing patterns when adding new utilities
