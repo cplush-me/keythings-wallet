@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 
 import { normaliseCapabilityTokens } from '../../../apps/extension/src/inpage/capability-token-utils';
-import { getTokenPermissionSummary } from '../../../apps/extension/src/lib/token-permissions';
+import { getTokenPermissionSummary } from '../../../apps/extension/src/features/tokens/model/token-permissions';
 import { loadWallets } from '../../../apps/extension/src/lib/wallet-store';
 
 interface TestResult {

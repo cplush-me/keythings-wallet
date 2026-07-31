@@ -4,7 +4,7 @@ import {
 	encryptMessagingCachePayload,
 	isMessagingCacheEnvelope,
 	readMessagingCachePayload
-} from '~/lib/messaging-cache-crypto';
+} from '~/features/messaging/model/messaging-cache-crypto';
 
 type StorageMap = Map<string, unknown>;
 

@@ -1,7 +1,8 @@
 import { Globe, Loader2, ShieldCheck, XCircle, Wallet, Send, Info, CreditCard } from 'lucide-react';
 import type { FC } from 'react';
 import { useEffect, useMemo, useState } from 'react';
-import { useTokenService, processTokenMetadata, type TokenFieldType } from '~/lib/token-service';
+import { useTokenService } from '~/lib/use-token-service';
+import { processTokenMetadata, type TokenFieldType } from '~/lib/token-service';
 import { formatTokenAmountWithCommas } from '~/lib/keeta-amount-utils';
 import ActionButton from './components/ActionButton';
 import type { ApprovalDecision } from '~/types/approvals';

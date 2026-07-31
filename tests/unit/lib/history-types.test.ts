@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeHistoryTimestamp, safeParseHistoryRecord } from '~/lib/history-types';
+import { normalizeHistoryTimestamp, safeParseHistoryRecord } from '~/features/history/model/history-types';
 
 describe('safeParseHistoryRecord', () => {
 	it('accepts valid records and strips unknown fields', () => {

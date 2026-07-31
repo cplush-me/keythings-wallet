@@ -1,7 +1,7 @@
 import type * as KeetaNet from '~/lib/platform/keetanet-client';
-import type { TokenAddress } from './keeta-account-types';
+import type { TokenAddress } from '~/lib/keeta-account-types';
 import { Schema, Either } from 'effect';
-import { normalizeAccountPublicKey } from './public-key-utils';
+import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
 
 export type TokenPermissionSummary = {
 	hasPermissions: boolean;

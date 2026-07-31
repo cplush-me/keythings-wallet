@@ -532,3 +532,50 @@ video.keeta-avatar {
 .import-button-container {
   margin-top: 2px;
 }
+/* ── Unlock view: align with the rest of the popup ──────────────────────────
+   The journey navbar's back control should read as plain text with an arrow,
+   matching .popup-back-button and the muted title opposite it — not as a
+   filled pill. */
+.journey-navbar .journey-back-button {
+  background: none !important;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.journey-navbar .journey-back-button:hover {
+  background: none !important;
+  color: var(--text);
+}
+
+/* The wallet selector borrows the Send form's grouped card so both pages read
+   the same way: a bordered card holding a labelled row. */
+.journey-wallet-card {
+  width: 100%;
+}
+
+.journey-wallet-select {
+  /* Squared-off like the Send inputs; the pill shape came from the contacts
+     page and sat oddly inside a card. */
+  border-radius: var(--radius-md, 12px);
+  height: auto;
+  min-height: 48px;
+  padding-top: var(--spacing-xs);
+  padding-bottom: var(--spacing-xs);
+}
+
+/* This view has no bottom navbar, so a bottom-anchored sheet reads as detached.
+   Center it and round every corner instead. */
+.send-contacts-menu-backdrop--centered {
+  align-items: center;
+  padding: var(--spacing-md);
+}
+
+.send-contacts-menu--centered {
+  border-radius: 16px;
+  border-bottom: 1px solid var(--glass-border);
+  max-height: 60vh;
+  animation: fadeIn 0.2s ease-out;
+}

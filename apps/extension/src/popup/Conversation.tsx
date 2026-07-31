@@ -35,9 +35,9 @@ import {
 	MessageListResponseSchema,
 	MutationResponseSchema,
 	HIDDEN_MESSAGE_MARKER
-} from '../lib/messaging-runtime';
+} from '~/features/messaging/model/messaging-runtime';
 import { createP2PMemo, ENCRYPTED_MEMO_MAX_PLAINTEXT, PLAINTEXT_MEMO_MAX_LENGTH } from '../lib/p2p-memo';
-import { isEncryptedMemo } from '../lib/messaging-crypto';
+import { isEncryptedMemo } from '~/features/messaging/model/messaging-crypto';
 import { getWalletSettings } from '../lib/settings';
 
 
@@ -1278,17 +1278,18 @@ export const Conversation: React.FC<ConversationProps> = ({
 					}
 				}}
 			>
-				<DialogContent>
+				<DialogContent className="messenger-confirm-dialog">
 					<DialogHeader>
 						<DialogTitle>{t('messaging.confirm.title')}</DialogTitle>
 						<DialogDescription>{t('messaging.confirm.body')}</DialogDescription>
 					</DialogHeader>
 					{confirmTarget ? (
 						<div className="messenger-confirm-preview">
-							<div className="messenger-confirm-recipient font-mono text-xs text-muted">
+							<div className="messenger-confirm-preview-label">To</div>
+							<div className="messenger-confirm-recipient font-mono">
 								{`${confirmTarget.recipientAddress.slice(0, 12)}...${confirmTarget.recipientAddress.slice(-6)}`}
 							</div>
-							<div className="messenger-confirm-message text-sm">
+							<div className="messenger-confirm-message">
 								{confirmTarget.messageText}
 							</div>
 						</div>

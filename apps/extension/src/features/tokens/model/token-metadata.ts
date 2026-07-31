@@ -1,9 +1,9 @@
 import type * as KeetaNet from '~/lib/platform/keetanet-client';
 import { assertCanUpdateTokenInfo } from './token-permissions';
-import { assertSignerAccount, type TokenAddress } from './keeta-account-types';
+import { assertSignerAccount, type TokenAddress } from '~/lib/keeta-account-types';
 import { extractPublishIdentifier } from './token-access-control';
 import { readAccountDefaultPermission } from '@keetanetwork/wallet-core';
-import { secureLogger } from './secure-logger';
+import { secureLogger } from '~/lib/secure-logger';
 import {
 	applyBuilderPlan,
 	buildTokenUpdateInfoBundle,

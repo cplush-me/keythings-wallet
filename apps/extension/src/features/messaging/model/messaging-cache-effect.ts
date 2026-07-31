@@ -1,5 +1,5 @@
 import { Context, Data, Effect, Layer } from 'effect';
-import type { ConversationCacheDB, MessageCacheDB } from './db';
+import type { ConversationCacheDB, MessageCacheDB } from '~/lib/db';
 import {
 	clearMessagingCache,
 	enforceMessagingCacheRetention,

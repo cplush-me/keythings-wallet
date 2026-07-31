@@ -5,7 +5,7 @@ import type { TokenMetadata } from '~/lib/keeta-provider';
 import type { TokenInfo, TokenRow, TokenFieldType } from '~/types/token';
 
 import { useTokenBalance, useTokenBalancesQuery } from '~/lib/use-token-balance';
-import { tokenSnapshotKey } from '~/lib/token-snapshot-key';
+import { tokenSnapshotKey } from '~/features/tokens/model/token-snapshot-key';
 import { useInboxUnreadCount } from '~/lib/use-inbox-unread';
 import Storage from './Storage';
 import { Button, Switch, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@keythings/extension-ui';
@@ -67,7 +67,8 @@ import {
 } from '~/lib/keeta-amount-utils';
 import { getCryptoIconUrl } from './lib/assets';
 import { getDefaultResolverTokens } from '~/lib/resolvers';
-import { useTokenService, processTokenMetadata } from '~/lib/token-service';
+import { useTokenService } from '~/lib/use-token-service';
+import { processTokenMetadata } from '~/lib/token-service';
 import type { NormalizedBalance } from '~/lib/keeta-provider';
 import { copyTextToClipboardSecure } from '~/lib/clipboard';
 import { secureLogger } from '~/lib/secure-logger';

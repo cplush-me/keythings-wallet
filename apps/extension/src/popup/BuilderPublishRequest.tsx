@@ -10,7 +10,8 @@ import type {
 	BuilderTransferSummary,
 	PendingBuilderPublishRequest
 } from '~/types/dapp-requests';
-import { processTokenMetadata, useTokenService } from '~/lib/token-service';
+import { useTokenService } from '~/lib/use-token-service';
+import { processTokenMetadata } from '~/lib/token-service';
 import type { TokenMetadata } from '~/lib/keeta-provider';
 import { getTokenIconFromMetadata, formatTokenAmountWithCommas } from '~/lib/keeta-amount-utils';
 import { secureLogger } from '~/lib/secure-logger';

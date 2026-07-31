@@ -22,7 +22,7 @@ import { getProfileInfo, updateProfile, calculateAvatarBudget, type ProfileInfo 
 import { convertImageSmart, getIconUrlFromResult } from '~/lib/image-to-svg';
 import { sendRuntimeMessage } from '~/lib/runtime-messaging';
 import { parseSeedResponse } from '~/lib/seed-validation';
-import { ed25519SeedToX25519Public } from '~/lib/messaging-crypto';
+import { ed25519SeedToX25519Public } from '~/features/messaging/model/messaging-crypto';
 import { bytesToBase64 } from '@keetanetwork/wallet-core';
 
 type EditProfileProps = {

@@ -7,7 +7,7 @@ import {
 	buildHistoryUnseenScopeKey,
 	defaultHistoryUnseenState,
 	type HistoryUnseenState
-} from './history-unseen';
+} from '~/features/history/model/history-unseen';
 import { secureLogger } from './secure-logger';
 import { effectQueryFn, runUiEffect } from './query-effect';
 import { queryKeys } from './query-keys';

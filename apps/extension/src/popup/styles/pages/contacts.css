@@ -1091,6 +1091,9 @@
   border-radius: 999px;
   border: 1px solid var(--input-border);
   background: var(--input-bg);
+  /* Buttons do not inherit colour, so without this the selected value fell
+     back to the UA default and was unreadable on the dark control. */
+  color: var(--text);
   min-height: 40px;
   height: 40px;
   box-sizing: border-box;
@@ -1164,6 +1167,7 @@
 }
 
 .add-contact-network-select-label {
+  color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

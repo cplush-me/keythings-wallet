@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createTokenWithMetadata } from '~/lib/token-creation';
+import { createTokenWithMetadata } from '~/features/tokens/model/token-creation';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import type { UserClient } from '@keetanetwork/keetanet-client';
 

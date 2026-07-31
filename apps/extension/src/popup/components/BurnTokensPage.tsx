@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Flame, Loader2 } from 'lucide-react';
 import { Button, Input } from '@keythings/extension-ui';
 import ActionButton from './ActionButton';
-import { formatSupplyAmount } from '~/lib/token-supply';
+import { formatSupplyAmount } from '~/features/tokens/model/token-supply';
 import { parseDecimalStringToBigInt } from '~/lib/keeta-amount-utils';
 import type { TokenFieldType } from '~/types/token';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';

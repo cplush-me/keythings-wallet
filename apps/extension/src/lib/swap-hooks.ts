@@ -7,7 +7,7 @@ import { queryKeys } from '~/lib/query-keys';
 import { secureLogger } from '~/lib/secure-logger';
 import { getResolvers, type ResolverRecord } from '~/lib/resolvers';
 import { getWalletSettings } from '~/lib/settings';
-import { createFxClient, asFxToken } from '~/lib/swap-utils';
+import { createFxClient, asFxToken } from '~/features/swap/model/swap-utils';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types

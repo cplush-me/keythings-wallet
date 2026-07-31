@@ -36,7 +36,7 @@ import { useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
 import { getWalletSettings } from '~/lib/settings';
 import { useTokenOperationFeeQuote } from '~/lib/use-token-operation-fee-quote';
-import { createOptimisticHistoryEntry, OPERATION_TYPES } from '~/lib/optimistic-history';
+import { createOptimisticHistoryEntry, OPERATION_TYPES } from '~/features/history/model/optimistic-history';
 import type { HistoryEntryDB } from '~/lib/db';
 
 // Use provider unlock to ensure client/account are restored correctly
@@ -50,7 +50,8 @@ import {
 	getTokenIconFromMetadata,
 	parseDecimalStringToBigInt
 } from '~/lib/keeta-amount-utils';
-import { useTokenService, processTokenMetadata, useBaseTokenInfo } from '~/lib/token-service';
+import { useTokenService, useBaseTokenInfo } from '~/lib/use-token-service';
+import { processTokenMetadata } from '~/lib/token-service';
 import type { TokenFieldType, TokenRow } from '~/types/token';
 import { getActiveWalletName } from '~/lib/wallet-info';
 import { getContacts, type ContactRecord } from '~/features/contacts/model';

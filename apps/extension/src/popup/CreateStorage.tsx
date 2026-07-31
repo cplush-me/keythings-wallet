@@ -6,13 +6,13 @@ import { PremiumCheckbox } from './components/PremiumCheckbox';
 import { useUserClient } from '~/lib/use-user-client';
 import { useMountedRef } from '~/lib/use-mounted-ref';
 import { sanitizeAndReportInput } from '~/lib/ui-security';
-import { createStorageAccount, estimateCreateStorageFee } from '~/lib/storage-creation';
+import { createStorageAccount, estimateStorageCreationFee } from '~/features/storage/model/storage-creation';
 import { useQueryClient } from '@tanstack/react-query';
 import { invalidateStorageAccountsQueries } from '~/lib/use-storage-accounts';
 import { invalidateTokenBalancesQueries } from '~/lib/use-token-balance';
 import { secureLogger } from '~/lib/secure-logger';
 import { formatTokenAmountWithCommas } from '~/lib/keeta-amount-utils';
-import { useBaseTokenInfo } from '~/lib/token-service';
+import { useBaseTokenInfo } from '~/lib/use-token-service';
 import { showToast } from '~/lib/ui-store';
 import ActionButton from './components/ActionButton';
 import { PopupPageHeader } from './components/PopupPageHeader';
@@ -184,8 +184,7 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 				const { name, description, metadata, permissions } = validationResult.right;
 				const hasPublicAccess = permissions.includes('ACCESS');
 				const effectivePermissions: readonly StoragePermission[] = hasPublicAccess ? permissions : [];
-				const storageAddress = await createStorageAccount({
-					client,
+				const storageAddress = await createStorageAccount(client, {
 					name,
 					description: description ?? '',
 					metadata: metadata ?? '',
@@ -238,8 +237,7 @@ const CreateStorage: React.FC<CreateStorageProps> = ({ onBack, onCreated, onFoot
 			setFeeLoading(true);
 			try {
 				// Estimate based on current form
-				const estimated = await estimateCreateStorageFee({
-					client,
+				const estimated = await estimateStorageCreationFee(client, {
 					name: formState.name,
 					description: formState.description,
 					metadata: formState.metadata,

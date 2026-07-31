@@ -12,7 +12,7 @@ import {
 	setCreateTokenResult,
 	clearCreateTokenMessages,
 	type CreateTokenFormStore
-} from '~/lib/create-token-form-store';
+} from '~/features/tokens/model/create-token-form-store';
 
 describe('create-token-form-store', () => {
 	let store: CreateTokenFormStore;
