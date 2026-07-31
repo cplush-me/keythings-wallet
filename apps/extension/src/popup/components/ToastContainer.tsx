@@ -3,11 +3,18 @@
  *
  * Place this component once at the root of your app (e.g., in App.tsx)
  * to display toast notifications managed via showToast/dismissToast.
+ *
+ * Each toast row is a collapsible grid shell (see ToastContainer.css) so
+ * the stack reflows smoothly when a toast leaves; entry animation comes
+ * from @starting-style, so no enter class is needed.
  */
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-react';
 import { useUIStore, dismissToast, type Toast, type ToastType } from '~/lib/ui-store';
 import './ToastContainer.css';
+
+/** Keep in sync with the .toast-shell transition duration in ToastContainer.css */
+const EXIT_ANIMATION_MS = 240;
 
 const TOAST_ICONS: Record<ToastType, React.ReactNode> = {
 	success: <CheckCircle2 size={18} className="toast-icon toast-icon-success" />,
@@ -29,7 +36,7 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
 		setIsExiting(true);
 		setTimeout(() => {
 			onDismiss(toast.id);
-		}, 200); // Match CSS animation duration
+		}, EXIT_ANIMATION_MS);
 	};
 
 	// Auto-dismiss when duration expires (animation handled here)
@@ -40,7 +47,7 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
 
 		const exitTimer = setTimeout(() => {
 			setIsExiting(true);
-		}, toast.duration - 200);
+		}, Math.max(0, toast.duration - EXIT_ANIMATION_MS));
 
 		return () => {
 			clearTimeout(exitTimer);
@@ -48,21 +55,25 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
 	}, [toast.duration]);
 
 	return (
-		<div
-			className={`toast-item toast-${toast.type} ${isExiting ? 'toast-exit' : 'toast-enter'}`}
-			role="alert"
-			aria-live="polite"
-		>
-			{TOAST_ICONS[toast.type]}
-			<span className="toast-message">{toast.message}</span>
-			<button
-				type="button"
-				className="toast-dismiss"
-				onClick={handleDismiss}
-				aria-label="Dismiss notification"
-			>
-				<X size={14} />
-			</button>
+		<div className={`toast-shell${isExiting ? ' toast-exit' : ''}`}>
+			<div className="toast-clip">
+				<div
+					className={`toast-item toast-${toast.type}`}
+					role="alert"
+					aria-live="polite"
+				>
+					{TOAST_ICONS[toast.type]}
+					<span className="toast-message">{toast.message}</span>
+					<button
+						type="button"
+						className="toast-dismiss"
+						onClick={handleDismiss}
+						aria-label="Dismiss notification"
+					>
+						<X size={14} />
+					</button>
+				</div>
+			</div>
 		</div>
 	);
 }

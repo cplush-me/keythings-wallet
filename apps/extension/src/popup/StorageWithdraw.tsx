@@ -20,7 +20,8 @@ import { showToast } from '~/lib/ui-store';
 import { normalizeDefaultPermission } from '../lib/permissions-utils';
 import { readAccountDefaultPermission } from '@keetanetwork/wallet-core';
 
-import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL, getCryptoIconUrl } from './lib/assets';
+import { getCryptoIconUrl } from './lib/assets';
+import TransactionOverlay from './components/TransactionOverlay';
 const SHORT_WAIT_TIME = 1500; // Time in ms to show processing state for better UX
 
 
@@ -98,7 +99,6 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 	const [step, setStep] = useState<'form' | 'review' | 'processing' | 'result'>('form');
 	const [withdrawErrors, setWithdrawErrors] = useState<{ tokenAddress?: string; recipient?: string; amount?: string; form?: string }>({});
 	const [withdrawing, setWithdrawing] = useState(false);
-	const [processingVideoError, setProcessingVideoError] = useState(false);
 	const [tokenSelectorOpen, setTokenSelectorOpen] = useState(false);
 	const [contactsMenuOpen, setContactsMenuOpen] = useState(false);
 
@@ -518,54 +518,29 @@ export const StorageWithdraw: React.FC<StorageWithdrawProps> = ({ storageAddress
 				)}
 
 				{step === 'processing' ? (
-					<div className="send-processing" role="status" aria-live="polite">
-						<div className="send-processing-content">
-							<div className="send-processing-visual">
-								{processingVideoError ? (
-									<div className="send-processing-fallback" role="img" aria-label="Keeta avatar">
-										KEETA
-									</div>
-								) : (
-									<video
-										className="send-processing-video"
-										autoPlay
-										loop
-										muted
-										playsInline
-										onError={() => setProcessingVideoError(true)}
-										onLoadedData={() => setProcessingVideoError(false)}
-									>
-										<source src={PROCESSING_AVATAR_URL} type="video/mp4" />
-										Your browser does not support the video tag.
-									</video>
-								)}
-							</div>
-							<h2 className="send-processing-title">Processing Transaction</h2>
-							<p className="send-processing-description">
-								Please wait while your transaction is being processed...
-							</p>
-						</div>
-					</div>
+					<TransactionOverlay
+						status="processing"
+						title="Processing Transaction"
+						description="Please wait while your transaction is being processed..."
+					/>
 				) : step === 'result' ? (
-					<div className="send-result" role="status" aria-live="polite">
-						<div className="send-result-content">
-							<div className="send-result-icon">
-								<CheckCircle2 size={48} />
-							</div>
-							<h2 className="send-result-title">Transaction Complete</h2>
-							<p className="send-result-description">Your withdrawal was successful.</p>
-							<div className="mt-8 w-full max-w-xs mx-auto">
-								<Button
-									type="button"
-									variant="primary"
-									className="w-full"
-									onClick={onBack}
-								>
-									Close
-								</Button>
-							</div>
+					<TransactionOverlay
+						status="success"
+						title="Transaction Complete"
+						description="Your withdrawal was successful."
+						autoDismissMs={0}
+					>
+						<div className="mt-8 w-full max-w-xs mx-auto">
+							<Button
+								type="button"
+								variant="primary"
+								className="w-full"
+								onClick={onBack}
+							>
+								Close
+							</Button>
 						</div>
-					</div>
+					</TransactionOverlay>
 				) : step === 'form' ? (
 					<>
 						{/* From Section */}

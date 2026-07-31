@@ -20,6 +20,7 @@
    COMPONENTS - Reusable UI component styles
    ========================================================================== */
 @import './styles/components/action-footer.css';
+@import './styles/components/animated-logo.css';
 @import './styles/components/animations.css';
 @import './styles/components/avatars.css';
 @import './styles/components/banners.css';
@@ -37,6 +38,7 @@
 @import './styles/components/sections.css';
 @import './styles/components/tables.css';
 @import './styles/components/token-badges.css';
+@import './styles/components/transaction-overlay.css';
 @import './styles/components/utilities.css';
 @import './styles/components/PopupShellAction.css';
 @import './styles/components/PopupPageHeader.css';
