@@ -18,14 +18,13 @@ import {
 	DialogTitle,
 	DropdownMenu,
 	DropdownMenuContent,
-	DropdownMenuGroup,
 	DropdownMenuItem,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 	IconButton,
 	Input
 } from '@keythings/extension-ui';
-import { Send, Check, CheckCheck, X, RefreshCw, PanelRight, Minimize2, Loader2, Lock, LockOpen, MessageSquare, AlertCircle, ChevronDown, Trash2, Copy, Pin, PinOff, Eye, EyeOff, Quote } from 'lucide-react';
+import { Send, Check, CheckCheck, X, RefreshCw, PanelRight, Minimize2, Loader2, Lock, LockOpen, MessageSquare, AlertCircle, ChevronDown, Trash2, Copy, Pin, PinOff, Eye, EyeOff } from 'lucide-react';
 import { KeetaNet } from '../lib/platform/keetanet-client';
 import { useContactProfile } from '../lib/profile-cache';
 import { secureLogger } from '../lib/secure-logger';
@@ -47,13 +46,6 @@ const normaliseAddress = (value: string): string => {
 	if (clean.startsWith('0x')) clean = clean.slice(2);
 	return (clean);
 };
-
-const EMOJI_OPTIONS = [
-	{ value: '\u{1F44D}', labelKey: 'messaging.emoji.thumbsUp' },
-	{ value: '\u2764\uFE0F', labelKey: 'messaging.emoji.heart' },
-	{ value: '\u{1F602}', labelKey: 'messaging.emoji.laugh' },
-	{ value: '\u{1F389}', labelKey: 'messaging.emoji.party' }
-] as const;
 
 const REPLAY_WINDOW_MS = 300_000;
 
@@ -274,7 +266,6 @@ export const Conversation: React.FC<ConversationProps> = ({
 	const [sending, setSending] = useState(false);
 	const [contextMenuId, setContextMenuId] = useState<string | null>(null);
 	const [deleteTarget, setDeleteTarget] = useState<MessageCacheDB | null>(null);
-	const [replyTargetId, setReplyTargetId] = useState<string | null>(null);
 	const [isRefreshing, setIsRefreshing] = useState(false);
 	const [isLoadingMessages, setIsLoadingMessages] = useState(true);
 	const [showScrollButton, setShowScrollButton] = useState(false);
@@ -316,7 +307,6 @@ export const Conversation: React.FC<ConversationProps> = ({
 	const [confirmTarget, setConfirmTarget] = useState<{
 		messageText: string;
 		recipientAddress: string;
-		replyToHash?: string;
 	} | null>(null);
 	const [confirmPassword, setConfirmPassword] = useState('');
 	const [confirmError, setConfirmError] = useState<string | null>(null);
@@ -373,16 +363,6 @@ export const Conversation: React.FC<ConversationProps> = ({
 		}
 	}, [messagingEnabled, normalizedAddress]);
 
-	const messageById = useMemo(() => {
-		const map = new Map<string, MessageCacheDB>();
-		for (const msg of mergedMessages) {
-			map.set(msg.txHash, msg);
-		}
-		return map;
-	}, [mergedMessages]);
-
-	const replyTarget = replyTargetId ? messageById.get(replyTargetId) ?? null : null;
-
 	const pinnedMessage = useMemo(() => {
 		let pinned: MessageCacheDB | null = null;
 		for (const msg of mergedMessages) {
@@ -395,20 +375,6 @@ export const Conversation: React.FC<ConversationProps> = ({
 		}
 		return pinned;
 	}, [mergedMessages]);
-
-	const resolveReplySnippet = useCallback((replyTo?: string): string | null => {
-		if (!replyTo) {
-			return null;
-		}
-		const target = messageById.get(replyTo);
-		if (!target) {
-			return t('messaging.replying.unavailable');
-		}
-		if (isMessageHidden(target)) {
-			return t('messaging.replying.hidden');
-		}
-		return target.content;
-	}, [messageById, t]);
 
 	const getDisplayContent = useCallback((message: MessageCacheDB): string => {
 		if (isMessageHidden(message)) {
@@ -463,27 +429,6 @@ export const Conversation: React.FC<ConversationProps> = ({
 			updateMessageState(message.txHash, { isHidden: nextHidden });
 		} catch {
 			// Ignore hide failures to keep UI responsive.
-		}
-	}, [updateMessageState]);
-
-	const handleSetReaction = useCallback(async (message: MessageCacheDB, reaction: string | null) => {
-		if (message.isOwn || isPendingTxHash(message.txHash)) {
-			return;
-		}
-		const nextReaction = reaction && message.reaction === reaction ? null : reaction;
-		try {
-			const response = await sendRuntimeMessage({
-				type: 'MESSAGE_SET_REACTION',
-				txHash: message.txHash,
-				reaction: nextReaction
-			});
-			const parsed = Schema.validateEither(MutationResponseSchema)(response);
-			if (Either.isLeft(parsed) || !parsed.right.ok) {
-				return;
-			}
-			updateMessageState(message.txHash, { reaction: nextReaction });
-		} catch {
-			// Ignore reaction failures to keep UI responsive.
 		}
 	}, [updateMessageState]);
 
@@ -623,7 +568,6 @@ export const Conversation: React.FC<ConversationProps> = ({
 	useEffect(() => {
 		setContextMenuId(null);
 		setDeleteTarget(null);
-		setReplyTargetId(null);
 		setOptimisticMessages([]);
 	}, [address]);
 
@@ -687,7 +631,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 	 * Validate the composer, or explain the refusal. Publishing is separate so
 	 * the confirmation dialog can run between the two when auto-send is off.
 	 */
-	const validateOutgoingMessage = (): { messageText: string; recipientAddress: string; replyToHash?: string } | null => {
+	const validateOutgoingMessage = (): { messageText: string; recipientAddress: string } | null => {
 		setSendError(null);
 
 		if (!inputText.trim() || !normalizedAddress) {
@@ -699,7 +643,6 @@ export const Conversation: React.FC<ConversationProps> = ({
 		}
 
 		const messageText = inputText.trim();
-		const replyToHash = replyTargetId && !isPendingTxHash(replyTargetId) ? replyTargetId : undefined;
 
 		const recipientValidation = Schema.validateEither(KeetaAddressSchema)(normalizedAddress);
 		if (Either.isLeft(recipientValidation)) {
@@ -714,7 +657,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 			return (null);
 		}
 
-		return ({ messageText, recipientAddress: recipientValidation.right, replyToHash });
+		return ({ messageText, recipientAddress: recipientValidation.right });
 	};
 
 	const handleSend = () => {
@@ -737,13 +680,13 @@ export const Conversation: React.FC<ConversationProps> = ({
 		setConfirmTarget(prepared);
 	};
 
-	const performSend = async (prepared: { messageText: string; recipientAddress: string; replyToHash?: string }) => {
+	const performSend = async (prepared: { messageText: string; recipientAddress: string }) => {
 		if (!client || !account) {
 			setSendError(t('messaging.composer.walletLocked'));
 			return;
 		}
 
-		const { messageText, recipientAddress, replyToHash } = prepared;
+		const { messageText, recipientAddress } = prepared;
 		const timestamp = Date.now();
 		const senderAddress = normaliseAddress(account.publicKeyString?.toString() || '');
 
@@ -758,7 +701,6 @@ export const Conversation: React.FC<ConversationProps> = ({
 			senderAddress,
 			content: messageText,
 			timestamp,
-			replyTo: replyToHash,
 			isOwn: true,
 			status: 'sending',
 			isEncrypted
@@ -772,7 +714,6 @@ export const Conversation: React.FC<ConversationProps> = ({
 					participantAddress: normalizedAddress,
 					content: messageText,
 					timestamp,
-					replyTo: replyToHash,
 					status,
 					isEncrypted
 				});
@@ -888,17 +829,6 @@ export const Conversation: React.FC<ConversationProps> = ({
 	const handleContextMenuOpen = useCallback((event: React.MouseEvent, message: MessageCacheDB) => {
 		event.preventDefault();
 		setContextMenuId(message.txHash);
-	}, []);
-
-	const handleQuoteReply = useCallback((message: MessageCacheDB) => {
-		if (message.isOwn) {
-			return;
-		}
-		if (isPendingTxHash(message.txHash)) {
-			return;
-		}
-		setReplyTargetId(message.txHash);
-		setContextMenuId(null);
 	}, []);
 
 	const handleRetry = useCallback(async (message: MessageCacheDB) => {
@@ -1055,15 +985,12 @@ export const Conversation: React.FC<ConversationProps> = ({
 					</div>
 				) : null}
 				{mergedMessages.map((msg, idx) => {
-					const replySnippet = resolveReplySnippet(msg.replyTo);
 					const displayContent = getDisplayContent(msg);
 					const isPinned = Boolean(msg.pinnedAt);
 					const isPending = isPendingTxHash(msg.txHash);
 					const isHiddenMessage = isMessageHidden(msg);
 					const canDelete = msg.isOwn && !isPending;
-					const canQuote = !msg.isOwn && !isPending;
 					const canCopy = !isHiddenMessage;
-					const canReact = !msg.isOwn && !isPending;
 					const prevMsg = mergedMessages[idx - 1];
 					const showDateSeparator = !prevMsg || !isSameDay(new Date(prevMsg.timestamp), new Date(msg.timestamp));
 					const isFailed = msg.status === 'failed';
@@ -1095,21 +1022,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 											className={`messenger-bubble ${msg.isOwn ? 'messenger-bubble-me' : 'messenger-bubble-them'} ${getBubbleRounding(idx)}`}
 											title={new Date(msg.timestamp).toLocaleString()}
 										>
-											{replySnippet ? (
-												<div className="messenger-reply-snippet">
-													<span className="messenger-reply-label">{t('messaging.replying.label')}</span>
-													<span className="messenger-reply-text">{replySnippet}</span>
-												</div>
-											) : null}
 											<div className={isHiddenMessage ? 'messenger-bubble-hidden' : undefined}>{displayContent}</div>
-											{msg.reaction ? (
-												<div
-													className="messenger-bubble-reaction"
-													aria-label={t('messaging.reaction.label')}
-												>
-													{msg.reaction}
-												</div>
-											) : null}
 											{/* Status row with timestamp, encryption, and delivery status */}
 											<div className="messenger-bubble-status-row">
 												<span className="messenger-bubble-time">{formatTime(msg.timestamp)}</span>
@@ -1186,40 +1099,6 @@ export const Conversation: React.FC<ConversationProps> = ({
 										</>
 									) : (
 										<>
-											{canReact ? (
-												<>
-													<DropdownMenuGroup
-														className="messenger-context-reaction-row"
-														aria-label={t('messaging.context.react')}
-													>
-														{EMOJI_OPTIONS.map((option) => (
-															<DropdownMenuItem
-																key={option.value}
-																className="messenger-context-item messenger-context-item--emoji"
-																onSelect={() => {
-																	setContextMenuId(null);
-																	void handleSetReaction(msg, option.value);
-																}}
-																aria-label={t(option.labelKey)}
-															>
-																<span aria-hidden="true">{option.value}</span>
-															</DropdownMenuItem>
-														))}
-													</DropdownMenuGroup>
-													{msg.reaction ? (
-														<DropdownMenuItem
-															className="messenger-context-item"
-															onSelect={() => {
-																setContextMenuId(null);
-																void handleSetReaction(msg, null);
-															}}
-														>
-															{t('messaging.context.clearReaction')}
-														</DropdownMenuItem>
-													) : null}
-													<DropdownMenuSeparator className="messenger-context-separator" />
-												</>
-											) : null}
 											<DropdownMenuItem
 												className="messenger-context-item"
 												onSelect={() => {
@@ -1229,16 +1108,6 @@ export const Conversation: React.FC<ConversationProps> = ({
 											>
 												{msg.isHidden ? <Eye size={16} /> : <EyeOff size={16} />}
 												{msg.isHidden ? t('messaging.context.unhide') : t('messaging.context.hide')}
-											</DropdownMenuItem>
-											<DropdownMenuItem
-												className="messenger-context-item"
-												disabled={!canQuote}
-												onSelect={() => {
-													handleQuoteReply(msg);
-												}}
-											>
-												<Quote size={16} />
-												{t('messaging.context.quote')}
 											</DropdownMenuItem>
 											<DropdownMenuItem
 												className="messenger-context-item"
@@ -1272,26 +1141,6 @@ export const Conversation: React.FC<ConversationProps> = ({
 			</div>
 
 			<div className="messenger-input-bar">
-				{replyTargetId ? (
-					<div className="messenger-reply-bar">
-						<div className="messenger-reply-body">
-							<span className="messenger-reply-label">{t('messaging.replying.label')}</span>
-							<span className="messenger-reply-preview">
-								{replyTarget ? getDisplayContent(replyTarget) : t('messaging.replying.unavailable')}
-							</span>
-						</div>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon"
-							className="messenger-reply-action"
-							aria-label={t('messaging.replying.clear')}
-							onClick={() => setReplyTargetId(null)}
-						>
-							<X size={14} />
-						</Button>
-					</div>
-				) : null}
 				{composerNotice !== null ? (
 					<div className="flex items-center gap-2 text-xs text-danger" role="status" aria-live="polite">
 						<AlertCircle size={12} />

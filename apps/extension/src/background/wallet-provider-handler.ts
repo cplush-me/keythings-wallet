@@ -1882,7 +1882,6 @@ class WalletProviderHandler {
 						'MESSAGE_LIST',
 						'MESSAGE_MARK_READ',
 						'MESSAGE_TOGGLE_HIDDEN',
-						'MESSAGE_SET_REACTION',
 						'MESSAGE_TOGGLE_PIN',
 						'MESSAGE_DELETE',
 						'MESSAGE_SYNC',

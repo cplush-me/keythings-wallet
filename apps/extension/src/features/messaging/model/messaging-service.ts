@@ -282,8 +282,6 @@ export class MessagingService {
 						timestamp: effectiveTimestamp,
 						isOwn,
 						status: successStatus,
-						replyTo: pendingMatch?.replyTo,
-						reaction: pendingMatch?.reaction,
 						pinnedAt: pendingMatch?.pinnedAt ?? null,
 						isHidden: pendingMatch?.isHidden,
 						isEncrypted: pendingMatch?.isEncrypted ?? isEncryptedMemo(memoContent)
@@ -312,8 +310,6 @@ export class MessagingService {
 					timestamp: effectiveTimestamp ?? Date.now(),
 					isOwn,
 					status: successStatus,
-					replyTo: pendingMatch?.replyTo,
-					reaction: pendingMatch?.reaction,
 					pinnedAt: pendingMatch?.pinnedAt ?? null,
 					isHidden: pendingMatch?.isHidden,
 					isEncrypted: decryptResult.isEncrypted

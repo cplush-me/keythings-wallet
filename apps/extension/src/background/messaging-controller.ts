@@ -231,24 +231,6 @@ export const toggleHiddenEffect = (txHash: string) =>
 		});
 	});
 
-export const setReactionEffect = (txHash: string, reaction: string | null) =>
-	Effect.gen(function* () {
-		const message = yield* Effect.tryPromise({
-			try: () => db.messageCache.get(txHash),
-			catch: (cause) => new CacheError(String(cause))
-		});
-
-		if (!message || message.isOwn) {
-			return (yield* Effect.fail(new NotAllowedError()));
-		}
-
-		const nextReaction = reaction && message.reaction === reaction ? null : reaction;
-		yield* Effect.tryPromise({
-			try: () => db.messageCache.update(txHash, { reaction: nextReaction }),
-			catch: (cause) => new CacheError(String(cause))
-		});
-	});
-
 export const togglePinEffect = (txHash: string) =>
 	Effect.gen(function* () {
 		const message = yield* Effect.tryPromise({
@@ -396,7 +378,6 @@ export const storeOutgoingEffect = (
 			senderAddress,
 			content: encryptedContent,
 			timestamp: params.timestamp,
-			replyTo: params.replyTo,
 			isOwn: true,
 			status,
 			isEncrypted: params.isEncrypted ?? true
@@ -408,7 +389,6 @@ export const storeOutgoingEffect = (
 					const existing = await db.messageCache.get(entry.txHash);
 					const nextEntry: MessageCacheDB = {
 						...entry,
-						reaction: existing?.reaction,
 						pinnedAt: existing?.pinnedAt ?? null,
 						isHidden: existing?.isHidden
 					};

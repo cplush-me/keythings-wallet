@@ -92,7 +92,6 @@ type RpcRequest =
 	| { tag: "GetMessages"; payload: { participantAddress: string }}
 	| { tag: "MarkRead"; payload: { participantAddress: string }}
 	| { tag: "ToggleHidden"; payload: { txHash: string }}
-	| { tag: "SetReaction"; payload: { txHash: string; reaction: string | null }}
 	| { tag: "TogglePin"; payload: { txHash: string }}
 	| { tag: "DeleteMessage"; payload: { txHash: string }}
 	| {
@@ -101,7 +100,6 @@ type RpcRequest =
 			participantAddress: string;
 			content: string;
 			timestamp: number;
-			replyTo?: string;
 			status?: "sending" | "sent" | "delivered" | "failed";
 			isEncrypted?: boolean;
 		}
@@ -209,27 +207,6 @@ const handleToggleHidden = (payload: { txHash: string }, sender: chrome.runtime.
 		})
 	);
 
-const handleSetReaction = (payload: { txHash: string; reaction: string | null }, sender: chrome.runtime.MessageSender): Effect.Effect<RpcResponse, RpcError> =>
-	Effect.gen(function* () {
-		if (!isTrustedRuntimeSender(sender)) {
-			return (yield* Effect.fail(new UnauthorizedSenderError()));
-		}
-		yield* Controller.setReactionEffect(payload.txHash, payload.reaction ?? null);
-		return (undefined);
-	}).pipe(
-		Effect.provide(baseLayer),
-		Effect.timeout(Duration.millis(BACKGROUND_OPERATION_TIMEOUT_MS)),
-		Effect.mapError((error) => {
-			if (
-				error instanceof NotAllowedError ||
-				error instanceof CacheError
-			) {
-				return (error);
-			}
-			return (mapToCacheError(error));
-		})
-	);
-
 const handleTogglePin = (payload: { txHash: string }, sender: chrome.runtime.MessageSender): Effect.Effect<RpcResponse, RpcError> =>
 	Effect.gen(function* () {
 		if (!isTrustedRuntimeSender(sender)) {
@@ -278,7 +255,6 @@ const handleStoreOutgoing = (payload: {
 	participantAddress: string;
 	content: string;
 	timestamp: number;
-	replyTo?: string;
 	status?: "sending" | "sent" | "delivered" | "failed";
 	isEncrypted?: boolean;
 }, sender: chrome.runtime.MessageSender): Effect.Effect<RpcResponse, RpcError> =>
@@ -454,8 +430,6 @@ const handleRequest = (request: RpcRequest, sender: chrome.runtime.MessageSender
 			return (handleMarkRead(request.payload, sender));
 		case "ToggleHidden":
 			return (handleToggleHidden(request.payload, sender));
-		case "SetReaction":
-			return (handleSetReaction(request.payload, sender));
 		case "TogglePin":
 			return (handleTogglePin(request.payload, sender));
 		case "DeleteMessage":

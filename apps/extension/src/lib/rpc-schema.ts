@@ -12,8 +12,6 @@ export const MessageCacheSchema = Schema.Struct({
 	senderAddress: Schema.String.pipe(Schema.minLength(1)),
 	content: Schema.String,
 	timestamp: Schema.Number.pipe(Schema.nonNegative()),
-	replyTo: Schema.optional(Schema.String.pipe(Schema.minLength(1))),
-	reaction: Schema.optional(Schema.NullOr(Schema.String.pipe(Schema.minLength(1)))),
 	isHidden: Schema.optional(Schema.Boolean),
 	pinnedAt: Schema.optional(Schema.NullOr(Schema.Number.pipe(Schema.nonNegative()))),
 	isOwn: Schema.Boolean,
@@ -126,12 +124,6 @@ export const ToggleHidden = Rpc.make("ToggleHidden", {
 	error: Schema.Union(NotAllowedErrorSchema, CacheErrorSchema)
 });
 
-export const SetReaction = Rpc.make("SetReaction", {
-	payload: { txHash: Schema.String, reaction: Schema.NullOr(Schema.String) },
-	success: Schema.Void,
-	error: Schema.Union(NotAllowedErrorSchema, CacheErrorSchema)
-});
-
 export const TogglePin = Rpc.make("TogglePin", {
 	payload: { txHash: Schema.String },
 	success: Schema.Void,
@@ -150,7 +142,6 @@ export const StoreOutgoing = Rpc.make("StoreOutgoing", {
 		participantAddress: Schema.String,
 		content: Schema.String,
 		timestamp: Schema.Number,
-		replyTo: Schema.optional(Schema.String),
 		status: Schema.optional(MessageStatusSchema),
 		isEncrypted: Schema.optional(Schema.Boolean)
 	},
