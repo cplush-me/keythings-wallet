@@ -5,6 +5,18 @@ import { ENCRYPTED_MEMO_MAX_PLAINTEXT } from './p2p-memo';
 
 export const HIDDEN_MESSAGE_MARKER = '__hidden__';
 
+/**
+ * The memo budget is in UTF-8 bytes, so a character cap would let a short
+ * multi-byte message through: 600 emoji is 2400 bytes, four times the limit.
+ */
+const MemoSizedContentSchema = Schema.String.pipe(
+	Schema.minLength(1),
+	Schema.filter(
+		(value: string) => new TextEncoder().encode(value).length <= ENCRYPTED_MEMO_MAX_PLAINTEXT,
+		{ message: () => `Message must be at most ${ENCRYPTED_MEMO_MAX_PLAINTEXT} UTF-8 bytes` }
+	)
+);
+
 export const RuntimeConversationListSchema = Schema.Struct({
 	type: Schema.Literal('CONVERSATION_LIST')
 });
@@ -49,7 +61,7 @@ export const RuntimeMessageStoreOutgoingSchema = Schema.Struct({
 	type: Schema.Literal('MESSAGE_STORE_OUTGOING'),
 	txHash: Schema.String.pipe(Schema.minLength(1)),
 	participantAddress: KeetaAddressSchema,
-	content: Schema.String.pipe(Schema.minLength(1), Schema.maxLength(ENCRYPTED_MEMO_MAX_PLAINTEXT)),
+	content: MemoSizedContentSchema,
 	timestamp: Schema.Number.pipe(Schema.int(), Schema.greaterThanOrEqualTo(0)),
 	status: Schema.optional(OutgoingStatusSchema),
 	isEncrypted: Schema.optional(Schema.Boolean)
