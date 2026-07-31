@@ -35,7 +35,6 @@ import {
 	RuntimeMessageListSchema,
 	RuntimeMessageMarkReadSchema,
 	RuntimeMessageToggleHiddenSchema,
-	RuntimeMessageSetReactionSchema,
 	RuntimeMessageTogglePinSchema,
 	RuntimeMessageDeleteSchema,
 	RuntimeMessageStoreOutgoingSchema,
@@ -560,49 +559,6 @@ const handleMessageToggleHiddenEffect = (
 		)
 	);
 
-const handleMessageSetReactionEffect = (
-	txHash: string,
-	reaction: string | null,
-	sendResponse: (response: RuntimeResponse) => void
-) =>
-	Effect.gen(function* () {
-		const message = yield* Effect.tryPromise({
-			try: () => db.messageCache.get(txHash),
-			catch: (cause) => cause
-		});
-		if (!message || message.isOwn) {
-			yield* sendValidatedResponseEffect(
-				MutationResponseSchema,
-				{ ok: false, error: 'not-allowed' },
-				sendResponse
-			);
-			return;
-		}
-
-		const nextReaction = reaction && message.reaction === reaction ? null : reaction;
-		yield* Effect.tryPromise({
-			try: () => db.messageCache.update(txHash, { reaction: nextReaction }),
-			catch: (cause) => cause
-		});
-		yield* sendValidatedResponseEffect(MutationResponseSchema, { ok: true }, sendResponse);
-	}).pipe(
-		Effect.catchAll((cause) =>
-			Effect.sync(() => {
-				logInboxDebug('MESSAGE_SET_REACTION:error', {
-					error: cause instanceof Error ? cause.name : 'unknown'
-				});
-			}).pipe(
-				Effect.zipRight(
-					sendValidatedResponseEffect(
-						MutationResponseSchema,
-						{ ok: false, error: 'cache-error' },
-						sendResponse
-					)
-				)
-			)
-		)
-	);
-
 const handleMessageTogglePinEffect = (
 	txHash: string,
 	sendResponse: (response: RuntimeResponse) => void
@@ -746,7 +702,6 @@ const handleMessageStoreOutgoingEffect = (
 			senderAddress,
 			content: encryptedContent,
 			timestamp: runtimeMessage.timestamp,
-			replyTo: runtimeMessage.replyTo,
 			isOwn: true,
 			status,
 			isEncrypted: runtimeMessage.isEncrypted ?? true
@@ -758,7 +713,6 @@ const handleMessageStoreOutgoingEffect = (
 					const existing = await db.messageCache.get(entry.txHash);
 					const nextEntry: MessageCacheDB = {
 						...entry,
-						reaction: existing?.reaction,
 						pinnedAt: existing?.pinnedAt ?? null,
 						isHidden: existing?.isHidden
 					};
@@ -1080,7 +1034,6 @@ const RuntimeMessageSchema = Schema.Union(
 	RuntimeMessageListSchema,
 	RuntimeMessageMarkReadSchema,
 	RuntimeMessageToggleHiddenSchema,
-	RuntimeMessageSetReactionSchema,
 	RuntimeMessageTogglePinSchema,
 	RuntimeMessageDeleteSchema,
 	RuntimeMessageStoreOutgoingSchema
@@ -2460,11 +2413,6 @@ chrome.runtime.onMessage.addListener(
 		} else if (runtimeMessage.type === 'MESSAGE_TOGGLE_HIDDEN') {
 			void runBackgroundEffect(
 				handleMessageToggleHiddenEffect(runtimeMessage.txHash, sendResponse)
-			);
-			return (true);
-		} else if (runtimeMessage.type === 'MESSAGE_SET_REACTION') {
-			void runBackgroundEffect(
-				handleMessageSetReactionEffect(runtimeMessage.txHash, runtimeMessage.reaction ?? null, sendResponse)
 			);
 			return (true);
 		} else if (runtimeMessage.type === 'MESSAGE_TOGGLE_PIN') {

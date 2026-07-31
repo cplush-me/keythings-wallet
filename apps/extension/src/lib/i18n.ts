@@ -5,13 +5,10 @@ import { getWalletSettings, type WalletLanguage } from './settings';
 type I18nMessagesBase = {
 	readonly 'messaging.context.delete': string;
 	readonly 'messaging.context.copy': string;
-	readonly 'messaging.context.react': string;
 	readonly 'messaging.context.hide': string;
 	readonly 'messaging.context.unhide': string;
-	readonly 'messaging.context.quote': string;
 	readonly 'messaging.context.pin': string;
 	readonly 'messaging.context.unpin': string;
-	readonly 'messaging.context.clearReaction': string;
 	readonly 'messaging.dialog.delete.title': string;
 	readonly 'messaging.dialog.delete.body': string;
 	readonly 'messaging.dialog.delete.confirm': string;
@@ -20,17 +17,8 @@ type I18nMessagesBase = {
 	readonly 'messaging.copy.error': string;
 	readonly 'messaging.hidden.placeholder': string;
 	readonly 'messaging.integrity.failed': string;
-	readonly 'messaging.replying.label': string;
-	readonly 'messaging.replying.hidden': string;
-	readonly 'messaging.replying.unavailable': string;
-	readonly 'messaging.replying.clear': string;
 	readonly 'messaging.pinned.label': string;
 	readonly 'messaging.pinned.unpin': string;
-	readonly 'messaging.emoji.thumbsUp': string;
-	readonly 'messaging.emoji.heart': string;
-	readonly 'messaging.emoji.laugh': string;
-	readonly 'messaging.emoji.party': string;
-	readonly 'messaging.reaction.label': string;
 	readonly 'messaging.empty.title': string;
 	readonly 'messaging.empty.description': string;
 	readonly 'messaging.preview.encrypted': string;
@@ -74,13 +62,10 @@ export type I18nKey = keyof I18nMessagesBase;
 const EN_MESSAGES: I18nMessagesBase = {
 	'messaging.context.delete': 'Delete for me',
 	'messaging.context.copy': 'Copy text',
-	'messaging.context.react': 'React',
 	'messaging.context.hide': 'Hide message',
 	'messaging.context.unhide': 'Unhide message',
-	'messaging.context.quote': 'Quote reply',
 	'messaging.context.pin': 'Pin message',
 	'messaging.context.unpin': 'Unpin message',
-	'messaging.context.clearReaction': 'Clear reaction',
 	'messaging.dialog.delete.title': 'Delete for me?',
 	'messaging.dialog.delete.body': 'This hides the message for you. The original stays on-chain.',
 	'messaging.dialog.delete.confirm': 'Delete for me',
@@ -89,17 +74,8 @@ const EN_MESSAGES: I18nMessagesBase = {
 	'messaging.copy.error': 'Failed to copy text.',
 	'messaging.hidden.placeholder': 'Message hidden',
 	'messaging.integrity.failed': 'Integrity check failed',
-	'messaging.replying.label': 'Replying to',
-	'messaging.replying.hidden': 'Hidden message',
-	'messaging.replying.unavailable': 'Original message unavailable',
-	'messaging.replying.clear': 'Clear reply',
 	'messaging.pinned.label': 'Pinned message',
 	'messaging.pinned.unpin': 'Unpin',
-	'messaging.emoji.thumbsUp': 'Thumbs up',
-	'messaging.emoji.heart': 'Heart',
-	'messaging.emoji.laugh': 'Laugh',
-	'messaging.emoji.party': 'Celebrate',
-	'messaging.reaction.label': 'Message reaction',
 	'messaging.empty.title': 'Start a conversation',
 	'messaging.empty.description': 'Send a message to begin chatting',
 	'messaging.preview.encrypted': 'Encrypted message',

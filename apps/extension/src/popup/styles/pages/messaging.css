@@ -412,30 +412,6 @@
     word-wrap: break-word;
 }
 
-.messenger-reply-snippet {
-    margin-bottom: 4px;
-    padding-left: 8px;
-    border-left: 2px solid var(--border-strong);
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.messenger-reply-label {
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--text-muted);
-}
-
-.messenger-reply-text {
-    font-size: 11px;
-    color: var(--text-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
 .messenger-bubble-hidden {
     color: var(--text-muted);
     font-style: italic;
@@ -445,13 +421,6 @@
     border: 1px solid var(--danger-border-soft);
     background: var(--danger-veil);
     color: var(--danger);
-}
-
-.messenger-bubble-reaction {
-    margin-top: 4px;
-    font-size: 14px;
-    line-height: 1;
-    display: inline-flex;
 }
 
 .messenger-bubble-status {
@@ -517,38 +486,6 @@
     border-top: 1px solid var(--glass-border);
     background: var(--surface);
     flex-direction: column;
-}
-
-.messenger-reply-bar {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 10px;
-    border: 1px solid var(--glass-border);
-    border-radius: 12px;
-    background: var(--surface-veil);
-}
-
-.messenger-reply-body {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    flex: 1;
-    min-width: 0;
-}
-
-.messenger-reply-preview {
-    font-size: 12px;
-    color: var(--text);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.messenger-reply-action {
-    width: 28px;
-    height: 28px;
 }
 
 .messenger-composer {
@@ -795,15 +732,7 @@
     backdrop-filter: none;
 }
 
-.messenger-context-reaction-row.messenger-context-reaction-row {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    flex-wrap: nowrap;
-    padding: 2px 4px;
-    margin: 2px 2px 6px;
-}
+
 
 .messenger-context-item.messenger-context-item {
     display: flex;
@@ -862,16 +791,7 @@
     background: var(--danger-veil);
 }
 
-.messenger-context-item--emoji.messenger-context-item--emoji {
-    font-size: 16px;
-    justify-content: center;
-    display: inline-flex;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    flex: 0 0 auto;
-    line-height: 1;
-}
+
 
 .messenger-context-separator.messenger-context-separator {
     height: 1px;

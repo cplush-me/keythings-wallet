@@ -26,8 +26,6 @@ const MessageCacheDBSchema = Schema.Struct({
 	senderAddress: Schema.String,
 	content: Schema.String,
 	timestamp: Schema.Number,
-	replyTo: Schema.optional(Schema.String),
-	reaction: Schema.optional(Schema.NullOr(Schema.String)),
 	isHidden: Schema.optional(Schema.Boolean),
 	pinnedAt: Schema.optional(Schema.NullOr(Schema.Number)),
 	isOwn: Schema.Boolean,
@@ -209,10 +207,6 @@ export const messagingClient = {
 		return (await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response)));
 	},
 
-	SetReaction: async (payload: { txHash: string; reaction: string | null }, options?: RpcClientOptions): Promise<OkResponse> => {
-		const response = await sendRpcRequest<OkResponse>({ tag: 'SetReaction', payload }, options);
-		return (await Effect.runPromise(Schema.decodeUnknown(OkResponseSchema)(response)));
-	},
 
 	TogglePin: async (payload: { txHash: string }, options?: RpcClientOptions): Promise<OkResponse> => {
 		const response = await sendRpcRequest<OkResponse>({ tag: 'TogglePin', payload }, options);
@@ -229,7 +223,6 @@ export const messagingClient = {
 		participantAddress: string;
 		content: string;
 		timestamp: number;
-		replyTo?: string;
 		status?: 'sending' | 'sent' | 'delivered' | 'failed';
 		isEncrypted?: boolean;
 	}, options?: RpcClientOptions): Promise<OkResponse> => {
