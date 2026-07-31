@@ -109,6 +109,28 @@ export const messageSendGate = (input: {
 	return (input.requirePassword ? 'confirm-password' : 'confirm');
 };
 
+export type ComposerKeyAction = 'send' | 'newline';
+
+/**
+ * What Enter does in the composer. Shift+Enter breaks the line, plain Enter
+ * sends, and anything else is left to the textarea.
+ *
+ * The composition guard is not optional. While an IME candidate window is
+ * open — every Chinese, Japanese and Korean input method — Enter commits the
+ * candidate and must not reach us, or the message sends mid-word with the
+ * wrong text. `isComposing` is the browser telling us that is happening.
+ */
+export const composerKeyAction = (input: {
+	readonly key: string;
+	readonly shiftKey: boolean;
+	readonly isComposing: boolean;
+}): ComposerKeyAction | null => {
+	if (input.key !== 'Enter' || input.isComposing) {
+		return (null);
+	}
+	return (input.shiftKey ? 'newline' : 'send');
+};
+
 const parseRecipientEncryptionKey = (raw: string | null | undefined): RecipientEncryptionResult => {
 	if (!raw) {
 		return ({ status: 'missing' });
@@ -680,6 +702,19 @@ export const Conversation: React.FC<ConversationProps> = ({
 		setConfirmTarget(prepared);
 	};
 
+	const handleComposerKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+		const action = composerKeyAction({
+			key: event.key,
+			shiftKey: event.shiftKey,
+			isComposing: event.nativeEvent.isComposing
+		});
+		if (action === 'send') {
+			event.preventDefault();
+			handleSend();
+		}
+		// 'newline' and null both fall through to the textarea's own handling.
+	};
+
 	const performSend = async (prepared: { messageText: string; recipientAddress: string }) => {
 		if (!client || !account) {
 			setSendError(t('messaging.composer.walletLocked'));
@@ -1022,7 +1057,7 @@ export const Conversation: React.FC<ConversationProps> = ({
 											className={`messenger-bubble ${msg.isOwn ? 'messenger-bubble-me' : 'messenger-bubble-them'} ${getBubbleRounding(idx)}`}
 											title={new Date(msg.timestamp).toLocaleString()}
 										>
-											<div className={isHiddenMessage ? 'messenger-bubble-hidden' : undefined}>{displayContent}</div>
+											<div className={`messenger-bubble-text${isHiddenMessage ? ' messenger-bubble-hidden' : ''}`}>{displayContent}</div>
 											{/* Status row with timestamp, encryption, and delivery status */}
 											<div className="messenger-bubble-status-row">
 												<span className="messenger-bubble-time">{formatTime(msg.timestamp)}</span>
@@ -1154,13 +1189,21 @@ export const Conversation: React.FC<ConversationProps> = ({
 						handleSend();
 					}}
 				>
-					<div className="messenger-input-field-container">
-						<input
+					{/*
+					  * data-replicated-value mirrors the text into a hidden pseudo-element
+					  * that shares this grid cell, so the row grows with the content and the
+					  * textarea follows. Measuring scrollHeight in JS would do the same, but
+					  * this needs no layout reads and no inline styles.
+					  */}
+					<div className="messenger-input-field-container" data-replicated-value={inputText}>
+						<textarea
 							value={inputText}
 							onChange={(e) => setInputText(e.target.value)}
+							onKeyDown={handleComposerKeyDown}
 							placeholder="Aa"
 							disabled={sending}
 							className="messenger-input-field"
+							rows={1}
 							autoFocus
 						/>
 					</div>

@@ -412,6 +412,13 @@
     word-wrap: break-word;
 }
 
+/* Messages can now contain line breaks, and without this they collapse into a
+   single run of text. Scoped to the text node rather than the bubble so the
+   markup around it keeps collapsing its own whitespace. */
+.messenger-bubble-text {
+    white-space: pre-wrap;
+}
+
 .messenger-bubble-hidden {
     color: var(--text-muted);
     font-style: italic;
@@ -490,7 +497,8 @@
 
 .messenger-composer {
     display: flex;
-    align-items: center;
+    /* Anchor the send button to the bottom so it stays put as the field grows. */
+    align-items: flex-end;
     gap: 10px;
     width: 100%;
 }
@@ -501,20 +509,47 @@
     color: var(--tab-underline);
 }
 
+/* The composer grows with its content: the textarea and a hidden pseudo-element
+   holding the same text share one grid cell, so the cell is always as tall as
+   the text and the textarea stretches to fill it. No height measuring in JS,
+   and no inline styles for the CSP to reject. */
 .messenger-input-field-container {
     flex: 1;
-    position: relative;
+    display: grid;
+    min-width: 0;
+}
+
+.messenger-input-field-container::after {
+    content: attr(data-replicated-value) " ";
+    visibility: hidden;
+    overflow: hidden;
+}
+
+/* Both cell occupants need identical metrics, or the mirror measures a
+   different height than the textarea actually needs. */
+.messenger-input-field-container > .messenger-input-field,
+.messenger-input-field-container::after {
+    grid-area: 1 / 1 / 2 / 2;
+    box-sizing: border-box;
+    width: 100%;
+    max-height: 132px;
+    padding: 10px 14px;
+    border: 1px solid transparent;
+    border-radius: 20px;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
 }
 
 .messenger-input-field {
     background: var(--surface-raised);
-    border: 1px solid var(--glass-border);
-    border-radius: 999px;
-    padding: 10px 14px;
-    width: 100%;
-    font-size: 14px;
+    border-color: var(--glass-border);
     color: var(--text);
     outline: none;
+    resize: none;
+    overflow-y: auto;
 }
 
 .messenger-input-field:focus {

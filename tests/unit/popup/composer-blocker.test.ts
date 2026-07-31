@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { composerBlocker, messageSendGate } from '~/popup/Conversation';
+import { composerBlocker, composerKeyAction, messageSendGate } from '~/popup/Conversation';
 
 /**
  * The send button reported nothing when it refused to send — every blocker
@@ -60,5 +60,36 @@ describe('messageSendGate', () => {
 
 	it('adds the wallet password when password-per-transaction is on', () => {
 		expect(messageSendGate({ autoSend: false, requirePassword: true })).toBe('confirm-password');
+	});
+});
+
+describe('composerKeyAction', () => {
+	const typing = { key: 'Enter', shiftKey: false, isComposing: false } as const;
+
+	it('sends on a plain Enter', () => {
+		expect(composerKeyAction(typing)).toBe('send');
+	});
+
+	it('breaks the line on Shift+Enter', () => {
+		expect(composerKeyAction({ ...typing, shiftKey: true })).toBe('newline');
+	});
+
+	/**
+	 * Enter closes an IME candidate window. Treating that as a send would fire
+	 * mid-word with half-composed text -- and would hit exactly the languages
+	 * the byte-based memo budget was widened for.
+	 */
+	it('ignores Enter while an IME candidate is open', () => {
+		expect(composerKeyAction({ ...typing, isComposing: true })).toBeNull();
+	});
+
+	it('ignores Shift+Enter while an IME candidate is open', () => {
+		expect(composerKeyAction({ key: 'Enter', shiftKey: true, isComposing: true })).toBeNull();
+	});
+
+	it('leaves every other key to the textarea', () => {
+		for (const key of ['a', 'Tab', 'Escape', 'Backspace', 'ArrowUp']) {
+			expect(composerKeyAction({ ...typing, key })).toBeNull();
+		}
 	});
 });
