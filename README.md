@@ -120,7 +120,6 @@ apps/extension/src/
 ├── inpage/             # The window.keeta provider (main world)
 ├── popup/              # Wallet UI (also serves the side panel)
 ├── lib/                # Core library: crypto, storage, session, SDK wrappers, stores, hooks
-├── entities/           # Domain schemas (wallet, session, token, network, ...)
 ├── features/           # Feature slices (auth, send, swap, tokens, messaging, ...)
 ├── widgets/            # Reusable UI compositions
 └── shared/             # Utilities and re-exports from @keythings/extension-ui
