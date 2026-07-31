@@ -22,16 +22,23 @@ export const getContactNetworkIconUrl = (network?: ContactRecord['network']): st
 	return (NETWORK_ICONS.keeta);
 };
 
+// Legacy v1 key (global contacts - for migration only)
 const CONTACTS_KEY_V1 = 'keeta.contacts.v1';
 
+/**
+ * Normalize an account address for use as a storage key part.
+ * Returns lowercase trimmed address without 0x prefix.
+ */
 const normalizeAccountAddress = (accountAddress: string): string => {
 	const normalized = normalizeAccountPublicKey(accountAddress);
 	if (!normalized) {
+		// Fallback: just lowercase and trim
 		return (accountAddress.trim().toLowerCase());
 	}
 	return (normalized.toLowerCase());
 };
 
+// New v2 key format (per-account contacts)
 const getContactsKeyV2 = (accountAddress: string): string => {
 	const normalized = normalizeAccountAddress(accountAddress);
 	return (`keeta.contacts.v2.${normalized}`);
@@ -64,12 +71,12 @@ const normaliseContact = (candidate: unknown): ContactRecord | null => {
 		return (null);
 	}
 
-	const result = Schema.decodeUnknownEither(ContactRecordSchema)(candidate);
-	if (Either.isLeft(result)) {
+	const validation = Schema.validateEither(ContactRecordSchema)(candidate);
+	if (Either.isLeft(validation)) {
 		return (null);
 	}
 
-	const record = result.right;
+	const record = validation.right;
 
 	const note = record.note && record.note.trim().length > 0 ? record.note.trim() : undefined;
 	const createdAt = record.createdAt ?? new Date().toISOString();
@@ -97,6 +104,10 @@ const generateContactId = (): string => {
 	return (generateSecureIdentifier('contact', 12));
 };
 
+/**
+ * Read contacts from legacy v1 storage (global contacts).
+ * Used for migration purposes only.
+ */
 const readContactsV1 = async (): Promise<ContactRecord[]> => {
 	const storage = isChromeStorageAvailable();
 	if (!storage) {
@@ -119,6 +130,9 @@ const readContactsV1 = async (): Promise<ContactRecord[]> => {
 	}
 };
 
+/**
+ * Read contacts for a specific account (v2 format).
+ */
 const readContactsV2 = async (accountAddress: string): Promise<ContactRecord[]> => {
 	const storage = isChromeStorageAvailable();
 	if (!storage) {
@@ -142,6 +156,9 @@ const readContactsV2 = async (accountAddress: string): Promise<ContactRecord[]> 
 	}
 };
 
+/**
+ * Save contacts for a specific account.
+ */
 const saveContacts = async (accountAddress: string, contacts: ContactRecord[]): Promise<void> => {
 	const storage = isChromeStorageAvailable();
 	if (!storage) {
@@ -157,6 +174,10 @@ const saveContacts = async (accountAddress: string, contacts: ContactRecord[]): 
 	}
 };
 
+/**
+ * Migrate v1 contacts to v2 for a specific account if needed.
+ * Only migrates if the v2 key is empty and v1 has contacts.
+ */
 const migrateV1ToV2IfNeeded = async (accountAddress: string): Promise<void> => {
 	const storage = isChromeStorageAvailable();
 	if (!storage) {
@@ -165,16 +186,21 @@ const migrateV1ToV2IfNeeded = async (accountAddress: string): Promise<void> => {
 
 	const key = getContactsKeyV2(accountAddress);
 
+	// Check if v2 already has contacts for this account
 	const v2Contacts = await readContactsV2(accountAddress);
 	if (v2Contacts.length > 0) {
+		// Already has v2 contacts, no migration needed
 		return;
 	}
 
+	// Read v1 contacts
 	const v1Contacts = await readContactsV1();
 	if (v1Contacts.length === 0) {
+		// No v1 contacts to migrate
 		return;
 	}
 
+	// Migrate v1 contacts to this account's v2 storage
 	try {
 		await storage.set({ [key]: v1Contacts });
 		secureLogger.debug(`Migrated ${v1Contacts.length} contacts from v1 to account ${accountAddress.slice(0, 8)}...`);
@@ -183,11 +209,19 @@ const migrateV1ToV2IfNeeded = async (accountAddress: string): Promise<void> => {
 	}
 };
 
+/**
+ * Get all contacts for a specific account.
+ * Automatically migrates from v1 format if needed.
+ */
 export const getContacts = async (accountAddress: string): Promise<ContactRecord[]> => {
+	// Attempt migration from v1 if this account has no contacts yet
 	await migrateV1ToV2IfNeeded(accountAddress);
 	return (await readContactsV2(accountAddress));
 };
 
+/**
+ * Add a new contact for a specific account.
+ */
 export const addContact = async (
 	accountAddress: string,
 	input: {
@@ -215,6 +249,9 @@ export const addContact = async (
 	return (contact);
 };
 
+/**
+ * Update an existing contact for a specific account.
+ */
 export const updateContact = async (
 	accountAddress: string,
 	id: string,
@@ -250,6 +287,9 @@ export const updateContact = async (
 	return (next);
 };
 
+/**
+ * Remove a contact for a specific account.
+ */
 export const removeContact = async (accountAddress: string, id: string): Promise<boolean> => {
 	const contacts = await readContactsV2(accountAddress);
 	const next = contacts.filter((contact) => contact.id !== id);

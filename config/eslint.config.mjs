@@ -436,7 +436,6 @@ export default [
 	},
 	{
 		files: [
-			'apps/extension/src/lib/contacts.ts',
 			'apps/extension/src/lib/history-normalization.ts',
 			'apps/extension/src/lib/keeta-account-types.ts',
 			'apps/extension/src/lib/keeta-amount-utils.ts',

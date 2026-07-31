@@ -14,7 +14,7 @@ import { useUserClient } from '../lib/use-user-client';
 import { secureLogger } from '../lib/secure-logger';
 import { sanitizeAndReportInput } from '../lib/ui-security';
 import { formatTokenAmountWithCommas, getTokenIconFromMetadata, getTokenIconDataUrl, createFallbackTokenIcon, getTokenTicker, getTokenDisplayName, extractDecimalsAndFieldTypeFromMetadata, getBaseTokenIcon, parseDecimalStringToBigInt } from '../lib/keeta-amount-utils';
-import { getContacts, type ContactRecord } from '../lib/contacts';
+import { getContacts, type ContactRecord } from '~/features/contacts/model/contacts';
 import { assertSignerAccount } from '../lib/keeta-account-types';
 import { showToast } from '~/lib/ui-store';
 import { normalizeDefaultPermission } from '../lib/permissions-utils';
