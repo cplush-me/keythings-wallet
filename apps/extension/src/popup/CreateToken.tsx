@@ -43,7 +43,7 @@ type TokenIconPayload =
 const shortAddress = (value: string): string =>
 	value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
 
-import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL } from './lib/assets';
+import TransactionOverlay from './components/TransactionOverlay';
 
 type CreateTokenStep = "form" | "review" | "password" | "processing" | "success";
 
@@ -159,7 +159,6 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 	const [requirePasswordPerTransaction, setRequirePasswordPerTransaction] = React.useState(false);
 	const [password, setPassword] = React.useState("");
 	const [showPassword, setShowPassword] = React.useState(false);
-	const [processingVideoError, setProcessingVideoError] = React.useState(false);
 	const [resultTokenAddress, setResultTokenAddress] = React.useState<string | null>(null);
 	const [resultMessage, setResultMessage] = React.useState<string | null>(null);
 	const [reviewData, setReviewData] = React.useState<CreateTokenReviewData | null>(null);
@@ -1184,45 +1183,23 @@ const CreateToken: React.FC<CreateTokenProps> = ({ onBack, onFooterChange, onPro
 
 		if (stepToRender === "processing") {
 			return (
-				<div className="send-processing" role="status" aria-live="polite">
-					<div className="send-processing-content">
-						<div className="send-processing-visual">
-							{processingVideoError ? (
-								<div className="send-processing-fallback" role="img" aria-label="Keeta avatar">
-									KEETA
-								</div>
-							) : (
-								<video
-									className="send-processing-video"
-									autoPlay
-									loop
-									muted
-									playsInline
-									onError={() => setProcessingVideoError(true)}
-									onLoadedData={() => setProcessingVideoError(false)}
-								>
-									<source src={PROCESSING_AVATAR_URL} type="video/mp4" />
-									Your browser does not support the video tag.
-								</video>
-							)}
-						</div>
-					</div>
-				</div>
+				<TransactionOverlay
+					status="processing"
+					title="Creating Token"
+					description="Please wait while your token is being created..."
+				/>
 			);
 		}
 
 		if (stepToRender === "success") {
 			return (
-				<div className="send-result" role="status" aria-live="polite">
-					<div className="send-result-content">
-						<div className="send-result-icon">
-							<CheckCircle2 size={48} />
-						</div>
-						<h2 className="send-result-title">Token Created</h2>
-						<p className="send-result-description">{resultMessage ?? "Token created successfully."}</p>
-						<p className="send-result-hint">Tap the button below to open the token overview.</p>
-					</div>
-				</div>
+				<TransactionOverlay
+					status="success"
+					title="Token Created"
+					description={resultMessage ?? "Token created successfully."}
+					hint="Tap the button below to open the token overview."
+					autoDismissMs={0}
+				/>
 			);
 		}
 

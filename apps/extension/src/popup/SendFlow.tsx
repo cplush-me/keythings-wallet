@@ -97,10 +97,10 @@ const shortAddress = (value: string): string =>
 	value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;
 
 import {
-	PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL,
 	NETWORK_ICONS,
 	getCryptoIconUrl
 } from './lib/assets';
+import TransactionOverlay from './components/TransactionOverlay';
 import { getDefaultResolverTokens } from '~/lib/resolvers';
 const KEETA_NETWORK_ICON_URL = NETWORK_ICONS.keeta;
 const BASE_NETWORK_ICON_URL = NETWORK_ICONS.base;
@@ -293,6 +293,69 @@ const BicSchema = Schema.Trim.pipe(Schema.minLength(8));
 export type SendStep = 'payout' | 'form' | 'review' | 'password' | 'processing' | 'result';
 
 const SEND_STEP_FLOW: readonly SendStep[] = ['payout', 'form', 'review', 'password', 'processing', 'result'];
+
+/**
+ * Minimum time the processing screen stays visible. Keeta settlement is
+ * typically sub-second, so without a floor the confirmation screen would
+ * flash by before the user can register it.
+ */
+const MIN_PROCESSING_DISPLAY_MS = 900;
+
+/**
+ * Extract the settled transaction identifier from a publishBuilder result
+ * ({ voteStaple, publish } | { blocks }). Mirrors extractPublishIdentifier
+ * in background/handlers/keeta-provider/transaction-signers-effect.ts, but
+ * returns null when no identifier is present.
+ */
+const extractPublishHash = (result: unknown): string | null => {
+	if (typeof result !== 'object' || result === null) {
+		return (null);
+	}
+	const candidate = result as Record<string, unknown>;
+
+	const voteStaple = candidate['voteStaple'];
+	if (typeof voteStaple === 'object' && voteStaple !== null) {
+		const blocksHash = (voteStaple as Record<string, unknown>)['blocksHash'];
+		if (blocksHash !== null && blocksHash !== undefined) {
+			try {
+				const hashStr = String(blocksHash);
+				if (hashStr.length > 0 && hashStr !== '[object Object]') {
+					return (hashStr);
+				}
+			} catch {
+				// fall through to the blocks fallback
+			}
+		}
+	}
+
+	const blocks = candidate['blocks'];
+	if (Array.isArray(blocks) && blocks.length > 0) {
+		const first = blocks[0];
+		if (typeof first === 'object' && first !== null) {
+			const hash = (first as Record<string, unknown>)['hash'];
+			if (hash !== null && hash !== undefined) {
+				try {
+					const hashStr = String(hash);
+					if (hashStr.length > 0 && hashStr !== '[object Object]') {
+						return (hashStr);
+					}
+				} catch {
+					// ignore
+				}
+			}
+		}
+	}
+
+	return (null);
+};
+
+/** publishBuilder resolves with publish: false when no representative accepted the staple. */
+const publishWasRejected = (result: unknown): boolean => {
+	if (typeof result !== 'object' || result === null) {
+		return (false);
+	}
+	return ((result as Record<string, unknown>)['publish'] === false);
+};
 
 type SendFlowProps = {
 	accountAddress: string;
@@ -828,7 +891,6 @@ const SendFlow: React.FC<SendFlowProps> = ({
 	const [isLoadingContacts, setIsLoadingContacts] = useState(false);
 	const [sending, setSending] = useState(false);
 	const [resultMessage, setResultMessage] = useState<string | null>(null);
-	const [processingVideoError, setProcessingVideoError] = useState(false);
 	const containerRef = useRef<HTMLDivElement | null>(null);
 	const contactMenuRef = useRef<HTMLDivElement | null>(null);
 	const tokenMenuRef = useRef<HTMLDivElement | null>(null);
@@ -2065,16 +2127,34 @@ const SendFlow: React.FC<SendFlowProps> = ({
 					const tokenAddress = reviewData.token.token;
 					const isBaseToken = tokenAddress === baseTokenAddress;
 
-					// Generate a temporary transaction ID for immediate optimistic UI
-					const tempTxId = `pending-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+					// Await settlement: publishBuilder resolves only after permanent
+					// votes + representative acceptance (typically sub-second), so the
+					// processing screen is the honest wait. The minimum-display timer
+					// keeps it from flashing by.
+					const minDisplay = new Promise<void>((resolve) => {
+						setTimeout(resolve, MIN_PROCESSING_DISPLAY_MS);
+					});
+					const publishResult = await sendTokens(
+						reviewData.to,
+						reviewData.amount,
+						isBaseToken ? undefined : tokenAddress,
+						undefined
+					);
+					await minDisplay;
 
-					// Create preliminary optimistic record BEFORE firing transaction
-					// This ensures badge count and card appear immediately
-					if (normalizedNetwork) {
-						const preliminaryRecord = createOptimisticHistoryEntry(
+					if (publishWasRejected(publishResult)) {
+						throw new Error('The network did not accept the transaction. Please try again.');
+					}
+
+					transactionHash = extractPublishHash(publishResult);
+
+					// Record the confirmed transaction so the activity card/badge
+					// appear with the real hash and reconcile cleanly on history sync
+					if (transactionHash && normalizedNetwork) {
+						const confirmedRecord = createOptimisticHistoryEntry(
 							normalizedNetwork,
 							accountAddress,
-							tempTxId,
+							transactionHash,
 							{
 								type: OPERATION_TYPES.SEND,
 								amount: reviewData.amount.toString(),
@@ -2083,63 +2163,14 @@ const SendFlow: React.FC<SendFlowProps> = ({
 							},
 							reviewData.token.token
 						);
-						// Notify immediately so badge/card appear right away
-						notifyActivityOfTransaction(tempTxId, preliminaryRecord);
+						notifyActivityOfTransaction(transactionHash, confirmedRecord);
 					}
 
-					// Fire-and-forget: dispatch transaction
-					const sendPromise = sendTokens(
-						reviewData.to,
-						reviewData.amount,
-						isBaseToken ? undefined : tokenAddress,
-						undefined
-					);
+					// Refresh balances in background; the send is already settled
+					void onComplete();
 
-					// Handle result in background - update with real hash when available
-					sendPromise
-						.then((publishResult) => {
-							let transactionHash: string | null = null;
-							if (publishResult && typeof publishResult === 'object') {
-								const candidate = publishResult as Record<string, unknown>;
-								const possibleKeys = ['hash', 'txHash', 'transactionHash', 'id'];
-								for (const key of possibleKeys) {
-									const value = candidate[key];
-									if (typeof value === 'string' && value.length > 0) {
-										transactionHash = value;
-										break;
-									}
-								}
-							}
-
-							// Update optimistic record with actual hash (optional refinement)
-							// For now, just notify with the real hash for future history syncs
-							if (transactionHash && normalizedNetwork) {
-								const finalRecord = createOptimisticHistoryEntry(
-									normalizedNetwork,
-									accountAddress,
-									transactionHash,
-									{
-										type: OPERATION_TYPES.SEND,
-										amount: reviewData.amount.toString(),
-										token: reviewData.token.token,
-										to: reviewData.to
-									},
-									reviewData.token.token
-								);
-								notifyActivityOfTransaction(transactionHash, finalRecord, tempTxId);
-							}
-
-							// Refresh balances in background
-							void onComplete();
-						})
-						.catch((error) => {
-							secureLogger.error('Background transaction failed', error);
-							showToast('Transaction failed. Please try again.', 'error');
-						});
-
-					// Immediately show success (optimistic)
-					setResultMessage('Transaction submitted successfully.');
-					showToast('Transaction submitted successfully!', 'success');
+					setResultMessage('Transaction confirmed.');
+					showToast('Transaction confirmed!', 'success');
 					if (lockAfter) {
 						setPassword('');
 					}
@@ -2244,17 +2275,10 @@ const SendFlow: React.FC<SendFlowProps> = ({
 						undefined
 					);
 
-					if (publishResult && typeof publishResult === 'object') {
-						const candidate = publishResult as Record<string, unknown>;
-						const possibleKeys = ['hash', 'txHash', 'transactionHash', 'id'];
-						for (const key of possibleKeys) {
-							const value = candidate[key];
-							if (typeof value === 'string' && value.length > 0) {
-								transactionHash = value;
-								break;
-							}
-						}
+					if (publishWasRejected(publishResult)) {
+						throw new Error('The network did not accept the transaction. Please try again.');
 					}
+					transactionHash = extractPublishHash(publishResult);
 				} else if (payoutMethod.type === 'bank') {
 					if (!assetMovementClient) {
 						setErrors({ form: 'Anchor payout is not available at the moment.' });
@@ -2426,17 +2450,10 @@ const SendFlow: React.FC<SendFlowProps> = ({
 						undefined
 					);
 
-					if (publishResult && typeof publishResult === 'object') {
-						const candidate = publishResult as Record<string, unknown>;
-						const possibleKeys = ['hash', 'txHash', 'transactionHash', 'id'];
-						for (const key of possibleKeys) {
-							const value = candidate[key];
-							if (typeof value === 'string' && value.length > 0) {
-								transactionHash = value;
-								break;
-							}
-						}
+					if (publishWasRejected(publishResult)) {
+						throw new Error('The network did not accept the transaction. Please try again.');
 					}
+					transactionHash = extractPublishHash(publishResult);
 				}
 
 				let optimisticRecord: HistoryEntryDB | undefined;
@@ -3251,34 +3268,11 @@ const SendFlow: React.FC<SendFlowProps> = ({
 
 		if (stepToRender === 'processing') {
 			return (
-				<div className="send-processing" role="status" aria-live="polite">
-					<div className="send-processing-content">
-						<div className="send-processing-visual">
-							{processingVideoError ? (
-								<div className="send-processing-fallback" role="img" aria-label="Keeta avatar">
-									KEETA
-								</div>
-							) : (
-								<video
-									className="send-processing-video"
-									autoPlay
-									loop
-									muted
-									playsInline
-									onError={() => setProcessingVideoError(true)}
-									onLoadedData={() => setProcessingVideoError(false)}
-								>
-									<source src={PROCESSING_AVATAR_URL} type="video/mp4" />
-									Your browser does not support the video tag.
-								</video>
-							)}
-						</div>
-						<h2 className="send-processing-title">Processing Transaction</h2>
-						<p className="send-processing-description">
-							Please wait while your transaction is being processed...
-						</p>
-					</div>
-				</div>
+				<TransactionOverlay
+					status="processing"
+					title="Processing Transaction"
+					description="Waiting for network confirmation..."
+				/>
 			);
 		}
 

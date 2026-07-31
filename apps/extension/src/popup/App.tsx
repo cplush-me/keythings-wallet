@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Eye, EyeOff, KeySquare, Loader2, ArrowRightLeft, Clock, CheckCircle2, ShieldAlert, XCircle } from 'lucide-react';
-import keythingsLogo from '../../../../icons/keythings-logo.png';
 
-import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL } from './lib/assets';
 import { KeetaProvider, useKeeta } from '~/lib/keeta-provider';
 import { shallow } from 'zustand/vanilla/shallow';
 import { useUserClient } from '~/lib/use-user-client';
@@ -14,6 +12,8 @@ import { Messages } from './Messages';
 import { Conversation } from './Conversation';
 import { ComposeMessage } from './ComposeMessage';
 import ActionButton from './components/ActionButton';
+import AnimatedKeythingsLogo from './components/AnimatedKeythingsLogo';
+import TransactionOverlay from './components/TransactionOverlay';
 import ConnectionApproval from './ConnectionApproval';
 import TransactionRequest from './TransactionRequest';
 import CreateStorageAccountRequest from './CreateStorageAccountRequest';
@@ -70,7 +70,6 @@ const AppContent: React.FC = () => {
 	const [isProcessingRequest, setIsProcessingRequest] = useState(false);
 	const [transactionProcessingState, setTransactionProcessingState] = useState<'idle' | 'processing' | 'complete'>('idle');
 	const [transactionResult, setTransactionResult] = useState<string | null>(null);
-	const [processingVideoError, setProcessingVideoError] = useState(false);
 
 	const pendingApproval = approvals[0] ?? null;
 	const pendingRequest = requests[0] ?? null;
@@ -201,6 +200,10 @@ const AppContent: React.FC = () => {
 				setIsProcessingRequest(false);
 			} finally {
 				if (decision !== 'approve') {
+					// Reject never reaches the 'complete' branch, so the processing
+					// state must be reset here or the next request renders the
+					// processing screen immediately
+					setTransactionProcessingState('idle');
 					setRequestProcessingDecision(null);
 					setIsProcessingRequest(false);
 				}
@@ -594,7 +597,7 @@ const AppContent: React.FC = () => {
 						<div className="journey-stage" data-direction="forward">
 							<div className="journey-panel journey-panel--current">
 								<section className="journey-section journey-section--locked" aria-label="Loading wallet">
-									<img src={keythingsLogo} alt="KeyThings Logo" className="journey-locked-logo" />
+									<AnimatedKeythingsLogo className="journey-locked-anim" />
 									<div className="journey-loading">
 										<Loader2 size={32} className="journey-loading__icon animate-spin" />
 										<h2 className="journey-title">Preparing your wallet…</h2>
@@ -628,7 +631,7 @@ const AppContent: React.FC = () => {
 						<div className="journey-stage" data-direction="forward">
 							<div className="journey-panel journey-panel--current">
 								<section className="journey-section journey-section--locked" aria-label="Unlock your wallet">
-									<img src={keythingsLogo} alt="KeyThings Logo" className="journey-locked-logo" />
+									<AnimatedKeythingsLogo className="journey-locked-anim" />
 									<div className="journey-header">
 										<h2 className="journey-title">Wallet locked</h2>
 										<p className="journey-subtitle">Enter your password to unlock your wallet.</p>
@@ -806,34 +809,11 @@ const AppContent: React.FC = () => {
 							<div className="journey-stage" data-direction="forward">
 								<div className="journey-panel journey-panel--current">
 									<section className="journey-section journey-section--processing" aria-label="Processing transaction">
-										<div className="send-processing">
-											<div className="send-processing-content">
-												<div className="send-processing-visual">
-													{processingVideoError ? (
-														<div className="send-processing-fallback" role="img" aria-label="Keeta avatar">
-															KEETA
-														</div>
-													) : (
-														<video
-															className="send-processing-video"
-															autoPlay
-															loop
-															muted
-															playsInline
-															onError={() => setProcessingVideoError(true)}
-															onLoadedData={() => setProcessingVideoError(false)}
-														>
-															<source src={PROCESSING_AVATAR_URL} type="video/mp4" />
-															Your browser does not support the video tag.
-														</video>
-													)}
-												</div>
-												<h2 className="send-processing-title">Processing Transaction</h2>
-												<p className="send-processing-description">
-													Please wait while your transaction is being processed...
-												</p>
-											</div>
-										</div>
+										<TransactionOverlay
+											status="processing"
+											title="Processing Transaction"
+											description="Please wait while your transaction is being processed..."
+										/>
 									</section>
 								</div>
 							</div>
@@ -862,16 +842,13 @@ const AppContent: React.FC = () => {
 							<div className="journey-stage" data-direction="forward">
 								<div className="journey-panel journey-panel--current">
 									<section className="journey-section journey-section--result" aria-label="Transaction complete">
-										<div className="send-result">
-											<div className="send-result-content">
-												<div className="send-result-icon">
-													<CheckCircle2 size={48} />
-												</div>
-												<h2 className="send-result-title">Transaction Complete</h2>
-												<p className="send-result-description">{transactionResult}</p>
-												<p className="send-result-hint">Closing shortly or tap anywhere to dismiss.</p>
-											</div>
-										</div>
+										<TransactionOverlay
+											status="success"
+											title="Transaction Complete"
+											description={transactionResult ?? undefined}
+											hint="Closing shortly or tap anywhere to dismiss."
+											autoDismissMs={0}
+										/>
 									</section>
 								</div>
 							</div>
@@ -1230,7 +1207,7 @@ class AppErrorBoundary extends React.Component<{ children: React.ReactNode }, { 
 							<div className="journey-stage" data-direction="forward">
 								<div className="journey-panel journey-panel--current">
 									<section className="journey-section journey-section--locked" aria-label="Application error">
-										<img src={keythingsLogo} alt="KeyThings Logo" className="journey-locked-logo" />
+										<AnimatedKeythingsLogo className="journey-locked-anim" />
 										<div className="journey-loading">
 											<ShieldAlert size={32} className="journey-loading__icon" />
 											<h2 className="journey-title">Something went wrong</h2>

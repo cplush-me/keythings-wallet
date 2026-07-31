@@ -70,10 +70,25 @@ export const uiStore = createStore<UIStoreState>()(
 
 let toastIdCounter = 0;
 
+/** Visible-toast cap; the oldest toast is dropped when exceeded. */
+const MAX_TOASTS = 3;
+
+// Auto-dismiss timers owned by the store so dedupe/cap/dismiss can cancel them
+const toastTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+const clearToastTimer = (id: string): void => {
+	const timer = toastTimers.get(id);
+	if (timer) {
+		clearTimeout(timer);
+		toastTimers.delete(id);
+	}
+};
+
 /**
  * Dismiss a specific toast by ID.
  */
 export const dismissToast = (id: string): void => {
+	clearToastTimer(id);
 	uiStore.setState((state) => ({
 		toasts: state.toasts.filter((t) => t.id !== id)
 	}));
@@ -81,6 +96,11 @@ export const dismissToast = (id: string): void => {
 
 /**
  * Show a toast notification.
+ *
+ * A toast with the same message and type as a visible one replaces it
+ * (restarting its lifetime) instead of stacking a duplicate. At most
+ * MAX_TOASTS are kept; the oldest is dropped beyond that.
+ *
  * @param message - The message to display
  * @param type - Toast type: 'success' | 'error' | 'info' | 'warning'
  * @param duration - Auto-dismiss duration in ms (default: 4000, 0 = no auto-dismiss)
@@ -93,15 +113,29 @@ export const showToast = (
 ): string => {
 	const id = `toast-${++toastIdCounter}-${Date.now()}`;
 
-	uiStore.setState((state) => ({
-		toasts: [...state.toasts, { id, message, type, duration }]
-	}));
+	uiStore.setState((state) => {
+		const next = state.toasts.filter((t) => {
+			const isDuplicate = t.message === message && t.type === type;
+			if (isDuplicate) {
+				clearToastTimer(t.id);
+			}
+			return (!isDuplicate);
+		});
+		next.push({ id, message, type, duration });
+		while (next.length > MAX_TOASTS) {
+			const dropped = next.shift();
+			if (dropped) {
+				clearToastTimer(dropped.id);
+			}
+		}
+		return ({ toasts: next });
+	});
 
 	// Auto-dismiss if duration > 0
 	if (duration > 0) {
-		setTimeout(() => {
+		toastTimers.set(id, setTimeout(() => {
 			dismissToast(id);
-		}, duration);
+		}, duration));
 	}
 
 	return (id);
@@ -111,6 +145,9 @@ export const showToast = (
  * Clear all toasts.
  */
 export const clearAllToasts = (): void => {
+	for (const id of toastTimers.keys()) {
+		clearToastTimer(id);
+	}
 	uiStore.setState({ toasts: [] });
 };
 

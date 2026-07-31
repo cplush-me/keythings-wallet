@@ -42,7 +42,7 @@ const ProfileFormSchema = Schema.Struct({
 	bio: Schema.optional(Schema.String.pipe(Schema.maxLength(280, { message: () => 'Bio must be 280 characters or less.' })))
 });
 
-import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL } from './lib/assets';
+import TransactionOverlay from './components/TransactionOverlay';
 
 export const EditProfile: React.FC<EditProfileProps> = ({ onBack, onSuccess }) => {
 	const { client, account } = useUserClient();
@@ -65,7 +65,6 @@ export const EditProfile: React.FC<EditProfileProps> = ({ onBack, onSuccess }) =
 	const [loading, setLoading] = useState(true);
 	const [saving, setSaving] = useState(false);
 	const [errors, setErrors] = useState<{ displayName?: string; bio?: string; form?: string }>({});
-	const [processingVideoError, setProcessingVideoError] = useState(false);
 
 	// File input ref
 	const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -473,52 +472,22 @@ export const EditProfile: React.FC<EditProfileProps> = ({ onBack, onSuccess }) =
 
 	// Render processing step
 	const renderProcessing = () => (
-		<div className="send-processing" role="status" aria-live="polite">
-			<div className="send-processing-content">
-				<div className="send-processing-visual">
-					{processingVideoError ? (
-						<div className="send-processing-fallback" role="img" aria-label="Processing">
-							<User size={48} />
-						</div>
-					) : (
-						<video
-							className="send-processing-video"
-							autoPlay
-							loop
-							muted
-							playsInline
-							onError={() => setProcessingVideoError(true)}
-							onLoadedData={() => setProcessingVideoError(false)}
-						>
-							<source src={PROCESSING_AVATAR_URL} type="video/mp4" />
-							Your browser does not support the video tag.
-						</video>
-					)}
-				</div>
-				<h2 className="send-processing-title">Updating Profile</h2>
-				<p className="send-processing-description">
-					Please wait while your profile is being updated...
-				</p>
-			</div>
-		</div>
+		<TransactionOverlay
+			status="processing"
+			title="Updating Profile"
+			description="Please wait while your profile is being updated..."
+		/>
 	);
 
-	// Render success step
+	// Render success step (auto-close handled by the onSuccess timer)
 	const renderSuccess = () => (
-		<div className="send-result" role="status" aria-live="polite">
-			<div className="send-result-content">
-				<div className="send-result-icon">
-					<CheckCircle2 size={48} />
-				</div>
-				<h2 className="send-result-title">Profile Updated</h2>
-				<p className="send-result-description">
-					Your profile has been saved on-chain.
-				</p>
-				<p className="send-result-hint">
-					Closing shortly...
-				</p>
-			</div>
-		</div>
+		<TransactionOverlay
+			status="success"
+			title="Profile Updated"
+			description="Your profile has been saved on-chain."
+			hint="Closing shortly..."
+			autoDismissMs={0}
+		/>
 	);
 
 	// Footer content based on step

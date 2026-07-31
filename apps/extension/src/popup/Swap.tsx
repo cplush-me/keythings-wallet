@@ -66,7 +66,8 @@ const RECOMMENDED_RESOLVERS = [
 	}
 ];
 
-import { PROCESSING_ANIMATION_URL as PROCESSING_AVATAR_URL, getCryptoIconUrl } from './lib/assets';
+import { getCryptoIconUrl } from './lib/assets';
+import TransactionOverlay from './components/TransactionOverlay';
 
 const sanitizeAmount = (value: string): string => {
 	const trimmed = value.trim();
@@ -232,7 +233,6 @@ export default function Swap({
 	const reviewData = useSwapFormStore(store, (s) => s.reviewData);
 	const sending = useSwapFormStore(store, (s) => s.isSending);
 	const requirePasswordPerTransaction = useSwapFormStore(store, (s) => s.requirePasswordPerTransaction);
-	const processingVideoError = useSwapFormStore(store, (s) => s.processingVideoError);
 
 	// ─── Local State (Security-sensitive) ──────────────────────────────────────
 	// Password MUST remain as local useState - never stored in Zustand
@@ -275,7 +275,6 @@ export default function Swap({
 	const setReviewData = useCallback((value: SwapReviewData | null) => setSwapField(store, 'reviewData', value), [store]);
 	const setSending = useCallback((value: boolean) => setSwapField(store, 'isSending', value), [store]);
 	const setRequirePasswordPerTransaction = useCallback((value: boolean) => setSwapField(store, 'requirePasswordPerTransaction', value), [store]);
-	const setProcessingVideoError = useCallback((value: boolean) => setSwapField(store, 'processingVideoError', value), [store]);
 
 	// ─── Cleanup on unmount ────────────────────────────────────────────────────
 	useEffect(() => {
@@ -318,7 +317,9 @@ export default function Swap({
 	}, [handleClose]);
 
 	useEffect(() => {
-		if (step !== 'result') {
+		// Auto-dismiss applies to the success result only; a failed swap must
+		// stay on screen until the user acknowledges it
+		if (step !== 'result' || swapError) {
 			return;
 		}
 
@@ -332,7 +333,7 @@ export default function Swap({
 			window.clearTimeout(timeoutId);
 			container?.removeEventListener('click', dismiss);
 		};
-	}, [step]);
+	}, [step, swapError]);
 
 	useFocusTrap(tokenMenuRef, isTokenMenuOpen, 'swap.token-menu');
 	useFocusTrap(resolverMenuRef, isResolverMenuOpen, 'swap.resolver-menu');
@@ -1551,48 +1552,38 @@ export default function Swap({
 
 		if (stepToRender === 'processing') {
 			return (
-				<div className="send-processing" role="status" aria-live="polite">
-					<div className="send-processing-content">
-						<div className="send-processing-visual">
-							{processingVideoError ? (
-								<div className="send-processing-fallback" role="img" aria-label="Keeta avatar">
-									KEETA
-								</div>
-							) : (
-								<video
-									className="send-processing-video"
-									autoPlay
-									loop
-									muted
-									onError={() => setProcessingVideoError(true)}
-									onLoadedData={() => setProcessingVideoError(false)}
-								>
-									<source src={PROCESSING_AVATAR_URL} type="video/mp4" />
-									Your browser does not support the video tag.
-								</video>
-							)}
-						</div>
-						<h2 className="send-processing-title">Processing Swap</h2>
-						<p className="send-processing-description">
-							Please wait while your swap is being processed...
-						</p>
-					</div>
-				</div>
+				<TransactionOverlay
+					status="processing"
+					title="Processing Swap"
+					description="Please wait while your swap is being processed..."
+				/>
 			);
 		}
 
 		if (stepToRender === 'result') {
+			// A failed swap lands here too (submitSwap records the error); show
+			// it as a blocking error state instead of a false "Swap Complete"
+			if (swapError) {
+				return (
+					<TransactionOverlay
+						status="error"
+						title="Swap Failed"
+						description={swapError}
+						onAcknowledge={() => {
+							setSwapError(null);
+							goToStep('review');
+						}}
+					/>
+				);
+			}
 			return (
-				<div className="send-result" role="status" aria-live="polite">
-					<div className="send-result-content">
-						<div className="send-result-icon">
-							<CheckCircle2 size={48} />
-						</div>
-						<h2 className="send-result-title">Swap Complete</h2>
-						<p className="send-result-description">{swapResultMessage || 'Your swap has been submitted.'}</p>
-						<p className="send-result-hint">Closing shortly or tap anywhere to dismiss.</p>
-					</div>
-				</div>
+				<TransactionOverlay
+					status="success"
+					title="Swap Complete"
+					description={swapResultMessage || 'Your swap has been submitted.'}
+					hint="Closing shortly or tap anywhere to dismiss."
+					autoDismissMs={0}
+				/>
 			);
 		}
 
