@@ -10,7 +10,7 @@ import {
 	hydrateCreatedTokensFromCache,
 	persistCreatedTokensToCache,
 	buildCreatedTokensCacheKey
-} from './list-created-tokens';
+} from '~/features/tokens/model/list-created-tokens';
 import type { TokenInfo } from '~/types/token';
 import { secureLogger } from './secure-logger';
 import { normalizeAccountPublicKey } from './public-key-utils';

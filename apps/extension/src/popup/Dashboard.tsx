@@ -5,7 +5,7 @@ import type { TokenMetadata } from '~/lib/keeta-provider';
 import type { TokenInfo, TokenRow, TokenFieldType } from '~/types/token';
 
 import { useTokenBalance, useTokenBalancesQuery } from '~/lib/use-token-balance';
-import { tokenSnapshotKey } from '~/lib/token-snapshot-key';
+import { tokenSnapshotKey } from '~/features/tokens/model/token-snapshot-key';
 import { useInboxUnreadCount } from '~/lib/use-inbox-unread';
 import Storage from './Storage';
 import { Button, Switch, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@keythings/extension-ui';

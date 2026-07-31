@@ -1,9 +1,9 @@
 import type * as KeetaNet from '~/lib/platform/keetanet-client';
 import { applyBuilderPlanAsync, buildTokenCreateBundle } from '@keetanetwork/wallet-core';
-import { assertSignerAccount } from './keeta-account-types';
-import { normalizeAccountPublicKey } from './public-key-utils';
+import { assertSignerAccount } from '~/lib/keeta-account-types';
+import { normalizeAccountPublicKey } from '~/lib/public-key-utils';
 import { extractPublishIdentifier } from './token-access-control';
-import { withVotingConflictRecovery } from './voting-conflict';
+import { withVotingConflictRecovery } from '~/lib/voting-conflict';
 
 export type TokenCreationAccessMode = 'private' | 'public';
 

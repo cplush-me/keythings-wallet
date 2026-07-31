@@ -20,7 +20,7 @@ import {
 	hasTokenAccess,
 	type TokenAccessMode,
 	type TokenAccessInfo
-} from './token-access-control';
+} from '~/features/tokens/model/token-access-control';
 import { assertTokenPublicKeyString, isTokenPublicKeyString } from './keeta-utils';
 import { toBaseFlagNames, type BaseFlagNames } from './permissions-utils';
 

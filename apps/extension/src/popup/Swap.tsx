@@ -39,7 +39,7 @@ import {
 } from '~/features/swap/model';
 import { useSwapTradeableTokens } from '~/lib/use-swap-tradeable-tokens';
 import { useResolverTokens } from '~/lib/use-resolver-tokens';
-import { createFxClient, asFxToken } from '~/lib/swap-utils';
+import { createFxClient, asFxToken } from '~/features/swap/model/swap-utils';
 import {
 	useResolversQuery,
 	useWalletSettingsQuery,

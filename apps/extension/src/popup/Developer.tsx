@@ -48,15 +48,15 @@ import { getTokenIconFromMetadata, getTokenIconDataUrl, createFallbackTokenIcon,
 import { formatTokenAmount } from '~/lib/token-service';
 import { secureLogger } from '~/lib/secure-logger';
 import { useSlidingPanels, SLIDING_PANEL_TRANSITION_DURATION, type SlideDirection } from './hooks/useSlidingPanels';
-import { listCreatedTokens as listCreatedTokensHelper } from '~/lib/list-created-tokens';
-import { getTokenPermissionSummary } from '~/lib/token-permissions';
-import { setTokenAccess as setTokenAccessSDK } from '~/lib/token-access-control';
+import { listCreatedTokens as listCreatedTokensHelper } from '~/features/tokens/model/list-created-tokens';
+import { getTokenPermissionSummary } from '~/features/tokens/model/token-permissions';
+import { setTokenAccess as setTokenAccessSDK } from '~/features/tokens/model/token-access-control';
 import { getBlockedAccountsFromSDK, getAccountsWithAccess } from '~/lib/blocked-accounts';
-import { updateTokenInfo as updateTokenInfoHelper } from '~/lib/token-metadata';
+import { updateTokenInfo as updateTokenInfoHelper } from '~/features/tokens/model/token-metadata';
 import { useQueryClient } from '@tanstack/react-query';
 import { invalidateCreatedTokensQueries } from '~/lib/use-created-tokens';
 import { invalidateTokenBalancesQueries } from '~/lib/use-token-balance';
-import { createTokenWithMetadata } from '~/lib/token-creation';
+import { createTokenWithMetadata } from '~/features/tokens/model/token-creation';
 import { assertTokenPublicKeyString, isTokenPublicKeyString } from '~/lib/keeta-utils';
 import { parseDecimalStringToBigInt } from '~/lib/keeta-amount-utils';
 import { NetworkErrorHandler, retryNetworkOperation } from '~/lib/network-error-handler';
@@ -78,7 +78,7 @@ import {
 	fetchTokenSupplyState,
 	formatSupplyAmount,
 	TokenSupplyState
-} from '~/lib/token-supply';
+} from '~/features/tokens/model/token-supply';
 import { BurnTokensPage } from '~/popup/components/BurnTokensPage';
 import { MintTokensPage } from '~/popup/components/MintTokensPage';
 import { DistributeTokensPage } from '~/popup/components/DistributeTokensPage';

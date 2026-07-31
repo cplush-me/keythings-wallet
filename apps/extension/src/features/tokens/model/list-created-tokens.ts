@@ -5,10 +5,10 @@ import {
 	getTokenAccessModeFromMetadata,
 	getTokenDisplayName,
 	getTokenTicker
-} from './keeta-amount-utils';
+} from '~/lib/keeta-amount-utils';
 import type { TokenInfo } from '~/types/token';
-import { secureLogger } from './secure-logger';
-import { db, type CreatedTokensCacheEntryDB } from './db';
+import { secureLogger } from '~/lib/secure-logger';
+import { db, type CreatedTokensCacheEntryDB } from '~/lib/db';
 
 const CreatedTokenInfoSchema = Schema.Struct({
 	name: Schema.String,

@@ -4,7 +4,7 @@ import { Schema, Either, ParseResult } from 'effect';
 import { useUserClient } from "~/lib/use-user-client";
 import { useKeeta } from "~/lib/keeta-provider";
 import { useMountedRef } from "~/lib/use-mounted-ref";
-import { createTokenWithMetadata } from "~/lib/token-creation";
+import { createTokenWithMetadata } from "~/features/tokens/model/token-creation";
 import { useQueryClient } from "@tanstack/react-query";
 import { invalidateCreatedTokensQueries } from "~/lib/use-created-tokens";
 import { invalidateTokenBalancesQueries } from "~/lib/use-token-balance";

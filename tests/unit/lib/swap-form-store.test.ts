@@ -12,7 +12,7 @@ import {
 	setSwapError,
 	clearSwapMessages,
 	type SwapFormStore
-} from '~/lib/swap-form-store';
+} from '~/features/swap/model';
 
 describe('swap-form-store', () => {
 	let store: SwapFormStore;

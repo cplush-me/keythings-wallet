@@ -7,10 +7,10 @@
 
 import * as KeetaNet from '~/lib/platform/keetanet-client';
 
-import { secureLogger } from './secure-logger';
-import type { GenericAccount, TokenAddress } from './keeta-account-types';
-import { assertSignerAccount } from './keeta-account-types';
-import { toBaseFlagNames, type BaseFlagNames } from './permissions-utils';
+import { secureLogger } from '~/lib/secure-logger';
+import type { GenericAccount, TokenAddress } from '~/lib/keeta-account-types';
+import { assertSignerAccount } from '~/lib/keeta-account-types';
+import { toBaseFlagNames, type BaseFlagNames } from '~/lib/permissions-utils';
 import { applyBuilderPlan, buildUpdatePermissionsBundle } from '@keetanetwork/wallet-core';
 import { readAccountDefaultPermissionFlags } from '@keetanetwork/wallet-core';
 import { readAclAccountPrincipal } from '@keetanetwork/wallet-core';
