@@ -39,51 +39,134 @@ body {
 	scroll-snap-align: start;
 }
 
-/* Ambient glow behind the hero screenshot, built from the gradient stops. */
-.hero-glow {
-	background:
-		radial-gradient(620px 540px at 62% 45%, color-mix(in srgb, var(--kt-blue) 20%, transparent), transparent 68%),
-		radial-gradient(520px 430px at 22% 24%, color-mix(in srgb, var(--kt-teal) 16%, transparent), transparent 62%);
+/* ── Reveal on scroll ──────────────────────────────────────────────────────
+   Driven by the scroll position rather than a timer, so it tracks the snap
+   exactly. Guarded by @supports: where `animation-timeline` is unavailable the
+   content simply renders, which is the right fallback. */
+@keyframes reveal-in {
+	from {
+		opacity: 0;
+		transform: translate3d(0, 26px, 0);
+		filter: blur(7px);
+	}
+
+	to {
+		opacity: 1;
+		transform: none;
+		filter: none;
+	}
 }
 
-/*
- * Screenshot framing.
- *
- * The captures are pure black and so is the page, so an unframed screenshot
- * has no edge at all. The frame supplies one: a hairline bezel, a soft outer
- * shadow to lift it off the page, and an inner highlight along the top where
- * a real device catches light.
- */
+@supports (animation-timeline: view()) {
+	.reveal {
+		animation: reveal-in linear both;
+		animation-timeline: view();
+		/* Starts as the element enters and finishes well before it centres, so
+		   text is readable long before it stops moving. --reveal-stagger offsets
+		   siblings from one another. */
+		animation-range: entry calc(4% + var(--reveal-stagger, 0%)) cover calc(26% + var(--reveal-stagger, 0%));
+	}
+}
+
+/* ── Backdrop ──────────────────────────────────────────────────────────────
+   A faint grid, fading out toward the edges, so the black has some structure
+   without competing with the screenshots. */
+.grid-backdrop::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background-image:
+		linear-gradient(to right, rgb(255 255 255 / 4%) 1px, transparent 1px),
+		linear-gradient(to bottom, rgb(255 255 255 / 4%) 1px, transparent 1px);
+	background-size: 72px 72px;
+	mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, #000 30%, transparent 75%);
+	pointer-events: none;
+}
+
+.hero-glow::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background:
+		radial-gradient(680px 560px at 68% 45%, color-mix(in srgb, var(--kt-blue) 22%, transparent), transparent 70%),
+		radial-gradient(560px 460px at 20% 22%, color-mix(in srgb, var(--kt-teal) 16%, transparent), transparent 64%),
+		radial-gradient(520px 420px at 85% 80%, color-mix(in srgb, var(--kt-purple) 16%, transparent), transparent 66%);
+	pointer-events: none;
+}
+
+/* ── Device frame ──────────────────────────────────────────────────────────
+   The captures are pure black on a pure black page, so the frame has to
+   supply every edge: a chromatic ring picked from the logo gradient, a
+   brushed bezel, an inner lip around the screen, and a diagonal sheen.
+*/
 .device {
 	position: relative;
-	border-radius: 28px;
-	padding: 10px;
-	background: linear-gradient(180deg, rgb(255 255 255 / 12%), rgb(255 255 255 / 4%) 32%, rgb(255 255 255 / 8%));
+	border-radius: 34px;
+	padding: 3px;
+	background: linear-gradient(150deg, var(--kt-teal), var(--kt-blue) 42%, var(--kt-purple));
 	box-shadow:
-		0 30px 70px rgb(0 0 0 / 55%),
-		0 2px 10px rgb(0 0 0 / 40%);
+		0 50px 90px -20px rgb(0 0 0 / 85%),
+		0 18px 40px -12px color-mix(in srgb, var(--kt-blue) 28%, transparent),
+		0 0 0 1px rgb(255 255 255 / 6%);
+	transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 600ms ease;
 }
 
-.device::after {
-	/* Inner highlight, drawn over the bezel rather than the screenshot. */
+.device:hover {
+	transform: translateY(-6px);
+	box-shadow:
+		0 60px 110px -20px rgb(0 0 0 / 88%),
+		0 22px 52px -12px color-mix(in srgb, var(--kt-blue) 38%, transparent),
+		0 0 0 1px rgb(255 255 255 / 10%);
+}
+
+/* The bezel itself, inset from the chromatic ring. */
+.device-shell {
+	position: relative;
+	border-radius: 31px;
+	padding: 9px;
+	background:
+		linear-gradient(170deg, #23262c, #101216 38%, #16181d 62%, #26292f);
+	box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), inset 0 -1px 0 rgb(0 0 0 / 60%);
+}
+
+.device-shell::after {
+	/* Diagonal sheen across the glass, stopping short of the lower edge. */
 	content: "";
 	position: absolute;
 	inset: 0;
 	border-radius: inherit;
-	box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%);
+	background: linear-gradient(150deg, rgb(255 255 255 / 10%) 0%, transparent 34%);
 	pointer-events: none;
 }
 
 .device img {
 	display: block;
-	border-radius: 19px;
-	box-shadow: 0 0 0 1px rgb(0 0 0 / 80%);
+	width: 100%;
+	border-radius: 23px;
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 8%),
+		0 0 0 1px rgb(0 0 0 / 90%);
 }
 
 @media (prefers-reduced-motion: reduce) {
 	html {
 		scroll-snap-type: none;
 		scroll-behavior: auto;
+	}
+
+	.reveal {
+		animation: none;
+		opacity: 1;
+		transform: none;
+		filter: none;
+	}
+
+	.device {
+		transition: none;
+	}
+
+	.device:hover {
+		transform: none;
 	}
 
 	*,
