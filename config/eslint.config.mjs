@@ -454,9 +454,7 @@ export default [
 	},
 	{
 		files: [
-			'apps/extension/src/features/**/*.{ts,tsx}',
-			'apps/extension/src/lib/messaging-cache-effect.ts',
-			'apps/extension/src/lib/messaging-service-effect.ts'
+			'apps/extension/src/features/**/*.{ts,tsx}'
 		],
 		rules: {
 			// Disable unsafe assignment rules for Effect TS error handling patterns

@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 import { UserClient } from '@keetanetwork/keetanet-client';
 import { db } from '../lib/db';
-import { enforceMessagingCacheRetentionEffect, messagingCacheLayer } from '../lib/messaging-cache-effect';
+import { enforceMessagingCacheRetentionEffect, messagingCacheLayer } from '~/features/messaging/model/messaging-cache-effect';
 import {
 	getSessionSecretsSnapshotEffect,
 	getSessionStateEffect,
@@ -11,7 +11,7 @@ import { normalizeAccountPublicKey } from '../lib/public-key-utils';
 import { secureLogger } from '../lib/secure-logger';
 import { accountFromSeed } from '../lib/keeta-sdk-service';
 import { mapNetworkToSDK, getNetworkTrustedCAs } from '../lib/network-utils';
-import { makeMessagingServiceLayer, syncMessagesEffect } from '../lib/messaging-service-effect';
+import { makeMessagingServiceLayer, syncMessagesEffect } from '~/features/messaging/model/messaging-service-effect';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 import { runBackgroundEffect } from './effect-runtime';
 

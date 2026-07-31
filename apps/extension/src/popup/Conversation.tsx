@@ -35,9 +35,9 @@ import {
 	MessageListResponseSchema,
 	MutationResponseSchema,
 	HIDDEN_MESSAGE_MARKER
-} from '../lib/messaging-runtime';
+} from '~/features/messaging/model/messaging-runtime';
 import { createP2PMemo, ENCRYPTED_MEMO_MAX_PLAINTEXT, PLAINTEXT_MEMO_MAX_LENGTH } from '../lib/p2p-memo';
-import { isEncryptedMemo } from '../lib/messaging-crypto';
+import { isEncryptedMemo } from '~/features/messaging/model/messaging-crypto';
 import { getWalletSettings } from '../lib/settings';
 
 

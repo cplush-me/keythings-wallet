@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
-import { KeetaAddressSchema } from './input-validation';
+import { KeetaAddressSchema } from '~/lib/input-validation';
 import { MessageCacheSchema, ConversationCacheSchema } from './messaging-cache';
-import { ENCRYPTED_MEMO_MAX_PLAINTEXT } from './p2p-memo';
+import { ENCRYPTED_MEMO_MAX_PLAINTEXT } from '~/lib/p2p-memo';
 
 export const HIDDEN_MESSAGE_MARKER = '__hidden__';
 

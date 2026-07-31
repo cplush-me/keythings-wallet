@@ -1,5 +1,5 @@
 import type { KeetaNet } from './platform/keetanet-client';
-import { packEncryptedMemo } from './messaging-crypto';
+import { packEncryptedMemo } from '~/features/messaging/model/messaging-crypto';
 
 type AccountInstance = InstanceType<typeof KeetaNet.lib.Account>;
 

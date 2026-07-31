@@ -1,6 +1,6 @@
 import { Schema, Either } from 'effect';
-import type { ConversationCacheDB, MessageCacheDB } from './db';
-import { db } from './db';
+import type { ConversationCacheDB, MessageCacheDB } from '~/lib/db';
+import { db } from '~/lib/db';
 
 const NetworkSchema = Schema.Union(Schema.Literal('test'), Schema.Literal('main'));
 const MessageStatusSchema = Schema.Union(Schema.Literal('sending'), Schema.Literal('sent'), Schema.Literal('delivered'), Schema.Literal('failed'));

@@ -36,7 +36,7 @@ import { queryClient } from './query-client';
 import { queryKeys } from './query-keys';
 import { createKeetaStore, type KeetaStore } from './keeta-store';
 import type { KeetaStoreState } from './keeta-store';
-import { clearMessagingCache } from './messaging-cache';
+import { clearMessagingCache } from '~/features/messaging/model/messaging-cache';
 
 export type TokenMetadata = {
 	decimalPlaces: number;

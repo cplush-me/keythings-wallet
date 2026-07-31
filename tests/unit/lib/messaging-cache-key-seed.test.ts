@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { messagingCacheKeyIdForSeed } from '~/lib/messaging-cache-crypto';
+import { messagingCacheKeyIdForSeed } from '~/features/messaging/model/messaging-cache-crypto';
 
 /**
  * Own-message plaintext exists nowhere but the local cache: the on-chain memo
