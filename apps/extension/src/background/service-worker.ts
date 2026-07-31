@@ -67,7 +67,7 @@ import {
 	buildHistoryUnseenScopeKey,
 	defaultHistoryUnseenState
 } from '../lib/history-unseen';
-import { resolveOperationType } from '../lib/history-normalization';
+import { resolveOperationType } from '~/features/history/model/history-normalization';
 import { isMessageHistoryRecord, historyRecordFingerprint } from '../features/history/model';
 import { HistoryRecordSchema, normalizeHistoryTimestamp, safeParseHistoryRecord } from '../lib/history-types';
 import type {
