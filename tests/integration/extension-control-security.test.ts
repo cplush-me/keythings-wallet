@@ -48,6 +48,25 @@ const makeDappSender = (origin: string): chrome.runtime.MessageSender => {
 	return (sender);
 };
 
+/**
+ * A content script injected by *this* extension into an ordinary website. It
+ * reports our own runtime id, so any check based on sender.id alone accepts it.
+ * What distinguishes it from a real extension page is sender.tab plus a
+ * web origin.
+ */
+const makeContentScriptSender = (origin: string): chrome.runtime.MessageSender => {
+	const isSender = (_ignoreValue: unknown): _ignoreValue is chrome.runtime.MessageSender => true;
+	const sender = {
+		id: chrome.runtime.id,
+		origin,
+		url: `${origin}/index.html`,
+		tab: { id: 7, url: `${origin}/index.html` },
+		frameId: 0
+	};
+	if (!isSender(sender)) { throw (new Error('Invalid content script sender mock')); }
+	return (sender);
+};
+
 const sendExtensionControl = async (
 	handler: Handler,
 	message: unknown,
@@ -134,6 +153,39 @@ describe('WalletProviderHandler extension control security', () => {
 		} else {
 			throw (new Error('Expected error for untrusted extension sender'));
 		}
+	});
+
+	it.each([
+		'keeta:getPendingApprovals',
+		'keeta:respondPendingApproval',
+		'keeta:respondPendingRequest',
+		'keeta:disconnectOrigin'
+	])('rejects %s from a content script carrying our own extension id', async (type) => {
+		// The previous check compared sender.id only, which a content script on
+		// any website satisfies, so these approval-granting messages were not in
+		// fact restricted to extension pages.
+		const message = { type, approvalId: 'a', requestId: 'r', decision: 'approve', origin: 'https://evil.example' };
+
+		const response = await sendExtensionControl(
+			handler,
+			message,
+			makeContentScriptSender('https://evil.example')
+		);
+
+		const messageText = (() => {
+			if (response instanceof Error) {
+				return (response.message);
+			}
+			if (response && typeof response === 'object' && 'error' in response) {
+				const errorRecord = response['error'];
+				if (typeof errorRecord === 'object' && errorRecord !== null && 'message' in errorRecord && typeof errorRecord.message === 'string') {
+					return (errorRecord.message);
+				}
+			}
+			return ('');
+		})();
+
+		expect(messageText).toMatch(/Untrusted sender|UNAUTHORIZED/i);
 	});
 
 	it('accepts extension control messages from the extension itself', async () => {

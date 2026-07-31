@@ -8,7 +8,7 @@
 
 **Tech Stack:** Bun workspace monorepo, TypeScript, ESLint 9 flat config + typescript-eslint, Vitest, Effect TS v3, React 19 (popup only), Zustand (allowed in model), Vite 8 MV3 extension build.
 
-**Spec:** `docs/superpowers/specs/2026-07-31-feature-first-consolidation-design.md` (commit 34e7f88).
+**Spec:** `docs/design/2026-07-31-feature-first-consolidation-design.md` (commit 34e7f88).
 
 ## Global Constraints
 
@@ -751,7 +751,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 - [ ] **Step 1: Deleted-artifact reference sweep**
 
 ```bash
-grep -rniE "offscreen|asn1-napi-rs|apps/mobile|mobile-ui" --include='*.{ts,tsx,js,mjs,cjs,json,md}' . --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=.git | grep -viE "CHANGELOG|docs/superpowers"
+grep -rniE "offscreen|asn1-napi-rs|apps/mobile|mobile-ui" --include='*.{ts,tsx,js,mjs,cjs,json,md}' . --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=.git | grep -viE "CHANGELOG|docs/design"
 ```
 For each hit, delete the stale reference. Known hits to expect: `apps/extension/src/offscreen/**` in `config/eslint.config.mjs` (~line 266) — remove that files entry. Judgment rule: mentions in historical release notes stay; mentions in living config/docs/code go.
 
@@ -886,7 +886,7 @@ gh pr create --title "refactor: settle the feature-first architecture and dedupe
 - bun run check, full test suite, and extension build green (see task commits)
 - Boundary-rule red-probe verified each invariant fires
 
-Spec: docs/superpowers/specs/2026-07-31-feature-first-consolidation-design.md
+Spec: docs/design/2026-07-31-feature-first-consolidation-design.md
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 EOF

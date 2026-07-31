@@ -237,11 +237,6 @@ export default function GettingStartedPage() {
             </a>
           </li>
           <li>
-            <a href="/docs/tutorials" className="text-accent-gradient hover:underline">
-              Advanced Tutorials
-            </a>
-          </li>
-          <li>
             <a
               href="https://docs.keeta.com/"
               className="text-accent-gradient hover:underline"

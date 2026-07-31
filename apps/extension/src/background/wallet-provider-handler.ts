@@ -1940,7 +1940,7 @@ class WalletProviderHandler {
 		try {
 			if (isRpcRequestMessage(message)) {
 				await this.requireTrustedContentSender(sender, message);
-				const origin = this.extractSenderOrigin(sender, message.origin);
+				const origin = this.extractSenderOrigin(sender);
 				const pageUrl = this.extractSenderPageUrl(sender, message.pageUrl);
 				this.ensureOriginIsAllowlisted(origin);
 				const response = await this.handleRpcRequest(message, origin, pageUrl);
@@ -1973,7 +1973,7 @@ class WalletProviderHandler {
 
 			if (isSiteStatusRequestMessage(message)) {
 				await this.requireTrustedContentSender(sender, message);
-				const origin = this.extractSenderOrigin(sender, message.origin);
+				const origin = this.extractSenderOrigin(sender);
 				const response = await this.getSiteStatusResponse(origin);
 				sendResponse(response);
 				return;
@@ -5285,9 +5285,40 @@ class WalletProviderHandler {
 		}
 	}
 
+	/**
+	 * Gates the extension-control messages that grant approvals, resolve pending
+	 * requests and revoke origins. sender.id alone is not sufficient: this
+	 * extension's own content scripts run on every website and carry the same id,
+	 * so an id-only check would accept these messages from a page context. Only
+	 * extension pages (popup, side panel) may send them, and those have no
+	 * sender.tab and a chrome-extension: URL belonging to this extension.
+	 */
 	private async requireTrustedExtensionSender(sender: chrome.runtime.MessageSender): Promise<void> {
-		if (sender.id !== chrome.runtime.id) {
-			throw (makeSerializedError(KETA_ERROR_CODES.UNAUTHORIZED, 'Untrusted sender'));
+		const untrusted = makeSerializedError(KETA_ERROR_CODES.UNAUTHORIZED, 'Untrusted sender');
+
+		if (!sender.id || sender.id !== chrome.runtime.id) {
+			throw (untrusted);
+		}
+
+		// A content script always reports the hosting tab; an extension page never does.
+		if (sender.tab) {
+			throw (untrusted);
+		}
+
+		const candidate = sender.origin ?? sender.url;
+		if (!candidate) {
+			throw (untrusted);
+		}
+
+		let url: URL;
+		try {
+			url = new URL(candidate);
+		} catch {
+			throw (untrusted);
+		}
+
+		if (url.protocol !== 'chrome-extension:' || url.host !== chrome.runtime.id) {
+			throw (untrusted);
 		}
 	}
 
@@ -5301,12 +5332,16 @@ class WalletProviderHandler {
 		}
 	}
 
-	private extractSenderOrigin(sender: chrome.runtime.MessageSender, fallback?: string): string {
-		if (typeof sender.origin === 'string') {
+	/**
+	 * Derives the caller's origin from the sender only. The page-claimed origin
+	 * is never a fallback here: requireTrustedContentSender has already proven
+	 * sender.origin is present and matches what the page claimed, so accepting
+	 * page-supplied input would only matter if that check were ever relaxed —
+	 * at which point it would be an origin-spoofing hole.
+	 */
+	private extractSenderOrigin(sender: chrome.runtime.MessageSender): string {
+		if (typeof sender.origin === 'string' && sender.origin.length > 0) {
 			return (sender.origin);
-		}
-		if (typeof fallback === 'string') {
-			return (fallback);
 		}
 		if (typeof sender.url === 'string') {
 			try {

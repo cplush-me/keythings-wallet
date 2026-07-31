@@ -19,10 +19,10 @@ export default function ReviewerQuickstartPage() {
         <ul>
           <li>Skim the PR description and linked issues to understand the scope.</li>
           <li>
-            Open the ADR index at <a href="/docs/developer/architecture-decisions" className="text-accent-gradient hover:underline">Architecture Decisions</a> and check
-            whether any existing ADRs apply to this area.
+            Review the <a href="/docs/developer/architecture" className="text-accent-gradient hover:underline">Architecture</a> page and check
+            whether any documented decision applies to this area.
           </li>
-          <li>Confirm the change does not contradict existing ADRs without an explicit update.</li>
+          <li>Confirm the change does not contradict a documented decision without an explicit update.</li>
         </ul>
 
         <h2>2. Baseline checks</h2>

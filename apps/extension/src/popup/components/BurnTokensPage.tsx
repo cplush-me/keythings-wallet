@@ -10,6 +10,7 @@ import type * as KeetaNet from '~/lib/platform/keetanet-client';
 import { PopupShellAction } from './PopupShellAction';
 import { PopupPageHeader } from './PopupPageHeader';
 import { showToast } from '~/lib/ui-store';
+import { secureLogger } from '~/lib/secure-logger';
 
 interface BurnTokensPageProps {
 	selectedToken: {
@@ -48,7 +49,7 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
 
 	const decimals = supplyState?.decimalPlaces || selectedToken?.decimalPlaces || 8;
 
-	globalThis.console.log('BurnTokensPage - supply state', {
+	secureLogger.debug('BurnTokensPage - supply state', {
 		total: supplyState?.total?.toString(),
 		unallocated: supplyState?.unallocated?.toString(),
 		decimalPlaces: decimals,
@@ -143,7 +144,7 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
 			return;
 		}
 
-		globalThis.console.log('Burn submission', {
+		secureLogger.debug('Burn submission', {
 			displayAmount: amount,
 			rawAmount: rawAmount.toString(),
 			decimals,
@@ -155,7 +156,7 @@ export const BurnTokensPage: React.FC<BurnTokensPageProps> = ({
 			await onConfirm(rawAmount);
 			onBack();
 		} catch (err) {
-			globalThis.console.error('Burn operation error:', err);
+			secureLogger.error('Burn operation error:', err);
 		} finally {
 			setIsLoading(false);
 		}

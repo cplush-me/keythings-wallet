@@ -14,12 +14,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/moww20/keythings-wallet-monorepo.git"
+    "url": "git+https://github.com/0xm0w/keythings-wallet-monorepo.git"
   },
   "bugs": {
-    "url": "https://github.com/moww20/keythings-wallet-monorepo/issues"
+    "url": "https://github.com/0xm0w/keythings-wallet-monorepo/issues"
   },
-  "homepage": "https://github.com/moww20/keythings-wallet-monorepo#readme",
+  "homepage": "https://github.com/0xm0w/keythings-wallet-monorepo#readme",
   "author": "Keythings / Keeta Team <info@keythings.xyz>",
   "workspaces": [
     "apps/docs",
@@ -44,6 +44,7 @@
     "test:coverage": "vitest --config ./config/vitest.config.ts run --coverage",
     "test:ci": "vitest --config ./config/vitest.config.ts run --coverage",
     "test:e2e": "playwright test --config=./config/playwright.config.ts",
+    "test:wallet-core": "cd packages/wallet-core && bun run test",
     "security:fuzz": "bun tests/security/fuzz/token-amount-fuzz.ts",
     "security:comprehensive": "bun tests/security/runners/run-security-tests-direct.ts",
     "security:advanced": "bun tests/security/suites/advanced-security-testing-suite.ts",

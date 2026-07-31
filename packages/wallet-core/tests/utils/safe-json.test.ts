@@ -1,13 +1,25 @@
 import { describe, it, expect } from 'vitest';
+import { Schema } from 'effect';
 import { safeParseJson, safeParseJsonSimple, safeSerialize } from '../../src/utils/safe-json';
-import { z } from 'zod';
+
+type Person = { name: string; age: number };
 
 describe('Safe JSON Utils', () => {
 	describe('safeParseJson', () => {
-		const schema = z.object({
-			name: z.string(),
-			age: z.number()
-		});
+		// safeParseJson accepts anything exposing safeParse (the Zod-style shape).
+		// This is a structural stand-in: zod is not a dependency of this package,
+		// and importing it here only resolved through workspace hoisting.
+		const schema = {
+			safeParse: (value: unknown) => {
+				const isPerson = (v: unknown): v is Person =>
+					typeof v === 'object' && v !== null &&
+					typeof (v as Person).name === 'string' &&
+					typeof (v as Person).age === 'number';
+				return (isPerson(value)
+					? { success: true as const, data: value }
+					: { success: false as const, error: new Error('Schema mismatch') });
+			}
+		};
 
 		it('parses valid JSON matching schema', () => {
 			const json = JSON.stringify({ name: 'Alice', age: 30 });
@@ -30,7 +42,30 @@ describe('Safe JSON Utils', () => {
 			const json = JSON.stringify({ name: 'Alice', age: 'not a number' });
 			const result = safeParseJson(json, schema, 'test');
 			expect(result.success).toBe(false);
-			// Zod error
+		});
+	});
+
+	describe('safeParseJson with an Effect Schema', () => {
+		// The wallet migrated from Zod to Effect Schema, so this is the branch
+		// production code actually exercises.
+		const effectSchema = Schema.Struct({
+			name: Schema.String,
+			age: Schema.Number
+		});
+
+		it('parses valid JSON matching schema', () => {
+			const json = JSON.stringify({ name: 'Alice', age: 30 });
+			const result = safeParseJson(json, effectSchema, 'test');
+			expect(result.success).toBe(true);
+			if (result.success) {
+				expect(result.data).toEqual({ name: 'Alice', age: 30 });
+			}
+		});
+
+		it('fails on schema mismatch', () => {
+			const json = JSON.stringify({ name: 'Alice', age: 'not a number' });
+			const result = safeParseJson(json, effectSchema, 'test');
+			expect(result.success).toBe(false);
 		});
 	});
 

@@ -6,7 +6,7 @@ How to get help with Keythings Wallet.
 - **Security reports:** do **not** open a public issue. Email `info@keythings.xyz` with the subject `Keythings Wallet Security Report`. See [SECURITY.md](./SECURITY.md) for what to include and our response targets.
 - **Build and setup help:** start with the [README](./README.md) quick start and [TESTING.md](./TESTING.md). If you are still blocked, open a GitHub issue.
 - **Using the wallet:** see the user documentation at [docs.keythings.xyz](https://docs.keythings.xyz).
-- **Release and roadmap questions:** see [CHANGELOG.md](./CHANGELOG.md) and the [releases page](https://github.com/moww20/keythings-wallet-monorepo/releases).
+- **Release and roadmap questions:** see [CHANGELOG.md](./CHANGELOG.md) and the [releases page](https://github.com/0xm0w/keythings-wallet-monorepo/releases).
 
 **Never include a seed phrase, private key, or password in an issue, discussion, or email.** No maintainer will ever ask you for one.
 

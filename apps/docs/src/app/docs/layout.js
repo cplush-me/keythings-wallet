@@ -9,7 +9,7 @@ export const metadata = {
         url: "/docs",
         siteName: "Keythings Docs",
         images: [
-            { url: "/icons/keythings-logo.png", width: 1200, height: 630, alt: "Keythings" },
+            { url: "/icons/keythings-logo.PNG", width: 1200, height: 630, alt: "Keythings" },
         ],
         locale: "en_US",
         type: "website",
@@ -18,7 +18,7 @@ export const metadata = {
         card: "summary_large_image",
         title: "Keythings Docs",
         description: "Documentation for Keythings - The secure wallet ecosystem.",
-        images: ["/icons/keythings-logo.png"],
+        images: ["/icons/keythings-logo.PNG"],
     },
 }
 

@@ -38,13 +38,15 @@ const hasSafeParse = (schema: unknown): schema is SafeParseSchema<unknown> => {
 };
 
 /**
- * Type guard to check if a value is an Effect Schema
+ * Type guard to check if a value is an Effect Schema.
+ *
+ * Uses Effect's own guard. A hand-rolled check for a top-level `_tag === 'Schema'`
+ * never matched: Schema.Struct exposes no `_tag` at all (it lives on `.ast`, and
+ * holds the node kind such as 'TypeLiteral'), so every Effect Schema fell through
+ * to the "unknown schema type" error below.
  */
 const isEffectSchema = (schema: unknown): schema is Schema.Schema<unknown, unknown> => {
-	return (typeof schema === 'object' &&
-		schema !== null &&
-		'_tag' in schema &&
-		(schema as RecordWithIndex)._tag === 'Schema');
+	return (Schema.isSchema(schema));
 };
 
 /**

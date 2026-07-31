@@ -20,9 +20,8 @@ export default function Footer() {
       title: "Resources",
       links: [
         { href: "/docs", label: "Documentation" },
-        { href: "/docs/tutorials/setup", label: "Tutorials" },
-        { href: "/docs/nostr-basics", label: "Keeta Network Basics" },
-        { href: "https://github.com/moww20/keythings-wallet-monorepo", label: "GitHub Repository" },
+        { href: "/docs/getting-started", label: "Getting Started" },
+        { href: "https://github.com/0xm0w/keythings-wallet-monorepo", label: "GitHub Repository" },
       ]
     },
     {
@@ -37,10 +36,9 @@ export default function Footer() {
     {
       title: "Community",
       links: [
-        { href: "https://x.com/keythings_wallet", label: "X (Twitter)" },
+        { href: "https://x.com/0xm0w", label: "X (Twitter)" },
         { href: "https://discord.gg/keythings", label: "Discord" },
-        { href: "https://github.com/moww20/keythings-wallet-monorepo", label: "GitHub" },
-        { href: "/docs/authentication", label: "Authentication" },
+        { href: "https://github.com/0xm0w/keythings-wallet-monorepo", label: "GitHub" },
       ]
     }
   ]
@@ -60,7 +58,7 @@ export default function Footer() {
               </p>
               <div className="flex items-center gap-4">
                 <a
-                  href="https://x.com/keythings_wallet"
+                  href="https://x.com/0xm0w"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="X (Twitter)"
@@ -82,7 +80,7 @@ export default function Footer() {
                   </svg>
                 </a>
                 <a
-                  href="https://github.com/moww20/keythings-wallet-monorepo"
+                  href="https://github.com/0xm0w/keythings-wallet-monorepo"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="GitHub"

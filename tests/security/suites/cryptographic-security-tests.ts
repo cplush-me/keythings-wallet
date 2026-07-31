@@ -12,9 +12,10 @@ import { wordlist as english } from '@scure/bip39/wordlists/english.js';
 import * as KeetaNet from '@keetanetwork/keetanet-client';
 
 import { parseSecretInput } from '../../../apps/extension/src/lib/secret-parsing';
+import { validateKeetaAddress, VALID_ADDRESS_PREFIXES } from '../../../apps/extension/src/lib/input-validation';
 
 interface CryptoFinding {
-	testType: 'key-generation' | 'entropy' | 'mnemonic' | 'signature' | 'encryption' | 'randomness' | 'timing' | 'side-channel';
+	testType: 'key-generation' | 'entropy' | 'mnemonic' | 'signature' | 'encryption' | 'randomness' | 'timing' | 'side-channel' | 'address-validation';
 	target: string;
 	input: unknown;
 	observation: string;
@@ -457,15 +458,22 @@ async function cryptographicProtocolTesting() {
 				const publicKey = account.publicKey;
 				assert.ok(publicKey, 'Public key should be generated');
 
-				// Test address generation
+				// Test address generation. Keeta addresses are prefixed base32
+				// (e.g. keeta_aab2piu...), not 0x-hex — asserting an Ethereum shape
+				// here previously meant this check could only ever have failed.
 				const address = account.publicKeyString.get();
 				assert.ok(address, 'Address should be generated');
-				assert.ok(address.startsWith('0x'), 'Address should start with 0x');
-				assert.equal(address.length, 42, 'Address should be 42 characters long');
+				assert.ok(
+					VALID_ADDRESS_PREFIXES.some((prefix) => address.startsWith(prefix)),
+					`Address should start with one of: ${VALID_ADDRESS_PREFIXES.join(', ')}`
+				);
 
-				// Test address validation
-				const isValidAddress = /^0x[0-9a-fA-F]{40}$/.test(address);
-				assert.ok(isValidAddress, 'Generated address should be valid');
+				// Validate against the production rules rather than a copy of them,
+				// so this suite cannot drift away from what the wallet enforces.
+				assert.doesNotThrow(
+					() => validateKeetaAddress(address),
+					'Generated address should satisfy production address validation'
+				);
 
 				// If we get here, the crypto operations worked
 				findings.push({
@@ -491,7 +499,12 @@ async function cryptographicProtocolTesting() {
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 
-			// Handle specific crypto errors gracefully
+			// Bun implements createHash('sha3-256') but not createHmac('sha3-256'),
+			// which the SDK's HKDF uses, so live key derivation cannot run here.
+			// Node does support it. This is a genuine environment limitation
+			// rather than a wallet defect, but it is a real coverage gap: the
+			// address-format rules it used to gate are asserted independently in
+			// addressFormatTests() below so they always execute.
 			if (/invalid digest/i.test(message) ||
           /not implemented/i.test(message) ||
           /sha3-256/i.test(message) ||
@@ -500,9 +513,9 @@ async function cryptographicProtocolTesting() {
 					testType: 'key-generation',
 					target: 'Keeta Account Creation',
 					input: { error: message },
-					observation: 'Keeta account creation skipped due to unsupported digest algorithm in the current environment',
+					observation: `COVERAGE GAP: live SDK key derivation did not execute under this runtime (${message}). Address-format validation is covered separately.`,
 					severity: 'info',
-					recommendation: 'This is expected in some test environments. Ensure SHA3-256 support is available in production.'
+					recommendation: 'Run this suite under Node (which supports createHmac sha3-256) to also exercise live key derivation.'
 				});
 			} else {
 				findings.push({
@@ -518,6 +531,65 @@ async function cryptographicProtocolTesting() {
 	};
 
 	await keetaCryptoTests();
+
+	/**
+	 * Address-format validation, independent of live key derivation so it runs
+	 * in every environment. Previously these rules were only checked inside the
+	 * SDK block above, and were checked against an Ethereum shape
+	 * (/^0x[0-9a-fA-F]{40}$/, 42 chars) that a Keeta address can never match —
+	 * so the wallet's real address rules had no working coverage here at all.
+	 */
+	const addressFormatTests = () => {
+		// A real address produced by KeetaNet.lib.Account.fromSeed.
+		const validAddress = 'keeta_aab2piutgqkzfhsbgnbvocge3dm6lgywtmabdpddr3hy2ukpbryq2bmwj6yx64i';
+
+		const rejected = [
+			{ label: 'ethereum address', value: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e' },
+			{ label: 'empty string', value: '' },
+			{ label: 'prefix only', value: 'keeta_' },
+			{ label: 'wrong prefix', value: `btc_${validAddress.slice(6)}` },
+			{ label: 'truncated body', value: 'keeta_aab2piut' },
+			{ label: 'script injection', value: `keeta_<script>alert(1)</script>` }
+		];
+
+		try {
+			assert.ok(
+				VALID_ADDRESS_PREFIXES.some((prefix) => validAddress.startsWith(prefix)),
+				'Fixture address should carry a supported prefix'
+			);
+			assert.doesNotThrow(
+				() => { validateKeetaAddress(validAddress); },
+				'A genuine Keeta address must pass production validation'
+			);
+
+			for (const candidate of rejected) {
+				assert.throws(
+					() => { validateKeetaAddress(candidate.value); },
+					`Production validation must reject ${candidate.label}`
+				);
+			}
+
+			findings.push({
+				testType: 'address-validation',
+				target: 'Keeta Address Format',
+				input: { rejectedCases: rejected.length },
+				observation: `Production address validation accepted a genuine Keeta address and rejected ${rejected.length} malformed inputs`,
+				severity: 'info',
+				recommendation: 'No action required'
+			});
+		} catch (error) {
+			findings.push({
+				testType: 'address-validation',
+				target: 'Keeta Address Format',
+				input: { error: error instanceof Error ? error.message : String(error) },
+				observation: 'Production address validation did not behave as expected',
+				severity: 'high',
+				recommendation: 'Review validateKeetaAddress in apps/extension/src/lib/input-validation.ts'
+			});
+		}
+	};
+
+	addressFormatTests();
 
 	// Test cryptographic operations timing
 	const cryptoTimingTest = () => {
@@ -725,23 +797,24 @@ async function main() {
 		console.log('\n[CRYPTO] Detailed Report:');
 		console.log(JSON.stringify(report, null, 2));
 
-		// Exit with error code only if critical severity findings (not high or info)
 		const criticalFindings = findings.filter(f => f.severity === 'critical');
 		const highFindings = findings.filter(f => f.severity === 'high');
 		const infoFindings = findings.filter(f => f.severity === 'info');
 
-		if (criticalFindings.length > 0) {
-			console.log(`\n[ERROR] Found ${criticalFindings.length} critical severity issues`);
+		// Both critical and high fail the run. Previously only critical did, so
+		// the suite printed PASS and exited 0 while reporting high-severity
+		// findings — including a core test that never executed.
+		if (criticalFindings.length > 0 || highFindings.length > 0) {
+			console.log(`\n[FAIL] Cryptographic security testing found issues`);
+			console.log(`[INFO] Critical: ${criticalFindings.length}, High: ${highFindings.length}, Info: ${infoFindings.length}`);
+			for (const finding of [...criticalFindings, ...highFindings]) {
+				console.log(`  - [${finding.severity}] ${finding.target}: ${finding.observation}`);
+			}
 			process.exit(1);
-		} else if (highFindings.length > 0) {
-			console.log(`\n[WARN] Found ${highFindings.length} high severity issues (but continuing)`);
 		}
 
 		console.log(`\n[PASS] Cryptographic security testing completed`);
 		console.log(`[INFO] Critical: ${criticalFindings.length}, High: ${highFindings.length}, Info: ${infoFindings.length}`);
-
-		// Exit with success code since the test completed successfully
-		// (the INVALID_MNEMONIC errors are expected behavior in test environments)
 		process.exit(0);
 
 	} catch (error) {

@@ -1,6 +1,7 @@
 import {
-	ContentToInpageMessageSchema,
+	BackgroundToContentMessageSchema,
 	InpageToContentMessageSchema,
+	KeetaProviderStateSchema,
 	KEYTHINGS_CONTENT_BRIDGE_TARGET,
 	KEYTHINGS_INPAGE_BRIDGE_TARGET,
 	KEYTHINGS_INPAGE_PROVIDER_ID,
@@ -9,7 +10,13 @@ import {
 } from '../lib/wallet-provider';
 import { sendRuntimeMessage } from '../lib/runtime-messaging';
 
-import type { ContentToInpageMessage, KeetaProviderState, SerializedKeetaError } from '../lib/wallet-provider';
+import type {
+	BackgroundToContentMessage,
+	ContentToInpageMessage,
+	KeetaProviderState,
+	ProviderEventName,
+	SerializedKeetaError
+} from '../lib/wallet-provider';
 import { secureLogger } from '../lib/secure-logger';
 import { safeSerialize } from '../lib/safe-json';
 import { isSupportedOrigin, isBlockedExecutionContext } from '../lib/origin-policy';
@@ -27,18 +34,7 @@ type BackgroundResponse = {
 	error?: SerializedKeetaError;
 };
 
-type BackgroundPushMessage =
-	| {
-		target: typeof KEYTHINGS_CONTENT_BRIDGE_TARGET;
-		type: 'event';
-		event: 'accountsChanged' | 'chainChanged' | 'disconnect';
-		payload?: unknown;
-	}
-	| {
-		target: typeof KEYTHINGS_CONTENT_BRIDGE_TARGET;
-		type: 'state';
-		state: KeetaProviderState;
-	};
+type BackgroundPushMessage = BackgroundToContentMessage;
 
 type TrustedInpageMessage =
 	| {
@@ -84,9 +80,11 @@ const ALLOWED_RPC_METHODS = new Set<string>([
 	'keeta_builder_computeBlocks',
 	'keeta_builder_publish',
 	'keeta_getUserClient',
-	'keeta_createUserClient',
-	// Legacy/compat
-	'keeta_sendTransaction'
+	'keeta_createUserClient'
+	// keeta_sendTransaction is deliberately absent. The in-page provider throws
+	// on it, but that check lives in the page's own context; a script can post
+	// straight to this bridge and skip it. Dropping it here is what actually
+	// retires the deprecated path.
 ]);
 
 const isSupportedExecutionContext = (): boolean => {
@@ -353,7 +351,7 @@ function setupBridge(): void {
 	};
 
 	const forwardEventToInpage = (
-		event: 'accountsChanged' | 'chainChanged' | 'disconnect' | 'lockChanged',
+		event: ProviderEventName,
 		payload?: unknown
 	): void => {
 		const message: ContentToInpageMessage = {
@@ -408,11 +406,12 @@ function setupBridge(): void {
 						return;
 					}
 
-					const isKeetaProviderState = (v: unknown): v is KeetaProviderState =>
-						typeof v === 'object' && v !== null && 'session' in v && 'isUnlocked' in v;
-
-					if (isKeetaProviderState(response.result)) {
-						forwardStateToInpage(response.result);
+					// getSiteStatus returns a KeetaProviderState. An earlier hand-rolled
+					// guard also required a 'session' key, which that payload has never
+					// carried, so initial state was never applied.
+					const stateResult = Schema.validateEither(KeetaProviderStateSchema)(response.result);
+					if (Either.isRight(stateResult)) {
+						forwardStateToInpage(stateResult.right);
 					} else {
 						secureLogger.warn('Keeta provider init failed: invalid state received');
 					}
@@ -467,41 +466,22 @@ function setupBridge(): void {
 			return;
 		}
 
-		const parsed = Schema.validateEither(ContentToInpageMessageSchema)(message);
-		if (Either.isLeft(parsed) || parsed.right.target !== KEYTHINGS_INPAGE_BRIDGE_TARGET) {
+		// Background pushes are tagged with the content-script target, not the
+		// in-page target. Validating against ContentToInpageMessageSchema here
+		// silently dropped every state/chainChanged/lockChanged push.
+		const parsed = Schema.validateEither(BackgroundToContentMessageSchema)(message);
+		if (Either.isLeft(parsed) || parsed.right.target !== KEYTHINGS_CONTENT_BRIDGE_TARGET) {
 			return;
 		}
 
 		const trustedMessage = parsed.right;
 		switch (trustedMessage.type) {
-			case 'state': {
-				const isKeetaProviderState = (v: unknown): v is KeetaProviderState =>
-					typeof v === 'object' && v !== null && 'session' in v && 'isUnlocked' in v;
-
-				if (isKeetaProviderState(trustedMessage.state)) {
-					forwardStateToInpage(trustedMessage.state);
-				}
+			case 'state':
+				forwardStateToInpage(trustedMessage.state);
 				break;
-			}
 			case 'event':
 				forwardEventToInpage(trustedMessage.event, trustedMessage.payload);
 				break;
-			case 'response': {
-				const normalizedError = trustedMessage.error
-					? {
-						name: trustedMessage.error.name ?? 'Error',
-						code: trustedMessage.error.code,
-						message: trustedMessage.error.message,
-						data: trustedMessage.error.data
-					}
-					: undefined;
-				respondToInpage({
-					id: trustedMessage.id,
-					result: trustedMessage.result,
-					error: normalizedError
-				});
-				break;
-			}
 			default:
 				break;
 		}

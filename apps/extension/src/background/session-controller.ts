@@ -110,6 +110,12 @@ const isTrustedSender = (sender: chrome.runtime.MessageSender): boolean => {
 		return (false);
 	}
 
+	// A content script always reports the hosting tab; an extension page never
+	// does. This guards GET_SEED, so it must not depend on url/origin alone.
+	if (sender.tab) {
+		return (false);
+	}
+
 	if (sender.url) {
 		try {
 			const url = new URL(sender.url);
@@ -132,7 +138,9 @@ const isTrustedSender = (sender: chrome.runtime.MessageSender): boolean => {
 		}
 	}
 
-	return (true);
+	// Fail closed: a sender carrying neither field proves nothing, and both
+	// checks above are skipped for it.
+	return (Boolean(sender.url ?? sender.origin));
 };
 
 class UnlockSessionPersistenceError extends Error {
