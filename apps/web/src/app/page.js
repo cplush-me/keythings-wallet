@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowUpRight, Download } from 'lucide-react';
+import Reveal from './reveal';
 import { features, links, screens } from './site';
 
 const [hero, ...rest] = screens;
@@ -19,7 +20,7 @@ function InstallButton({ className = '' }) {
 	return (
 		<a
 			href={links.install}
-			className={`inline-flex items-center gap-2 rounded-full px-6 py-3 font-medium text-ink transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--kt-ring)] ${className}`}
+			className={`inline-flex items-center gap-2 rounded-full px-6 py-3 font-medium text-ink shadow-[0_10px_30px_-8px_rgba(63,169,245,0.55)] transition-all hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-10px_rgba(63,169,245,0.7)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--kt-ring)] ${className}`}
 			style={{ backgroundImage: 'var(--kt-gradient)' }}
 		>
 			<Download size={18} aria-hidden="true" />
@@ -32,7 +33,7 @@ function GhostLink({ href, children }) {
 	return (
 		<a
 			href={href}
-			className="inline-flex items-center gap-1.5 rounded-full border border-hairline px-6 py-3 font-medium text-text transition-colors hover:border-[var(--kt-blue)]"
+			className="inline-flex items-center gap-1.5 rounded-full border border-hairline px-6 py-3 font-medium text-text transition-all hover:-translate-y-0.5 hover:border-[var(--kt-blue)] hover:bg-white/[0.03]"
 		>
 			{children}
 			<ArrowUpRight size={16} aria-hidden="true" />
@@ -43,7 +44,9 @@ function GhostLink({ href, children }) {
 function Device({ src, alt, priority = false }) {
 	return (
 		<div className="device w-full max-w-[320px]">
-			<Image src={src} alt={alt} width={360} height={600} priority={priority} className="w-full" />
+			<div className="device-shell">
+				<Image src={src} alt={alt} width={360} height={600} priority={priority} />
+			</div>
 		</div>
 	);
 }
@@ -51,9 +54,9 @@ function Device({ src, alt, priority = false }) {
 export default function Home() {
 	return (
 		<div className="min-h-dvh">
-			<header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
+			<header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
 				<Link href="/" className="flex items-center gap-3" aria-label="Keythings Wallet home">
-					<Image src="/keythings-logo.png" alt="" width={40} height={36} className="h-9 w-auto" />
+					<Image src="/keythings-mark.png" alt="" width={38} height={38} className="h-9 w-9" />
 					<Wordmark className="text-lg" />
 				</Link>
 				<nav className="flex items-center gap-7 text-sm">
@@ -67,20 +70,23 @@ export default function Home() {
 			</header>
 
 			<main>
-				{/* Hero */}
-				{/* Deliberately not a snap target: snapping the hero to the top on
-				    load would scroll the header out of view before the page settles. */}
-				<section className="hero-glow relative flex min-h-[calc(100dvh-5.5rem)] items-center overflow-hidden">
-					<div className="mx-auto grid max-w-6xl items-center gap-14 px-6 py-16 md:grid-cols-2">
+				{/*
+				 * Hero. Two deliberate exceptions to the rest of the page:
+				 * it is not a snap target (snapping it to the top on load would
+				 * scroll the header out of view), and its content is not revealed
+				 * on scroll — above-the-fold copy has to be fully painted at rest.
+				 */}
+				<section className="hero-glow grid-backdrop relative flex min-h-[calc(100dvh-5.5rem)] items-center overflow-hidden">
+					<div className="relative z-10 mx-auto grid max-w-6xl items-center gap-14 px-6 py-16 md:grid-cols-2">
 						<div>
-							<p className="mb-5 text-xs font-medium uppercase tracking-[0.15em] text-muted">
+							<p className="mb-6 inline-flex items-center gap-2 rounded-full border border-hairline px-4 py-1.5 text-xs font-medium uppercase tracking-[0.15em] text-muted">
 								Keeta native · Chrome extension
 							</p>
-							<h1 className="text-[2.75rem] font-black leading-[1.07] tracking-tight md:text-[3.5rem]">
-								The Keeta Network wallet built for peace of mind
+							<h1 className="text-[2.75rem] font-black leading-[1.05] tracking-tight md:text-[3.6rem]">
+								The Keeta Network wallet built for{' '}
+								<span className="kt-gradient-text">peace of mind</span>
 							</h1>
-							<div className="kt-rule my-7 h-[5px] w-32" />
-							<p className="max-w-xl text-lg leading-relaxed text-muted">
+							<p className="mt-7 max-w-xl text-lg leading-relaxed text-muted">
 								Manage your assets and connect to Keeta-powered dApps without giving up control of your
 								keys. Everything is encrypted on your device, and nothing is signed until you approve it.
 							</p>
@@ -95,7 +101,7 @@ export default function Home() {
 					</div>
 				</section>
 
-				{/* One panel per screen, each snapping into place */}
+				{/* One panel per screen, each snapping into place as it arrives */}
 				{rest.map((screen, index) => (
 					<section key={screen.src} className="snap-panel flex min-h-dvh items-center">
 						<div
@@ -104,13 +110,21 @@ export default function Home() {
 							}`}
 						>
 							<div>
-								<h2 className="text-3xl font-black tracking-tight md:text-4xl">{screen.title}</h2>
-								<div className="kt-rule my-5 h-1 w-20" />
-								<p className="max-w-lg text-lg leading-relaxed text-muted">{screen.body}</p>
+								<Reveal>
+									<h2 className="text-3xl font-black tracking-tight md:text-[2.6rem] md:leading-[1.1]">
+										{screen.title}
+									</h2>
+								</Reveal>
+								<Reveal delay={90}>
+									<div className="kt-rule my-6 h-1 w-20" />
+								</Reveal>
+								<Reveal delay={150}>
+									<p className="max-w-lg text-lg leading-relaxed text-muted">{screen.body}</p>
+								</Reveal>
 							</div>
-							<div className="flex justify-center">
+							<Reveal delay={120} className="flex justify-center">
 								<Device src={screen.src} alt={screen.alt} />
-							</div>
+							</Reveal>
 						</div>
 					</section>
 				))}
@@ -118,32 +132,45 @@ export default function Home() {
 				{/* What you get */}
 				<section className="snap-panel flex min-h-dvh items-center">
 					<div className="mx-auto w-full max-w-6xl px-6 py-16">
-						<h2 className="text-3xl font-black tracking-tight md:text-4xl">Built to be trusted</h2>
-						<div className="kt-rule my-5 h-1 w-20" />
+						<Reveal>
+							<h2 className="text-3xl font-black tracking-tight md:text-[2.6rem]">Built to be trusted</h2>
+						</Reveal>
+						<Reveal delay={80}>
+							<div className="kt-rule my-6 h-1 w-20" />
+						</Reveal>
 						<div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-							{features.map((feature) => (
-								<div key={feature.title} className="rounded-2xl bg-surface p-6">
-									<h3 className="text-lg font-bold">{feature.title}</h3>
-									<p className="mt-3 leading-relaxed text-muted">{feature.body}</p>
-								</div>
+							{features.map((feature, index) => (
+								<Reveal key={feature.title} delay={index * 70}>
+									<div className="h-full rounded-2xl border border-hairline bg-white/[0.02] p-6 transition-colors hover:border-white/15 hover:bg-white/[0.04]">
+										<h3 className="text-lg font-bold">{feature.title}</h3>
+										<p className="mt-3 leading-relaxed text-muted">{feature.body}</p>
+									</div>
+								</Reveal>
 							))}
 						</div>
 					</div>
 				</section>
 
 				{/* Closing call to action */}
-				<section className="snap-panel flex min-h-[60dvh] items-center">
-					<div className="mx-auto max-w-3xl px-6 py-16 text-center">
-						<h2 className="text-3xl font-black tracking-tight md:text-4xl">
-							A non-custodial home for your Keeta assets
-						</h2>
-						<p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-muted">
-							Install the extension, create or import a wallet, and start exploring the Keeta ecosystem.
-						</p>
-						<div className="mt-9 flex flex-wrap justify-center gap-4">
-							<InstallButton />
-							<GhostLink href={links.gettingStarted}>Getting started</GhostLink>
-						</div>
+				<section className="hero-glow snap-panel relative flex min-h-[70dvh] items-center overflow-hidden">
+					<div className="relative z-10 mx-auto max-w-3xl px-6 py-16 text-center">
+						<Reveal>
+							<h2 className="text-3xl font-black tracking-tight md:text-[2.6rem]">
+								A non-custodial home for your <span className="kt-gradient-text">Keeta assets</span>
+							</h2>
+						</Reveal>
+						<Reveal delay={90}>
+							<p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-muted">
+								Install the extension, create or import a wallet, and start exploring the Keeta
+								ecosystem.
+							</p>
+						</Reveal>
+						<Reveal delay={170}>
+							<div className="mt-9 flex flex-wrap justify-center gap-4">
+								<InstallButton />
+								<GhostLink href={links.gettingStarted}>Getting started</GhostLink>
+							</div>
+						</Reveal>
 					</div>
 				</section>
 			</main>
@@ -152,7 +179,7 @@ export default function Home() {
 				<div className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-12 sm:flex-row sm:items-start sm:justify-between">
 					<div>
 						<div className="flex items-center gap-3">
-							<Image src="/keythings-logo.png" alt="" width={36} height={32} className="h-8 w-auto" />
+							<Image src="/keythings-mark.png" alt="" width={34} height={34} className="h-8 w-8" />
 							<Wordmark className="text-base" />
 						</div>
 						<p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
