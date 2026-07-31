@@ -52,7 +52,7 @@ import {
 	resolveTokenAddressFromRecord,
 	normalizeHistoryRows
 } from '~/features/history/model';
-import { buildHistoryUnseenScopeKey } from '~/lib/history-unseen';
+import { buildHistoryUnseenScopeKey } from '~/features/history/model/history-unseen';
 
 const shorten = (value: string): string =>
 	value.length > 18 ? `${value.slice(0, 10)}...${value.slice(-6)}` : value;

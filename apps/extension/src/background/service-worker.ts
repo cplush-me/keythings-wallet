@@ -66,10 +66,10 @@ import {
 	type HistoryUnseenState,
 	buildHistoryUnseenScopeKey,
 	defaultHistoryUnseenState
-} from '../lib/history-unseen';
+} from '~/features/history/model/history-unseen';
 import { resolveOperationType } from '~/features/history/model/history-normalization';
 import { isMessageHistoryRecord, historyRecordFingerprint } from '../features/history/model';
-import { HistoryRecordSchema, normalizeHistoryTimestamp, safeParseHistoryRecord } from '../lib/history-types';
+import { HistoryRecordSchema, normalizeHistoryTimestamp, safeParseHistoryRecord } from '~/features/history/model/history-types';
 import type {
 	MovableAsset,
 	AssetLocationLike,
