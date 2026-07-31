@@ -1,0 +1,50 @@
+@import "tailwindcss";
+@import "@keythings/brand/tokens.css";
+
+/* Expose the brand tokens to Tailwind utilities (bg-ink, text-muted, ...). */
+@theme inline {
+	--color-teal: var(--kt-teal);
+	--color-blue: var(--kt-blue);
+	--color-indigo: var(--kt-indigo);
+	--color-purple: var(--kt-purple);
+	--color-ink: var(--kt-bg);
+	--color-surface: var(--kt-surface);
+	--color-text: var(--kt-text);
+	--color-muted: var(--kt-text-muted);
+	--color-hairline: var(--kt-border);
+	--font-sans: var(--font-roboto), var(--kt-font-sans);
+}
+
+:root {
+	color-scheme: dark;
+}
+
+html,
+body {
+	background: var(--kt-bg);
+	color: var(--kt-text);
+	font-family: var(--font-roboto), var(--kt-font-sans);
+	-webkit-font-smoothing: antialiased;
+}
+
+/* Ambient glow behind the hero screenshot, built from the gradient stops. */
+.hero-glow {
+	background:
+		radial-gradient(620px 540px at 62% 45%, color-mix(in srgb, var(--kt-blue) 20%, transparent), transparent 68%),
+		radial-gradient(520px 430px at 22% 24%, color-mix(in srgb, var(--kt-teal) 16%, transparent), transparent 62%);
+}
+
+.device-shadow {
+	box-shadow:
+		0 42px 92px rgb(0 0 0 / 62%),
+		0 0 0 1px var(--kt-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
+	}
+}
