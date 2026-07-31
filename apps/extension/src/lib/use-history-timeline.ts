@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Dexie from 'dexie';
 import { Schema, Either, Effect } from 'effect';
 import { db, type HistoryEntryDB, type HistorySyncState } from './db';
-import { HistoryEntryDbSchema } from './history-types';
+import { HistoryEntryDbSchema } from '~/features/history/model/history-types';
 import { secureLogger } from './secure-logger';
 import { effectQueryFn } from './query-effect';
 import { queryKeys } from './query-keys';

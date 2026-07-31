@@ -21,7 +21,7 @@ import {
 	HistoryRecordSchema,
 	type ValidatedHistoryEntry,
 	timeAgo
-} from '../lib/history-types';
+} from '~/features/history/model/history-types';
 import { useHistoryTimelineQuery } from '../lib/use-history-timeline';
 import {
 	resolveOperationType,
