@@ -62,14 +62,14 @@ import { Button, Input } from '@keythings/extension-ui';
 
 ### Type Definitions
 - **No type assertions**: Use `as const`, type guards, or Effect Schema validation
-- **Array types**: Use `Array<T>` syntax, not `T[]`
-- **Index signatures**: Use `Record<K, V>` or index signatures, not plain objects
+- **Array types**: Use `T[]`, not `Array<T>` — enforced by `@typescript-eslint/array-type` (`default: 'array'`)
+- **Indexed objects**: Use an index signature, not `Record<K, V>` — enforced by `@typescript-eslint/consistent-indexed-object-style` (`'index-signature'`). The few `Record<...>` sites in extension source sit under a file-level `eslint-disable` for this rule
 - **BigInt literals**: Use `0n` instead of `BigInt(0)`
 
 ```typescript
 const user = { id: '1', name: 'Alice' } as const;
-const users: Array<User> = [];
-const config: Record<string, Config> = {};
+const users: User[] = [];
+type ConfigMap = { [key: string]: Config };
 ```
 
 ### Naming Conventions
@@ -83,14 +83,17 @@ const config: Record<string, Config> = {};
 - **Never use `throw`**: Errors are values in the `Failure` channel
 - **Use `Effect.try` / `Effect.tryPromise`** for fallible operations
 - **Prefer `Effect.gen`** for readable async flows
-- **Annotate complex Effects**: `Effect<Success, Failure, Requirements>`
+- **Annotate complex Effects**: `Effect.Effect<Success, Failure, Requirements>`
+- **Map into a typed error**: the one-argument `Effect.tryPromise` yields `UnknownException`, which will not match your declared failure type
 
 ```typescript
-const fetchBalance = (address: string): Effect<BigInt, WalletError, KeetaSdkService> =>
+const fetchBalance = (address: string): Effect.Effect<bigint, WalletError, KeetaSdkService> =>
 	Effect.gen(function* () {
 		const sdk = yield* KeetaSdkService;
-		const balance = yield* Effect.tryPromise(() => sdk.getBalance(address));
-		return balance;
+		return (yield* Effect.tryPromise({
+			try: () => sdk.getBalance(address),
+			catch: (cause) => new WalletError({ operation: 'fetchBalance', message: 'balance lookup failed', cause })
+		}));
 	});
 ```
 
@@ -99,20 +102,29 @@ const fetchBalance = (address: string): Effect<BigInt, WalletError, KeetaSdkServ
 - **Never use `JSON.parse()` directly**: Use `safeParseJson()` / `safeParseJsonSimple()`
 - **Validate at boundaries**: Validate messages, API responses, and storage reads
 
+`safeParseJson(raw, schema, context, options?)` returns an `Either`, not a `{ success }` object. The `context` argument is required and is used in the failure message.
+
 ```typescript
+import { Schema, Either, Effect } from 'effect';
 import { safeParseJson } from '~/lib/safe-json';
-import { Schema } from 'effect';
 
 const UserSchema = Schema.Struct({
 	id: Schema.String,
-	name: Schema.String,
+	name: Schema.String
 });
 
-const result = safeParseJson(raw, UserSchema);
-if (!result.success) {
-	return Effect.fail(new ValidationError(result.error));
+// inside a function returning an Effect
+const parsed = safeParseJson(raw, UserSchema, 'handleUserMessage');
+if (Either.isLeft(parsed)) {
+	return (Effect.fail(new ValidationError({
+		operation: 'handleUserMessage',
+		message: 'invalid payload'
+	})));
 }
+const user = parsed.right;
 ```
+
+For an already-decoded value (not a JSON string), validate with `Schema.validateEither` / `Schema.decodeUnknownEither` and branch on `Either.isLeft` the same way. See the `effect-ts-keythings` skill for which helper to reach for.
 
 ### React Components
 - **Use shared primitives** from `@keythings/extension-ui`
@@ -123,30 +135,39 @@ if (!result.success) {
 ## Effect TS v3 Patterns
 
 ### Dependency Injection via Layers
-- Define services as `Context.Tag`
+- Define services as a class extending `Context.Tag('Id')<Self, Shape>()` — v3 takes **two** type parameters, and the tag id is a string argument
 - Provide external dependencies via `Effect.provide(Layer)`
+- The `Layer` type is `Layer.Layer<ROut, E, RIn>`; `Effect` is `Effect.Effect<...>`. Bare `Layer<...>` / `Effect<...>` do not resolve
 
 ```typescript
-const KeetaSdkService = Context.Tag<KeetaSdk>();
-
-const LiveKeetaSdk: Layer<KeetaSdkService, never> = Layer.effect(
+export class KeetaSdkService extends Context.Tag('KeetaSdkService')<
 	KeetaSdkService,
-	Effect.gen(function* () {
-		const sdk = yield* Effect.tryPromise(() => createKeetaSdk());
-		return sdk;
-	}),
+	KeetaSdk
+>() {}
+
+const LiveKeetaSdk: Layer.Layer<KeetaSdkService, WalletError> = Layer.effect(
+	KeetaSdkService,
+	Effect.tryPromise({
+		try: () => createKeetaSdk(),
+		catch: (cause) => new WalletError({ operation: 'createKeetaSdk', message: 'SDK init failed', cause })
+	})
 );
 ```
 
 ### Robustness Patterns
 - **Retries**: Add `.pipe(Effect.retry(Schedule...))` for network calls
-- **Timeouts**: Use `Effect.timeout` to prevent UI hangs
-- **Cleanup**: Use `Effect.acquireRelease` for guaranteed cleanup of resources
+- **Timeouts**: Use `Effect.timeout` to prevent UI hangs. It adds `TimeoutException` (from `effect/Cause`) to the failure channel — include it in the annotation
+- **Cleanup**: Use `Effect.acquireRelease` for guaranteed cleanup of resources. It adds a `Scope` requirement — close it with `Effect.scoped` or the effect will not run where `Scope` is unavailable
 
 ```typescript
-const withSession = Effect.acquireRelease(
-	openSession(),
-	(session) => Effect.sync(() => session.close()),
+const readSession = Effect.scoped(
+	Effect.gen(function* () {
+		const session = yield* Effect.acquireRelease(
+			openSession(),
+			(session) => Effect.sync(() => session.close())
+		);
+		return (yield* readFrom(session));
+	})
 );
 ```
 
