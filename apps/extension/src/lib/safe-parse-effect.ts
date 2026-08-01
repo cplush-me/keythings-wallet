@@ -24,21 +24,6 @@ export const safeParseEffect = <A, I>(
 	return (Effect.fail(new SafeParseError({ context, error: result.left })));
 };
 
-export const safeParseSchemaEffect = <A, I>(
-	schema: Schema.Schema<A, I>,
-	value: unknown,
-	context: string
-): Effect.Effect<A, SafeParseError> => {
-	const result = Schema.validateEither(schema)(value);
-	if (Either.isRight(result)) {
-		return (Effect.succeed(result.right));
-	}
-
-	return (Effect.fail(new SafeParseError({ context, error: result.left })));
-};
-
-
-
 export const safeParseJsonEffect = <A, I>(
 	raw: string,
 	schema: Schema.Schema<A, I>,
