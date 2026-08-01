@@ -1,181 +1,76 @@
 ---
 name: effect-ts-keythings
-description: Effect TS v3 standards and migration workflow with Effect Schema validation, typed errors, layers, retries, timeouts, resource safety, and secure logging. Use for any TypeScript work that should be modeled with Effect, especially I/O, background handlers, and cross-context message boundaries.
+description: Use when writing or migrating TypeScript in this repo that touches Effect — background/service-worker handlers, popup data fetching, cross-context message validation, schema decoding, network retries, timeouts, or resource cleanup.
 ---
 
-# Effect TS Standard (Keythings)
+# Effect TS (Keythings)
 
 ## Overview
-Use this skill to write or migrate TypeScript code into Effect TS v3 with strong validation, typed errors, and safe resource handling.
 
-## Trigger checklist
-Use this skill when you are:
-- Writing or refactoring Effect-based workflows
-- Handling I/O (network, storage, RPC, crypto)
-- Validating untrusted input or message payloads
-- Adding retries/timeouts/guards
-- Building background handlers or service boundaries
+This repo is **mid-migration to idiomatic Effect v3** — mixed Promise/Effect code is expected, and modules are converted one at a time. Do not rewrite adjacent Promise code just because you are touching a file.
 
-## Core principles
-- Errors are values: model failures with Data.TaggedError and return them in the error channel.
-- Validation at boundaries: decode unknown input with Schema before use.
-- Effects are descriptions: avoid executing work outside Effect.
-- Resource safety: use acquireRelease/scoped for anything that must be cleaned up.
-- Explicit dependencies: inject services with Context.Tag and Layer.
-- No secrets in logs: log minimal, redacted information.
+General Effect practice (errors as values, `Effect.gen`, no `throw`) lives in AGENTS.md. This skill covers only what is repo-specific: **which helper to reach for**, and **the v3 syntax traps**.
 
-## Default workflow
-1. Identify boundaries and untrusted inputs.
-2. Define Schema and decode unknown values.
-3. Model errors with Data.TaggedError.
-4. Implement using Effect.gen + yield*.
-5. Add timeouts, retries, and cleanup as needed.
-6. Provide dependencies via Layer or Effect.provide.
-7. Return typed Effect with explicit Success, Failure, Requirements when complex.
+## Run effects at the edge — never a bare `runPromise`
 
-## Patterns and recipes
+| Context | Use | Location |
+|---|---|---|
+| Background / service worker | `runBackgroundEffect` | `background/effect-runtime.ts` |
+| Popup, React Query | `effectQueryFn` | `lib/query-effect.ts` |
+| Popup, imperative | `runUiEffect` | `lib/query-effect.ts` |
 
-### 1) Typed errors (no throw)
-```ts
-import { Effect, Data } from 'effect'
+These wrap `ManagedRuntime` + `secureLoggerLayer` + defect logging. A bare `Effect.runPromise` bypasses secure logging and silently drops defects — it is the single most common way to break the logging guarantee in the Non-Negotiables.
 
-export class ExampleError extends Data.TaggedError('ExampleError')<{
-	operation: string
-	message: string
-	cause?: unknown
-}> {}
+Two constraints they impose: they accept `R = never`, so provide every layer before handing the effect over; and they **reject** on a failed effect. A handler that must resolve `{ ok: false, … }` has to collapse its error channel into the success channel (`Effect.catchAll`) *before* calling them.
 
-const failWith = (operation: string, error: unknown): ExampleError =>
-	new ExampleError({
-		operation,
-		message: error instanceof Error ? error.message : String(error),
-		cause: error
-	})
+## Validating untrusted input
 
-const doWork = (input: string): Effect.Effect<string, ExampleError> =>
-	Effect.gen(function* () {
-		if (!input.trim()) {
-			return (yield* Effect.fail(new ExampleError({
-				operation: 'doWork',
-				message: 'input required'
-			})))
-		}
-		return (input.trim())
-	})
-```
+Seven overlapping helpers exist across three modules. Pick by **input type**, not by preference:
 
-### 2) Validation at boundaries
-```ts
-import { Effect, Schema, Either } from 'effect'
+| Input | Use |
+|---|---|
+| JSON string | `safeParseJson(raw, schema, context)` → `Either` (`lib/safe-json.ts`). Never bare `JSON.parse` |
+| Already-decoded value | `Schema.validateEither` / `Schema.decodeUnknownEither`, branch on `Either.isLeft` |
+| Already inside an Effect flow | `safeParseEffect` / `safeParseJsonEffect` (`lib/safe-parse-effect.ts`) |
 
-const InputSchema = Schema.Struct({
-	id: Schema.String,
-	count: Schema.Number
-})
+`decodeUnknown*` applies schema transformations; `validate*` does not. Pick deliberately.
 
-type Input = Schema.Schema.Type<typeof InputSchema>
+**Do not add another wrapper.** `background/effect-validation.ts` (`effectSafeParse`, `effectSafeParseJson`) duplicates `lib/safe-parse-effect.ts`; between them they have one live consumer. Consolidation is an open maintainer decision — until it lands, reuse an existing one rather than writing another.
 
-const decodeInput = (raw: unknown): Effect.Effect<Input, ExampleError> =>
-	Effect.gen(function* () {
-		const parsed = Schema.decodeUnknownEither(InputSchema)(raw)
-		if (Either.isLeft(parsed)) {
-			return (yield* Effect.fail(new ExampleError({
-				operation: 'decodeInput',
-				message: 'invalid input'
-			})))
-		}
-		return (parsed.right)
-	})
-```
+**Their `suppressLog` defaults differ, and it is security-relevant.** `effectSafeParseJson` (background) defaults to `suppressLog: true`; `safeParseJsonEffect` (lib) defaults to **logging**. On a boundary fed by a content script, the lib default lets a hostile page drive extension log volume — pass `{ suppressLog: true }` explicitly when the input is untrusted.
 
-### 3) Safe JSON parsing
-```ts
-const parseJson = (raw: string): Effect.Effect<unknown, ExampleError> =>
-	Effect.try({
-		try: () => JSON.parse(raw),
-		catch: (error) => failWith('parseJson', error)
-	})
-```
+## Network retry
 
-### 4) Async I/O with retry and timeout
-```ts
-import { Effect, Schedule, Duration } from 'effect'
+`retryNetworkEffect(effect, { maxRetries })` — `lib/network-error-handler-effect.ts`. Exponential backoff, 1s base, 10s cap. Defaults to `maxRetries: 3`; the count is *retries*, so `{ maxRetries: 2 }` means 3 total attempts.
 
-const fetchJson = (url: string): Effect.Effect<unknown, ExampleError> =>
-	Effect.tryPromise({
-		try: () => fetch(url).then((r) => r.json()),
-		catch: (error) => failWith('fetchJson', error)
-	}).pipe(
-		Effect.timeout(Duration.seconds(10)),
-		Effect.retry(Schedule.exponential(250).pipe(Schedule.recurs(3)))
-	)
-```
+**The retry predicate matches on the error message string.** It calls `NetworkErrorHandler.isRetryableError(error.message)` against a literal list (`'Failed to fetch'`, `'NetworkError'`, `'ERR_*'`). So if you catch a transport rejection and rewrap it with a tidy human-readable message, **retries silently stop happening and it still typechecks**. Preserve the original message verbatim in your tagged error's `message` field, or the retry is dead code. Verify by counting attempts, not by reading types.
 
-### 5) Dependency injection with Context and Layer
-```ts
-import { Context, Effect, Layer } from 'effect'
+It retries transport failures only; HTTP status, decode, and timeout failures fail fast by design.
 
-type ClockService = { now: () => number }
-export class ClockTag extends Context.Tag('ClockService')<ClockService>() {}
+## v3 syntax traps
 
-const LiveClock = Layer.succeed(ClockTag, { now: () => Date.now() })
+Verified against the installed `effect@3.22.1` (note the `package.json` range reads `^3.19.14` — check `node_modules`, not the range). Each of these appeared in a previous version of this skill and was wrong.
 
-const getTimestamp = Effect.gen(function* () {
-	const clock = yield* ClockTag
-	return (clock.now())
-}).pipe(Effect.provide(LiveClock))
-```
+| Wrong | Correct |
+|---|---|
+| `Context.Tag('Id')<Shape>()` | two type params: `<Self, Shape>` |
+| `Effect<A, E, R>` / `Layer<...>` in type position | `Effect.Effect<...>` / `Layer.Layer<ROut, E, RIn>` |
+| `Effect.tryPromise(() => p)` with a typed error | `{ try, catch }` — the one-arg form yields `UnknownException` |
+| `Effect.timeout` without widening the error | adds `TimeoutException` (from `effect/Cause`) |
+| `Effect.acquireRelease` used directly | adds a `Scope` requirement — wrap in `Effect.scoped` |
+| `BigInt` in an annotation | `bigint` |
 
-### 6) Resource safety (acquireRelease)
-```ts
-const openResource = Effect.try({
-	try: () => ({ close: () => void 0 }),
-	catch: (error) => failWith('openResource', error)
-})
+## Errors
 
-const useResource = Effect.acquireRelease(
-	openResource,
-	(resource) => Effect.sync(() => resource.close())
-)
-```
+One tagged error per module: `Data.TaggedError('XxxError')<{ operation; message; cause? }>`. Narrow `operation` to a union of the module's operations so error-code lookups stay exhaustive.
 
-### 7) Concurrency and fibers
-```ts
-import { Effect } from 'effect'
+## Red flags
 
-const runAll = Effect.all([
-	Effect.succeed(1),
-	Effect.succeed(2)
-], { concurrency: 2 })
+- `Effect.runPromise` / `runSync` in app code → use a runtime helper above
+- A new `JSON.parse` → `safeParseJson`
+- A new validation wrapper module → reuse one of the existing ones
+- Widening a declared error to `unknown` to silence a `TimeoutException` mismatch → add the type instead
+- Rewriting a transport error's `message` before `retryNetworkEffect` → silently disables the retry
+- `Record<K, V>` or `Array<T>` → the linter enforces an index signature and `T[]` (AGENTS.md's Type Definitions section is the authority; it was wrong until 2026-08-02)
 
-const runInFiber = Effect.gen(function* () {
-	const fiber = yield* Effect.fork(Effect.succeed('ok'))
-	return (yield* fiber.await)
-})
-```
-
-### 8) Logging without secrets
-- Use Effect.logDebug/logInfo/logWarning/logError.
-- Log identifiers and state transitions, not raw payloads or secrets.
-
-## Migration checklist
-1. Replace throw with Effect.fail and typed errors.
-2. Wrap promise work with Effect.tryPromise.
-3. Move validation to Schema decode of unknown inputs.
-4. Add timeout/retry for network and storage I/O.
-5. Use acquireRelease for open connections/sessions.
-6. Remove ad-hoc side effects from pure functions.
-
-## Anti-patterns
-- Throwing errors instead of returning Effect.fail.
-- Parsing untrusted JSON without schema validation.
-- Returning Promises directly from Effect flows.
-- Swallowing errors without mapping to a typed error.
-- Logging secrets or entire raw payloads.
-
-## Testing guidance
-- Provide test Layers or mock services.
-- Use Effect.runPromise for async test assertions.
-- Verify both success and failure paths.
-
-End of skill.
+Deeper Effect guidance (interruption, cause handling, when *not* to use Effect): [references/effect-patterns.md](references/effect-patterns.md).

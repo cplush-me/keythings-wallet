@@ -76,7 +76,7 @@ import type {
 	KeetaAssetMovementTransaction
 } from '@keetanetwork/anchor/services/asset-movement/common.js';
 import { generateSignedData } from '@keetanetwork/anchor/services/kyc/common.js';
-import { safeParseSchemaEffect } from '../lib/safe-parse-effect';
+import { safeParseEffect } from '../lib/safe-parse-effect';
 import { isISOCountryCode } from '../lib/shims/currency-info';
 
 type AnchorTransferToDetails = {
@@ -188,7 +188,7 @@ const validateRuntimeResponseEffect = <T extends RuntimeResponse>(
 	schema: Schema.Schema<T>,
 	payload: unknown
 ): Effect.Effect<RuntimeResponse> =>
-	safeParseSchemaEffect(schema, payload, 'RuntimeResponse').pipe(
+	safeParseEffect(schema, payload, 'RuntimeResponse').pipe(
 		Effect.map((data) => data),
 		Effect.catchAll(() => Effect.succeed({ ok: false, error: 'invalid-response' }))
 	);
