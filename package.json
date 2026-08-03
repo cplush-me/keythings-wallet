@@ -89,7 +89,7 @@
 	},
 	"devDependencies": {
 		"@crxjs/vite-plugin": "2.7.1",
-		"@eslint/js": "9.17.0",
+		"@eslint/js": "10.0.1",
 		"@playwright/test": "1.62.0",
 		"@rolldown/plugin-babel": "0.2.3",
 		"@stylistic/eslint-plugin": "5.10.0",
