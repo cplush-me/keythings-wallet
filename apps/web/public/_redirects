@@ -1,0 +1,5 @@
+# Docs live at docs.keythings.xyz. Keeping /docs on this domain means
+# links printed in the extension, the store listing and the README all
+# keep working no matter which host they point at.
+/docs        https://docs.keythings.xyz         301
+/docs/*      https://docs.keythings.xyz/:splat  301
