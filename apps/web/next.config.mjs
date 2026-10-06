@@ -5,7 +5,10 @@ const nextConfig = {
 	// redirects moved to public/_redirects; the security headers to
 	// public/_headers (next.config headers()/redirects() are not supported
 	// with output: 'export').
-	output: 'export'
+	// next/image without the optimizer: /_next/image doesn't exist on static
+	// hosting; unoptimized emits the raw file paths.
+	output: 'export',
+	images: { unoptimized: true }
 };
 
 export default nextConfig;
