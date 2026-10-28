@@ -167,7 +167,7 @@
 		"dexie-react-hooks": "4.2.0",
 		"effect": "^3.19.14",
 		"imagetracerjs": "1.2.6",
-		"lucide-react": "0.545.0",
+		"lucide-react": "1.28.0",
 		"react": "19.2.8",
 		"react-dom": "19.2.8",
 		"react-qr-code": "2.0.18",
