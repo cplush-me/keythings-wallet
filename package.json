@@ -14,12 +14,12 @@
 	],
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/0xm0w/keythings-wallet-monorepo.git"
+		"url": "git+https://github.com/cplush-me/keythings-wallet.git"
 	},
 	"bugs": {
-		"url": "https://github.com/0xm0w/keythings-wallet-monorepo/issues"
+		"url": "https://github.com/cplush-me/keythings-wallet/issues"
 	},
-	"homepage": "https://github.com/0xm0w/keythings-wallet-monorepo#readme",
+	"homepage": "https://github.com/cplush-me/keythings-wallet#readme",
 	"author": "Keythings / Keeta Team <info@keythings.xyz>",
 	"workspaces": [
 		"packages/extension-ui",
