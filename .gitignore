@@ -164,7 +164,6 @@ docs/security/*fuzz-results.json
 # Agent-specific metadata and task state
 .gemini/
 GEMINI.md
-.vercel
 
 # Claude Code state. Everything under .claude/ is per-machine (launch.json,
 # settings.local.json, agent registries, worktrees) except skills/, which is
