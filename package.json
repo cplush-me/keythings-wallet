@@ -22,11 +22,8 @@
 	"homepage": "https://github.com/0xm0w/keythings-wallet-monorepo#readme",
 	"author": "Keythings / Keeta Team <info@keythings.xyz>",
 	"workspaces": [
-		"apps/docs",
 		"packages/extension-ui",
-		"packages/wallet-core",
-		"apps/web",
-		"packages/brand"
+		"packages/wallet-core"
 	],
 	"license": "SEE LICENSE IN LICENSE",
 	"scripts": {
@@ -57,9 +54,6 @@
 		"security:pentest": "bun tests/security/tools/run-penetration-suite.mjs",
 		"audit": "bun audit --ignore GHSA-848j-6mx2-7j84 --ignore GHSA-mh99-v99m-4gvg",
 		"audit:deps": "bun tools/scripts/audit-dependencies.ts",
-		"docs:dev": "cd apps/docs && bun run dev",
-		"docs:build": "cd apps/docs && bun run build",
-		"docs:lint": "cd apps/docs && bun run lint",
 		"docs:wallet-core": "typedoc --options ./config/typedoc.wallet-core.json",
 		"hooks:install": "simple-git-hooks",
 		"clean:build": "rimraf apps/extension/dist && rimraf dist && rimraf node_modules/.vite",
