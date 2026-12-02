@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./icons/keythings-logo.png" alt="Keythings Wallet" width="200" />
+</p>
+
 # Keythings Wallet
 
 A self-custodial browser extension wallet for the [Keeta Network](https://keeta.com), built on Manifest V3.
