@@ -5,7 +5,7 @@ Thanks for your interest in contributing! This repository hosts both:
 - The **Keythings Wallet** browser extension (Manifest V3)
 - The reusable **`@keetanetwork/wallet-core`** TypeScript library
 
-This document describes how to propose changes, report issues, and work within the monorepo.
+This document describes how to propose changes, report issues, and work within the repository.
 
 ## Code of Conduct
 
@@ -34,7 +34,7 @@ By participating in this project, you agree to follow our [Code of Conduct](./CO
 
 If you use AI-assisted tooling (copilots, agents, etc.), please also review [`AGENTS.md`](./AGENTS.md), which defines repository-specific rules and workflows for automated assistants.
 
-## Monorepo Layout
+## Repository Layout
 
 - `apps/extension/` – Keythings Wallet browser extension app. The main extension source lives under `apps/extension/src/` (popup UI, background/service worker, content scripts, in-page provider, styles, etc.).
 - `packages/wallet-core/` – `@keetanetwork/wallet-core` reusable library, published as a standalone package.

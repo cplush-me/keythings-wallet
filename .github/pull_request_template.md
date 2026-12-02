@@ -13,7 +13,7 @@ Explain what this PR changes and why.
 
 ## Validation
 
-> Run these in the monorepo root unless otherwise noted.
+> Run these in the repository root unless otherwise noted.
 
 - [ ] `bun run lint`
 - [ ] `bun run build` (once, unless fixing build errors)

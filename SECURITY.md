@@ -16,7 +16,7 @@ Instead, please:
    - The potential impact (e.g. key/seed exposure, transaction tampering, account takeover, privacy leak).
 3. If the issue involves a third-party dependency, please include the dependency name and version.
 
-If you would prefer to report through GitHub, use [private vulnerability reporting](https://github.com/0xm0w/keythings-wallet-monorepo/security/advisories/new) on this repository. Reports filed that way stay private between you and the maintainers.
+If you would prefer to report through GitHub, use [private vulnerability reporting](https://github.com/cplush-me/keythings-wallet/security/advisories/new) on this repository. Reports filed that way stay private between you and the maintainers.
 
 We do not currently publish a PGP key. If you need an encrypted channel before sending details, say so in an initial email and we will arrange one.
 
@@ -71,7 +71,7 @@ This section documents how the maintainers handle confirmed or highly likely vul
    - Evaluate whether temporary mitigations (for example, disabling a feature flag) are warranted while a full fix is prepared.
 4. **Implementation & validation**
    - Implement the fix on a private branch.
-   - Run the standard quality gates from the monorepo README:
+   - Run the standard quality gates from the repository README:
      - `bun run lint`
      - `bun run build` (once; re-run only if fixing build issues)
      - `bun tests/validation/validate-manifest.js`

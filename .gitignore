@@ -188,7 +188,3 @@ bunfig.toml
 # Internal security audit output (threat models, attack-surface maps).
 # Published advisories belong in GitHub Security Advisories, not here.
 security/
-
-# Unrelated local clone of github.com/0xm0w/keythings-keetapay.
-# Not a submodule; must never be swept into this repo.
-apps/keetapay/

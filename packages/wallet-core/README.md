@@ -70,7 +70,7 @@ npm install @keetanetwork/wallet-core
 
 ## Development
 
-This package is built from the monorepo root using Bun workspaces.
+This package is built from the repository root using Bun workspaces.
 
 - Run a build from the workspace root:
 
@@ -94,10 +94,10 @@ This library is intended for use in security-sensitive contexts (wallets, key ma
 - **Input Validation:** All untrusted input is validated using Schema.
 - **Audit:** Dependencies are regularly audited.
 
-For responsible disclosure and vulnerability handling, follow the process in the root `SECURITY.md` of the monorepo.
+For responsible disclosure and vulnerability handling, follow the process in the root `SECURITY.md` of the repository.
 
 ## License
 
-This package is licensed under the same Keeta Token Network Community License as the rest of the monorepo.
+This package is licensed under the same Keeta Token Network Community License as the rest of the repository.
 
 See the root `LICENSE` file of the repository for the authoritative license text.

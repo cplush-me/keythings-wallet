@@ -1,4 +1,4 @@
-// Shims for @noble packages to bypass TS resolution issues in this monorepo
+// Shims for @noble packages to bypass TS resolution issues in this repository
 // These packages are ESM and installed, but tsc config is struggling to resolve their exports.
 
 declare module '@noble/curves/ed25519.js' {
