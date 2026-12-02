@@ -28,8 +28,7 @@ A [Bun](https://bun.sh) workspace:
 | Path | Description |
 | --- | --- |
 | `apps/extension` | The browser extension (Manifest V3, React 19, TypeScript, Vite, Effect TS). |
-| `apps/web` | Marketing site and documentation (`/docs`, Next.js), deployed to [keythings.xyz](https://keythings.xyz). |
-| `packages/brand` | Brand tokens (colour, typography) and logo assets shared by the sites and the store artwork. |
+| `packages/brand` | Brand tokens (colour, typography) and logo assets for the extension and store artwork. |
 | `packages/wallet-core` | Platform-agnostic core library wrapping the KeetaNet SDK: accounts, transaction intents, amount formatting, and messaging crypto. |
 | `packages/extension-ui` | Shared UI primitives for the extension (Radix UI + Tailwind). |
 | `config/` | Shared build, lint, and test configuration. |
@@ -102,7 +101,6 @@ bun run test
 | `bun run security:all` | All security suites (comprehensive, advanced, crypto, UI, fuzz). |
 | `bun run security:pentest` | Penetration-test harness. |
 | `bun run audit` / `audit:deps` | Dependency vulnerability audits. |
-| `bun run docs:dev` / `docs:build` | Documentation site. |
 | `bun run docs:wallet-core` | Generate `wallet-core` API docs with TypeDoc. |
 | `bun run clean:build` / `clean:all` | Remove build artifacts and caches. |
 

@@ -146,7 +146,6 @@ export default [
 			'apps/extension/dist/**',
 			// The Next.js apps carry their own eslint-config-next setup and are
 			// linted by `bun run lint` inside each app.
-			'apps/web/**',
 			'apps/keetapay/**',
 			'node_modules/**',
 			'packages/wallet-core/dist/**',

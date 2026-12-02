@@ -22,19 +22,6 @@ updates:
         patterns:
           - "@radix-ui/*"
 
-  # The web + docs site pins its own Next.js version. Without an entry here,
-  # Dependabot cannot raise that pin and the alerts accumulate unfixed.
-  - package-ecosystem: "npm"
-    directory: "/apps/web"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 10
-    groups:
-      next:
-        patterns:
-          - "next"
-          - "eslint-config-next"
-
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
