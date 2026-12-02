@@ -48,7 +48,7 @@
     "@keetanetwork/keetanet-client": "0.18.4",
     "@noble/ciphers": "^2.1.1",
     "@noble/curves": "^2.0.1",
-    "@noble/hashes": "^2.0.1",
+    "@noble/hashes": "^2.2.0",
     "@scure/base": "^2.0.0",
     "effect": "^3.19.14"
   }
