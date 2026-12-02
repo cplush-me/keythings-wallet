@@ -182,6 +182,6 @@
 		"tailwindcss-animate": "^1.0.7",
 		"uuid": "13.0.1",
 		"whatwg-fetch": "3.6.20",
-		"zustand": "5.0.8"
+		"zustand": "5.0.14"
 	}
 }
