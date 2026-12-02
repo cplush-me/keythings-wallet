@@ -7,7 +7,7 @@
 export const CHROME_WEB_STORE =
 	'https://chromewebstore.google.com/detail/keythings-wallet/jhngbkboonmpephhenljbljnpffabloh';
 
-export const DOCS = 'https://docs.keythings.xyz';
+export const DOCS = '/docs';
 
 export const links = {
 	install: CHROME_WEB_STORE,

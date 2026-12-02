@@ -32,13 +32,13 @@ function InstallButton({ className = '' }) {
 
 function GhostLink({ href, children }) {
 	return (
-		<a
+		<Link
 			href={href}
 			className="inline-flex items-center gap-1.5 rounded-full border border-hairline px-6 py-3 font-medium text-text transition-all hover:-translate-y-0.5 hover:border-[var(--kt-blue)] hover:bg-white/[0.03]"
 		>
 			{children}
 			<ArrowUpRight size={16} aria-hidden="true" />
-		</a>
+		</Link>
 	);
 }
 
@@ -62,9 +62,9 @@ export default function Home() {
 					<Wordmark className="text-lg" />
 				</Link>
 				<nav className="flex items-center gap-7 text-sm">
-					<a href={links.docs} className="text-muted transition-colors hover:text-text">
+					<Link href={links.docs} className="text-muted transition-colors hover:text-text">
 						Docs
-					</a>
+					</Link>
 					<a href={links.x} className="text-muted transition-colors hover:text-text">
 						Updates
 					</a>
@@ -194,15 +194,15 @@ export default function Home() {
 						</p>
 					</div>
 					<nav className="grid grid-cols-2 gap-x-12 gap-y-3 text-sm">
-						<a href={links.gettingStarted} className="text-muted transition-colors hover:text-text">
+						<Link href={links.gettingStarted} className="text-muted transition-colors hover:text-text">
 							Getting started
-						</a>
-						<a href={links.integration} className="text-muted transition-colors hover:text-text">
+						</Link>
+						<Link href={links.integration} className="text-muted transition-colors hover:text-text">
 							Integration guide
-						</a>
-						<a href={links.apiReference} className="text-muted transition-colors hover:text-text">
+						</Link>
+						<Link href={links.apiReference} className="text-muted transition-colors hover:text-text">
 							API reference
-						</a>
+						</Link>
 						<a href={links.install} className="text-muted transition-colors hover:text-text">
 							Chrome Web Store
 						</a>

@@ -1,6 +1,5 @@
 {
   "lockfileVersion": 1,
-  "configVersion": 1,
   "workspaces": {
     "": {
       "name": "keythings-wallet",
@@ -97,11 +96,11 @@
         "zod": "4.4.3",
       },
     },
-    "apps/docs": {
-      "name": "@keythings/docs",
+    "apps/web": {
+      "name": "@keythings/web",
       "version": "1.0.0",
       "dependencies": {
-        "@keythings/extension-ui": "workspace:*",
+        "@keythings/brand": "workspace:*",
         "@radix-ui/react-accordion": "^1.2.12",
         "@radix-ui/react-dialog": "^1.1.23",
         "@radix-ui/react-dropdown-menu": "^2.1.16",
@@ -126,23 +125,6 @@
       },
       "devDependencies": {
         "@eslint/eslintrc": "^3.3.1",
-        "@tailwindcss/postcss": "^4.3.3",
-        "eslint": "9.39.1",
-        "eslint-config-next": "16.2.12",
-        "tailwindcss": "^4.3.3",
-      },
-    },
-    "apps/web": {
-      "name": "@keythings/web",
-      "version": "1.0.0",
-      "dependencies": {
-        "@keythings/brand": "workspace:*",
-        "lucide-react": "^1.27.0",
-        "next": "16.2.12",
-        "react": "19.2.8",
-        "react-dom": "19.2.8",
-      },
-      "devDependencies": {
         "@tailwindcss/postcss": "^4.3.3",
         "eslint": "^9.39.1",
         "eslint-config-next": "16.2.12",
@@ -469,8 +451,6 @@
     "@keetanetwork/wallet-core": ["@keetanetwork/wallet-core@workspace:packages/wallet-core"],
 
     "@keythings/brand": ["@keythings/brand@workspace:packages/brand"],
-
-    "@keythings/docs": ["@keythings/docs@workspace:apps/docs"],
 
     "@keythings/extension-ui": ["@keythings/extension-ui@workspace:packages/extension-ui"],
 
@@ -2226,11 +2206,9 @@
 
     "@keetanetwork/wallet-core/@noble/hashes": ["@noble/hashes@2.2.0", "", {}, "sha512-IYqDGiTXab6FniAgnSdZwgWbomxpy9FtYvLKs7wCUs2a8RkITG+DFGO1DM9cr+E3/RgADRpFjrKVaJ1z6sjtEg=="],
 
-    "@keythings/docs/class-variance-authority": ["class-variance-authority@0.7.1", "", { "dependencies": { "clsx": "^2.1.1" } }, "sha512-Ka+9Trutv7G8M6WT6SeiRWz792K5qEqIGEGzXKhAE6xOWAY6pPH8U+9IY3oCMv6kqTmLsv7Xh/2w2RigkePMsg=="],
-
-    "@keythings/docs/lucide-react": ["lucide-react@1.28.0", "", { "peerDependencies": { "react": "^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0" } }, "sha512-fARAFJULsGuDDydjp6+6blekG/sBIM29TerzLjc9bQUKAcEfrSc4ZQKb25KRz4OMKd87cZTb5dgq0w/T6KufVg=="],
-
     "@keythings/extension-ui/@types/react": ["@types/react@19.2.2", "", { "dependencies": { "csstype": "^3.0.2" } }, "sha512-6mDvHUFSjyT2B2yeNx2nUgMxh9LtOWvkhIU3uePn2I2oyNymUAX1NIsdgviM4CH+JSrp2D2hsMvJOkxY+0wNRA=="],
+
+    "@keythings/web/class-variance-authority": ["class-variance-authority@0.7.1", "", { "dependencies": { "clsx": "^2.1.1" } }, "sha512-Ka+9Trutv7G8M6WT6SeiRWz792K5qEqIGEGzXKhAE6xOWAY6pPH8U+9IY3oCMv6kqTmLsv7Xh/2w2RigkePMsg=="],
 
     "@keythings/web/lucide-react": ["lucide-react@1.28.0", "", { "peerDependencies": { "react": "^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0" } }, "sha512-fARAFJULsGuDDydjp6+6blekG/sBIM29TerzLjc9bQUKAcEfrSc4ZQKb25KRz4OMKd87cZTb5dgq0w/T6KufVg=="],
 

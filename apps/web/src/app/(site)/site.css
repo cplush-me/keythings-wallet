@@ -15,8 +15,12 @@
 	--font-sans: var(--font-roboto), var(--kt-font-sans);
 }
 
-:root {
+.kt-site {
 	color-scheme: dark;
+	background: var(--kt-bg);
+	color: var(--kt-text);
+	font-family: var(--font-roboto), var(--kt-font-sans);
+	-webkit-font-smoothing: antialiased;
 }
 
 html {
@@ -25,14 +29,6 @@ html {
 	   viewport, and traps them on short ones. */
 	scroll-snap-type: y proximity;
 	scroll-behavior: smooth;
-}
-
-html,
-body {
-	background: var(--kt-bg);
-	color: var(--kt-text);
-	font-family: var(--font-roboto), var(--kt-font-sans);
-	-webkit-font-smoothing: antialiased;
 }
 
 .snap-panel {

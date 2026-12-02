@@ -28,9 +28,9 @@ export default function Navbar() {
     >
       <div className="max-w-7xl mx-auto px-6 py-4 grid grid-cols-3 items-center">
         <div className="flex items-center gap-6">
-          <a href="https://keythings.xyz/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3">
+          <Link href="/" className="flex items-center gap-3">
             <span className="text-lg tracking-tight font-semibold text-foreground">Keythings Wallet</span>
-          </a>
+          </Link>
         </div>
         <div className="flex items-center justify-center gap-3">
           <SearchBar />
